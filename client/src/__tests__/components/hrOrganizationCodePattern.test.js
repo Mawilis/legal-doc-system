@@ -25,6 +25,15 @@ const transportSource=readFileSync(resolve(process.cwd(),'src/services/api.js'),
 const codeField=source.match(/<input id="wilsy-organization-record-code"[^>]*>/);
 const pattern=codeField?.[0].match(/pattern="([^"]+)"/)?.[1];
 
+describe('HR03 compact Organization work surface',()=>{
+  it('keeps secondary governance behind a user-controlled disclosure',()=>{
+    expect(source).toContain("aria-label=\"Additional Organization governance\"");
+    expect(source).toContain("aria-expanded={organizationGovernanceOpen}");
+    expect(source).toContain("organizationGovernanceOpen && <div");
+    expect(source).toContain("Governance and supporting evidence");
+  });
+});
+
 describe('HR03 source information contrast',()=>{
   it('uses explicit high-contrast source text rather than decorative gold',()=>{
     const root=resolve(process.cwd(),'src/components/hr');
@@ -35,9 +44,10 @@ describe('HR03 source information contrast',()=>{
     expect(context).toContain('className={styles.entityNotice}');
     expect(lifecycle).toContain('className={styles.inspectorLabel}');
     expect(lifecycle).toContain('className={styles.auditExplanation}');
+    expect(lifecycle).toContain('className={styles.asOfDateLabel}');
     for (const [css,cls] of [
       [contextCss,'entityNotice'],[lifecycleCss,'inspectorLabel'],
-      [lifecycleCss,'auditExplanation'],
+      [lifecycleCss,'auditExplanation'],[lifecycleCss,'asOfDateLabel'],
     ]) {
       expect(css).toContain('.'+cls);
     }
