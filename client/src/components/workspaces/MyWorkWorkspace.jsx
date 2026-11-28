@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION
+ * VERSION: v1.44.0-TASK-FIRST-SOURCE-FACTS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,11 +13,12 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
  * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION retires the fixed CRM/Operations/Legal task modal in favor of a source-verified in-place full-canvas execution region, with normal document focus/scroll and unchanged EOS commands, revision checks, draft guard and audit readback.
  * CHANGELOG: v1.42.0-MY-WORK-FULL-CANVAS-NAVIGATION provides an explicit return to the canonical Headquarters home from the full My Work application, without changing independently authorized source commands.
  * CHANGELOG: v1.41.0-MY-WORK-READABILITY-AND-HR-HANDOFF improves source-filtered empty state with HR handoff, replaces faded draft actions with legible contrast, and allows full width within the application canvas.
  * CHANGELOG: v1.40.0-HR03-APPROVAL-WORK-DESTINATION routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
- * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
+ * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
  * CHANGELOG: v1.38.0-ATTENTION-REVERIFIED-SOURCE-KEY routes source-key-only Projects attention handoffs through an independently EOS-verified My Work record before entering the canonical Projects task, never inferring a project ID from a paginated attention result.
  * CHANGELOG: v1.37.0-ROLE-AWARE-CANONICAL-SOURCE-ROUTING opens verified Projects tasks in their source-owned Projects panel. Fixes modal title contrast and duplicate due-date prefix; source commands and IAM remain unchanged.
  * CHANGELOG: v1.36.0-UNIFIED-SOURCE-NEUTRAL-DETAILS applies the shared Projects readiness component to all admitted My Work sources, retiring the remaining duplicate legacy metadata/provenance panel; source-specific completion commands remain governed in EOS.
@@ -1075,7 +1076,17 @@ export default function MyWorkWorkspace(props = {}) {
                 : null}
             />
             <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6">
-              <UnifiedTaskReadiness
+              <section className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <h3 className="text-sm font-semibold text-slate-900">Task description</h3>
+                <p id="my-work-detail-description" className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                  {typeof selectedItem.description === 'string' && selectedItem.description.trim()
+                    ? selectedItem.description : 'No description was supplied by the source.'}
+                </p>
+              </section>
+
+              <details className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">
+                <summary className="cursor-pointer font-semibold text-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Source authority &amp; execution readiness</summary>
+                <div className="mt-3"><UnifiedTaskReadiness
                 description="Current EOS work facts. Source-owned evidence, commands and approvals require independent authorization."
                 facts={[
                   { label: 'Accountable contributor',
@@ -1095,14 +1106,8 @@ export default function MyWorkWorkspace(props = {}) {
                 ]}
                 footnote="This view does not invent evidence, AI, approvals or completion authority. Only source-owned commands independently authorized by EOS may change the task."
               />
-              <section className="space-y-1 rounded-lg border border-white/10 bg-white/[0.025] p-4">
-                <h3 className="text-sm font-semibold text-white">Description</h3>
-                <p id="my-work-detail-description" className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">
-                  {typeof selectedItem.description === 'string' && selectedItem.description.trim()
-                    ? selectedItem.description : 'No description was supplied by the source.'}
-                </p>
-              </section>
-
+                </div>
+              </details>
               {selectedItem.source === 'CRM' && taskDetailTab === 'DETAILS' && (
                 <p role={crmDetailState === 'UNAVAILABLE' ? 'alert' : 'status'}
                   className={crmDetailState === 'UNAVAILABLE' ? 'text-xs text-rose-800' : 'text-xs text-slate-600'}>
@@ -1786,7 +1791,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION
+ * VERSION: v1.44.0-TASK-FIRST-SOURCE-FACTS
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
