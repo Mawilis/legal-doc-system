@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Owner People Governance Mounted Runtime Certificate
- * VERSION: v1.0.0-OWNER-PEOPLE-REAL-SOURCE-UX
+ * VERSION: v1.1.0-OWNER-APPROVAL-GRAPH-READ-CERT
  * AUTHORITY: WILSY OS frontend regression certification
  * EPITOME: Mount Owner People governance against EOS-shaped authorized and denied responses.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Headquarters and Python EOS Organization read.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.1.0-OWNER-APPROVAL-GRAPH-READ-CERT certifies independently verified pending approval graph queue, source-owned review destination and denied/unavailable honesty.
  * CHANGELOG: v1.0.0-OWNER-PEOPLE-REAL-SOURCE-UX tests actual render of source-bound records and fail-closed denials.
  * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32
  * SECURITY / PRIVACY POSTURE: Synthetic organization IDs, no employee data or real session.
@@ -48,10 +49,42 @@ describe('Owner People EOS source',()=>{
     expect(mocks.get).toHaveBeenCalledWith('/hr/workforce/structure',{
       headers:{'X-Tenant-ID':props.tenantId},
     });
-    expect(mocks.get).toHaveBeenCalledTimes(1);
+    expect(mocks.get).toHaveBeenCalledWith('/hr/approval-work-graph',{
+      headers:{'X-Tenant-ID':props.tenantId},
+    });
+    expect(mocks.get).toHaveBeenCalledTimes(2);
     expect(mocks.post).not.toHaveBeenCalled();
     expect(screen.queryByText('People source access needs an authorized capacity')).not.toBeInTheDocument();
   });
+  it('renders only verified pending Organization approval graph records as actionable review destinations',async()=>{
+    const id='apw_'+'a'.repeat(40);
+    mocks.get.mockImplementation(path=>path==='/hr/workforce/structure'
+      ? Promise.resolve({data:{schema:'WILSY-HR-ORGANIZATION-REGISTRY/V1',
+          source:'EOS_HR_ORGANIZATION_REGISTRY',tenant_id:props.tenantId,
+          items:[],count:0}})
+      : Promise.resolve({data:{schema:'WILSY-HR-APPROVAL-WORK-GRAPH/V1',
+          source:'EOS_HR_APPROVAL_WORK_GRAPH',tenant_id:props.tenantId,count:1,
+          items:[{approval_id:id,kind:'DEPARTMENT',work_id:'approval:'+id,
+            title:'Operations department proposal',summary:'Source-verified request',
+            status:'PENDING',revision:2}]}}));
+    mount();
+    expect(await screen.findByText('Operations department proposal')).toBeInTheDocument();
+    expect(screen.getByRole('list',{name:'Verified pending organization decisions'})).toBeInTheDocument();
+    expect(screen.getAllByRole('button',{name:'Review decision'})).toHaveLength(1);
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+  it('does not infer zero approvals when the approval work graph is denied',async()=>{
+    mocks.get.mockImplementation(path=>path==='/hr/approval-work-graph'
+      ? Promise.reject({response:{status:403}})
+      : Promise.resolve({data:{schema:'WILSY-HR-ORGANIZATION-REGISTRY/V1',
+          source:'EOS_HR_ORGANIZATION_REGISTRY',tenant_id:props.tenantId,
+          items:[],count:0}}));
+    mount();
+    expect(await screen.findByText(/EOS has not authorized approval work/)).toBeInTheDocument();
+    expect(screen.queryByText(/EOS verified no pending requests/)).not.toBeInTheDocument();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
   it('does not invent a zero workforce or reveal records when EOS returns 403',async()=>{
     mocks.get.mockRejectedValueOnce({response:{status:403}});
     mount();
@@ -70,7 +103,7 @@ describe('Owner People EOS source',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
- * VERSION: v1.0.0-OWNER-PEOPLE-REAL-SOURCE-UX
+ * VERSION: v1.1.0-OWNER-APPROVAL-GRAPH-READ-CERT
  * AUTHORITY BOUNDARY: Rendering cannot grant HR operations.
  * TENANT POSTURE: Exact source authorization is mandatory.
  * FAIL-CLOSED POSTURE: 403 is denied, never a verified empty state.
