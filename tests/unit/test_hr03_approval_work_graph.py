@@ -175,11 +175,29 @@ def test_separately_admitted_capacity_and_tenant_required():
         ))
 
 
-def test_pregraph_approval_does_not_create_fictional_pending_history():
+def test_pregraph_approval_is_atomically_reconciled_from_existing_source():
     db = Database()
     graph.decided(
         db, None, tenant=TENANT, kind="DEPARTMENT", subject=SUBJECT,
         source_revision=3, actor="founder", decision="APPROVE",
         reason="Existing original source predated graph", authority_basis="OWNER_EXPLICIT",
+        submitted_by="original-maker", title="Infrastructure & Operations",
     )
-    assert db.get_collection(graph.COLLECTION).rows == []
+    row = db.get_collection(graph.COLLECTION).rows[0]
+    assert row["origin"] == "LEGACY_RECONCILED_ON_DECISION"
+    assert row["status"] == "APPROVED"
+    assert row["revision"] == 3
+    assert db.get_collection(graph.EVENTS).rows[0]["origin"] == "LEGACY_RECONCILED_ON_DECISION"
+    assert db.get_collection(graph.EDGES).rows[0]["status"] == "COMPLETED"
+
+
+def test_pregraph_missing_source_maker_is_not_silently_fabricated():
+    db = Database()
+    with pytest.raises(HTTPException) as err:
+        graph.decided(
+            db, None, tenant=TENANT, kind="DEPARTMENT", subject=SUBJECT,
+            source_revision=3, actor="founder", decision="APPROVE",
+            reason="Existing original source predated graph",
+            authority_basis="OWNER_EXPLICIT",
+        )
+    assert err.value.status_code == 503
