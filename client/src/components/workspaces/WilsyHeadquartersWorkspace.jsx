@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.23.0-MY-WORK-CANVAS-OWNERSHIP
+ * VERSION: v4.24.0-MY-WORK-ROUTE-CURRENTNESS
+ * CHANGELOG: v4.24.0-MY-WORK-ROUTE-CURRENTNESS records My Work navigation and exact source-key handoffs in canonical Headquarters URL state, preserving refresh, browser back and EOS re-verification.
  * CHANGELOG: v4.23.0-MY-WORK-CANVAS-OWNERSHIP grants the existing EOS My Work queue the complete Headquarters application canvas, removing duplicate navigation/frame constraints while retaining the global footer and server-owned command authority.
  * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING sends canonical Owner sessions to an independently authorized, source-verified People governance workspace, not the HR Director application; no new IAM grants.
  * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
@@ -976,6 +977,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     setCalendarOpen(false);
     setMyWorkFocusItem(sourceKey);
     setShowMyWork(true);
+    const params = new URLSearchParams(location.search);
+    for (const key of ['section', 'work', 'project', 'task', 'document', 'returnTo', 'resumeM04', 'view']) params.delete(key);
+    params.set('section', 'my-work');
+    if (sourceKey) params.set('work', sourceKey);
+    navigate({ pathname: '/headquarters', search: '?' + params.toString() });
   };
   const openGovernedWork = (item) => {
     if (!item || typeof item.source_key !== 'string') return;
@@ -1868,7 +1874,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.23.0-MY-WORK-CANVAS-OWNERSHIP
+ * VERSION: v4.24.0-MY-WORK-ROUTE-CURRENTNESS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
