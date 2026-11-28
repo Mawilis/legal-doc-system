@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR05 Product-Aligned Enterprise Department Reference Certificate
- * VERSION: v1.0.0-HR05-SUBSCRIPTION-CATALOG-SOURCE-PARITY
+ * VERSION: v1.1.0-HR05-PRODUCT-DEPARTMENT-AND-ROLE-PARITY
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Certify department search across enterprise, sectors and exact
  *          eight Python EOS product IDs without entitlement or grant inference.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDepartmentProductCatalog.test.js
  * COLLABORATION / OWNERSHIP: HR Department Catalog and EOS product_catalogue.py.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.0-HR05-PRODUCT-DEPARTMENT-AND-ROLE-PARITY additionally checks that product role references and department reference functions cover exactly the same eight canonical EOS product IDs without inferring purchases or permissions.
  * CHANGELOG: v1.0.0-HR05-SUBSCRIPTION-CATALOG-SOURCE-PARITY certifies
  *            read-only cross-product coverage, executive-first discovery,
  *            mixed-sector search and existing tenant department suppression.
@@ -26,6 +27,9 @@ import {
   WILSY_ORGANIZATION_PRODUCT_REFERENCE, getDepartmentReferenceMatches,
   ORGANIZATION_CATALOG_VERSION,
 } from '../../components/hr/organizationDepartmentCatalog.js';
+import {
+  WILSY_PRODUCT_POSITION_REFERENCES,getProductPositionReferenceTitles,
+} from '../../components/hr/organizationPositionCatalog.js';
 
 const names=items=>items.map(item=>item.name);
 const productSource=readFileSync(resolve(process.cwd(),'../tools/eos/saas/entitlement/product_catalogue.py'),'utf8');
@@ -41,11 +45,19 @@ describe('HR05 subscription-aligned department references',()=>{
       'BILLING','CRM','HR','INTELLIGENCE','LEGAL_OPERATIONS','OPERATIONS','POS','PROJECTS',
     ]);
     expect(clientIds).toEqual(pythonIds);
+    expect(WILSY_PRODUCT_POSITION_REFERENCES.map(item=>item.id).sort()).toEqual(pythonIds);
     for (const product of WILSY_ORGANIZATION_PRODUCT_REFERENCE) {
       expect(product.departments.length).toBeGreaterThanOrEqual(8);
       expect(new Set(product.departments).size).toBe(product.departments.length);
     }
     expect(WILSY_ORGANIZATION_PRODUCT_REFERENCE.some(item=>item.id==='WILSY_AI')).toBe(false);
+  });
+  it('matches product roles such as legal director, clinical-adjacent HR and project manager without entitlement',()=>{
+    expect(getProductPositionReferenceTitles('LEGAL_OPERATIONS')).toContain('Legal Operations Director');
+    expect(getProductPositionReferenceTitles('PROJECTS')).toContain('Project Manager');
+    expect(getProductPositionReferenceTitles('HR')).toContain('HR Director');
+    expect(getProductPositionReferenceTitles('UNKNOWN_PRODUCT')).toEqual([]);
+    expect(getProductPositionReferenceTitles('ALL').length).toBeGreaterThan(60);
   });
   it('makes the Office of CEO, Board and Enterprise Architecture available without a purchased-product assertion',()=>{
     const matches=getDepartmentReferenceMatches({modelId:'executive',productId:'NONE',query:'office'});
@@ -113,7 +125,7 @@ describe('HR05 subscription-aligned department references',()=>{
 
 /*
  * ARTIFACT: hrDepartmentProductCatalog.test.js
- * VERSION: v1.0.0-HR05-SUBSCRIPTION-CATALOG-SOURCE-PARITY
+ * VERSION: v1.1.0-HR05-PRODUCT-DEPARTMENT-AND-ROLE-PARITY
  * AUTHORITY BOUNDARY: Tests are reference-only; EOS governs source mutations.
  * TENANT POSTURE: No real or cross-tenant records.
  * FAIL-CLOSED POSTURE: Unknown product ID returns no suggestions.
