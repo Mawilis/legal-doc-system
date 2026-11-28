@@ -296,8 +296,8 @@ export default function FounderOrganizationApprovals() {
             </div>
             <div className="founderApproval__panelBody">
               {!activeRow && <div className="founderApproval__placeholder">
-                <strong>{sources.status==='PENDING'?'Verifying approval sources':'Choose a pending decision'}</strong>
-                <p className="founderApproval__subtle">Select a submitted record to review the request and make an authorized decision.</p>
+                <strong>{sources.status==='PENDING'?'Verifying approval sources':sources.status==='VERIFIED'&&rows.length===0?'You’re clear — no decisions waiting':'Review source status'}</strong>
+                <p className="founderApproval__subtle">{sources.status==='VERIFIED'&&rows.length===0?'When a new organization proposal is submitted, it will appear in this queue.':sources.status==='PENDING'?'Loading the current authorized approval queue.':'No review can be opened without a verified submitted record.'}</p>
               </div>}
               {activeRow && <div className="founderApproval__decision">
                 <div>
