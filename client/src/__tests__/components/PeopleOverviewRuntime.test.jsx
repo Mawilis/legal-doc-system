@@ -305,6 +305,14 @@ describe('production People Overview source contracts', () => {
     fireEvent.click(screen.getByRole('button',{name:'View all organization work'}));
     expect(window.location.search).toBe('');
     expect(screen.getByRole('heading',{name:'Governed structure'})).toBeInTheDocument();
+    const disclosure=screen.getByRole('button',{name:/Governance and supporting evidence/});
+    expect(disclosure).toHaveAttribute('aria-expanded','false');
+    expect(screen.queryByRole('region',{name:'Governed department lifecycle'})).not.toBeInTheDocument();
+    fireEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute('aria-expanded','true');
+    expect(screen.getByRole('region',{name:'Governed department lifecycle'})).toBeInTheDocument();
+    fireEvent.click(disclosure);
+    expect(screen.queryByRole('region',{name:'Governed department lifecycle'})).not.toBeInTheDocument();
     again.unmount();
   });
 
