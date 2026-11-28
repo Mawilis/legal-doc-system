@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT
+ * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,6 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
+ * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
  * CHANGELOG: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT ensures CRM work opened from Daily attention closes back to its originating route and reopens Daily attention, never dropping into an unrelated work list.
  * CHANGELOG: v1.21.0-CANONICAL-PROJECT-SOURCE-ROUTING-CERT proves exact source-verified Projects work opens the canonical Projects route and does not mutate work or open the incomplete My Work details.
  * CHANGELOG: v1.20.0-UNIFIED-MODAL-SOURCE-CAPABILITY-CERT verifies the shared Projects/My Work task-modal header, CRM capability gating, and canonical command reconciliation behind independently admitted source actions.
@@ -172,11 +174,11 @@ describe('attention-origin task return', () => {
         <ReturnProbe/>
       </MemoryRouter>
     </AuthContext.Provider>);
-    expect(await screen.findByRole('dialog', { name: 'Work details: Follow up with customer' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Task execution: Follow up with customer' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to Daily attention' }));
     await waitFor(() => expect(screen.getByTestId('attention-return-route')).toHaveTextContent(
       '/headquarters?section=overview|true'));
-    expect(screen.queryByRole('dialog', { name: 'Work details: Follow up with customer' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Task execution: Follow up with customer' })).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -211,7 +213,7 @@ describe('canonical source-owned project task routing', () => {
     expect(query.get('project')).toBe(projectId);
     expect(query.get('task')).toBe(taskId);
     expect(query.get('work')).toBeNull();
-    expect(screen.queryByRole('dialog', { name: /Verify engineering milestone/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: /Verify engineering milestone/ })).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -283,16 +285,14 @@ describe('authenticated My Work execution queue', () => {
     });
     const crmRow = await screen.findByRole('button', { name: /Prepare CRM launch plan/ });
     fireEvent.click(crmRow);
-    expect(screen.getByRole('dialog', { name: 'Work details: Prepare CRM launch plan' })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Verified CRM source record' })).toBeNull();
-    expect(await screen.findByText(/Current task source independently verified by EOS/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole('button', { name: 'Authorized CRM source actions & history' }));
+    expect(screen.getByRole('region', { name: 'Task execution: Prepare CRM launch plan' })).toBeTruthy();
     expect(await screen.findByText('Persisted source record verified for this tenant')).toBeTruthy();
-    const focus = screen.getByRole('dialog', { name: 'Work details: Prepare CRM launch plan' });
+    expect(screen.getByRole('region', { name: 'Verified CRM source record' })).toBeTruthy();
+    const focus = screen.getByRole('region', { name: 'Task execution: Prepare CRM launch plan' });
     expect(focus).toBeTruthy();
     expect(focus.closest('.wilsy-source-task-focus')).toBeTruthy();
     expect(document.querySelector('main')?.hidden).toBe(true);
-    expect(screen.getByRole('dialog', { name: 'Work details: Prepare CRM launch plan' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Task execution: Prepare CRM launch plan' })).toBeTruthy();
     expect(screen.queryByRole('separator', { name: 'Resize work details' })).toBeNull();
     expect(screen.getByText('Principal recorded; human-readable name unavailable from this source')).toBeTruthy();
     expect(api.get).toHaveBeenCalledWith(
@@ -459,7 +459,7 @@ describe('authenticated My Work execution queue', () => {
       reason: 'Requirement withdrawn', expected_updated_at: original.updated_at,
     });
     expect(options.headers['Idempotency-Key']).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: /Task execution:/ })).toBeNull());
     expect(screen.queryByText('Withdrawn CRM follow-up')).toBeNull();
     expect(api.get.mock.calls.some(([path]) => path.endsWith('/history'))).toBe(true);
   });
@@ -760,16 +760,20 @@ describe('authenticated My Work execution queue', () => {
     expect(titles()).toEqual(['Overdue high', 'Later normal', 'No deadline', 'Earlier low']);
   });
 
-  it('opens a source-backed detail drawer and restores focus to the selected row on close', async () => {
+  it('replaces the queue with a source-backed full-canvas operating view and restores queue focus on close', async () => {
     renderWorkspace();
     const row = await openRow('Prepare daily operations report');
-    expect(screen.getByRole('dialog', { name: 'Work details: Prepare daily operations report' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeTruthy();
     expect(screen.getByText('Review the verified operating figures.')).toBeTruthy();
+    const operating = screen.getByRole('region', { name: 'Task execution: Prepare daily operations report' });
+    expect(operating.getAttribute('aria-modal')).toBeNull();
+    expect(operating.closest('[data-workspace-mode="SOURCE_TASK"]')).toBeTruthy();
+    expect(operating.closest('.fixed.inset-0')).toBeNull();
     expect(screen.getByLabelText('Completion note')).toBeTruthy();
     expect(row.isConnected).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Back to work' }));
     await waitFor(() => expect(document.activeElement).toBe(row));
-    expect(screen.queryByRole('dialog', { name: 'Work details: Prepare daily operations report' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeNull();
   });
 
   it('protects a dirty completion note when Escape requests close', async () => {
@@ -783,7 +787,7 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.getByLabelText('Completion note').value).toBe('Draft note retained until explicit discard.');
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Discard and close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Work details: Prepare daily operations report' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeNull());
   });
 
   it('submits one source command, confirms the receipt, refreshes and reflects authoritative readback', async () => {
@@ -801,7 +805,7 @@ describe('authenticated My Work execution queue', () => {
       '/tenant-modules/operations/workspace/work-items/ops-1/complete',
       { completion_note: 'Reviewed and reconciled.' },
     );
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: /Task execution:/ })).toBeNull());
     expect(screen.queryByText('Prepare daily operations report')).toBeNull();
     expect(screen.getAllByText('1').length).toBeGreaterThan(0);
     expect(api.get).toHaveBeenCalledTimes(2);
@@ -828,7 +832,7 @@ describe('authenticated My Work execution queue', () => {
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Source reports completed.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Complete through Operations' }));
     expect((await screen.findAllByText(/WORK_ITEM_COMPLETION_NOT_REFLECTED/)).length).toBeGreaterThan(0);
-    expect(screen.getByRole('dialog', { name: 'Work details: Prepare daily operations report' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeTruthy();
     expect(screen.getAllByText('Prepare daily operations report').length).toBeGreaterThan(0);
   });
 
@@ -882,7 +886,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT
+ * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.

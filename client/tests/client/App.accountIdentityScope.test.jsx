@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY account identity scope transition certificate
- * VERSION: v1.5.0-EOS-VERIFIED-ACCOUNT-EMAIL-ONLY
+ * VERSION: v1.6.0-OWNER-PEOPLE-CAPACITY-INTENT-CERT
  * AUTHORITY: Client projection test only; Python EOS remains the authority.
  * EPITOME: Prove that the Top App Bar account menu follows a same-principal
  *          EOS tenant and selected-capacity transition without retaining the
@@ -9,6 +9,7 @@
  *   /Users/wilsonkhanyezi/legal-doc-system/client/tests/client/App.accountIdentityScope.test.jsx
  * COLLABORATION / OWNERSHIP: App authenticated chrome and AuthProvider contract.
  * CERTIFICATION / UPDATE DATE: 2026-11-15
+ * CHANGELOG: v1.6.0-OWNER-PEOPLE-CAPACITY-INTENT-CERT tests the Owner People switch intent requires the existing global confirmation instead of immediate logout; unadmitted tenant sessions cannot trigger it.
  * CHANGELOG: v1.5.0-EOS-VERIFIED-ACCOUNT-EMAIL-ONLY asserts authenticated workspaceEmail only, rejects sign-in candidate identities and preserves device-local settings.
 CHANGELOG: v1.4.0-CAPACITY-HOME-UNIFORM-FOOTER-CERT asserts Owner/HR logo home resolution, no logout, one shared footer outside HQ, and fail-closed tenant identity on that footer.
  * CHANGELOG: v1.3.0-PLAIN-LANGUAGE-ACCOUNT-LABELS certifies concise account versus sign-in provenance without implying unverified address ownership.
@@ -141,6 +142,45 @@ describe('Capacity-owned logo and uniform authenticated footer', () => {
   });
 });
 
+describe('Governed Owner People capacity switch intent', () => {
+  it('shows the explicit global confirmation without logging the Founder Owner out', async () => {
+    const founder = { ...ownerProjection, tenantId: 'WILSYTENANT-4CD2FZ4O' };
+    const auth = authProjection(founder, { tenantId: founder.tenantId, legalName: 'Wilsy (Pty) Ltd' }, 21);
+    const onLogout = vi.fn();
+    render(<MemoryRouter initialEntries={['/headquarters?section=hr-workspace']}>
+      <AuthContext.Provider value={auth}>
+        <AuthenticatedGlobalChrome user={founder} onLogout={onLogout}>
+          <main>People governance</main>
+        </AuthenticatedGlobalChrome>
+      </AuthContext.Provider>
+    </MemoryRouter>);
+    fireEvent(window, new CustomEvent('wilsy:request-founder-workspace-switch', {
+      detail: { destination: 'people' },
+    }));
+    expect(await screen.findByText('Switch operating capacity?')).toBeInTheDocument();
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it('ignores another tenant\'s unadmitted Founder-only capacity switch intent', () => {
+    const auth = authProjection(ownerProjection, {
+      tenantId: ownerProjection.tenantId, legalName: 'Tenant A Organisation',
+    }, 22);
+    const onLogout = vi.fn();
+    render(<MemoryRouter initialEntries={['/headquarters']}>
+      <AuthContext.Provider value={auth}>
+        <AuthenticatedGlobalChrome user={ownerProjection} onLogout={onLogout}>
+          <main>Tenant workspace</main>
+        </AuthenticatedGlobalChrome>
+      </AuthContext.Provider>
+    </MemoryRouter>);
+    fireEvent(window, new CustomEvent('wilsy:request-founder-workspace-switch', {
+      detail: { destination: 'people' },
+    }));
+    expect(screen.queryByText('Switch operating capacity?')).not.toBeInTheDocument();
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+});
+
 describe('Top App Bar account identity scope', () => {
   it('formats an EOS HR Director capacity and exposes recovery verification only after EOS readback', async () => {
     const hrUser = {
@@ -252,7 +292,7 @@ describe('Top App Bar account identity scope', () => {
 });
 
 // ARTIFACT: client/tests/client/App.accountIdentityScope.test.jsx
-// VERSION: v1.5.0-EOS-VERIFIED-ACCOUNT-EMAIL-ONLY
+// VERSION: v1.6.0-OWNER-PEOPLE-CAPACITY-INTENT-CERT
 // AUTHORITY BOUNDARY: Client projection test only; EOS owns identity and access.
 // TENANT POSTURE: Exact synthetic tenant projections; no persistence.
 // FAIL-CLOSED POSTURE: Mismatched or stale rendered identity fails assertions.

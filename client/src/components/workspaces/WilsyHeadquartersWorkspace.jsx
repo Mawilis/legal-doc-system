@@ -5,7 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING
+ * VERSION: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT
+ * CHANGELOG: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT sends the Owner's explicit HR capacity request to the existing global confirmation flow without prematurely revoking their session or inventing HR grants.
+ * CHANGELOG: v4.24.0-MY-WORK-ROUTE-CURRENTNESS records My Work navigation and exact source-key handoffs in canonical Headquarters URL state, preserving refresh, browser back and EOS re-verification.
+ * CHANGELOG: v4.23.0-MY-WORK-CANVAS-OWNERSHIP grants the existing EOS My Work queue the complete Headquarters application canvas, removing duplicate navigation/frame constraints while retaining the global footer and server-owned command authority.
  * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING sends canonical Owner sessions to an independently authorized, source-verified People governance workspace, not the HR Director application; no new IAM grants.
  * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
  * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING mounts the same shared EOS footer component used by global protected routes without duplicate chrome or additional authority.
@@ -450,7 +453,13 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-layout--people-owned{min-height:0!important;overflow:hidden!important}
 .wilsyHqShell .hq-content--people-owned{height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain}
 
-@media(max-width:767px){.hq-global-footer{padding:14px}.wilsyHqShell .hq-people-owned{min-height:0}}
+/* My Work is an application, not a dashboard card. Share the existing
+   viewport/identity/footer contract with People but not its dark page skin. */
+.wilsyHqShell .hq-my-work-owned{width:100%;height:100%;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f5f7fc!important;color:#182f51!important}
+.wilsyHqShell .hq-my-work-owned>.wilsy-project-work-surface{min-height:100%;width:100%;max-width:none}
+.wilsyHqShell .hq-my-work-owned .mx-auto.max-w-7xl{max-width:none;width:100%}
+.wilsyHqShell .hq-my-work-owned .wilsy-project-work-surface>main{padding:clamp(12px,1.5vw,24px)}
+@media(max-width:767px){.hq-global-footer{padding:14px}.wilsyHqShell .hq-people-owned{min-height:0}.wilsyHqShell .hq-my-work-owned .wilsy-project-work-surface>main{padding:10px}}
 
 
 `;
@@ -969,6 +978,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     setCalendarOpen(false);
     setMyWorkFocusItem(sourceKey);
     setShowMyWork(true);
+    const params = new URLSearchParams(location.search);
+    for (const key of ['section', 'work', 'project', 'task', 'document', 'returnTo', 'resumeM04', 'view']) params.delete(key);
+    params.set('section', 'my-work');
+    if (sourceKey) params.set('work', sourceKey);
+    navigate({ pathname: '/headquarters', search: '?' + params.toString() });
   };
   const openGovernedWork = (item) => {
     if (!item || typeof item.source_key !== 'string') return;
@@ -1032,10 +1046,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   };
 
   const peopleOwnsCanvas = section === 'hr-workspace' && !showMyWork;
+  const applicationOwnsCanvas = peopleOwnsCanvas || showMyWork;
   return (
     <main className="wilsyHqShell" data-wilsy-headquarters="operating-workspace" data-company-purpose={platformOwnerWorkspace ? 'PLATFORM_OWNER' : undefined}>
       <style>{HEADQUARTERS_STYLES}</style>
-      <div className={`hq-layout${desktopNavigationOpen ? '' : ' hq-layout--navigation-collapsed'}${peopleOwnsCanvas ? ' hq-layout--people-owned' : ''}`}>
+      <div className={`hq-layout${desktopNavigationOpen ? '' : ' hq-layout--navigation-collapsed'}${applicationOwnsCanvas ? ' hq-layout--people-owned' : ''}`}>
         <aside className="hq-sidebar">
           <button type="button" className="hq-mobile-menu" aria-expanded={mobileMenuOpen} aria-controls="hq-navigation" onClick={() => setMobileMenuOpen((value) => !value)}><span>WILSY Headquarters</span><Menu size={18}/></button>
           <div className="hq-sidebar-title"><span>{platformOwnerWorkspace ? 'Platform owner workspace' : 'Company workspace'}</span><button type="button" className="hq-navigation-collapse" aria-label="Collapse Headquarters navigation" aria-expanded="true" onClick={() => setDesktopNavigationOpen(false)}><ChevronLeft size={15}/></button></div>
@@ -1083,10 +1098,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           <div className="hq-sidebar-footer"><strong>WILSY OS</strong><div>{kernelMetricValue(kennelHealth)} · EOS kernel API</div><div>{kennelHealth?.version || 'Version unavailable'}</div></div>
         </aside>
 
-        <div className={peopleOwnsCanvas ? "hq-content hq-content--people-owned" : "hq-content"}>
+        <div className={applicationOwnsCanvas ? "hq-content hq-content--people-owned" : "hq-content"}>
           {!desktopNavigationOpen && <button type="button" className="hq-navigation-open" aria-label="Open Headquarters navigation" aria-expanded="false" onClick={() => setDesktopNavigationOpen(true)}><Menu size={15}/> Show navigation</button>}
 
-          <div className={peopleOwnsCanvas ? "hq-subworkspace hq-people-owned" : section === 'overview' && !showMyWork ? '' : 'hq-subworkspace'}>
+          <div className={showMyWork ? 'hq-subworkspace hq-my-work-owned' : peopleOwnsCanvas ? 'hq-subworkspace hq-people-owned' : section === 'overview' ? '' : 'hq-subworkspace'}>
           {showMyWork ? (
             <MyWorkWorkspace focusWorkItem={myWorkFocusItem} />
           ) : section === 'overview' && calendarOpen ? (
@@ -1298,9 +1313,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       principalId={authUser.id}
                       sessionScope={workScope || ''}
                       operatingCapacity={operatingCapacity}
-                      onEnterHrCapacity={async () => {
-                        await auth.logout();
-                        window.location.assign('/login?capacity=hr');
+                      onEnterHrCapacity={() => {
+                        window.dispatchEvent(new CustomEvent('wilsy:request-founder-workspace-switch', {
+                          detail: { destination: 'people' },
+                        }));
                       }}/>
                   : <HRDashboard user={authUser} onReturnToHeadquarters={() => navigateSection('overview')}/>}
               </Suspense>
@@ -1376,7 +1392,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
       </div>
       <WilsySystemFooter
         ariaLabel="Headquarters operating footer"
-        surface={peopleOwnsCanvas ? 'People · Hire to Exit' : 'Headquarters · Enterprise operations'}
+        surface={showMyWork ? 'My Work · Daily execution' : peopleOwnsCanvas ? 'People · Hire to Exit' : 'Headquarters · Enterprise operations'}
         employerName={employerName}
         employerReference={employerReference}
       />
@@ -1860,7 +1876,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING
+ * VERSION: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
