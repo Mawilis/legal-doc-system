@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.4.15-VERIFIED-ACCOUNT-EMAIL-ONLY
+ * VERSION: v20.4.20-HR03-FOOTER-VIEWPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,7 +24,8 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
- * CHANGELOG: v20.4.15-VERIFIED-ACCOUNT-EMAIL-ONLY keeps sign-in candidates outside account identity and recovery chrome; only EOS workspaceEmail is displayed, with no authentication or IAM change.
+ * CHANGELOG: v20.4.20-HR03-FOOTER-VIEWPORT constrains only Founder approvals to shared chrome viewport scrolling and pins the canonical footer without duplicating or clipping it.
+ * CHANGELOG: v20.4.20-HR03-FOOTER-VIEWPORT keeps sign-in candidates outside account identity and recovery chrome; only EOS workspaceEmail is displayed, with no authentication or IAM change.
 CHANGELOG: v20.4.14-CAPACITY-HOME-AND-SHARED-FOOTER prevents duplicate footer at the Owner's default Headquarters landing routes, where the nested workspace owns the footer.
  * CHANGELOG: v20.4.14-CAPACITY-HOME-AND-SHARED-FOOTER sends the global logo to the EOS-selected capacity home (Owner Headquarters, HR Director/Manager People), and uses one canonical footer on other protected routes without duplicating the Headquarters footer.
  * CHANGELOG: v20.4.13-NO-SILENT-PROJECTS-CAPACITY-SWITCH removes the implicit HR Projects-denial event that opened a logout-and-Owner-login prompt; account capacity change remains explicit, EOS governed and MFA bound.
@@ -544,7 +545,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
   };
 
   return (
-    <div className={`flex flex-col bg-[#080f1d] text-slate-100 ${isHrCapacity ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-screen'}`} data-wilsy-platform-owner={isPlatformOwnerWorkspace ? 'true' : undefined}>
+    <div className={`flex flex-col bg-[#080f1d] text-slate-100 ${(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-screen'}`} data-wilsy-platform-owner={isPlatformOwnerWorkspace ? 'true' : undefined}>
       {isPlatformOwnerWorkspace && <style>{'body:has([data-wilsy-platform-owner="true"])::after{display:none!important}'}</style>}
       <header className="sticky top-0 z-40 flex h-[72px] w-full min-w-0 items-center gap-2 border-b border-white/10 bg-gradient-to-r from-[#0b1830] via-[#112444] to-[#0b1830] px-3 shadow-lg shadow-black/10 backdrop-blur-xl sm:gap-4 sm:px-4 xl:px-5">
         <button type="button" aria-label="WILSY home" onClick={() => navigate(currentHomeRoute)} className="flex min-w-0 shrink-0 items-center gap-2 text-left md:w-[228px] xl:w-[228px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d7ad43] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1830]">
@@ -769,11 +770,11 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
         </div>
       </header>
 
-      <div className={isHrCapacity ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : "min-h-0 flex-1"} data-wilsy-workspace-scroll={isHrCapacity ? "true" : undefined}>{children}</div>
+      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
       {!(isOwnerCapacity && ['/headquarters', '/', '/dashboard'].includes(location.pathname)) && (
         <WilsySystemFooter
           surface={isHrCapacity ? 'People · Hire to Exit' : isOwnerCapacity ? 'Headquarters · Enterprise operations' : 'WILSY OS · Authorized workspace'}
-          className={isHrCapacity ? 'relative z-30 shrink-0' : ''}
+          className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? 'relative z-30 shrink-0' : ''}
           employerName={showTenantContext ? organisationName : ''}
           employerReference={showTenantContext ? currentTenantReference : ''}
         />
@@ -1369,7 +1370,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.4.15-VERIFIED-ACCOUNT-EMAIL-ONLY
+ * VERSION: v20.4.20-HR03-FOOTER-VIEWPORT
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
