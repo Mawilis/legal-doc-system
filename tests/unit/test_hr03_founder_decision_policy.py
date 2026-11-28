@@ -50,7 +50,6 @@ def test_canonical_owner_explicit_compensating_approval():
     (CANONICAL_TENANT, "tenant_hr_manager", True, True, "APPROVE", REASON),
     (CANONICAL_TENANT, "tenant_owner", False, True, "APPROVE", REASON),
     (CANONICAL_TENANT, "tenant_owner", True, False, "APPROVE", REASON),
-    (CANONICAL_TENANT, "tenant_owner", True, True, "REJECT", REASON),
     (CANONICAL_TENANT, "tenant_owner", True, True, "APPROVE", "Too short"),
 ])
 def test_never_default_to_self_approval(tenant, role, admitted, ack, decision, reason):
@@ -61,6 +60,10 @@ def test_never_default_to_self_approval(tenant, role, admitted, ack, decision, r
         )
     assert error.value.status_code == 403
     assert error.value.detail == "ORGANIZATION_MAKER_CANNOT_APPROVE"
+
+
+def test_canonical_owner_explicitly_justified_self_rejection():
+    assert decide(authority(), decision="REJECT") == FOUNDER_DECISION_BASIS
 
 
 def test_independent_authorized_checker_retains_existing_path():
