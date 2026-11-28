@@ -1,11 +1,12 @@
 """TITLE: WILSY OS — Governed Organization Approval Work Graph HTTP
-VERSION: v1.0.0-HR03-APPROVAL-GRAPH-ADMISSION
+VERSION: v1.1.0-HR03-ACTIONABLE-GRAPH-ADMISSION
 AUTHORITY: Canonical EOS organization read and decision authorization.
 EPITOME: Authenticated, exact-tenant, capacity-scoped approval work read
          and explicit, audited adoption of source-owned pre-graph proposals.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_approval_work_graph_router.py
 COLLABORATION / OWNERSHIP: Python EOS Organization source and My Work consumer.
 CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.1.0-HR03-ACTIONABLE-GRAPH-ADMISSION additionally admits independent read AND decide IAM before presenting actionable work.
 CHANGELOG: v1.0.0-HR03-APPROVAL-GRAPH-ADMISSION adds GET pending work and a strictly authorized
            bounded transactional reconciliation for submitted source records.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -49,9 +50,13 @@ def _capacity(context: TenantAuthorizationContext) -> str:
 def read_approval_work_graph(
     limit: int = Query(default=100, ge=1, le=100),
     auth: TenantAuthorizationContext = Depends(_ORG_READ),
+    decision_auth: TenantAuthorizationContext = Depends(_ORG_DECIDE),
 ) -> dict[str, Any]:
-    """Role-candidate work, not approval authority or completed-history claim."""
-    capacity = _capacity(auth)
+    """Only independently admitted read AND decide access yields actionable work."""
+    if (auth.tenant_id != decision_auth.tenant_id
+            or auth.identity.identity_id != decision_auth.identity.identity_id):
+        raise HTTPException(403, "APPROVAL_GRAPH_AUTHORITY_MISMATCH")
+    capacity = _capacity(decision_auth)
     db = get_database()
     if db is None:
         raise HTTPException(503, "APPROVAL_GRAPH_DATABASE_UNAVAILABLE")
