@@ -6,7 +6,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * WILSY OS — INSTITUTIONAL HTTP CLIENT
  * TITLE: Wilsy OS Diplomatic Bridge and Institutional HTTP Client
- * VERSION: v74.21.0-RECOVERY-CONTACT-STATUS-READBACK
+ * VERSION: v74.22.0-HR-ORGANIZATION-STRICT-COMMAND-BODIES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Provides the governed browser HTTP transport seam while preserving
  *          server-owned authentication, recovery, tenant, credential, and
@@ -16,6 +16,7 @@
  *                            Python EOS owns auth/recovery business truth and
  *                            server contracts; external HTTP is transport only.
  * CERTIFICATION / UPDATE DATE: 2026-11-25
+ * CHANGELOG: v74.22.0-HR-ORGANIZATION-STRICT-COMMAND-BODIES preserves exact HR Organization structure and assignment command payloads; forensic timestamp remains a transport header and no EOS IAM or validation contract changes.
  * CHANGELOG: v74.21.0-RECOVERY-CONTACT-STATUS-READBACK preserves strict encrypted-history PUT payloads and adds Dock/history to the existing tenant transport interlock.
  * CHANGELOG: v74.21.0-RECOVERY-CONTACT-STATUS-READBACK extends the
  *            tenant-scope route boundary to query-string and fragment
@@ -543,6 +544,10 @@ api.interceptors.request.use(
         || /^\/system-services\/security-incident-assignments\/[^/]+\/(?:accept|decline)$/i.test(config.url)
         || /^\/crm\/owner-workspace\/work-items(?:\/[^/]+(?:\/(?:complete|status|cancel))?)?$/i.test(config.url)
         // C1B reasoning accepts only prompt; forensic time remains in headers.
+        // HR Organization commands are strict Pydantic models. No transport
+        // timestamp belongs in request JSON; forensic evidence stays in headers.
+        || (/^\/hr\/workforce\/(?:structure|assignments)(?:\/|$)/i.test(config.url)
+          && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
         || /^\/wilsy-ai\/reasoning$/i.test(config.url)
         || /^\/wilsy-ai\/history\/session-[a-f0-9-]{36}$/i.test(config.url)
         || /^\/tenant-modules\/(?:operations|intelligence)\/workspace\/work-items(?:\/[^/]+\/complete)?$/i.test(config.url)
