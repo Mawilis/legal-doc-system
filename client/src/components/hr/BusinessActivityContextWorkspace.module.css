@@ -79,6 +79,20 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
   opacity: 1 !important;
 }
 
+.context .founderAcknowledgement {
+  display: flex !important;
+  align-items: flex-start !important;
+  flex-basis: 100%;
+  gap: 9px !important;
+  color: #142b49 !important;
+  -webkit-text-fill-color: #142b49 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.5 !important;
+  opacity: 1 !important;
+}
+.context .founderAcknowledgement input { flex-shrink: 0; margin-top: 3px; }
+
 /*
 ARTIFACT: client/src/components/hr/BusinessActivityContextWorkspace.module.css
 VERSION: v1.0.0-M03-HR03-CONTEXT-STYLES
