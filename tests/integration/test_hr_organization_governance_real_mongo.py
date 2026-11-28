@@ -1,12 +1,13 @@
 """TITLE: WILSY OS HR03 Real Mongo Organization Governance Certificate
-VERSION: v1.0.0-M03-HR03-REAL-MONGO-TRANSACTION-CERT
+VERSION: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Certify live replica-set transactions for tenant-scoped HR business activity,
 department amendment, revision history, abort rollback and command replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr_organization_governance_real_mongo.py
 COLLABORATION / OWNERSHIP: WILSY OS HR Organization engineering
 CERTIFICATION / UPDATE DATE: 2026-11-28
-CHANGELOG: v1.0.0-M03-HR03-REAL-MONGO-TRANSACTION-CERT adds disposable local-only Mongo evidence.
+CHANGELOG: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO additionally certifies transaction-bound approval work graph, replay, independent decision and rollback.
+CHANGELOG: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO adds disposable local-only Mongo evidence.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 test isolation.
 SECURITY / PRIVACY POSTURE: Synthetic test-only data, UUID database, bounded cleanup, never production.
 TENANT BOUNDARY: Distinct synthetic tenants, no root/founder credentials or fixtures.
@@ -29,7 +30,7 @@ from tools.eos.api import hr_organization_business_context_router as business
 from tools.eos.api import hr_organization_lifecycle_router as lifecycle
 from tools.eos.api import hr_organization_assignment_router as assignment
 
-_VERSION = "v1.0.0-M03-HR03-REAL-MONGO-TRANSACTION-CERT"
+_VERSION = "v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO"
 
 
 def _auth(tenant: str, actor: str):
@@ -372,8 +373,82 @@ def test_assignment_fails_closed_on_foreign_employee_or_absent_position(mongo):
     assert db[assignment._PROPOSALS].count_documents({}) == 0
 
 
+def test_hr03_approval_graph_transaction_and_replay(mongo):
+    from tools.eos.api import hr_approval_work_graph as graph
+    db, _ = mongo
+    tenant = "TENANT-SYNTHETIC-A"
+    maker, checker = _auth(tenant, "MAKER"), _auth(tenant, "CHECKER")
+    create = org.create_workforce_structure(
+        "departments", org.OrganizationCreateRequest(
+            record_id="DEP-GRAPH-CERT", name="Operating control",
+            effective_from=date(2026, 11, 28)),
+        "graph-real-create-0001", maker)
+    assert create["record"]["status"] == "DRAFT"
+    args = ("departments", "DEP-GRAPH-CERT",
+            org.OrganizationRevisionRequest(expected_revision=1),
+            "graph-real-submit-0001", maker)
+    submitted = org.submit_workforce_structure(*args)
+    assert submitted["record"]["revision"] == 2
+    assert org.submit_workforce_structure(*args) == submitted
+    aid = graph.approval_id(tenant, "DEPARTMENT", "DEP-GRAPH-CERT")
+    active = graph.read_pending(db, tenant=tenant, capacity="tenant_hr_director")
+    assert active["count"] == 1 and active["items"][0]["approval_id"] == aid
+    assert db[graph.COLLECTION].count_documents({"tenant_id":tenant}) == 1
+    assert graph.read_pending(db, tenant="TENANT-SYNTHETIC-B",
+                              capacity="tenant_hr_director")["count"] == 0
+    with pytest.raises(HTTPException) as denied:
+        org.decide_workforce_structure(
+            "departments", "DEP-GRAPH-CERT",
+            org.OrganizationDecisionRequest(
+                expected_revision=2, decision="APPROVE",
+                reason="Maker cannot independently approve"),
+            "graph-real-denied-0001", maker)
+    assert denied.value.status_code == 403
+    approved = org.decide_workforce_structure(
+        "departments", "DEP-GRAPH-CERT",
+        org.OrganizationDecisionRequest(
+            expected_revision=2, decision="APPROVE",
+            reason="Independently checked organizational accountability"),
+        "graph-real-decide-0001", checker)
+    assert approved["record"]["status"] == "APPROVED"
+    assert graph.read_pending(db, tenant=tenant, capacity="tenant_hr_director")["count"] == 0
+    assert db[graph.EDGES].find_one({"approval_id":aid})["status"] == "COMPLETED"
+    assert db[graph.EVENTS].count_documents({"approval_id":aid}) == 2
+
+
+def test_hr03_graph_write_failure_rolls_back_source(mongo, monkeypatch):
+    from tools.eos.api import hr_approval_work_graph as graph
+    db, _ = mongo
+    tenant = "TENANT-SYNTHETIC-A"
+    maker, checker = _auth(tenant, "MAKER"), _auth(tenant, "CHECKER")
+    org.create_workforce_structure(
+        "departments", org.OrganizationCreateRequest(
+            record_id="DEP-GRAPH-ABORT", name="Rollback",
+            effective_from=date(2026, 11, 28)),
+        "graph-abort-create-0001", maker)
+    org.submit_workforce_structure(
+        "departments", "DEP-GRAPH-ABORT",
+        org.OrganizationRevisionRequest(expected_revision=1),
+        "graph-abort-submit-0001", maker)
+    def fail(*_args, **_kwargs):
+        raise HTTPException(503, "SIMULATED_GRAPH_FAILURE")
+    monkeypatch.setattr(graph, "decided", fail)
+    with pytest.raises(HTTPException):
+        org.decide_workforce_structure(
+            "departments", "DEP-GRAPH-ABORT",
+            org.OrganizationDecisionRequest(
+                expected_revision=2, decision="REJECT",
+                reason="Rollback the entire source transaction"),
+            "graph-abort-decision-0001", checker)
+    source = db[org._ORG_COLLECTION].find_one(
+        {"tenant_id":tenant, "record_id":"DEP-GRAPH-ABORT"})
+    assert (source["status"], source["revision"]) == ("SUBMITTED", 2)
+    aid = graph.approval_id(tenant, "DEPARTMENT", "DEP-GRAPH-ABORT")
+    assert db[graph.COLLECTION].find_one({"approval_id":aid})["status"] == "PENDING"
+    assert db[graph.EDGES].find_one({"approval_id":aid})["status"] == "ACTIVE"
+
 # ARTIFACT: tests/integration/test_hr_organization_governance_real_mongo.py
-# VERSION: v1.0.0-M03-HR03-REAL-MONGO-TRANSACTION-CERT
+# VERSION: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO
 # AUTHORITY BOUNDARY: Disposable real Mongo certificate, never a grant.
 # TENANT POSTURE: Synthetic UUID database, separate tenant A/B, local only.
 # FAIL-CLOSED POSTURE: Unavailable replica-set is a skipped, NOT certified gate.
