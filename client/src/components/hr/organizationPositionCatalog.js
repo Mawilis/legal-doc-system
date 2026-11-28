@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Governed Position Reference Search
- * VERSION: v1.0.0-HR04-SEARCHABLE-POSITION-REFERENCES
+ * VERSION: v1.1.0-HR05-PRODUCT-ALIGNED-POSITION-REFERENCES
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Deterministic, bounded job-title suggestions and collision-checked draft
  *          identifier proposals for the HR Organization position creation flow.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, EOS HR Organization command API;
  *                            external ESCO/SOC mappings require future governed imports.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.0-HR05-PRODUCT-ALIGNED-POSITION-REFERENCES declares job-title reference groups across the eight canonical EOS product identities, without implying tenant subscription, approved job profiles, employment or IAM.
  * CHANGELOG: v1.0.0-HR04-SEARCHABLE-POSITION-REFERENCES introduces searchable, local
  *            reference titles including executive and architecture offices, distinguishes
  *            reference vocabulary from approved company jobs, and suggests identifiers
@@ -55,6 +56,31 @@ const EXECUTIVE_AND_ARCHITECTURE_REFERENCES = Object.freeze([
   'Head of People',
   'Head of Finance',
 ]);
+
+
+/**
+ * Optional functional-role vocabulary for the exact product IDs in
+ * Python EOS TenantProductId. These are not sold entitlements and do not
+ * create formal job families, occupational classifications or posts.
+ */
+export const WILSY_PRODUCT_POSITION_REFERENCES = Object.freeze([
+  {id:'LEGAL_OPERATIONS',titles:['Legal Operations Director','Managing Partner','Legal Practice Manager','Legal Counsel','Litigation Manager','Conveyancer','Paralegal','Matter Manager','Legal Compliance Officer','Legal Secretary','Legal Researcher']},
+  {id:'BILLING',titles:['Chief Financial Officer','Finance Director','Head of Billing','Billing Manager','Revenue Operations Manager','Accounts Receivable Specialist','Credit Controller','Invoice Specialist','Finance Manager','Financial Controller','Bookkeeper']},
+  {id:'CRM',titles:['Chief Revenue Officer','Sales Director','Sales Operations Manager','Account Executive','Account Manager','Customer Success Manager','Business Development Manager','Marketing Manager','CRM Administrator','Customer Relations Officer']},
+  {id:'POS',titles:['Retail Operations Manager','Store Manager','Cashier','POS Operator','Inventory Controller','Returns Specialist','Branch Manager','Merchandising Manager','Retail Sales Associate','Stock Controller']},
+  {id:'HR',titles:['Chief People Officer','HR Director','HR Manager','Human Resources Business Partner','Talent Acquisition Specialist','Employee Relations Manager','Payroll Administrator','Workforce Planning Analyst','Learning & Development Manager','HR Generalist']},
+  {id:'OPERATIONS',titles:['Chief Operating Officer','Operations Director','Operations Manager','Procurement Manager','Supply Chain Manager','Logistics Coordinator','Quality Assurance Manager','Business Continuity Manager','Facilities Manager','Workshop Manager','Service Delivery Manager']},
+  {id:'INTELLIGENCE',titles:['Chief Data Officer','Business Intelligence Analyst','Data Analyst','Analytics Engineer','Data Governance Manager','Intelligence Analyst','Research Analyst','Reporting Analyst','Data Engineer','Decision Support Specialist']},
+  {id:'PROJECTS',titles:['PMO Director','Programme Manager','Project Manager','Project Coordinator','Portfolio Manager','Delivery Manager','Change Manager','Project Controls Analyst','Implementation Specialist','Scrum Master']},
+]);
+
+export function getProductPositionReferenceTitles(productId='ALL') {
+  if (productId==='ALL') return [...new Set(
+    WILSY_PRODUCT_POSITION_REFERENCES.flatMap(group=>group.titles)
+  )];
+  const product=WILSY_PRODUCT_POSITION_REFERENCES.find(group=>group.id===productId);
+  return product ? [...product.titles] : [];
+}
 
 const ALIASES = Object.freeze({
   'Founder & Chief Executive Officer': ['founder', 'owner ceo', 'founder ceo', 'founding director'],
@@ -139,7 +165,7 @@ export function suggestPositionDraftCode(title, verifiedSameTenantRecords = []) 
 
 /*
  * ARTIFACT: organizationPositionCatalog.js
- * VERSION: v1.0.0-HR04-SEARCHABLE-POSITION-REFERENCES
+ * VERSION: v1.1.0-HR05-PRODUCT-ALIGNED-POSITION-REFERENCES
  * AUTHORITY BOUNDARY: Read-only, local reference titles; no position, employment or IAM grants.
  * TENANT POSTURE: Only caller-supplied same-tenant verified records may inform draft code proposals.
  * FAIL-CLOSED POSTURE: EOS create command independently validates all draft fields and uniqueness.
