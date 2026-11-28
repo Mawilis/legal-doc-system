@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Owner People Governance Mounted Runtime Certificate
- * VERSION: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT
+ * VERSION: v1.4.0-OWNER-SCOPE-CURRENTNESS-CERT
  * AUTHORITY: WILSY OS frontend regression certification
  * EPITOME: Mount Owner People governance against EOS-shaped authorized and denied responses.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Headquarters and Python EOS Organization read.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.4.0-OWNER-SCOPE-CURRENTNESS-CERT certifies prior-tenant data clears immediately when the same mounted Owner governance surface changes authenticated tenant while new EOS requests are pending.
  * CHANGELOG: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT proves Owner People requests remain bound to an independently selected paying tenant, EOS denials never become verified empty, Founder-only capacity switching is not rendered to paying tenants, and invalid session scopes make no request.
  * CHANGELOG: v1.2.0-OWNER-PEOPLE-OPERATING-SEARCH-CERT verifies task-first navigation and exact, client-only searching of source-verified Organization records while preserving denied scope and no synthetic grants.
  * CHANGELOG: v1.1.0-OWNER-APPROVAL-GRAPH-READ-CERT certifies independently verified pending approval graph queue, source-owned review destination and denied/unavailable honesty.
@@ -117,6 +118,31 @@ describe('Owner People EOS source',()=>{
     expect(screen.queryByText(/EOS-verified records/)).not.toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
   });
+  it('never displays previous tenant Organization records while a new Owner tenant scope is verifying',async()=>{
+    const tenantA='CUSTOMER-TENANT-A',tenantB='CUSTOMER-TENANT-B';
+    mocks.get.mockImplementation((path,config)=>{
+      const tenant=config?.headers?.['X-Tenant-ID'];
+      if(tenant===tenantB)return new Promise(()=>{});
+      if(path==='/hr/workforce/structure')return Promise.resolve({data:{
+        schema:'WILSY-HR-ORGANIZATION-REGISTRY/V1',
+        source:'EOS_HR_ORGANIZATION_REGISTRY',tenant_id:tenantA,count:1,
+        items:[{kind:'DEPARTMENT',record_id:'A-DEPARTMENT',
+          name:'Tenant A confidential department',status:'APPROVED',revision:3}]}});
+      return Promise.resolve({data:{schema:'WILSY-HR-APPROVAL-WORK-GRAPH/V1',
+        source:'EOS_HR_APPROVAL_WORK_GRAPH',tenant_id:tenantA,count:0,items:[]}});
+    });
+    const view=render(<MemoryRouter><OwnerPeopleGovernanceWorkspace {...props}
+      tenantId={tenantA} sessionScope="session-A"/></MemoryRouter>);
+    expect(await screen.findByText('Tenant A confidential department')).toBeInTheDocument();
+    view.rerender(<MemoryRouter><OwnerPeopleGovernanceWorkspace {...props}
+      tenantId={tenantB} sessionScope="session-B"/></MemoryRouter>);
+    expect(screen.queryByText('Tenant A confidential department')).not.toBeInTheDocument();
+    expect(screen.queryByText(/1 EOS-verified records/)).not.toBeInTheDocument();
+    await waitFor(()=>expect(mocks.get).toHaveBeenCalledWith('/hr/workforce/structure',{
+      headers:{'X-Tenant-ID':tenantB},
+    }));
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
   it('does not issue source reads with no authenticated tenant or non-Owner capacity',async()=>{
     mount({tenantId:null});
     await waitFor(()=>expect(screen.getByText('Organization source not verified')).toBeInTheDocument());
@@ -143,7 +169,7 @@ describe('Owner People EOS source',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
- * VERSION: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT
+ * VERSION: v1.4.0-OWNER-SCOPE-CURRENTNESS-CERT
  * AUTHORITY BOUNDARY: Rendering cannot grant HR operations.
  * TENANT POSTURE: Exact source authorization is mandatory.
  * FAIL-CLOSED POSTURE: 403 is denied, never a verified empty state.
