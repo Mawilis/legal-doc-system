@@ -5210,7 +5210,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     const entry = workforceStructure.items.find(item => item.kind+':'+item.record_id === organizationReviewId);
                     if (!entry || entry.status !== 'SUBMITTED' ||
                       (entry.current_principal_is_maker && !canonicalFounderDecisionEligible)) return null;
-                    return <section aria-label="Organization independent review" style={{padding:'15px 17px',borderTop:'1px solid #dce6f1',display:'grid',gap:11}}>
+                    return <section aria-label={entry.current_principal_is_maker ? 'Governed Founder decision' : 'Organization independent review'} style={{padding:'15px 17px',borderTop:'1px solid #dce6f1',display:'grid',gap:11}}>
                       <strong style={{color:'#142f50',fontSize:14}}>Review {entry.name}</strong>
                       <label style={{display:'grid',gap:5,fontSize:12,color:'#304e6e',fontWeight:650}}>
                         Your decision reason
@@ -5230,8 +5230,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           (entry.current_principal_is_maker && (!founderDecisionAcknowledged ||
                             organizationDecisionReason.trim().length < 20))} onClick={() => void runOrganizationCommand('approve',entry)}
                           style={{padding:'9px 13px',borderRadius:8,background:'#173c70',color:'#fff',fontWeight:700}}>Approve proposal</button>
-                        <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => void runOrganizationCommand('reject',entry)}
-                          style={{padding:'9px 13px',borderRadius:8,border:'1px solid #aabbd0',color:'#173c70',fontWeight:700}}>Reject proposal</button>
+                        {!entry.current_principal_is_maker && <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => void runOrganizationCommand('reject',entry)}
+                          style={{padding:'9px 13px',borderRadius:8,border:'1px solid #aabbd0',color:'#173c70',fontWeight:700}}>Reject proposal</button>}
                         <button type="button" onClick={() => {setOrganizationReviewId(null);setOrganizationDecisionReason('');}}
                           style={{padding:'9px 13px',borderRadius:8,border:'1px solid #aabbd0',color:'#173c70'}}>Cancel</button>
                       </div>
