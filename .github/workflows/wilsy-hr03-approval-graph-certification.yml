@@ -1,14 +1,15 @@
 # TITLE: WILSY OS — HR03 Canonical Approval Work Graph Certification
-# VERSION: v1.3.0-HR03-OWNER-PEOPLE-ENTRY-CERT
+# VERSION: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT
 # AUTHORITY: WILSY OS Core Governance — CI evidence only
 # EPITOME: Compile, source-policy and My Work tests, client navigation, sovereign integrity and build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-hr03-approval-graph-certification.yml
 # COLLABORATION / OWNERSHIP: Python EOS HR03 source owners and WILSY CI
 # CERTIFICATION / UPDATE DATE: 2026-11-28
+# CHANGELOG: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT mounts real Owner People page with EOS-shaped verified and denied source evidence.
 # CHANGELOG: v1.3.0-HR03-OWNER-PEOPLE-ENTRY-CERT certifies Owner People governance route as distinct from HR-operating scope.
 # CHANGELOG: v1.2.0-HR03-ANCESTOR-VERIFIED-SOURCE-CERT fetches head and its parent to ensure commit-changed artifact integrity never falls back to a shallow root snapshot.
 # CHANGELOG: v1.1.0-HR03-EXACT-SOURCE-HEAD-CERT selects real pull-request head to avoid synthetic-merge unrelated base-branch changes in exact-head governance certification.
-# CHANGELOG: v1.3.0-HR03-OWNER-PEOPLE-ENTRY-CERT certifies current approval graph source, IAM and navigation contracts.
+# CHANGELOG: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT certifies current approval graph source, IAM and navigation contracts.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32
 # SECURITY / PRIVACY POSTURE: No secrets, production grants or user-specific test fixtures.
 # TENANT BOUNDARY: Source tests enforce canonical employer and cross-tenant denial.
@@ -94,6 +95,7 @@ jobs:
       - name: Founder approval navigation and Organization UX tests
         run: |
           npm --prefix client run test:run -- \
+            src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx \
             src/__tests__/components/hrOwnerPeopleGovernanceRoute.test.js \
             src/__tests__/components/hrApprovalWorkGraphNavigation.test.js \
             src/__tests__/components/hrFounderApprovalNavigation.test.js \
@@ -103,7 +105,7 @@ jobs:
         run: npm --prefix client run build
 
 # ARTIFACT: .github/workflows/wilsy-hr03-approval-graph-certification.yml
-# VERSION: v1.3.0-HR03-OWNER-PEOPLE-ENTRY-CERT
+# VERSION: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT
 # AUTHORITY BOUNDARY: Nonproduction automated certification only.
 # TENANT POSTURE: No live tenant data or credentials.
 # FAIL-CLOSED POSTURE: A failed check blocks certification.
