@@ -398,7 +398,7 @@ def _read_hr(
                 "status": "OPEN", "priority": "NORMAL", "kind": "APPROVAL",
                 "revision": revision,
                 "owner_principal_id": principal_id,
-                "updated_at": row["submitted_at"],
+                "updated_at": row.get("submitted_at") or row["recorded_at"],
                 "approval_request_id": row["approval_id"],
                 "approval_subject_ref": row["subject_ref"],
                 "audience_evidence": {
