@@ -3251,7 +3251,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       if (action === 'create') focusOrganizationRecord(recordId);
       setOrganizationReviewId(null);
       setOrganizationDecisionReason('');
-      setOrganizationCommandState({status:'VERIFIED',message:saved.kind + ' ' + recordId + ' · ' + saved.status + ' · revision ' + saved.revision + ' verified after readback.'});
+      setOrganizationCommandState({status:'VERIFIED',message:saved.status === 'SUBMITTED'
+        ? 'Submitted for approval. EOS verified revision ' + saved.revision + '. An authorized reviewer other than the submitting principal must record the decision.'
+        : saved.status === 'APPROVED'
+          ? 'Approved. EOS verified revision ' + saved.revision + '.'
+          : saved.status === 'REJECTED'
+            ? 'Decision recorded: rejected. EOS verified revision ' + saved.revision + '.'
+            : 'Draft saved. EOS verified revision ' + saved.revision + '.'});
       if (action === 'create') reportOrganizationDraftUsage(scope);
     } catch (error) {
       if (tenantScopeKeyRef.current !== scope) return;
@@ -5186,7 +5192,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 disabled={organizationCommandState.status === 'PENDING'}
                                 onClick={() => {setOrganizationReviewId(item.kind+':'+item.record_id);setOrganizationDecisionReason('');setOrganizationCommandState({status:'IDLE',message:''});}}
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Review decision</button>}
-                              {item.status === 'SUBMITTED' && item.current_principal_is_maker && <span style={{fontSize:12,color:'#526781'}}>Awaiting independent checker</span>}
+                              {item.status === 'SUBMITTED' && item.current_principal_is_maker && <span style={{fontSize:13,color:'#304b69',fontWeight:600}}>Submitted · Reviewer decision pending</span>}
                             </div>
                           </div>)}
                         </div>}
@@ -5345,9 +5351,18 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <button type="button" onClick={() => setOrganizationFormOpen(false)}>Cancel</button>
                     </div>
                   </form>}
-                  {!!organizationCommandState.message && <p role="status" style={{fontSize:14,fontWeight:650,lineHeight:1.5,color:organizationCommandState.status==='VERIFIED'?'#194c3d':'#7a302d',padding:'14px 17px'}}>
-                    {organizationCommandState.message}
-                  </p>}
+                  {!!organizationCommandState.message && <div role="status" aria-live="polite"
+                    style={{margin:'10px 17px 15px',padding:'12px 14px',borderRadius:8,
+                      border:'1px solid ' + (organizationCommandState.status === 'VERIFIED' ? '#a8d1c1' : '#e3b9b4'),
+                      background:organizationCommandState.status === 'VERIFIED' ? '#f0f8f4' : '#fff5f3',
+                      color:organizationCommandState.status === 'VERIFIED' ? '#174c3c' : '#82382f'}}>
+                    <strong style={{display:'block',fontSize:14,lineHeight:1.5}}>
+                      {organizationCommandState.status === 'VERIFIED' ? 'EOS record verified' : 'Action not completed'}
+                    </strong>
+                    <p style={{fontSize:13,lineHeight:1.6,margin:'4px 0 0',color:'inherit'}}>
+                      {organizationCommandState.message}
+                    </p>
+                  </div>}
                 </section>
               {!organizationFormOpen && !organizationFocusedRecordId && workforceStructureStatus === 'VERIFIED' && workforceStructure &&
                 <section aria-label="Additional Organization governance" style={{marginTop:12,border:'1px solid #d1deec',borderRadius:9,overflow:'hidden'}}>
