@@ -2408,6 +2408,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [workforceStructureStatus, setWorkforceStructureStatus] = useState('IDLE');
   const [workforceStructureFailureCode, setWorkforceStructureFailureCode] = useState(null);
   const [supportingOrganizationOpen, setSupportingOrganizationOpen] = useState(false);
+  const [organizationGovernanceOpen, setOrganizationGovernanceOpen] = useState(false);
   const [organizationFormOpen, setOrganizationFormOpen] = useState(false);
   const [organizationFocusedRecordId, setOrganizationFocusedRecordId] = useState(() => {
     if (window.location.pathname !== '/people/workforce/organization') return null;
@@ -5161,16 +5162,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {workforceStructureStatus === 'PENDING' && <p role="status" style={{padding:17,color:'#4b607a'}}>Checking the approved structure register…</p>}
                   {workforceStructureStatus === 'DENIED' && <p role="alert" style={{padding:17,color:'#4b607a'}}>Access to the organization register is denied for this capacity.</p>}
                   {workforceStructureStatus === 'UNAVAILABLE' && <div role="status" style={{padding:17,display:'grid',gap:8,color:'#4b607a'}}><p>The organization register could not be verified. No approved structure is displayed.</p><p style={{fontSize:12}}>Source: /api/hr/workforce/structure · {workforceStructureFailureCode || 'UNVERIFIED'}. Verify the authenticated response in Network. The runtime returned this status; do not infer an empty register or bypass authorization.</p><button type="button" onClick={() => setWorkforceOrganizationRefresh(n => n + 1)} style={{justifySelf:'start',border:'1px solid #aabdd3',borderRadius:8,padding:'8px 12px',color:'#173c70'}}>Retry registry read</button></div>}
-                  {!organizationFocusedRecordId && workforceStructureStatus === 'VERIFIED' && workforceStructure &&
-                    <div style={{padding:'0 17px'}}>
-                      <BusinessActivityContextWorkspace tenantId={tenantId} scopeKey={tenantScopeKey}
-                        onApproved={ids => {
-                          setApprovedBusinessActivityIds(ids);
-                          if (!departmentModelManuallyChosenRef.current && ids.length) {
-                            setDepartmentModel(ids[0]);
-                          }
-                        }}/>
-                    </div>}
+
                   {workforceStructureStatus === 'VERIFIED' && workforceStructure && <div style={{padding:'15px 17px'}}>
                     {organizationFocusedRecordId && !workforceStructure.items.some(item => item.record_id === organizationFocusedRecordId)
                       ? <p role="status" style={{fontSize:13,color:'#526781'}}>This record is not present in the latest verified registry. Return to all organization work to refresh.</p>
@@ -5356,12 +5348,29 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {!!organizationCommandState.message && <p role="status" style={{fontSize:14,fontWeight:650,lineHeight:1.5,color:organizationCommandState.status==='VERIFIED'?'#194c3d':'#7a302d',padding:'14px 17px'}}>
                     {organizationCommandState.message}
                   </p>}
-                  {!organizationFormOpen && !organizationFocusedRecordId && workforceStructureStatus === 'VERIFIED' && workforceStructure && <OrganizationLifecycleWorkspace
-                    tenantId={tenantId} scopeKey={tenantScopeKey} structure={workforceStructure}
-                    onUpdated={() => setWorkforceOrganizationRefresh(value => value + 1)}/>}
-                  {!organizationFormOpen && !organizationFocusedRecordId && workforceStructureStatus === 'VERIFIED' && workforceStructure && <OrganizationAssignmentWorkspace
-                    tenantId={tenantId} scopeKey={tenantScopeKey} structure={workforceStructure}/>}
                 </section>
+              {!organizationFormOpen && !organizationFocusedRecordId && workforceStructureStatus === 'VERIFIED' && workforceStructure &&
+                <section aria-label="Additional Organization governance" style={{marginTop:12,border:'1px solid #d1deec',borderRadius:9,overflow:'hidden'}}>
+                  <button type="button" aria-expanded={organizationGovernanceOpen}
+                    onClick={() => setOrganizationGovernanceOpen(open => !open)}
+                    style={{width:'100%',minHeight:44,textAlign:'left',padding:'10px 15px',
+                      background:'#f4f7fb',color:'#173c70',fontSize:13,fontWeight:700,
+                      border:0,cursor:'pointer'}}>
+                    {organizationGovernanceOpen ? '▾' : '▸'} Governance and supporting evidence
+                  </button>
+                  {organizationGovernanceOpen && <div style={{padding:'0 14px 14px'}}>
+                    <BusinessActivityContextWorkspace tenantId={tenantId} scopeKey={tenantScopeKey}
+                      onApproved={ids => {
+                        setApprovedBusinessActivityIds(ids);
+                        if (!departmentModelManuallyChosenRef.current && ids.length) setDepartmentModel(ids[0]);
+                      }}/>
+                    <OrganizationLifecycleWorkspace tenantId={tenantId} scopeKey={tenantScopeKey}
+                      structure={workforceStructure}
+                      onUpdated={() => setWorkforceOrganizationRefresh(value => value + 1)}/>
+                    <OrganizationAssignmentWorkspace tenantId={tenantId} scopeKey={tenantScopeKey}
+                      structure={workforceStructure}/>
+                  </div>}
+                </section>}
 
               {!organizationFormOpen && !organizationFocusedRecordId && <section aria-label="Observed workforce and headcount planning" style={{marginTop:14,border:'1px solid #dbe5f0',borderRadius:10,overflow:'hidden'}}>
                 <button type="button" aria-expanded={supportingOrganizationOpen} onClick={() => setSupportingOrganizationOpen(open => !open)} style={{width:'100%',textAlign:'left',cursor:'pointer',padding:'12px 15px',fontSize:13,fontWeight:700,color:'#173c70',background:'#f8fafd'}}>{supportingOrganizationOpen ? '▾' : '▸'} Observed workforce and headcount planning <span style={{fontSize:12,fontWeight:400,color:'#526781'}}>· Separate source records</span></button>
