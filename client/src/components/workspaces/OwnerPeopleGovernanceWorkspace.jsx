@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Owner People Governance Workspace
- * VERSION: v1.0.0-EXACT-OWNER-PEOPLE-SOURCE
+ * VERSION: v1.1.0-OWNER-ACTIONABLE-PEOPLE-HANDOFF
  * AUTHORITY: Python EOS Organization read / approval source; no HR capacity inference.
  * EPITOME: The canonical company Owner can operate on admitted Organization
  *   records without being directed to employee/hiring HR screens that require
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, Global Principal and EOS Organization registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.1.0-OWNER-ACTIONABLE-PEOPLE-HANDOFF connects Owner People governance to full My Work execution and the existing HR capacity switch, without synthesizing sensitive HR permissions or source facts.
  * CHANGELOG: v1.0.0-EXACT-OWNER-PEOPLE-SOURCE separates Owner governing work from HR operating records.
  * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: No employee records, offer content or MFA tokens.
@@ -114,10 +115,18 @@ export default function OwnerPeopleGovernanceWorkspace({
           </div>
         </div>)}
       </section>}
-      <section className="ownerPeople__panel">
-        <h2>HR operations are a separate authorized capacity</h2>
-        <p className="ownerPeople__meta" style={{margin:'9px 0 14px'}}>Employee files, hiring, offers, headcount and payroll remain governed by their own EOS permissions. Your Founder/Owner designation does not create those grants, and this view does not request or disclose those records.</p>
-        <button type="button" className="ownerPeople__button" onClick={onEnterHrCapacity}>Enter authorized HR capacity</button>
+      <section className="ownerPeople__panel" aria-label="People operational actions">
+        <div className="ownerPeople__head">
+          <div><h2>Continue People operations</h2>
+            <p className="ownerPeople__meta">Open your source-verified work or switch into a separately authorized HR capacity to execute employee, hiring and staffing commands.</p>
+          </div>
+          <div className="ownerPeople__actions">
+            <button type="button" className="ownerPeople__button ownerPeople__button--primary" onClick={()=>navigate('/my-work')}>Open My Work</button>
+            <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals')}>Review organization decisions</button>
+            <button type="button" className="ownerPeople__button" onClick={onEnterHrCapacity}>Enter authorized HR capacity</button>
+          </div>
+        </div>
+        <p className="ownerPeople__meta" style={{marginTop:12}}>Employee files, offers, headcount and payroll remain protected by independent EOS source permissions. This Owner view neither creates grants nor infers unavailable HR counts.</p>
       </section>
     </div>
   </section>;
@@ -125,7 +134,7 @@ export default function OwnerPeopleGovernanceWorkspace({
 
 /*
  * ARTIFACT: client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
- * VERSION: v1.0.0-EXACT-OWNER-PEOPLE-SOURCE
+ * VERSION: v1.1.0-OWNER-ACTIONABLE-PEOPLE-HANDOFF
  * AUTHORITY BOUNDARY: Reads are admitted by EOS, no implied employee access.
  * TENANT POSTURE: Exact current canonical company only.
  * FAIL-CLOSED POSTURE: Denied or unavailable does not become verified zero.
