@@ -1,11 +1,12 @@
 # TITLE: WILSY OS Headquarters Workforce Directory Certification
-# VERSION: v1.5.0-HR05-PRODUCT-DEPARTMENT-PARITY-CERT
+# VERSION: v1.6.0-P0-OWNER-APPROVAL-JUSTIFICATION-REGRESSION
 # AUTHORITY: WILSY OS Core Governance; certification only.
 # EPITOME: Certifies workforce authorization, synthetic UI, and disposable Mongo
 #          without expanding real tenant or project assignment authority.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-workforce-directory-certification.yml
 # COLLABORATION / OWNERSHIP: Python EOS workforce authority and Headquarters client.
 # CERTIFICATION / UPDATE DATE: 2026-11-27
+# CHANGELOG: v1.6.0-P0-OWNER-APPROVAL-JUSTIFICATION-REGRESSION includes the Executive Leadership approval reason composer and Founder no-auto-approval regression in exact-head workforce client certification.
 # CHANGELOG: v1.5.0-HR05-PRODUCT-DEPARTMENT-PARITY-CERT includes exact Python EOS eight-product identifier parity and mounted HR enterprise/sector/product department selection tests in the source-owned workforce gate.
 # CHANGELOG: v1.4.0-HR04-POSITION-CATALOG-REFERENCE-CERT adds exact-head searchable position-reference tests and client build to workforce certification; no extra source authority or IAM grants.
 # CHANGELOG: v1.3.0-M03-HR03-ASSIGNMENT-TRANSACTION-AND-CLIENT-CERT adds governed employee assignment source compilation, real-Mongo move/replay/version and client accessibility tests.
@@ -65,6 +66,10 @@ on:
       - "tests/unit/test_permission_namespace.py"
       - "tests/unit/test_tenant_authorization_http_workforce.py"
       - "tests/integration/test_tenant_authorization_http_workforce_real_mongo.py"
+      - "client/src/components/workspaces/FounderOrganizationApprovals.jsx"
+      - "client/src/components/workspaces/founderApprovalReason.js"
+      - "client/src/__tests__/components/hrFounderApprovalReason.test.js"
+      - "client/src/__tests__/components/hrFounderApprovalNavigation.test.js"
       - "client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx"
       - "client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx"
       - ".github/workflows/headquarters-workforce-directory-certification.yml"
@@ -166,13 +171,15 @@ jobs:
             src/__tests__/components/hrPositionCatalog.test.js \
             src/__tests__/components/hrDepartmentProductCatalog.test.js \
             src/__tests__/components/hrDashboardReadState.test.jsx \
+            src/__tests__/components/hrFounderApprovalNavigation.test.js \
+            src/__tests__/components/hrFounderApprovalReason.test.js \
             src/__tests__/components/hrDashboardAuthorityBoundary.test.js
       - name: Build authenticated client
         working-directory: client
         run: npm run build
 
 # ARTIFACT: headquarters-workforce-directory-certification.yml
-# VERSION: v1.5.0-HR05-PRODUCT-DEPARTMENT-PARITY-CERT
+# VERSION: v1.6.0-P0-OWNER-APPROVAL-JUSTIFICATION-REGRESSION
 # AUTHORITY BOUNDARY: Workflow asserts existing IAM and UI; no grants.
 # TENANT POSTURE: Synthetic tests and disposable Mongo only.
 # FAIL-CLOSED POSTURE: Tests and build remain mandatory.
