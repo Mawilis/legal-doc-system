@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Multi-Sector Department Suggestion Catalog
- * VERSION: v2.0.0-HR05-PRODUCT-ALIGNED-ENTERPRISE-COVERAGE
+ * VERSION: v2.1.0-HR05-EXPLICIT-BROWSE-SOURCE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Versioned optional department vocabulary for many business models; not canonical tenant or staffing state.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/organizationDepartmentCatalog.js
  * COLLABORATION / OWNERSHIP: WILSY OS HR Organization / Python EOS engineering
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v2.1.0-HR05-EXPLICIT-BROWSE-SOURCE distinguishes industry-only, combined, and specific WILSY product-reference browsing so selectors never silently ignore the user's selected business model.
  * CHANGELOG: v2.0.0-HR05-PRODUCT-ALIGNED-ENTERPRISE-COVERAGE maps all eight EOS tenant-selectable product identities to non-authorizing department reference groups; adds Enterprise Executive/Board/Governance, worldwide cross-industry search, mixed business activity composition and collision-aware suggestions, without inferring subscription activation.
  * CHANGELOG: v1.1.0-M03-HR03-MULTISECTOR-SUGGESTION-CATALOG adds governed source, consumer and evidence contracts without expanding IAM grants.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 technical controls.
@@ -81,7 +82,7 @@ export const ORGANIZATION_ENTERPRISE_FUNCTIONS = Object.freeze([
  * filter only selects suggested reference text. EOS owns each draft and approval.
  */
 export function getDepartmentReferenceMatches(
-  {modelId='all',productId='ALL',query='',limit=80}={},
+  {modelId='all',productId='NONE',query='',limit=80}={},
   verifiedTenantRecords=[],
 ) {
   const text=String(query||'').trim().toLocaleLowerCase();
@@ -110,7 +111,7 @@ export function getDepartmentReferenceMatches(
     for (const product of WILSY_ORGANIZATION_PRODUCT_REFERENCE) {
       groups.push({label:product.label+' · WILSY product functions',names:product.departments});
     }
-  } else {
+  } else if (productId!=='NONE') {
     return [];
   }
   const found=new Map();
@@ -148,7 +149,7 @@ export function getDepartmentSuggestions(modelId, query = '', approvedRecords = 
 
 /**
  * ARTIFACT: client/src/components/hr/organizationDepartmentCatalog.js
- * VERSION: v2.0.0-HR05-PRODUCT-ALIGNED-ENTERPRISE-COVERAGE
+ * VERSION: v2.1.0-HR05-EXPLICIT-BROWSE-SOURCE
  * AUTHORITY BOUNDARY: Presentation/projection only; Python EOS owns authorizations and decisions.
  * TENANT POSTURE: Exact authorized tenant only; no cross-tenant records, Owner or root fallback.
  * FAIL-CLOSED POSTURE: Missing or contradictory evidence is denied/unavailable, never approved.
