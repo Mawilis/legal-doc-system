@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.3.0-HR03-DURABLE-APPROVAL-WORK-GRAPH
+ * VERSION: v1.4.0-HR03-APPROVE-REJECT-WORKFLOW
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
@@ -112,6 +112,8 @@ export default function FounderOrganizationApprovals() {
   const [selected,setSelected]=useState(null);
   const [reason,setReason]=useState('');
   const [ack,setAck]=useState(false);
+  const [decisionMode,setDecisionMode]=useState('APPROVE');
+  const commandInFlight=useRef(false);
   const [command,setCommand]=useState({status:'IDLE',message:''});
   const keys=useRef(new Map());
   const scope=String(user.id || '')+'|'+String(auth.sessionGeneration ?? '')+'|'+String(auth.tenantId || '');
@@ -154,7 +156,7 @@ export default function FounderOrganizationApprovals() {
     setSources({status:errors.length?'PARTIAL':'VERIFIED',structure,activity,graph,errors});
     return {structure,activity};
   },[permitted,scope]);
-  useEffect(()=>{keys.current.clear();setSelected(null);setReason('');setAck(false);setCommand({status:'IDLE',message:''});void load();return()=>{serial.current+=1;};},[load]);
+  useEffect(()=>{keys.current.clear();setSelected(null);setReason('');setAck(false);setDecisionMode('APPROVE');setCommand({status:'IDLE',message:''});void load();return()=>{serial.current+=1;};},[load]);
   const rows=[
     ...(sources.structure?.items || []).filter(item=>item.status === 'SUBMITTED').map(item=>({
       key:'org:'+item.kind+':'+item.record_id,
@@ -188,7 +190,7 @@ export default function FounderOrganizationApprovals() {
       const current=Math.max(0,rows.findIndex(item=>item.key===selected));
       const next=(current+(event.key==='j'?1:-1)+rows.length)%rows.length;
       setSelected(rows[next].key);
-      setReason('');setAck(false);
+      setReason('');setAck(false);setDecisionMode('APPROVE');
       document.querySelectorAll('.founderApproval__record')[next]?.focus();
     };
     window.addEventListener('keydown',onKey);
@@ -215,20 +217,22 @@ export default function FounderOrganizationApprovals() {
     }
   };
 
-  const approve=async () => {
-    if(!permitted || command.status === 'PENDING' || !selected ||
+  const decide=async (decision) => {
+    if(!permitted || command.status === 'PENDING' || commandInFlight.current ||
+      !['APPROVE','REJECT'].includes(decision) || !selected ||
       !ack || reason.trim().length < 20 || reason.trim().length > 2000) return;
     const row=rows.find(item=>item.key===selected);
     if(!row) {setCommand({status:'UNVERIFIED',message:'Selection no longer appears in verified EOS source. Refresh.'});return;}
     const path=row.kind === 'organization'
       ? '/hr/workforce/structure/'+(row.recordKind === 'POSITION'?'positions':'departments')+'/'+encodeURIComponent(row.recordId)+'/decision'
       : '/hr/workforce/structure/context/proposals/'+encodeURIComponent(row.proposalId)+'/decision';
-    const payload={expected_revision:row.revision,decision:'APPROVE',reason:reason.trim(),
+    const payload={expected_revision:row.revision,decision,reason:reason.trim(),
       founder_override_acknowledged:true};
     const fingerprint=JSON.stringify({scope,path,payload});
     const key=keys.current.get(fingerprint) || crypto.randomUUID();
     keys.current.set(fingerprint,key);
     const currentScope=scopeRef.current;
+    commandInFlight.current=true;
     setCommand({status:'PENDING',message:'Verifying your decision and its saved record.'});
     try {
       const response=await api.post(path,payload,{headers:{...headers,'Idempotency-Key':key}});
@@ -236,22 +240,23 @@ export default function FounderOrganizationApprovals() {
       const returned=row.kind==='organization' ? response?.data?.record : response?.data?.proposal;
       const expectedSchema=row.kind==='organization'
         ? 'WILSY-HR-ORGANIZATION-COMMAND/V1' : 'WILSY-HR-BUSINESS-ACTIVITY-COMMAND/V1';
+      const expectedStatus=decision==='APPROVE'?'APPROVED':'REJECTED';
       if(response?.data?.schema!==expectedSchema || response.data.tenant_id!==TENANT ||
-        returned?.status!=='APPROVED' || returned?.revision!==row.revision+1)
+        returned?.status!==expectedStatus || returned?.revision!==row.revision+1)
         throw Error('UNVERIFIED_DECISION_RESPONSE');
       const readback=await api.get(row.kind==='organization'?'/hr/workforce/structure':'/hr/workforce/structure/context',{headers});
       if(currentScope!==scopeRef.current) return;
       const body=readback?.data;
       const verified=row.kind==='organization'
         ? registryValid(body) && body.items.some(item=>item.record_id===row.recordId &&
-          item.kind===row.recordKind && item.status==='APPROVED' && item.revision===returned.revision)
+          item.kind===row.recordKind && item.status===expectedStatus && item.revision===returned.revision)
         : activityValid(body) && body.proposals.some(item=>item.proposal_id===row.proposalId &&
-          item.status==='APPROVED' && item.revision===returned.revision &&
-          item.activity_ids.every(id=>body.activity_ids.includes(id)));
+          item.status===expectedStatus && item.revision===returned.revision &&
+          (decision==='REJECT' || item.activity_ids.every(id=>body.activity_ids.includes(id))));
       if(!verified) throw Error('EOS_READBACK_NOT_VERIFIED');
       keys.current.delete(fingerprint);
       setReason('');setAck(false);
-      setCommand({status:'VERIFIED',message:'Approved · Revision '+returned.revision+' verified against the saved record.'});
+      setCommand({status:'VERIFIED',message:(decision==='APPROVE'?'Approved':'Rejected')+' · Revision '+returned.revision+' verified against the saved record.'});
       await load();
     } catch(error) {
       if(currentScope!==scopeRef.current) return;
@@ -259,7 +264,9 @@ export default function FounderOrganizationApprovals() {
         ? 'EOS denied the Owner decision permission. The existing IAM grant must be verified; no approval occurred.'
         : error?.response?.status===409
           ? 'Proposal revision changed or conflicted. Refresh the verified queue before a new decision.'
-          : 'EOS approval or persisted readback is not verified. Do not claim approval.'});
+          : 'The decision or persisted readback is not verified. Do not claim success.'});
+    } finally {
+      commandInFlight.current=false;
     }
   };
   const graphLinkedKeys=new Set((sources.graph?.items || []).map(item=>
@@ -321,7 +328,7 @@ export default function FounderOrganizationApprovals() {
               <div className="founderApproval__recordList">
                 {rows.map((row)=> <button type="button" className="founderApproval__record" key={row.key}
                   disabled={command.status==='PENDING'} aria-pressed={selected===row.key}
-                  onClick={()=>{setSelected(row.key);setReason('');setAck(false);setCommand({status:'IDLE',message:''});}}>
+                  onClick={()=>{setSelected(row.key);setReason('');setAck(false);setDecisionMode('APPROVE');setCommand({status:'IDLE',message:''});}}>
                   <span className="founderApproval__recordTop">
                     <strong>{row.label}</strong>
                     <span className="founderApproval__status">Submitted</span>
@@ -375,7 +382,7 @@ export default function FounderOrganizationApprovals() {
                 <div>
                   <div className="founderApproval__choice">
                     <label className="founderApproval__label" htmlFor="founder-approval-reason">Approval justification</label>
-                    {((activeRow.kind==='activity' && activeRow.activityIds.length===1 && activeRow.activityIds[0]==='technology') || (activeRow.kind==='organization' && activeRow.recordKind==='DEPARTMENT' && activeRow.recordId==='DEP-INFRASTRUCTURE-OPERATIONS')) &&
+                    {decisionMode==='APPROVE' && ((activeRow.kind==='activity' && activeRow.activityIds.length===1 && activeRow.activityIds[0]==='technology') || (activeRow.kind==='organization' && activeRow.recordKind==='DEPARTMENT' && activeRow.recordId==='DEP-INFRASTRUCTURE-OPERATIONS')) &&
                       <button type="button" className="founderApproval__btn"
                         onClick={()=>{setReason(activeRow.kind==='activity'?DECISION_RATIONALE.activity:DECISION_RATIONALE.organization);setAck(false);}}>
                         Use suggested reason
@@ -392,11 +399,15 @@ export default function FounderOrganizationApprovals() {
                   <span>I acknowledge that I am making an exceptional Founder decision, not an independent checker approval, and accept responsibility for the EOS audit evidence.</span>
                 </label>
                 <div className="founderApproval__actions">
+                  <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='REJECT'}
+                    disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('REJECT');setReason('');setAck(false);}}>Reject</button>
+                  <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='APPROVE'}
+                    disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('APPROVE');setReason('');setAck(false);}}>Approve</button>
                   <button type="button" className="founderApproval__btn founderApproval__btn--primary"
-                    disabled={!canApprove} onClick={()=>void approve()}>Approve decision</button>
+                    disabled={!canApprove} onClick={()=>void decide(decisionMode)}>{decisionMode==='APPROVE'?'Confirm approval':'Confirm rejection'}</button>
                   <button type="button" className="founderApproval__btn" disabled={command.status==='PENDING'} onClick={()=>{setReason('');setAck(false);}}>Clear justification</button>
                 </div>
-                <p className="founderApproval__hint" style={{margin:0}}>Approval is confirmed only after a verified decision and persisted readback. Rejection by the submitting Founder is not authorized under the current policy; a separately authorized reviewer is required.</p>
+                <p className="founderApproval__hint" style={{margin:0}}>The selected outcome is confirmed only after EOS verifies the decision and persisted source record. Both outcomes require a reason and explicit Founder acknowledgement.</p>
               </div>}
             </div>
           </section>
