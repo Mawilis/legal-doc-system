@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Multi-Sector Department Suggestion Catalog
- * VERSION: v2.1.0-HR05-EXPLICIT-BROWSE-SOURCE
+ * VERSION: v2.2.0-HR05-EXTENDED-ENTERPRISE-SECTORS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Versioned optional department vocabulary for many business models; not canonical tenant or staffing state.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/organizationDepartmentCatalog.js
  * COLLABORATION / OWNERSHIP: WILSY OS HR Organization / Python EOS engineering
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v2.2.0-HR05-EXTENDED-ENTERPRISE-SECTORS expands optional operating-model vocabulary for mining, life sciences, banking, telecommunications, aerospace, maritime, media, food production, environmental services, healthcare systems and public safety without claiming a certified external industry taxonomy.
  * CHANGELOG: v2.1.0-HR05-EXPLICIT-BROWSE-SOURCE distinguishes industry-only, combined, and specific WILSY product-reference browsing so selectors never silently ignore the user's selected business model.
  * CHANGELOG: v2.0.0-HR05-PRODUCT-ALIGNED-ENTERPRISE-COVERAGE maps all eight EOS tenant-selectable product identities to non-authorizing department reference groups; adds Enterprise Executive/Board/Governance, worldwide cross-industry search, mixed business activity composition and collision-aware suggestions, without inferring subscription activation.
  * CHANGELOG: v1.1.0-M03-HR03-MULTISECTOR-SUGGESTION-CATALOG adds governed source, consumer and evidence contracts without expanding IAM grants.
@@ -42,6 +43,20 @@ export const ORGANIZATION_BUSINESS_MODELS = Object.freeze([
   {id:'energy',label:'Energy & utilities',departments:['Field Operations','Engineering','Asset Management','Health Safety & Environment','Grid & Distribution','Customer Operations','Procurement','Regulatory Compliance']},
   {id:'nonprofit',label:'Nonprofit & community organisation',departments:['Programme Delivery','Community Outreach','Grants & Funding','Monitoring & Evaluation','Volunteer Coordination','Safeguarding','Administration','Finance']},
   {id:'public',label:'Public & municipal services',departments:['Public Administration','Service Delivery','Community Services','Infrastructure','Public Finance','Procurement','Records Management','Governance & Compliance']},
+  {id:'mining',label:'Mining & minerals',departments:['Exploration & Geology','Mine Planning','Mining Operations','Mineral Processing','Metallurgy','Environmental Rehabilitation','Mine Health & Safety','Asset Reliability','Mining Logistics']},
+  {id:'life_sciences',label:'Biotechnology & pharmaceuticals',departments:['Research & Development','Clinical Trials','Regulatory Affairs','Quality Assurance','Drug Safety','Laboratory Operations','Manufacturing Science','Validation','Pharmacovigilance']},
+  {id:'telecom',label:'Telecommunications',departments:['Network Engineering','Network Operations Centre','Radio Access Engineering','Field Services','Customer Provisioning','Spectrum & Regulatory Affairs','Billing & Revenue Assurance','Infrastructure Rollout']},
+  {id:'banking',label:'Banking & financial technology',departments:['Banking Operations','Digital Banking','Payments Operations','Treasury','Credit Risk','Financial Crime Compliance','Customer Onboarding','Technology Operations','Internal Audit']},
+  {id:'aviation',label:'Aviation & aerospace',departments:['Flight Operations','Aircraft Maintenance','Airworthiness & Safety','Ground Operations','Engineering & Design','Quality Assurance','Fleet Planning','Air Cargo']},
+  {id:'maritime',label:'Maritime & shipping',departments:['Vessel Operations','Port Operations','Marine Engineering','Freight & Cargo Handling','Maritime Safety','Crewing','Fleet Maintenance','Customs & Documentation']},
+  {id:'media',label:'Media, publishing & entertainment',departments:['Content Production','Editorial','Broadcast Operations','Creative Services','Production Engineering','Distribution','Audience Development','Rights & Licensing']},
+  {id:'food',label:'Food, beverage & processing',departments:['Food Production','Food Safety','Quality Control','Product Development','Packaging','Cold Chain','Procurement','Distribution','Plant Maintenance']},
+  {id:'environment',label:'Environmental, waste & recycling services',departments:['Waste Collection','Recycling Operations','Environmental Compliance','Treatment Operations','Fleet & Logistics','Materials Recovery','Health & Safety','Sustainability']},
+  {id:'hospital',label:'Hospitals & integrated healthcare systems',departments:['Medical Services','Nursing','Clinical Governance','Emergency Services','Surgical Services','Laboratory & Diagnostics','Pharmacy','Patient Administration','Health Information Management','Facilities']},
+  {id:'public_safety',label:'Public safety & emergency response',departments:['Emergency Response','Incident Command','Operations Coordination','Community Safety','Training & Readiness','Dispatch Centre','Logistics & Fleet','Risk & Compliance']},
+  {id:'sports',label:'Sports, recreation & leisure',departments:['Sports Operations','Coaching','Athlete Services','Facilities & Events','Membership Services','Commercial Partnerships','Health & Performance','Finance & Administration']},
+  {id:'fashion',label:'Fashion, textiles & apparel',departments:['Product Design','Sourcing & Materials','Manufacturing','Quality Assurance','Merchandising','Wholesale Sales','Retail Operations','Distribution']},
+  {id:'research',label:'Research institutions & laboratories',departments:['Research Programmes','Laboratory Operations','Research Ethics','Data Management','Equipment & Facilities','Grants Administration','Knowledge Transfer','Compliance']},
 ]);
 
 
@@ -118,7 +133,7 @@ export function getDepartmentReferenceMatches(
   for (const group of groups) {
     for (const name of group.names) {
       const key=name.trim().toLocaleLowerCase();
-      if (existing.has(key)||(!key.includes(text)&&text))continue;
+      if (existing.has(key)||(text&&!key.includes(text)&&!group.label.toLocaleLowerCase().includes(text)))continue;
       if (!found.has(key))found.set(key,{name,groups:[group.label]});
       else found.get(key).groups.push(group.label);
     }
@@ -149,7 +164,7 @@ export function getDepartmentSuggestions(modelId, query = '', approvedRecords = 
 
 /**
  * ARTIFACT: client/src/components/hr/organizationDepartmentCatalog.js
- * VERSION: v2.1.0-HR05-EXPLICIT-BROWSE-SOURCE
+ * VERSION: v2.2.0-HR05-EXTENDED-ENTERPRISE-SECTORS
  * AUTHORITY BOUNDARY: Presentation/projection only; Python EOS owns authorizations and decisions.
  * TENANT POSTURE: Exact authorized tenant only; no cross-tenant records, Owner or root fallback.
  * FAIL-CLOSED POSTURE: Missing or contradictory evidence is denied/unavailable, never approved.
