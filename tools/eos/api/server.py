@@ -1370,7 +1370,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.60.0-M03-HR03-ORGANIZATION-LIFECYCLE-COMPOSITION
+# VERSION: v1.61.0-HR03-DURABLE-APPROVAL-GRAPH
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
