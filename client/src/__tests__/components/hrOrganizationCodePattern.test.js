@@ -25,6 +25,16 @@ const transportSource=readFileSync(resolve(process.cwd(),'src/services/api.js'),
 const codeField=source.match(/<input id="wilsy-organization-record-code"[^>]*>/);
 const pattern=codeField?.[0].match(/pattern="([^"]+)"/)?.[1];
 
+describe('HR03 submitted state communicates governing action',()=>{
+  it('does not expose raw command audit strings as primary UX feedback',()=>{
+    expect(source).toContain('Submitted for approval. EOS verified revision');
+    expect(source).toContain('Submitted · Reviewer decision pending');
+    expect(source).toContain('EOS record verified');
+    expect(source).toContain("role=\"status\" aria-live=\"polite\"");
+    expect(source).not.toContain("' · revision ' + saved.revision + ' verified after readback.'");
+  });
+});
+
 describe('HR03 compact Organization work surface',()=>{
   it('keeps secondary governance behind a user-controlled disclosure',()=>{
     expect(source).toContain("aria-label=\"Additional Organization governance\"");
