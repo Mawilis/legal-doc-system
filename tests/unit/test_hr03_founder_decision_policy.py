@@ -1,0 +1,77 @@
+"""Canonical WILSY founder organization exception — fail-closed decision matrix.
+
+No live EOS state, grants or browser session is changed by these tests.
+"""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+
+from tools.eos.api.hr_organization_founder_decision_policy import (
+    FOUNDER_DECISION_BASIS,
+    INDEPENDENT_DECISION_BASIS,
+    organization_decision_basis,
+)
+
+CANONICAL_TENANT = "WILSYTENANT-4CD2FZ4O"
+REASON = "As founding Owner, I explicitly approve this internal organization classification."
+
+
+def authority(*, tenant=CANONICAL_TENANT, role="tenant_owner", admitted=True):
+    return SimpleNamespace(
+        tenant_id=tenant,
+        decision=SimpleNamespace(business_role=role, authorized=admitted),
+    )
+
+
+def decide(auth, *, actor="founder", maker="founder", submitted_by="founder",
+           decision="APPROVE", reason=REASON, acknowledge=True):
+    return organization_decision_basis(
+        authorization=auth, actor=actor, created_by=maker,
+        submitted_by=submitted_by, decision=decision, reason=reason,
+        founder_override_acknowledged=acknowledge,
+    )
+
+
+def test_canonical_owner_explicit_compensating_approval():
+    assert decide(authority()) == FOUNDER_DECISION_BASIS
+
+
+@pytest.mark.parametrize("tenant,role,admitted,ack,decision,reason", [
+    ("OTHER-TENANT", "tenant_owner", True, True, "APPROVE", REASON),
+    (CANONICAL_TENANT, "tenant_hr_director", True, True, "APPROVE", REASON),
+    (CANONICAL_TENANT, "tenant_hr_manager", True, True, "APPROVE", REASON),
+    (CANONICAL_TENANT, "tenant_owner", False, True, "APPROVE", REASON),
+    (CANONICAL_TENANT, "tenant_owner", True, False, "APPROVE", REASON),
+    (CANONICAL_TENANT, "tenant_owner", True, True, "REJECT", REASON),
+    (CANONICAL_TENANT, "tenant_owner", True, True, "APPROVE", "Too short"),
+])
+def test_never_default_to_self_approval(tenant, role, admitted, ack, decision, reason):
+    with pytest.raises(HTTPException) as error:
+        decide(
+            authority(tenant=tenant, role=role, admitted=admitted),
+            acknowledge=ack, decision=decision, reason=reason,
+        )
+    assert error.value.status_code == 403
+    assert error.value.detail == "ORGANIZATION_MAKER_CANNOT_APPROVE"
+
+
+def test_independent_authorized_checker_retains_existing_path():
+    assert decide(
+        authority(role="tenant_hr_director"), actor="checker",
+        acknowledge=False,
+    ) == INDEPENDENT_DECISION_BASIS
+
+
+def test_independent_checker_cannot_masquerade_as_founder_exception():
+    with pytest.raises(HTTPException) as error:
+        decide(authority(), actor="checker", acknowledge=True)
+    assert error.value.status_code == 422
+
+
+def test_self_approval_requires_owner_on_selected_capacity_not_just_owner_otherwise():
+    assert decide(authority(role="tenant_owner")) == FOUNDER_DECISION_BASIS
+    with pytest.raises(HTTPException):
+        decide(authority(role="tenant_hr_director"))
