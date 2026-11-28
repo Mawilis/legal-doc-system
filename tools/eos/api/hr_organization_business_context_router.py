@@ -293,6 +293,7 @@ def decide_business_activity_context(
             subject=proposal_id, source_revision=updated["revision"], actor=actor,
             decision=body.decision, reason=body.reason,
             authority_basis=decision_basis,
+            submitted_by=row["submitted_by"], title="Business activity classification",
         )
         return {"schema": "WILSY-HR-BUSINESS-ACTIVITY-COMMAND/V1",
                 "tenant_id": tenant, "proposal": _pub(updated)}
