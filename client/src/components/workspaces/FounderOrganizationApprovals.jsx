@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.4.0-HR03-APPROVE-REJECT-WORKFLOW
+ * VERSION: v1.5.0-HR03-EXACT-MY-WORK-APPROVAL-FOCUS
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.5.0-HR03-EXACT-MY-WORK-APPROVAL-FOCUS resolves only source-verified approval IDs from My Work/Headquarters deep links.
  * CHANGELOG: v1.4.0 adds explicitly acknowledged Founder approval and rejection with independent persisted readback and single-flight dispatch.
  * CHANGELOG: v1.3.0 uses separately authenticated approval graph read and explicit pre-graph reconciliation without inventing an approval outcome.
  * CHANGELOG: v1.2.0 auto-selects the next pending decision, exposes only source-owned review facts and requester reasons, adds safe keyboard navigation, and advances after independent readback; no new approval source, self-rejection permission, or work-graph identity is invented.
@@ -153,7 +154,18 @@ export default function FounderOrganizationApprovals() {
       ...(activity?.proposals || []).filter(item=>item.status==='SUBMITTED')
         .map(item=>'activity:'+item.proposal_id),
     ];
-    setSelected(previous=>candidateKeys.includes(previous)?previous:(candidateKeys[0]||null));
+    const requestedApprovalId=new URLSearchParams(window.location.search).get('approval');
+    const exactLinked=typeof requestedApprovalId==='string' && /^apw_[a-f0-9]{40}$/.test(requestedApprovalId)
+      ? graph?.items.find(item=>item.approval_id===requestedApprovalId)
+      : null;
+    const requestedKey=exactLinked
+      ? exactLinked.kind==='BUSINESS_ACTIVITY'
+        ? 'activity:'+exactLinked.subject_ref
+        : 'org:'+exactLinked.kind+':'+exactLinked.subject_ref
+      : null;
+    setSelected(previous=>candidateKeys.includes(previous)?previous:
+      requestedKey && candidateKeys.includes(requestedKey)?requestedKey:
+      (candidateKeys[0]||null));
     setSources({status:errors.length?'PARTIAL':'VERIFIED',structure,activity,graph,errors});
     return {structure,activity};
   },[permitted,scope]);
@@ -420,7 +432,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.4.0-HR03-APPROVE-REJECT-WORKFLOW
+ * VERSION: v1.5.0-HR03-EXACT-MY-WORK-APPROVAL-FOCUS
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
