@@ -969,6 +969,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   };
   const openGovernedWork = (item) => {
     if (!item || typeof item.source_key !== 'string') return;
+    if (item.source === 'HR' && item.kind === 'APPROVAL'
+      && /^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
+      && item.work_item_id === 'approval:' + item.approval_request_id) {
+      navigate({pathname:'/headquarters/organization-approvals',
+        search:'?approval='+encodeURIComponent(item.approval_request_id)});
+      return;
+    }
     if (item.source === 'PROJECTS'
       && /^prj-[0-9a-f]{48}$/.test(item.project_id || '')
       && /^ptk-[0-9a-f]{48}$/.test(item.work_item_id || '')
