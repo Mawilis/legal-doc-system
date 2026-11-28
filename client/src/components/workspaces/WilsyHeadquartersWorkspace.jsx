@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.24.0-MY-WORK-ROUTE-CURRENTNESS
+ * VERSION: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT
+ * CHANGELOG: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT sends the Owner's explicit HR capacity request to the existing global confirmation flow without prematurely revoking their session or inventing HR grants.
  * CHANGELOG: v4.24.0-MY-WORK-ROUTE-CURRENTNESS records My Work navigation and exact source-key handoffs in canonical Headquarters URL state, preserving refresh, browser back and EOS re-verification.
  * CHANGELOG: v4.23.0-MY-WORK-CANVAS-OWNERSHIP grants the existing EOS My Work queue the complete Headquarters application canvas, removing duplicate navigation/frame constraints while retaining the global footer and server-owned command authority.
  * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING sends canonical Owner sessions to an independently authorized, source-verified People governance workspace, not the HR Director application; no new IAM grants.
@@ -1312,9 +1313,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       principalId={authUser.id}
                       sessionScope={workScope || ''}
                       operatingCapacity={operatingCapacity}
-                      onEnterHrCapacity={async () => {
-                        await auth.logout();
-                        window.location.assign('/login?capacity=hr');
+                      onEnterHrCapacity={() => {
+                        window.dispatchEvent(new CustomEvent('wilsy:request-founder-workspace-switch', {
+                          detail: { destination: 'people' },
+                        }));
                       }}/>
                   : <HRDashboard user={authUser} onReturnToHeadquarters={() => navigateSection('overview')}/>}
               </Suspense>
@@ -1874,7 +1876,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.24.0-MY-WORK-ROUTE-CURRENTNESS
+ * VERSION: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
