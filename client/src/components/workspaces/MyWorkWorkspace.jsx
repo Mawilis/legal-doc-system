@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.42.0-MY-WORK-FULL-CANVAS-NAVIGATION
+ * VERSION: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,10 +13,11 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION retires the fixed CRM/Operations/Legal task modal in favor of a source-verified in-place full-canvas execution region, with normal document focus/scroll and unchanged EOS commands, revision checks, draft guard and audit readback.
  * CHANGELOG: v1.42.0-MY-WORK-FULL-CANVAS-NAVIGATION provides an explicit return to the canonical Headquarters home from the full My Work application, without changing independently authorized source commands.
  * CHANGELOG: v1.41.0-MY-WORK-READABILITY-AND-HR-HANDOFF improves source-filtered empty state with HR handoff, replaces faded draft actions with legible contrast, and allows full width within the application canvas.
  * CHANGELOG: v1.40.0-HR03-APPROVAL-WORK-DESTINATION routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
- * CHANGELOG: v1.42.0-MY-WORK-FULL-CANVAS-NAVIGATION closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
+ * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
  * CHANGELOG: v1.38.0-ATTENTION-REVERIFIED-SOURCE-KEY routes source-key-only Projects attention handoffs through an independently EOS-verified My Work record before entering the canonical Projects task, never inferring a project ID from a paginated attention result.
  * CHANGELOG: v1.37.0-ROLE-AWARE-CANONICAL-SOURCE-ROUTING opens verified Projects tasks in their source-owned Projects panel. Fixes modal title contrast and duplicate due-date prefix; source commands and IAM remain unchanged.
  * CHANGELOG: v1.36.0-UNIFIED-SOURCE-NEUTRAL-DETAILS applies the shared Projects readiness component to all admitted My Work sources, retiring the remaining duplicate legacy metadata/provenance panel; source-specific completion commands remain governed in EOS.
@@ -693,26 +694,12 @@ export default function MyWorkWorkspace(props = {}) {
 
   useEffect(() => {
     if (!selectedKey) return undefined;
+    // An in-place operating view is not a modal and MUST NOT trap Tab.
+    // Escape retains the existing unsaved-source-evidence guard.
     const onKeyDown = (event) => {
-      const dialog = document.getElementById('my-work-detail-dialog');
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
         requestClose();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const focusable = dialog?.querySelectorAll(
-        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]',
-      );
-      if (!focusable?.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -1065,14 +1052,12 @@ export default function MyWorkWorkspace(props = {}) {
       </main>
 
       {selectedItem && (
-        <section className="wilsy-source-task-focus fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/55 p-3 sm:p-6"
-          aria-label="Selected authorised work" onMouseDown={event => {
-            if (event.target === event.currentTarget) requestClose();
-          }}>
-          <aside id="my-work-detail-dialog" role="dialog" aria-modal="true"
-            aria-label={'Work details: ' + selectedItem.title}
+        <section className="wilsy-source-task-focus w-full min-h-[calc(100dvh-11rem)] bg-[#f5f7fc] px-3 py-4 sm:px-6 sm:py-6"
+          aria-label="Selected authorised work" data-workspace-mode="SOURCE_TASK">
+          <aside id="my-work-task-operating-region" role="region"
+            aria-label={'Task execution: ' + selectedItem.title}
             aria-describedby="my-work-detail-description"
-            className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+            className="mx-auto flex min-h-[calc(100dvh-15rem)] w-full max-w-none flex-col rounded-xl border border-slate-200 bg-white">
             <UnifiedTaskHeader kind="Task" source={SOURCE_LABELS[selectedItem.source] || selectedItem.source}
               title={selectedItem.title} status={statusLabel(selectedItem)}
               due={formatWorkDue(selectedItem)}
@@ -1089,7 +1074,7 @@ export default function MyWorkWorkspace(props = {}) {
                     aria-label="Authorized CRM source actions & history">Source actions &amp; history</button>
                 : null}
             />
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6">
               <UnifiedTaskReadiness
                 description="Current EOS work facts. Source-owned evidence, commands and approvals require independent authorization."
                 facts={[
@@ -1319,7 +1304,8 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div>section button[aria-pressed=true]{background:#1747ce!important;color:#fff!important;border-color:#1747ce!important}
 .wilsy-project-work-surface main>div>section button[aria-pressed=false]{background:#f4f7fe!important;color:#18365f!important;border-color:#cedaeb!important}
 .wilsy-project-work-surface main>div>footer{background:#f8faff;border:1px solid #d5dfef;padding:10px 20px}
-.wilsy-project-work-surface .wilsy-source-task-focus>aside{color:#172e52}
+.wilsy-project-work-surface .wilsy-source-task-focus{position:relative;inset:auto;z-index:auto;display:block;overflow-y:auto;overscroll-behavior:contain}
+.wilsy-project-work-surface .wilsy-source-task-focus>aside{color:#172e52;width:100%;max-width:none;max-height:none;overflow:visible;border-radius:12px;box-shadow:none}
 .wilsy-project-work-surface .wilsy-source-task-focus>aside header h2{color:#0f2749!important;visibility:visible!important;opacity:1!important}
 .wilsy-project-work-surface .wilsy-source-task-focus>aside [aria-label="Source-verified task execution readiness"] h3{color:#12315b!important}
 .wilsy-project-work-surface .wilsy-source-task-focus>aside :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-amber-100,.text-amber-200){color:#172e52!important}
@@ -1331,7 +1317,7 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface .wilsy-source-task-focus>aside .bg-amber-300{background:#1747ce!important;color:#fff!important}
 .wilsy-project-work-surface .wilsy-source-task-focus>aside .text-rose-200{color:#b42318!important}
 .wilsy-project-work-surface .wilsy-source-task-focus>aside .text-emerald-200{color:#12734c!important}
-@media(max-width:767px){.wilsy-project-work-surface .wilsy-source-task-focus{padding:9px}}
+@media(max-width:767px){.wilsy-project-work-surface .wilsy-source-task-focus{padding:10px}.wilsy-project-work-surface .wilsy-source-task-focus>aside{border-radius:8px}}
 `;
 
 /**
@@ -1800,7 +1786,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.42.0-MY-WORK-FULL-CANVAS-NAVIGATION
+ * VERSION: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
