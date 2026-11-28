@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.1.0-HR03-DECISION-FIRST-UX
+ * VERSION: v1.2.0-HR03-SOURCE-VERIFIED-REVIEW-QUEUE
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.1.0 replaces stacked review panels with responsive queue/detail composition, explicit source statuses and optional editable rationales.
+ * CHANGELOG: v1.2.0 auto-selects the next pending decision, exposes only source-owned review facts and requester reasons, adds safe keyboard navigation, and advances after independent readback; no new approval source, self-rejection permission, or work-graph identity is invented.
  * COMPLIANCE: WCAG 2.2 text contrast targets, POPIA section 19, GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: UI suggestions are not persisted until user submits a separately authorized decision; no client-generated approval truth.
  * TENANT BOUNDARY: Canonical WILSY employer and current Owner presentation; EOS independently rechecks authenticated authorization.
@@ -108,6 +108,7 @@ export default function FounderOrganizationApprovals() {
     && user.role === 'tenant_owner' && typeof user.id === 'string' && !!user.id;
   const [sources,setSources]=useState({status:'PENDING',structure:null,activity:null,errors:[]});
   const [selected,setSelected]=useState(null);
+  const [queueFocus,setQueueFocus]=useState(0);
   const [reason,setReason]=useState('');
   const [ack,setAck]=useState(false);
   const [command,setCommand]=useState({status:'IDLE',message:''});
@@ -131,6 +132,16 @@ export default function FounderOrganizationApprovals() {
     const errors=[];
     if(!structure) errors.push('Department registry: '+(results[0].status === 'rejected' ? fail(results[0].reason) : 'INVALID_EOS_RESPONSE'));
     if(!activity) errors.push('Business activities: '+(results[1].status === 'rejected' ? fail(results[1].reason) : 'INVALID_EOS_RESPONSE'));
+    // Focus only a real submitted record returned by an authenticated EOS source.
+    // Retain the current decision when still pending; otherwise advance to the
+    // next source-owned item. No browser-created approval request is invented.
+    const candidateKeys=[
+      ...(structure?.items || []).filter(item=>item.status==='SUBMITTED')
+        .map(item=>'org:'+item.kind+':'+item.record_id),
+      ...(activity?.proposals || []).filter(item=>item.status==='SUBMITTED')
+        .map(item=>'activity:'+item.proposal_id),
+    ];
+    setSelected(previous=>candidateKeys.includes(previous)?previous:(candidateKeys[0]||null));
     setSources({status:errors.length?'PARTIAL':'VERIFIED',structure,activity,errors});
     return {structure,activity};
   },[permitted,scope]);
@@ -141,13 +152,39 @@ export default function FounderOrganizationApprovals() {
       kind:'organization',label:item.name,detail:(item.kind === 'DEPARTMENT' ? 'Department' : 'Position')+' · '+item.record_id,
       status:item.status,revision:item.revision,recordId:item.record_id,recordKind:item.kind,
       maker:item.current_principal_is_maker === true,
+      parent:item.parent_id || null,department:item.department_id || null,
+      effectiveFrom:item.effective_from || null,capacity:item.capacity ?? null,
+      // Department registry does not currently disclose source justification.
+      sourceReason:null,
     })),
     ...(sources.activity?.proposals || []).filter(item=>item.status === 'SUBMITTED').map(item=>({
       key:'activity:'+item.proposal_id,kind:'activity',label:'Business activity proposal',
       detail:item.activity_ids.join(', '),status:item.status,revision:item.revision,
       proposalId:item.proposal_id,maker:item.current_principal_is_maker === true,
+      sourceReason:typeof item.reason==='string'?item.reason:null,
+      activityIds:Array.isArray(item.activity_ids)?item.activity_ids:[],
     })),
   ];
+  // J/K navigates the verified queue. Shortcuts must never submit or approve
+  // a business command and must yield to text entry and other editable controls.
+  useEffect(()=>{
+    const onKey=(event)=>{
+      if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.defaultPrevented) return;
+      const target=event.target;
+      if(target?.closest?.('input, textarea, select, button, [contenteditable="true"]')) return;
+      if(event.key!=='j'&&event.key!=='k') return;
+      if(!rows.length || command.status==='PENDING') return;
+      event.preventDefault();
+      const current=Math.max(0,rows.findIndex(item=>item.key===selected));
+      const next=(current+(event.key==='j'?1:-1)+rows.length)%rows.length;
+      setQueueFocus(next);
+      setSelected(rows[next].key);
+      setReason('');setAck(false);
+    };
+    window.addEventListener('keydown',onKey);
+    return()=>window.removeEventListener('keydown',onKey);
+  },[rows,selected,command.status]);
+
   const approve=async () => {
     if(!permitted || command.status === 'PENDING' || !selected ||
       !ack || reason.trim().length < 20 || reason.trim().length > 2000) return;
@@ -162,7 +199,7 @@ export default function FounderOrganizationApprovals() {
     const key=keys.current.get(fingerprint) || crypto.randomUUID();
     keys.current.set(fingerprint,key);
     const currentScope=scopeRef.current;
-    setCommand({status:'PENDING',message:'EOS is verifying the decision and source readback.'});
+    setCommand({status:'PENDING',message:'Verifying your decision and its saved record.'});
     try {
       const response=await api.post(path,payload,{headers:{...headers,'Idempotency-Key':key}});
       if(currentScope!==scopeRef.current) return;
@@ -183,8 +220,8 @@ export default function FounderOrganizationApprovals() {
           item.activity_ids.every(id=>body.activity_ids.includes(id)));
       if(!verified) throw Error('EOS_READBACK_NOT_VERIFIED');
       keys.current.delete(fingerprint);
-      setSelected(null);setReason('');setAck(false);
-      setCommand({status:'VERIFIED',message:'Approved by EOS. Revision '+returned.revision+' independently verified after readback.'});
+      setReason('');setAck(false);
+      setCommand({status:'VERIFIED',message:'Approved · Revision '+returned.revision+' verified against the saved record.'});
       await load();
     } catch(error) {
       if(currentScope!==scopeRef.current) return;
@@ -246,6 +283,7 @@ export default function FounderOrganizationApprovals() {
                   </span>
                   <span className="founderApproval__recordMeta">{row.kind==='activity'?'Business classification':row.recordKind==='POSITION'?'Position proposal':'Department'} · Revision {row.revision}</span>
                   <span className="founderApproval__recordMeta">{row.kind==='activity'?row.detail:row.recordId}</span>
+                  {row.sourceReason && <span className="founderApproval__recordMeta">{row.sourceReason.length>110?row.sourceReason.slice(0,107)+'…':row.sourceReason}</span>}
                 </button>)}
               </div>
             </div>
@@ -258,13 +296,29 @@ export default function FounderOrganizationApprovals() {
             <div className="founderApproval__panelBody">
               {!activeRow && <div className="founderApproval__placeholder">
                 <strong>{sources.status==='PENDING'?'Verifying approval sources':'Choose a pending decision'}</strong>
-                <p className="founderApproval__subtle">Select a submitted department or business activity on the left to review its reason and approve it through EOS.</p>
+                <p className="founderApproval__subtle">Select a submitted record to review the request and make an authorized decision.</p>
               </div>}
               {activeRow && <div className="founderApproval__decision">
                 <div>
                   <span className="founderApproval__eyebrow">{activeRow.kind==='activity'?'BUSINESS ACTIVITY':'ORGANIZATION STRUCTURE'}</span>
                   <h2 style={{fontSize:21,margin:'6px 0'}}>{activeRow.label}</h2>
                   <p className="founderApproval__subtle">{activeRow.detail} · Submitted · Revision {activeRow.revision}</p>
+                </div>
+                <div className="founderApproval__notice">
+                  <strong>Requested change</strong>
+                  {activeRow.sourceReason
+                    ? <p className="founderApproval__subtle" style={{marginTop:5,whiteSpace:'pre-wrap'}}>{activeRow.sourceReason}</p>
+                    : <p className="founderApproval__subtle" style={{marginTop:5}}>The current EOS organization registry does not expose the original request justification. Review the source-owned fields below before deciding.</p>}
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(165px,1fr))',gap:10,marginTop:12,fontSize:13}}>
+                    {activeRow.kind==='organization' && <>
+                      <div><strong>Code</strong><div>{activeRow.recordId}</div></div>
+                      <div><strong>Parent</strong><div>{activeRow.parent || 'Top level'}</div></div>
+                      {activeRow.department && <div><strong>Department</strong><div>{activeRow.department}</div></div>}
+                      {activeRow.effectiveFrom && <div><strong>Effective from</strong><div>{activeRow.effectiveFrom}</div></div>}
+                      {activeRow.capacity!=null && <div><strong>Position capacity</strong><div>{activeRow.capacity}</div></div>}
+                    </>}
+                    {activeRow.kind==='activity' && <div><strong>Selected activities</strong><div>{activeRow.activityIds.join(', ')}</div></div>}
+                  </div>
                 </div>
                 <div className="founderApproval__notice">
                   <strong>Founder compensating approval</strong>
@@ -291,10 +345,10 @@ export default function FounderOrganizationApprovals() {
                 </label>
                 <div className="founderApproval__actions">
                   <button type="button" className="founderApproval__btn founderApproval__btn--primary"
-                    disabled={!canApprove} onClick={()=>void approve()}>Approve through EOS</button>
+                    disabled={!canApprove} onClick={()=>void approve()}>Approve decision</button>
                   <button type="button" className="founderApproval__btn" onClick={()=>{setSelected(null);setReason('');setAck(false);}}>Close review</button>
                 </div>
-                <p className="founderApproval__hint" style={{margin:0}}>Approval is confirmed only after EOS verifies the decision and its persisted readback.</p>
+                <p className="founderApproval__hint" style={{margin:0}}>Approval is confirmed only after a verified decision and persisted readback. Rejection by the submitting Founder is not authorized under the current policy; a separately authorized reviewer is required.</p>
               </div>}
             </div>
           </section>
@@ -306,7 +360,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.1.0-HR03-DECISION-FIRST-UX
+ * VERSION: v1.2.0-HR03-SOURCE-VERIFIED-REVIEW-QUEUE
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
