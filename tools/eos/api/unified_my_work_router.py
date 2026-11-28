@@ -655,7 +655,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.7.0-EXACT-PROJECT-ATTENTION-ADMISSION
+# VERSION: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
