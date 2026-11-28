@@ -895,7 +895,7 @@ export {
 
 /**
  * ARTIFACT: client/src/services/api.js
- * VERSION: v74.21.0-RECOVERY-CONTACT-STATUS-READBACK
+ * VERSION: v74.22.0-HR-ORGANIZATION-STRICT-COMMAND-BODIES
  * AUTHORITY BOUNDARY: browser HTTP transport and transport evidence only
  * TENANT POSTURE: client tenant values remain selectors/projections; server truth is sovereign
  * FAIL-CLOSED POSTURE: strict public recovery/reset bodies are never mutated by forensic metadata
