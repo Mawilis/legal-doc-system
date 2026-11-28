@@ -181,6 +181,19 @@ def read_pending(db: Any, *, tenant: str, capacity: str, limit: int = 100) -> di
                                "capacity": capacity, "status": "ACTIVE"}, {"_id": 0})
         if edge is None:
             raise HTTPException(503, "APPROVAL_GRAPH_EDGE_INCONSISTENT")
+        # Verify graph state against the actual source status and revision.
+        if row["kind"] == "BUSINESS_ACTIVITY":
+            source = db.get_collection("hr_business_activity_proposals").find_one({
+                "tenant_id": tenant, "proposal_id": row["subject_ref"],
+            }, {"_id": 0, "status": 1, "revision": 1})
+        else:
+            source = db.get_collection("hr_organization_registry").find_one({
+                "tenant_id": tenant, "kind": row["kind"],
+                "record_id": row["subject_ref"],
+            }, {"_id": 0, "status": 1, "revision": 1})
+        if (source is None or source.get("status") != "SUBMITTED"
+                or source.get("revision") != row["revision"]):
+            raise HTTPException(503, "APPROVAL_GRAPH_SOURCE_DIVERGED")
         result.append({key: row[key] for key in (
             "approval_id", "kind", "subject_ref", "title", "summary", "revision",
             "status", "submitted_at", "policy_id", "approver_capacity", "work_id",
