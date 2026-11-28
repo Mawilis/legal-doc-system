@@ -694,7 +694,7 @@ async def read_workforce_directory_employee(
 
 
 # ARTIFACT: hr_workforce_directory_router.py
-# VERSION: v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE
+# VERSION: v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH
 # AUTHORITY BOUNDARY: Existing directory reads remain read-only; independent hr:organization:create and hr:organization:decide permissions gate new registry commands; no permission grant or employee/IAM admission is created.
 # TENANT POSTURE: Exact authorized tenant is applied to every employee query; employer alternate pair is canonical-WILSY-only.
 # FAIL-CLOSED POSTURE: Missing database, malformed authorization, or source read failure returns unavailable and never an empty-success projection.
