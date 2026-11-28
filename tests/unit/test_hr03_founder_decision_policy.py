@@ -1,6 +1,17 @@
-"""Canonical WILSY founder organization exception — fail-closed decision matrix.
-
-No live EOS state, grants or browser session is changed by these tests.
+"""TITLE: WILSY OS Canonical Owner approval and rejection authority deny matrix
+VERSION: v1.0.0-HR03-FOUNDER-DECISION-CERT
+AUTHORITY: WILSY OS Core Governance — regression certification only.
+EPITOME: Canonical Owner approval and rejection authority deny matrix without creating production IAM, tenant or state.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr03_founder_decision_policy.py
+COLLABORATION / OWNERSHIP: Python EOS HR03 approval graph and its source consumers.
+CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.0.0-HR03-FOUNDER-DECISION-CERT establishes source-owned, fail-closed approval certification.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic principals, database doubles and no secrets.
+TENANT BOUNDARY: Explicit canonical and hostile tenant fixtures.
+AUTHORITY BOUNDARY: Tests never create an authenticated business grant.
+FINANCIAL AUTHORITY BOUNDARY: No execution, payroll or settlement authority.
+FAIL-CLOSED POSTURE: Divergent, denied and stale decisions are asserted as errors.
 """
 from __future__ import annotations
 
@@ -99,3 +110,11 @@ def test_founder_capacity_is_eligible_only_for_explicit_employer_org_operations(
         "tenant_hr_manager", "platform_employer_organization_decide"
     ) == DENY
     # Eligibility is not possession of permission or an authenticated grant.
+
+# ARTIFACT: tests/unit/test_hr03_founder_decision_policy.py
+# VERSION: v1.0.0-HR03-FOUNDER-DECISION-CERT
+# AUTHORITY BOUNDARY: Regression evidence, no permissions or business grants.
+# TENANT POSTURE: Exact authenticated source scope; hostile scope denied.
+# FAIL-CLOSED POSTURE: No synthetic approval success on malformed evidence.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
