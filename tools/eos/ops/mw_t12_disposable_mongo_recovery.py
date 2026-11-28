@@ -1,11 +1,12 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT
+VERSION: v1.4.0-BOUNDED-INIT-READINESS
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-11-24.
+CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
 CHANGELOG: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT uses MongoDB 7 compatible hostname member identity and refuses failed replSetInitiate responses without enabling networking or weakening rollback verification.
 CHANGELOG: v1.2.0-PHASE-BOUNDED-DOCKER-DENIAL distinguishes synthetic
            container start, shell, backup export and restore command failure
@@ -36,7 +37,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT"
+VERSION = "v1.4.0-BOUNDED-INIT-READINESS"
 IMAGE = "mongo:7"
 
 
@@ -133,10 +134,23 @@ def primary(container: str) -> None:
     # MongoDB 5+ rejects IP-only replica member identities under split-horizon
     # validation. DNS "localhost" resolves strictly inside this network-disabled
     # disposable container; no host port or external network is introduced.
-    initiated = mongo(
-        container, 'JSON.stringify(rs.initiate({_id:"mwT12",'
-        'members:[{_id:0,host:"localhost:27017"}]}))',
-    )
+    # The first successful ping may precede Mongo's readiness to accept
+    # replica initiation on throttled CI Docker hosts. Retry only an ephemeral
+    # shell failure, for a fixed bound; an actual server rejection is final.
+    initiated = None
+    for attempt in range(12):
+        try:
+            initiated = mongo(
+                container, 'JSON.stringify(rs.initiate({_id:"mwT12",'
+                'members:[{_id:0,host:"localhost:27017"}]}))',
+            )
+            break
+        except RecoveryGateError as error:
+            if error.code != "DOCKER_MONGO_SHELL_FAILED" or attempt == 11:
+                raise
+            time.sleep(1)
+    if initiated is None:
+        raise RecoveryGateError("MONGO_REPLICA_INIT_UNAVAILABLE")
     try:
         initiation_result = json.loads(initiated)
     except (ValueError, TypeError) as error:
@@ -276,7 +290,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT
+# VERSION: v1.4.0-BOUNDED-INIT-READINESS
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.
