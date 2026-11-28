@@ -3086,7 +3086,13 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_hiring_offer_decide",
             "platform_employer_employee_admission_create",
         },
-        "tenant_owner": {"platform_employer_hiring_offer_sign"},
+        "tenant_owner": {
+            "platform_employer_hiring_offer_sign",
+            # Canonical company Founder eligibility; separate current IAM
+            # decision and exact tenant scope remain mandatory for commands.
+            "platform_employer_organization_read",
+            "platform_employer_organization_decide",
+        },
     }
     for role, operations in expected.items():
         actual = {
