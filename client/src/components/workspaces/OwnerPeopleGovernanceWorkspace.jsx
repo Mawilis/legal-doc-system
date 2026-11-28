@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Owner People Governance Workspace
- * VERSION: v1.1.0-OWNER-ACTIONABLE-PEOPLE-HANDOFF
+ * VERSION: v1.2.0-OWNER-VERIFIED-APPROVAL-INBOX
  * AUTHORITY: Python EOS Organization read / approval source; no HR capacity inference.
  * EPITOME: The canonical company Owner can operate on admitted Organization
  *   records without being directed to employee/hiring HR screens that require
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, Global Principal and EOS Organization registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.2.0-OWNER-VERIFIED-APPROVAL-INBOX reads the independently authorized EOS approval graph, displays pending source-bound work and exact decision navigation; denied/unavailable remain explicit and no decision is made by the view.
  * CHANGELOG: v1.1.0-OWNER-ACTIONABLE-PEOPLE-HANDOFF connects Owner People governance to full My Work execution and the existing HR capacity switch, without synthesizing sensitive HR permissions or source facts.
  * CHANGELOG: v1.0.0-EXACT-OWNER-PEOPLE-SOURCE separates Owner governing work from HR operating records.
  * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
@@ -53,6 +54,8 @@ export default function OwnerPeopleGovernanceWorkspace({
     && typeof principalId==='string' && principalId.length>0
     && typeof sessionScope==='string' && sessionScope.length>0;
   const [source,setSource]=useState({status:'PENDING',items:[],message:''});
+  const [approvals,setApprovals]=useState({status:'PENDING',items:[],message:''});
+  const approvalSequence=useRef(0);
   const sequence=useRef(0);
   const scopeRef=useRef(sessionScope);
   scopeRef.current=sessionScope;
@@ -85,6 +88,37 @@ export default function OwnerPeopleGovernanceWorkspace({
     }
   },[permitted,sessionScope]);
   useEffect(()=>{void refresh();return()=>{sequence.current+=1;}},[refresh]);
+  const refreshApprovals=useCallback(async()=>{
+    const request=++approvalSequence.current;
+    const capturedScope=scopeRef.current;
+    if(!permitted){setApprovals({status:'DENIED',items:[],message:'Owner session or company scope not verified.'});return;}
+    setApprovals({status:'PENDING',items:[],message:''});
+    try {
+      const response=await api.get('/hr/approval-work-graph',{headers:{'X-Tenant-ID':CANONICAL_TENANT}});
+      if(request!==approvalSequence.current||capturedScope!==scopeRef.current)return;
+      const data=response?.data;
+      const valid=data?.schema==='WILSY-HR-APPROVAL-WORK-GRAPH/V1'
+        && data?.source==='EOS_HR_APPROVAL_WORK_GRAPH'
+        && data?.tenant_id===CANONICAL_TENANT
+        && Array.isArray(data.items) && Number.isSafeInteger(data.count)
+        && data.count===data.items.length && data.count<=100
+        && data.items.every(item=>item && /^apw_[a-f0-9]{40}$/.test(item.approval_id||'')
+          && ['DEPARTMENT','POSITION','BUSINESS_ACTIVITY'].includes(item.kind)
+          && item.status==='PENDING' && Number.isSafeInteger(item.revision)
+          && typeof item.title==='string' && typeof item.summary==='string'
+          && item.work_id==='approval:'+item.approval_id);
+      if(!valid){setApprovals({status:'INVALID',items:[],message:'EOS approval graph response failed verification.'});return;}
+      setApprovals({status:'VERIFIED',items:data.items,message:''});
+    } catch(error) {
+      if(request!==approvalSequence.current||capturedScope!==scopeRef.current)return;
+      const status=error?.response?.status;
+      setApprovals({status:status===403?'DENIED':status===401?'AUTHENTICATION_REQUIRED':'UNAVAILABLE',items:[],
+        message:status===403?'EOS has not authorized approval work for this Owner session.':
+          status===401?'Your Owner session must be reauthenticated.':
+          'The approval source is unavailable. No pending-work count is inferred.'});
+    }
+  },[permitted,sessionScope]);
+  useEffect(()=>{void refreshApprovals();return()=>{approvalSequence.current+=1;}},[refreshApprovals]);
   const rows=source.status==='VERIFIED'?source.items:[];
   return <section className="ownerPeople" aria-label="Owner People governance" data-testid="owner-people-governance">
     <style>{css}</style>
@@ -115,6 +149,24 @@ export default function OwnerPeopleGovernanceWorkspace({
           </div>
         </div>)}
       </section>}
+      <section className="ownerPeople__panel" aria-label="Owner pending organization approval work">
+        <div className="ownerPeople__head">
+          <div><h2>Organization decisions requiring action</h2>
+            <p className="ownerPeople__meta">Independently admitted requests from the Python EOS approval graph; decisions remain in their owning service.</p></div>
+          <button type="button" className="ownerPeople__button" disabled={!permitted||approvals.status==='PENDING'} onClick={()=>void refreshApprovals()}>Refresh decisions</button>
+        </div>
+        {approvals.status==='VERIFIED' ? (approvals.items.length ? (
+          <div role="list" aria-label="Verified pending organization decisions">
+            {approvals.items.map(item=><div role="listitem" className="ownerPeople__row" key={item.approval_id}>
+              <div><strong>{item.title}</strong><p className="ownerPeople__meta">{item.kind.replaceAll('_',' ')} · Revision {item.revision}</p></div>
+              <button type="button" className="ownerPeople__button ownerPeople__button--primary"
+                onClick={()=>navigate('/headquarters/organization-approvals?approval='+encodeURIComponent(item.approval_id))}>Review decision</button>
+            </div>)}
+          </div>
+        ) : <p className="ownerPeople__meta" style={{marginTop:12}}>EOS verified no pending requests in the admitted Owner approval graph.</p>)
+          : <p role={approvals.status==='PENDING'?'status':'alert'} className="ownerPeople__meta" style={{marginTop:12}}>
+            {approvals.status==='PENDING'?'Verifying current approval authority and pending requests…':approvals.message}</p>}
+      </section>
       <section className="ownerPeople__panel" aria-label="People operational actions">
         <div className="ownerPeople__head">
           <div><h2>Continue People operations</h2>
@@ -134,7 +186,7 @@ export default function OwnerPeopleGovernanceWorkspace({
 
 /*
  * ARTIFACT: client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
- * VERSION: v1.1.0-OWNER-ACTIONABLE-PEOPLE-HANDOFF
+ * VERSION: v1.2.0-OWNER-VERIFIED-APPROVAL-INBOX
  * AUTHORITY BOUNDARY: Reads are admitted by EOS, no implied employee access.
  * TENANT POSTURE: Exact current canonical company only.
  * FAIL-CLOSED POSTURE: Denied or unavailable does not become verified zero.
