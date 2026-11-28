@@ -25,6 +25,28 @@ const transportSource=readFileSync(resolve(process.cwd(),'src/services/api.js'),
 const codeField=source.match(/<input id="wilsy-organization-record-code"[^>]*>/);
 const pattern=codeField?.[0].match(/pattern="([^"]+)"/)?.[1];
 
+describe('HR03 source information contrast',()=>{
+  it('uses explicit high-contrast source text rather than decorative gold',()=>{
+    const root=resolve(process.cwd(),'src/components/hr');
+    const context=readFileSync(resolve(root,'BusinessActivityContextWorkspace.jsx'),'utf8');
+    const lifecycle=readFileSync(resolve(root,'OrganizationLifecycleWorkspace.jsx'),'utf8');
+    const contextCss=readFileSync(resolve(root,'BusinessActivityContextWorkspace.module.css'),'utf8');
+    const lifecycleCss=readFileSync(resolve(root,'OrganizationLifecycleWorkspace.module.css'),'utf8');
+    expect(context).toContain('className={styles.entityNotice}');
+    expect(lifecycle).toContain('className={styles.inspectorLabel}');
+    expect(lifecycle).toContain('className={styles.auditExplanation}');
+    for (const [css,cls] of [
+      [contextCss,'entityNotice'],[lifecycleCss,'inspectorLabel'],
+      [lifecycleCss,'auditExplanation'],
+    ]) {
+      const block=css.match(new RegExp('\\\\.'+cls+'\\\\s*\\\\{([^}]+)\\\\}'));
+      expect(block).not.toBeNull();
+      expect(block[1]).toContain('color: #193854 !important');
+      expect(block[1]).toContain('-webkit-text-fill-color: #193854 !important');
+    }
+  });
+});
+
 describe('HR03 canonical command transport',()=>{
   it('preserves strict organization JSON bodies while keeping forensic headers',()=>{
     const start=transportSource.indexOf('const preservesCanonicalRequestBody = (');
