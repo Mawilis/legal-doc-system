@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Founder approvals route and authorization certification
- * VERSION: v1.2.0-HR03-APPROVAL-VIEWPORT-CONTRAST-CERT
+ * VERSION: v1.3.0-HR03-APPROVAL-SOURCE-FAIL-CLOSED-CERT
  * AUTHORITY: WILSY OS Core Governance, source-owned approval journey
  * EPITOME: Direct Owner entry, source readback, graph identity, and auditable approval/rejection.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrFounderApprovalNavigation.test.js
  * COLLABORATION / OWNERSHIP: WILSY OS Founder decision and Headquarters components
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.3.0-HR03-APPROVAL-SOURCE-FAIL-CLOSED-CERT asserts exact source graph admission before decision mutation and stale backend 404 recovery.
  * CHANGELOG: v1.2.0-HR03-APPROVAL-VIEWPORT-CONTRAST-CERT protects operational text contrast and shared chrome viewport footer in Founder approvals.
  * CHANGELOG: v1.1.0-HR03-DURABLE-APPROVAL-NAV-CERT certifies dual-outcome source CAS/readback and graph reconciliation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32
@@ -57,7 +58,11 @@ describe('Founder organization approval route',()=>{
   });
   it('requires acknowledgement and EOS approval plus source readback',()=>{
     expect(approvals).toContain("founder_override_acknowledged:true");
-    expect(approvals).toContain("if(!permitted || command.status === 'PENDING'");
+    expect(approvals).toContain("if(!permitted || sources.status !== 'VERIFIED' || !sources.graph");
+    expect(approvals).toContain("!graphLinkedKeys.has(selected)");
+    expect(approvals).toContain("graphLinkedKeys.has(activeRow.key)");
+    expect(approvals).toContain("Approval work graph: HTTP_404");
+    expect(approvals).toContain("Decisions are disabled until every source and approval-work identity is verified.");
     expect(approvals).toContain("readback=await api.get");
     expect(approvals).toContain("returned?.status!==expectedStatus");
     expect(approvals).toContain("const expectedStatus=decision==='APPROVE'?'APPROVED':'REJECTED'");
@@ -70,7 +75,7 @@ describe('Founder organization approval route',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrFounderApprovalNavigation.test.js
- * VERSION: v1.2.0-HR03-APPROVAL-VIEWPORT-CONTRAST-CERT
+ * VERSION: v1.3.0-HR03-APPROVAL-SOURCE-FAIL-CLOSED-CERT
  * AUTHORITY BOUNDARY: No client-granted permissions.
  * TENANT POSTURE: Exact canonical company guard and EOS readback.
  * FAIL-CLOSED POSTURE: No unverified approval or rejection success.
