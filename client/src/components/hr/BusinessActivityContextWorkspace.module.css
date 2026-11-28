@@ -30,6 +30,55 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
   text-shadow: none !important;
 }
 
+/* HR03: explicit controls-level contrast; legacy People gold rules must not
+   recolor operational labels in this nested activity proposal form. */
+.context .editor .choices label,
+.context .editor .choices label span,
+.context .editor > label,
+.context .editor > label > span {
+  color: #142b49 !important;
+  -webkit-text-fill-color: #142b49 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  line-height: 1.5 !important;
+}
+.context .editor .choices label:has(input:checked) {
+  background: #edf4fc;
+  border-color: #718fad;
+}
+.context .editor .choices label:has(input:disabled) {
+  background: #f1f4f8;
+  border-color: #d5e0eb;
+  cursor: not-allowed;
+}
+.context .editor .choices label:has(input:disabled) span {
+  color: #465973 !important;
+  -webkit-text-fill-color: #465973 !important;
+  opacity: 1 !important;
+}
+.context .editor .choices input[type="checkbox"] {
+  accent-color: #173c70;
+  opacity: 1;
+  flex-shrink: 0;
+}
+.context .editor textarea {
+  color: #142b49 !important;
+  -webkit-text-fill-color: #142b49 !important;
+  background: #fff !important;
+  opacity: 1 !important;
+}
+.context .editor > button:disabled {
+  background: #eef2f7 !important;
+  border-color: #a7b8cc !important;
+  color: #405672 !important;
+  -webkit-text-fill-color: #405672 !important;
+  opacity: 1 !important;
+}
+
 /*
 ARTIFACT: client/src/components/hr/BusinessActivityContextWorkspace.module.css
 VERSION: v1.0.0-M03-HR03-CONTEXT-STYLES
