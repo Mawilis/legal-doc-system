@@ -23,7 +23,7 @@ from tools.eos.workspaces.service.unified_my_work_projection import build_unifie
 
 TENANT = "WILSYTENANT-4CD2FZ4O"
 PRINCIPAL = "principal-owner"
-WORK = "approval:apw_123456"
+WORK = "approval:apw_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 
 def test_approved_source_role_projection_has_stable_identity(monkeypatch):
@@ -34,7 +34,7 @@ def test_approved_source_role_projection_has_stable_identity(monkeypatch):
         assert (tenant, capacity, limit) == (TENANT, "tenant_owner", 100)
         return {"schema": "WILSY-HR-APPROVAL-WORK-GRAPH/V1",
                 "tenant_id": tenant, "count": 1, "items": [{
-                    "approval_id": "apw_123456", "kind": "DEPARTMENT",
+                    "approval_id": "apw_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "kind": "DEPARTMENT",
                     "subject_ref": "DEP-INFRASTRUCTURE-OPERATIONS",
                     "title": "Infrastructure & Operations",
                     "summary": "Review department", "revision": 2,
