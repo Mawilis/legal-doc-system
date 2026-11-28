@@ -10,7 +10,7 @@ CHANGELOG: v1.0.0-M03-HR03-GOVERNED-BUSINESS-CONTEXT adds governed source, consu
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 technical controls.
 SECURITY / PRIVACY POSTURE: Bounded readback and event labels; no personnel/financial secrets, no fabricated external entity verification.
 TENANT BOUNDARY: Exact authenticated EOS tenant; no root or Owner fallback.
-AUTHORITY BOUNDARY: EOS source grants are separately required; maker and checker cannot be the same principal.
+AUTHORITY BOUNDARY: EOS source grants are separately required; independent checker default, with exact-canonical Owner compensating decision audited by the existing policy.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
 """
 
@@ -301,7 +301,7 @@ def decide_business_activity_context(
                     {"id": proposal_id, **body.model_dump()})
 
 # ARTIFACT: tools/eos/api/hr_organization_business_context_router.py
-# VERSION: v1.0.0-M03-HR03-GOVERNED-BUSINESS-CONTEXT
+# VERSION: v1.1.0-HR03-ATOMIC-APPROVAL-GRAPH
 # AUTHORITY BOUNDARY: Exact-tenant EOS authority and regression evidence; no grants or financial execution.
 # TENANT POSTURE: Exact authorized tenant only; no cross-tenant records, Owner or root fallback.
 # FAIL-CLOSED POSTURE: Missing or contradictory evidence is denied/unavailable, never approved.
