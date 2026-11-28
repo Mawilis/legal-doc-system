@@ -1,13 +1,14 @@
 """TITLE: WILSY OS HR03 Real Mongo Organization Governance Certificate
-VERSION: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO
+VERSION: v1.2.0-HR03-PERSISTED-MY-WORK-CERT
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Certify live replica-set transactions for tenant-scoped HR business activity,
 department amendment, revision history, abort rollback and command replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr_organization_governance_real_mongo.py
 COLLABORATION / OWNERSHIP: WILSY OS HR Organization engineering
 CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.2.0-HR03-PERSISTED-MY-WORK-CERT verifies persisted approval visibility then disappearance through the existing My Work source after a real transaction.
 CHANGELOG: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO additionally certifies transaction-bound approval work graph, replay, independent decision and rollback.
-CHANGELOG: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO adds disposable local-only Mongo evidence.
+CHANGELOG: v1.2.0-HR03-PERSISTED-MY-WORK-CERT adds disposable local-only Mongo evidence.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 test isolation.
 SECURITY / PRIVACY POSTURE: Synthetic test-only data, UUID database, bounded cleanup, never production.
 TENANT BOUNDARY: Distinct synthetic tenants, no root/founder credentials or fixtures.
@@ -30,7 +31,7 @@ from tools.eos.api import hr_organization_business_context_router as business
 from tools.eos.api import hr_organization_lifecycle_router as lifecycle
 from tools.eos.api import hr_organization_assignment_router as assignment
 
-_VERSION = "v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO"
+_VERSION = "v1.2.0-HR03-PERSISTED-MY-WORK-CERT"
 
 
 def _auth(tenant: str, actor: str):
@@ -376,7 +377,7 @@ def test_assignment_fails_closed_on_foreign_employee_or_absent_position(mongo):
 
 import asyncio
 
-def test_hr03_approval_graph_transaction_and_replay(mongo):
+def test_hr03_approval_graph_transaction_and_replay(mongo, monkeypatch):
     from tools.eos.api import hr_approval_work_graph as graph
     db, _ = mongo
     tenant = "TENANT-SYNTHETIC-A"
@@ -397,6 +398,22 @@ def test_hr03_approval_graph_transaction_and_replay(mongo):
     active = graph.read_pending(db, tenant=tenant, capacity="tenant_hr_director")
     assert active["count"] == 1 and active["items"][0]["approval_id"] == aid
     assert db[graph.COLLECTION].count_documents({"tenant_id":tenant}) == 1
+    # Read the persisted approval into the existing My Work HR source,
+    # without a mock graph response or synthetic frontend-only task.
+    from tools.eos.api import unified_my_work_router as my_work
+    monkeypatch.setattr(my_work, "get_database", lambda: db)
+    permitted = SimpleNamespace(decision=SimpleNamespace(business_role="tenant_hr_director"))
+    def read_attention():
+        return my_work._read_hr(
+            tenant_id=tenant, principal_id="INDEPENDENT-CHECKER",
+            headcount_read=None, headcount_submit=None, headcount_decide=None,
+            offer_read=None, offer_submit=None, offer_decide=None, offer_send=None,
+            organization_read=permitted, organization_decide=permitted,
+        )
+    attention = read_attention()
+    assert attention is not None
+    assert [item["work_item_id"] for item in attention["items"]] == ["approval:" + aid]
+    assert attention["items"][0]["approval_request_id"] == aid
     assert graph.read_pending(db, tenant="TENANT-SYNTHETIC-B",
                               capacity="tenant_hr_director")["count"] == 0
     with pytest.raises(HTTPException) as denied:
@@ -415,6 +432,8 @@ def test_hr03_approval_graph_transaction_and_replay(mongo):
         "graph-real-decide-0001", checker))
     assert approved["record"]["status"] == "APPROVED"
     assert graph.read_pending(db, tenant=tenant, capacity="tenant_hr_director")["count"] == 0
+    # Fresh My Work source read must drop the completed approval.
+    assert read_attention()["items"] == []
     assert db[graph.EDGES].find_one({"approval_id":aid})["status"] == "COMPLETED"
     assert db[graph.EVENTS].count_documents({"approval_id":aid}) == 2
 
@@ -451,7 +470,7 @@ def test_hr03_graph_write_failure_rolls_back_source(mongo, monkeypatch):
     assert db[graph.EDGES].find_one({"approval_id":aid})["status"] == "ACTIVE"
 
 # ARTIFACT: tests/integration/test_hr_organization_governance_real_mongo.py
-# VERSION: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO
+# VERSION: v1.2.0-HR03-PERSISTED-MY-WORK-CERT
 # AUTHORITY BOUNDARY: Disposable real Mongo certificate, never a grant.
 # TENANT POSTURE: Synthetic UUID database, separate tenant A/B, local only.
 # FAIL-CLOSED POSTURE: Unavailable replica-set is a skipped, NOT certified gate.
