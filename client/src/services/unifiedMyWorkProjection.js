@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.5.0-SOURCE-OWNED-TASK-NAVIGATION
+ * VERSION: v1.6.0-HR03-APPROVAL-DESTINATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.5.0-SOURCE-OWNED-TASK-NAVIGATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
+ * CHANGELOG: v1.6.0-HR03-APPROVAL-DESTINATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
  * CHANGELOG: v1.4.1-READINESS-VERSION-SKEW-FAIL-SAFE accepts
  *            a wholly absent optional readiness extension from older EOS
  *            without asserting READY; partially present or inconsistent
@@ -155,6 +155,12 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
             || item.audience_source_revision < 1
             || (item.critical_gate && item.audience !== 'PLATFORM_BUILD')))
       ))
+      || (item.source === 'HR' && item.kind === 'APPROVAL' && (
+        !/^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
+        || item.work_item_id !== 'approval:' + item.approval_request_id
+        || item.owner_principal_id !== payload.principal_id
+        || item.completion_route != null
+      ))
       || (item.source === 'PROJECTS' && (
         typeof item.project_id !== 'string'
         || !/^prj-[0-9a-f]{48}$/.test(item.project_id)
@@ -232,6 +238,16 @@ export function resolveUnifiedWorkDestination(item) {
     || item.source_key !== item.source + ':' + item.work_item_id) {
     throw new Error('MY_WORK_NAVIGATION_SOURCE_INVALID');
   }
+  if (item.source === 'HR' && item.kind === 'APPROVAL') {
+    if (typeof item.approval_request_id !== 'string'
+      || !/^apw_[a-f0-9]{40}$/.test(item.approval_request_id)
+      || item.work_item_id !== 'approval:' + item.approval_request_id) {
+      throw new Error('MY_WORK_APPROVAL_DESTINATION_INVALID');
+    }
+    return {kind:'HR_ORGANIZATION_APPROVAL',
+      locator:{approval_id:item.approval_request_id,
+        workspace:'FOUNDER_ORGANIZATION_APPROVALS'}};
+  }
   if (item.source === 'PROJECTS') {
     if (typeof item.project_id !== 'string'
       || !/^prj-[a-f0-9]{48}$/.test(item.project_id)
@@ -277,7 +293,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.5.0-SOURCE-OWNED-TASK-NAVIGATION
+ * VERSION: v1.6.0-HR03-APPROVAL-DESTINATION
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
