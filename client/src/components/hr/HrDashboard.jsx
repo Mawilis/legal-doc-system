@@ -2409,7 +2409,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [workforceStructureFailureCode, setWorkforceStructureFailureCode] = useState(null);
   const [supportingOrganizationOpen, setSupportingOrganizationOpen] = useState(false);
   const [organizationFormOpen, setOrganizationFormOpen] = useState(false);
-  const [organizationFocusedRecordId, setOrganizationFocusedRecordId] = useState(null);
+  const [organizationFocusedRecordId, setOrganizationFocusedRecordId] = useState(() => {
+    if (window.location.pathname !== '/people/workforce/organization') return null;
+    const id = new URLSearchParams(window.location.search).get('record');
+    return id && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(id) ? id : null;
+  });
   const [organizationReviewId, setOrganizationReviewId] = useState(null);
   const [organizationDecisionReason, setOrganizationDecisionReason] = useState('');
   const [organizationKind, setOrganizationKind] = useState('departments');
@@ -2521,6 +2525,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     setWorkforceStructureFailureCode(null);
     setSupportingOrganizationOpen(false);
     setOrganizationFormOpen(false);
+    setOrganizationFocusedRecordId(null);
     setOrganizationReviewId(null);
     setOrganizationDecisionReason('');
     setOrganizationCommandState({status:'IDLE',message:''});
@@ -3242,7 +3247,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       setWorkforceStructure(read);
       setWorkforceStructureStatus('VERIFIED');
       setOrganizationFormOpen(false);
-      if (action === 'create') setOrganizationFocusedRecordId(recordId);
+      if (action === 'create') focusOrganizationRecord(recordId);
       setOrganizationReviewId(null);
       setOrganizationDecisionReason('');
       setOrganizationCommandState({status:'VERIFIED',message:saved.kind + ' ' + recordId + ' · ' + saved.status + ' · revision ' + saved.revision + ' verified after readback.'});
@@ -3313,10 +3318,24 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @returns {void}
    * @collaboration HR navigation must change the business process, not repaint the same list.
    */
+  // Record focus is browser navigation only. The corresponding record must
+  // independently exist in the current authorized EOS registry before rendering.
+  const focusOrganizationRecord = (recordId) => {
+    const valid = recordId && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(recordId);
+    const nextId = valid ? recordId : null;
+    if (window.location.pathname === '/people/workforce/organization') {
+      const url = new URL(window.location.href);
+      if (nextId) url.searchParams.set('record',nextId);
+      else url.searchParams.delete('record');
+      window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+    }
+    setOrganizationFocusedRecordId(nextId);
+  };
   const openWorkforceSubview = (nextView) => {
     if (nextView !== 'directory' && nextView !== 'organization') return;
     setActiveTab('employees');
     setWorkforceView(nextView);
+    if (nextView !== 'organization') setOrganizationFocusedRecordId(null);
     const nextPath = nextView === 'organization' ? '/people/workforce/organization' : '/people/workforce';
     if (window.location.pathname !== nextPath && ['/','/dashboard','/headquarters','/people/workforce','/people/workforce/organization'].includes(window.location.pathname)) {
       window.history.pushState(window.history.state, '', nextPath);
@@ -3329,9 +3348,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       if (path === '/people/workforce/organization') {
         setActiveTab('employees');
         setWorkforceView('organization');
+        const recordId = new URLSearchParams(window.location.search).get('record');
+        setOrganizationFocusedRecordId(recordId && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(recordId) ? recordId : null);
       } else if (path === '/people/workforce') {
         setActiveTab('employees');
         setWorkforceView('directory');
+        setOrganizationFocusedRecordId(null);
       }
     };
     window.addEventListener('popstate', syncPeopleRoute);
@@ -5110,7 +5132,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <h2 id="workforce-organization-heading" style={{fontSize:22,fontWeight:750,color:'#102744',margin:0,scrollMarginTop:185}}>{organizationFormOpen ? 'New ' + (organizationKind === 'departments' ? 'department' : 'position') + ' draft' : 'Organization & positions'}</h2>
                   <p style={{fontSize:13,color:'#4c6078',margin:0}}>{organizationFormOpen ? 'Create an EOS proposal. Approval remains a separate independent action.' : organizationFocusedRecordId ? 'Saved and independently verified. Continue with the authorized approval lifecycle.' : 'Create and approve governed departments and positions before assigning people.'}</p>
                 </div>
-                {organizationFocusedRecordId && !organizationFormOpen && <button type="button" onClick={() => setOrganizationFocusedRecordId(null)}
+                {organizationFocusedRecordId && !organizationFormOpen && <button type="button" onClick={() => focusOrganizationRecord(null)}
                     style={{border:'1px solid #aabdd3',borderRadius:8,background:'#fff',color:'#173c70',fontSize:13,fontWeight:700,padding:'10px 13px',minHeight:40}}>View all organization work</button>}
                 {organizationFormOpen
                   ? <button type="button" onClick={() => setOrganizationFormOpen(false)}
@@ -5163,6 +5185,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               {item.kind === 'POSITION' && <p style={{fontSize:12,color:'#526781'}}>Department {item.department_id} · Planned capacity {item.capacity}</p>}
                             </div>
                             <div style={{display:'flex',gap:7}}>
+                              {!organizationFocusedRecordId && <button type="button"
+                                onClick={() => focusOrganizationRecord(item.record_id)}
+                                style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Open record</button>}
                               {item.status === 'DRAFT' && <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => runOrganizationCommand('submit',item)}
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Submit for approval</button>}
                               {item.status === 'SUBMITTED' && !item.current_principal_is_maker && <button type="button"
