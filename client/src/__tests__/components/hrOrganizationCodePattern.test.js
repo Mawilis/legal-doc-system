@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR03 Organization Code Input HTML Pattern Contract
- * VERSION: v1.0.2-M03-HR03-STRICT-TRANSPORT-CERT
+ * VERSION: v1.0.3-HR03-STRICT-TRANSPORT-CONTRAST-CERT
  * AUTHORITY: WILSY OS People UX / source-owned identifier schema.
  * EPITOME: Catch Chromium HTML pattern v-mode regressions before browser acceptance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOrganizationCodePattern.test.js
  * COLLABORATION / OWNERSHIP: WILSY OS Workforce Organization client and CI.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.0.3-HR03-STRICT-TRANSPORT-CONTRAST-CERT certifies strict transport and UI contrast alongside the HTML code pattern.
  * CHANGELOG: v1.0.0-M03-HR03-HTML-V-PATTERN-CERT compiles the actual input
  *            pattern under Unicode sets mode and checks identifiers against EOS.
  * CHANGELOG: v1.0.2 checks strict Organization transport and forensic header contract.
@@ -121,7 +122,7 @@ describe('HR03 organization identifier HTML pattern',()=>{
 });
 /**
  * ARTIFACT: client/src/__tests__/components/hrOrganizationCodePattern.test.js
- * VERSION: v1.0.0-M03-HR03-HTML-V-PATTERN-CERT
+ * VERSION: v1.0.3-HR03-STRICT-TRANSPORT-CONTRAST-CERT
  * AUTHORITY BOUNDARY: Browser regex contract only; EOS remains authoritative.
  * TENANT POSTURE: No tenant or identity fixtures.
  * FAIL-CLOSED POSTURE: Invalid expressions or wrong input acceptance fail CI.
