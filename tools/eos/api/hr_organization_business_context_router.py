@@ -1,11 +1,11 @@
 """TITLE: WILSY OS Governed Business Activity Context
-VERSION: v1.1.0-HR03-ATOMIC-APPROVAL-GRAPH
+VERSION: v1.2.0-HR03-CONTEXT-DENIAL-COMPATIBILITY
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Independently approved, exact-tenant business-activity profiles for department suggestions, separate from external legal-entity evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_organization_business_context_router.py
 COLLABORATION / OWNERSHIP: WILSY OS HR Organization / Python EOS engineering
 CERTIFICATION / UPDATE DATE: 2026-11-28
-CHANGELOG: v1.1.0-HR03-ATOMIC-APPROVAL-GRAPH records canonical activity approval work graph in the exact same source transaction.
+CHANGELOG: v1.2.0-HR03-CONTEXT-DENIAL-COMPATIBILITY records canonical activity approval work graph in the exact same source transaction.
 CHANGELOG: v1.0.0-M03-HR03-GOVERNED-BUSINESS-CONTEXT adds governed source, consumer and evidence contracts without expanding IAM grants.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 technical controls.
 SECURITY / PRIVACY POSTURE: Bounded readback and event labels; no personnel/financial secrets, no fabricated external entity verification.
@@ -254,12 +254,17 @@ def decide_business_activity_context(
         row = proposals.find_one({"tenant_id": tenant, "proposal_id": proposal_id}, session=tx)
         if row is None:
             raise HTTPException(404, "BUSINESS_CONTEXT_PROPOSAL_NOT_FOUND")
-        decision_basis = organization_decision_basis(
-            authorization=auth, actor=actor, created_by=row["created_by"],
-            submitted_by=row.get("submitted_by"), decision=body.decision,
-            reason=body.reason,
-            founder_override_acknowledged=body.founder_override_acknowledged,
-        )
+        try:
+            decision_basis = organization_decision_basis(
+                authorization=auth, actor=actor, created_by=row["created_by"],
+                submitted_by=row.get("submitted_by"), decision=body.decision,
+                reason=body.reason,
+                founder_override_acknowledged=body.founder_override_acknowledged,
+            )
+        except HTTPException as error:
+            if error.status_code == 403 and error.detail == "ORGANIZATION_MAKER_CANNOT_APPROVE":
+                raise HTTPException(403, "BUSINESS_CONTEXT_MAKER_CANNOT_APPROVE") from error
+            raise
         if row["status"] != "SUBMITTED" or row["revision"] != body.expected_revision:
             raise HTTPException(409, "BUSINESS_CONTEXT_REVISION_CONFLICT")
         latest = current.find_one({"tenant_id": tenant}, session=tx)
@@ -301,7 +306,7 @@ def decide_business_activity_context(
                     {"id": proposal_id, **body.model_dump()})
 
 # ARTIFACT: tools/eos/api/hr_organization_business_context_router.py
-# VERSION: v1.1.0-HR03-ATOMIC-APPROVAL-GRAPH
+# VERSION: v1.2.0-HR03-CONTEXT-DENIAL-COMPATIBILITY
 # AUTHORITY BOUNDARY: Exact-tenant EOS authority and regression evidence; no grants or financial execution.
 # TENANT POSTURE: Exact authorized tenant only; no cross-tenant records, Owner or root fallback.
 # FAIL-CLOSED POSTURE: Missing or contradictory evidence is denied/unavailable, never approved.
