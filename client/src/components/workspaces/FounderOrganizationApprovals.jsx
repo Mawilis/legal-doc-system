@@ -6,6 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.4.0 adds explicitly acknowledged Founder approval and rejection with independent persisted readback and single-flight dispatch.
  * CHANGELOG: v1.3.0 uses separately authenticated approval graph read and explicit pre-graph reconciliation without inventing an approval outcome.
  * CHANGELOG: v1.2.0 auto-selects the next pending decision, exposes only source-owned review facts and requester reasons, adds safe keyboard navigation, and advances after independent readback; no new approval source, self-rejection permission, or work-graph identity is invented.
  * COMPLIANCE: WCAG 2.2 text contrast targets, POPIA section 19, GDPR Article 32.
@@ -419,7 +420,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.2.0-HR03-SOURCE-VERIFIED-REVIEW-QUEUE
+ * VERSION: v1.4.0-HR03-APPROVE-REJECT-WORKFLOW
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
