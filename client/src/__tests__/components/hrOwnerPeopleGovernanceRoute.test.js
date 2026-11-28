@@ -6,7 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRoute.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, Owner People and HR operating workspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.0.0 requires capacity-aware real-source routing.
+ * CHANGELOG: v1.0.0-EXACT-CAPACITY-PEOPLE-ROUTE-CERT requires capacity-aware real-source routing.
  * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Source pattern checks, no live credentials.
  * TENANT BOUNDARY: Canonical company Owner only; server retains authorization.
