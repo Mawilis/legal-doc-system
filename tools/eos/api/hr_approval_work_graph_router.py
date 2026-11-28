@@ -151,7 +151,7 @@ def reconcile_existing_submissions(
 
 
 # ARTIFACT: tools/eos/api/hr_approval_work_graph_router.py
-# VERSION: v1.0.0-HR03-APPROVAL-GRAPH-ADMISSION
+# VERSION: v1.2.0-HR03-EXPLICIT-LEGACY-RECONCILIATION
 # AUTHORITY BOUNDARY: EOS source owners keep all approval mutations.
 # TENANT POSTURE: Exact authorized tenant and current IAM only.
 # FAIL-CLOSED POSTURE: Source divergence and invalid commands reject.
