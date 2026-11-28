@@ -1,14 +1,21 @@
-"""WILSY OS — canonical-company founding Owner organization decision policy.
-
+"""TITLE: WILSY OS canonical Owner compensating approval decision
 VERSION: v1.1.0-HR03-EXPLICIT-OWNER-APPROVE-REJECT
-AUTHORITY: Separately admitted EOS organization:decide IAM, current selected
-          tenant_owner capacity, exact canonical WILSY company tenant.
-EPITOME: Explicit, audited owner-maker decision for internal nonfinancial
-         HR organization proposals where the canonical employer lacks a
-         second qualified checker. No default for other tenants or HR roles.
-SECURITY: Preserve maker/checker separation elsewhere; never infer Owner
-          from tenant headers or client input; no permissions issued.
-FINANCIAL: No employment admission, payroll, settlement or financial action.
+AUTHORITY: Independently admitted EOS Organization decision IAM.
+EPITOME: Explicitly acknowledged, audit-recorded Owner approval or rejection
+         of nonfinancial canonical company organization proposals.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_organization_founder_decision_policy.py
+COLLABORATION / OWNERSHIP: HR Organization source commands and tenant IAM.
+CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.1.0-HR03-EXPLICIT-OWNER-APPROVE-REJECT supports both justified Owner decisions without
+           weakening the independent checker boundary for other capacities.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Authorization comes from current principal, not
+          browser headers; no privileges or secrets are minted.
+TENANT BOUNDARY: Exact WILSY company tenant only for Founder exception.
+AUTHORITY BOUNDARY: Separate tenant_owner capacity and organization:decide
+          must already be independently admitted.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, employment, financial execution.
+FAIL-CLOSED POSTURE: Missing acknowledgement, reason or role is denied.
 """
 from __future__ import annotations
 
@@ -60,5 +67,9 @@ def organization_decision_basis(
 
 
 # ARTIFACT: tools/eos/api/hr_organization_founder_decision_policy.py
-# AUTHORITY BOUNDARY: No IAM grants. Current explicit tenant_owner capacity and
-# exact canonical-WILSY organization decision IAM remain independently required.
+# VERSION: v1.1.0-HR03-EXPLICIT-OWNER-APPROVE-REJECT
+# AUTHORITY BOUNDARY: Separately granted current decision IAM required.
+# TENANT POSTURE: Only canonical company Owner may acknowledge a self-decision.
+# FAIL-CLOSED POSTURE: Other principal, capacity and tenant decisions denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
