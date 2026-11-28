@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.25.0-HR04-SEARCHABLE-POSITION-DRAFT-COMPOSITION
+ * VERSION: v2.26.0-HR05-SUBSCRIPTION-ALIGNED-DEPARTMENT-CREATION
+ * CHANGELOG: v2.26.0-HR05-SUBSCRIPTION-ALIGNED-DEPARTMENT-CREATION connects the department draft to browsable enterprise/executive and all-sector reference families plus eight exact EOS product function identities; shows references as non-authorizing suggestions and preserves independently approved EOS department mutation.
  * CHANGELOG: v2.25.0-HR04-SEARCHABLE-POSITION-DRAFT-COMPOSITION adds a searchable versioned position title reference selector, collision-checked draft code generation and explicit founder-office-vs-IAM distinctions while retaining independent department, effective date, EOS authorization, proposal and maker-checker readback.
  * CHANGELOG: v2.24.0-M03-HR03-GOVERNED-ASSIGNMENT-COMPOSITION mounts independent Employee→Position→Department workbench with no new grants or legacy employee writes.
 CHANGELOG: v2.23.0-M03-HR03-INTELLIGENT-ORGANIZATION-PARITY introduces approved tenant-context suggestions, governed change workspace and bounded client-reported form effort without altering EOS business authority.
@@ -136,7 +137,10 @@ import { hydrateWilsyProfileRuntime } from '../shared/WilsyProfilePanel';
 import WilsyAccountCommandCenter from '../account/WilsyAccountCommandCenter';
 import FounderHeadcountStart, { HeadcountDraftSubmit, HeadcountIndependentDecision } from './FounderHeadcountStart';
 import styles from './HrDashboard.module.css';
-import { ORGANIZATION_BUSINESS_MODELS, getDepartmentSuggestions } from './organizationDepartmentCatalog.js';
+import {
+  ORGANIZATION_BUSINESS_MODELS, WILSY_ORGANIZATION_PRODUCT_REFERENCE,
+  ORGANIZATION_CATALOG_VERSION, getDepartmentReferenceMatches,
+} from './organizationDepartmentCatalog.js';
 import { getPositionReferenceSuggestions, suggestPositionDraftCode, POSITION_REFERENCE_VERSION } from './organizationPositionCatalog.js';
 import OrganizationLifecycleWorkspace from './OrganizationLifecycleWorkspace.jsx';
 import BusinessActivityContextWorkspace from './BusinessActivityContextWorkspace.jsx';
@@ -2423,7 +2427,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [organizationDecisionReason, setOrganizationDecisionReason] = useState('');
   const [founderDecisionAcknowledged, setFounderDecisionAcknowledged] = useState(false);
   const [organizationKind, setOrganizationKind] = useState('departments');
-  const [departmentModel, setDepartmentModel] = useState('general');
+  const [departmentModel, setDepartmentModel] = useState('executive');
+  const [departmentProductReference, setDepartmentProductReference] = useState('NONE');
   const [approvedBusinessActivityIds, setApprovedBusinessActivityIds] = useState([]);
   const departmentModelManuallyChosenRef = useRef(false);
   const [departmentTemplate, setDepartmentTemplate] = useState('');
@@ -2441,7 +2446,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     departmentModelManuallyChosenRef.current = false;
     organizationDraftUsageRef.current = null;
     setApprovedBusinessActivityIds([]);
-    setDepartmentModel('general');
+    setDepartmentModel('executive');
+    setDepartmentProductReference('NONE');
     setPositionCatalogSearch('');
     setPositionCatalogSelection('');
   }, [tenantScopeKey]);
@@ -5174,7 +5180,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <p style={{fontSize:12,color:'#526781',marginTop:4}}>Create, submit and independently approve departments and positions through EOS.</p>
                     </div>
                     {workforceStructureStatus === 'VERIFIED' && <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                      <button type="button" onClick={() => {setOrganizationKind('departments');setOrganizationFormOpen(true);beginOrganizationDraftUsage();setOrganizationCommandState({status:'IDLE',message:''});}}
+                      <button type="button" onClick={() => {setOrganizationKind('departments');setDepartmentCatalogSearch('');setDepartmentTemplate('');setOrganizationForm({record_id:'',name:'',parent_id:'',department_id:'',effective_from:'',capacity:'1'});setOrganizationFormOpen(true);beginOrganizationDraftUsage();setOrganizationCommandState({status:'IDLE',message:''});}}
                         style={{border:'1px solid #aabbd0',borderRadius:8,padding:'9px 12px',fontWeight:700,color:'#173c70',background:'#fff'}}>Create department</button>
                       <button type="button" onClick={() => {setOrganizationKind('positions');setPositionCatalogSearch('');setPositionCatalogSelection('');setOrganizationForm({record_id:'',name:'',parent_id:'',department_id:'',effective_from:'',capacity:'1'});setOrganizationFormOpen(true);beginOrganizationDraftUsage();setOrganizationCommandState({status:'IDLE',message:''});}}
                         style={{border:'1px solid #aabbd0',borderRadius:8,padding:'9px 12px',fontWeight:700,color:'#173c70',background:'#fff'}}>Create position</button>
@@ -5255,57 +5261,81 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       </div>
                       <span>Draft · not approved</span>
                     </div>
-                    {organizationKind === 'departments' && <section className={styles.organizationGuidedPick} aria-label="Choose a department from a business model">
+                    {organizationKind === 'departments' && <section className={styles.organizationGuidedPick} aria-label="Explore enterprise and WILSY product departments">
                       <div className={styles.organizationGuidedTitle}>
-                        <strong>Choose a department</strong>
-                        <p>{approvedBusinessActivityIds.length && approvedBusinessActivityIds.includes(departmentModel)
-                            ? 'Starting from your approved business profile. Choose a suggestion or customise the department.'
-                            : 'Choose any activity and suggested department, or enter a custom department below. No tenant records are created by suggestions.'}</p>
+                        <strong>Find an enterprise department</strong>
+                        <p>Search functions across operating sectors and the eight WILSY EOS products. Select a suggested name to prepare a draft. Nothing is created or entitled until separately admitted and approved by EOS.</p>
                       </div>
                       <div className={styles.organizationDraftGrid}>
                         <label>
-                          <span>Business activity</span>
-                          <select value={departmentModel} onChange={event => {
+                          <span>Operating sector</span>
+                          <select aria-label="Browse department business sectors" value={departmentModel} onChange={event => {
                             departmentModelManuallyChosenRef.current = true;
                             setDepartmentModel(event.target.value);
                             setDepartmentTemplate('');
-                            setDepartmentCatalogSearch('');
                           }}>
+                            <option value="all">All sectors &amp; enterprise functions</option>
                             {ORGANIZATION_BUSINESS_MODELS.map(model =>
                               <option key={model.id} value={model.id}>{model.label}</option>)}
                           </select>
                         </label>
                         <label>
-                          <span>Find a suggested department</span>
-                          <input type="search" value={departmentCatalogSearch}
-                            onChange={event => setDepartmentCatalogSearch(event.target.value)}
-                            placeholder="Filter the suggested department list"/>
+                          <span>WILSY product function reference</span>
+                          <select aria-label="Browse WILSY product department references"
+                            value={departmentProductReference} onChange={event=>{
+                              setDepartmentProductReference(event.target.value);
+                              setDepartmentTemplate('');
+                            }}>
+                            <option value="NONE">Industry and enterprise functions only</option>
+                            <option value="ALL">All eight EOS products + industry references</option>
+                            {WILSY_ORGANIZATION_PRODUCT_REFERENCE.map(product=>
+                              <option value={product.id} key={product.id}>{product.label} · {product.id}</option>)}
+                          </select>
                         </label>
                         <label>
-                          <span>Suggested department</span>
-                          <select value={departmentTemplate} onChange={event => {
-                            const name = event.target.value;
-                            setDepartmentTemplate(name);
-                            if (!name) return;
-                            if (organizationDraftUsageRef.current) organizationDraftUsageRef.current.selectedTemplates += 1;
-                            const slug = name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toUpperCase().slice(0,105);
-                            setOrganizationForm(previous => ({
-                              ...previous, name, record_id:slug ? 'DEP-' + slug : previous.record_id,
-                              effective_from:previous.effective_from || (() => {
-                                const now = new Date();
-                                return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-                              })(),
-                            }));
-                          }}>
-                            <option value="">Choose a suggestion or enter custom details</option>
-                            {getDepartmentSuggestions(departmentModel, departmentCatalogSearch, workforceStructure.items)
-                              .map(name => <option key={name} value={name}>{name}</option>)}
+                          <span>Search department responsibilities</span>
+                          <input type="search" aria-label="Search enterprise department references"
+                            value={departmentCatalogSearch}
+                            onChange={event=>{setDepartmentCatalogSearch(event.target.value);setDepartmentTemplate('');}}
+                            placeholder="Search executive, finance, legal, healthcare, logistics…"/>
+                        </label>
+                        <label>
+                          <span>Available department suggestions</span>
+                          <select aria-label="Select a department reference" value={departmentTemplate}
+                            onChange={event=>{
+                              const name=event.target.value;
+                              setDepartmentTemplate(name);
+                              if(!name)return;
+                              if(organizationDraftUsageRef.current)organizationDraftUsageRef.current.selectedTemplates+=1;
+                              const slug=name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').toUpperCase().slice(0,105);
+                              setOrganizationForm(previous=>({
+                                ...previous,name,record_id:slug?'DEP-'+slug:previous.record_id,
+                                effective_from:previous.effective_from||(()=>{
+                                  const today=new Date();
+                                  return [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+                                })(),
+                              }));
+                            }}>
+                            <option value="">Select a department or enter a custom name</option>
+                            {getDepartmentReferenceMatches({
+                              modelId:departmentModel,productId:departmentProductReference,
+                              query:departmentCatalogSearch,limit:200,
+                            },workforceStructure.items).map(item=>
+                              <option value={item.name} key={item.name}>
+                                {item.name} · {item.sources[0]}
+                              </option>)}
                           </select>
                         </label>
                       </div>
+                      {departmentCatalogSearch.trim() &&
+                        getDepartmentReferenceMatches({
+                          modelId:departmentModel,productId:departmentProductReference,
+                          query:departmentCatalogSearch,limit:1,
+                        },workforceStructure.items).length===0 &&
+                        <p role="status" className={styles.organizationCatalogNotice}>No reference matches this scope. Try All sectors or enter a custom department below. Existing EOS company departments are not re-offered.</p>}
                       <p className={styles.organizationCatalogNotice}>
-                        Suggestions are optional reference vocabulary, not approved departments or an inferred tenant industry.
-                        A mixed-activity business can choose a different activity for each draft. Only EOS approval makes a department official.
+                        Reference version {ORGANIZATION_CATALOG_VERSION}. WILSY product names and operating-sector suggestions describe optional organizational functions, not your tenant's active subscriptions, entitlements, workforce or approved company structure.
+                        One mixed-activity company may create multiple departments; each remains a separate EOS proposal, submission and independent decision.
                       </p>
                     </section>}
                     {organizationKind === 'positions' && <section className={styles.organizationGuidedPick} aria-label="Search a position title reference">
@@ -6208,7 +6238,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.25.0-HR04-SEARCHABLE-POSITION-DRAFT-COMPOSITION
+ * VERSION: v2.26.0-HR05-SUBSCRIPTION-ALIGNED-DEPARTMENT-CREATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
