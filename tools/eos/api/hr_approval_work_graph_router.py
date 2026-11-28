@@ -1,11 +1,22 @@
 """TITLE: WILSY OS — Governed Organization Approval Work Graph HTTP
 VERSION: v1.0.0-HR03-APPROVAL-GRAPH-ADMISSION
-EPITOME: Independently authenticated exact-tenant and capacity-scoped graph
-         read and explicitly authorized legacy-submission reconciliation.
-ABSOLUTE CANONICAL PATH: tools/eos/api/hr_approval_work_graph_router.py
-SECURITY: No approval decision endpoint; existing source routers own commands.
-AUTHORITY: EOS platform-employer organization read/decide IAM, not Owner fallback.
-FINANCIAL AUTHORITY: None.
+AUTHORITY: Canonical EOS organization read and decision authorization.
+EPITOME: Authenticated, exact-tenant, capacity-scoped approval work read
+         and explicit, audited adoption of source-owned pre-graph proposals.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_approval_work_graph_router.py
+COLLABORATION / OWNERSHIP: Python EOS Organization source and My Work consumer.
+CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.0.0-HR03-APPROVAL-GRAPH-ADMISSION adds GET pending work and a strictly authorized
+           bounded transactional reconciliation for submitted source records.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No principal data or grants in response; role
+          capacity is verified from the current EOS authorization decision.
+TENANT BOUNDARY: Exact authenticated tenant; canonical Owner exception only.
+AUTHORITY BOUNDARY: Read/decide permission remains independent of eligibility;
+          this router does not own or reissue approval decisions.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, release, execution or settlement.
+FAIL-CLOSED POSTURE: Source unavailability or mismatch never yields a
+          synthetic approval, empty-success result or automatic grant.
 """
 from __future__ import annotations
 
@@ -131,5 +142,9 @@ def reconcile_existing_submissions(
 
 
 # ARTIFACT: tools/eos/api/hr_approval_work_graph_router.py
-# AUTHORITY BOUNDARY: Approval decisions remain source-owned.
+# VERSION: v1.0.0-HR03-APPROVAL-GRAPH-ADMISSION
+# AUTHORITY BOUNDARY: EOS source owners keep all approval mutations.
+# TENANT POSTURE: Exact authorized tenant and current IAM only.
+# FAIL-CLOSED POSTURE: Source divergence and invalid commands reject.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no settlement truth.
 # END OF WILSY OS SOVEREIGN ARTIFACT
