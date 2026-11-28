@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated Daily Attention Calendar Browser Certificate
- * VERSION: v3.14.2-EOS-BOOTSTRAP-EMAIL-PROVENANCE-CERT
+ * VERSION: v3.15.0-INPLACE-CHROMIUM-TASK-EXECUTION-CERT
  * AUTHORITY: Repository-governed disposable browser fixture only.
  * EPITOME: Verify real EOS work creation, replay, tenant denial, calendar
  * navigation, window bounds, dismissal and persisted source-owned completion.
@@ -13,6 +13,7 @@
  * COLLABORATION / OWNERSHIP: browser_cert_fixture.py, run-browser-cert.mjs,
  * App.jsx, WilsyDailyAttentionCentre, WilsyWorkDeadlineCalendar and My Work.
  * CERTIFICATION / UPDATE DATE: 2026-11-26.
+ * CHANGELOG: v3.15.0-INPLACE-CHROMIUM-TASK-EXECUTION-CERT certifies Calendar/Daily Attention to an in-place full-canvas source task rather than a retired dialog, and requires the independently verified CRM editor to be directly usable at 1440px and 390px with durable Mongo readback.
  * CHANGELOG: v3.14.2-EOS-BOOTSTRAP-EMAIL-PROVENANCE-CERT binds account email to exact READY EOS bootstrap tenant/principal, never a credential candidate, and preserves authorized menu security assertions.
  * CHANGELOG: v3.14.1-VERIFIED-ACCOUNT-AND-MENU-ACTIONS-CERT asserts EOS verified operating capacity, excludes credential email and tests functional profile/security items without relaxing IAM or daily work journeys.
  * CHANGELOG: v3.14.0-NONFOUNDER-SCOPE-CERT adds a real browser
@@ -660,8 +661,10 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       await triage.getByRole('combobox', {name: 'Work view'}).selectOption('CALENDAR');
       await agendaItem.getByRole('button', {name: 'Open authorized task'}).click();
       await expect(panel).toHaveCount(0);
-      const workItem = page.getByRole('dialog', {name: 'Work details: ' + title, exact: true});
+      const workItem = page.getByRole('region', {name: 'Task execution: ' + title, exact: true});
       await expect(workItem).toBeVisible();
+      await expect(page.locator('[data-workspace-mode="SOURCE_TASK"]')).toBeVisible();
+      await expect(page.getByRole('dialog', {name: 'Work details: ' + title})).toHaveCount(0);
       await expect(workItem.getByRole('button', {name: 'Back to Daily attention'})).toBeFocused();
       await workItem.getByRole('textbox', {name: 'Completion note'})
         .fill('Source-owned calendar completion evidence');
@@ -877,23 +880,23 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       const revisionRow = page.getByRole('button', {name: new RegExp(revisionOriginal)});
       await expect(revisionRow).toBeVisible();
       await revisionRow.click();
-      const revisionDialog = page.getByRole('dialog', {name: 'Work details: ' + revisionOriginal});
-      await expect(revisionDialog).toBeVisible();
-      await revisionDialog.getByRole('button', {name: 'Authorized CRM source actions & history'}).click();
-      const sourceEdit = revisionDialog.getByRole('button', {name: 'Edit CRM task'});
+      const revisionTask = page.getByRole('region', {name: 'Task execution: ' + revisionOriginal});
+      await expect(revisionTask).toBeVisible();
+      await expect(page.locator('[data-workspace-mode="SOURCE_TASK"]')).toBeVisible();
+      const sourceEdit = revisionTask.getByRole('button', {name: 'Edit CRM task'});
       await expect(sourceEdit).toBeVisible();
       await sourceEdit.click();
-      await revisionDialog.getByRole('textbox', {name: 'Edit CRM title'}).fill(revisionChanged);
-      await revisionDialog.getByRole('textbox', {name: 'Edit CRM description'})
+      await revisionTask.getByRole('textbox', {name: 'Edit CRM title'}).fill(revisionChanged);
+      await revisionTask.getByRole('textbox', {name: 'Edit CRM description'})
         .fill('Edited in authenticated My Work and persisted by CRM');
-      await revisionDialog.getByRole('combobox', {name: 'Edit CRM priority'})
+      await revisionTask.getByRole('combobox', {name: 'Edit CRM priority'})
         .selectOption('HIGH');
       const [patchedRevision] = await Promise.all([
         page.waitForResponse(response => (
           new URL(response.url()).pathname === crmPath + '/' + revisionWork.work_item_id
           && response.request().method() === 'PATCH'
         )),
-        revisionDialog.getByRole('button', {name: 'Save audited edit'}).click(),
+        revisionTask.getByRole('button', {name: 'Save audited edit'}).click(),
       ]);
       const patchPayload = await patchedRevision.json();
       const patchFailure = typeof patchPayload?.detail === 'string'
@@ -903,11 +906,11 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       const patchReceipt = patchPayload;
       expect(patchReceipt.work_item_id).toBe(revisionWork.work_item_id);
       expect(patchReceipt.title).toBe(revisionChanged);
-      const renamedDialog = page.getByRole('dialog', {name: 'Work details: ' + revisionChanged});
-      await expect(renamedDialog.getByText(
+      const renamedTask = page.getByRole('region', {name: 'Task execution: ' + revisionChanged});
+      await expect(renamedTask.getByText(
         'CRM edit confirmed by source, audit history and fresh My Work.',
       )).toBeVisible();
-      await renamedDialog.getByRole('button', {name: 'Back to work'}).click();
+      await renamedTask.getByRole('button', {name: 'Back to work'}).click();
       await expect(page.getByRole('button', {name: revisionChanged})).toBeVisible();
       const persistedRevision = await context.request.get(
         crmPath + '/' + revisionWork.work_item_id, {headers},
@@ -1114,7 +1117,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
 }
 
 // ARTIFACT: daily-attention-calendar.browser.spec.js
-// VERSION: v3.14.2-EOS-BOOTSTRAP-EMAIL-PROVENANCE-CERT
+// VERSION: v3.15.0-INPLACE-CHROMIUM-TASK-EXECUTION-CERT
 // AUTHORITY BOUNDARY: Synthetic authenticated browser and source-command evidence only.
 // TENANT POSTURE: Existing approved fixture actor in a disposable loopback database.
 // FAIL-CLOSED POSTURE: Missing source, replay conflict, wrong scope or browser error fails.
