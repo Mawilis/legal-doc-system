@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.26.0-HR05-SUBSCRIPTION-ALIGNED-DEPARTMENT-CREATION
+ * VERSION: v2.27.0-HR05-PRODUCT-ROLE-AND-DEPARTMENT-COVERAGE
+ * CHANGELOG: v2.27.0-HR05-PRODUCT-ROLE-AND-DEPARTMENT-COVERAGE gives the position-title workflow a selectable role scope for all eight WILSY EOS products without implying tenant entitlements, while preserving the existing EOS position commands.
  * CHANGELOG: v2.26.0-HR05-SUBSCRIPTION-ALIGNED-DEPARTMENT-CREATION connects the department draft to browsable enterprise/executive and all-sector reference families plus eight exact EOS product function identities; shows references as non-authorizing suggestions and preserves independently approved EOS department mutation.
  * CHANGELOG: v2.25.0-HR04-SEARCHABLE-POSITION-DRAFT-COMPOSITION adds a searchable versioned position title reference selector, collision-checked draft code generation and explicit founder-office-vs-IAM distinctions while retaining independent department, effective date, EOS authorization, proposal and maker-checker readback.
  * CHANGELOG: v2.24.0-M03-HR03-GOVERNED-ASSIGNMENT-COMPOSITION mounts independent Employee→Position→Department workbench with no new grants or legacy employee writes.
@@ -141,7 +142,11 @@ import {
   ORGANIZATION_BUSINESS_MODELS, WILSY_ORGANIZATION_PRODUCT_REFERENCE,
   ORGANIZATION_CATALOG_VERSION, getDepartmentReferenceMatches,
 } from './organizationDepartmentCatalog.js';
-import { getPositionReferenceSuggestions, suggestPositionDraftCode, POSITION_REFERENCE_VERSION } from './organizationPositionCatalog.js';
+import {
+  getPositionReferenceSuggestions, getProductPositionReferenceTitles,
+  WILSY_PRODUCT_POSITION_REFERENCES, suggestPositionDraftCode,
+  POSITION_REFERENCE_VERSION,
+} from './organizationPositionCatalog.js';
 import OrganizationLifecycleWorkspace from './OrganizationLifecycleWorkspace.jsx';
 import BusinessActivityContextWorkspace from './BusinessActivityContextWorkspace.jsx';
 import OrganizationAssignmentWorkspace from './OrganizationAssignmentWorkspace.jsx';
@@ -2434,6 +2439,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [departmentTemplate, setDepartmentTemplate] = useState('');
   const [departmentCatalogSearch, setDepartmentCatalogSearch] = useState('');
   const [positionCatalogSearch, setPositionCatalogSearch] = useState('');
+  const [positionProductReference, setPositionProductReference] = useState('ALL');
   const [positionCatalogSelection, setPositionCatalogSelection] = useState('');
   const [organizationForm, setOrganizationForm] = useState({record_id:'',name:'',parent_id:'',department_id:'',effective_from:'',capacity:'1'});
   const [organizationCommandState, setOrganizationCommandState] = useState({status:'IDLE', message:''});
@@ -2450,6 +2456,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     setDepartmentProductReference('NONE');
     setPositionCatalogSearch('');
     setPositionCatalogSelection('');
+    setPositionProductReference('ALL');
   }, [tenantScopeKey]);
 
   const workforceOrganizationSequenceRef = useRef(0);
@@ -5182,7 +5189,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {workforceStructureStatus === 'VERIFIED' && <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                       <button type="button" onClick={() => {setOrganizationKind('departments');setDepartmentCatalogSearch('');setDepartmentTemplate('');setOrganizationForm({record_id:'',name:'',parent_id:'',department_id:'',effective_from:'',capacity:'1'});setOrganizationFormOpen(true);beginOrganizationDraftUsage();setOrganizationCommandState({status:'IDLE',message:''});}}
                         style={{border:'1px solid #aabbd0',borderRadius:8,padding:'9px 12px',fontWeight:700,color:'#173c70',background:'#fff'}}>Create department</button>
-                      <button type="button" onClick={() => {setOrganizationKind('positions');setPositionCatalogSearch('');setPositionCatalogSelection('');setOrganizationForm({record_id:'',name:'',parent_id:'',department_id:'',effective_from:'',capacity:'1'});setOrganizationFormOpen(true);beginOrganizationDraftUsage();setOrganizationCommandState({status:'IDLE',message:''});}}
+                      <button type="button" onClick={() => {setOrganizationKind('positions');setPositionCatalogSearch('');setPositionCatalogSelection('');setPositionProductReference('ALL');setOrganizationForm({record_id:'',name:'',parent_id:'',department_id:'',effective_from:'',capacity:'1'});setOrganizationFormOpen(true);beginOrganizationDraftUsage();setOrganizationCommandState({status:'IDLE',message:''});}}
                         style={{border:'1px solid #aabbd0',borderRadius:8,padding:'9px 12px',fontWeight:700,color:'#173c70',background:'#fff'}}>Create position</button>
                     </div>}
                   </div>}
@@ -5345,6 +5352,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       </div>
                       <div className={styles.organizationDraftGrid}>
                         <label>
+                          <span>WILSY product responsibility reference</span>
+                          <select aria-label="Browse WILSY product position titles" value={positionProductReference}
+                            onChange={event=>{setPositionProductReference(event.target.value);setPositionCatalogSelection('');}}>
+                            <option value="ALL">All WILSY product roles and corporate offices</option>
+                            {WILSY_PRODUCT_POSITION_REFERENCES.map(item=>
+                              <option key={item.id} value={item.id}>{WILSY_ORGANIZATION_PRODUCT_REFERENCE.find(p=>p.id===item.id)?.label||item.id}</option>)}
+                          </select>
+                        </label>
+                        <label>
                           <span>Search job title references</span>
                           <input type="search" value={positionCatalogSearch}
                             onChange={event=>{setPositionCatalogSearch(event.target.value);setPositionCatalogSelection('');}}
@@ -5358,7 +5374,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               const title=event.target.value;
                               setPositionCatalogSelection(title);
                               if (!title) return;
-                              const selected=getPositionReferenceSuggestions(title,ROLE_OPTIONS,40)
+                              const selected=getPositionReferenceSuggestions(title,[...ROLE_OPTIONS,...getProductPositionReferenceTitles(positionProductReference)],40)
                                 .find(item=>item.title===title);
                               if (!selected) {setPositionCatalogSelection('');return;}
                               if (organizationDraftUsageRef.current) organizationDraftUsageRef.current.selectedTemplates+=1;
@@ -5372,15 +5388,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               }));
                             }}>
                             <option value="">Choose a matching title or use your own below</option>
-                            {getPositionReferenceSuggestions(positionCatalogSearch,ROLE_OPTIONS,30).map(item=>
+                            {getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).map(item=>
                               <option value={item.title} key={item.title}>{item.title}{item.classification==='CORPORATE_OFFICE_REFERENCE'?' · corporate office':''}</option>)}
                           </select>
-                          {positionCatalogSearch.trim() && !getPositionReferenceSuggestions(positionCatalogSearch,ROLE_OPTIONS,30).length &&
+                          {positionCatalogSearch.trim() && !getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).length &&
                             <small role="status">No reference title matches. Enter a custom position title below; EOS will still verify your draft.</small>}
                         </label>
                       </div>
                       <p className={styles.organizationCatalogNotice}>
-                        Version {POSITION_REFERENCE_VERSION}. These are search suggestions, not an externally certified occupation classification, an approved company position or an appointment.
+                        Version {POSITION_REFERENCE_VERSION}. Role and product references are optional functional vocabulary, not certified occupational classifications, subscribed products, approved job profiles or appointments.
                         Founder/shareholder status, corporate offices, employment assignments and WILSY OS IAM capacities are separate records and authorities.
                       </p>
                     </section>}
@@ -6238,7 +6254,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.26.0-HR05-SUBSCRIPTION-ALIGNED-DEPARTMENT-CREATION
+ * VERSION: v2.27.0-HR05-PRODUCT-ROLE-AND-DEPARTMENT-COVERAGE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
