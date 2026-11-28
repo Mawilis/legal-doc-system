@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.27.0-HR05-PRODUCT-ROLE-AND-DEPARTMENT-COVERAGE
+ * VERSION: v2.28.0-HR05-READBACK-BOUND-REFERENCE-CODES
+ * CHANGELOG: v2.28.0-HR05-READBACK-BOUND-REFERENCE-CODES uses collision-checked department code proposals from the verified same-tenant EOS registry for selected/custom department titles and explicitly disables irrelevant sector selection under exact product scope.
  * CHANGELOG: v2.27.0-HR05-PRODUCT-ROLE-AND-DEPARTMENT-COVERAGE gives the position-title workflow a selectable role scope for all eight WILSY EOS products without implying tenant entitlements, while preserving the existing EOS position commands.
  * CHANGELOG: v2.26.0-HR05-SUBSCRIPTION-ALIGNED-DEPARTMENT-CREATION connects the department draft to browsable enterprise/executive and all-sector reference families plus eight exact EOS product function identities; shows references as non-authorizing suggestions and preserves independently approved EOS department mutation.
  * CHANGELOG: v2.25.0-HR04-SEARCHABLE-POSITION-DRAFT-COMPOSITION adds a searchable versioned position title reference selector, collision-checked draft code generation and explicit founder-office-vs-IAM distinctions while retaining independent department, effective date, EOS authorization, proposal and maker-checker readback.
@@ -141,6 +142,7 @@ import styles from './HrDashboard.module.css';
 import {
   ORGANIZATION_BUSINESS_MODELS, WILSY_ORGANIZATION_PRODUCT_REFERENCE,
   ORGANIZATION_CATALOG_VERSION, getDepartmentReferenceMatches,
+  suggestDepartmentDraftCode,
 } from './organizationDepartmentCatalog.js';
 import {
   getPositionReferenceSuggestions, getProductPositionReferenceTitles,
@@ -5276,7 +5278,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <div className={styles.organizationDraftGrid}>
                         <label>
                           <span>Operating sector</span>
-                          <select aria-label="Browse department business sectors" value={departmentModel} onChange={event => {
+                          <select aria-label="Browse department business sectors" value={departmentModel}
+                            disabled={departmentProductReference!=='NONE' && departmentProductReference!=='ALL'}
+                            onChange={event => {
                             departmentModelManuallyChosenRef.current = true;
                             setDepartmentModel(event.target.value);
                             setDepartmentTemplate('');
@@ -5314,9 +5318,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               setDepartmentTemplate(name);
                               if(!name)return;
                               if(organizationDraftUsageRef.current)organizationDraftUsageRef.current.selectedTemplates+=1;
-                              const slug=name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').toUpperCase().slice(0,105);
                               setOrganizationForm(previous=>({
-                                ...previous,name,record_id:slug?'DEP-'+slug:previous.record_id,
+                                ...previous,name,record_id:suggestDepartmentDraftCode(name,workforceStructure.items),
                                 effective_from:previous.effective_from||(()=>{
                                   const today=new Date();
                                   return [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
@@ -5341,7 +5344,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         },workforceStructure.items).length===0 &&
                         <p role="status" className={styles.organizationCatalogNotice}>No reference matches this scope. Try All sectors or enter a custom department below. Existing EOS company departments are not re-offered.</p>}
                       <p className={styles.organizationCatalogNotice}>
-                        Reference version {ORGANIZATION_CATALOG_VERSION}. WILSY product names and operating-sector suggestions describe optional organizational functions, not your tenant's active subscriptions, entitlements, workforce or approved company structure.
+                        Reference version {ORGANIZATION_CATALOG_VERSION}. WILSY product names and operating-sector suggestions describe optional organizational functions, not your tenant's active subscriptions, entitlements, workforce or approved company structure. Selecting a specific product scopes these references to its functions and temporarily disables the industry selector. Draft identifiers are not reserved until EOS accepts them.
                         One mixed-activity company may create multiple departments; each remains a separate EOS proposal, submission and independent decision.
                       </p>
                     </section>}
@@ -5423,7 +5426,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                             const slug = organizationForm.name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toUpperCase().slice(0,105);
                             if (slug) setOrganizationForm(prev => ({...prev,record_id:organizationKind === 'positions'
                               ? suggestPositionDraftCode(organizationForm.name,workforceStructure.items)
-                              : 'DEP-' + slug}));
+                              : suggestDepartmentDraftCode(organizationForm.name,workforceStructure.items)}));
                           }} disabled={!organizationForm.name.trim()}>Suggest code</button>
                         </div>
                       </div>
@@ -6254,7 +6257,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.27.0-HR05-PRODUCT-ROLE-AND-DEPARTMENT-COVERAGE
+ * VERSION: v2.28.0-HR05-READBACK-BOUND-REFERENCE-CODES
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
