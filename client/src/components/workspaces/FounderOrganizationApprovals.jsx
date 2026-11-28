@@ -240,7 +240,7 @@ export default function FounderOrganizationApprovals() {
         <div>
           <div className="founderApproval__eyebrow">HEADQUARTERS / GOVERNED DECISIONS</div>
           <h1>Organization approvals</h1>
-          <p className="founderApproval__subtle">Review WILSY company decisions with a clear audit trail.</p>
+          <p className="founderApproval__subtle">Decisions that need your approval, with verified context and a recorded reason.</p>
         </div>
         <div className="founderApproval__toolbar">
           <button className="founderApproval__btn" type="button" onClick={()=>navigate('/headquarters')}>Back to Headquarters</button>
@@ -263,17 +263,18 @@ export default function FounderOrganizationApprovals() {
         <div className="founderApproval__columns">
           <section className="founderApproval__panel" aria-label="Pending Organization decisions">
             <div className="founderApproval__panelHead">
-              <h2>Awaiting your decision</h2>
+              <h2>Awaiting you</h2>
               <span className="founderApproval__count">{sources.status==='PENDING'?'Loading':sources.status==='VERIFIED'?rows.length+' pending':rows.length+' known'}</span>
             </div>
             <div className="founderApproval__panelBody">
               {sources.status==='PENDING' && <p className="founderApproval__subtle" role="status">Reading authorized EOS sources…</p>}
               {sources.status!=='PENDING' && !rows.length && <p className="founderApproval__subtle">
-                {sources.status==='VERIFIED'?'No submitted Organization decisions are awaiting review.':'The complete queue is not verified.'}
+                {sources.status==='VERIFIED'?'No decisions waiting for you. Newly submitted Organization proposals will appear here.':'The complete queue is not verified.'}
               </p>}
+              {rows.length>1 && <p className="founderApproval__hint" style={{margin:'0 0 12px'}}>Use J / K to move between decisions when you are not typing.</p>}
               <div className="founderApproval__recordList">
                 {rows.map((row)=> <button type="button" className="founderApproval__record" key={row.key}
-                  aria-pressed={selected===row.key}
+                  disabled={command.status==='PENDING'} aria-pressed={selected===row.key}
                   onClick={()=>{setSelected(row.key);setReason('');setAck(false);setCommand({status:'IDLE',message:''});}}>
                   <span className="founderApproval__recordTop">
                     <strong>{row.label}</strong>
@@ -344,7 +345,7 @@ export default function FounderOrganizationApprovals() {
                 <div className="founderApproval__actions">
                   <button type="button" className="founderApproval__btn founderApproval__btn--primary"
                     disabled={!canApprove} onClick={()=>void approve()}>Approve decision</button>
-                  <button type="button" className="founderApproval__btn" onClick={()=>{setSelected(null);setReason('');setAck(false);}}>Close review</button>
+                  <button type="button" className="founderApproval__btn" disabled={command.status==='PENDING'} onClick={()=>{setReason('');setAck(false);}}>Clear justification</button>
                 </div>
                 <p className="founderApproval__hint" style={{margin:0}}>Approval is confirmed only after a verified decision and persisted readback. Rejection by the submitting Founder is not authorized under the current policy; a separately authorized reviewer is required.</p>
               </div>}
