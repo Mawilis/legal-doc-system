@@ -315,7 +315,7 @@ export default function OrganizationLifecycleWorkspace({tenantId, scopeKey, stru
             {history.count === 0 && <p>No historical amendments have been recorded yet.</p>}
           </div>
           <div className={styles.asOf}>
-            <label>As of date
+            <label className={styles.asOfDateLabel}>As of date
               <input type="date" value={asOfDate}
                 onChange={event => {setAsOfDate(event.target.value);setAsOfVersion(null);}}/>
             </label>
