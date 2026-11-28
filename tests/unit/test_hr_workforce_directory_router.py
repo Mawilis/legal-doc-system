@@ -1,15 +1,16 @@
 """TITLE: WILSY OS authenticated workforce directory and Overview HTTP certificate.
-VERSION: v1.4.1-CONFIDENTIAL-ORGANIZATION-READ-CERT
+VERSION: v1.5.0-HR03-GRAPH-TRANSACTION-CERT
 AUTHORITY: WILSY OS Core Governance; regression evidence only.
 EPITOME: Certifies exact-tenant, independently IAM-bound workforce directory and
          single-aggregation Overview, denied-before-read, and PII exclusion.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_workforce_directory_router.py
 COLLABORATION / OWNERSHIP: Canonical Python EOS workforce router and its tests.
 CERTIFICATION / UPDATE DATE: 2026-11-27.
-CHANGELOG: v1.4.1-CONFIDENTIAL-ORGANIZATION-READ-CERT overrides independent proposal-read IAM only in the scoped transaction double; no directory-read shortcut is added to production.
-CHANGELOG: v1.4.1-CONFIDENTIAL-ORGANIZATION-READ-CERT certifies no-permission-before-database, exact-tenant draft creation, replay-fingerprint denial, independent checker, unapproved-parent rejection and source-owned position records using deterministic transaction doubles.
-CHANGELOG: v1.4.1-CONFIDENTIAL-ORGANIZATION-READ-CERT certifies bounded, PII-free exact-tenant observed department distribution and source-unavailable failure, without asserting approved organization authority.
-CHANGELOG: v1.4.1-CONFIDENTIAL-ORGANIZATION-READ-CERT asserts a whitespace-only search never reaches Mongo; maintains exact-tenant single-detail, projection and absent-record certificates.
+CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT extends the real Organization test double to separate graph collections and checks atomic approval-work completion without issuing IAM grants.
+CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT overrides independent proposal-read IAM only in the scoped transaction double; no directory-read shortcut is added to production.
+CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT certifies no-permission-before-database, exact-tenant draft creation, replay-fingerprint denial, independent checker, unapproved-parent rejection and source-owned position records using deterministic transaction doubles.
+CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT certifies bounded, PII-free exact-tenant observed department distribution and source-unavailable failure, without asserting approved organization authority.
+CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT asserts a whitespace-only search never reaches Mongo; maintains exact-tenant single-detail, projection and absent-record certificates.
 CHANGELOG: v1.2.0-M03-WORKFORCE-DETAIL-CERT verifies the separate authorized single employee directory read, protected-field exclusion, exact-tenant query and indistinguishable absent/foreign status.
 CHANGELOG: v1.1.0-M03-WORKFORCE-OVERVIEW-CERT corrects the single-aggregation test contract and
            supplies institutional header and sovereign end seal.
@@ -104,6 +105,48 @@ def _client(monkeypatch: pytest.MonkeyPatch, database: object) -> TestClient:
     )
     monkeypatch.setattr(subject, "get_database", lambda: database)
     return TestClient(app)
+
+
+def test_structure_static_route_precedes_employee_detail_and_preserves_iam(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The organization path must not be consumed as an employee identifier."""
+    from fastapi import HTTPException
+    from starlette.routing import Match
+
+    app = FastAPI()
+    app.include_router(subject.router)
+    # Inspect the concrete workforce routes, not FastAPI's included-router
+    # compatibility wrappers (which do not necessarily expose `.path`).
+    routes = [
+        route for route in subject.router.routes
+        if hasattr(route, "path") and hasattr(route, "matches")
+    ]
+    paths = [route.path for route in routes]
+    structure = "/api/hr/workforce/structure"
+    employee = "/api/hr/workforce/{employee_id}"
+    assert paths.index(structure) < paths.index(employee)
+
+    request_scope = {"type": "http", "method": "GET", "path": structure, "root_path": ""}
+    first_match = next(
+        route for route in routes
+        if route.matches(request_scope)[0] == Match.FULL
+    )
+    assert first_match.path == structure
+
+    app.dependency_overrides[subject._ORG_READ] = lambda: (_ for _ in ()).throw(
+        HTTPException(status_code=403, detail="ORGANIZATION_READ_DENIED")
+    )
+    app.dependency_overrides[subject._DIRECTORY_AUTHORITY] = lambda: (_ for _ in ()).throw(
+        AssertionError("Employee lookup must not authorize organization register")
+    )
+    monkeypatch.setattr(
+        subject, "get_database",
+        lambda: (_ for _ in ()).throw(AssertionError("Denied read cannot touch MongoDB")),
+    )
+    denied = TestClient(app).get(structure)
+    assert denied.status_code == 403
+    assert denied.json()["detail"] == "ORGANIZATION_READ_DENIED"
 
 
 def test_directory_uses_authorised_tenant_and_only_directory_safe_projection(
@@ -366,7 +409,8 @@ def test_observed_workforce_organization_requires_database(
 class _OrganizationDocumentStore:
     """Deterministic transaction double for proposed organization commands."""
 
-    def __init__(self) -> None:
+    def __init__(self, database: "_OrganizationDatabase" | None = None) -> None:
+        self.database = database
         self.rows: list[dict[str, Any]] = []
         self.indexes: list[tuple[Any, bool]] = []
 
@@ -393,6 +437,19 @@ class _OrganizationDocumentStore:
             row[field] += count
         return dict(row)
 
+    def update_one(
+        self, query: dict[str, Any], mutation: dict[str, Any],
+        session: Any = None,
+    ) -> Any:
+        row = next((value for value in self.rows
+                    if all(value.get(k) == v for k, v in query.items())), None)
+        if row is None:
+            return SimpleNamespace(matched_count=0)
+        row.update(mutation.get("$set", {}))
+        for field, count in mutation.get("$inc", {}).items():
+            row[field] = row.get(field, 0) + count
+        return SimpleNamespace(matched_count=1)
+
     def find(self, query: dict[str, Any], projection: Any = None) -> _Cursor:
         return _Cursor([dict(row) for row in self.rows
                         if all(row.get(k) == v for k, v in query.items())])
@@ -400,11 +457,17 @@ class _OrganizationDocumentStore:
 
 class _OrganizationDatabase:
     def __init__(self) -> None:
-        self.records = _OrganizationDocumentStore()
-        self.events = _OrganizationDocumentStore()
+        self.records = _OrganizationDocumentStore(self)
+        self.events = _OrganizationDocumentStore(self)
+        self.collections: dict[str, _OrganizationDocumentStore] = {
+            subject._ORG_COLLECTION: self.records,
+            subject._ORG_EVENTS: self.events,
+        }
 
     def get_collection(self, name: str, **_: Any) -> _OrganizationDocumentStore:
-        return self.records if name == subject._ORG_COLLECTION else self.events
+        if name not in self.collections:
+            self.collections[name] = _OrganizationDocumentStore(self)
+        return self.collections[name]
 
 
 class _OrganizationSession:
@@ -481,6 +544,10 @@ def test_organization_department_and_position_require_independent_approval(
                             headers={"Idempotency-Key": "submit-dept-command-0001"})
     assert submitted.status_code == 200
     assert submitted.json()["record"]["revision"] == 2
+    from tools.eos.api import hr_approval_work_graph as graph
+    assert len(db.get_collection(graph.COLLECTION).rows) == 1
+    assert len(db.get_collection(graph.STEPS).rows) == 1
+    assert len(db.get_collection(graph.EDGES).rows) == 1
     self_decision = client.post(
         root + "/departments/DEP-OPERATIONS/decision",
         json={"expected_revision": 2, "decision": "APPROVE", "reason": "Approved structure"},
@@ -496,6 +563,8 @@ def test_organization_department_and_position_require_independent_approval(
     )
     assert approved.status_code == 200
     assert approved.json()["record"]["status"] == "APPROVED"
+    assert db.get_collection(graph.COLLECTION).rows[0]["status"] == "APPROVED"
+    assert db.get_collection(graph.EDGES).rows[0]["status"] == "COMPLETED"
     actor["identity_id"] = "HR-DIRECTOR"
     created_position = client.post(root + "/positions", json=position,
         headers={"Idempotency-Key": "create-pos-command-00002"})
@@ -533,7 +602,7 @@ def test_organization_write_permission_denies_before_database(
 
 
 # ARTIFACT: tests/unit/test_hr_workforce_directory_router.py
-# VERSION: v1.4.1-CONFIDENTIAL-ORGANIZATION-READ-CERT
+# VERSION: v1.5.0-HR03-GRAPH-TRANSACTION-CERT
 # AUTHORITY BOUNDARY: Regression tests cannot grant HR or tenant IAM authority.
 # TENANT POSTURE: Synthetic exact-tenant cases and explicit cross-scope denial.
 # FAIL-CLOSED POSTURE: Missing source and denied authorization never return employee counts.

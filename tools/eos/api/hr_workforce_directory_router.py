@@ -1,5 +1,5 @@
 """TITLE: WILSY authenticated workforce directory projection.
-VERSION: v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE
+VERSION: v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH
 AUTHORITY: Existing Python EOS tenant authorization and canonical employee directory read.
 EPITOME: Projects a bounded set of directory-safe employee fields from the
          existing employees source for authenticated HR or platform-employer
@@ -8,6 +8,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py at /api/hr/workforce; consumed by Headquarters and HR directory views.
 CERTIFICATION / UPDATE DATE: 2026-11-28.
 CHANGELOG:
+  v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH creates and finalizes source-owned approval requests, work edges and auditable steps in the same existing majority transaction as Organization submit/decide; legacy submissions remain source authoritative.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE consolidates duplicate imports and removes unused UUID import; does not modify EOS organization command or read semantics.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE requires exact new organization-register read permission instead of exposing draft staffing proposals through the employee-directory read gate.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE identifies the requester's own draft/decision conflict without exposing other principal IDs or weakening the independent server-side checker requirement.
@@ -44,6 +45,8 @@ from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 from tools.eos.kernel.db import get_client
+from tools.eos.api.hr_organization_founder_decision_policy import organization_decision_basis
+from tools.eos.api import hr_approval_work_graph as approval_graph
 
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization,
@@ -320,10 +323,11 @@ class OrganizationRevisionRequest(BaseModel):
 
 
 class OrganizationDecisionRequest(OrganizationRevisionRequest):
-    """Independent organization decision with a bounded audited explanation."""
+    """Independent checker or explicit canonical Owner compensating decision."""
 
     decision: Literal["APPROVE", "REJECT"]
     reason: str = Field(min_length=5, max_length=2000)
+    founder_override_acknowledged: bool = False
 
 
 def _org_collection(database: Any, name: str) -> Any:
@@ -348,6 +352,7 @@ def _org_transaction(callback: Any) -> Any:
     try:
         records = _org_collection(database, _ORG_COLLECTION)
         events = _org_collection(database, _ORG_EVENTS)
+        approval_graph.ensure_indexes(database)
         records.create_index([("tenant_id", 1), ("kind", 1), ("record_id", 1)], unique=True)
         events.create_index([("tenant_id", 1), ("actor_id", 1), ("key", 1)], unique=True)
         with client.start_session() as session:
@@ -552,6 +557,12 @@ async def submit_workforce_structure(
         )
         if updated is None:
             raise HTTPException(status_code=409, detail="ORGANIZATION_REVISION_CONFLICT")
+        approval_graph.submitted(
+            records.database, session, tenant=tenant, kind=record_kind,
+            subject=record_id, revision=updated["revision"], actor=actor,
+            title=updated["name"], summary=(
+                "Review " + record_kind.lower() + " · " + record_id),
+        )
         return {"schema": "WILSY-HR-ORGANIZATION-COMMAND/V1",
                 "tenant_id": tenant, "record": _org_public(updated)}
     return _org_command(
@@ -568,7 +579,7 @@ async def decide_workforce_structure(
     idempotency_key: str = Header(min_length=12, max_length=128, alias="Idempotency-Key"),
     authorization: TenantAuthorizationContext = Depends(_ORG_DECIDE),
 ) -> dict[str, Any]:
-    """Checker decision on a submitted proposal; maker cannot self-approve."""
+    """Governed checker decision; narrow canonical Owner exception is audited."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}", record_id):
         raise HTTPException(status_code=422, detail="ORGANIZATION_RECORD_ID_INVALID")
     record_kind = "DEPARTMENT" if kind == "departments" else "POSITION"
@@ -582,8 +593,15 @@ async def decide_workforce_structure(
             raise HTTPException(status_code=404, detail="ORGANIZATION_NOT_FOUND")
         if current["status"] != "SUBMITTED" or current["revision"] != body.expected_revision:
             raise HTTPException(status_code=409, detail="ORGANIZATION_REVISION_CONFLICT")
-        if actor in (current["created_by"], current["submitted_by"]):
-            raise HTTPException(status_code=403, detail="ORGANIZATION_MAKER_CANNOT_APPROVE")
+        decision_basis = organization_decision_basis(
+            authorization=authorization,
+            actor=actor,
+            created_by=current["created_by"],
+            submitted_by=current["submitted_by"],
+            decision=body.decision,
+            reason=body.reason,
+            founder_override_acknowledged=body.founder_override_acknowledged,
+        )
         if record_kind == "POSITION" and body.decision == "APPROVE":
             department = records.find_one({
                 "tenant_id": tenant, "kind": "DEPARTMENT",
@@ -595,12 +613,20 @@ async def decide_workforce_structure(
             {"tenant_id": tenant, "kind": record_kind, "record_id": record_id,
              "status": "SUBMITTED", "revision": body.expected_revision},
             {"$set": {"status": "APPROVED" if body.decision == "APPROVE" else "REJECTED",
-                      "decided_by": actor, "decision_reason": body.reason},
+                      "decided_by": actor, "decision_reason": body.reason,
+                      "decision_authority_basis": decision_basis},
              "$inc": {"revision": 1}},
             return_document=True, session=session,
         )
         if updated is None:
             raise HTTPException(status_code=409, detail="ORGANIZATION_REVISION_CONFLICT")
+        approval_graph.decided(
+            records.database, session, tenant=tenant, kind=record_kind,
+            subject=record_id, source_revision=updated["revision"], actor=actor,
+            decision=body.decision, reason=body.reason,
+            authority_basis=decision_basis,
+            submitted_by=current["submitted_by"], title=current["name"],
+        )
         return {"schema": "WILSY-HR-ORGANIZATION-COMMAND/V1",
                 "tenant_id": tenant, "record": _org_public(updated)}
     return _org_command(
@@ -668,7 +694,7 @@ async def read_workforce_directory_employee(
 
 
 # ARTIFACT: hr_workforce_directory_router.py
-# VERSION: v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE
+# VERSION: v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH
 # AUTHORITY BOUNDARY: Existing directory reads remain read-only; independent hr:organization:create and hr:organization:decide permissions gate new registry commands; no permission grant or employee/IAM admission is created.
 # TENANT POSTURE: Exact authorized tenant is applied to every employee query; employer alternate pair is canonical-WILSY-only.
 # FAIL-CLOSED POSTURE: Missing database, malformed authorization, or source read failure returns unavailable and never an empty-success projection.

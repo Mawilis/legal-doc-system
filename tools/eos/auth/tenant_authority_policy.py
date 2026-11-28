@@ -1399,6 +1399,11 @@ _pfe_role_operations = {
         "platform_employer_employee_admission_create",
     ),
     "tenant_owner": (
+        # Only canonical-WILSY platform-employer read/decision eligibility;
+        # separately assigned IAM and explicit compensating-control checks
+        # remain mandatory. No customer-tenant HR access is implied.
+        "platform_employer_organization_read",
+        "platform_employer_organization_decide",
         "platform_employer_hiring_offer_sign",
     ),
 }

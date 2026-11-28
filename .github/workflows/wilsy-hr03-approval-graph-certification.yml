@@ -1,0 +1,113 @@
+# TITLE: WILSY OS — HR03 Canonical Approval Work Graph Certification
+# VERSION: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT
+# AUTHORITY: WILSY OS Core Governance — CI evidence only
+# EPITOME: Compile, source-policy and My Work tests, client navigation, sovereign integrity and build.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-hr03-approval-graph-certification.yml
+# COLLABORATION / OWNERSHIP: Python EOS HR03 source owners and WILSY CI
+# CERTIFICATION / UPDATE DATE: 2026-11-28
+# CHANGELOG: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT mounts real Owner People page with EOS-shaped verified and denied source evidence.
+# CHANGELOG: v1.3.0-HR03-OWNER-PEOPLE-ENTRY-CERT certifies Owner People governance route as distinct from HR-operating scope.
+# CHANGELOG: v1.2.0-HR03-ANCESTOR-VERIFIED-SOURCE-CERT fetches head and its parent to ensure commit-changed artifact integrity never falls back to a shallow root snapshot.
+# CHANGELOG: v1.1.0-HR03-EXACT-SOURCE-HEAD-CERT selects real pull-request head to avoid synthetic-merge unrelated base-branch changes in exact-head governance certification.
+# CHANGELOG: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT certifies current approval graph source, IAM and navigation contracts.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32
+# SECURITY / PRIVACY POSTURE: No secrets, production grants or user-specific test fixtures.
+# TENANT BOUNDARY: Source tests enforce canonical employer and cross-tenant denial.
+# AUTHORITY BOUNDARY: CI does not issue grants or execute live approvals.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively; no financial execution.
+
+name: WILSY HR03 Canonical Approval Work Graph Certification
+
+on:
+  pull_request:
+    paths:
+      - 'tools/eos/api/hr_approval_work_graph.py'
+      - 'tools/eos/api/hr_approval_work_graph_router.py'
+      - 'tools/eos/api/hr_workforce_directory_router.py'
+      - 'tools/eos/api/hr_organization_business_context_router.py'
+      - 'tools/eos/api/hr_organization_founder_decision_policy.py'
+      - 'tools/eos/api/unified_my_work_router.py'
+      - 'tools/eos/api/server.py'
+      - 'client/src/components/workspaces/FounderOrganizationApprovals.jsx'
+      - 'tests/unit/test_hr03_approval_work_graph.py'
+      - 'tests/unit/test_hr03_approval_my_work_bridge.py'
+      - 'tests/unit/test_hr03_founder_decision_policy.py'
+      - '.github/workflows/wilsy-hr03-approval-graph-certification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hr03-approval-graph-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-and-client:
+    name: Canonical graph, authority and Founder decision certification
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Certify the actual PR source head. GitHub's synthetic merge commit
+          # can contain unrelated base-branch artifacts; its first-parent diff
+          # is not the source commit under test.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: Compile Python source
+        run: |
+          python -m py_compile \
+            tools/eos/api/hr_approval_work_graph.py \
+            tools/eos/api/hr_approval_work_graph_router.py \
+            tools/eos/api/hr_workforce_directory_router.py \
+            tools/eos/api/hr_organization_business_context_router.py \
+            tools/eos/api/hr_organization_founder_decision_policy.py \
+            tools/eos/api/unified_my_work_router.py \
+            tools/eos/api/server.py
+      - name: Approval graph, source IAM and My Work regression
+        run: |
+          python -m pytest -q \
+            tests/unit/test_hr03_approval_work_graph.py \
+            tests/unit/test_hr03_approval_my_work_bridge.py \
+            tests/unit/test_hr03_founder_decision_policy.py \
+            tests/unit/test_hr_workforce_directory_router.py \
+            tests/unit/test_hr_organization_lifecycle_expansion.py
+      - name: Verify sovereign repository integrity
+        run: |
+          python tools/eos/governance/repository_integrity_guard.py --commit "$(git rev-parse HEAD)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install browser client dependencies
+        run: npm --prefix client ci
+      - name: Founder approval navigation and Organization UX tests
+        run: |
+          npm --prefix client run test:run -- \
+            src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx \
+            src/__tests__/components/hrOwnerPeopleGovernanceRoute.test.js \
+            src/__tests__/components/hrApprovalWorkGraphNavigation.test.js \
+            src/__tests__/components/hrFounderApprovalNavigation.test.js \
+            src/__tests__/components/hrOrganizationCodePattern.test.js \
+            src/__tests__/components/PeopleOverviewRuntime.test.jsx
+      - name: Build client
+        run: npm --prefix client run build
+
+# ARTIFACT: .github/workflows/wilsy-hr03-approval-graph-certification.yml
+# VERSION: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT
+# AUTHORITY BOUNDARY: Nonproduction automated certification only.
+# TENANT POSTURE: No live tenant data or credentials.
+# FAIL-CLOSED POSTURE: A failed check blocks certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

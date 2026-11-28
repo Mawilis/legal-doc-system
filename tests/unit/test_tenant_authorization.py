@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authorization Composition Certification.
-VERSION: v1.35.1-ORGANIZATION-READ-PAIR-CERT
+VERSION: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
 capacity and billing-intelligence evidence reads, remain conjunctive with
@@ -14,16 +14,17 @@ permissions are restricted to the exact WILSY company tenant before authority re
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
-CHANGELOG: v1.35.1-ORGANIZATION-READ-PAIR-CERT verifies explicit read operation binding and HR-only eligibility for confidential organization proposals without inheriting employee-directory visibility.
-CHANGELOG: v1.35.1-ORGANIZATION-READ-PAIR-CERT pins exact own-tenant and WILSY employer operation bindings and HR-manager/HR-director eligibility, while retaining active membership, tenant fence and no-implicit-owner grants.
-CHANGELOG: v1.35.1-ORGANIZATION-READ-PAIR-CERT certifies participant read/contribute
+CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT asserts exact canonical Owner organization read/decide eligibility while denying creation and unrelated operations without issuing IAM grants.
+CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT verifies explicit read operation binding and HR-only eligibility for confidential organization proposals without inheriting employee-directory visibility.
+CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT pins exact own-tenant and WILSY employer operation bindings and HR-manager/HR-director eligibility, while retaining active membership, tenant fence and no-implicit-owner grants.
+CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT certifies participant read/contribute
 role possession separately from owner Projects IAM, exact tenant, membership,
 capacity and operation pairing; project record gate remains at router boundary.
-CHANGELOG: v1.35.1-ORGANIZATION-READ-PAIR-CERT certifies non-inherited customer Projects
+CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT certifies non-inherited customer Projects
 owner grants, WILSY-only platform role fencing, and existing separate
 membership/business-capacity/role requirements.
 CHANGELOG:
-2026-11-17 v1.35.1-ORGANIZATION-READ-PAIR-CERT refreshes two
+2026-11-17 v1.36.0-HR03-OWNER-ELIGIBILITY-CERT refreshes two
 strict runtime-version assertions to the canonical CRM work-edit release.
 All binding, tenant fence, business role and denial assertions remain intact.
 2026-11-16 v1.13.0-PROJECTS-ROLE-TENANT-FENCE-CERT verifies exact Projects pairs, tenant_owner eligibility, the dedicated assigned role, missing-role denial, and the internal-role foreign-tenant fence. No role assignment or entitlement is created.
@@ -213,7 +214,7 @@ from tools.eos.workforce.domain.workforce_relationship import (
     WorkforceScopeKind,
 )
 
-VERSION = "v1.35.1-ORGANIZATION-READ-PAIR-CERT"
+VERSION = "v1.36.0-HR03-OWNER-ELIGIBILITY-CERT"
 
 _PID = "p"
 _TENANT = "t"
@@ -3086,7 +3087,13 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_hiring_offer_decide",
             "platform_employer_employee_admission_create",
         },
-        "tenant_owner": {"platform_employer_hiring_offer_sign"},
+        "tenant_owner": {
+            "platform_employer_hiring_offer_sign",
+            # Canonical company Founder eligibility; separate current IAM
+            # decision and exact tenant scope remain mandatory for commands.
+            "platform_employer_organization_read",
+            "platform_employer_organization_decide",
+        },
     }
     for role, operations in expected.items():
         actual = {
@@ -3304,7 +3311,7 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
 
 
 # ARTIFACT: tests/unit/test_tenant_authorization.py
-# VERSION: v1.35.1-ORGANIZATION-READ-PAIR-CERT
+# VERSION: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT
 # AUTHORITY BOUNDARY: certifies exact composition, operation policy and static role conjunctions only; fixtures create no assignment
 # TENANT POSTURE: platform-employer decisions are restricted to the canonical WILSY company tenant and require active membership, eligible business role and active assigned authorization role
 # FAIL-CLOSED POSTURE: crossed pairs deny; offer acceptance remains unbound; admission has no command or route

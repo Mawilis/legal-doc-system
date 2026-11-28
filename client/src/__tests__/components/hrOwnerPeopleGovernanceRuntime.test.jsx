@@ -1,0 +1,79 @@
+/**
+ * TITLE: WILSY OS Owner People Governance Mounted Runtime Certificate
+ * VERSION: v1.0.0-OWNER-PEOPLE-REAL-SOURCE-UX
+ * AUTHORITY: WILSY OS frontend regression certification
+ * EPITOME: Mount Owner People governance against EOS-shaped authorized and denied responses.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
+ * COLLABORATION / OWNERSHIP: Headquarters and Python EOS Organization read.
+ * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.0.0-OWNER-PEOPLE-REAL-SOURCE-UX tests actual render of source-bound records and fail-closed denials.
+ * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32
+ * SECURITY / PRIVACY POSTURE: Synthetic organization IDs, no employee data or real session.
+ * TENANT BOUNDARY: Exact canonical company scope, no inferred foreign data.
+ * AUTHORITY BOUNDARY: No synthetic grants or approval commands.
+ * FINANCIAL AUTHORITY BOUNDARY: No payroll execution.
+ */
+import React from 'react';
+import {afterEach,describe,expect,it,vi} from 'vitest';
+import {cleanup,render,screen,waitFor} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+
+const mocks=vi.hoisted(()=>({get:vi.fn(),post:vi.fn()}));
+vi.mock('../../services/api.js',()=>({default:{get:mocks.get,post:mocks.post}}));
+import OwnerPeopleGovernanceWorkspace from '../../components/workspaces/OwnerPeopleGovernanceWorkspace.jsx';
+
+const props={
+  tenantId:'WILSYTENANT-4CD2FZ4O',principalId:'founder-principal',
+  operatingCapacity:'tenant_owner',sessionScope:'founder-session-1',
+  onEnterHrCapacity:vi.fn(),
+};
+const mount=(overrides={})=>render(<MemoryRouter><OwnerPeopleGovernanceWorkspace {...props} {...overrides}/></MemoryRouter>);
+afterEach(()=>{cleanup();mocks.get.mockReset();mocks.post.mockReset();});
+
+describe('Owner People EOS source',()=>{
+  it('shows actual approved company Organization record without making forbidden employee or hiring reads',async()=>{
+    mocks.get.mockResolvedValueOnce({data:{
+      schema:'WILSY-HR-ORGANIZATION-REGISTRY/V1',
+      source:'EOS_HR_ORGANIZATION_REGISTRY',
+      tenant_id:props.tenantId,
+      count:1,items:[{
+        kind:'DEPARTMENT',record_id:'DEP-INFRASTRUCTURE-OPERATIONS',
+        name:'Infrastructure & Operations',status:'APPROVED',revision:3,
+      }],
+    }});
+    mount();
+    expect(await screen.findByText('Infrastructure & Operations')).toBeInTheDocument();
+    expect(screen.getByText('APPROVED')).toBeInTheDocument();
+    expect(screen.getByText(/1 EOS-verified records/)).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith('/hr/workforce/structure',{
+      headers:{'X-Tenant-ID':props.tenantId},
+    });
+    expect(mocks.get).toHaveBeenCalledTimes(1);
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(screen.queryByText('People source access needs an authorized capacity')).not.toBeInTheDocument();
+  });
+  it('does not invent a zero workforce or reveal records when EOS returns 403',async()=>{
+    mocks.get.mockRejectedValueOnce({response:{status:403}});
+    mount();
+    expect(await screen.findByText('Organization source not verified')).toBeInTheDocument();
+    expect(screen.getByText(/EOS has not admitted Organization read permission/)).toBeInTheDocument();
+    expect(screen.queryByText(/EOS-verified records/)).not.toBeInTheDocument();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+  it('issues no source reads without exact canonical Owner session scope',async()=>{
+    mount({tenantId:'FOREIGN-TENANT'});
+    await waitFor(()=>expect(screen.getByText('Organization source not verified')).toBeInTheDocument());
+    expect(mocks.get).not.toHaveBeenCalled();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+});
+
+/*
+ * ARTIFACT: client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
+ * VERSION: v1.0.0-OWNER-PEOPLE-REAL-SOURCE-UX
+ * AUTHORITY BOUNDARY: Rendering cannot grant HR operations.
+ * TENANT POSTURE: Exact source authorization is mandatory.
+ * FAIL-CLOSED POSTURE: 403 is denied, never a verified empty state.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

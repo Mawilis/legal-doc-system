@@ -1,5 +1,6 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.4.0-SOURCE-PREDECESSOR-READINESS
+VERSION: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION
+CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION carries only exact EOS-attested approval IDs through My Work for governed destination routing.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Deterministically compose independently admitted EOS source work while
          preserving source identity, tenant scope and visibility provenance.
@@ -7,7 +8,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: unified_my_work_router admits Legal, Operations,
                            Intelligence, CRM and HR through their own authorities.
 CERTIFICATION / UPDATE DATE: 2026-11-23.
-CHANGELOG: v1.4.0-SOURCE-PREDECESSOR-READINESS
+CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION
          projects only source-attested Projects readiness and predecessor
          counts; no new command permission or cross-task visibility.
 CHANGELOG: v1.3.2-SOURCE-TAXONOMY-SOVEREIGN-CHANGELOG
@@ -48,12 +49,13 @@ FAIL-CLOSED POSTURE: Malformed, foreign or divergent source evidence rejects.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience
 
-VERSION = "v1.4.0-SOURCE-PREDECESSOR-READINESS"
+VERSION = "v1.5.0-HR03-EXACT-APPROVAL-DESTINATION"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
@@ -188,6 +190,14 @@ def build_unified_my_work(
                 or not isinstance(priority, str) or not priority.strip()
             ):
                 raise UnifiedMyWorkProjectionError("SOURCE_ITEM_IDENTITY_INVALID")
+            if source == "HR" and raw.get("kind") == "APPROVAL" and (
+                not isinstance(raw.get("approval_request_id"), str)
+                or not re.fullmatch(r"apw_[0-9a-f]{40}", raw["approval_request_id"])
+                or item_id != "approval:" + raw["approval_request_id"]
+                or raw.get("owner_principal_id") != principal_id
+                or status != "OPEN"
+            ):
+                raise UnifiedMyWorkProjectionError("HR_APPROVAL_SOURCE_IDENTITY_INVALID")
             if source == "PROJECTS" and (
                 not isinstance(raw.get("project_id"), str)
                 or not raw["project_id"].startswith("prj-")
@@ -243,6 +253,8 @@ def build_unified_my_work(
                 "action_authority": "SOURCE_SERVICE_ONLY",
                 "completion_route": None,
                 "approval_authority": None,
+                "approval_request_id": raw.get("approval_request_id")
+                    if source == "HR" and raw.get("kind") == "APPROVAL" else None,
                 "project_id": raw.get("project_id") if source == "PROJECTS" else None,
                 "due_date": raw.get("due_date") if source == "PROJECTS" else None,
                 "dependency_readiness": readiness if source == "PROJECTS" else None,
@@ -311,7 +323,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.4.0-SOURCE-PREDECESSOR-READINESS
+# VERSION: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.

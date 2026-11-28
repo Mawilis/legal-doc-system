@@ -5,8 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.22.6-UNIFIED-SYSTEM-FOOTER
- * CHANGELOG: v4.22.6-UNIFIED-SYSTEM-FOOTER mounts the same shared EOS footer component used by global protected routes without duplicate chrome or additional authority.
+ * VERSION: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING
+ * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING sends canonical Owner sessions to an independently authorized, source-verified People governance workspace, not the HR Director application; no new IAM grants.
+ * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
+ * CHANGELOG: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING mounts the same shared EOS footer component used by global protected routes without duplicate chrome or additional authority.
  * CHANGELOG: v4.22.5-PEOPLE-FOOTER-VIEWPORT-GRID reserves the shared EOS footer as a non-scroll grid row within the viewport-height Headquarters shell, so the full-height People application cannot clip it. Only the inner workspace scrolls.
  * CHANGELOG: v4.22.4-HR-PROJECTS-NONDESTRUCTIVE-RETURN binds a denied HR Projects action to the existing People route without emitting a capacity-switch event, signing out or changing IAM.
  * CHANGELOG: v4.22.3-ROLE-AWARE-PROJECTS-RECOVERY only labels Owner capacity as Platform owner and routes denied HR Projects access to the existing governed Owner capacity switch.
@@ -215,6 +217,7 @@ import CompanyOperatingDocumentViewer from './CompanyOperatingDocumentViewer.jsx
 import TenantModuleWorkspace from '../os/TenantModuleWorkspace.jsx';
 
 const HRDashboard = lazy(() => import('../hr/HrDashboard.jsx'));
+const OwnerPeopleGovernanceWorkspace = lazy(() => import('./OwnerPeopleGovernanceWorkspace.jsx'));
 
 const departments = [
   { id: 'engineering', label: 'Engineering', icon: Code2, description: 'Product delivery, repository activity, releases and CI evidence.' },
@@ -969,6 +972,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   };
   const openGovernedWork = (item) => {
     if (!item || typeof item.source_key !== 'string') return;
+    if (item.source === 'HR' && item.kind === 'APPROVAL'
+      && /^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
+      && item.work_item_id === 'approval:' + item.approval_request_id) {
+      navigate({pathname:'/headquarters/organization-approvals',
+        search:'?approval='+encodeURIComponent(item.approval_request_id)});
+      return;
+    }
     if (item.source === 'PROJECTS'
       && /^prj-[0-9a-f]{48}$/.test(item.project_id || '')
       && /^ptk-[0-9a-f]{48}$/.test(item.work_item_id || '')
@@ -1034,6 +1044,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{currentSnapshot && <span className="hq-nav-badge">{currentSnapshot.summary.active_count}</span>}</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('people')} className="hq-nav-button" aria-label="Organisation & People" aria-current={section === 'people' ? 'page' : undefined}><Users/> Organisation</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('hr-workspace')} className="hq-nav-button" aria-current={section === 'hr-workspace' ? 'page' : undefined}><BriefcaseBusiness/> HR & People</button>
+            {platformOwnerWorkspace && operatingCapacity === 'tenant_owner' &&
+              <button type="button" data-nav-destination="true"
+                onClick={() => navigate('/headquarters/organization-approvals')}
+                className="hq-nav-button"><CheckCircle2/> Organization approvals</button>}
             <div className="hq-nav-divider"/>
             {navigationGroups.map(({ id, label, icon: Icon, items }) => (
               <div className="hq-nav-group" key={id}>
@@ -1277,8 +1291,18 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           ) : section === 'hr-workspace' ? (
             <section className="hq-people-app" aria-label="People operating application" data-workspace-ownership="PEOPLE">
 
-              <Suspense fallback={<section role="status" className="hq-people-loading">Verifying the People operating workspace…</section>}>
-                <HRDashboard user={authUser} onReturnToHeadquarters={() => navigateSection('overview')}/>
+              <Suspense fallback={<section role="status" className="hq-people-loading">Verifying your People workspace…</section>}>
+                {operatingCapacity === 'tenant_owner'
+                  ? <OwnerPeopleGovernanceWorkspace
+                      tenantId={workTenantId}
+                      principalId={authUser.id}
+                      sessionScope={workScope || ''}
+                      operatingCapacity={operatingCapacity}
+                      onEnterHrCapacity={async () => {
+                        await auth.logout();
+                        window.location.assign('/login?capacity=hr');
+                      }}/>
+                  : <HRDashboard user={authUser} onReturnToHeadquarters={() => navigateSection('overview')}/>}
               </Suspense>
             </section>
           ) : section === 'hiring' ? (
@@ -1836,7 +1860,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.22.6-UNIFIED-SYSTEM-FOOTER
+ * VERSION: v4.22.8-OWNER-PEOPLE-GOVERNANCE-ROUTING
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
