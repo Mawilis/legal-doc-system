@@ -530,6 +530,11 @@ export default function MyWorkWorkspace(props = {}) {
     let destination;
     try { destination = resolveUnifiedWorkDestination(item); }
     catch { setActionError('MY_WORK_NAVIGATION_SOURCE_INVALID'); return; }
+    if (destination.kind === 'HR_ORGANIZATION_APPROVAL') {
+      navigate({pathname:'/headquarters/organization-approvals',
+        search:'?approval='+encodeURIComponent(destination.locator.approval_id)});
+      return;
+    }
     if (destination.kind === 'PROJECTS_TASK') {
       const params = new URLSearchParams(location.search);
       ['section', 'work', 'project', 'task', 'document', 'returnTo', 'resumeM04'].forEach(key => params.delete(key));
