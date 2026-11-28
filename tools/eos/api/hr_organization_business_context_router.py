@@ -29,6 +29,7 @@ from pymongo.write_concern import WriteConcern
 
 from . import hr_workforce_directory_router as org
 from .tenant_authorization_http import TenantAuthorizationContext
+from .hr_organization_founder_decision_policy import organization_decision_basis
 from tools.eos.kernel.db import get_client, get_database
 
 router = APIRouter(prefix="/api/hr/workforce/structure/context", tags=["hr-business-context"])
@@ -58,9 +59,10 @@ class ContextRevision(BaseModel):
 
 
 class ContextDecision(ContextRevision):
-    """Reasoned decision requiring independent EOS organization checker authority."""
+    """Reasoned checker decision or explicit canonical Owner compensation."""
     decision: Literal["APPROVE", "REJECT"]
     reason: str = Field(min_length=5, max_length=2000)
+    founder_override_acknowledged: bool = False
 
 
 def _col(db: Any, name: str):
@@ -243,8 +245,12 @@ def decide_business_activity_context(
         row = proposals.find_one({"tenant_id": tenant, "proposal_id": proposal_id}, session=tx)
         if row is None:
             raise HTTPException(404, "BUSINESS_CONTEXT_PROPOSAL_NOT_FOUND")
-        if actor in (row["created_by"], row.get("submitted_by")):
-            raise HTTPException(403, "BUSINESS_CONTEXT_MAKER_CANNOT_APPROVE")
+        decision_basis = organization_decision_basis(
+            authorization=auth, actor=actor, created_by=row["created_by"],
+            submitted_by=row.get("submitted_by"), decision=body.decision,
+            reason=body.reason,
+            founder_override_acknowledged=body.founder_override_acknowledged,
+        )
         if row["status"] != "SUBMITTED" or row["revision"] != body.expected_revision:
             raise HTTPException(409, "BUSINESS_CONTEXT_REVISION_CONFLICT")
         latest = current.find_one({"tenant_id": tenant}, session=tx)
@@ -268,6 +274,7 @@ def decide_business_activity_context(
             "revision": body.expected_revision, "status": "SUBMITTED",
         }, {"$set": {"status": "APPROVED" if body.decision == "APPROVE" else "REJECTED",
                      "decided_by": actor, "decision_reason": body.reason,
+                     "decision_authority_basis": decision_basis,
                      "decided_at": _now()}, "$inc": {"revision": 1}},
             return_document=ReturnDocument.AFTER, session=tx)
         if updated is None:
