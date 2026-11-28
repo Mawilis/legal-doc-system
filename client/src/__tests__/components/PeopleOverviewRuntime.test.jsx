@@ -275,6 +275,39 @@ describe('production People Overview source contracts', () => {
     remount.unmount();
   });
 
+  it('opens an existing verified draft directly and retains focused work after remount',async () => {
+    const recordId='DEP-INFRASTRUCTURE-OPERATIONS';
+    const registry={data:{
+      schema:'WILSY-HR-ORGANIZATION-REGISTRY/V1',
+      source:'EOS_HR_ORGANIZATION_REGISTRY',tenant_id:'TENANT-HR-A',
+      count:1,items:[{kind:'DEPARTMENT',record_id:recordId,
+        name:'Infrastructure & Operations',status:'DRAFT',revision:1,
+        effective_from:'2026-11-28'}],
+    }};
+    mockState.apiGet.mockImplementation(path => {
+      if (path === '/hr/workforce/overview') return Promise.resolve(overviewResponse());
+      if (path === '/hr/workforce') return Promise.resolve(validPage('Tenant A Verified Employee'));
+      if (path === '/hr/workforce/structure') return Promise.resolve(registry);
+      return Promise.reject(Object.assign(new Error('unavailable'),{response:{status:404}}));
+    });
+    window.history.replaceState(null,'','/people/workforce/organization');
+    const view=renderDashboard();
+    expect(await screen.findByRole('button',{name:'Open record'})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Open record'}));
+    expect(new URLSearchParams(window.location.search).get('record')).toBe(recordId);
+    expect(screen.getByRole('button',{name:'Submit for approval'})).toBeInTheDocument();
+    expect(screen.queryByRole('heading',{name:'Governed structure'})).not.toBeInTheDocument();
+    view.unmount();
+    const again=renderDashboard();
+    expect(await screen.findByRole('button',{name:'View all organization work'})).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Submit for approval'})).toBeInTheDocument();
+    expect(screen.queryByRole('heading',{name:'Governed structure'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'View all organization work'}));
+    expect(window.location.search).toBe('');
+    expect(screen.getByRole('heading',{name:'Governed structure'})).toBeInTheDocument();
+    again.unmount();
+  });
+
   it('offers business-model department choices without creating tenant records before save', async () => {
     mockState.apiGet.mockImplementation(path => {
       if (path === '/hr/workforce/overview') return Promise.resolve(overviewResponse());
