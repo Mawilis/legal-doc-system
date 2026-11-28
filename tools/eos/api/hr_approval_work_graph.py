@@ -1,15 +1,24 @@
 """TITLE: WILSY OS Python EOS — Source-Owned Organization Approval Work Graph
 VERSION: v1.0.0-HR03-DURABLE-APPROVAL-GRAPH
-AUTHORITY: Existing EOS organization create/decide IAM; policy data never grants authority.
-EPITOME: Durable one-step approval routing, source identity, assignee-capacity
-         edges, event/audit and side-effect-safe finalization atomically bound
-         to the existing Organization and business-activity transactions.
-ABSOLUTE CANONICAL PATH: tools/eos/api/hr_approval_work_graph.py
-CHANGELOG: 2026-11-28 — Introduces source-owned immutable approval identity
-           and transactional work projection, not a parallel approve endpoint.
-SECURITY: No automatic grants; tenant/actor from authenticated transaction.
-          Only policy-resolved capacity, never supplied approver IDs.
-FINANCIAL AUTHORITY: No payroll/headcount/offer/financial execution.
+AUTHORITY: Existing EOS source-owned organization create/decide IAM.
+EPITOME: Durable single-step approval requests, auditable decisions and
+          capacity-routed work edges bound atomically to business transitions.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_approval_work_graph.py
+COLLABORATION / OWNERSHIP: Python EOS Organization business source routers,
+          My Work aggregation and governed Owner approval client.
+CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.0.0-HR03-DURABLE-APPROVAL-GRAPH creates stable source identity, transaction-bound
+           routing/step/event evidence and revision-checked read projections.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No implicit IAM grants, no cross-tenant record
+          disclosure, no misleading claim of an assigned physical reviewer.
+TENANT BOUNDARY: Tenant identity and actor originate exclusively from the
+          verified EOS transaction, never from browser-supplied request fields.
+AUTHORITY BOUNDARY: Source routers retain sole submit/decide authority; the
+          graph does not create a second command or employee admission path.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, release, execution or settlement.
+FAIL-CLOSED POSTURE: Missing, divergent or concurrently mutated source
+          evidence must not become approved work truth.
 """
 from __future__ import annotations
 
@@ -221,5 +230,9 @@ def read_pending(db: Any, *, tenant: str, capacity: str, limit: int = 100) -> di
 
 
 # ARTIFACT: tools/eos/api/hr_approval_work_graph.py
-# FAIL-CLOSED: Exact tenant, current authorization and source transaction.
+# VERSION: v1.0.0-HR03-DURABLE-APPROVAL-GRAPH
+# AUTHORITY BOUNDARY: EOS source owners keep all approval mutations.
+# TENANT POSTURE: Exact authorized tenant and current IAM only.
+# FAIL-CLOSED POSTURE: Source divergence and invalid commands reject.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no settlement truth.
 # END OF WILSY OS SOVEREIGN ARTIFACT
