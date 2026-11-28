@@ -373,23 +373,26 @@ def test_assignment_fails_closed_on_foreign_employee_or_absent_position(mongo):
     assert db[assignment._PROPOSALS].count_documents({}) == 0
 
 
+
+import asyncio
+
 def test_hr03_approval_graph_transaction_and_replay(mongo):
     from tools.eos.api import hr_approval_work_graph as graph
     db, _ = mongo
     tenant = "TENANT-SYNTHETIC-A"
     maker, checker = _auth(tenant, "MAKER"), _auth(tenant, "CHECKER")
-    create = org.create_workforce_structure(
+    create = asyncio.run(org.create_workforce_structure(
         "departments", org.OrganizationCreateRequest(
             record_id="DEP-GRAPH-CERT", name="Operating control",
             effective_from=date(2026, 11, 28)),
-        "graph-real-create-0001", maker)
+        "graph-real-create-0001", maker))
     assert create["record"]["status"] == "DRAFT"
     args = ("departments", "DEP-GRAPH-CERT",
             org.OrganizationRevisionRequest(expected_revision=1),
             "graph-real-submit-0001", maker)
-    submitted = org.submit_workforce_structure(*args)
+    submitted = asyncio.run(org.submit_workforce_structure(*args))
     assert submitted["record"]["revision"] == 2
-    assert org.submit_workforce_structure(*args) == submitted
+    assert asyncio.run(org.submit_workforce_structure(*args)) == submitted
     aid = graph.approval_id(tenant, "DEPARTMENT", "DEP-GRAPH-CERT")
     active = graph.read_pending(db, tenant=tenant, capacity="tenant_hr_director")
     assert active["count"] == 1 and active["items"][0]["approval_id"] == aid
@@ -397,19 +400,19 @@ def test_hr03_approval_graph_transaction_and_replay(mongo):
     assert graph.read_pending(db, tenant="TENANT-SYNTHETIC-B",
                               capacity="tenant_hr_director")["count"] == 0
     with pytest.raises(HTTPException) as denied:
-        org.decide_workforce_structure(
+        asyncio.run(org.decide_workforce_structure(
             "departments", "DEP-GRAPH-CERT",
             org.OrganizationDecisionRequest(
                 expected_revision=2, decision="APPROVE",
                 reason="Maker cannot independently approve"),
-            "graph-real-denied-0001", maker)
+            "graph-real-denied-0001", maker))
     assert denied.value.status_code == 403
-    approved = org.decide_workforce_structure(
+    approved = asyncio.run(org.decide_workforce_structure(
         "departments", "DEP-GRAPH-CERT",
         org.OrganizationDecisionRequest(
             expected_revision=2, decision="APPROVE",
             reason="Independently checked organizational accountability"),
-        "graph-real-decide-0001", checker)
+        "graph-real-decide-0001", checker))
     assert approved["record"]["status"] == "APPROVED"
     assert graph.read_pending(db, tenant=tenant, capacity="tenant_hr_director")["count"] == 0
     assert db[graph.EDGES].find_one({"approval_id":aid})["status"] == "COMPLETED"
@@ -421,25 +424,25 @@ def test_hr03_graph_write_failure_rolls_back_source(mongo, monkeypatch):
     db, _ = mongo
     tenant = "TENANT-SYNTHETIC-A"
     maker, checker = _auth(tenant, "MAKER"), _auth(tenant, "CHECKER")
-    org.create_workforce_structure(
+    asyncio.run(org.create_workforce_structure(
         "departments", org.OrganizationCreateRequest(
             record_id="DEP-GRAPH-ABORT", name="Rollback",
             effective_from=date(2026, 11, 28)),
-        "graph-abort-create-0001", maker)
-    org.submit_workforce_structure(
+        "graph-abort-create-0001", maker))
+    asyncio.run(org.submit_workforce_structure(
         "departments", "DEP-GRAPH-ABORT",
         org.OrganizationRevisionRequest(expected_revision=1),
-        "graph-abort-submit-0001", maker)
+        "graph-abort-submit-0001", maker))
     def fail(*_args, **_kwargs):
         raise HTTPException(503, "SIMULATED_GRAPH_FAILURE")
     monkeypatch.setattr(graph, "decided", fail)
     with pytest.raises(HTTPException):
-        org.decide_workforce_structure(
+        asyncio.run(org.decide_workforce_structure(
             "departments", "DEP-GRAPH-ABORT",
             org.OrganizationDecisionRequest(
                 expected_revision=2, decision="REJECT",
                 reason="Rollback the entire source transaction"),
-            "graph-abort-decision-0001", checker)
+            "graph-abort-decision-0001", checker))
     source = db[org._ORG_COLLECTION].find_one(
         {"tenant_id":tenant, "record_id":"DEP-GRAPH-ABORT"})
     assert (source["status"], source["revision"]) == ("SUBMITTED", 2)
