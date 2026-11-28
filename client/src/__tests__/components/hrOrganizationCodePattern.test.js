@@ -25,6 +25,18 @@ const transportSource=readFileSync(resolve(process.cwd(),'src/services/api.js'),
 const codeField=source.match(/<input id="wilsy-organization-record-code"[^>]*>/);
 const pattern=codeField?.[0].match(/pattern="([^"]+)"/)?.[1];
 
+describe('HR03 narrow Founder approval presentation',()=>{
+  it('requires own-tenant selected Owner capacity and explicit acknowledgement',()=>{
+    const activity=readFileSync(resolve(process.cwd(),'src/components/hr/BusinessActivityContextWorkspace.jsx'),'utf8');
+    expect(source).toContain("currentCapacity === 'tenant_owner'");
+    expect(source).toContain("tenantId === 'WILSYTENANT-4CD2FZ4O'");
+    expect(source).toContain('founder_override_acknowledged: founderDecisionAcknowledged');
+    expect(source).toContain('founderDecisionAcknowledged && organizationDecisionReason.trim().length >= 20');
+    expect(activity).toContain('founder_override_acknowledged:true');
+    expect(activity).toContain('founderAcknowledgements[p.proposal_id]');
+  });
+});
+
 describe('HR03 submitted state communicates governing action',()=>{
   it('does not expose raw command audit strings as primary UX feedback',()=>{
     expect(source).toContain('Submitted for approval. EOS verified revision');
