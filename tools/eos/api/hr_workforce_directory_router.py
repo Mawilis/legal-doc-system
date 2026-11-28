@@ -1,5 +1,5 @@
 """TITLE: WILSY authenticated workforce directory projection.
-VERSION: v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE
+VERSION: v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH
 AUTHORITY: Existing Python EOS tenant authorization and canonical employee directory read.
 EPITOME: Projects a bounded set of directory-safe employee fields from the
          existing employees source for authenticated HR or platform-employer
@@ -8,6 +8,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py at /api/hr/workforce; consumed by Headquarters and HR directory views.
 CERTIFICATION / UPDATE DATE: 2026-11-28.
 CHANGELOG:
+  v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH creates and finalizes source-owned approval requests, work edges and auditable steps in the same existing majority transaction as Organization submit/decide; legacy submissions remain source authoritative.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE consolidates duplicate imports and removes unused UUID import; does not modify EOS organization command or read semantics.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE requires exact new organization-register read permission instead of exposing draft staffing proposals through the employee-directory read gate.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE identifies the requester's own draft/decision conflict without exposing other principal IDs or weakening the independent server-side checker requirement.
@@ -45,6 +46,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 from tools.eos.kernel.db import get_client
 from tools.eos.api.hr_organization_founder_decision_policy import organization_decision_basis
+from tools.eos.api import hr_approval_work_graph as approval_graph
 
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization,
@@ -350,6 +352,7 @@ def _org_transaction(callback: Any) -> Any:
     try:
         records = _org_collection(database, _ORG_COLLECTION)
         events = _org_collection(database, _ORG_EVENTS)
+        approval_graph.ensure_indexes(database)
         records.create_index([("tenant_id", 1), ("kind", 1), ("record_id", 1)], unique=True)
         events.create_index([("tenant_id", 1), ("actor_id", 1), ("key", 1)], unique=True)
         with client.start_session() as session:
@@ -554,6 +557,12 @@ async def submit_workforce_structure(
         )
         if updated is None:
             raise HTTPException(status_code=409, detail="ORGANIZATION_REVISION_CONFLICT")
+        approval_graph.submitted(
+            records.database, session, tenant=tenant, kind=record_kind,
+            subject=record_id, revision=updated["revision"], actor=actor,
+            title=updated["name"], summary=(
+                "Review " + record_kind.lower() + " · " + record_id),
+        )
         return {"schema": "WILSY-HR-ORGANIZATION-COMMAND/V1",
                 "tenant_id": tenant, "record": _org_public(updated)}
     return _org_command(
@@ -611,6 +620,12 @@ async def decide_workforce_structure(
         )
         if updated is None:
             raise HTTPException(status_code=409, detail="ORGANIZATION_REVISION_CONFLICT")
+        approval_graph.decided(
+            records.database, session, tenant=tenant, kind=record_kind,
+            subject=record_id, source_revision=updated["revision"], actor=actor,
+            decision=body.decision, reason=body.reason,
+            authority_basis=decision_basis,
+        )
         return {"schema": "WILSY-HR-ORGANIZATION-COMMAND/V1",
                 "tenant_id": tenant, "record": _org_public(updated)}
     return _org_command(
