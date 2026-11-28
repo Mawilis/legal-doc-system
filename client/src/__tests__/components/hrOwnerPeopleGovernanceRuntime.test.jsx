@@ -6,7 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Headquarters and Python EOS Organization read.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.0.0 tests actual render of source-bound records and fail-closed denials.
+ * CHANGELOG: v1.0.0-OWNER-PEOPLE-REAL-SOURCE-UX tests actual render of source-bound records and fail-closed denials.
  * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32
  * SECURITY / PRIVACY POSTURE: Synthetic organization IDs, no employee data or real session.
  * TENANT BOUNDARY: Exact canonical company scope, no inferred foreign data.
