@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT
+ * VERSION: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT resolves only source-verified approval IDs from My Work/Headquarters deep links.
+ * CHANGELOG: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION resolves only source-verified approval IDs from My Work/Headquarters deep links.
  * CHANGELOG: v1.4.0 adds explicitly acknowledged Founder approval and rejection with independent persisted readback and single-flight dispatch.
  * CHANGELOG: v1.3.0 uses separately authenticated approval graph read and explicit pre-graph reconciliation without inventing an approval outcome.
  * CHANGELOG: v1.2.0 auto-selects the next pending decision, exposes only source-owned review facts and requester reasons, adds safe keyboard navigation, and advances after independent readback; no new approval source, self-rejection permission, or work-graph identity is invented.
@@ -292,7 +292,8 @@ export default function FounderOrganizationApprovals() {
   };
 
   const decide=async (decision) => {
-    if(!permitted || command.status === 'PENDING' || commandInFlight.current ||
+    if(!permitted || sources.status !== 'VERIFIED' || !sources.graph ||
+      !graphLinkedKeys.has(selected) || command.status === 'PENDING' || commandInFlight.current ||
       !['APPROVE','REJECT'].includes(decision) || !selected ||
       !ack || reason.trim().length < 20 || reason.trim().length > 2000) return;
     const row=rows.find(item=>item.key===selected);
@@ -349,7 +350,7 @@ export default function FounderOrganizationApprovals() {
   const unlinkedRows=rows.filter(row=>!graphLinkedKeys.has(row.key));
   const activeRow = rows.find(item => item.key === selected);
   const isReasonValid = reason.trim().length >= 20 && reason.trim().length <= 2000;
-  const canApprove = Boolean(activeRow && ack && isReasonValid && command.status !== 'PENDING' && permitted);
+  const canApprove = Boolean(activeRow && sources.status === 'VERIFIED' && sources.graph && graphLinkedKeys.has(activeRow.key) && ack && isReasonValid && command.status !== 'PENDING' && permitted);
   return <main className="founderApproval">
     <style>{WORKSPACE_STYLES}</style>
     <div className="founderApproval__container">
@@ -371,7 +372,9 @@ export default function FounderOrganizationApprovals() {
         {sources.errors.length>0 && <section className="founderApproval__notice" data-tone="error" role="alert">
           <strong>One or more EOS approval sources could not be verified.</strong>
           {sources.errors.map(error=><p key={error} className="founderApproval__subtle">{error}</p>)}
-          <p className="founderApproval__subtle">Unavailable is not an empty queue or permission.</p>
+          <p className="founderApproval__subtle">Decisions are disabled until every source and approval-work identity is verified.</p>
+          {sources.errors.some(error=>error.includes('Approval work graph: HTTP_404')) &&
+            <p className="founderApproval__subtle">The running Python EOS does not serve the approval work graph route. Restart the existing EOS process with the updated branch, then refresh this queue. Do not start a second backend.</p>}
         </section>}
         {command.status !== 'IDLE' && <section className="founderApproval__notice" data-tone={command.status==='VERIFIED'?'success':command.status==='PENDING'?'neutral':'error'} role="status" aria-live="polite">
           <strong>{command.status==='VERIFIED'?'Decision verified by EOS':command.status==='PENDING'?'Checking EOS decision…':'Decision not verified'}</strong>
@@ -472,6 +475,8 @@ export default function FounderOrganizationApprovals() {
                   <input type="checkbox" checked={ack} onChange={event=>setAck(event.target.checked)}/>
                   <span>I acknowledge that I am making an exceptional Founder decision, not an independent checker approval, and accept responsibility for the EOS audit evidence.</span>
                 </label>
+                {(!sources.graph || !graphLinkedKeys.has(activeRow.key) || sources.status!=='VERIFIED') &&
+                  <p className="founderApproval__hint" role="status">Decision unavailable: verify the EOS approval work graph and link this submitted record before approving or rejecting.</p>}
                 <div className="founderApproval__actions">
                   <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='REJECT'}
                     disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('REJECT');setReason('');setAck(false);}}>Reject</button>
@@ -493,7 +498,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT
+ * VERSION: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
