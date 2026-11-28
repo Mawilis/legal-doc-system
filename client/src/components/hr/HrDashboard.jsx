@@ -2409,6 +2409,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [workforceStructureFailureCode, setWorkforceStructureFailureCode] = useState(null);
   const [supportingOrganizationOpen, setSupportingOrganizationOpen] = useState(false);
   const [organizationFormOpen, setOrganizationFormOpen] = useState(false);
+  const [organizationFocusedRecordId, setOrganizationFocusedRecordId] = useState(null);
   const [organizationReviewId, setOrganizationReviewId] = useState(null);
   const [organizationDecisionReason, setOrganizationDecisionReason] = useState('');
   const [organizationKind, setOrganizationKind] = useState('departments');
@@ -3241,6 +3242,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       setWorkforceStructure(read);
       setWorkforceStructureStatus('VERIFIED');
       setOrganizationFormOpen(false);
+      if (action === 'create') setOrganizationFocusedRecordId(recordId);
       setOrganizationReviewId(null);
       setOrganizationDecisionReason('');
       setOrganizationCommandState({status:'VERIFIED',message:saved.kind + ' ' + recordId + ' · ' + saved.status + ' · revision ' + saved.revision + ' verified after readback.'});
@@ -5106,8 +5108,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',flexWrap:'wrap',gap:16,marginBottom:20}}>
                 <div style={{display:'grid',gap:5}}>
                   <h2 id="workforce-organization-heading" style={{fontSize:22,fontWeight:750,color:'#102744',margin:0,scrollMarginTop:185}}>{organizationFormOpen ? 'New ' + (organizationKind === 'departments' ? 'department' : 'position') + ' draft' : 'Organization & positions'}</h2>
-                  <p style={{fontSize:13,color:'#4c6078',margin:0}}>{organizationFormOpen ? 'Create an EOS proposal. Approval remains a separate independent action.' : 'Create and approve governed departments and positions before assigning people.'}</p>
+                  <p style={{fontSize:13,color:'#4c6078',margin:0}}>{organizationFormOpen ? 'Create an EOS proposal. Approval remains a separate independent action.' : organizationFocusedRecordId ? 'Saved and independently verified. Continue with the authorized approval lifecycle.' : 'Create and approve governed departments and positions before assigning people.'}</p>
                 </div>
+                {organizationFocusedRecordId && !organizationFormOpen && <button type="button" onClick={() => setOrganizationFocusedRecordId(null)}
+                    style={{border:'1px solid #aabdd3',borderRadius:8,background:'#fff',color:'#173c70',fontSize:13,fontWeight:700,padding:'10px 13px',minHeight:40}}>View all organization work</button>}
                 {organizationFormOpen
                   ? <button type="button" onClick={() => setOrganizationFormOpen(false)}
                       style={{border:'1px solid #aabdd3',borderRadius:8,background:'#fff',color:'#173c70',fontSize:12,fontWeight:700,padding:'10px 13px',minHeight:40}}>
@@ -5120,7 +5124,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </div>
               <section aria-labelledby={organizationFormOpen ? undefined : 'organization-registry-heading'} aria-label={organizationFormOpen ? 'Organization draft editor' : undefined} style={{border:'1px solid #d1deec',borderRadius:11,marginTop:0,overflow:'hidden'}}>
                   {!organizationFormOpen && <React.Fragment>
-                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12,padding:'15px 17px',background:'#f8fafd',borderBottom:'1px solid #dbe5f0'}}>
+                  {!organizationFocusedRecordId && <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12,padding:'15px 17px',background:'#f8fafd',borderBottom:'1px solid #dbe5f0'}}>
                     <div>
                       <h3 id="organization-registry-heading" style={{fontSize:15,fontWeight:750,color:'#142f50'}}>Governed structure</h3>
                       <p style={{fontSize:12,color:'#526781',marginTop:4}}>Create, submit and independently approve departments and positions through EOS.</p>
@@ -5131,11 +5135,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <button type="button" onClick={() => {setOrganizationKind('positions');setOrganizationFormOpen(true);beginOrganizationDraftUsage();setOrganizationCommandState({status:'IDLE',message:''});}}
                         style={{border:'1px solid #aabbd0',borderRadius:8,padding:'9px 12px',fontWeight:700,color:'#173c70',background:'#fff'}}>Create position</button>
                     </div>}
-                  </div>
+                  </div>}
                   {workforceStructureStatus === 'PENDING' && <p role="status" style={{padding:17,color:'#4b607a'}}>Checking the approved structure register…</p>}
                   {workforceStructureStatus === 'DENIED' && <p role="alert" style={{padding:17,color:'#4b607a'}}>Access to the organization register is denied for this capacity.</p>}
                   {workforceStructureStatus === 'UNAVAILABLE' && <div role="status" style={{padding:17,display:'grid',gap:8,color:'#4b607a'}}><p>The organization register could not be verified. No approved structure is displayed.</p><p style={{fontSize:12}}>Source: /api/hr/workforce/structure · {workforceStructureFailureCode || 'UNVERIFIED'}. Verify the authenticated response in Network. The runtime returned this status; do not infer an empty register or bypass authorization.</p><button type="button" onClick={() => setWorkforceOrganizationRefresh(n => n + 1)} style={{justifySelf:'start',border:'1px solid #aabdd3',borderRadius:8,padding:'8px 12px',color:'#173c70'}}>Retry registry read</button></div>}
-                  {workforceStructureStatus === 'VERIFIED' && workforceStructure &&
+                  {!organizationFocusedRecordId && workforceStructureStatus === 'VERIFIED' && workforceStructure &&
                     <div style={{padding:'0 17px'}}>
                       <BusinessActivityContextWorkspace tenantId={tenantId} scopeKey={tenantScopeKey}
                         onApproved={ids => {
@@ -5146,10 +5150,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         }}/>
                     </div>}
                   {workforceStructureStatus === 'VERIFIED' && workforceStructure && <div style={{padding:'15px 17px'}}>
-                    {workforceStructure.items.length === 0
+                    {organizationFocusedRecordId && !workforceStructure.items.some(item => item.record_id === organizationFocusedRecordId)
+                      ? <p role="status" style={{fontSize:13,color:'#526781'}}>This record is not present in the latest verified registry. Return to all organization work to refresh.</p>
+                      : workforceStructure.items.length === 0
                       ? <p style={{fontSize:13,color:'#526781'}}>No department or position proposals yet. Create a draft to begin the governed approval process.</p>
                       : <div style={{display:'grid',gap:8}}>
-                          {workforceStructure.items.map(item => <div key={item.kind+':'+item.record_id}
+                          {workforceStructure.items.filter(item => !organizationFocusedRecordId || item.record_id === organizationFocusedRecordId).map(item => <div key={item.kind+':'+item.record_id}
                             style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',border:'1px solid #dce6f1',borderRadius:8,padding:'12px 14px'}}>
                             <div>
                               <strong style={{fontSize:13,color:'#143454'}}>{item.name}</strong>
@@ -5322,17 +5328,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <button type="button" onClick={() => setOrganizationFormOpen(false)}>Cancel</button>
                     </div>
                   </form>}
-                  {!!organizationCommandState.message && <p role="status" style={{fontSize:12,color:organizationCommandState.status==='VERIFIED'?'#194c3d':'#7a302d',padding:'10px 17px'}}>
+                  {!!organizationCommandState.message && <p role="status" style={{fontSize:14,fontWeight:650,lineHeight:1.5,color:organizationCommandState.status==='VERIFIED'?'#194c3d':'#7a302d',padding:'14px 17px'}}>
                     {organizationCommandState.message}
                   </p>}
-                  {!organizationFormOpen && workforceStructureStatus === 'VERIFIED' && workforceStructure && <OrganizationLifecycleWorkspace
+                  {!organizationFormOpen && !organizationFocusedRecordId && workforceStructureStatus === 'VERIFIED' && workforceStructure && <OrganizationLifecycleWorkspace
                     tenantId={tenantId} scopeKey={tenantScopeKey} structure={workforceStructure}
                     onUpdated={() => setWorkforceOrganizationRefresh(value => value + 1)}/>}
-                  {!organizationFormOpen && workforceStructureStatus === 'VERIFIED' && workforceStructure && <OrganizationAssignmentWorkspace
+                  {!organizationFormOpen && !organizationFocusedRecordId && workforceStructureStatus === 'VERIFIED' && workforceStructure && <OrganizationAssignmentWorkspace
                     tenantId={tenantId} scopeKey={tenantScopeKey} structure={workforceStructure}/>}
                 </section>
 
-              {!organizationFormOpen && <section aria-label="Observed workforce and headcount planning" style={{marginTop:14,border:'1px solid #dbe5f0',borderRadius:10,overflow:'hidden'}}>
+              {!organizationFormOpen && !organizationFocusedRecordId && <section aria-label="Observed workforce and headcount planning" style={{marginTop:14,border:'1px solid #dbe5f0',borderRadius:10,overflow:'hidden'}}>
                 <button type="button" aria-expanded={supportingOrganizationOpen} onClick={() => setSupportingOrganizationOpen(open => !open)} style={{width:'100%',textAlign:'left',cursor:'pointer',padding:'12px 15px',fontSize:13,fontWeight:700,color:'#173c70',background:'#f8fafd'}}>{supportingOrganizationOpen ? '▾' : '▸'} Observed workforce and headcount planning <span style={{fontSize:12,fontWeight:400,color:'#526781'}}>· Separate source records</span></button>
                 {supportingOrganizationOpen && <div style={{padding:'14px 15px'}}>
               {workforceOrganizationState === 'PENDING' && <p role="status" style={{padding:16,color:'#4b607a'}}>Checking your organization…</p>}
