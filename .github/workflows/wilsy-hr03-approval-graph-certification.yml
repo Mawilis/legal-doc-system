@@ -1,3 +1,17 @@
+# TITLE: WILSY OS — HR03 Canonical Approval Work Graph Certification
+# VERSION: v1.0.0-HR03-DURABLE-APPROVAL-CERTIFICATION
+# AUTHORITY: WILSY OS Core Governance — CI evidence only
+# EPITOME: Compile, source-policy and My Work tests, client navigation, sovereign integrity and build.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-hr03-approval-graph-certification.yml
+# COLLABORATION / OWNERSHIP: Python EOS HR03 source owners and WILSY CI
+# CERTIFICATION / UPDATE DATE: 2026-11-28
+# CHANGELOG: v1.0.0-HR03-DURABLE-APPROVAL-CERTIFICATION certifies current approval graph source, IAM and navigation contracts.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32
+# SECURITY / PRIVACY POSTURE: No secrets, production grants or user-specific test fixtures.
+# TENANT BOUNDARY: Source tests enforce canonical employer and cross-tenant denial.
+# AUTHORITY BOUNDARY: CI does not issue grants or execute live approvals.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively; no financial execution.
+
 name: WILSY HR03 Canonical Approval Work Graph Certification
 
 on:
@@ -77,3 +91,11 @@ jobs:
             src/__tests__/components/PeopleOverviewRuntime.test.jsx
       - name: Build client
         run: npm --prefix client run build
+
+# ARTIFACT: .github/workflows/wilsy-hr03-approval-graph-certification.yml
+# VERSION: v1.0.0-HR03-DURABLE-APPROVAL-CERTIFICATION
+# AUTHORITY BOUNDARY: Nonproduction automated certification only.
+# TENANT POSTURE: No live tenant data or credentials.
+# FAIL-CLOSED POSTURE: A failed check blocks certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
