@@ -1,12 +1,12 @@
 """TITLE: WILSY OS — Governed Organization Approval Work Graph HTTP
-VERSION: v1.1.0-HR03-ACTIONABLE-GRAPH-ADMISSION
+VERSION: v1.2.0-HR03-EXPLICIT-LEGACY-RECONCILIATION
 AUTHORITY: Canonical EOS organization read and decision authorization.
 EPITOME: Authenticated, exact-tenant, capacity-scoped approval work read
          and explicit, audited adoption of source-owned pre-graph proposals.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_approval_work_graph_router.py
 COLLABORATION / OWNERSHIP: Python EOS Organization source and My Work consumer.
 CERTIFICATION / UPDATE DATE: 2026-11-28
-CHANGELOG: v1.1.0-HR03-ACTIONABLE-GRAPH-ADMISSION additionally admits independent read AND decide IAM before presenting actionable work.
+CHANGELOG: v1.2.0-HR03-EXPLICIT-LEGACY-RECONCILIATION additionally admits independent read AND decide IAM before presenting actionable work.
 CHANGELOG: v1.0.0-HR03-APPROVAL-GRAPH-ADMISSION adds GET pending work and a strictly authorized
            bounded transactional reconciliation for submitted source records.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -115,6 +115,8 @@ def reconcile_existing_submissions(
                         subject=subject, revision=record["revision"],
                         actor=record["submitted_by"], title=record["name"],
                         summary="Reconciled submitted " + kind.lower() + " · " + subject,
+                        origin="LEGACY_RECONCILED_EXPLICIT",
+                        source_submitted_at=record.get("submitted_at"),
                     )
                     created += 1
                 for record in activity_rows:
@@ -128,6 +130,8 @@ def reconcile_existing_submissions(
                         subject=record["proposal_id"], revision=record["revision"],
                         actor=record["submitted_by"], title="Business activity classification",
                         summary="Reconciled submitted business activity",
+                        origin="LEGACY_RECONCILED_EXPLICIT",
+                        source_submitted_at=record.get("submitted_at"),
                     )
                     created += 1
                 return {
