@@ -5,18 +5,19 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT
+ * VERSION: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT tests the full-canvas operating return journey without looking for the intentionally hidden Headquarters sidebar inside My Work; it verifies restored queue and clean source focus after returning.
  * CHANGELOG: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT additionally requires My Work to record its canonical route for browser refresh and return navigation.
  * CHANGELOG: v1.37.0-MY-WORK-FULL-CANVAS-CERT verifies My Work claims the complete Headquarters canvas with one global footer, and restores the normal layout after returning to Headquarters.
  * CHANGELOG: v1.36.0-HR03-CAPACITY-CORRECT-HQ-CERT certifies HR Director-owned People application and footer only under an HR Director session, and no longer assumes Owner capacity is an HR operating grant.
- * CHANGELOG: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT requires an actual bounded viewport grid with a dedicated footer row in People rather than relying on footer DOM existence or flex layout that can overflow.
- * CHANGELOG: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT verifies document callers supply exact tenant scope while shared API owns the current session bearer, preventing stale Owner/HR bearer overrides.
+ * CHANGELOG: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT requires an actual bounded viewport grid with a dedicated footer row in People rather than relying on footer DOM existence or flex layout that can overflow.
+ * CHANGELOG: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT verifies document callers supply exact tenant scope while shared API owns the current session bearer, preventing stale Owner/HR bearer overrides.
  * CHANGELOG: v1.31.0-PEOPLE-COMPACT-INHEADER-RETURN-CERT proves the redundant breadcrumb strip is absent, the People application owns exactly one working back control and authenticated employer identity remains in the shared footer.
  * CHANGELOG: v1.30.1-EXACT-EMPLOYER-DOM-SELECTOR locates the visible contextual employer container directly in the authenticated Headquarters DOM while retaining positive and foreign-tenant denial tests.
  * CHANGELOG: v1.30.0-EXACT-EMPLOYER-HEADER-FOOTER-CERT verifies current tenant legal identity in People header/footer and denies presentation of a foreign tenant's legal name under the selected authenticated session.
@@ -110,16 +111,20 @@ import {
   currentUnifiedMyWorkScope,
   invalidateUnifiedMyWork,
 } from '../../services/unifiedMyWorkSync.js';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import WilsyHeadquartersWorkspace from '../../components/workspaces/WilsyHeadquartersWorkspace.jsx';
 
 vi.mock('../../components/workspaces/MyWorkWorkspace.jsx', () => ({
-  default: ({ focusWorkItem }) => (
-    <section>
-      <h2>My Work certified task centre</h2>
-      <output data-testid="my-work-focus">{focusWorkItem || ''}</output>
-    </section>
-  ),
+  default: ({ focusWorkItem }) => {
+    const navigate = useNavigate();
+    return (
+      <section>
+        <h2>My Work certified task centre</h2>
+        <button type="button" onClick={() => navigate('/headquarters')}>Headquarters</button>
+        <output data-testid="my-work-focus">{focusWorkItem || ''}</output>
+      </section>
+    );
+  },
 }));
 vi.mock('../../components/hr/HrDashboard.jsx', () => ({
   default: ({ onReturnToHeadquarters }) => (
@@ -676,6 +681,9 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Selected work record' })).toBeNull();
     expect(screen.getByTestId('my-work-focus').textContent).toBe('OPERATIONS:HQ-1');
+    expect(screen.queryByRole('navigation', { name: 'Headquarters navigation' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Headquarters' }));
+    expect(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeVisible();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     fireEvent.click(within(navigation).getByRole('button', { name: /My Work/ }));
     expect(screen.getByTestId('my-work-focus').textContent).toBe('');
@@ -1089,8 +1097,9 @@ describe('WILSY Headquarters authenticated shell', () => {
     renderHeadquarters();
     fireEvent.click(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
     expect(screen.getByTestId('my-work-focus')).toHaveTextContent('OPERATIONS:HQ-1');
-    const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
-    fireEvent.click(within(navigation).getByRole('button', { name: /Headquarters/ }));
+    expect(screen.queryByRole('navigation', { name: 'Headquarters navigation' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Headquarters' }));
+    expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('/headquarters');
     expect(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.queryByText('Completion confirmed by EOS and a fresh authorized work readback.')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
@@ -1116,7 +1125,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT
+ * VERSION: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
