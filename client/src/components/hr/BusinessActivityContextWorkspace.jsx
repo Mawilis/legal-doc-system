@@ -139,7 +139,7 @@ export default function BusinessActivityContextWorkspace({tenantId, scopeKey, on
           ? data.activity_ids.map(id => ORGANIZATION_BUSINESS_MODELS.find(m => m.id === id)?.label || id).join(' · ')
           : 'No approved activity profile yet — the department catalogue remains available for manual selection.'}
       </p>
-      {data.entity_status !== 'VERIFIED' && <small>Verified operating-entity linkage is not yet connected. No legal entity is inferred.</small>}
+      {data.entity_status !== 'VERIFIED' && <small className={styles.entityNotice}>Verified operating-entity linkage is not yet connected. No legal entity is inferred.</small>}
       {editing && <form className={styles.editor} aria-label="Business activity proposal form"
         onSubmit={event => {
           event.preventDefault();
