@@ -71,6 +71,7 @@ jobs:
       - name: Founder approval navigation and Organization UX tests
         run: |
           npm --prefix client run test:run -- \
+            src/__tests__/components/hrApprovalWorkGraphNavigation.test.js \
             src/__tests__/components/hrFounderApprovalNavigation.test.js \
             src/__tests__/components/hrOrganizationCodePattern.test.js \
             src/__tests__/components/PeopleOverviewRuntime.test.jsx
