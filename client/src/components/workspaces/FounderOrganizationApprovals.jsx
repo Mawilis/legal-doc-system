@@ -273,9 +273,11 @@ export default function FounderOrganizationApprovals() {
                 <div>
                   <div className="founderApproval__choice">
                     <label className="founderApproval__label" htmlFor="founder-approval-reason">Approval justification</label>
-                    <button type="button" className="founderApproval__btn" onClick={()=>{setReason(DECISION_RATIONALE[activeRow.kind]);setAck(false);}}>
-                      Use suggested reason
-                    </button>
+                    {(activeRow.kind==='activity' || activeRow.recordId==='DEP-INFRASTRUCTURE-OPERATIONS') &&
+                      <button type="button" className="founderApproval__btn"
+                        onClick={()=>{setReason(activeRow.kind==='activity'?DECISION_RATIONALE.activity:DECISION_RATIONALE.organization);setAck(false);}}>
+                        Use suggested reason
+                      </button>}
                   </div>
                   <textarea id="founder-approval-reason" className="founderApproval__textarea" rows={5}
                     maxLength={2000} value={reason} onChange={event=>setReason(event.target.value)}
