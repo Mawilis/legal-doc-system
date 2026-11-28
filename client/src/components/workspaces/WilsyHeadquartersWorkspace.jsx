@@ -1034,6 +1034,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{currentSnapshot && <span className="hq-nav-badge">{currentSnapshot.summary.active_count}</span>}</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('people')} className="hq-nav-button" aria-label="Organisation & People" aria-current={section === 'people' ? 'page' : undefined}><Users/> Organisation</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('hr-workspace')} className="hq-nav-button" aria-current={section === 'hr-workspace' ? 'page' : undefined}><BriefcaseBusiness/> HR & People</button>
+            {platformOwnerWorkspace && operatingCapacity === 'tenant_owner' &&
+              <button type="button" data-nav-destination="true"
+                onClick={() => navigate('/headquarters/organization-approvals')}
+                className="hq-nav-button"><CheckCircle2/> Organization approvals</button>}
             <div className="hq-nav-divider"/>
             {navigationGroups.map(({ id, label, icon: Icon, items }) => (
               <div className="hq-nav-group" key={id}>
