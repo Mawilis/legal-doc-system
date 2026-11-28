@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Owner People Governance Workspace
- * VERSION: v1.3.0-OWNER-TASK-FIRST-PEOPLE-OPERATIONS
+ * VERSION: v1.4.0-TENANT-SCOPED-OWNER-PEOPLE-GOVERNANCE
  * AUTHORITY: Python EOS Organization read / approval source; no HR capacity inference.
  * EPITOME: The canonical company Owner can operate on admitted Organization
  *   records without being directed to employee/hiring HR screens that require
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, Global Principal and EOS Organization registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.4.0-TENANT-SCOPED-OWNER-PEOPLE-GOVERNANCE removes the Founder-only client-side tenant assumption so authenticated paying-tenant Owner reads use their exact tenant ID and independently fail closed through EOS; Founder-only capacity-switch UI is not offered to other tenants.
  * CHANGELOG: v1.3.0-OWNER-TASK-FIRST-PEOPLE-OPERATIONS converts the Owner People landing page to an actionable decision-first operating surface, consolidates navigation into the toolbar, and gives source-verified Organization records live local search without invented HR access.
  * CHANGELOG: v1.2.0-OWNER-VERIFIED-APPROVAL-INBOX reads the independently authorized EOS approval graph, displays pending source-bound work and exact decision navigation; denied/unavailable remain explicit and no decision is made by the view.
  * CHANGELOG: v1.1.0-OWNER-ACTIONABLE-PEOPLE-HANDOFF connects Owner People governance to full My Work execution and the existing HR capacity switch, without synthesizing sensitive HR permissions or source facts.
@@ -22,7 +23,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import api from '../../services/api.js';
 
-const CANONICAL_TENANT='WILSYTENANT-4CD2FZ4O';
+const FOUNDER_COMPANY_TENANT='WILSYTENANT-4CD2FZ4O';
 const css=`
 .ownerPeople {padding:clamp(12px,1.5vw,24px);min-width:0;color:#193854;background:#f3f6fb;min-height:100%;box-sizing:border-box}
 .ownerPeople * {box-sizing:border-box}
@@ -55,7 +56,10 @@ export default function OwnerPeopleGovernanceWorkspace({
   tenantId, principalId, operatingCapacity, sessionScope, onEnterHrCapacity,
 }) {
   const navigate=useNavigate();
-  const permitted=tenantId===CANONICAL_TENANT && operatingCapacity==='tenant_owner'
+  // Tenant identity is supplied by the authenticated Headquarters parent;
+  // neither a browser tenant ID nor this component grants EOS access.
+  const permitted=typeof tenantId==='string' && tenantId.trim().length>0
+    && operatingCapacity==='tenant_owner'
     && typeof principalId==='string' && principalId.length>0
     && typeof sessionScope==='string' && sessionScope.length>0;
   const [source,setSource]=useState({status:'PENDING',items:[],message:''});
@@ -71,12 +75,12 @@ export default function OwnerPeopleGovernanceWorkspace({
     if(!permitted){setSource({status:'DENIED',items:[],message:'Owner session or company scope not verified.'});return;}
     setSource({status:'PENDING',items:[],message:''});
     try {
-      const result=await api.get('/hr/workforce/structure',{headers:{'X-Tenant-ID':CANONICAL_TENANT}});
+      const result=await api.get('/hr/workforce/structure',{headers:{'X-Tenant-ID':tenantId}});
       if(request!==sequence.current||capturedScope!==scopeRef.current)return;
       const data=result?.data;
       const valid=data?.schema==='WILSY-HR-ORGANIZATION-REGISTRY/V1'
         && data?.source==='EOS_HR_ORGANIZATION_REGISTRY'
-        && data?.tenant_id===CANONICAL_TENANT && Array.isArray(data.items)
+        && data?.tenant_id===tenantId && Array.isArray(data.items)
         && Number.isSafeInteger(data.count) && data.count===data.items.length
         && data.items.every(item=>['DEPARTMENT','POSITION'].includes(item?.kind)
           && ['DRAFT','SUBMITTED','APPROVED','REJECTED','RETIRED'].includes(item?.status)
@@ -100,12 +104,12 @@ export default function OwnerPeopleGovernanceWorkspace({
     if(!permitted){setApprovals({status:'DENIED',items:[],message:'Owner session or company scope not verified.'});return;}
     setApprovals({status:'PENDING',items:[],message:''});
     try {
-      const response=await api.get('/hr/approval-work-graph',{headers:{'X-Tenant-ID':CANONICAL_TENANT}});
+      const response=await api.get('/hr/approval-work-graph',{headers:{'X-Tenant-ID':tenantId}});
       if(request!==approvalSequence.current||capturedScope!==scopeRef.current)return;
       const data=response?.data;
       const valid=data?.schema==='WILSY-HR-APPROVAL-WORK-GRAPH/V1'
         && data?.source==='EOS_HR_APPROVAL_WORK_GRAPH'
-        && data?.tenant_id===CANONICAL_TENANT
+        && data?.tenant_id===tenantId
         && Array.isArray(data.items) && Number.isSafeInteger(data.count)
         && data.count===data.items.length && data.count<=100
         && data.items.every(item=>item && /^apw_[a-f0-9]{40}$/.test(item.approval_id||'')
@@ -139,7 +143,8 @@ export default function OwnerPeopleGovernanceWorkspace({
         <div className="ownerPeople__toolbar" aria-label="Owner People actions">
           <button type="button" className="ownerPeople__button ownerPeople__button--primary" onClick={()=>navigate('/my-work')}>Open My Work</button>
           <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals')}>Review organization decisions</button>
-          <button type="button" className="ownerPeople__button" onClick={onEnterHrCapacity}>Enter authorized HR capacity</button>
+          {tenantId===FOUNDER_COMPANY_TENANT && typeof onEnterHrCapacity==='function' &&
+            <button type="button" className="ownerPeople__button" onClick={onEnterHrCapacity}>Enter authorized HR capacity</button>}
           <button type="button" className="ownerPeople__button" onClick={()=>{void refresh();void refreshApprovals();}} disabled={!permitted||source.status==='PENDING'||approvals.status==='PENDING'}>Refresh People sources</button>
         </div>
       </header>
@@ -190,7 +195,7 @@ export default function OwnerPeopleGovernanceWorkspace({
 
 /*
  * ARTIFACT: client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
- * VERSION: v1.3.0-OWNER-TASK-FIRST-PEOPLE-OPERATIONS
+ * VERSION: v1.4.0-TENANT-SCOPED-OWNER-PEOPLE-GOVERNANCE
  * AUTHORITY BOUNDARY: Reads are admitted by EOS, no implied employee access.
  * TENANT POSTURE: Exact current canonical company only.
  * FAIL-CLOSED POSTURE: Denied or unavailable does not become verified zero.
