@@ -53,3 +53,27 @@ These calculated CSS token pairings exceed the WCAG 2.2 normal-text 4.5:1 minimu
 
 ## Evidence limits
 Repository source updates and research references are verified. Local port 5173 browser pixels, running EOS status, real user task time and accessibility audit tools are **not** accessible from the GitHub connector; do not claim those have passed.
+
+
+## 2026-11-28 addendum — Founder approval governance and browser acceptance
+**Observed EOS status:** Infrastructure & Operations department SUBMITTED, revision 2 (not APPROVED). Canonical WILSY technology business activity SUBMITTED, revision 2 (not APPROVED). Current HR Director capacity is the maker; changing the browser capacity alone does not make a distinct principal.
+
+**Research**
+- NIST SP 800-53 Rev. 5 AC-5 (https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf): separation of duties should be defined and enforced as an organizational control. This does not demand that every business record requires two persons universally.
+- COSO Internal Control guidance for smaller businesses (https://www.icjce.es/images/pdfs/TECNICA/C03%20-%20AICPA/C311%20-%20Estudios%20y%20Varios/COSO%20-%20ED%20re%20IC%20Guidance%20-%20Oct%202005.pdf): smaller entities may need compensating controls when staffing limits full segregation; controls must be evaluated against residual risk.
+- NIST definition of compensating controls (https://csrc.nist.gov/glossary/term/compensating_controls): comparable protection in lieu of baseline controls; reason and residual risk should be documented.
+
+**Source implementation:** `tools/eos/api/hr_organization_founder_decision_policy.py` permits an exact canonical-WILSY owner-maker decision only when the currently selected authenticated business role is `tenant_owner`, the separate EOS `organization:decide` permission has already been admitted, the decision is APPROVE, the operator explicitly acknowledges the exception and supplies at least 20 characters of reasoning. Other tenants and capacities remain fail-closed. The decision authority basis is saved in the majority-consistent source transaction, while existing idempotency events record the command payload and response. Identical narrow policy applied to department/position and business-activity proposals.
+
+**Eligibility only:** `tenant_owner` is now eligible for the canonical platform-employer Organization read and decision operations. Eligibility is not an IAM grant. No new permission assignments were created.
+
+**Additional certification gates:**
+1. Verify exact-head tests and build.
+2. Confirm Founder selects a fresh, authorized `tenant_owner` capacity through the normal session flow.
+3. Confirm exact-owner `platform_employer:organization:read` and `platform_employer:organization:decide` IAM grants are actually assigned and current. If not, authorized IAM assignment is a separate prerequisite, never silently inferred.
+4. Confirm the acknowledged Founder decision writes `decision_authority_basis=WILSY_CANONICAL_OWNER_COMPENSATING_REVIEW_V1` plus reason and revision event, and readback reports APPROVED.
+5. Do the same independently for business-activity proposal, including current approved activity source.
+6. Confirm maker self-approval is refused as HR Director/Manager, for other tenants, for absent acknowledgement and for invalid reasoning.
+7. Do not mark approved until both actual live authenticated decision journeys and refreshed database-backed readbacks pass.
+
+**Remaining risk:** Concentration of decisions in a Founder can increase management override risk. The narrow exception does not extend to payroll, employment admission, financial execution, cross-tenant operations or paying-tenant defaults. Compliance sign-off and independent governance review remain needed before production rollout.
