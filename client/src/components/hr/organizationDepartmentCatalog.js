@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Multi-Sector Department Suggestion Catalog
- * VERSION: v1.1.0-M03-HR03-MULTISECTOR-SUGGESTION-CATALOG
+ * VERSION: v2.0.0-HR05-PRODUCT-ALIGNED-ENTERPRISE-COVERAGE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Versioned optional department vocabulary for many business models; not canonical tenant or staffing state.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/organizationDepartmentCatalog.js
  * COLLABORATION / OWNERSHIP: WILSY OS HR Organization / Python EOS engineering
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v2.0.0-HR05-PRODUCT-ALIGNED-ENTERPRISE-COVERAGE maps all eight EOS tenant-selectable product identities to non-authorizing department reference groups; adds Enterprise Executive/Board/Governance, worldwide cross-industry search, mixed business activity composition and collision-aware suggestions, without inferring subscription activation.
  * CHANGELOG: v1.1.0-M03-HR03-MULTISECTOR-SUGGESTION-CATALOG adds governed source, consumer and evidence contracts without expanding IAM grants.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 technical controls.
  * SECURITY / PRIVACY POSTURE: Bounded readback and event labels; no personnel/financial secrets, no fabricated external entity verification.
@@ -13,10 +14,11 @@
  * AUTHORITY BOUNDARY: EOS source grants are separately required; maker and checker cannot be the same principal.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
  */
-export const ORGANIZATION_CATALOG_VERSION = '2026-11-28.1';
+export const ORGANIZATION_CATALOG_VERSION = '2026-11-29.2';
 
 export const ORGANIZATION_BUSINESS_MODELS = Object.freeze([
-  {id:'general', label:'General business', departments:['Administration','Finance & Accounting','Human Resources','Operations','Sales & Marketing','Customer Service','Procurement','Information Technology','Risk & Compliance']},
+  {id:'general', label:'General business', departments:['Executive Leadership','Corporate Strategy','Administration','Finance & Accounting','Human Resources','Operations','Sales & Marketing','Customer Service','Procurement','Information Technology','Risk & Compliance']},
+  {id:'executive',label:'Executive, board & corporate governance',departments:['Office of the Chief Executive Officer','Executive Leadership','Office of the Board','Board Secretariat','Corporate Governance','Corporate Strategy','Group Finance & Treasury','Enterprise Risk Management','Enterprise Architecture','Group Legal & Compliance','Investor Relations','Internal Audit','Corporate Development','Business Transformation','Group People & Culture','Sustainability & ESG','Executive Administration']},
   {id:'legal', label:'Law firm & legal services', departments:['Legal Practice','Litigation','Conveyancing','Commercial Law','Legal Research','Client Intake','Trust Accounting','Compliance & Risk','Practice Operations']},
   {id:'medical', label:'Medical practice & clinic', departments:['Clinical Services','Patient Administration','Nursing','Reception & Scheduling','Pharmacy Coordination','Medical Records','Revenue Cycle','Quality & Patient Safety','Facilities']},
   {id:'dental', label:'Dental practice', departments:['Dental Clinical Services','Dental Hygiene','Patient Reception','Treatment Coordination','Sterilisation','Dental Laboratory','Billing & Collections','Practice Management']},
@@ -41,6 +43,96 @@ export const ORGANIZATION_BUSINESS_MODELS = Object.freeze([
   {id:'public',label:'Public & municipal services',departments:['Public Administration','Service Delivery','Community Services','Infrastructure','Public Finance','Procurement','Records Management','Governance & Compliance']},
 ]);
 
+
+/**
+ * Canonical static IDs copied exactly from Python EOS
+ * tools/eos/saas/entitlement/product_catalogue.py TenantProductId.
+ * This is NOT the subscribed/entitled product set of any specific tenant.
+ * WILSY AI and Tenant Branding are governed separately as VAS authorities.
+ */
+export const WILSY_ORGANIZATION_PRODUCT_REFERENCE = Object.freeze([
+  {id:'LEGAL_OPERATIONS',label:'Legal Operations',departments:['Legal Practice','Matter Management','Litigation','Conveyancing','Legal Compliance','Legal Research','Client Intake','Legal Evidence Management','Process Service','Trust Accounting','Legal Operations']},
+  {id:'BILLING',label:'Billing',departments:['Billing Operations','Revenue Operations','Accounts Receivable','Credit Control','Invoicing','Commercial Administration','Finance & Accounting','Revenue Assurance']},
+  {id:'CRM',label:'CRM',departments:['Sales','Business Development','Account Management','Customer Relationship Management','Client Success','Sales Operations','Customer Service','Marketing']},
+  {id:'POS',label:'Point of Sale',departments:['Retail Operations','Store Operations','Point of Sale Operations','Merchandising','Inventory Control','Returns & Customer Service','Branch Operations','Retail Finance Administration']},
+  {id:'HR',label:'Human Resources',departments:['Human Resources','Talent Acquisition','People Operations','Workforce Planning','Employee Relations','HR Compliance','Learning & Development','Compensation & Benefits','Payroll Administration']},
+  {id:'OPERATIONS',label:'Operations',departments:['Operations','Service Delivery','Procurement','Supply Chain Management','Logistics','Quality Assurance','Facilities Management','Business Continuity','Health & Safety']},
+  {id:'INTELLIGENCE',label:'Intelligence',departments:['Business Intelligence','Data Analytics','Decision Support','Management Reporting','Data Governance','Business Research','Enterprise Analytics','Performance Intelligence']},
+  {id:'PROJECTS',label:'Projects',departments:['Project Management Office','Programme Management','Portfolio Governance','Project Delivery','Project Controls','Change Management','Implementation Services','Enterprise Transformation']},
+]);
+
+// These are general, non-certified vocabulary families intended to cover
+// shared enterprise responsibilities independent of business size or sector.
+export const ORGANIZATION_ENTERPRISE_FUNCTIONS = Object.freeze([
+  'Office of the Chief Executive Officer','Executive Leadership','Office of the Board',
+  'Board Secretariat','Corporate Governance','Corporate Strategy','Corporate Development',
+  'Enterprise Architecture','Internal Audit','Investor Relations','Group Finance & Treasury',
+  'Human Resources','Operations','Procurement','Legal & Compliance','Risk Management',
+  'Cybersecurity','Information Technology','Data Governance','Facilities Management',
+  'Business Continuity','Corporate Communications','Sustainability & ESG',
+]);
+
+/**
+ * getDepartmentReferenceMatches
+ * Read-only, bounded search over source-declared WILSY product function groups,
+ * 24+ optional operating models and common enterprise functions.
+ *
+ * SCOPE = all is not an entitlement to any product or work source. A model/product
+ * filter only selects suggested reference text. EOS owns each draft and approval.
+ */
+export function getDepartmentReferenceMatches(
+  {modelId='all',productId='ALL',query='',limit=80}={},
+  verifiedTenantRecords=[],
+) {
+  const text=String(query||'').trim().toLocaleLowerCase();
+  const records=Array.isArray(verifiedTenantRecords)?verifiedTenantRecords:[];
+  const existing=new Set(records.filter(row=>row?.kind==='DEPARTMENT')
+    .map(row=>String(row?.name||'').trim().toLocaleLowerCase()).filter(Boolean));
+  const groups=[];
+  if (modelId==='all' || modelId==='executive' || modelId==='general') {
+    groups.push({label:'Enterprise common functions',names:ORGANIZATION_ENTERPRISE_FUNCTIONS});
+  }
+  if (modelId==='all') {
+    for (const model of ORGANIZATION_BUSINESS_MODELS) {
+      groups.push({label:model.label,names:model.departments});
+    }
+  } else {
+    const model=ORGANIZATION_BUSINESS_MODELS.find(item=>item.id===modelId);
+    if (model) groups.push({label:model.label,names:model.departments});
+  }
+  // A product filter narrows to that product's function vocabulary; it does
+  // not imply that the tenant holds the product subscription or access.
+  const requestedProduct=WILSY_ORGANIZATION_PRODUCT_REFERENCE.find(item=>item.id===productId);
+  if (requestedProduct) {
+    groups.length=0;
+    groups.push({label:requestedProduct.label+' · WILSY product functions',names:requestedProduct.departments});
+  } else if (productId==='ALL') {
+    for (const product of WILSY_ORGANIZATION_PRODUCT_REFERENCE) {
+      groups.push({label:product.label+' · WILSY product functions',names:product.departments});
+    }
+  } else {
+    return [];
+  }
+  const found=new Map();
+  for (const group of groups) {
+    for (const name of group.names) {
+      const key=name.trim().toLocaleLowerCase();
+      if (existing.has(key)||(!key.includes(text)&&text))continue;
+      if (!found.has(key))found.set(key,{name,groups:[group.label]});
+      else found.get(key).groups.push(group.label);
+    }
+  }
+  const bounded=Number.isSafeInteger(limit)?Math.max(1,Math.min(250,limit)):80;
+  return [...found.values()].sort((a,b)=>
+    (text && a.name.toLocaleLowerCase().startsWith(text)?-1:0) -
+    (text && b.name.toLocaleLowerCase().startsWith(text)?-1:0)
+    || a.name.localeCompare(b.name)
+  ).slice(0,bounded).map(item=>Object.freeze({
+    name:item.name, sources:Object.freeze([...new Set(item.groups)]),
+    reference_version:ORGANIZATION_CATALOG_VERSION,
+  }));
+}
+
 export function getDepartmentSuggestions(modelId, query = '', approvedRecords = []) {
   const model = ORGANIZATION_BUSINESS_MODELS.find(item => item.id === modelId)
     || ORGANIZATION_BUSINESS_MODELS[0];
@@ -56,7 +148,7 @@ export function getDepartmentSuggestions(modelId, query = '', approvedRecords = 
 
 /**
  * ARTIFACT: client/src/components/hr/organizationDepartmentCatalog.js
- * VERSION: v1.1.0-M03-HR03-MULTISECTOR-SUGGESTION-CATALOG
+ * VERSION: v2.0.0-HR05-PRODUCT-ALIGNED-ENTERPRISE-COVERAGE
  * AUTHORITY BOUNDARY: Presentation/projection only; Python EOS owns authorizations and decisions.
  * TENANT POSTURE: Exact authorized tenant only; no cross-tenant records, Owner or root fallback.
  * FAIL-CLOSED POSTURE: Missing or contradictory evidence is denied/unavailable, never approved.
