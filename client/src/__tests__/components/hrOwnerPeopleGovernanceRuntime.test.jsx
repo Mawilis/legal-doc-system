@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Owner People Governance Mounted Runtime Certificate
- * VERSION: v1.2.0-OWNER-PEOPLE-OPERATING-SEARCH-CERT
+ * VERSION: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT
  * AUTHORITY: WILSY OS frontend regression certification
  * EPITOME: Mount Owner People governance against EOS-shaped authorized and denied responses.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Headquarters and Python EOS Organization read.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT proves Owner People requests remain bound to an independently selected paying tenant, EOS denials never become verified empty, Founder-only capacity switching is not rendered to paying tenants, and invalid session scopes make no request.
  * CHANGELOG: v1.2.0-OWNER-PEOPLE-OPERATING-SEARCH-CERT verifies task-first navigation and exact, client-only searching of source-verified Organization records while preserving denied scope and no synthetic grants.
  * CHANGELOG: v1.1.0-OWNER-APPROVAL-GRAPH-READ-CERT certifies independently verified pending approval graph queue, source-owned review destination and denied/unavailable honesty.
  * CHANGELOG: v1.0.0-OWNER-PEOPLE-REAL-SOURCE-UX tests actual render of source-bound records and fail-closed denials.
@@ -116,17 +117,33 @@ describe('Owner People EOS source',()=>{
     expect(screen.queryByText(/EOS-verified records/)).not.toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
   });
-  it('issues no source reads without exact canonical Owner session scope',async()=>{
-    mount({tenantId:'FOREIGN-TENANT'});
+  it('does not issue source reads with no authenticated tenant or non-Owner capacity',async()=>{
+    mount({tenantId:null});
     await waitFor(()=>expect(screen.getByText('Organization source not verified')).toBeInTheDocument());
     expect(mocks.get).not.toHaveBeenCalled();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+  it('uses only the selected paying tenant scope, discloses independent EOS denial and shows no Founder switch',async()=>{
+    const payingTenant='CUSTOMER-TENANT-A';
+    mocks.get.mockRejectedValue({response:{status:403}});
+    mount({tenantId:payingTenant});
+    await waitFor(()=>expect(mocks.get).toHaveBeenCalledTimes(2));
+    expect(mocks.get).toHaveBeenCalledWith('/hr/workforce/structure',{
+      headers:{'X-Tenant-ID':payingTenant},
+    });
+    expect(mocks.get).toHaveBeenCalledWith('/hr/approval-work-graph',{
+      headers:{'X-Tenant-ID':payingTenant},
+    });
+    expect(await screen.findByText(/EOS has not authorized approval work/)).toBeInTheDocument();
+    expect(screen.queryByText('Enter authorized HR capacity')).not.toBeInTheDocument();
+    expect(screen.queryByText(/EOS-verified records/)).not.toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
   });
 });
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
- * VERSION: v1.2.0-OWNER-PEOPLE-OPERATING-SEARCH-CERT
+ * VERSION: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT
  * AUTHORITY BOUNDARY: Rendering cannot grant HR operations.
  * TENANT POSTURE: Exact source authorization is mandatory.
  * FAIL-CLOSED POSTURE: 403 is denied, never a verified empty state.
