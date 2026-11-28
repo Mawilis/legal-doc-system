@@ -6,7 +6,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION resolves only source-verified approval IDs from My Work/Headquarters deep links.
+ * CHANGELOG: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION eliminates inherited white-on-light text, restores scroll-contained footer, and blocks decisions until graph evidence verifies; an EOS 404 is explicitly reported.
+ * CHANGELOG: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT adds scoped foreground contrast to approval panels.
+ * CHANGELOG: v1.5.0-HR03-EXACT-MY-WORK-APPROVAL-FOCUS resolves only source-verified approval IDs from My Work/Headquarters deep links.
  * CHANGELOG: v1.4.0 adds explicitly acknowledged Founder approval and rejection with independent persisted readback and single-flight dispatch.
  * CHANGELOG: v1.3.0 uses separately authenticated approval graph read and explicit pre-graph reconciliation without inventing an approval outcome.
  * CHANGELOG: v1.2.0 auto-selects the next pending decision, exposes only source-owned review facts and requester reasons, adds safe keyboard navigation, and advances after independent readback; no new approval source, self-rejection permission, or work-graph identity is invented.
