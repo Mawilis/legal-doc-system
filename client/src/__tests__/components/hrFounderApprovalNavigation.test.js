@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Founder approvals route and authorization certification
- * VERSION: v1.1.0-HR03-DURABLE-APPROVAL-NAV-CERT
+ * VERSION: v1.2.0-HR03-APPROVAL-VIEWPORT-CONTRAST-CERT
  * AUTHORITY: WILSY OS Core Governance, source-owned approval journey
  * EPITOME: Direct Owner entry, source readback, graph identity, and auditable approval/rejection.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrFounderApprovalNavigation.test.js
  * COLLABORATION / OWNERSHIP: WILSY OS Founder decision and Headquarters components
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.2.0-HR03-APPROVAL-VIEWPORT-CONTRAST-CERT protects operational text contrast and shared chrome viewport footer in Founder approvals.
  * CHANGELOG: v1.1.0-HR03-DURABLE-APPROVAL-NAV-CERT certifies dual-outcome source CAS/readback and graph reconciliation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32
  * SECURITY / PRIVACY POSTURE: Static contract, no credentials
@@ -40,6 +41,20 @@ describe('Founder organization approval route',()=>{
     expect(approvals).toContain('SOURCE_UNAVAILABLE');
     expect(approvals).toContain('PERMISSION_DENIED');
   });
+  it('prevents global white-on-light text and keeps the canonical footer visible',()=>{
+    expect(approvals).toContain('html body .founderApproval h1,');
+    expect(approvals).toContain('html body .founderApproval h2,');
+    expect(approvals).toContain('html body .founderApproval .founderApproval__record strong,');
+    expect(approvals).toContain('html body .founderApproval .founderApproval__notice strong,');
+    expect(approvals).toContain('-webkit-text-fill-color: #132f50 !important;');
+    expect(approvals).toContain('.founderApproval { min-height: 100%; min-width: 0;');
+    expect(approvals).toContain('.founderApproval__columns { display: grid;');
+    expect(app).toContain("(isHrCapacity || location.pathname === '/headquarters/organization-approvals')");
+    expect(app).toContain("'h-dvh min-h-0 overflow-hidden'");
+    expect(app).toContain("'relative z-30 shrink-0'");
+    expect(app).toContain('<WilsySystemFooter');
+    expect(approvals).not.toContain('min-height: calc(100vh - 160px)');
+  });
   it('requires acknowledgement and EOS approval plus source readback',()=>{
     expect(approvals).toContain("founder_override_acknowledged:true");
     expect(approvals).toContain("if(!permitted || command.status === 'PENDING'");
@@ -55,7 +70,7 @@ describe('Founder organization approval route',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrFounderApprovalNavigation.test.js
- * VERSION: v1.1.0-HR03-DURABLE-APPROVAL-NAV-CERT
+ * VERSION: v1.2.0-HR03-APPROVAL-VIEWPORT-CONTRAST-CERT
  * AUTHORITY BOUNDARY: No client-granted permissions.
  * TENANT POSTURE: Exact canonical company guard and EOS readback.
  * FAIL-CLOSED POSTURE: No unverified approval or rejection success.
