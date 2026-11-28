@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Owner People Governance Workspace
- * VERSION: v1.4.0-TENANT-SCOPED-OWNER-PEOPLE-GOVERNANCE
+ * VERSION: v1.5.0-OWNER-SCOPE-CURRENTNESS-FAIL-CLOSED
  * AUTHORITY: Python EOS Organization read / approval source; no HR capacity inference.
  * EPITOME: The canonical company Owner can operate on admitted Organization
  *   records without being directed to employee/hiring HR screens that require
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, Global Principal and EOS Organization registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.5.0-OWNER-SCOPE-CURRENTNESS-FAIL-CLOSED prevents last-session Organization/approval rows from crossing an in-place tenant, principal or selected-capacity change; each read is tagged with its exact authenticated scope and stale responses are rejected.
  * CHANGELOG: v1.4.0-TENANT-SCOPED-OWNER-PEOPLE-GOVERNANCE removes the Founder-only client-side tenant assumption so authenticated paying-tenant Owner reads use their exact tenant ID and independently fail closed through EOS; Founder-only capacity-switch UI is not offered to other tenants.
  * CHANGELOG: v1.3.0-OWNER-TASK-FIRST-PEOPLE-OPERATIONS converts the Owner People landing page to an actionable decision-first operating surface, consolidates navigation into the toolbar, and gives source-verified Organization records live local search without invented HR access.
  * CHANGELOG: v1.2.0-OWNER-VERIFIED-APPROVAL-INBOX reads the independently authorized EOS approval graph, displays pending source-bound work and exact decision navigation; denied/unavailable remain explicit and no decision is made by the view.
@@ -62,18 +63,20 @@ export default function OwnerPeopleGovernanceWorkspace({
     && operatingCapacity==='tenant_owner'
     && typeof principalId==='string' && principalId.length>0
     && typeof sessionScope==='string' && sessionScope.length>0;
-  const [source,setSource]=useState({status:'PENDING',items:[],message:''});
+  const scopeKey=JSON.stringify([tenantId,principalId,operatingCapacity,sessionScope]);
+  const [source,setSource]=useState({status:'PENDING',items:[],message:'',scope:null});
   const [structureQuery,setStructureQuery]=useState('');
-  const [approvals,setApprovals]=useState({status:'PENDING',items:[],message:''});
+  const [approvals,setApprovals]=useState({status:'PENDING',items:[],message:'',scope:null});
   const approvalSequence=useRef(0);
   const sequence=useRef(0);
-  const scopeRef=useRef(sessionScope);
-  scopeRef.current=sessionScope;
+  const scopeRef=useRef(scopeKey);
+  scopeRef.current=scopeKey;
+  useEffect(()=>{setStructureQuery('');},[scopeKey]);
   const refresh=useCallback(async()=>{
     const request=++sequence.current;
     const capturedScope=scopeRef.current;
-    if(!permitted){setSource({status:'DENIED',items:[],message:'Owner session or company scope not verified.'});return;}
-    setSource({status:'PENDING',items:[],message:''});
+    if(!permitted){setSource({scope:capturedScope,status:'DENIED',items:[],message:'Owner session or company scope not verified.'});return;}
+    setSource({scope:capturedScope,status:'PENDING',items:[],message:''});
     try {
       const result=await api.get('/hr/workforce/structure',{headers:{'X-Tenant-ID':tenantId}});
       if(request!==sequence.current||capturedScope!==scopeRef.current)return;
@@ -86,23 +89,23 @@ export default function OwnerPeopleGovernanceWorkspace({
           && ['DRAFT','SUBMITTED','APPROVED','REJECTED','RETIRED'].includes(item?.status)
           && typeof item?.name==='string' && typeof item?.record_id==='string'
           && Number.isSafeInteger(item?.revision));
-      if(!valid){setSource({status:'INVALID',items:[],message:'Organization source response could not be verified.'});return;}
-      setSource({status:'VERIFIED',items:data.items,message:''});
+      if(!valid){setSource({scope:capturedScope,status:'INVALID',items:[],message:'Organization source response could not be verified.'});return;}
+      setSource({scope:capturedScope,status:'VERIFIED',items:data.items,message:''});
     } catch(error) {
       if(request!==sequence.current||capturedScope!==scopeRef.current)return;
       const status=error?.response?.status;
-      setSource({status:status===403?'DENIED':status===401?'AUTHENTICATION_REQUIRED':'UNAVAILABLE',
+      setSource({scope:capturedScope,status:status===403?'DENIED':status===401?'AUTHENTICATION_REQUIRED':'UNAVAILABLE',
         items:[],message:status===403?'EOS has not admitted Organization read permission for this Owner session.':
           status===401?'Your current Owner session requires authentication.':
           'The Organization source is unavailable; no record count is inferred.'});
     }
-  },[permitted,sessionScope]);
+  },[permitted,scopeKey,tenantId]);
   useEffect(()=>{void refresh();return()=>{sequence.current+=1;}},[refresh]);
   const refreshApprovals=useCallback(async()=>{
     const request=++approvalSequence.current;
     const capturedScope=scopeRef.current;
-    if(!permitted){setApprovals({status:'DENIED',items:[],message:'Owner session or company scope not verified.'});return;}
-    setApprovals({status:'PENDING',items:[],message:''});
+    if(!permitted){setApprovals({scope:capturedScope,status:'DENIED',items:[],message:'Owner session or company scope not verified.'});return;}
+    setApprovals({scope:capturedScope,status:'PENDING',items:[],message:''});
     try {
       const response=await api.get('/hr/approval-work-graph',{headers:{'X-Tenant-ID':tenantId}});
       if(request!==approvalSequence.current||capturedScope!==scopeRef.current)return;
@@ -117,19 +120,23 @@ export default function OwnerPeopleGovernanceWorkspace({
           && item.status==='PENDING' && Number.isSafeInteger(item.revision)
           && typeof item.title==='string' && typeof item.summary==='string'
           && item.work_id==='approval:'+item.approval_id);
-      if(!valid){setApprovals({status:'INVALID',items:[],message:'EOS approval graph response failed verification.'});return;}
-      setApprovals({status:'VERIFIED',items:data.items,message:''});
+      if(!valid){setApprovals({scope:capturedScope,status:'INVALID',items:[],message:'EOS approval graph response failed verification.'});return;}
+      setApprovals({scope:capturedScope,status:'VERIFIED',items:data.items,message:''});
     } catch(error) {
       if(request!==approvalSequence.current||capturedScope!==scopeRef.current)return;
       const status=error?.response?.status;
-      setApprovals({status:status===403?'DENIED':status===401?'AUTHENTICATION_REQUIRED':'UNAVAILABLE',items:[],
+      setApprovals({scope:capturedScope,status:status===403?'DENIED':status===401?'AUTHENTICATION_REQUIRED':'UNAVAILABLE',items:[],
         message:status===403?'EOS has not authorized approval work for this Owner session.':
           status===401?'Your Owner session must be reauthenticated.':
           'The approval source is unavailable. No pending-work count is inferred.'});
     }
-  },[permitted,sessionScope]);
+  },[permitted,scopeKey,tenantId]);
   useEffect(()=>{void refreshApprovals();return()=>{approvalSequence.current+=1;}},[refreshApprovals]);
-  const rows=source.status==='VERIFIED'?source.items:[];
+  // A prior tenant's resolved rows are never presented while a newly
+  // selected authentication/capacity scope is still being checked by EOS.
+  const currentSource=source.scope===scopeKey?source:{status:'PENDING',items:[],message:''};
+  const currentApprovals=approvals.scope===scopeKey?approvals:{status:'PENDING',items:[],message:''};
+  const rows=currentSource.status==='VERIFIED'?currentSource.items:[];
   const visibleRows=rows.filter(row=>[row.name,row.kind,row.record_id,row.status]
     .some(value=>typeof value==='string'&&value.toLocaleLowerCase().includes(structureQuery.trim().toLocaleLowerCase())));
   return <section className="ownerPeople" aria-label="Owner People governance" data-testid="owner-people-governance">
@@ -145,32 +152,32 @@ export default function OwnerPeopleGovernanceWorkspace({
           <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals')}>Review organization decisions</button>
           {tenantId===FOUNDER_COMPANY_TENANT && typeof onEnterHrCapacity==='function' &&
             <button type="button" className="ownerPeople__button" onClick={onEnterHrCapacity}>Enter authorized HR capacity</button>}
-          <button type="button" className="ownerPeople__button" onClick={()=>{void refresh();void refreshApprovals();}} disabled={!permitted||source.status==='PENDING'||approvals.status==='PENDING'}>Refresh People sources</button>
+          <button type="button" className="ownerPeople__button" onClick={()=>{void refresh();void refreshApprovals();}} disabled={!permitted||currentSource.status==='PENDING'||currentApprovals.status==='PENDING'}>Refresh People sources</button>
         </div>
       </header>
-      {source.status!=='VERIFIED'&&<div role={source.status==='PENDING'?'status':'alert'} className={source.status==='PENDING'?'ownerPeople__panel':'ownerPeople__notice'}>
-        <strong>{source.status==='PENDING'?'Verifying the EOS Organization source':'Organization source not verified'}</strong>
-        <p>{source.message||'Checking your current Owner authorization and source records.'}</p>
+      {currentSource.status!=='VERIFIED'&&<div role={currentSource.status==='PENDING'?'status':'alert'} className={currentSource.status==='PENDING'?'ownerPeople__panel':'ownerPeople__notice'}>
+        <strong>{currentSource.status==='PENDING'?'Verifying the EOS Organization source':'Organization source not verified'}</strong>
+        <p>{currentSource.message||'Checking your current Owner authorization and source records.'}</p>
       </div>}
       <section className="ownerPeople__panel" aria-label="Owner pending organization approval work">
         <div className="ownerPeople__head">
           <div><h2>Organization decisions requiring action</h2>
             <p className="ownerPeople__meta">Independently admitted requests from the Python EOS approval graph; decisions remain in their owning service.</p></div>
-          <button type="button" className="ownerPeople__button" disabled={!permitted||approvals.status==='PENDING'} onClick={()=>void refreshApprovals()}>Refresh decisions</button>
+          <button type="button" className="ownerPeople__button" disabled={!permitted||currentApprovals.status==='PENDING'} onClick={()=>void refreshApprovals()}>Refresh decisions</button>
         </div>
-        {approvals.status==='VERIFIED' ? (approvals.items.length ? (
+        {currentApprovals.status==='VERIFIED' ? (currentApprovals.items.length ? (
           <div role="list" aria-label="Verified pending organization decisions">
-            {approvals.items.map(item=><div role="listitem" className="ownerPeople__row" key={item.approval_id}>
+            {currentApprovals.items.map(item=><div role="listitem" className="ownerPeople__row" key={item.approval_id}>
               <div><strong>{item.title}</strong><p className="ownerPeople__meta">{item.kind.replaceAll('_',' ')} · Revision {item.revision}</p></div>
               <button type="button" className="ownerPeople__button ownerPeople__button--primary"
                 onClick={()=>navigate('/headquarters/organization-approvals?approval='+encodeURIComponent(item.approval_id))}>Review decision</button>
             </div>)}
           </div>
         ) : <p className="ownerPeople__meta" style={{marginTop:12}}>EOS verified no pending requests in the admitted Owner approval graph.</p>)
-          : <p role={approvals.status==='PENDING'?'status':'alert'} className="ownerPeople__meta" style={{marginTop:12}}>
-            {approvals.status==='PENDING'?'Verifying current approval authority and pending requests…':approvals.message}</p>}
+          : <p role={currentApprovals.status==='PENDING'?'status':'alert'} className="ownerPeople__meta" style={{marginTop:12}}>
+            {currentApprovals.status==='PENDING'?'Verifying current approval authority and pending requests…':currentApprovals.message}</p>}
       </section>
-      {source.status==='VERIFIED'&&<section className="ownerPeople__panel" aria-label="Source-verified organization structure">
+      {currentSource.status==='VERIFIED'&&<section className="ownerPeople__panel" aria-label="Source-verified organization structure">
         <div className="ownerPeople__head"><div><h2>Company departments and positions</h2>
           <span className="ownerPeople__meta">{rows.length} EOS-verified records</span></div>
           <label className="ownerPeople__meta">Find a verified record
@@ -195,7 +202,7 @@ export default function OwnerPeopleGovernanceWorkspace({
 
 /*
  * ARTIFACT: client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
- * VERSION: v1.4.0-TENANT-SCOPED-OWNER-PEOPLE-GOVERNANCE
+ * VERSION: v1.5.0-OWNER-SCOPE-CURRENTNESS-FAIL-CLOSED
  * AUTHORITY BOUNDARY: Reads are admitted by EOS, no implied employee access.
  * TENANT POSTURE: Exact current canonical company only.
  * FAIL-CLOSED POSTURE: Denied or unavailable does not become verified zero.
