@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.5.0-HR03-EXACT-MY-WORK-APPROVAL-FOCUS
+ * VERSION: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.5.0-HR03-EXACT-MY-WORK-APPROVAL-FOCUS resolves only source-verified approval IDs from My Work/Headquarters deep links.
+ * CHANGELOG: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT resolves only source-verified approval IDs from My Work/Headquarters deep links.
  * CHANGELOG: v1.4.0 adds explicitly acknowledged Founder approval and rejection with independent persisted readback and single-flight dispatch.
  * CHANGELOG: v1.3.0 uses separately authenticated approval graph read and explicit pre-graph reconciliation without inventing an approval outcome.
  * CHANGELOG: v1.2.0 auto-selects the next pending decision, exposes only source-owned review facts and requester reasons, adds safe keyboard navigation, and advances after independent readback; no new approval source, self-rejection permission, or work-graph identity is invented.
@@ -30,9 +30,9 @@ const DECISION_RATIONALE = Object.freeze({
 });
 
 const WORKSPACE_STYLES = `
-.founderApproval { min-height: calc(100vh - 160px); background: #f3f6fb; color: #142b49; padding: clamp(18px, 2.5vw, 34px); }
+.founderApproval { min-height: 100%; min-width: 0; background: #f3f6fb; color: #142b49; padding: clamp(18px, 2.5vw, 34px); }
 .founderApproval * { box-sizing: border-box; }
-.founderApproval__container { max-width: 1260px; margin: 0 auto; display: grid; gap: 20px; }
+.founderApproval__container { max-width: 1260px; min-width: 0; margin: 0 auto; display: grid; gap: 20px; }
 .founderApproval__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .founderApproval__eyebrow { color: #435b77; font-size: 12px; font-weight: 750; letter-spacing: .025em; }
 .founderApproval h1 { font-size: clamp(23px, 2vw, 29px); font-weight: 760; letter-spacing: -.035em; line-height: 1.15; margin: 5px 0 7px; color: #102945; }
@@ -46,8 +46,8 @@ const WORKSPACE_STYLES = `
 .founderApproval__btn:disabled { cursor: not-allowed; opacity: .65; }
 .founderApproval__btn--primary { background: #173c70; border-color: #173c70; color: #fff; }
 .founderApproval__btn--primary:hover:not(:disabled) { background: #102f5c; }
-.founderApproval__columns { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.45fr); gap: 18px; align-items: start; }
-.founderApproval__panel { background: #fff; border: 1px solid #cbd9e9; border-radius: 12px; box-shadow: 0 1px 2px rgba(21, 49, 84, .035); overflow: hidden; }
+.founderApproval__columns { display: grid; grid-template-columns: minmax(270px, 0.84fr) minmax(0, 1.5fr); gap: 18px; align-items: start; }
+.founderApproval__panel { background: #fff; border: 1px solid #cbd9e9; border-radius: 12px; box-shadow: 0 1px 2px rgba(21, 49, 84, .035); overflow: hidden; min-width: 0; }
 .founderApproval__panelHead { border-bottom: 1px solid #e0e8f2; padding: 17px 19px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .founderApproval__panelBody { padding: 17px 19px; }
 .founderApproval__count { font-size: 12px; font-weight: 750; color: #173c70; padding: 5px 9px; background: #eaf1fa; border-radius: 7px; }
@@ -72,6 +72,67 @@ const WORKSPACE_STYLES = `
 .founderApproval__notice[data-tone="success"] { border-color: #a5cfbc; background: #f1f9f5; }
 .founderApproval__placeholder { display: grid; justify-items: start; align-content: center; gap: 10px; min-height: 280px; }
 .founderApproval__actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+/* The legacy global chrome applies white text to headings and strong tags.
+   Scoped, explicit text-fill and specificity prevent that inheritance. */
+html body .founderApproval,
+html body .founderApproval .founderApproval__top,
+html body .founderApproval .founderApproval__panel,
+html body .founderApproval .founderApproval__panelBody,
+html body .founderApproval .founderApproval__panelHead,
+html body .founderApproval .founderApproval__decision,
+html body .founderApproval .founderApproval__notice {
+  color: #18324e !important;
+  -webkit-text-fill-color: #18324e !important;
+}
+html body .founderApproval h1,
+html body .founderApproval h2,
+html body .founderApproval strong,
+html body .founderApproval .founderApproval__record strong,
+html body .founderApproval .founderApproval__notice strong,
+html body .founderApproval .founderApproval__placeholder strong,
+html body .founderApproval .founderApproval__label {
+  color: #132f50 !important;
+  -webkit-text-fill-color: #132f50 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+html body .founderApproval .founderApproval__eyebrow,
+html body .founderApproval .founderApproval__recordMeta,
+html body .founderApproval .founderApproval__hint,
+html body .founderApproval .founderApproval__subtle {
+  color: #445d79 !important;
+  -webkit-text-fill-color: #445d79 !important;
+  opacity: 1 !important;
+}
+html body .founderApproval .founderApproval__record {
+  color: #18324e !important;
+  -webkit-text-fill-color: #18324e !important;
+}
+html body .founderApproval .founderApproval__btn:not(.founderApproval__btn--primary) {
+  color: #173c70 !important;
+  -webkit-text-fill-color: #173c70 !important;
+}
+html body .founderApproval .founderApproval__btn--primary {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html body .founderApproval .founderApproval__status {
+  color: #684a06 !important;
+  -webkit-text-fill-color: #684a06 !important;
+}
+html body .founderApproval .founderApproval__textarea {
+  color: #142b49 !important;
+  -webkit-text-fill-color: #142b49 !important;
+  background: #ffffff !important;
+}
+html body .founderApproval .founderApproval__notice[data-tone="error"] strong {
+  color: #842d2d !important;
+  -webkit-text-fill-color: #842d2d !important;
+}
+.founderApproval__decision { min-width: 0; }
+.founderApproval__decision > *, .founderApproval__notice > * { min-width: 0; overflow-wrap: anywhere; }
+.founderApproval__panelBody, .founderApproval__panelHead { min-width: 0; }
+
 @media (max-width: 820px) { .founderApproval__columns { grid-template-columns: 1fr; } .founderApproval__placeholder { min-height: 140px; } }
 @media (max-width: 520px) { .founderApproval { padding: 14px; } .founderApproval__panelHead, .founderApproval__panelBody { padding: 14px; } .founderApproval__toolbar, .founderApproval__toolbar .founderApproval__btn { width: 100%; } .founderApproval__actions .founderApproval__btn { flex: 1; } }
 `;
@@ -432,7 +493,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.5.0-HR03-EXACT-MY-WORK-APPROVAL-FOCUS
+ * VERSION: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
