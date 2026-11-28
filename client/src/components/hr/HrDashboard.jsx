@@ -2389,6 +2389,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     && principalId
     ? authenticatedTenantId
     : null;
+  const canonicalFounderDecisionEligible = tenantId === 'WILSYTENANT-4CD2FZ4O'
+    && currentCapacity === 'tenant_owner';
   const tenantScopeKey = tenantId
     ? `${tenantId}\u001f${principalId}\u001f${String(auth.sessionGeneration ?? '')}`
     : null;
@@ -2417,6 +2419,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   });
   const [organizationReviewId, setOrganizationReviewId] = useState(null);
   const [organizationDecisionReason, setOrganizationDecisionReason] = useState('');
+  const [founderDecisionAcknowledged, setFounderDecisionAcknowledged] = useState(false);
   const [organizationKind, setOrganizationKind] = useState('departments');
   const [departmentModel, setDepartmentModel] = useState('general');
   const [approvedBusinessActivityIds, setApprovedBusinessActivityIds] = useState([]);
@@ -3200,6 +3203,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       expected_revision:item.revision,
       decision:action === 'approve' ? 'APPROVE' : 'REJECT',
       reason: organizationDecisionReason.trim(),
+      ...(item?.current_principal_is_maker && action === 'approve'
+        ? {founder_override_acknowledged: founderDecisionAcknowledged} : {}),
     };
     if (action === 'create' && (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(recordId)
       || payload.name.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(payload.effective_from)
@@ -3209,9 +3214,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       setOrganizationCommandState({status:'INVALID',message:'Enter a valid identifier, name, effective date and approved department for a position.'});
       return;
     }
-    if (['approve','reject'].includes(action) && (item?.current_principal_is_maker
+    if (['approve','reject'].includes(action) && (
+      (item?.current_principal_is_maker &&
+        !(action === 'approve' && canonicalFounderDecisionEligible &&
+          founderDecisionAcknowledged && organizationDecisionReason.trim().length >= 20))
       || organizationDecisionReason.trim().length < 5 || organizationDecisionReason.trim().length > 2000)) {
-      setOrganizationCommandState({status:'INVALID',message:'Independent review requires a different maker and your own explanation (5–2000 characters).'});
+      setOrganizationCommandState({status:'INVALID',message:'A separate authorized reviewer is required, unless canonical WILSY Owner acknowledges an audited founder decision with at least 20 characters of justification.'});
       return;
     }
     const path = '/hr/workforce/structure/' + kind
@@ -3251,6 +3259,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       if (action === 'create') focusOrganizationRecord(recordId);
       setOrganizationReviewId(null);
       setOrganizationDecisionReason('');
+      setFounderDecisionAcknowledged(false);
       setOrganizationCommandState({status:'VERIFIED',message:saved.status === 'SUBMITTED'
         ? 'Submitted for approval. EOS verified revision ' + saved.revision + '. An authorized reviewer other than the submitting principal must record the decision.'
         : saved.status === 'APPROVED'
@@ -5188,18 +5197,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Open record</button>}
                               {item.status === 'DRAFT' && <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => runOrganizationCommand('submit',item)}
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Submit for approval</button>}
-                              {item.status === 'SUBMITTED' && !item.current_principal_is_maker && <button type="button"
+                              {item.status === 'SUBMITTED' && (!item.current_principal_is_maker || canonicalFounderDecisionEligible) && <button type="button"
                                 disabled={organizationCommandState.status === 'PENDING'}
-                                onClick={() => {setOrganizationReviewId(item.kind+':'+item.record_id);setOrganizationDecisionReason('');setOrganizationCommandState({status:'IDLE',message:''});}}
-                                style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Review decision</button>}
-                              {item.status === 'SUBMITTED' && item.current_principal_is_maker && <span style={{fontSize:13,color:'#304b69',fontWeight:600}}>Submitted · Reviewer decision pending</span>}
+                                onClick={() => {setOrganizationReviewId(item.kind+':'+item.record_id);setOrganizationDecisionReason('');setFounderDecisionAcknowledged(false);setOrganizationCommandState({status:'IDLE',message:''});}}
+                                style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>{item.current_principal_is_maker ? 'Founder decision' : 'Review decision'}</button>}
+                              {item.status === 'SUBMITTED' && item.current_principal_is_maker && !canonicalFounderDecisionEligible && <span style={{fontSize:13,color:'#304b69',fontWeight:600}}>Submitted · Reviewer decision pending</span>}
                             </div>
                           </div>)}
                         </div>}
                   </div>}
                   {workforceStructureStatus === 'VERIFIED' && organizationReviewId && (() => {
                     const entry = workforceStructure.items.find(item => item.kind+':'+item.record_id === organizationReviewId);
-                    if (!entry || entry.status !== 'SUBMITTED' || entry.current_principal_is_maker) return null;
+                    if (!entry || entry.status !== 'SUBMITTED' ||
+                      (entry.current_principal_is_maker && !canonicalFounderDecisionEligible)) return null;
                     return <section aria-label="Organization independent review" style={{padding:'15px 17px',borderTop:'1px solid #dce6f1',display:'grid',gap:11}}>
                       <strong style={{color:'#142f50',fontSize:14}}>Review {entry.name}</strong>
                       <label style={{display:'grid',gap:5,fontSize:12,color:'#304e6e',fontWeight:650}}>
@@ -5208,8 +5218,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           onChange={event => setOrganizationDecisionReason(event.target.value)}
                           style={{padding:'10px 12px',border:'1px solid #aabbd0',borderRadius:8,color:'#142f50',background:'#fff',fontSize:13}}/>
                       </label>
+                      {entry.current_principal_is_maker && canonicalFounderDecisionEligible &&
+                        <label style={{display:'flex',gap:10,alignItems:'flex-start',fontSize:13,
+                          fontWeight:600,color:'#142b49',lineHeight:1.5}}>
+                          <input type="checkbox" checked={founderDecisionAcknowledged}
+                            onChange={event => setFounderDecisionAcknowledged(event.target.checked)}/>
+                          I acknowledge this is a WILSY founding Owner compensating approval, not an independent review. My reason and decision will be preserved in EOS evidence.
+                        </label>}
                       <div style={{display:'flex',flexWrap:'wrap',gap:9}}>
-                        <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => void runOrganizationCommand('approve',entry)}
+                        <button type="button" disabled={organizationCommandState.status === 'PENDING' ||
+                          (entry.current_principal_is_maker && (!founderDecisionAcknowledged ||
+                            organizationDecisionReason.trim().length < 20))} onClick={() => void runOrganizationCommand('approve',entry)}
                           style={{padding:'9px 13px',borderRadius:8,background:'#173c70',color:'#fff',fontWeight:700}}>Approve proposal</button>
                         <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => void runOrganizationCommand('reject',entry)}
                           style={{padding:'9px 13px',borderRadius:8,border:'1px solid #aabbd0',color:'#173c70',fontWeight:700}}>Reject proposal</button>
@@ -5375,6 +5394,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </button>
                   {organizationGovernanceOpen && <div style={{padding:'0 14px 14px'}}>
                     <BusinessActivityContextWorkspace tenantId={tenantId} scopeKey={tenantScopeKey}
+                      founderDecisionEligible={canonicalFounderDecisionEligible}
                       onApproved={ids => {
                         setApprovedBusinessActivityIds(ids);
                         if (!departmentModelManuallyChosenRef.current && ids.length) setDepartmentModel(ids[0]);
