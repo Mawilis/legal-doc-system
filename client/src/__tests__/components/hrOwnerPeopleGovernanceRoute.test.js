@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Owner People Governance Route Regression
- * VERSION: v1.0.0-EXACT-CAPACITY-PEOPLE-ROUTE-CERT
+ * VERSION: v1.1.0-OWNER-DIRECT-ROUTE-CERT
  * AUTHORITY: WILSY OS Headquarters frontend certification
  * EPITOME: Owner views source-owned Organization work without unauthorized HR reads.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRoute.test.js
@@ -18,6 +18,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const source=(path)=>readFileSync(resolve(process.cwd(),'src',path),'utf8');
+const app=source('App.jsx');
 const hq=source('components/workspaces/WilsyHeadquartersWorkspace.jsx');
 const owner=source('components/workspaces/OwnerPeopleGovernanceWorkspace.jsx');
 const hr=source('components/hr/HrDashboard.jsx');
@@ -28,6 +29,7 @@ describe('Canonical Owner People surface',()=>{
     expect(hq).toContain('<OwnerPeopleGovernanceWorkspace');
     expect(hq).toContain(': <HRDashboard user={authUser}');
     expect(hq).toContain("import('./OwnerPeopleGovernanceWorkspace.jsx')");
+    expect(app).toContain('<Navigate to="/headquarters?section=hr-workspace" replace />');
     expect(hr).toContain("currentCapacity === 'tenant_hr_manager'");
     expect(hr).toContain("currentCapacity === 'tenant_hr_director'");
   });
@@ -52,7 +54,7 @@ describe('Canonical Owner People surface',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrOwnerPeopleGovernanceRoute.test.js
- * VERSION: v1.0.0-EXACT-CAPACITY-PEOPLE-ROUTE-CERT
+ * VERSION: v1.1.0-OWNER-DIRECT-ROUTE-CERT
  * AUTHORITY BOUNDARY: No automatic HR grants or employee admissions.
  * TENANT POSTURE: Only exact authenticated company Owner presentation.
  * FAIL-CLOSED POSTURE: Denied sources never display invented counts.
