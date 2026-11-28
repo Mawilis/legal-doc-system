@@ -364,6 +364,13 @@ describe('production People Overview source contracts', () => {
     ).toHaveLength(1));
     expect(await screen.findByText(/DEP-OPS · DRAFT · Revision 1/)).toBeInTheDocument();
     expect(screen.getByText(/verified after readback/)).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Submit for approval'})).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'View all organization work'})).toBeInTheDocument();
+    expect(screen.queryByRole('heading',{name:'Governed structure'})).not.toBeInTheDocument();
+    expect(screen.queryByRole('region',{name:'Governed department lifecycle'})).not.toBeInTheDocument();
+    expect(screen.queryByRole('region',{name:'Governed employee position assignments'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'View all organization work'}));
+    expect(screen.getByRole('heading',{name:'Governed structure'})).toBeInTheDocument();
   });
 
   it('selects only source-approved departments for new positions and parent hierarchy', async () => {
