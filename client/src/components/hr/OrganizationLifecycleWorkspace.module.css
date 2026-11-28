@@ -41,6 +41,18 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
   font-weight: 500 !important;
 }
 
+/* As-of date is a working form label, never a gold eyebrow. */
+.lifecycle .asOf .asOfDateLabel {
+  color: #142b49 !important;
+  -webkit-text-fill-color: #142b49 !important;
+  opacity: 1 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+
 /*
 ARTIFACT: client/src/components/hr/OrganizationLifecycleWorkspace.module.css
 VERSION: v1.0.0-M03-HR03-CHANGE-STYLES
