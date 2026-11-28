@@ -108,7 +108,6 @@ export default function FounderOrganizationApprovals() {
     && user.role === 'tenant_owner' && typeof user.id === 'string' && !!user.id;
   const [sources,setSources]=useState({status:'PENDING',structure:null,activity:null,errors:[]});
   const [selected,setSelected]=useState(null);
-  const [queueFocus,setQueueFocus]=useState(0);
   const [reason,setReason]=useState('');
   const [ack,setAck]=useState(false);
   const [command,setCommand]=useState({status:'IDLE',message:''});
@@ -177,7 +176,6 @@ export default function FounderOrganizationApprovals() {
       event.preventDefault();
       const current=Math.max(0,rows.findIndex(item=>item.key===selected));
       const next=(current+(event.key==='j'?1:-1)+rows.length)%rows.length;
-      setQueueFocus(next);
       setSelected(rows[next].key);
       setReason('');setAck(false);
     };
