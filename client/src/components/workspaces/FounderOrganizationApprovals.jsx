@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION
+ * VERSION: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS restores optional auto-generated editable Founder approval justifications for every independently verified submitted organization/activity source record, including Executive Leadership, without implicitly acknowledging or authorizing decisions.
  * CHANGELOG: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION eliminates inherited white-on-light text, restores scroll-contained footer, and blocks decisions until graph evidence verifies; an EOS 404 is explicitly reported.
  * CHANGELOG: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT adds scoped foreground contrast to approval panels.
  * CHANGELOG: v1.5.0-HR03-EXACT-MY-WORK-APPROVAL-FOCUS resolves only source-verified approval IDs from My Work/Headquarters deep links.
@@ -23,14 +24,9 @@ import {useNavigate} from 'react-router-dom';
 import {useAuth} from '../../contexts/authContext.jsx';
 import {useTenants} from '../../contexts/tenantContext.jsx';
 import api from '../../services/api.js';
+import {suggestFounderApprovalReason} from './founderApprovalReason.js';
 
 const TENANT = 'WILSYTENANT-4CD2FZ4O';
-/** Informational, operator-editable suggested rationale; never preauthorizes or auto-submits a decision. */
-const DECISION_RATIONALE = Object.freeze({
-  organization: 'As Founder and Director of Wilsy (Pty) Ltd, I approve the Infrastructure & Operations department to establish accountable oversight of WILSY OS platform infrastructure, Python EOS services, cloud and database operations, security monitoring, incident response, release governance, backup and recovery, and business continuity. This department provides clearly assigned operational responsibilities for reliable enterprise service delivery. I acknowledge this is a Founder compensating decision, not an independent checker approval, and accept responsibility for the audited decision.',
-  activity: 'As Founder and Director of Wilsy (Pty) Ltd, I approve Software & technology services as the company’s primary business activity because WILSY OS is developed and operated as an enterprise software platform supporting business management, workforce operations, workflow automation, governance and operational services. Customer industries do not automatically become the company’s own activities. I acknowledge this Founder compensating decision, rather than an independent review, and accept responsibility for the classification and recorded audit evidence.',
-});
-
 const WORKSPACE_STYLES = `
 .founderApproval { min-height: 100%; min-width: 0; background: #f3f6fb; color: #142b49; padding: clamp(18px, 2.5vw, 34px); }
 .founderApproval * { box-sizing: border-box; }
@@ -351,6 +347,20 @@ export default function FounderOrganizationApprovals() {
       'org:'+item.kind+':'+item.subject_ref));
   const unlinkedRows=rows.filter(row=>!graphLinkedKeys.has(row.key));
   const activeRow = rows.find(item => item.key === selected);
+  // The selected row is source-verified through the authenticated registry/graph.
+  // A suggestion is text only; it never acknowledges, authorizes or submits.
+  const suggestedReason = activeRow && sources.status==='VERIFIED' && graphLinkedKeys.has(activeRow.key)
+    ? suggestFounderApprovalReason(activeRow) : '';
+  useEffect(()=>{
+    if(!selected) return;
+    const row=rows.find(item=>item.key===selected);
+    const sourceSuggestion=row && sources.status==='VERIFIED' && graphLinkedKeys.has(row.key)
+      ? suggestFounderApprovalReason(row) : '';
+    // Initial selection/reselection gets an editable candidate, never an
+    // automatic decision; a manual edit is not overwritten by a refresh.
+    setReason(sourceSuggestion);
+    setAck(false);
+  },[selected,scope]);
   const isReasonValid = reason.trim().length >= 20 && reason.trim().length <= 2000;
   const canApprove = Boolean(activeRow && sources.status === 'VERIFIED' && sources.graph && graphLinkedKeys.has(activeRow.key) && ack && isReasonValid && command.status !== 'PENDING' && permitted);
   return <main className="founderApproval">
@@ -461,16 +471,16 @@ export default function FounderOrganizationApprovals() {
                 <div>
                   <div className="founderApproval__choice">
                     <label className="founderApproval__label" htmlFor="founder-approval-reason">Approval justification</label>
-                    {decisionMode==='APPROVE' && ((activeRow.kind==='activity' && activeRow.activityIds.length===1 && activeRow.activityIds[0]==='technology') || (activeRow.kind==='organization' && activeRow.recordKind==='DEPARTMENT' && activeRow.recordId==='DEP-INFRASTRUCTURE-OPERATIONS')) &&
+                    {decisionMode==='APPROVE' && suggestedReason &&
                       <button type="button" className="founderApproval__btn"
-                        onClick={()=>{setReason(activeRow.kind==='activity'?DECISION_RATIONALE.activity:DECISION_RATIONALE.organization);setAck(false);}}>
+                        onClick={()=>{setReason(suggestedReason);setAck(false);}}>
                         Use suggested reason
                       </button>}
                   </div>
                   <textarea id="founder-approval-reason" className="founderApproval__textarea" rows={5}
                     maxLength={2000} value={reason} onChange={event=>setReason(event.target.value)}
                     placeholder="Explain the organizational purpose, why the decision is appropriate, and your accountability." />
-                  <p className="founderApproval__hint" style={{margin:'5px 0 0'}}>Your reason is editable and will be included in the EOS command. {reason.trim().length}/2000 characters; minimum 20.</p>
+                  <p className="founderApproval__hint" style={{margin:'5px 0 0'}}>Suggested wording uses only the currently verified EOS proposal fields. Review and edit the purpose, source evidence and accountability before deciding. It does not approve anything. {reason.trim().length}/2000 characters; minimum 20.</p>
                 </div>
                 <div className="founderApproval__divider"/>
                 <label className="founderApproval__ack">
@@ -483,7 +493,7 @@ export default function FounderOrganizationApprovals() {
                   <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='REJECT'}
                     disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('REJECT');setReason('');setAck(false);}}>Reject</button>
                   <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='APPROVE'}
-                    disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('APPROVE');setReason('');setAck(false);}}>Approve</button>
+                    disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('APPROVE');setReason(suggestedReason);setAck(false);}}>Approve</button>
                   <button type="button" className="founderApproval__btn founderApproval__btn--primary"
                     disabled={!canApprove} onClick={()=>void decide(decisionMode)}>{decisionMode==='APPROVE'?'Confirm approval':'Confirm rejection'}</button>
                   <button type="button" className="founderApproval__btn" disabled={command.status==='PENDING'} onClick={()=>{setReason('');setAck(false);}}>Clear justification</button>
@@ -500,7 +510,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION
+ * VERSION: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
