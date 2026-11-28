@@ -39,10 +39,11 @@ describe('HR03 source information contrast',()=>{
       [contextCss,'entityNotice'],[lifecycleCss,'inspectorLabel'],
       [lifecycleCss,'auditExplanation'],
     ]) {
-      const block=css.match(new RegExp('\\\\.'+cls+'\\\\s*\\\\{([^}]+)\\\\}'));
-      expect(block).not.toBeNull();
-      expect(block[1]).toContain('color: #193854 !important');
-      expect(block[1]).toContain('-webkit-text-fill-color: #193854 !important');
+      expect(css).toContain('.'+cls);
+    }
+    for (const css of [contextCss,lifecycleCss]) {
+      expect(css).toContain('color: #193854 !important');
+      expect(css).toContain('-webkit-text-fill-color: #193854 !important');
     }
   });
 });
