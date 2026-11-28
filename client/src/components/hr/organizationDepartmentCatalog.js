@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Multi-Sector Department Suggestion Catalog
- * VERSION: v2.2.0-HR05-EXTENDED-ENTERPRISE-SECTORS
+ * VERSION: v2.3.0-HR05-COLLISION-SAFE-DEPARTMENT-DRAFTS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Versioned optional department vocabulary for many business models; not canonical tenant or staffing state.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/organizationDepartmentCatalog.js
  * COLLABORATION / OWNERSHIP: WILSY OS HR Organization / Python EOS engineering
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v2.3.0-HR05-COLLISION-SAFE-DEPARTMENT-DRAFTS proposes readable collision-checked department draft codes against the caller's verified tenant registry while leaving actual identifier uniqueness and revision admission exclusively with EOS.
  * CHANGELOG: v2.2.0-HR05-EXTENDED-ENTERPRISE-SECTORS expands optional operating-model vocabulary for mining, life sciences, banking, telecommunications, aerospace, maritime, media, food production, environmental services, healthcare systems and public safety without claiming a certified external industry taxonomy.
  * CHANGELOG: v2.1.0-HR05-EXPLICIT-BROWSE-SOURCE distinguishes industry-only, combined, and specific WILSY product-reference browsing so selectors never silently ignore the user's selected business model.
  * CHANGELOG: v2.0.0-HR05-PRODUCT-ALIGNED-ENTERPRISE-COVERAGE maps all eight EOS tenant-selectable product identities to non-authorizing department reference groups; adds Enterprise Executive/Board/Governance, worldwide cross-industry search, mixed business activity composition and collision-aware suggestions, without inferring subscription activation.
@@ -149,6 +150,28 @@ export function getDepartmentReferenceMatches(
   }));
 }
 
+/**
+ * A suggested code is not a reservation. Preserve source revision/uniqueness
+ * validation in Python EOS even when the visible same-tenant registry has no
+ * collision. Callers must never pass a mixed-tenant or unverified source list.
+ */
+export function suggestDepartmentDraftCode(title, verifiedSameTenantRecords=[]) {
+  if (typeof title!=='string'||!title.trim())return '';
+  const slug=title.normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-')
+    .replace(/^-+|-+$/g,'').toUpperCase().slice(0,105);
+  if(!slug)return '';
+  const existing=new Set((Array.isArray(verifiedSameTenantRecords)?verifiedSameTenantRecords:[])
+    .map(item=>typeof item?.record_id==='string'?item.record_id.toUpperCase():''));
+  const prefix='DEP-'+slug;
+  if(!existing.has(prefix))return prefix;
+  for(let i=2;i<=999;i+=1) {
+    const suffix='-'+i;
+    const proposal=prefix.slice(0,120-suffix.length)+suffix;
+    if(!existing.has(proposal))return proposal;
+  }
+  return '';
+}
+
 export function getDepartmentSuggestions(modelId, query = '', approvedRecords = []) {
   const model = ORGANIZATION_BUSINESS_MODELS.find(item => item.id === modelId)
     || ORGANIZATION_BUSINESS_MODELS[0];
@@ -164,7 +187,7 @@ export function getDepartmentSuggestions(modelId, query = '', approvedRecords = 
 
 /**
  * ARTIFACT: client/src/components/hr/organizationDepartmentCatalog.js
- * VERSION: v2.2.0-HR05-EXTENDED-ENTERPRISE-SECTORS
+ * VERSION: v2.3.0-HR05-COLLISION-SAFE-DEPARTMENT-DRAFTS
  * AUTHORITY BOUNDARY: Presentation/projection only; Python EOS owns authorizations and decisions.
  * TENANT POSTURE: Exact authorized tenant only; no cross-tenant records, Owner or root fallback.
  * FAIL-CLOSED POSTURE: Missing or contradictory evidence is denied/unavailable, never approved.
