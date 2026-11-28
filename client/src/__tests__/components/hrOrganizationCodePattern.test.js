@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR03 Organization Code Input HTML Pattern Contract
- * VERSION: v1.0.1-M03-HR03-HTML-V-PATTERN-CERT
+ * VERSION: v1.0.2-M03-HR03-STRICT-TRANSPORT-CERT
  * AUTHORITY: WILSY OS People UX / source-owned identifier schema.
  * EPITOME: Catch Chromium HTML pattern v-mode regressions before browser acceptance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOrganizationCodePattern.test.js
@@ -8,6 +8,7 @@
  * CERTIFICATION / UPDATE DATE: 2026-11-28
  * CHANGELOG: v1.0.0-M03-HR03-HTML-V-PATTERN-CERT compiles the actual input
  *            pattern under Unicode sets mode and checks identifiers against EOS.
+ * CHANGELOG: v1.0.2 checks strict Organization transport and forensic header contract.
  * CHANGELOG: v1.0.1 resolves the source path from the client workspace under Vitest transforms.
  * COMPLIANCE: WCAG 2.2 user input feedback; AGENTS.md repository integrity.
  * SECURITY / PRIVACY POSTURE: Static component pattern; no personal data.
@@ -20,8 +21,23 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const source=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
+const transportSource=readFileSync(resolve(process.cwd(),'src/services/api.js'),'utf8');
 const codeField=source.match(/<input id="wilsy-organization-record-code"[^>]*>/);
 const pattern=codeField?.[0].match(/pattern="([^"]+)"/)?.[1];
+
+describe('HR03 canonical command transport',()=>{
+  it('preserves strict organization JSON bodies while keeping forensic headers',()=>{
+    const start=transportSource.indexOf('const preservesCanonicalRequestBody = (');
+    const end=transportSource.indexOf('const isMultipartBody',start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const rules=transportSource.slice(start,end);
+    expect(rules).toContain('(?:structure|assignments)');
+    expect(rules).toContain("['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase())");
+    expect(transportSource).toContain('!preservesCanonicalRequestBody');
+    expect(transportSource).toContain("config.headers['x-forensic-timestamp'] = timestamp");
+  });
+});
 
 describe('HR03 organization identifier HTML pattern',()=>{
   it('compiles as an HTML v-mode expression and accepts exact EOS identifiers',()=>{
