@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.23.0-INPLACE-WORK-EXECUTION-CERT
+ * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
  * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
  * CHANGELOG: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT ensures CRM work opened from Daily attention closes back to its originating route and reopens Daily attention, never dropping into an unrelated work list.
  * CHANGELOG: v1.21.0-CANONICAL-PROJECT-SOURCE-ROUTING-CERT proves exact source-verified Projects work opens the canonical Projects route and does not mutate work or open the incomplete My Work details.
@@ -285,10 +286,8 @@ describe('authenticated My Work execution queue', () => {
     const crmRow = await screen.findByRole('button', { name: /Prepare CRM launch plan/ });
     fireEvent.click(crmRow);
     expect(screen.getByRole('region', { name: 'Task execution: Prepare CRM launch plan' })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Verified CRM source record' })).toBeNull();
-    expect(await screen.findByText(/Current task source independently verified by EOS/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole('button', { name: 'Authorized CRM source actions & history' }));
     expect(await screen.findByText('Persisted source record verified for this tenant')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Verified CRM source record' })).toBeTruthy();
     const focus = screen.getByRole('region', { name: 'Task execution: Prepare CRM launch plan' });
     expect(focus).toBeTruthy();
     expect(focus.closest('.wilsy-source-task-focus')).toBeTruthy();
@@ -887,7 +886,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.23.0-INPLACE-WORK-EXECUTION-CERT
+ * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
