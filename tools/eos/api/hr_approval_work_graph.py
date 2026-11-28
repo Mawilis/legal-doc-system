@@ -61,6 +61,7 @@ def ensure_indexes(db: Any) -> None:
 def submitted(
     db: Any, session: Any, *, tenant: str, kind: str, subject: str,
     revision: int, actor: str, title: str, summary: str,
+    origin: str = "SOURCE_SUBMISSION",
 ) -> str:
     """Add routing + work edge atomically with the owning SUBMITTED transition.
 
@@ -86,6 +87,7 @@ def submitted(
         "approver_capacity": capacity, "step_index": 0,
         "step_count": 1, "applied": False,
         "work_id": "approval:" + aid,
+        "origin": origin,
     }
     if requests.find_one({"tenant_id": tenant, "approval_id": aid}, session=session):
         raise HTTPException(409, "APPROVAL_GRAPH_ALREADY_SUBMITTED")
@@ -105,7 +107,7 @@ def submitted(
         "event_key": "submitted:" + str(revision),
         "action": "approval.submitted", "actor_id": actor,
         "source_revision": revision, "timestamp": now,
-        "policy_id": POLICY_VERSION,
+        "policy_id": POLICY_VERSION, "origin": origin,
     }, session=session)
     return aid
 
@@ -114,6 +116,8 @@ def decided(
     db: Any, session: Any, *, tenant: str, kind: str, subject: str,
     source_revision: int, actor: str, decision: str, reason: str,
     authority_basis: str,
+    submitted_by: str | None = None,
+    title: str | None = None,
 ) -> None:
     """Finalize graph and edge in the exact same transaction as source CAS.
 
@@ -127,7 +131,21 @@ def decided(
     requests, steps, edges, events = collections(db)
     current = requests.find_one({"tenant_id": tenant, "approval_id": aid}, session=session)
     if current is None:
-        return  # Pre-graph submitted source; source command still authoritative.
+        # Existing submissions predate this graph. When their *existing*
+        # authoritative source decision is being committed, adopt the exact
+        # prior revision in that same source transaction and immediately
+        # finalize it. No separate pending history or side effect is faked.
+        if not submitted_by or not title:
+            raise HTTPException(503, "APPROVAL_GRAPH_LEGACY_SOURCE_REQUIRED")
+        submitted(
+            db, session, tenant=tenant, kind=kind, subject=subject,
+            revision=source_revision - 1, actor=submitted_by,
+            title=title, summary="Legacy proposal reconciled during source decision",
+            origin="LEGACY_RECONCILED_ON_DECISION",
+        )
+        current = requests.find_one(
+            {"tenant_id": tenant, "approval_id": aid}, session=session,
+        )
     if (current.get("status") != "PENDING" or
             current.get("revision") != source_revision - 1):
         raise HTTPException(409, "APPROVAL_GRAPH_SOURCE_REVISION_CONFLICT")
