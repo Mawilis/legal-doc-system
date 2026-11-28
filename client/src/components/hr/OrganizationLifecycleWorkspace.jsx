@@ -291,7 +291,7 @@ export default function OrganizationLifecycleWorkspace({tenantId, scopeKey, stru
         <span>{queue.items.length} verified change proposals</span>
       </div>
       <div className={styles.inspector} aria-label="Department impact and historical reporting">
-        <label>Inspect a department
+        <label className={styles.inspectorLabel}>Inspect a department
           <select value={selection} onChange={event => void select(event.target.value)}>
             <option value="">Choose a source-verified department</option>
             {departments.map(dep => <option key={dep.record_id} value={dep.record_id}>
@@ -427,7 +427,7 @@ export default function OrganizationLifecycleWorkspace({tenantId, scopeKey, stru
             ? 'Form completion duration unavailable'
             : 'Mean form-to-verified draft: ' + metrics.client_mean_form_to_verified_seconds + 's'}</span>
         </>}
-        <small>Approval timings: EOS source events. Form effort: client-reported,
+        <small className={styles.auditExplanation}>Approval timings: EOS source events. Form effort: client-reported,
           bounded and non-identifying ({metrics.client_observation_sample ?? 0} observations).
           Accessibility audit results remain unverified.</small>
       </div>}
