@@ -153,6 +153,7 @@ import SovereignMfaPortal from './components/auth/SovereignMfaPortal.jsx';
 import Sovereign_TenantManager from './components/sovereign/Sovereign_TenantManager.jsx';
 import LedgerExplorer from './components/billing/LedgerExplorer.jsx';
 import MyWorkWorkspace from './components/workspaces/MyWorkWorkspace.jsx';
+import FounderOrganizationApprovals from './components/workspaces/FounderOrganizationApprovals.jsx';
 import { resolveUnifiedWorkRoute } from './services/unifiedMyWorkProjection.js';
 import api from './services/api';
 import {
@@ -920,7 +921,7 @@ const SovereignRouter = () => {
     // Versioned legal acceptance is server-derived; the gate owns its own
     // status read and remains reachable at the compatibility /covenant path.
     if (location.pathname === '/covenant') return null;
-    return ['/', '/dashboard', '/my-work', '/headquarters'].includes(location.pathname) ? null : '/';
+    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals'].includes(location.pathname) ? null : '/';
   }, [
     location.pathname,
     isAuthenticated,
@@ -994,6 +995,12 @@ const SovereignRouter = () => {
         isAuthenticated && user && !systemServicesSession
           ? <ErrorBoundary><SovereignDashboardController key={[user.id, user.tenantId, user.role, user.workspaceId, user.businessRole].map((part) => String(part || '')).join(':')} user={user} onLogout={logout} initialWorkspace="headquarters" /></ErrorBoundary>
           : <Navigate to="/" replace />
+      } />
+      <Route path="/headquarters/organization-approvals" element={
+        isAuthenticated && user && !systemServicesSession
+          && user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
+          ? <ErrorBoundary><FounderOrganizationApprovals /></ErrorBoundary>
+          : <Navigate to="/headquarters" replace />
       } />
       <Route path="/people/workforce/*" element={
         isAuthenticated && user && !systemServicesSession
