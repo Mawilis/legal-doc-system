@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.22.6-UNIFIED-SYSTEM-FOOTER
- * CHANGELOG: v4.22.6-UNIFIED-SYSTEM-FOOTER mounts the same shared EOS footer component used by global protected routes without duplicate chrome or additional authority.
+ * VERSION: v4.22.7-HR03-APPROVAL-WORK-ROUTING
+ * CHANGELOG: v4.22.7-HR03-APPROVAL-WORK-ROUTING routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
+ * CHANGELOG: v4.22.7-HR03-APPROVAL-WORK-ROUTING mounts the same shared EOS footer component used by global protected routes without duplicate chrome or additional authority.
  * CHANGELOG: v4.22.5-PEOPLE-FOOTER-VIEWPORT-GRID reserves the shared EOS footer as a non-scroll grid row within the viewport-height Headquarters shell, so the full-height People application cannot clip it. Only the inner workspace scrolls.
  * CHANGELOG: v4.22.4-HR-PROJECTS-NONDESTRUCTIVE-RETURN binds a denied HR Projects action to the existing People route without emitting a capacity-switch event, signing out or changing IAM.
  * CHANGELOG: v4.22.3-ROLE-AWARE-PROJECTS-RECOVERY only labels Owner capacity as Platform owner and routes denied HR Projects access to the existing governed Owner capacity switch.
@@ -1847,7 +1848,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.22.6-UNIFIED-SYSTEM-FOOTER
+ * VERSION: v4.22.7-HR03-APPROVAL-WORK-ROUTING
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
