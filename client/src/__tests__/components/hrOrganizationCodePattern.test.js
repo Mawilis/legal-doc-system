@@ -44,6 +44,20 @@ describe('HR03 compact Organization work surface',()=>{
   });
 });
 
+describe('HR03 business activity editor contrast',()=>{
+  it('never inherits decorative gold for checkbox labels or justification',()=>{
+    const css=readFileSync(resolve(process.cwd(),'src/components/hr/BusinessActivityContextWorkspace.module.css'),'utf8');
+    for (const selector of [
+      '.context .editor .choices label span',
+      '.context .editor > label',
+      '.context .editor .choices label:has(input:disabled) span',
+    ]) expect(css).toContain(selector);
+    expect(css).toContain('-webkit-text-fill-color: #142b49 !important');
+    expect(css).toContain('color: #142b49 !important');
+    expect(css).toContain('opacity: 1 !important');
+  });
+});
+
 describe('HR03 source information contrast',()=>{
   it('uses explicit high-contrast source text rather than decorative gold',()=>{
     const root=resolve(process.cwd(),'src/components/hr');
