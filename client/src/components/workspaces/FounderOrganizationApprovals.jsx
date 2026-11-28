@@ -328,7 +328,7 @@ export default function FounderOrganizationApprovals() {
                 <div>
                   <div className="founderApproval__choice">
                     <label className="founderApproval__label" htmlFor="founder-approval-reason">Approval justification</label>
-                    {(activeRow.kind==='activity' || activeRow.recordId==='DEP-INFRASTRUCTURE-OPERATIONS') &&
+                    {((activeRow.kind==='activity' && activeRow.activityIds.length===1 && activeRow.activityIds[0]==='technology') || (activeRow.kind==='organization' && activeRow.recordKind==='DEPARTMENT' && activeRow.recordId==='DEP-INFRASTRUCTURE-OPERATIONS')) &&
                       <button type="button" className="founderApproval__btn"
                         onClick={()=>{setReason(activeRow.kind==='activity'?DECISION_RATIONALE.activity:DECISION_RATIONALE.organization);setAck(false);}}>
                         Use suggested reason
