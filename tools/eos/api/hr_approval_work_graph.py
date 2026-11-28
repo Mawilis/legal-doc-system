@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Python EOS — Source-Owned Organization Approval Work Graph
-VERSION: v1.0.0-HR03-DURABLE-APPROVAL-GRAPH
+VERSION: v1.1.0-HR03-VERIFIABLE-SOURCE-TIME
 AUTHORITY: Existing EOS source-owned organization create/decide IAM.
 EPITOME: Durable single-step approval requests, auditable decisions and
           capacity-routed work edges bound atomically to business transitions.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: Python EOS Organization business source routers,
           My Work aggregation and governed Owner approval client.
 CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.1.0-HR03-VERIFIABLE-SOURCE-TIME distinguishes source-submission time from legacy graph reconciliation time; never invents an old submission date.
 CHANGELOG: v1.0.0-HR03-DURABLE-APPROVAL-GRAPH creates stable source identity, transaction-bound
            routing/step/event evidence and revision-checked read projections.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -71,6 +72,7 @@ def submitted(
     db: Any, session: Any, *, tenant: str, kind: str, subject: str,
     revision: int, actor: str, title: str, summary: str,
     origin: str = "SOURCE_SUBMISSION",
+    source_submitted_at: str | None = None,
 ) -> str:
     """Add routing + work edge atomically with the owning SUBMITTED transition.
 
@@ -92,7 +94,8 @@ def submitted(
         "tenant_id": tenant, "approval_id": aid, "kind": kind,
         "subject_ref": subject, "title": title[:180], "summary": summary[:500],
         "revision": revision, "status": "PENDING", "submitted_by": actor,
-        "submitted_at": now, "policy_id": POLICY_VERSION,
+        "submitted_at": now if origin == "SOURCE_SUBMISSION" else source_submitted_at,
+        "recorded_at": now, "policy_id": POLICY_VERSION,
         "approver_capacity": capacity, "step_index": 0,
         "step_count": 1, "applied": False,
         "work_id": "approval:" + aid,
@@ -223,7 +226,8 @@ def read_pending(db: Any, *, tenant: str, capacity: str, limit: int = 100) -> di
             raise HTTPException(503, "APPROVAL_GRAPH_SOURCE_DIVERGED")
         result.append({key: row[key] for key in (
             "approval_id", "kind", "subject_ref", "title", "summary", "revision",
-            "status", "submitted_at", "policy_id", "approver_capacity", "work_id",
+            "status", "submitted_at", "recorded_at", "origin",
+            "policy_id", "approver_capacity", "work_id",
         )})
     return {"schema": SCHEMA, "tenant_id": tenant, "count": len(result),
             "items": result, "source": "EOS_HR_APPROVAL_WORK_GRAPH"}
