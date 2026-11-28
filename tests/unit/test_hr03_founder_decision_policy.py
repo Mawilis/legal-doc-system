@@ -9,6 +9,11 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
+from tools.eos.auth.tenant_authority_policy import (
+    ELIGIBLE,
+    DENY,
+    tenant_role_operation_eligibility,
+)
 from tools.eos.api.hr_organization_founder_decision_policy import (
     FOUNDER_DECISION_BASIS,
     INDEPENDENT_DECISION_BASIS,
@@ -75,3 +80,19 @@ def test_self_approval_requires_owner_on_selected_capacity_not_just_owner_otherw
     assert decide(authority(role="tenant_owner")) == FOUNDER_DECISION_BASIS
     with pytest.raises(HTTPException):
         decide(authority(role="tenant_hr_director"))
+
+
+def test_founder_capacity_is_eligible_only_for_explicit_employer_org_operations():
+    assert tenant_role_operation_eligibility(
+        "tenant_owner", "platform_employer_organization_read"
+    ) == ELIGIBLE
+    assert tenant_role_operation_eligibility(
+        "tenant_owner", "platform_employer_organization_decide"
+    ) == ELIGIBLE
+    assert tenant_role_operation_eligibility(
+        "tenant_owner", "platform_employer_organization_create"
+    ) == DENY
+    assert tenant_role_operation_eligibility(
+        "tenant_hr_manager", "platform_employer_organization_decide"
+    ) == DENY
+    # Eligibility is not possession of permission or an authenticated grant.
