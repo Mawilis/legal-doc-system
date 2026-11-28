@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.2.0-HR03-SOURCE-VERIFIED-REVIEW-QUEUE
+ * VERSION: v1.3.0-HR03-DURABLE-APPROVAL-WORK-GRAPH
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.3.0 uses separately authenticated approval graph read and explicit pre-graph reconciliation without inventing an approval outcome.
  * CHANGELOG: v1.2.0 auto-selects the next pending decision, exposes only source-owned review facts and requester reasons, adds safe keyboard navigation, and advances after independent readback; no new approval source, self-rejection permission, or work-graph identity is invented.
  * COMPLIANCE: WCAG 2.2 text contrast targets, POPIA section 19, GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: UI suggestions are not persisted until user submits a separately authorized decision; no client-generated approval truth.
@@ -106,7 +107,8 @@ export default function FounderOrganizationApprovals() {
   const permitted=auth.isAuthenticated === true && !authorityMismatch
     && auth.tenantId === TENANT && selectedTenant === TENANT
     && user.role === 'tenant_owner' && typeof user.id === 'string' && !!user.id;
-  const [sources,setSources]=useState({status:'PENDING',structure:null,activity:null,errors:[]});
+  const [sources,setSources]=useState({status:'PENDING',structure:null,activity:null,graph:null,errors:[]});
+  const [linkState,setLinkState]=useState({status:'IDLE',message:''});
   const [selected,setSelected]=useState(null);
   const [reason,setReason]=useState('');
   const [ack,setAck]=useState(false);
@@ -118,19 +120,27 @@ export default function FounderOrganizationApprovals() {
   const serial=useRef(0);
   const headers={'X-Tenant-ID':TENANT};
   const load=useCallback(async () => {
-    if(!permitted) {setSources({status:'DENIED',structure:null,activity:null,errors:['OWNER_SESSION_REQUIRED']});return null;}
+    if(!permitted) {setSources({status:'DENIED',structure:null,activity:null,graph:null,errors:['OWNER_SESSION_REQUIRED']});return null;}
     const sequence=++serial.current, currentScope=scopeRef.current;
-    setSources({status:'PENDING',structure:null,activity:null,errors:[]});
+    setSources({status:'PENDING',structure:null,activity:null,graph:null,errors:[]});
     const results=await Promise.allSettled([
       api.get('/hr/workforce/structure',{headers}),
       api.get('/hr/workforce/structure/context',{headers}),
+      api.get('/hr/approval-work-graph',{headers}),
     ]);
     if(sequence !== serial.current || currentScope !== scopeRef.current) return null;
     const structure=results[0].status === 'fulfilled' && registryValid(results[0].value?.data) ? results[0].value.data : null;
     const activity=results[1].status === 'fulfilled' && activityValid(results[1].value?.data) ? results[1].value.data : null;
+    const graphBody=results[2].status === 'fulfilled' ? results[2].value?.data : null;
+    const graph=graphBody?.schema === 'WILSY-HR-APPROVAL-WORK-GRAPH/V1'
+      && graphBody?.source === 'EOS_HR_APPROVAL_WORK_GRAPH'
+      && graphBody?.tenant_id === TENANT && Array.isArray(graphBody?.items)
+      && Number.isSafeInteger(graphBody?.count)
+      && graphBody.count === graphBody.items.length ? graphBody : null;
     const errors=[];
     if(!structure) errors.push('Department registry: '+(results[0].status === 'rejected' ? fail(results[0].reason) : 'INVALID_EOS_RESPONSE'));
     if(!activity) errors.push('Business activities: '+(results[1].status === 'rejected' ? fail(results[1].reason) : 'INVALID_EOS_RESPONSE'));
+    if(!graph) errors.push('Approval work graph: '+(results[2].status === 'rejected' ? fail(results[2].reason) : 'INVALID_EOS_RESPONSE'));
     // Focus only a real submitted record returned by an authenticated EOS source.
     // Retain the current decision when still pending; otherwise advance to the
     // next source-owned item. No browser-created approval request is invented.
@@ -141,7 +151,7 @@ export default function FounderOrganizationApprovals() {
         .map(item=>'activity:'+item.proposal_id),
     ];
     setSelected(previous=>candidateKeys.includes(previous)?previous:(candidateKeys[0]||null));
-    setSources({status:errors.length?'PARTIAL':'VERIFIED',structure,activity,errors});
+    setSources({status:errors.length?'PARTIAL':'VERIFIED',structure,activity,graph,errors});
     return {structure,activity};
   },[permitted,scope]);
   useEffect(()=>{keys.current.clear();setSelected(null);setReason('');setAck(false);setCommand({status:'IDLE',message:''});void load();return()=>{serial.current+=1;};},[load]);
@@ -184,6 +194,26 @@ export default function FounderOrganizationApprovals() {
     window.addEventListener('keydown',onKey);
     return()=>window.removeEventListener('keydown',onKey);
   },[rows,selected,command.status]);
+
+  // Existing 2026-11-28 proposals predate the canonical approval graph.
+  // This explicit command adopts the already submitted source-owned records,
+  // without advancing, authorizing, or approving them.
+  const reconcile=async () => {
+    if(!permitted || linkState.status==='PENDING' || command.status==='PENDING') return;
+    setLinkState({status:'PENDING',message:'Linking existing submitted decisions to My Work.'});
+    try {
+      const result=await api.post('/hr/approval-work-graph/reconcile',{},
+        {headers:{...headers,'Idempotency-Key':crypto.randomUUID()}});
+      if(result?.data?.schema!=='WILSY-HR-APPROVAL-RECONCILIATION/V1' ||
+        result.data.tenant_id!==TENANT) throw Error('GRAPH_RECONCILIATION_UNVERIFIED');
+      setLinkState({status:'VERIFIED',message:'Existing submitted decisions reconciled: '+result.data.created+'.'});
+      await load();
+    } catch(error) {
+      setLinkState({status:'FAILED',message:fail(error)==='PERMISSION_DENIED'
+        ? 'EOS requires separately authorized Owner decision permission to reconcile.'
+        : 'Existing approval-work linkage could not be verified. No approval occurred.'});
+    }
+  };
 
   const approve=async () => {
     if(!permitted || command.status === 'PENDING' || !selected ||
@@ -232,6 +262,10 @@ export default function FounderOrganizationApprovals() {
           : 'EOS approval or persisted readback is not verified. Do not claim approval.'});
     }
   };
+  const graphLinkedKeys=new Set((sources.graph?.items || []).map(item=>
+    item.kind==='BUSINESS_ACTIVITY'?'activity:'+item.subject_ref:
+      'org:'+item.kind+':'+item.subject_ref));
+  const unlinkedRows=rows.filter(row=>!graphLinkedKeys.has(row.key));
   const activeRow = rows.find(item => item.key === selected);
   const isReasonValid = reason.trim().length >= 20 && reason.trim().length <= 2000;
   const canApprove = Boolean(activeRow && ack && isReasonValid && command.status !== 'PENDING' && permitted);
@@ -262,6 +296,16 @@ export default function FounderOrganizationApprovals() {
           <strong>{command.status==='VERIFIED'?'Decision verified by EOS':command.status==='PENDING'?'Checking EOS decision…':'Decision not verified'}</strong>
           <p className="founderApproval__subtle">{command.message}</p>
         </section>}
+        {sources.graph && unlinkedRows.length>0 && <section className="founderApproval__notice" role="status">
+          <strong>{unlinkedRows.length} submitted decision(s) predate the shared approval work graph</strong>
+          <p className="founderApproval__subtle">Link these source-verified records once so the same durable identities can appear in My Work. This does not approve them.</p>
+          <button type="button" className="founderApproval__btn"
+            disabled={linkState.status==='PENDING'||command.status==='PENDING'}
+            style={{marginTop:10}} onClick={()=>void reconcile()}>
+            {linkState.status==='PENDING'?'Linking…':'Link existing decisions to My Work'}
+          </button>
+          {linkState.status!=='IDLE' && <p className="founderApproval__subtle">{linkState.message}</p>}
+        </section>}
         <div className="founderApproval__columns">
           <section className="founderApproval__panel" aria-label="Pending Organization decisions">
             <div className="founderApproval__panelHead">
@@ -284,6 +328,9 @@ export default function FounderOrganizationApprovals() {
                   </span>
                   <span className="founderApproval__recordMeta">{row.kind==='activity'?'Business classification':row.recordKind==='POSITION'?'Position proposal':'Department'} · Revision {row.revision}</span>
                   <span className="founderApproval__recordMeta">{row.kind==='activity'?row.detail:row.recordId}</span>
+                  {sources.graph && <span className="founderApproval__recordMeta">
+                    {graphLinkedKeys.has(row.key)?'Linked approval work':'Source-owned submission · linkage required'}
+                  </span>}
                   {row.sourceReason && <span className="founderApproval__recordMeta">{row.sourceReason.length>110?row.sourceReason.slice(0,107)+'…':row.sourceReason}</span>}
                 </button>)}
               </div>
