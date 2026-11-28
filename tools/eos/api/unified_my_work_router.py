@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.7.0-EXACT-PROJECT-ATTENTION-ADMISSION
+VERSION: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,6 +16,7 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-11-17
+CHANGELOG: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK adds only separately IAM-admitted, verified source-graph approval rows to existing HR My Work; no independent command or fabricated assignee edge.
 CHANGELOG: v1.7.0-EXACT-PROJECT-ATTENTION-ADMISSION admits Project work only
            through independent participant:read IAM and one EOS source-owned
            transaction; no Founder shortcut or fabricated task completion.
@@ -93,6 +94,8 @@ from tools.eos.api.project_attention_source import read_project_attention
 from tools.eos.api import legal_operations_router as legal_source
 from tools.eos.api import headcount_requisition_router as headcount_source
 from tools.eos.api import hiring_lifecycle_router as hiring_source
+from tools.eos.api import hr_approval_work_graph as approval_graph_source
+from tools.eos.kernel.db import get_database
 from tools.eos.api import owner_commercial_workspace_router as crm_source
 from tools.eos.api import tenant_module_workspace_router as module_source
 
@@ -126,6 +129,16 @@ _HEADCOUNT_DECIDE = OptionalTenantAuthorization(
     "hr:headcount_requisition:decide", "hr_headcount_requisition_decide",
     platform_employer_permission_id="platform_employer:headcount_requisition:decide",
     platform_employer_operation="platform_employer_headcount_requisition_decide",
+)
+_ORGANIZATION_READ = OptionalTenantAuthorization(
+    "hr:organization:read", "hr_organization_read",
+    platform_employer_permission_id="platform_employer:organization:read",
+    platform_employer_operation="platform_employer_organization_read",
+)
+_ORGANIZATION_DECIDE = OptionalTenantAuthorization(
+    "hr:organization:decide", "hr_organization_decide",
+    platform_employer_permission_id="platform_employer:organization:decide",
+    platform_employer_operation="platform_employer_organization_decide",
 )
 _OFFER_READ = OptionalTenantAuthorization(
     "hr:hiring_offer:read", "hr_hiring_offer_read",
@@ -333,6 +346,8 @@ def _read_hr(
     offer_submit: TenantAuthorizationContext | None,
     offer_decide: TenantAuthorizationContext | None,
     offer_send: TenantAuthorizationContext | None,
+    organization_read: TenantAuthorizationContext | None = None,
+    organization_decide: TenantAuthorizationContext | None = None,
 ) -> dict[str, Any] | None:
     """Read only safe HR action projections after independent IAM admission.
 
@@ -364,6 +379,37 @@ def _read_hr(
             now=datetime.now(timezone.utc),
         )
         items.extend(_safe_hr_items(offers, tenant_id=tenant_id))
+    if organization_read is not None and organization_decide is not None:
+        admitted = True
+        db = get_database()
+        if db is None:
+            raise HTTPException(503, "MY_WORK_APPROVAL_GRAPH_UNAVAILABLE")
+        capacity = organization_read.decision.business_role
+        graph = approval_graph_source.read_pending(
+            db, tenant=tenant_id, capacity=capacity, limit=100,
+        )
+        for row in graph["items"]:
+            work_id = row["work_id"]
+            revision = row["revision"]
+            items.append({
+                "tenant_id": tenant_id, "work_item_id": work_id,
+                "title": "Approve: " + row["title"],
+                "description": row["summary"],
+                "status": "OPEN", "priority": "NORMAL", "kind": "APPROVAL",
+                "revision": revision,
+                "owner_principal_id": principal_id,
+                "updated_at": row["submitted_at"],
+                "approval_request_id": row["approval_id"],
+                "approval_subject_ref": row["subject_ref"],
+                "audience_evidence": {
+                    "tenant_id": tenant_id, "source": "HR",
+                    "record_id": work_id, "source_revision": revision,
+                    "audience": "OPERATING",
+                    "evidence_ref": row["approval_id"] + ":submitted:" + str(revision),
+                    "source_verified": True,
+                    "critical_gate": False, "critical_gate_evidence_ref": None,
+                },
+            })
     return {"tenant_id": tenant_id, "items": items} if admitted else None
 
 
@@ -463,6 +509,8 @@ async def read_my_work(
     offer_submit_context: TenantAuthorizationContext | None = Depends(_OFFER_SUBMIT),
     offer_decide_context: TenantAuthorizationContext | None = Depends(_OFFER_DECIDE),
     offer_send_context: TenantAuthorizationContext | None = Depends(_OFFER_SEND),
+    organization_read_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_READ),
+    organization_decide_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_DECIDE),
 ) -> dict[str, Any]:
     """Return an exact-scope aggregate from separately admitted source reads.
 
@@ -488,6 +536,8 @@ async def read_my_work(
         offer_submit_context,
         offer_decide_context,
         offer_send_context,
+        organization_read_context,
+        organization_decide_context,
     )
     for context in contexts:
         _assert_context(context, tenant_id=tenant_id, principal_id=principal_id)
@@ -529,7 +579,8 @@ async def read_my_work(
                 principal_id=principal_id,
             ),
         ))
-    if headcount_read_context is not None or offer_read_context is not None:
+    if (headcount_read_context is not None or offer_read_context is not None
+            or (organization_read_context is not None and organization_decide_context is not None)):
         source_reads.append((
             "HR",
             lambda: _read_hr(
@@ -542,6 +593,8 @@ async def read_my_work(
                 offer_submit=offer_submit_context,
                 offer_decide=offer_decide_context,
                 offer_send=offer_send_context,
+                organization_read=organization_read_context,
+                organization_decide=organization_decide_context,
             ),
         ))
 
