@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.40.0-HR03-APPROVAL-WORK-DESTINATION
+ * VERSION: v1.41.0-MY-WORK-READABILITY-AND-HR-HANDOFF
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,8 +13,9 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.41.0-MY-WORK-READABILITY-AND-HR-HANDOFF improves source-filtered empty state with HR handoff, replaces faded draft actions with legible contrast, and allows full width within the application canvas.
  * CHANGELOG: v1.40.0-HR03-APPROVAL-WORK-DESTINATION routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
- * CHANGELOG: v1.40.0-HR03-APPROVAL-WORK-DESTINATION closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
+ * CHANGELOG: v1.41.0-MY-WORK-READABILITY-AND-HR-HANDOFF closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
  * CHANGELOG: v1.38.0-ATTENTION-REVERIFIED-SOURCE-KEY routes source-key-only Projects attention handoffs through an independently EOS-verified My Work record before entering the canonical Projects task, never inferring a project ID from a paginated attention result.
  * CHANGELOG: v1.37.0-ROLE-AWARE-CANONICAL-SOURCE-ROUTING opens verified Projects tasks in their source-owned Projects panel. Fixes modal title contrast and duplicate due-date prefix; source commands and IAM remain unchanged.
  * CHANGELOG: v1.36.0-UNIFIED-SOURCE-NEUTRAL-DETAILS applies the shared Projects readiness component to all admitted My Work sources, retiring the remaining duplicate legacy metadata/provenance panel; source-specific completion commands remain governed in EOS.
@@ -868,7 +869,7 @@ export default function MyWorkWorkspace(props = {}) {
                 </button>
               )}
               {admittedSources.includes('HR') && (
-                <button type="button" onClick={() => navigate('/headquarters?section=hiring')}
+                <button type="button" onClick={() => navigate('/headquarters?section=hr-workspace')}
                   className="hidden rounded-lg border border-amber-300/25 px-3 py-2 text-xs text-amber-100 hover:bg-amber-300/5 md:inline-flex">
                   Open HR &amp; Hiring
                 </button>
@@ -916,7 +917,7 @@ export default function MyWorkWorkspace(props = {}) {
               {admittedSources.includes('CRM') && <button type="button" onClick={openDrafts}
                 disabled={draftsBusy} aria-expanded={draftsVisible}
                 aria-controls="my-work-saved-drafts"
-                className="inline-flex min-h-8 items-center rounded-lg border border-amber-300/30 px-2.5 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-300/5 disabled:opacity-60">
+                className="inline-flex min-h-9 items-center rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-950 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-60">
                 {draftsBusy ? 'Verifying drafts…'
                   : draftsVisible ? `Saved Drafts (${drafts.length}) · Hide` : 'Saved Drafts · View'}
               </button>}
@@ -1040,8 +1041,14 @@ export default function MyWorkWorkspace(props = {}) {
               </div>
             ) : (
               <div className="px-4 py-8 text-center text-sm text-slate-400" role="status">
-                No work matches the current authorized work filters.
-                <button type="button" className="ml-2 text-slate-100 underline" onClick={() => { setSearch(''); setSourceFilter('ALL'); setStatusFilter('ALL'); setAudienceFilter('ALL'); setDependencyFilter('ALL'); }}>Clear filters</button>
+                <p className="font-semibold text-slate-900">{sourceFilter === 'HR'
+                  ? 'No HR work items match the selected filters in this verified projection.'
+                  : 'No work items match the selected filters in this verified projection.'}</p>
+                <p className="mt-2 text-slate-700">This does not establish that the department has no active work outside the admitted EOS sources.</p>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                  <button type="button" className="rounded-lg border border-blue-700 bg-white px-4 py-2 font-semibold text-blue-900 hover:bg-blue-50" onClick={() => { setSearch(''); setSourceFilter('ALL'); setStatusFilter('ALL'); setAudienceFilter('ALL'); setDependencyFilter('ALL'); }}>Clear filters</button>
+                  {sourceFilter === 'HR' && <button type="button" className="rounded-lg bg-blue-800 px-4 py-2 font-semibold text-white hover:bg-blue-900" onClick={() => navigate('/headquarters?section=hr-workspace')}>Open HR &amp; People</button>}
+                </div>
               </div>
             )}
           </section>
@@ -1294,12 +1301,16 @@ export default function MyWorkWorkspace(props = {}) {
 const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface{font-family:Inter,Arial,sans-serif;color:#172e52;background:#f5f7fc}
 .wilsy-project-work-surface [hidden]{display:none!important}
-.wilsy-project-work-surface main>div{max-width:1200px}
+.wilsy-project-work-surface main>div{max-width:none;width:100%}
 .wilsy-project-work-surface main>div>header{background:#102d51;color:#fff;border-radius:14px 14px 0 0;padding:16px 22px}
 .wilsy-project-work-surface main>div>section{background:#fff;border:1px solid #d5dfef;padding:14px 20px}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
 .wilsy-project-work-surface main>div>section :is(input,select){background:#fff!important;color:#172e52!important;border-color:#c3d2e8!important}
+.wilsy-project-work-surface main>div>section .text-rose-200{color:#9f1239!important}
+.wilsy-project-work-surface main>div>section .text-amber-100{color:#133b75!important}
+.wilsy-project-work-surface main>div>section .border-rose-200.bg-rose-50{border-color:#be123c!important;background:#fff1f2!important;color:#881337!important}
+.wilsy-project-work-surface main>div>section .border-orange-200.bg-orange-50{border-color:#c2410c!important;background:#fff7ed!important;color:#9a3412!important}
 .wilsy-project-work-surface main>div>section button[aria-pressed=true]{background:#1747ce!important;color:#fff!important;border-color:#1747ce!important}
 .wilsy-project-work-surface main>div>section button[aria-pressed=false]{background:#f4f7fe!important;color:#18365f!important;border-color:#cedaeb!important}
 .wilsy-project-work-surface main>div>footer{background:#f8faff;border:1px solid #d5dfef;padding:10px 20px}
@@ -1784,7 +1795,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.40.0-HR03-APPROVAL-WORK-DESTINATION
+ * VERSION: v1.41.0-MY-WORK-READABILITY-AND-HR-HANDOFF
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
