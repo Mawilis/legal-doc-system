@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from datetime import datetime, timezone
 
 from tools.eos.api import unified_my_work_router as mw
 from tools.eos.workspaces.service.unified_my_work_projection import build_unified_my_work
@@ -47,6 +48,7 @@ def test_approved_source_role_projection_has_stable_identity(monkeypatch):
     assert row["owner_principal_id"] == PRINCIPAL
     result = build_unified_my_work(
         tenant_id=TENANT, principal_id=PRINCIPAL,
+        now=datetime.now(timezone.utc),
         legal=None, operations=None, intelligence=None, crm=None,
         projects=None, hr=payload,
     )
