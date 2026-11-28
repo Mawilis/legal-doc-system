@@ -35,12 +35,13 @@ function valid(data, tenantId) {
       && Number.isSafeInteger(p.revision));
 }
 
-export default function BusinessActivityContextWorkspace({tenantId, scopeKey, onApproved}) {
+export default function BusinessActivityContextWorkspace({tenantId, scopeKey, onApproved, founderDecisionEligible = false}) {
   const [state, setState] = useState({status:'PENDING', data:null});
   const [editing, setEditing] = useState(false);
   const [activities, setActivities] = useState([]);
   const [reason, setReason] = useState('');
   const [reviewReasons, setReviewReasons] = useState({});
+  const [founderAcknowledgements, setFounderAcknowledgements] = useState({});
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
   const token = useRef(0);
@@ -172,17 +173,31 @@ export default function BusinessActivityContextWorkspace({tenantId, scopeKey, on
             <button type="button" disabled={pending} onClick={() => void command(
               ROOT + '/proposals/' + encodeURIComponent(p.proposal_id) + '/submit',
               {expected_revision:p.revision})}>Submit for independent review</button>}
-          {p.status === 'SUBMITTED' && !p.current_principal_is_maker && <div className={styles.review}>
+          {p.status === 'SUBMITTED' && (!p.current_principal_is_maker || founderDecisionEligible) && <div className={styles.review}>
             <input aria-label={'Review reason '+p.proposal_id} placeholder="Reason for independent decision"
               value={reviewReasons[p.proposal_id] || ''}
               onChange={event => setReviewReasons(old => ({...old,[p.proposal_id]:event.target.value}))}/>
-            {['APPROVE','REJECT'].map(decision => <button type="button" key={decision}
-              disabled={pending || (reviewReasons[p.proposal_id] || '').trim().length < 5}
-              onClick={() => void command(
-                ROOT + '/proposals/' + encodeURIComponent(p.proposal_id) + '/decision',
-                {expected_revision:p.revision, decision, reason:reviewReasons[p.proposal_id].trim()})}>
-              {decision === 'APPROVE' ? 'Approve' : 'Reject'}
-            </button>)}
+            {p.current_principal_is_maker && founderDecisionEligible &&
+              <label className={styles.founderAcknowledgement}>
+                <input type="checkbox" checked={!!founderAcknowledgements[p.proposal_id]}
+                  onChange={event => setFounderAcknowledgements(old => ({
+                    ...old,[p.proposal_id]:event.target.checked,
+                  }))}/>
+                I acknowledge this is a canonical WILSY Owner compensating approval, not independent review. EOS will preserve decision evidence.
+              </label>}
+            {(p.current_principal_is_maker ? ['APPROVE'] : ['APPROVE','REJECT']).map(decision =>
+              <button type="button" key={decision}
+                disabled={pending || (reviewReasons[p.proposal_id] || '').trim().length <
+                  (p.current_principal_is_maker ? 20 : 5) ||
+                  (p.current_principal_is_maker && !founderAcknowledgements[p.proposal_id])}
+                onClick={() => void command(
+                  ROOT + '/proposals/' + encodeURIComponent(p.proposal_id) + '/decision',
+                  {expected_revision:p.revision, decision, reason:reviewReasons[p.proposal_id].trim(),
+                    ...(p.current_principal_is_maker
+                      ? {founder_override_acknowledged:true} : {})})}>
+                {p.current_principal_is_maker ? 'Founder approve' :
+                  decision === 'APPROVE' ? 'Approve' : 'Reject'}
+              </button>)}
           </div>}
         </div>)}
       </div>
