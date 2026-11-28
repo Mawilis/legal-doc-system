@@ -8,7 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, Global Principal and EOS Organization registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.0.0 separates Owner governing work from HR operating records.
+ * CHANGELOG: v1.0.0-EXACT-OWNER-PEOPLE-SOURCE separates Owner governing work from HR operating records.
  * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: No employee records, offer content or MFA tokens.
  * TENANT BOUNDARY: Current authenticated canonical WILSY company session only.
