@@ -251,6 +251,8 @@ def test_authenticated_my_work_http_reads_real_operations_queue_inside_owner_tra
     app.dependency_overrides[my_work._OFFER_SUBMIT] = lambda: None
     app.dependency_overrides[my_work._OFFER_DECIDE] = lambda: None
     app.dependency_overrides[my_work._OFFER_SEND] = lambda: None
+    app.dependency_overrides[my_work._ORGANIZATION_READ] = lambda: None
+    app.dependency_overrides[my_work._ORGANIZATION_DECIDE] = lambda: None
 
     with TestClient(app) as browser:
         response = browser.get("/api/my-work", headers={"X-Tenant-ID": TENANT})
