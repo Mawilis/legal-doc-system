@@ -404,7 +404,8 @@ describe('production People Overview source contracts', () => {
       mockState.apiPost.mock.calls.filter(([path]) => path === '/hr/workforce/structure/departments')
     ).toHaveLength(1));
     expect(await screen.findByText(/DEP-OPS · DRAFT · Revision 1/)).toBeInTheDocument();
-    expect(screen.getByText(/verified after readback/)).toBeInTheDocument();
+    expect(screen.getByText('EOS record verified')).toBeInTheDocument();
+    expect(screen.getByText('Draft saved. EOS verified revision 1.')).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Submit for approval'})).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'View all organization work'})).toBeInTheDocument();
     expect(screen.queryByRole('heading',{name:'Governed structure'})).not.toBeInTheDocument();
