@@ -1,10 +1,11 @@
 """TITLE: WILSY OS Governed Business Activity Context
-VERSION: v1.0.0-M03-HR03-GOVERNED-BUSINESS-CONTEXT
+VERSION: v1.1.0-HR03-ATOMIC-APPROVAL-GRAPH
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Independently approved, exact-tenant business-activity profiles for department suggestions, separate from external legal-entity evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_organization_business_context_router.py
 COLLABORATION / OWNERSHIP: WILSY OS HR Organization / Python EOS engineering
 CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.1.0-HR03-ATOMIC-APPROVAL-GRAPH records canonical activity approval work graph in the exact same source transaction.
 CHANGELOG: v1.0.0-M03-HR03-GOVERNED-BUSINESS-CONTEXT adds governed source, consumer and evidence contracts without expanding IAM grants.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 technical controls.
 SECURITY / PRIVACY POSTURE: Bounded readback and event labels; no personnel/financial secrets, no fabricated external entity verification.
@@ -30,6 +31,7 @@ from pymongo.write_concern import WriteConcern
 from . import hr_workforce_directory_router as org
 from .tenant_authorization_http import TenantAuthorizationContext
 from .hr_organization_founder_decision_policy import organization_decision_basis
+from . import hr_approval_work_graph as approval_graph
 from tools.eos.kernel.db import get_client, get_database
 
 router = APIRouter(prefix="/api/hr/workforce/structure/context", tags=["hr-business-context"])
@@ -100,6 +102,7 @@ def _transact(callback):
         proposal, current, event = (_col(db, collection) for collection in (
             _PROPOSALS, _CURRENT, _EVENTS,
         ))
+        approval_graph.ensure_indexes(db)
         proposal.create_index([("tenant_id", 1), ("proposal_id", 1)], unique=True)
         current.create_index([("tenant_id", 1)], unique=True)
         event.create_index([("tenant_id", 1), ("actor_id", 1), ("key", 1)], unique=True)
@@ -227,6 +230,12 @@ def submit_business_activity_context(
             "$inc": {"revision": 1}}, return_document=ReturnDocument.AFTER, session=tx)
         if updated is None:
             raise HTTPException(409, "BUSINESS_CONTEXT_REVISION_CONFLICT")
+        approval_graph.submitted(
+            proposals.database, tx, tenant=tenant, kind="BUSINESS_ACTIVITY",
+            subject=proposal_id, revision=updated["revision"], actor=actor,
+            title="Business activity classification",
+            summary="Activity proposal: " + ", ".join(updated["activity_ids"]),
+        )
         return {"schema": "WILSY-HR-BUSINESS-ACTIVITY-COMMAND/V1",
                 "tenant_id": tenant, "proposal": _pub(updated)}
     return _command(apply, tenant, actor, key, "CONTEXT_SUBMIT",
@@ -279,6 +288,12 @@ def decide_business_activity_context(
             return_document=ReturnDocument.AFTER, session=tx)
         if updated is None:
             raise HTTPException(409, "BUSINESS_CONTEXT_REVISION_CONFLICT")
+        approval_graph.decided(
+            proposals.database, tx, tenant=tenant, kind="BUSINESS_ACTIVITY",
+            subject=proposal_id, source_revision=updated["revision"], actor=actor,
+            decision=body.decision, reason=body.reason,
+            authority_basis=decision_basis,
+        )
         return {"schema": "WILSY-HR-BUSINESS-ACTIVITY-COMMAND/V1",
                 "tenant_id": tenant, "proposal": _pub(updated)}
     return _command(apply, tenant, actor, key, "CONTEXT_DECIDE",
