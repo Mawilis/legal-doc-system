@@ -44,6 +44,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 from tools.eos.kernel.db import get_client
+from tools.eos.api.hr_organization_founder_decision_policy import organization_decision_basis
 
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization,
@@ -320,10 +321,11 @@ class OrganizationRevisionRequest(BaseModel):
 
 
 class OrganizationDecisionRequest(OrganizationRevisionRequest):
-    """Independent organization decision with a bounded audited explanation."""
+    """Independent checker or explicit canonical Owner compensating decision."""
 
     decision: Literal["APPROVE", "REJECT"]
     reason: str = Field(min_length=5, max_length=2000)
+    founder_override_acknowledged: bool = False
 
 
 def _org_collection(database: Any, name: str) -> Any:
@@ -568,7 +570,7 @@ async def decide_workforce_structure(
     idempotency_key: str = Header(min_length=12, max_length=128, alias="Idempotency-Key"),
     authorization: TenantAuthorizationContext = Depends(_ORG_DECIDE),
 ) -> dict[str, Any]:
-    """Checker decision on a submitted proposal; maker cannot self-approve."""
+    """Governed checker decision; narrow canonical Owner exception is audited."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}", record_id):
         raise HTTPException(status_code=422, detail="ORGANIZATION_RECORD_ID_INVALID")
     record_kind = "DEPARTMENT" if kind == "departments" else "POSITION"
@@ -582,8 +584,15 @@ async def decide_workforce_structure(
             raise HTTPException(status_code=404, detail="ORGANIZATION_NOT_FOUND")
         if current["status"] != "SUBMITTED" or current["revision"] != body.expected_revision:
             raise HTTPException(status_code=409, detail="ORGANIZATION_REVISION_CONFLICT")
-        if actor in (current["created_by"], current["submitted_by"]):
-            raise HTTPException(status_code=403, detail="ORGANIZATION_MAKER_CANNOT_APPROVE")
+        decision_basis = organization_decision_basis(
+            authorization=authorization,
+            actor=actor,
+            created_by=current["created_by"],
+            submitted_by=current["submitted_by"],
+            decision=body.decision,
+            reason=body.reason,
+            founder_override_acknowledged=body.founder_override_acknowledged,
+        )
         if record_kind == "POSITION" and body.decision == "APPROVE":
             department = records.find_one({
                 "tenant_id": tenant, "kind": "DEPARTMENT",
@@ -595,7 +604,8 @@ async def decide_workforce_structure(
             {"tenant_id": tenant, "kind": record_kind, "record_id": record_id,
              "status": "SUBMITTED", "revision": body.expected_revision},
             {"$set": {"status": "APPROVED" if body.decision == "APPROVE" else "REJECTED",
-                      "decided_by": actor, "decision_reason": body.reason},
+                      "decided_by": actor, "decision_reason": body.reason,
+                      "decision_authority_basis": decision_basis},
              "$inc": {"revision": 1}},
             return_document=True, session=session,
         )
