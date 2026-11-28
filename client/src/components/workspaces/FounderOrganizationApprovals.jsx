@@ -170,7 +170,8 @@ export default function FounderOrganizationApprovals() {
     const onKey=(event)=>{
       if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.defaultPrevented) return;
       const target=event.target;
-      if(target?.closest?.('input, textarea, select, button, [contenteditable="true"]')) return;
+      if(target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if(target?.closest?.('button') && !target?.closest?.('.founderApproval__record')) return;
       if(event.key!=='j'&&event.key!=='k') return;
       if(!rows.length || command.status==='PENDING') return;
       event.preventDefault();
@@ -178,6 +179,7 @@ export default function FounderOrganizationApprovals() {
       const next=(current+(event.key==='j'?1:-1)+rows.length)%rows.length;
       setSelected(rows[next].key);
       setReason('');setAck(false);
+      document.querySelectorAll('.founderApproval__record')[next]?.focus();
     };
     window.addEventListener('keydown',onKey);
     return()=>window.removeEventListener('keydown',onKey);
