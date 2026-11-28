@@ -1,8 +1,17 @@
 /**
- * WILSY OS — Founder Organization Approvals
- * VERSION: v1.0.0-HR03-FOUNDER-APPROVAL-ENTRY
- * Owner-only presentation for canonical WILSY employer, never an IAM grant.
- * EOS remains authoritative for exact-tenant read, decision and readback.
+ * TITLE: WILSY OS — Founder Organization Decision Workspace
+ * VERSION: v1.1.0-HR03-DECISION-FIRST-UX
+ * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
+ * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
+ * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
+ * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.1.0 replaces stacked review panels with responsive queue/detail composition, explicit source statuses and optional editable rationales.
+ * COMPLIANCE: WCAG 2.2 text contrast targets, POPIA section 19, GDPR Article 32.
+ * SECURITY / PRIVACY POSTURE: UI suggestions are not persisted until user submits a separately authorized decision; no client-generated approval truth.
+ * TENANT BOUNDARY: Canonical WILSY employer and current Owner presentation; EOS independently rechecks authenticated authorization.
+ * AUTHORITY BOUNDARY: No IAM grants, bypass or automatic approvals. Acknowledgement and EOS decision checks preserved.
+ * FINANCIAL AUTHORITY BOUNDARY: No payroll, release, execution or settlement commands.
  */
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
@@ -11,177 +20,178 @@ import {useTenants} from '../../contexts/tenantContext.jsx';
 import api from '../../services/api.js';
 
 const TENANT = 'WILSYTENANT-4CD2FZ4O';
+/** Informational, operator-editable suggested rationale; never preauthorizes or auto-submits a decision. */
+const DECISION_RATIONALE = Object.freeze({
+  organization: 'As Founder and Director of Wilsy (Pty) Ltd, I approve the Infrastructure & Operations department to establish accountable oversight of WILSY OS platform infrastructure, Python EOS services, cloud and database operations, security monitoring, incident response, release governance, backup and recovery, and business continuity. This department provides clearly assigned operational responsibilities for reliable enterprise service delivery. I acknowledge this is a Founder compensating decision, not an independent checker approval, and accept responsibility for the audited decision.',
+  activity: 'As Founder and Director of Wilsy (Pty) Ltd, I approve Software & technology services as the company’s primary business activity because WILSY OS is developed and operated as an enterprise software platform supporting business management, workforce operations, workflow automation, governance and operational services. Customer industries do not automatically become the company’s own activities. I acknowledge this Founder compensating decision, rather than an independent review, and accept responsibility for the classification and recorded audit evidence.',
+});
+
+const WORKSPACE_STYLES = `
+.founderApproval { min-height: calc(100vh - 160px); background: #f3f6fb; color: #142b49; padding: clamp(18px, 2.5vw, 34px); }
+.founderApproval * { box-sizing: border-box; }
+.founderApproval__container { max-width: 1260px; margin: 0 auto; display: grid; gap: 20px; }
+.founderApproval__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.founderApproval__eyebrow { color: #435b77; font-size: 12px; font-weight: 750; letter-spacing: .025em; }
+.founderApproval h1 { font-size: clamp(23px, 2vw, 29px); font-weight: 760; letter-spacing: -.035em; line-height: 1.15; margin: 5px 0 7px; color: #102945; }
+.founderApproval h2 { font-size: 17px; line-height: 1.3; font-weight: 730; margin: 0; color: #142b49; }
+.founderApproval p { line-height: 1.55; }
+.founderApproval__subtle { color: #52677f; font-size: 13px; margin: 0; }
+.founderApproval__toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.founderApproval__btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #adc0d6; background: #fff; color: #173c70; min-height: 40px; border-radius: 9px; font-size: 13px; font-weight: 700; padding: 9px 14px; cursor: pointer; text-align: center; }
+.founderApproval__btn:hover:not(:disabled) { background: #eaf2fb; }
+.founderApproval__btn:focus-visible, .founderApproval input:focus-visible, .founderApproval textarea:focus-visible { outline: 3px solid #2e69bc; outline-offset: 2px; }
+.founderApproval__btn:disabled { cursor: not-allowed; opacity: .65; }
+.founderApproval__btn--primary { background: #173c70; border-color: #173c70; color: #fff; }
+.founderApproval__btn--primary:hover:not(:disabled) { background: #102f5c; }
+.founderApproval__columns { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.45fr); gap: 18px; align-items: start; }
+.founderApproval__panel { background: #fff; border: 1px solid #cbd9e9; border-radius: 12px; box-shadow: 0 1px 2px rgba(21, 49, 84, .035); overflow: hidden; }
+.founderApproval__panelHead { border-bottom: 1px solid #e0e8f2; padding: 17px 19px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.founderApproval__panelBody { padding: 17px 19px; }
+.founderApproval__count { font-size: 12px; font-weight: 750; color: #173c70; padding: 5px 9px; background: #eaf1fa; border-radius: 7px; }
+.founderApproval__recordList { display: grid; gap: 9px; }
+.founderApproval__record { width: 100%; display: grid; gap: 5px; text-align: left; padding: 15px; border: 1px solid #d5e0ed; border-radius: 9px; background: #fff; color: #142b49; cursor: pointer; }
+.founderApproval__record:hover { background: #f5f8fd; }
+.founderApproval__record[aria-pressed="true"] { border-color: #2c5c95; background: #eff5fd; box-shadow: inset 3px 0 0 #1b508c; }
+.founderApproval__record strong { font-size: 14px; line-height: 1.35; }
+.founderApproval__recordMeta { font-size: 12px; color: #4c6178; line-height: 1.55; overflow-wrap: anywhere; }
+.founderApproval__recordTop { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.founderApproval__status { font-size: 11px; font-weight: 750; color: #75540b; background: #fff2d5; border: 1px solid #ead3a3; padding: 3px 7px; border-radius: 6px; }
+.founderApproval__decision { display: grid; gap: 16px; }
+.founderApproval__choice { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; align-items: center; }
+.founderApproval__label { display: block; color: #173652; font-size: 13px; font-weight: 720; line-height: 1.4; }
+.founderApproval__textarea { border: 1px solid #a7bdd5; border-radius: 9px; color: #142b49; font-size: 14px; line-height: 1.6; background: #fff; width: 100%; min-height: 158px; padding: 13px; resize: vertical; margin-top: 8px; }
+.founderApproval__ack { display: flex; align-items: flex-start; gap: 10px; border: 1px solid #d5e1ee; border-radius: 9px; padding: 12px; background: #f5f8fc; color: #193854; font-size: 13px; font-weight: 550; line-height: 1.55; cursor: pointer; }
+.founderApproval__ack input { width: 17px; height: 17px; margin: 1px 0 0; flex-shrink: 0; accent-color: #173c70; }
+.founderApproval__hint { color: #52677f; font-size: 12px; }
+.founderApproval__divider { height: 1px; background: #e1e9f2; }
+.founderApproval__notice { background: #f5f8fc; padding: 14px 17px; border: 1px solid #d7e2ee; border-radius: 10px; color: #193854; }
+.founderApproval__notice[data-tone="error"] { border-color: #d8aaa4; background: #fff6f5; }
+.founderApproval__notice[data-tone="success"] { border-color: #a5cfbc; background: #f1f9f5; }
+.founderApproval__placeholder { display: grid; justify-items: start; align-content: center; gap: 10px; min-height: 280px; }
+.founderApproval__actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 820px) { .founderApproval__columns { grid-template-columns: 1fr; } .founderApproval__placeholder { min-height: 140px; } }
+@media (max-width: 520px) { .founderApproval { padding: 14px; } .founderApproval__panelHead, .founderApproval__panelBody { padding: 14px; } .founderApproval__toolbar, .founderApproval__toolbar .founderApproval__btn { width: 100%; } .founderApproval__actions .founderApproval__btn { flex: 1; } }
+`;
+
 const card = {background:'#fff',border:'1px solid #cbd8e7',borderRadius:10,padding:'16px 18px'};
 const button = {minHeight:42,borderRadius:8,border:'1px solid #8fa8c6',background:'#fff',color:'#173c70',padding:'9px 14px',fontWeight:700,cursor:'pointer'};
 const primary = {...button,background:'#173c70',color:'#fff',borderColor:'#173c70'};
 const text = {color:'#193854',fontSize:14,lineHeight:1.5};
 const fail = (error) => error?.response?.status === 403 ? 'PERMISSION_DENIED' :
   error?.response?.status === 401 ? 'AUTHENTICATION_REQUIRED' :
-  error?.response?.status === 503 ? 'SOURCE_UNAVAILABLE' :
-  error?.response?.status ? 'HTTP_' + error.response.status : 'SOURCE_UNAVAILABLE';
-const registryValid = (d) => d?.schema === 'WILSY-HR-ORGANIZATION-REGISTRY/V1'
-  && d.source === 'EOS_HR_ORGANIZATION_REGISTRY' && d.tenant_id === TENANT
-  && Array.isArray(d.items) && Number.isSafeInteger(d.count) && d.count === d.items.length
-  && d.items.length <= 200 && d.items.every(item =>
-    ['DEPARTMENT','POSITION'].includes(item?.kind)
-    && ['DRAFT','SUBMITTED','APPROVED','REJECTED','RETIRED'].includes(item?.status)
-    && typeof item?.record_id === 'string' && typeof item?.name === 'string'
-    && Number.isSafeInteger(item?.revision));
-const activityValid = (d) => d?.schema === 'WILSY-HR-BUSINESS-ACTIVITY-CONTEXT/V1'
-  && d.source === 'EOS_APPROVED_TENANT_BUSINESS_ACTIVITIES'
-  && d.tenant_id === TENANT && ['APPROVED','UNCONFIGURED'].includes(d.status)
-  && Array.isArray(d.activity_ids) && Array.isArray(d.proposals)
-  && d.proposals.length <= 100 && d.proposals.every(p =>
-    typeof p?.proposal_id === 'string' && Number.isSafeInteger(p?.revision));
-
-export default function FounderOrganizationApprovals() {
-  const navigate=useNavigate();
-  const auth=useAuth() || {};
-  const {activeTenant,authorityMismatch}=useTenants();
-  const user=auth.user || {};
-  const selectedTenant=activeTenant?.tenantId || activeTenant?.tenant_id || activeTenant?.id;
-  const permitted=auth.isAuthenticated === true && !authorityMismatch
-    && auth.tenantId === TENANT && selectedTenant === TENANT
-    && user.role === 'tenant_owner' && typeof user.id === 'string' && !!user.id;
-  const [sources,setSources]=useState({status:'PENDING',structure:null,activity:null,errors:[]});
-  const [selected,setSelected]=useState(null);
-  const [reason,setReason]=useState('');
-  const [ack,setAck]=useState(false);
-  const [command,setCommand]=useState({status:'IDLE',message:''});
-  const keys=useRef(new Map());
-  const scope=String(user.id || '')+'|'+String(auth.sessionGeneration ?? '')+'|'+String(auth.tenantId || '');
-  const scopeRef=useRef(scope);
-  scopeRef.current=scope;
-  const serial=useRef(0);
-  const headers={'X-Tenant-ID':TENANT};
-  const load=useCallback(async () => {
-    if(!permitted) {setSources({status:'DENIED',structure:null,activity:null,errors:['OWNER_SESSION_REQUIRED']});return null;}
-    const sequence=++serial.current, currentScope=scopeRef.current;
-    setSources({status:'PENDING',structure:null,activity:null,errors:[]});
-    const results=await Promise.allSettled([
-      api.get('/hr/workforce/structure',{headers}),
-      api.get('/hr/workforce/structure/context',{headers}),
-    ]);
-    if(sequence !== serial.current || currentScope !== scopeRef.current) return null;
-    const structure=results[0].status === 'fulfilled' && registryValid(results[0].value?.data) ? results[0].value.data : null;
-    const activity=results[1].status === 'fulfilled' && activityValid(results[1].value?.data) ? results[1].value.data : null;
-    const errors=[];
-    if(!structure) errors.push('Department registry: '+(results[0].status === 'rejected' ? fail(results[0].reason) : 'INVALID_EOS_RESPONSE'));
-    if(!activity) errors.push('Business activities: '+(results[1].status === 'rejected' ? fail(results[1].reason) : 'INVALID_EOS_RESPONSE'));
-    setSources({status:errors.length?'PARTIAL':'VERIFIED',structure,activity,errors});
-    return {structure,activity};
-  },[permitted,scope]);
-  useEffect(()=>{keys.current.clear();setSelected(null);setReason('');setAck(false);setCommand({status:'IDLE',message:''});void load();return()=>{serial.current+=1;};},[load]);
-  const rows=[
-    ...(sources.structure?.items || []).filter(item=>item.status === 'SUBMITTED').map(item=>({
-      key:'org:'+item.kind+':'+item.record_id,
-      kind:'organization',label:item.name,detail:(item.kind === 'DEPARTMENT' ? 'Department' : 'Position')+' · '+item.record_id,
-      status:item.status,revision:item.revision,recordId:item.record_id,recordKind:item.kind,
-      maker:item.current_principal_is_maker === true,
-    })),
-    ...(sources.activity?.proposals || []).filter(item=>item.status === 'SUBMITTED').map(item=>({
-      key:'activity:'+item.proposal_id,kind:'activity',label:'Business activity proposal',
-      detail:item.activity_ids.join(', '),status:item.status,revision:item.revision,
-      proposalId:item.proposal_id,maker:item.current_principal_is_maker === true,
-    })),
-  ];
-  const approve=async () => {
-    if(!permitted || command.status === 'PENDING' || !selected ||
-      !ack || reason.trim().length < 20 || reason.trim().length > 2000) return;
-    const row=rows.find(item=>item.key===selected);
-    if(!row) {setCommand({status:'UNVERIFIED',message:'Selection no longer appears in verified EOS source. Refresh.'});return;}
-    const path=row.kind === 'organization'
-      ? '/hr/workforce/structure/'+(row.recordKind === 'POSITION'?'positions':'departments')+'/'+encodeURIComponent(row.recordId)+'/decision'
-      : '/hr/workforce/structure/context/proposals/'+encodeURIComponent(row.proposalId)+'/decision';
-    const payload={expected_revision:row.revision,decision:'APPROVE',reason:reason.trim(),
-      founder_override_acknowledged:true};
-    const fingerprint=JSON.stringify({scope,path,payload});
-    const key=keys.current.get(fingerprint) || crypto.randomUUID();
-    keys.current.set(fingerprint,key);
-    const currentScope=scopeRef.current;
-    setCommand({status:'PENDING',message:'EOS is verifying the decision and source readback.'});
-    try {
-      const response=await api.post(path,payload,{headers:{...headers,'Idempotency-Key':key}});
-      if(currentScope!==scopeRef.current) return;
-      const returned=row.kind==='organization' ? response?.data?.record : response?.data?.proposal;
-      const expectedSchema=row.kind==='organization'
-        ? 'WILSY-HR-ORGANIZATION-COMMAND/V1' : 'WILSY-HR-BUSINESS-ACTIVITY-COMMAND/V1';
-      if(response?.data?.schema!==expectedSchema || response.data.tenant_id!==TENANT ||
-        returned?.status!=='APPROVED' || returned?.revision!==row.revision+1)
-        throw Error('UNVERIFIED_DECISION_RESPONSE');
-      const readback=await api.get(row.kind==='organization'?'/hr/workforce/structure':'/hr/workforce/structure/context',{headers});
-      if(currentScope!==scopeRef.current) return;
-      const body=readback?.data;
-      const verified=row.kind==='organization'
-        ? registryValid(body) && body.items.some(item=>item.record_id===row.recordId &&
-          item.kind===row.recordKind && item.status==='APPROVED' && item.revision===returned.revision)
-        : activityValid(body) && body.proposals.some(item=>item.proposal_id===row.proposalId &&
-          item.status==='APPROVED' && item.revision===returned.revision &&
-          item.activity_ids.every(id=>body.activity_ids.includes(id)));
-      if(!verified) throw Error('EOS_READBACK_NOT_VERIFIED');
-      keys.current.delete(fingerprint);
-      setSelected(null);setReason('');setAck(false);
-      setCommand({status:'VERIFIED',message:'Approved by EOS. Revision '+returned.revision+' independently verified after readback.'});
-      await load();
-    } catch(error) {
-      if(currentScope!==scopeRef.current) return;
-      setCommand({status:'FAILED',message:fail(error)==='PERMISSION_DENIED'
-        ? 'EOS denied the Owner decision permission. The existing IAM grant must be verified; no approval occurred.'
-        : error?.response?.status===409
-          ? 'Proposal revision changed or conflicted. Refresh the verified queue before a new decision.'
-          : 'EOS approval or persisted readback is not verified. Do not claim approval.'});
-    }
-  };
-  return <main style={{minHeight:'calc(100vh - 160px)',background:'#f4f7fb',color:'#142b49',padding:'clamp(16px,3vw,36px)'}}>
-    <div style={{maxWidth:1120,margin:'0 auto',display:'grid',gap:15}}>
-      <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12}}>
-        <div><h1 style={{fontSize:26,fontWeight:750,margin:'0 0 6px'}}>Founder organization approvals</h1>
-          <p style={{...text,margin:0}}>WILSY company · Source-verified department and activity decisions</p></div>
-        <div style={{display:'flex',gap:9}}>
-          <button style={button} onClick={()=>navigate('/headquarters')}>Back to Headquarters</button>
-          <button style={button} onClick={()=>void load()} disabled={!permitted||sources.status==='PENDING'}>Refresh decisions</button>
+  error?.response?  const activeRow = rows.find(item => item.key === selected);
+  const isReasonValid = reason.trim().length >= 20 && reason.trim().length <= 2000;
+  const canApprove = Boolean(activeRow && ack && isReasonValid && command.status !== 'PENDING' && permitted);
+  return <main className="founderApproval">
+    <style>{WORKSPACE_STYLES}</style>
+    <div className="founderApproval__container">
+      <header className="founderApproval__top">
+        <div>
+          <div className="founderApproval__eyebrow">HEADQUARTERS / GOVERNED DECISIONS</div>
+          <h1>Organization approvals</h1>
+          <p className="founderApproval__subtle">Review WILSY company decisions with a clear audit trail.</p>
+        </div>
+        <div className="founderApproval__toolbar">
+          <button className="founderApproval__btn" type="button" onClick={()=>navigate('/headquarters')}>Back to Headquarters</button>
+          <button className="founderApproval__btn" type="button" onClick={()=>void load()} disabled={!permitted || sources.status==='PENDING' || command.status==='PENDING'}>Refresh queue</button>
         </div>
       </header>
-      {!permitted ? <section role="alert" style={card}>Owner session or exact employer tenant could not be verified. No records are shown.</section> :
-        <>
-          {sources.errors.length>0 && <section role="alert" style={card}>
-            <strong>EOS source verification incomplete.</strong>
-            {sources.errors.map(error=><p key={error} style={text}>{error}</p>)}
-            <p style={text}>Missing sources are not treated as empty queues or permissions.</p>
-          </section>}
-          {sources.status==='PENDING' && <p role="status" style={text}>Checking authorized EOS approval sources…</p>}
-          {sources.status!=='PENDING' && sources.status!=='DENIED' && <section aria-label="Pending Organization decisions" style={card}>
-            <h2 style={{fontSize:18,margin:'0 0 12px'}}>Pending decisions · {rows.length} verified</h2>
-            {!rows.length && sources.status==='VERIFIED' && <p style={text}>No submitted department or business activity decisions are pending in EOS.</p>}
-            {!rows.length && sources.status!=='VERIFIED' && <p style={text}>The complete approval queue cannot yet be verified.</p>}
-            <div style={{display:'grid',gap:9}}>
-              {rows.map(row=><div key={row.key} style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',alignItems:'center',padding:'12px',border:'1px solid #d8e4ef',borderRadius:8}}>
-                <div><strong>{row.label}</strong><div style={{fontSize:13,color:'#435a75'}}>{row.detail} · SUBMITTED · Revision {row.revision}</div></div>
-                <button type="button" style={button} onClick={()=>{setSelected(row.key);setReason('');setAck(false);setCommand({status:'IDLE',message:''});}}>Review approval</button>
-              </div>)}
+      {!permitted ? <section className="founderApproval__notice" data-tone="error" role="alert">
+        <strong>Owner authorization not established</strong>
+        <p className="founderApproval__subtle">WILSY Owner and current company tenant must both be verified before decisions are shown.</p>
+      </section> : <>
+        {sources.errors.length>0 && <section className="founderApproval__notice" data-tone="error" role="alert">
+          <strong>One or more EOS approval sources could not be verified.</strong>
+          {sources.errors.map(error=><p key={error} className="founderApproval__subtle">{error}</p>)}
+          <p className="founderApproval__subtle">Unavailable is not an empty queue or permission.</p>
+        </section>}
+        {command.status !== 'IDLE' && <section className="founderApproval__notice" data-tone={command.status==='VERIFIED'?'success':command.status==='PENDING'?'neutral':'error'} role="status" aria-live="polite">
+          <strong>{command.status==='VERIFIED'?'Decision verified by EOS':command.status==='PENDING'?'Checking EOS decision…':'Decision not verified'}</strong>
+          <p className="founderApproval__subtle">{command.message}</p>
+        </section>}
+        <div className="founderApproval__columns">
+          <section className="founderApproval__panel" aria-label="Pending Organization decisions">
+            <div className="founderApproval__panelHead">
+              <h2>Awaiting your decision</h2>
+              <span className="founderApproval__count">{sources.status==='PENDING'?'Loading':sources.status==='VERIFIED'?rows.length+' pending':rows.length+' known'}</span>
             </div>
-          </section>}
-          {selected && rows.some(row=>row.key===selected) && <section aria-label="Founder decision form" style={card}>
-            <h2 style={{fontSize:18,margin:'0 0 10px'}}>Approve {rows.find(row=>row.key===selected)?.label}</h2>
-            <p style={text}>This is a documented Founder compensating decision, not an independent checker review. EOS must separately authorize it.</p>
-            <label style={{display:'grid',gap:7,fontWeight:700,color:'#142b49'}}>Approval justification (20–2000 characters)
-              <textarea rows={4} maxLength={2000} value={reason} onChange={event=>setReason(event.target.value)}
-                style={{width:'100%',borderRadius:7,border:'1px solid #91a8c3',padding:12,color:'#142b49',background:'#fff',fontSize:14}}/>
-            </label>
-            <label style={{display:'flex',gap:10,margin:'14px 0',fontWeight:600,color:'#142b49',lineHeight:1.5}}>
-              <input type="checkbox" checked={ack} onChange={event=>setAck(event.target.checked)}/>
-              I acknowledge this exceptional Founder approval and its audit responsibility.
-            </label>
-            <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-              <button type="button" style={primary} disabled={!ack||reason.trim().length<20||command.status==='PENDING'} onClick={()=>void approve()}>Approve through EOS</button>
-              <button type="button" style={button} onClick={()=>{setSelected(null);setAck(false);setReason('');}}>Cancel</button>
+            <div className="founderApproval__panelBody">
+              {sources.status==='PENDING' && <p className="founderApproval__subtle" role="status">Reading authorized EOS sources…</p>}
+              {sources.status!=='PENDING' && !rows.length && <p className="founderApproval__subtle">
+                {sources.status==='VERIFIED'?'No submitted Organization decisions are awaiting review.':'The complete queue is not verified.'}
+              </p>}
+              <div className="founderApproval__recordList">
+                {rows.map((row)=> <button type="button" className="founderApproval__record" key={row.key}
+                  aria-pressed={selected===row.key}
+                  onClick={()=>{setSelected(row.key);setReason('');setAck(false);setCommand({status:'IDLE',message:''});}}>
+                  <span className="founderApproval__recordTop">
+                    <strong>{row.label}</strong>
+                    <span className="founderApproval__status">Submitted</span>
+                  </span>
+                  <span className="founderApproval__recordMeta">{row.kind==='activity'?'Business classification':row.recordKind==='POSITION'?'Position proposal':'Department'} · Revision {row.revision}</span>
+                  <span className="founderApproval__recordMeta">{row.kind==='activity'?row.detail:row.recordId}</span>
+                </button>)}
+              </div>
             </div>
-          </section>}
-          {command.status!=='IDLE' && <section role="status" aria-live="polite" style={card}>
-            <strong>{command.status==='VERIFIED'?'Decision verified':command.status==='PENDING'?'Verifying decision':'Decision not verified'}</strong>
-            <p style={{...text,margin:'5px 0 0'}}>{command.message}</p>
-          </section>}
-        </>}
+          </section>
+          <section className="founderApproval__panel" aria-label="Founder decision workspace">
+            <div className="founderApproval__panelHead">
+              <h2>{activeRow?'Decision review':'Review a proposal'}</h2>
+              {activeRow && <span className="founderApproval__count">Revision {activeRow.revision}</span>}
+            </div>
+            <div className="founderApproval__panelBody">
+              {!activeRow && <div className="founderApproval__placeholder">
+                <strong>{sources.status==='PENDING'?'Verifying approval sources':'Choose a pending decision'}</strong>
+                <p className="founderApproval__subtle">Select a submitted department or business activity on the left to review its reason and approve it through EOS.</p>
+              </div>}
+              {activeRow && <div className="founderApproval__decision">
+                <div>
+                  <span className="founderApproval__eyebrow">{activeRow.kind==='activity'?'BUSINESS ACTIVITY':'ORGANIZATION STRUCTURE'}</span>
+                  <h2 style={{fontSize:21,margin:'6px 0'}}>{activeRow.label}</h2>
+                  <p className="founderApproval__subtle">{activeRow.detail} · Submitted · Revision {activeRow.revision}</p>
+                </div>
+                <div className="founderApproval__notice">
+                  <strong>Founder compensating approval</strong>
+                  <p className="founderApproval__subtle" style={{marginTop:5}}>This decision is not an independent checker review. EOS must separately authorize your Owner capacity and record the reason.</p>
+                </div>
+                <div>
+                  <div className="founderApproval__choice">
+                    <label className="founderApproval__label" htmlFor="founder-approval-reason">Approval justification</label>
+                    <button type="button" className="founderApproval__btn" onClick={()=>{setReason(DECISION_RATIONALE[activeRow.kind]);setAck(false);}}>
+                      Use suggested reason
+                    </button>
+                  </div>
+                  <textarea id="founder-approval-reason" className="founderApproval__textarea" rows={5}
+                    maxLength={2000} value={reason} onChange={event=>setReason(event.target.value)}
+                    placeholder="Explain the organizational purpose, why the decision is appropriate, and your accountability." />
+                  <p className="founderApproval__hint" style={{margin:'5px 0 0'}}>Your reason is editable and will be included in the EOS command. {reason.trim().length}/2000 characters; minimum 20.</p>
+                </div>
+                <div className="founderApproval__divider"/>
+                <label className="founderApproval__ack">
+                  <input type="checkbox" checked={ack} onChange={event=>setAck(event.target.checked)}/>
+                  <span>I acknowledge that I am making an exceptional Founder decision, not an independent checker approval, and accept responsibility for the EOS audit evidence.</span>
+                </label>
+                <div className="founderApproval__actions">
+                  <button type="button" className="founderApproval__btn founderApproval__btn--primary"
+                    disabled={!canApprove} onClick={()=>void approve()}>Approve through EOS</button>
+                  <button type="button" className="founderApproval__btn" onClick={()=>{setSelected(null);setReason('');setAck(false);}}>Close review</button>
+                </div>
+                <p className="founderApproval__hint" style={{margin:0}}>Approval is confirmed only after EOS verifies the decision and its persisted readback.</p>
+              </div>}
+            </div>
+          </section>
+        </div>
+      </>}
     </div>
   </main>;
 }
+
+/*
+ * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
+ * VERSION: v1.1.0-HR03-DECISION-FIRST-UX
+ * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
+ * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
+ * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
+ * FINANCIAL EXECUTION AUTHORITY: None. Kennel EOS exclusively owns financial execution.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
