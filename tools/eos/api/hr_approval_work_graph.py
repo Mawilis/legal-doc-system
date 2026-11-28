@@ -234,7 +234,7 @@ def read_pending(db: Any, *, tenant: str, capacity: str, limit: int = 100) -> di
 
 
 # ARTIFACT: tools/eos/api/hr_approval_work_graph.py
-# VERSION: v1.0.0-HR03-DURABLE-APPROVAL-GRAPH
+# VERSION: v1.1.0-HR03-VERIFIABLE-SOURCE-TIME
 # AUTHORITY BOUNDARY: EOS source owners keep all approval mutations.
 # TENANT POSTURE: Exact authorized tenant and current IAM only.
 # FAIL-CLOSED POSTURE: Source divergence and invalid commands reject.
