@@ -1,4 +1,18 @@
-"""HR03 source-owned approval projection through the existing My Work pipeline."""
+"""TITLE: WILSY OS Source-owned Organization approvals routed into authenticated My Work
+VERSION: v1.0.0-HR03-MY-WORK-GRAPH-CERT
+AUTHORITY: WILSY OS Core Governance — regression certification only.
+EPITOME: Source-owned Organization approvals routed into authenticated My Work without creating production IAM, tenant or state.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr03_approval_my_work_bridge.py
+COLLABORATION / OWNERSHIP: Python EOS HR03 approval graph and its source consumers.
+CERTIFICATION / UPDATE DATE: 2026-11-28
+CHANGELOG: v1.0.0-HR03-MY-WORK-GRAPH-CERT establishes source-owned, fail-closed approval certification.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic principals, database doubles and no secrets.
+TENANT BOUNDARY: Explicit canonical and hostile tenant fixtures.
+AUTHORITY BOUNDARY: Tests never create an authenticated business grant.
+FINANCIAL AUTHORITY BOUNDARY: No execution, payroll or settlement authority.
+FAIL-CLOSED POSTURE: Divergent, denied and stale decisions are asserted as errors.
+"""
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -68,3 +82,11 @@ def test_missing_separately_admitted_decision_does_not_infer_approval_work(monke
         organization_read=scope, organization_decide=None,
     )
     assert result is None
+
+# ARTIFACT: tests/unit/test_hr03_approval_my_work_bridge.py
+# VERSION: v1.0.0-HR03-MY-WORK-GRAPH-CERT
+# AUTHORITY BOUNDARY: Regression evidence, no permissions or business grants.
+# TENANT POSTURE: Exact authenticated source scope; hostile scope denied.
+# FAIL-CLOSED POSTURE: No synthetic approval success on malformed evidence.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
