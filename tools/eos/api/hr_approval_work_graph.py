@@ -187,7 +187,7 @@ def read_pending(db: Any, *, tenant: str, capacity: str, limit: int = 100) -> di
                 "tenant_id": tenant, "proposal_id": row["subject_ref"],
             }, {"_id": 0, "status": 1, "revision": 1})
         else:
-            source = db.get_collection("hr_organization_registry").find_one({
+            source = db.get_collection("hr_organization_records").find_one({
                 "tenant_id": tenant, "kind": row["kind"],
                 "record_id": row["subject_ref"],
             }, {"_id": 0, "status": 1, "revision": 1})
