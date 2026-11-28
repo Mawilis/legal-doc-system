@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION
+ * VERSION: v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -9,23 +9,24 @@
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
  * CHANGELOG:
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION certifies the new enterprise-sector and source-aware department selector without weakening existing approved-name suppression, draft preservation or no-write-before-save checks.
  *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION independently resets command transport and supplies deterministic secure random command IDs in mounted tests, preserving production crypto and exact idempotency assertions.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION covers exact-tenant organizational draft POST, independently verified registry readback and denied command without false success.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION asserts the source-denied organization without relying on retired EOS-voice copy; foreign-tenant response remains concealed and authority checks unchanged.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION uses the actual canonical requisition envelope (requisition_id, position_title, department_id) and bounded pagination semantics; rejects invented fixture shapes.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION verifies visible observed zeros, absent duplicate actions, independent headcount totals, page-scoped approved counts, and governed navigation without fabricating a position master.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION closes the candidate-intake dialog before the headcount handoff, preserving authentic modal interaction and proving no candidate write occurs without an explicit source-authorized command.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION verifies candidate intake remains accessible across paginated headcount, opens the existing EOS command modal, and performs no write before the governed submission.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION asserts both header and inline candidate intake remain disabled until a verified approved requisition exists, without relaxing backend command validation.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION verifies genuine zero-employee HR Director progressive navigation, Workforce first actions, Hiring pipeline, candidate admission guard and Headcount handoff without synthetic persisted state.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION verifies that an observed department navigates into existing authorized server-side directory search without inventing organization commands.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION asserts source-verified empty organization, exact tenant and schema verification, and foreign organization concealment in the Workforce subview.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION confirms global search exposes the accessible directory employee button, not a retired standalone table text node; source, tenant, detail and denial assertions remain in force.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION uses a canonical opaque synthetic employee identifier and waits for independently verified detail before asserting profile content; no production authority changed.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION certifies the authenticated Workforce directory and exact-tenant detail read, safe preview and denial-without-profile; earlier EOS provenance and tenant-invalidated contracts remain intact.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION verifies accessible Ready status for individually verified EOS sources after sentence-case UI simplification; retained tenant, provenance, denial and command-journey assertions remain unchanged.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION asserts the actual EOS-derived workforce metric, source readiness labels and governed empty-state headcount entry instead of retired presentation strings; prior tenant, denial and legacy-route assertions remain in force.
- *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION verifies that separate denied HR sources display an accurate capacity-specific warning without false zero.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION covers exact-tenant organizational draft POST, independently verified registry readback and denied command without false success.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION asserts the source-denied organization without relying on retired EOS-voice copy; foreign-tenant response remains concealed and authority checks unchanged.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION uses the actual canonical requisition envelope (requisition_id, position_title, department_id) and bounded pagination semantics; rejects invented fixture shapes.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION verifies visible observed zeros, absent duplicate actions, independent headcount totals, page-scoped approved counts, and governed navigation without fabricating a position master.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION closes the candidate-intake dialog before the headcount handoff, preserving authentic modal interaction and proving no candidate write occurs without an explicit source-authorized command.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION verifies candidate intake remains accessible across paginated headcount, opens the existing EOS command modal, and performs no write before the governed submission.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION asserts both header and inline candidate intake remain disabled until a verified approved requisition exists, without relaxing backend command validation.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION verifies genuine zero-employee HR Director progressive navigation, Workforce first actions, Hiring pipeline, candidate admission guard and Headcount handoff without synthetic persisted state.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION verifies that an observed department navigates into existing authorized server-side directory search without inventing organization commands.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION asserts source-verified empty organization, exact tenant and schema verification, and foreign organization concealment in the Workforce subview.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION confirms global search exposes the accessible directory employee button, not a retired standalone table text node; source, tenant, detail and denial assertions remain in force.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION uses a canonical opaque synthetic employee identifier and waits for independently verified detail before asserting profile content; no production authority changed.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION certifies the authenticated Workforce directory and exact-tenant detail read, safe preview and denial-without-profile; earlier EOS provenance and tenant-invalidated contracts remain intact.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION verifies accessible Ready status for individually verified EOS sources after sentence-case UI simplification; retained tenant, provenance, denial and command-journey assertions remain unchanged.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION asserts the actual EOS-derived workforce metric, source readiness labels and governed empty-state headcount entry instead of retired presentation strings; prior tenant, denial and legacy-route assertions remain in force.
+ *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION verifies that separate denied HR sources display an accurate capacity-specific warning without false zero.
  *   v1.0.2-HEADCOUNT-OVERVIEW-PAGE-RUNTIME models the source-bound paginated Python EOS headcount Overview envelope in mounted People runtime tests.
  *   v1.0.1-SINGLE-AUTHORIZED-OVERVIEW-RECOVERY expects the single governed capacity-recovery state rather than multiple denied notices and empty metrics.
  *   v1.0.0-PEOPLE-OVERVIEW-LIVE-SOURCE-CONTRACT — Exercises authenticated Python EOS workforce overview, exact-tenant source read and context-aware global People search.
@@ -334,10 +335,10 @@ describe('production People Overview source contracts', () => {
     fireEvent.click(screen.getByRole('button', {name: 'Organization', exact: true}));
     fireEvent.click(await screen.findByRole('button', {name: 'Create department'}));
     const form = screen.getByRole('form', {name: 'Organization draft form'});
-    const activity = within(form).getByLabelText('Business activity');
+    const activity = within(form).getByRole('combobox', {name: 'Browse department business sectors'});
     fireEvent.change(activity, {target: {value: 'legal'}});
-    const suggestions = within(form).getByLabelText('Suggested department');
-    expect(within(suggestions).queryByRole('option', {name: 'Litigation'})).not.toBeInTheDocument();
+    const suggestions = within(form).getByRole('combobox', {name: 'Select a department reference'});
+    expect(within(suggestions).queryByRole('option', {name: /^Litigation( ·|$)/})).not.toBeInTheDocument();
     fireEvent.change(suggestions, {target: {value: 'Legal Practice'}});
     expect(within(form).getByLabelText('Name')).toHaveValue('Legal Practice');
     expect(within(form).getByLabelText('Unique code')).toHaveValue('DEP-LEGAL-PRACTICE');
@@ -345,7 +346,7 @@ describe('production People Overview source contracts', () => {
     expect(mockState.apiPost).not.toHaveBeenCalled();
     fireEvent.change(activity, {target: {value: 'agriculture'}});
     expect(within(form).getByLabelText('Name')).toHaveValue('Legal Practice');
-    expect(within(form).getByRole('option', {name: 'Crop Production'})).toBeInTheDocument();
+    expect(within(form).getByRole('option', {name: /^Crop Production · Agriculture & farming$/})).toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText('Name'), {target: {value: 'Our custom department'}});
     expect(within(form).getByLabelText('Name')).toHaveValue('Our custom department');
     expect(mockState.apiPost).not.toHaveBeenCalled();
@@ -765,7 +766,7 @@ describe('production People Overview source contracts', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
- * VERSION: v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION
+ * VERSION: v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION
  * AUTHORITY BOUNDARY: Source-read regression; Python EOS owns IAM and workforce truth.
  * TENANT POSTURE: Synthetic tenant and employee examples only.
  * FAIL-CLOSED POSTURE: Denied source never materializes false workforce counts.

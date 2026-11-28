@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.9.0-HR04-POSITION-DRAFT-MOUNTED-CERT
+ * VERSION: v1.11.0-HR05-DEPARTMENT-AND-ROLE-PRODUCT-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,11 +8,13 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v1.11.0-HR05-DEPARTMENT-AND-ROLE-PRODUCT-CERT also certifies selection of an EOS Legal Operations role reference in the mounted Position form without granting a subscription or staff role.
+ * CHANGELOG: v1.10.0-HR05-DEPARTMENT-PRODUCT-SELECTOR-CERT verifies the mounted department draft browses executive, sector and all eight EOS product reference families, prefills CEO office and legal department fields, and emits no unapproved command.
  * CHANGELOG: v1.9.0-HR04-POSITION-DRAFT-MOUNTED-CERT mounts the real HR Organization position form, searches CFO/architecture reference titles, verifies prefilled name/code and approved department while preserving independent EOS creation authority.
  * CHANGELOG: v1.8.2-HIRING-EMPTY-CONTRACT-RECONCILIATION uses current People navigation and canonical workforce provenance; preserves source-readback, custody, 401 and cross-tenant race assertions.
  * CHANGELOG:
- *   v1.9.0-HR04-POSITION-DRAFT-MOUNTED-CERT asserts the real verified-empty Hiring heading instead of deleted prototype copy; preserves all candidate command idempotency, evidence, tenant, session, and source readback journeys.
- *   v1.9.0-HR04-POSITION-DRAFT-MOUNTED-CERT checks the canonical Workforce employee button after the tab's table-to-directory migration; existing candidate command, session invalidation, tenant swap and EOS readback checks are preserved.
+ *   v1.11.0-HR05-DEPARTMENT-AND-ROLE-PRODUCT-CERT asserts the real verified-empty Hiring heading instead of deleted prototype copy; preserves all candidate command idempotency, evidence, tenant, session, and source readback journeys.
+ *   v1.11.0-HR05-DEPARTMENT-AND-ROLE-PRODUCT-CERT checks the canonical Workforce employee button after the tab's table-to-directory migration; existing candidate command, session invalidation, tenant swap and EOS readback checks are preserved.
  *   v1.7.0-EOS-CANDIDATE-EVIDENCE-LOOP — Certifies streamed candidate evidence custody, exact binary digest/size readback, stage-command gating, and stale-scope evidence response rejection.
  *   v1.6.0-EOS-HIRING-COMMAND-LOOP — Certifies source-owned candidate command acknowledgement, exact tenant readback, stable idempotent retry, and no legacy write path.
  *   v1.5.0-CANONICAL-HIRING-READS — Exercises the Python EOS candidate and offer projections, asserts opaque identity display, and prevents local legacy mutations.
@@ -246,6 +248,48 @@ beforeEach(() => {
 });
 
 describe('mounted HR dashboard read-state boundaries', () => {
+  it('discovers a Founder executive office, then separately browses EOS Legal product departments without creating tenant records', async () => {
+    window.history.replaceState(null, '', '/people/workforce/organization');
+    mockState.apiGet.mockImplementation(path => {
+      if (path === '/hr/workforce/structure') return Promise.resolve({data:{
+        schema:'WILSY-HR-ORGANIZATION-REGISTRY/V1',
+        source:'EOS_HR_ORGANIZATION_REGISTRY',
+        tenant_id:'TENANT-HR-A',count:1,
+        items:[{kind:'DEPARTMENT',status:'APPROVED',record_id:'DEP-OPS',
+          name:'Infrastructure & Operations',revision:3}],
+      }});
+      if (path === '/hr/workforce/overview') return Promise.resolve({data:{
+        schema:'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',source:'AUTHORISED_HR_EMPLOYEE_REGISTRY',
+        tenant_id:'TENANT-HR-A',metrics:{active_employees:1,departments:1},
+        generated_at:'2026-11-27T00:00:00Z',
+      }});
+      if (path === '/hr/workforce') return Promise.resolve(validPage('HR Certificate Employee'));
+      return Promise.reject(Object.assign(new Error('synthetic unavailable source'),{response:{status:404}}));
+    });
+    render(<HrDashboard/>);
+    fireEvent.click(await screen.findByRole('button',{name:'Create department'}));
+    const sector=screen.getByRole('combobox',{name:'Browse department business sectors'});
+    expect(sector.value).toBe('executive');
+    const departments=screen.getByRole('combobox',{name:'Select a department reference'});
+    fireEvent.change(departments,{target:{value:'Office of the Chief Executive Officer'}});
+    expect(screen.getByPlaceholderText('Enter your department name').value)
+      .toBe('Office of the Chief Executive Officer');
+    expect(document.querySelector('#wilsy-organization-record-code').value)
+      .toBe('DEP-OFFICE-OF-THE-CHIEF-EXECUTIVE-OFFICER');
+    const product=screen.getByRole('combobox',{name:'Browse WILSY product department references'});
+    fireEvent.change(product,{target:{value:'LEGAL_OPERATIONS'}});
+    const search=screen.getByRole('searchbox',{name:'Search enterprise department references'});
+    fireEvent.change(search,{target:{value:'evidence'}});
+    expect(screen.getByRole('combobox',{name:'Select a department reference'}))
+      .toHaveTextContent('Legal Evidence Management');
+    fireEvent.change(departments,{target:{value:'Legal Evidence Management'}});
+    expect(screen.getByPlaceholderText('Enter your department name').value)
+      .toBe('Legal Evidence Management');
+    expect(document.querySelector('#wilsy-organization-record-code').value)
+      .toBe('DEP-LEGAL-EVIDENCE-MANAGEMENT');
+    expect(screen.getByText(/not your tenant's active subscriptions/)).toBeInTheDocument();
+  });
+
   it('selects a searched CFO profile within the real governed position draft without creating an employee', async () => {
     window.history.replaceState(null, '', '/people/workforce/organization');
     mockState.apiGet.mockImplementation(path => {
@@ -275,6 +319,13 @@ describe('mounted HR dashboard read-state boundaries', () => {
       .toBe('POS-CHIEF-FINANCIAL-OFFICER');
     expect(screen.getByRole('combobox',{name:/Approved department code/})).toHaveTextContent('Executive');
     expect(screen.getByText(/Founder\/shareholder status, corporate offices/)).toBeInTheDocument();
+    const product=screen.getByRole('combobox',{name:'Browse WILSY product position titles'});
+    fireEvent.change(product,{target:{value:'LEGAL_OPERATIONS'}});
+    fireEvent.change(search,{target:{value:'legal operations director'}});
+    fireEvent.change(select,{target:{value:'Legal Operations Director'}});
+    expect(screen.getByPlaceholderText('Enter the position title').value).toBe('Legal Operations Director');
+    expect(document.querySelector('#wilsy-organization-record-code').value)
+      .toBe('POS-LEGAL-OPERATIONS-DIRECTOR');
     expect(mockState.apiGet).toHaveBeenCalledWith('/hr/workforce/structure',expect.anything());
     // Selection only composes a proposal; no person, appointment or grant is created.
   });
@@ -634,7 +685,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.9.0-HR04-POSITION-DRAFT-MOUNTED-CERT
+ * VERSION: v1.11.0-HR05-DEPARTMENT-AND-ROLE-PRODUCT-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.
