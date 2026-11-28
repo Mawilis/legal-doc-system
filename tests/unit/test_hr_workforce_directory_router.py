@@ -408,7 +408,8 @@ def test_observed_workforce_organization_requires_database(
 class _OrganizationDocumentStore:
     """Deterministic transaction double for proposed organization commands."""
 
-    def __init__(self) -> None:
+    def __init__(self, database: "_OrganizationDatabase" | None = None) -> None:
+        self.database = database
         self.rows: list[dict[str, Any]] = []
         self.indexes: list[tuple[Any, bool]] = []
 
@@ -435,6 +436,19 @@ class _OrganizationDocumentStore:
             row[field] += count
         return dict(row)
 
+    def update_one(
+        self, query: dict[str, Any], mutation: dict[str, Any],
+        session: Any = None,
+    ) -> Any:
+        row = next((value for value in self.rows
+                    if all(value.get(k) == v for k, v in query.items())), None)
+        if row is None:
+            return SimpleNamespace(matched_count=0)
+        row.update(mutation.get("$set", {}))
+        for field, count in mutation.get("$inc", {}).items():
+            row[field] = row.get(field, 0) + count
+        return SimpleNamespace(matched_count=1)
+
     def find(self, query: dict[str, Any], projection: Any = None) -> _Cursor:
         return _Cursor([dict(row) for row in self.rows
                         if all(row.get(k) == v for k, v in query.items())])
@@ -442,11 +456,17 @@ class _OrganizationDocumentStore:
 
 class _OrganizationDatabase:
     def __init__(self) -> None:
-        self.records = _OrganizationDocumentStore()
-        self.events = _OrganizationDocumentStore()
+        self.records = _OrganizationDocumentStore(self)
+        self.events = _OrganizationDocumentStore(self)
+        self.collections: dict[str, _OrganizationDocumentStore] = {
+            subject._ORG_COLLECTION: self.records,
+            subject._ORG_EVENTS: self.events,
+        }
 
     def get_collection(self, name: str, **_: Any) -> _OrganizationDocumentStore:
-        return self.records if name == subject._ORG_COLLECTION else self.events
+        if name not in self.collections:
+            self.collections[name] = _OrganizationDocumentStore(self)
+        return self.collections[name]
 
 
 class _OrganizationSession:
@@ -523,6 +543,10 @@ def test_organization_department_and_position_require_independent_approval(
                             headers={"Idempotency-Key": "submit-dept-command-0001"})
     assert submitted.status_code == 200
     assert submitted.json()["record"]["revision"] == 2
+    from tools.eos.api import hr_approval_work_graph as graph
+    assert len(db.get_collection(graph.COLLECTION).rows) == 1
+    assert len(db.get_collection(graph.STEPS).rows) == 1
+    assert len(db.get_collection(graph.EDGES).rows) == 1
     self_decision = client.post(
         root + "/departments/DEP-OPERATIONS/decision",
         json={"expected_revision": 2, "decision": "APPROVE", "reason": "Approved structure"},
@@ -538,6 +562,8 @@ def test_organization_department_and_position_require_independent_approval(
     )
     assert approved.status_code == 200
     assert approved.json()["record"]["status"] == "APPROVED"
+    assert db.get_collection(graph.COLLECTION).rows[0]["status"] == "APPROVED"
+    assert db.get_collection(graph.EDGES).rows[0]["status"] == "COMPLETED"
     actor["identity_id"] = "HR-DIRECTOR"
     created_position = client.post(root + "/positions", json=position,
         headers={"Idempotency-Key": "create-pos-command-00002"})
