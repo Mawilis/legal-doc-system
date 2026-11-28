@@ -1,6 +1,6 @@
 """WILSY OS — canonical-company founding Owner organization decision policy.
 
-VERSION: v1.0.0-HR03-CANONICAL-OWNER-COMPENSATING-DECISION
+VERSION: v1.1.0-HR03-EXPLICIT-OWNER-APPROVE-REJECT
 AUTHORITY: Separately admitted EOS organization:decide IAM, current selected
           tenant_owner capacity, exact canonical WILSY company tenant.
 EPITOME: Explicit, audited owner-maker decision for internal nonfinancial
@@ -32,7 +32,7 @@ def organization_decision_basis(
     reason: str,
     founder_override_acknowledged: bool,
 ) -> str:
-    """Require separately authorized owner and explicit accountability for self-decision.
+    """Require separately authorized owner and explicit accountability for either documented Owner decision.
 
     Caller must apply this inside its transaction using its current source
     record. The EOS RequireTenantAuthorization dependency must admit the exact
@@ -49,7 +49,7 @@ def organization_decision_basis(
         authorization.tenant_id == WILSY_COMPANY_TENANT_ID
         and getattr(decision_authority, "authorized", False) is True
         and getattr(decision_authority, "business_role", None) == "tenant_owner"
-        and decision == "APPROVE"
+        and decision in ("APPROVE", "REJECT")
         and founder_override_acknowledged is True
         and isinstance(reason, str)
         and len(reason.strip()) >= 20
