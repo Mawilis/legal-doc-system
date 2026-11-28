@@ -625,6 +625,7 @@ async def decide_workforce_structure(
             subject=record_id, source_revision=updated["revision"], actor=actor,
             decision=body.decision, reason=body.reason,
             authority_basis=decision_basis,
+            submitted_by=current["submitted_by"], title=current["name"],
         )
         return {"schema": "WILSY-HR-ORGANIZATION-COMMAND/V1",
                 "tenant_id": tenant, "record": _org_public(updated)}
