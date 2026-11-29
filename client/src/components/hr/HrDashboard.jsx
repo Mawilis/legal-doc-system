@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.35.2-EXACT-SCORECARD-PROOF
+ * VERSION: v2.36.0-SOURCE-VERIFIED-ONBOARDING
+ * CHANGELOG: v2.36.0-SOURCE-VERIFIED-ONBOARDING mounts the live non-admission onboarding preparation workbench into the existing People topology, replacing the disconnected placeholder without moving the shared footer.
  * CHANGELOG: v2.35.2-EXACT-SCORECARD-PROOF reads back the one immutable scorecard ID rather than assuming it appears on an arbitrary page.
  * CHANGELOG: v2.35.1-INTERVIEW-SCORECARD-WORKBENCH renders stage-gated scorecard controls, required rubric selectors and verified-evidence submission gating.
  * CHANGELOG: v2.35.0-INTERVIEW-SCORECARD-WORKBENCH adds governed candidate interview scores with verified evidence, source-owned recording, and independent persisted readback without an offer or stage mutation.
@@ -163,6 +164,7 @@ import {
 import OrganizationLifecycleWorkspace from './OrganizationLifecycleWorkspace.jsx';
 import BusinessActivityContextWorkspace from './BusinessActivityContextWorkspace.jsx';
 import OrganizationAssignmentWorkspace from './OrganizationAssignmentWorkspace.jsx';
+import HrOnboardingPreparationWorkspace from './HrOnboardingPreparationWorkspace.jsx';
 import { workStatusClasses } from '../../theme/workStatus.js';
 
 const DEFAULT_PAGE = Object.freeze({ offset: 0, limit: 12 });
@@ -5845,7 +5847,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 style={{padding:'9px 12px',border:'1px solid #afc2d8',color:'#173c70',borderRadius:7,justifySelf:'start',fontWeight:700}}>Previous candidates</button>}
             </div>}
           </section>}
-          {activeTab !== 'employees' && activeTab !== 'candidates' && <section className="rounded-xl border border-slate-200 bg-white" aria-labelledby="people-current-heading">
+          {activeTab === 'onboarding' && <HrOnboardingPreparationWorkspace tenantId={tenantId} scopeKey={tenantScopeKey} />}
+          {activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section className="rounded-xl border border-slate-200 bg-white" aria-labelledby="people-current-heading">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
               <div>
                 <p className="text-xs font-semibold text-slate-600">People operations</p>
@@ -6464,7 +6467,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.35.2-EXACT-SCORECARD-PROOF
+ * VERSION: v2.36.0-SOURCE-VERIFIED-ONBOARDING
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
