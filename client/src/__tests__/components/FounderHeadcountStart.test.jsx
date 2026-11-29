@@ -269,7 +269,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.3.2-HR13-EMPLOYMENT-LABEL-CERT
+ * VERSION: v3.0.0-HR14-TASK-FIRST-REQUISTION-TESTS
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
