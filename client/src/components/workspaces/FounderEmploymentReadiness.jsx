@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS
+ * VERSION: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY provides explicit safe PDF size/type guidance at selection instead of silently ignoring invalid document submissions.
  * CHANGELOG: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS requires a single approved Senior Architect position and matching department before showing candidate headcount context; a title match never claims an approved position-to-requisition link or recruitment authority.
  * CHANGELOG: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW adds current-Owner source-verified CIPC document receipts and protected multipart PDF upload, exact session guarding, stable idempotency per selected file, safe KMS/service failures, and no inferred directorship.
  * CHANGELOG: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION changes the next HR action according to verified position and headcount state, without executing commands under Owner capacity or treating a role-title match as a linked employee.
@@ -270,9 +271,12 @@ export default function FounderEmploymentReadiness({
             <input type="file" accept="application/pdf,.pdf" required
               onChange={event=>{
                 const file=event.target.files?.[0]||null;
-                setDocumentFile(file);
-                setDocumentKey(file?crypto.randomUUID():'');
-                setUpload({status:'IDLE',message:''});
+                const invalid=file&&(file.type!=='application/pdf'||file.size>8*1024*1024||file.size<100);
+                setDocumentFile(invalid?null:file);
+                setDocumentKey(file&&!invalid?crypto.randomUUID():'');
+                setUpload(invalid
+                  ?{status:'FAILED',message:'Select an official PDF between 100 bytes and 8 MB. No document was sent to EOS.'}
+                  :{status:'IDLE',message:''});
               }}/>
           </label>
           <button type="submit" className="founderEmployment__button" disabled={
@@ -304,7 +308,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS
+// VERSION: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
