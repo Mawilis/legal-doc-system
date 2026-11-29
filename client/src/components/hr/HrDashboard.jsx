@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.34.0-REQUISITION-BOUND-APPLICANT-INTAKE
+ * VERSION: v2.35.0-INTERVIEW-SCORECARD-WORKBENCH
+ * CHANGELOG: v2.35.0-INTERVIEW-SCORECARD-WORKBENCH adds governed candidate interview scores with verified evidence, source-owned recording, and independent persisted readback without an offer or stage mutation.
  * CHANGELOG: v2.34.0-REQUISITION-BOUND-APPLICANT-INTAKE requires the currently selected approved requisition on the protected PII custody command before candidate creation.
  * CHANGELOG: v2.33.1-ENCRYPTED-APPLICANT-INTAKE-CERT corrects applicant email validation escape semantics during source self-audit.
  * CHANGELOG: v2.33.0-ENCRYPTED-APPLICANT-INTAKE connects authorized KMS-backed applicant profiles and server-issued candidate IDs with stable retries and source readback.
@@ -3541,6 +3542,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     };
     const defaults = {
       candidateCreate: { requisition_id: '', source: '', legal_given_name: '', legal_family_name: '', contact_email: '', contact_phone: '' },
+      candidateScorecard: {
+        expected_candidate_revision: item?.revision || 0,
+        scores: {role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
+        evidence_reference: '', evidence_fingerprint: '',
+      },
       candidateTransition: {
         expected_revision: item?.revision || 0,
         target_stage: nextCandidateStages[item?.stage]?.[0] || '',
@@ -3577,7 +3583,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     }
     if (
       !tenantScopeKey || hiringCommand.scopeKey !== tenantScopeKey
-      || hiringCommand.kind !== 'candidateTransition'
+      || !['candidateTransition','candidateScorecard'].includes(hiringCommand.kind)
     ) return;
     if (
       !Object.prototype.hasOwnProperty.call(CANDIDATE_EVIDENCE_MEDIA_TYPES, file.type)
@@ -3614,7 +3620,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const verifyCandidateEvidence = async ({ upload = false } = {}) => {
     if (
       !tenantId || !tenantScopeKey || hiringCommand.scopeKey !== tenantScopeKey
-      || hiringCommand.kind !== 'candidateTransition' || candidateEvidenceOperationRef.current
+      || !['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) || candidateEvidenceOperationRef.current
     ) return;
     const selection = candidateEvidenceState;
     const requestedScope = tenantScopeKey;
@@ -3743,6 +3749,20 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           throw Object.assign(new Error('HR_APPLICANT_INPUT_INVALID'), { code: 'HR_APPLICANT_INPUT_INVALID' });
         }
         action = 'create candidate';
+      } else if (kind === 'candidateScorecard') {
+        const scores = hiringForm.scores || {};
+        const fields = ['role_competence','problem_solving','communication','professional_conduct'];
+        if (item?.stage !== 'INTERVIEW' || fields.some(field=>!/^[1-5]$/.test(String(scores[field]||'')))) {
+          throw Object.assign(new Error('HR_INTERVIEW_RUBRIC_INVALID'),{code:'HR_INTERVIEW_RUBRIC_INVALID'});
+        }
+        payload = {
+          expected_candidate_revision: item.revision,
+          scores: Object.fromEntries(fields.map(field=>[field,Number(scores[field])])),
+          evidence_reference: String(form.evidence_reference||'').trim(),
+          evidence_fingerprint: String(form.evidence_fingerprint||'').trim(),
+        };
+        aggregateId = item.candidate_id;
+        action = 'record interview scorecard';
       } else if (kind === 'candidateTransition') {
         payload = {
           expected_revision: item?.revision,
@@ -3788,7 +3808,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       } else {
         throw Object.assign(new Error('HR_HIRING_COMMAND_UNAVAILABLE'), { code: 'HR_HIRING_COMMAND_UNAVAILABLE' });
       }
-      if (kind === 'candidateTransition' && (
+      if (['candidateTransition','candidateScorecard'].includes(kind) && (
         candidateEvidenceState.status !== 'VERIFIED'
         || candidateEvidenceState.scopeKey !== requestedScope
         || candidateEvidenceState.candidateId !== item?.candidate_id
@@ -3839,6 +3859,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         );
         aggregateId = acknowledgement?.candidate_id;
       }
+      if (kind === 'candidateScorecard') acknowledgement = await hrService.recordHiringInterviewScorecard(aggregateId,payload,tenantId,idempotencyKey);
       if (kind === 'candidateTransition') acknowledgement = await hrService.transitionHiringCandidate(aggregateId, payload, tenantId, idempotencyKey);
       if (kind === 'offerCreate') acknowledgement = await hrService.createHiringOffer(payload, tenantId, idempotencyKey);
       if (kind === 'offerSubmit') acknowledgement = await hrService.submitHiringOffer(aggregateId, item.revision, tenantId, idempotencyKey);
@@ -3846,6 +3867,35 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       if (kind === 'offerSend') acknowledgement = await hrService.sendHiringOffer(aggregateId, item.revision, tenantId, idempotencyKey);
       if (tenantScopeKeyRef.current !== requestedScope || hiringCommandInFlightRef.current !== token) return;
 
+      if (kind === 'candidateScorecard') {
+        if (!acknowledgement || acknowledgement.tenant_id !== tenantId
+          || acknowledgement.candidate_id !== aggregateId
+          || acknowledgement.candidate_revision !== item.revision
+          || !/^ISC-[A-F0-9]{32}$/.test(acknowledgement.scorecard_id||'')
+          || !/^[a-f0-9]{128}$/.test(acknowledgement.fingerprint||'')) {
+          throw Object.assign(new Error('HR_INTERVIEW_RECEIPT_INVALID'),{code:'HR_INTERVIEW_RECEIPT_INVALID'});
+        }
+        const readback = await hrService.getHiringInterviewScorecards(aggregateId,tenantId);
+        if (tenantScopeKeyRef.current !== requestedScope || hiringCommandInFlightRef.current !== token) return;
+        const stored = readback.items.find(row=>row.scorecard_id===acknowledgement.scorecard_id);
+        if (!stored || stored.tenant_id!==tenantId || stored.candidate_id!==aggregateId
+          || stored.candidate_revision!==item.revision || stored.fingerprint!==acknowledgement.fingerprint
+          || JSON.stringify(stored.scores)!==JSON.stringify(payload.scores)
+          || stored.evidence_reference!==payload.evidence_reference
+          || stored.evidence_fingerprint!==payload.evidence_fingerprint) {
+          setHiringCommandState({status:'ACKNOWLEDGED_READBACK_UNAVAILABLE',detail:'Interview assessment acknowledged but source readback does not verify the rubric, evidence or fingerprint. No success is claimed.'});
+          return;
+        }
+        hiringCommandKeysRef.current.delete(intent);
+        setHiringCommandState({status:'VERIFIED',detail:'Interview assessment confirmed by immutable EOS readback.'});
+        setShowHiringCommand(false);
+        setHiringCommand({kind:'',item:null,scopeKey:null});
+        setHiringForm({});
+        candidateEvidenceOperationRef.current=null;
+        setCandidateEvidenceState(createEmptyCandidateEvidenceState());
+        pushFeedback({tone:'ready',title:'Interview scorecard verified',detail:'Immutable rubric and evidence confirmed by Python EOS.'});
+        return;
+      }
       const identityField = isCandidate ? 'candidate_id' : 'offer_id';
       const lifecycleField = isCandidate ? 'stage' : 'status';
       if (
@@ -6170,7 +6220,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
-                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateTransition' ? 'Advance candidate with evidence' : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
+                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'candidateTransition' ? 'Advance candidate with evidence' : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
                 </div>
                 <button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} aria-label="Close hiring command"><X size={16} /></button>
               </header>
@@ -6193,8 +6243,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <p className="sm:col-span-2 text-sm text-slate-700">This intake does not verify legal identity. Candidate documents use separately governed evidence custody. Encryption or EOS failure will not be represented as successful hiring.</p>
                   </div>
                 </>}
-                {hiringCommand.kind === 'candidateTransition' && <>
-                  <p className="md:col-span-2 text-sm text-slate-300">Candidate {hiringCommand.item?.candidate_id} · current revision {hiringCommand.item?.revision}. Upload and verify one candidate-profile object through Python EOS before the stage command is enabled. Candidate bytes stay in memory and are streamed directly to EOS.</p>
+                {['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && <>
+                  <p className="md:col-span-2 text-sm text-slate-700">Candidate {hiringCommand.item?.candidate_id} · current revision {hiringCommand.item?.revision}. Upload and verify an assessment document before recording the {hiringCommand.kind === 'candidateScorecard' ? 'interview rubric' : 'stage transition'}. Evidence bytes remain in EOS custody.</p>
                   <label className="md:col-span-2"><span>Candidate evidence file *</span><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" disabled={['UPLOADING', 'VERIFYING', 'UNVERIFIED', 'VERIFIED'].includes(candidateEvidenceState.status)} onChange={selectCandidateEvidenceFile}/></label>
                   {candidateEvidenceState.file && <p className="md:col-span-2 text-xs text-slate-300">Selected in this browser session: {candidateEvidenceState.file.name} · {candidateEvidenceState.file.size.toLocaleString('en-ZA')} bytes. The source stores a generic filename to avoid retaining the local filename.</p>}
                   <div className="md:col-span-2 flex flex-wrap items-center gap-3">
@@ -6395,7 +6445,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.34.0-REQUISITION-BOUND-APPLICANT-INTAKE
+ * VERSION: v2.35.0-INTERVIEW-SCORECARD-WORKBENCH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
