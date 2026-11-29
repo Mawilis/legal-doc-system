@@ -57,7 +57,8 @@ const fill=async()=>{
 beforeEach(()=>{
   window.history.replaceState({},'', '/people/headcount');
   vi.clearAllMocks();
-  vi.stubGlobal('crypto',{getRandomValues:array=>{array.fill(7);return array;}});
+  let replayNonce=0;
+  vi.stubGlobal('crypto',{getRandomValues:array=>{array.fill(++replayNonce);return array;}});
   api.get.mockResolvedValue({data:ORGANIZATION});
 });
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
