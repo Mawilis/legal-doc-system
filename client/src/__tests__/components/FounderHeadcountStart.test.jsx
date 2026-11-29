@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v1.2.0-INDEPENDENT-REVIEW-DECISION-CERT
+ * VERSION: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT
  * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
  * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
  *          denied source entry and adverse server provenance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT verifies visible context-specific business case suggestions, explicit insertion only, user edits, non-HR roles and exact EOS draft payload; existing independent maker/checker tests remain intact.
  * CHANGELOG: v1.2.0-INDEPENDENT-REVIEW-DECISION-CERT verifies authorized and rejected independent-review commands with source-only maker/checker enforcement and exact tenant boundaries.
  * CHANGELOG: v1.1.0-FIRST-LEADERSHIP-SUBMIT-CERT certifies exact-tenant revision-safe draft submission, independent review messaging and denial.
  * CHANGELOG: v1.0.0-FIRST-LEADERSHIP-REPLAY-CERT covers governed draft creation
@@ -20,7 +21,7 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import FounderHeadcountStart, { HeadcountDraftSubmit, HeadcountIndependentDecision } from '../../components/hr/FounderHeadcountStart';
+import FounderHeadcountStart, { HeadcountDraftSubmit, HeadcountIndependentDecision, suggestHeadcountJustifications } from '../../components/hr/FounderHeadcountStart';
 import api from '../../services/api';
 
 vi.mock('../../services/api', () => ({
@@ -35,7 +36,7 @@ const SOURCE = {
 };
 
 const fillForm = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Request first HR position' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create headcount request' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Work location' }), {
     target: { value: 'Johannesburg' },
   });
@@ -48,8 +49,71 @@ beforeEach(() => vi.clearAllMocks());
 describe('First HR leadership headcount EOS command', () => {
   it('denies request entry when the current source was not verified', () => {
     render(<FounderHeadcountStart tenantId={TENANT} admitted={false}/>);
-    expect(screen.getByRole('button', { name: 'Request first HR position' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create headcount request' })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('does not prefill business justification or contact EOS merely by opening the composer', () => {
+    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create headcount request' }));
+    const field=screen.getByRole('textbox',{name:'Business justification'});
+    expect(field).toHaveValue('');
+    expect(screen.getByRole('region',{name:'Suggested justifications'})).toBeVisible();
+    expect(screen.getByText(/Complete the position, department and work location/)).toBeVisible();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('offers three role-aware alternatives only after relevant context and never inserts without a click',()=>{
+    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create headcount request' }));
+    fireEvent.change(screen.getByRole('textbox', {name:'Work location'}),{target:{value:'Johannesburg'}});
+    const field=screen.getByRole('textbox',{name:'Business justification'});
+    expect(field).toHaveValue('');
+    expect(screen.getByText('Governance and accountability')).toBeVisible();
+    expect(screen.getByText('Operational capacity')).toBeVisible();
+    expect(screen.getByText('Capability and continuity')).toBeVisible();
+    expect(screen.getAllByRole('button',{name:'Use this draft'})).toHaveLength(3);
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button',{name:'Use this draft'})[0]);
+    expect(field.value).toContain('HR Director');
+    expect(field.value).toContain('Johannesburg');
+    expect(field.value).toContain('funding authority');
+    fireEvent.change(field,{target:{value:'The hiring manager confirms the budget and documented coverage gap.'}});
+    expect(field).toHaveValue('The hiring manager confirms the budget and documented coverage gap.');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('supports enterprise roles beyond the four previous hardcoded HR choices',()=>{
+    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
+    fireEvent.click(screen.getByRole('button', {name:'Create headcount request'}));
+    fireEvent.change(screen.getByRole('textbox',{name:'Position title'}),{target:{value:'Regional Compliance Officer'}});
+    fireEvent.change(screen.getByRole('textbox',{name:'Department identifier'}),{target:{value:'COMPLIANCE'}});
+    fireEvent.change(screen.getByRole('textbox',{name:'Work location'}),{target:{value:'Cape Town'}});
+    const choice=suggestHeadcountJustifications({
+      position_title:'Regional Compliance Officer',
+      department_id:'COMPLIANCE',
+      work_location:'Cape Town',
+      employment_type:'FIXED_TERM',
+    });
+    expect(choice).toHaveLength(3);
+    expect(choice[0].body).toContain('Regional Compliance Officer');
+    expect(choice[0].body).toContain('COMPLIANCE');
+    expect(choice[0].body).toContain('fixed-term');
+    expect(choice[0].body).toContain('Cape Town');
+    expect(screen.getByRole('textbox',{name:'Business justification'})).toHaveValue('');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('does not present an invented staffing gap or funded budget as a verified fact',()=>{
+    const choices=suggestHeadcountJustifications({
+      position_title:'HR Director', department_id:'HR',
+      work_location:'Johannesburg', employment_type:'PERMANENT',
+    });
+    expect(choices).toHaveLength(3);
+    for(const item of choices){
+      expect(item.body).toMatch(/before approval|before making the staffing decision|business case should/i);
+      expect(item.body).not.toMatch(/funding has been approved|shortage has been verified|vacancy is funded/i);
+    }
   });
 
   it('creates a single DRAFT under exact current tenant, then refreshes source', async () => {
@@ -188,7 +252,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v1.2.0-INDEPENDENT-REVIEW-DECISION-CERT
+ * VERSION: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
