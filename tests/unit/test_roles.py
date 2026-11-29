@@ -190,18 +190,18 @@ def test_project_participant_roles_never_inherit_owner_privileges() -> None:
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY"
+    assert POLICY_VERSION == "v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION"
 
 def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     """Verify exact HR, owner-signing, and dedicated admission-role grants."""
     expected_roles = {
         "platform_employer:employee_directory:read": {"HR_MANAGER", "HR_DIRECTOR"},
-        "platform_employer:headcount_requisition:read": {"HR_MANAGER", "HR_DIRECTOR"},
+        "platform_employer:headcount_requisition:read": {"HR_MANAGER", "HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:headcount_requisition:create": {"HR_MANAGER"},
         "platform_employer:organization:read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:organization:create": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:organization:decide": {"HR_DIRECTOR"},
-        "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR"},
+        "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:hiring_candidate:read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:create": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:transition": {"HR_MANAGER"},
@@ -214,8 +214,11 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
         "platform_employer:hiring_offer:send": {"HR_MANAGER"},
         "platform_employer:hiring_offer:sign": {"TENANT_OWNER"},
         "platform_employer:employee_admission:create": {"PLATFORM_EMPLOYEE_ADMISSION_OFFICER"},
+        "platform_employer:corporate_evidence:read": {"TENANT_OWNER"},
+        "platform_employer:corporate_evidence:upload": {"TENANT_OWNER"},
+        "platform_employer:corporate_evidence:review": {"PLATFORM_CORPORATE_EVIDENCE_REVIEWER"},
     }
-    assert len(expected_roles) == 19
+    assert len(expected_roles) == 22
     for permission, expected in expected_roles.items():
         assert set(get_roles_granting_permission(permission)) == expected
         for role, grants in ROLE_PERMISSIONS_MAP.items():
@@ -228,7 +231,7 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     assert get_roles_granting_permission("platform_employer:hiring_offer:accept") == ()
 
 
-VERSION = "v1.12.0-PROJECTS-OWNER-ROLE-CERT"
+VERSION = "v1.13.0-HR16-CORPORATE-PERMISSION-ROLE-CERT"
 
 EXPECTED_ROLE_PERMISSIONS: dict[str, list[str]] = {
     "SOVEREIGN_ARCHITECT": [
