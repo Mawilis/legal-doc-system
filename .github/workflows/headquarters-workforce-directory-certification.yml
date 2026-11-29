@@ -1,11 +1,12 @@
 # TITLE: WILSY OS Headquarters Workforce Directory Certification
-# VERSION: v1.6.0-P0-OWNER-APPROVAL-JUSTIFICATION-REGRESSION
+# VERSION: v1.7.0-HR06-HIRING-WORKBENCH-WCAG-AND-SOURCE-CERT
 # AUTHORITY: WILSY OS Core Governance; certification only.
 # EPITOME: Certifies workforce authorization, synthetic UI, and disposable Mongo
 #          without expanding real tenant or project assignment authority.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-workforce-directory-certification.yml
 # COLLABORATION / OWNERSHIP: Python EOS workforce authority and Headquarters client.
 # CERTIFICATION / UPDATE DATE: 2026-11-27
+# CHANGELOG: v1.7.0-HR06-HIRING-WORKBENCH-WCAG-AND-SOURCE-CERT adds WCAG-normal-text contrast, verified approved-role picker, candidate-stage and Organization search tests to exact-head Workforce CI; no new Python EOS capabilities or permissions.
 # CHANGELOG: v1.6.0-P0-OWNER-APPROVAL-JUSTIFICATION-REGRESSION includes the Executive Leadership approval reason composer and Founder no-auto-approval regression in exact-head workforce client certification.
 # CHANGELOG: v1.5.0-HR05-PRODUCT-DEPARTMENT-PARITY-CERT includes exact Python EOS eight-product identifier parity and mounted HR enterprise/sector/product department selection tests in the source-owned workforce gate.
 # CHANGELOG: v1.4.0-HR04-POSITION-CATALOG-REFERENCE-CERT adds exact-head searchable position-reference tests and client build to workforce certification; no extra source authority or IAM grants.
@@ -38,6 +39,9 @@ on:
       - "tests/unit/test_hr03_organization_accessibility_contract.py"
       - "tests/integration/test_hr_organization_governance_real_mongo.py"
       - "client/src/components/hr/HrDashboard.jsx"
+      - "client/src/components/hr/HrDashboard.module.css"
+      - "client/src/__tests__/components/hrHiringContrast.test.js"
+      - "client/src/__tests__/components/hrDashboardAuthorityBoundary.test.js"
       - "client/src/components/hr/OrganizationLifecycleWorkspace.jsx"
       - "client/src/components/hr/BusinessActivityContextWorkspace.jsx"
       - "client/src/components/hr/organizationDepartmentCatalog.js"
@@ -171,6 +175,7 @@ jobs:
             src/__tests__/components/hrPositionCatalog.test.js \
             src/__tests__/components/hrDepartmentProductCatalog.test.js \
             src/__tests__/components/hrDashboardReadState.test.jsx \
+            src/__tests__/components/hrHiringContrast.test.js \
             src/__tests__/components/hrFounderApprovalNavigation.test.js \
             src/__tests__/components/hrFounderApprovalReason.test.js \
             src/__tests__/components/hrDashboardAuthorityBoundary.test.js
@@ -179,7 +184,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: headquarters-workforce-directory-certification.yml
-# VERSION: v1.6.0-P0-OWNER-APPROVAL-JUSTIFICATION-REGRESSION
+# VERSION: v1.7.0-HR06-HIRING-WORKBENCH-WCAG-AND-SOURCE-CERT
 # AUTHORITY BOUNDARY: Workflow asserts existing IAM and UI; no grants.
 # TENANT POSTURE: Synthetic tests and disposable Mongo only.
 # FAIL-CLOSED POSTURE: Tests and build remain mandatory.
