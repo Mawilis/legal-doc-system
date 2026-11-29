@@ -5610,9 +5610,21 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                             {getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).map(item=>
                               <option value={item.title} key={item.title}>{item.title}{item.classification==='CORPORATE_OFFICE_REFERENCE'?' · corporate office':''}</option>)}
                           </select>
-                          {positionCatalogSearch.trim() && !getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).length &&
-                            <small role="status">No reference title matches. Enter a custom position title below; EOS will still verify your draft.</small>}
                         </label>
+                        {positionCatalogSearch.trim() && !getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).length &&
+                          <div role="status" className={styles.organizationCatalogNotice}>
+                            <p>No matching reference title in this catalogue. You can use your searched title as a draft; EOS independently validates the position when you save it.</p>
+                            <button type="button" disabled={positionCatalogSearch.trim().length>180}
+                              onClick={()=>{
+                                const title=positionCatalogSearch.trim();
+                                if(!title || title.length>180)return;
+                                setPositionCatalogSelection('');
+                                setOrganizationForm(previous=>({
+                                  ...previous,name:title,
+                                  record_id:suggestPositionDraftCode(title,workforceStructure.items),
+                                }));
+                              }}>Use “{positionCatalogSearch.trim()}” as draft title</button>
+                          </div>}
                       </div>
                       <p className={styles.organizationCatalogNotice}>
                         Version {POSITION_REFERENCE_VERSION}. Role and product references are optional functional vocabulary, not certified occupational classifications, subscribed products, approved job profiles or appointments.
