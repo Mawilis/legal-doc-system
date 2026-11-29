@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.0.0-TASK-FIRST-SOURCE-BOUND-REQUEST
+ * VERSION: v3.0.1-VISIBLE-HEADCOUNT-ACTIONS
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.0.1-VISIBLE-HEADCOUNT-ACTIONS keeps the actual Save draft and Submit for approval controls visible above the uniform OS footer during form scrolling.
  * CHANGELOG: v3.0.0-TASK-FIRST-SOURCE-BOUND-REQUEST replaces raw department identifiers, static disclaimers and fixed-one-seat creation with exact-EOS department picker, bounded seats, progressive optional drafting help, source-only overlap warning and a truthful save-draft/submit-for-approval command journey.
  * CHANGELOG: v2.3.2-READABLE-HEADCOUNT-REVIEW exposes an exact scoped contract for source-context contrast independent of legacy People heading text fill.
  * CHANGELOG: v2.3.1-CLEAR-ROLE-CHOICE removes assumed HR Director/HR defaults; users actively choose a role and department; draft wording reflects every supported employment relationship, not permanent by default.
@@ -466,7 +467,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
                 </div>}
             </details>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3 sm:col-span-2">
+          <div className="wilsyHeadcountActions flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3 sm:col-span-2">
             <button type="button" onClick={closeEditor} className="min-h-10 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-700">Cancel</button>
             <button type="submit" name="intent" value="draft" disabled={inFlight.current || !admitted || organization.status!=='VERIFIED'}
               className="min-h-10 rounded-md border border-blue-300 bg-white px-4 text-sm font-semibold text-blue-900 disabled:opacity-50">Save draft</button>
@@ -664,7 +665,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.0.0-TASK-FIRST-SOURCE-BOUND-REQUEST
+ * VERSION: v3.0.1-VISIBLE-HEADCOUNT-ACTIONS
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
