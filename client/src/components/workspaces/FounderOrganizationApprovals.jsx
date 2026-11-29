@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS
+ * VERSION: v1.8.1-EXPLICIT-REASON-INSERTION-ONLY
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.8.1-EXPLICIT-REASON-INSERTION-ONLY forbids automatic text insertion on source selection or Approve outcome toggle: only the operator-activated Use suggested reason button inserts a draft, with acknowledgement remaining separate.
  * CHANGELOG: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS restores optional auto-generated editable Founder approval justifications for every independently verified submitted organization/activity source record, including Executive Leadership, without implicitly acknowledging or authorizing decisions.
  * CHANGELOG: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION eliminates inherited white-on-light text, restores scroll-contained footer, and blocks decisions until graph evidence verifies; an EOS 404 is explicitly reported.
  * CHANGELOG: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT adds scoped foreground contrast to approval panels.
@@ -348,19 +349,10 @@ export default function FounderOrganizationApprovals() {
   const unlinkedRows=rows.filter(row=>!graphLinkedKeys.has(row.key));
   const activeRow = rows.find(item => item.key === selected);
   // The selected row is source-verified through the authenticated registry/graph.
-  // A suggestion is text only; it never acknowledges, authorizes or submits.
+  // Computing a suggested reason never writes the reason field. The user must
+  // explicitly click Use suggested reason; it never acknowledges or submits.
   const suggestedReason = activeRow && sources.status==='VERIFIED' && graphLinkedKeys.has(activeRow.key)
     ? suggestFounderApprovalReason(activeRow) : '';
-  useEffect(()=>{
-    if(!selected) return;
-    const row=rows.find(item=>item.key===selected);
-    const sourceSuggestion=row && sources.status==='VERIFIED' && graphLinkedKeys.has(row.key)
-      ? suggestFounderApprovalReason(row) : '';
-    // Initial selection/reselection gets an editable candidate, never an
-    // automatic decision; a manual edit is not overwritten by a refresh.
-    setReason(sourceSuggestion);
-    setAck(false);
-  },[selected,scope]);
   const isReasonValid = reason.trim().length >= 20 && reason.trim().length <= 2000;
   const canApprove = Boolean(activeRow && sources.status === 'VERIFIED' && sources.graph && graphLinkedKeys.has(activeRow.key) && ack && isReasonValid && command.status !== 'PENDING' && permitted);
   return <main className="founderApproval">
@@ -493,7 +485,7 @@ export default function FounderOrganizationApprovals() {
                   <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='REJECT'}
                     disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('REJECT');setReason('');setAck(false);}}>Reject</button>
                   <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='APPROVE'}
-                    disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('APPROVE');setReason(suggestedReason);setAck(false);}}>Approve</button>
+                    disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('APPROVE');setReason('');setAck(false);}}>Approve</button>
                   <button type="button" className="founderApproval__btn founderApproval__btn--primary"
                     disabled={!canApprove} onClick={()=>void decide(decisionMode)}>{decisionMode==='APPROVE'?'Confirm approval':'Confirm rejection'}</button>
                   <button type="button" className="founderApproval__btn" disabled={command.status==='PENDING'} onClick={()=>{setReason('');setAck(false);}}>Clear justification</button>
@@ -510,7 +502,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS
+ * VERSION: v1.8.1-EXPLICIT-REASON-INSERTION-ONLY
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
