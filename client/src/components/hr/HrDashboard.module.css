@@ -3,12 +3,13 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.13.0-HR14-TASK-FIRST-COMPOSER
- * Changelog:      v2.13.0-HR14-TASK-FIRST-COMPOSER corrects white-surface Hiring metrics and selected text alongside Organization registry.
+ * Version:        v2.13.1-HR14-STICKY-COMMAND-BAR
+ * Changelog:      v2.13.1-HR14-STICKY-COMMAND-BAR corrects white-surface Hiring metrics and selected text alongside Organization registry.
  * Authority:      Wilsy OS Core Governance
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
+ * Change log: 2026-11-29 v2.13.1-HR14-STICKY-COMMAND-BAR keeps Save draft / Submit for approval above shared footer without changing footer layout.
  * Change log: 2026-11-29 v2.13.0-HR14-TASK-FIRST-COMPOSER removes inherited all-caps source copy and restores readable operator controls in the actual requisition form.
  * Change log: 2026-11-29 v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY ensures source headcount context labels, heading and text remain slate/navy on light surface, including WebKit text fill and selection.
  * Change log: 2026-11-29 v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL scopes dark navy labels/input text and readable slate placeholders to the governed headcount composer, independent of inherited gold HR form styling.
@@ -2272,6 +2273,23 @@
   }
 }
 
+/* Keep the two honest EOS actions reachable without moving shared footer. */
+.peopleSurface [data-testid="first-hr-headcount-command"] .wilsyHeadcountActions {
+  position: sticky;
+  bottom: 58px;
+  z-index: 5;
+  background: rgba(255,255,255,.98) !important;
+  padding: 10px 0;
+  box-shadow: 0 -7px 15px rgba(16,39,68,.06);
+}
+@media(max-width:640px) {
+  .peopleSurface [data-testid="first-hr-headcount-command"] .wilsyHeadcountActions {
+    justify-content: stretch;
+  }
+  .peopleSurface [data-testid="first-hr-headcount-command"] .wilsyHeadcountActions button {
+    flex: 1 1 130px;
+  }
+}
 /* ARTIFACT: client/src/components/hr/HrDashboard.module.css
  * VERSION: v2.10.0-HR11-LIGHT-HIRING-CONTRAST
  * AUTHORITY BOUNDARY: Presentation only; source authorization remains exclusively Python EOS-owned.
@@ -2618,7 +2636,7 @@
 
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.13.0-HR14-TASK-FIRST-COMPOSER
+VERSION: v2.13.1-HR14-STICKY-COMMAND-BAR
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
