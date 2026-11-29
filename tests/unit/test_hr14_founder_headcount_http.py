@@ -1,10 +1,11 @@
 """TITLE: WILSY OS HR14 Founder headcount decision HTTP governance.
-VERSION: v1.1.0-DURABLE-FOUNDER-DESIGNATION-CERT
+VERSION: v1.2.0-OWNER-HEADCOUNT-READ-DENIAL-CERT
 AUTHORITY: Python EOS strict decision HTTP contract tests.
 EPITOME: Validate canonical Owner context, explicit acknowledgement and no foreign tenant override.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr14_founder_headcount_http.py
 COLLABORATION / OWNERSHIP: headcount_requisition_router, tenant_authorization_http.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.2.0 asserts a non-Founder Owner is denied read access despite a synthetic headcount read IAM grant.
 CHANGELOG: v1.1.0 certifies unique active durable Founder designation inside the transaction and preserves independent IAM checks.
 CHANGELOG: v1.0.0 pins authenticated compensating body, Owner capacity, explicit reason and domain self-decision denial; all admission dependencies remain independently required in production.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -149,8 +150,27 @@ def test_durable_founder_identity_requires_exact_unique_active_designation(monke
         assert failure.value.status_code==403
 
 
+def test_owner_headcount_read_denies_without_durable_founder_designation(monkeypatch):
+    """An Owner with source IAM does not see the register without Founder identity."""
+    api=FastAPI()
+    api.include_router(subject.router)
+    api.dependency_overrides[subject._READ]=lambda:SimpleNamespace(
+        tenant_id=TENANT,
+        identity=SimpleNamespace(identity_id="another-owner"),
+        decision=SimpleNamespace(business_role="tenant_owner",authorized=True),
+    )
+    def deny(**kwargs):
+        raise subject.HTTPException(status_code=403,detail="HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED")
+    monkeypatch.setattr(subject,"_require_canonical_founder_designation",deny)
+    monkeypatch.setattr(subject,"_transaction",lambda callback:callback(object(),"TRANSACTION"))
+    response=TestClient(api).get("/hr/headcount-requisitions/overview")
+    assert response.status_code==403
+    assert response.json()["detail"]=="HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED"
+
+
+
 # ARTIFACT: tests/unit/test_hr14_founder_headcount_http.py
-# VERSION: v1.1.0-DURABLE-FOUNDER-DESIGNATION-CERT
+# VERSION: v1.2.0-OWNER-HEADCOUNT-READ-DENIAL-CERT
 # AUTHORITY BOUNDARY: Synthetic dependency overrides never issue a real tenant permission.
 # TENANT POSTURE: Cross-tenant acknowledgement denied.
 # FAIL-CLOSED POSTURE: No-ack, wrong role and weak reason denied before mutation.
