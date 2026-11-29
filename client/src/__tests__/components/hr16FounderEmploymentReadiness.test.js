@@ -1,0 +1,58 @@
+/**
+ * TITLE: WILSY OS — Founder appointment source readiness regression
+ * VERSION: v1.0.0-FOUNDER-EMPLOYMENT-READINESS-CERT
+ * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
+ * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
+ * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.0.0-FOUNDER-EMPLOYMENT-READINESS-CERT asserts exact tenant, owner-capacity gating, EOS source verification, no inferred employment, and live Organization/headcount navigation.
+ * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
+ * SECURITY / PRIVACY POSTURE: No certificate personal data or applicant PII.
+ * TENANT BOUNDARY: Canonical WILSY only.
+ * AUTHORITY BOUNDARY: Employment and corporate records remain separate from organization and headcount.
+ * FINANCIAL AUTHORITY BOUNDARY: No payroll.
+ */
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const source=path=>readFileSync(resolve(process.cwd(),'src',path),'utf8');
+const owner=source('components/workspaces/OwnerPeopleGovernanceWorkspace.jsx');
+const readiness=source('components/workspaces/FounderEmploymentReadiness.jsx');
+describe('Founder appointment readiness is never automatic employment',()=>{
+  it('uses exact authenticated Founder employer context and existing EOS reads',()=>{
+    expect(readiness).toContain("const TENANT='WILSYTENANT-4CD2FZ4O'");
+    expect(readiness).toContain("operatingCapacity==='tenant_owner'");
+    expect(readiness).toContain("api.get('/hr/headcount-requisitions/overview'");
+    expect(readiness).toContain("data?.source==='EOS_HEADCOUNT_REQUISITIONS'");
+    expect(readiness).toContain("data?.tenant_id===TENANT");
+    expect(readiness).toContain('scopeRef.current!==requested');
+    expect(readiness).toContain("item.status==='APPROVED'");
+    expect(readiness).toContain("item.kind==='POSITION'");
+  });
+  it('distinguishes corporate appointment, position approval and employee admission',()=>{
+    expect(readiness).toContain('Corporate Director');
+    expect(readiness).toContain('Evidence not linked');
+    expect(readiness).toContain('Senior Architect · Organization position');
+    expect(readiness).toContain('Senior Architect · Headcount');
+    expect(readiness).toContain('Employment admission');
+    expect(readiness).toContain('Not employed by this workflow');
+    expect(readiness).toContain('A role-name match alone is not a verified');
+    expect(readiness).toContain('protected evidence service');
+    expect(readiness).not.toContain('2024/617944/07');
+  });
+  it('mounts in existing Owner People governance without changing privileges',()=>{
+    expect(owner).toContain('FounderEmploymentReadiness');
+    expect(owner).toContain('organizationVerified={currentSource.status===\'VERIFIED\'}');
+    expect(owner).toContain('organizationRecords={rows}');
+    expect(owner).toContain("onOpenHeadcount={()=>navigate('/headquarters?section=hiring')}");
+    expect(owner).toContain('onEnterHrCapacity={onEnterHrCapacity}');
+  });
+});
+// ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
+// VERSION: v1.0.0-FOUNDER-EMPLOYMENT-READINESS-CERT
+// AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
+// TENANT POSTURE: Canonical WILSY only.
+// FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
+// FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+// END OF WILSY OS SOVEREIGN ARTIFACT
