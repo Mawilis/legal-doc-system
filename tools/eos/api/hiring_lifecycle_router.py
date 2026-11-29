@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.1.0-EXACT-SCORECARD-READBACK
+VERSION: v2.2.0-POLICY-ROUTED-OFFER-DECISIONS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v2.2.0-POLICY-ROUTED-OFFER-DECISIONS — Couples existing offer submit/decision to exact-tenant policy capacity work edges and immutable events in the same transaction, with limited legacy-source adoption and a capacity-scoped pending offer queue.
   v2.1.0-EXACT-SCORECARD-READBACK — Adds direct scorecard proof read and bounded paginated interview history with independent exact candidate authorization, avoiding false complete-history claims.
   v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
   v1.9.0-APPROVED-REQUISITION-PII-ADMISSION — Requires currently approved same-tenant headcount before encrypted PII custody is recorded; profile, replay and candidate binding remain requisition scoped.
@@ -90,6 +91,11 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistry,
     HeadcountRequisitionRegistryError,
 )
+from tools.eos.saas.hr.offer_approval_work_graph import (
+    COLLECTION as OFFER_WORK_COLLECTION,
+    EVENT_COLLECTION as OFFER_WORK_EVENT_COLLECTION,
+    OfferApprovalWorkGraph, OfferApprovalGraphError, OfferApprovalGraphConflict,
+)
 from tools.eos.saas.hr.interview_scorecard_registry import (
     COLLECTION as INTERVIEW_SCORECARD_COLLECTION,
     EVENT_COLLECTION as INTERVIEW_SCORECARD_EVENT_COLLECTION,
@@ -108,7 +114,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.1.0-EXACT-SCORECARD-READBACK"
+VERSION = "v2.2.0-POLICY-ROUTED-OFFER-DECISIONS"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1007,6 +1013,57 @@ async def read_offer(offer_id: str, context: TenantAuthorizationContext = Depend
     )).to_dict()
 
 
+def _offer_work_graph(db: Any) -> OfferApprovalWorkGraph:
+    """Bind source-owned checker routing with tenant-first verified indexes."""
+    options = {
+        "read_concern": ReadConcern("majority"),
+        "write_concern": WriteConcern(w="majority", j=True),
+    }
+    current = db.get_collection(OFFER_WORK_COLLECTION, **options)
+    events = db.get_collection(OFFER_WORK_EVENT_COLLECTION, **options)
+    try:
+        OfferApprovalWorkGraph.ensure_indexes(current, events)
+        return OfferApprovalWorkGraph(current, events)
+    except OfferApprovalGraphError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+
+
+@router.get("/offers/pending-decisions")
+async def list_pending_offer_decisions(
+    limit: int = Query(default=50, ge=1, le=100),
+    context: TenantAuthorizationContext = Depends(_OFFER_DECIDE),
+):
+    """Read policy-routed pending offer work, with live authoritative source checks."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    graph = _offer_work_graph(db)
+
+    def query(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, object]:
+        try:
+            items = graph.pending(
+                tenant_id=context.tenant_id, checker_business_role=context.decision.business_role,
+                limit=limit, session=tx,
+            )
+        except OfferApprovalGraphConflict as error:
+            raise HTTPException(status_code=403, detail=error.code) from error
+        except OfferApprovalGraphError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
+        for item in items:
+            offer = registry.get_offer(
+                tenant_id=context.tenant_id, offer_id=str(item["offer_id"]), session=tx,
+            )
+            if (
+                offer.status is not OfferStatus.SUBMITTED
+                or offer.revision != item["source_revision"]
+                or offer.prepared_by_principal_id == context.identity.identity_id
+            ):
+                raise HTTPException(status_code=409, detail="OFFER_WORK_GRAPH_SOURCE_OR_MAKER_CONFLICT")
+        return {"tenant_id": context.tenant_id, "items": items, "total": len(items)}
+
+    return _transaction(query)
+
+
 @router.post("/offers/{offer_id}/submit")
 async def submit_offer(
     offer_id: str, expected_revision: int = Header(alias="Expected-Revision", ge=1),
@@ -1015,6 +1072,11 @@ async def submit_offer(
 ):
     """Submit one prepared offer for independent approval."""
     now = datetime.now(timezone.utc)
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    graph = _offer_work_graph(db)
+
     def command(registry, tx):
         command_hash = _command_fingerprint(tenant_id=context.tenant_id, actor_id=context.identity.identity_id, aggregate_id=offer_id, action="OFFER_SUBMITTED", payload={"expected_revision": expected_revision})
         replay = registry.get_transition_replay(tenant_id=context.tenant_id, aggregate_type="OFFER", aggregate_id=offer_id, action="OFFER_SUBMITTED", idempotency_key=idempotency_key, command_fingerprint=command_hash, session=tx)
@@ -1022,12 +1084,23 @@ async def submit_offer(
             return replay
         current = registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
         updated = current.submit(actor_principal_id=context.identity.identity_id, submitted_at=now, expected_revision=expected_revision)
-        return registry.transition_offer(
+        persisted = registry.transition_offer(
             current=current, updated=updated, actor_principal_id=context.identity.identity_id,
             action="OFFER_SUBMITTED", occurred_at=now, expected_revision=expected_revision, session=tx,
             idempotency_key=idempotency_key,
             command_fingerprint=command_hash,
         )
+        try:
+            graph.submitted(
+                tenant_id=context.tenant_id, offer_id=offer_id, source_revision=persisted.revision,
+                maker_principal_id=context.identity.identity_id,
+                occurred_at=persisted.submitted_at, session=tx,
+            )
+        except OfferApprovalGraphConflict as error:
+            raise HTTPException(status_code=409, detail=error.code) from error
+        except OfferApprovalGraphError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
+        return persisted
     return _transaction(command).to_dict()
 
 
@@ -1037,8 +1110,13 @@ async def decide_offer(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
     context: TenantAuthorizationContext = Depends(_OFFER_DECIDE),
 ):
-    """Approve or reject an offer under the separate decision capability."""
+    """Approve or reject an offer only with source-authorized policy-routed checker capacity."""
     now = datetime.now(timezone.utc)
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    graph = _offer_work_graph(db)
+
     def command(registry, tx):
         action = "OFFER_APPROVED" if body.approved else "OFFER_REJECTED"
         command_hash = _command_fingerprint(tenant_id=context.tenant_id, actor_id=context.identity.identity_id, aggregate_id=offer_id, action=action, payload=body.model_dump(mode="json"))
@@ -1052,13 +1130,27 @@ async def decide_offer(
             reason=body.reason, decided_at=now,
         )
         updated = current.decide(decision, expected_revision=body.expected_revision)
-        return registry.transition_offer(
+        persisted = registry.transition_offer(
             current=current, updated=updated, actor_principal_id=context.identity.identity_id,
             action="OFFER_APPROVED" if body.approved else "OFFER_REJECTED",
             occurred_at=now, expected_revision=body.expected_revision, session=tx,
             idempotency_key=idempotency_key,
             command_fingerprint=command_hash,
         )
+        try:
+            graph.decided(
+                tenant_id=context.tenant_id, offer_id=offer_id, source_revision=persisted.revision,
+                maker_principal_id=current.prepared_by_principal_id,
+                checker_principal_id=context.identity.identity_id,
+                checker_business_role=context.decision.business_role,
+                approved=body.approved, reason=body.reason,
+                original_submitted_at=current.submitted_at, session=tx,
+            )
+        except OfferApprovalGraphConflict as error:
+            raise HTTPException(status_code=409, detail=error.code) from error
+        except OfferApprovalGraphError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
+        return persisted
     return _transaction(command).to_dict()
 
 
@@ -1238,7 +1330,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.1.0-EXACT-SCORECARD-READBACK
+# VERSION: v2.2.0-POLICY-ROUTED-OFFER-DECISIONS
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
