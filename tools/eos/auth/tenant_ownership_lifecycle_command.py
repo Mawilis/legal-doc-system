@@ -1,12 +1,22 @@
 """Fail-closed ownership lifecycle orchestration over canonical authorities.
 
-CHANGELOG: v1.2.0-VERIFIED-HISTORYLESS-RECOVERY permits independently
-issuer-and-recovery-root-verified recovery for a historyless legacy tenant,
-requiring distinct issuer/recovery authorities and transactional currentness.
-
-This command composes the existing tenant ownership verifier and append-only
-registry. It owns no Mongo transaction lifecycle, role/membership mutation,
-HTTP transport, or independent legal authority.
+TITLE: WILSY Tenant Ownership Lifecycle Command
+VERSION: v1.2.0-VERIFIED-HISTORYLESS-RECOVERY
+AUTHORITY: Canonical verifier and exact independent issuer/recovery trust roots.
+EPITOME: Verify ownership and append history in a caller-owned transaction,
+including independently approved ownerless legacy recovery.
+ABSOLUTE CANONICAL PATH: tools/eos/auth/tenant_ownership_lifecycle_command.py
+COLLABORATION / OWNERSHIP: WILSY Core Engineering
+CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.2.0-VERIFIED-HISTORYLESS-RECOVERY admits signed recovery with
+zero prior history only when the caller verifies independent, current issuer and
+recovery-root authority; no default ownership grant.
+COMPLIANCE: POPIA section 19; GDPR Article 32; ISO 27001.
+SECURITY / PRIVACY POSTURE: No credentials, sensitive identity or documents.
+TENANT BOUNDARY: Exact tenant, legal entity, identity and operation.
+AUTHORITY BOUNDARY: No independently appointed issuer, trust-root enrollment,
+IAM issuance, signer authority, or transaction lifecycle is created here.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -258,3 +268,11 @@ __all__ = [
     "TenantOwnershipTransferActorAuthorizer",
     "TenantOwnershipTrustRootCurrentness",
 ]
+
+# ARTIFACT: tools/eos/auth/tenant_ownership_lifecycle_command.py
+# VERSION: v1.2.0-VERIFIED-HISTORYLESS-RECOVERY
+# AUTHORITY BOUNDARY: independent verifier and trust-root currentness required
+# TENANT POSTURE: strictly scoped recovery, no implicit customer bootstrap
+# FAIL-CLOSED POSTURE: missing roots, missing independent authorization, replay deny
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
