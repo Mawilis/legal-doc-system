@@ -158,6 +158,8 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
     expect(headquarters).toContain('No headcount requests yet');
     expect(headquarters).toContain('Status unavailable');
     expect(headquarters).toContain('View history');
+    expect(headquarters).toContain("currentFounderHeadcountSummary.submitted > 0 ? 'hq-blue' : 'hq-green'");
+    expect(headquarters).toContain(".hq-neutral{background:#64748b}");
     expect(headquarters).toContain('controller.abort()');
   });
   it('routes Owner headcount into source owned queue, never into a different capacity',()=>{
