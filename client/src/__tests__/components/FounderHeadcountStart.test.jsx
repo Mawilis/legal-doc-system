@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v2.1.0-HR12-STALE-SUGGESTION-CERT
+ * VERSION: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT
  * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
  * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
  *          denied source entry and adverse server provenance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT recognizes the native accessible combobox role assigned to a datalist-enabled role title input; production remains unchanged.
  * CHANGELOG: v2.1.0-HR12-STALE-SUGGESTION-CERT exercises fail-closed stale draft context when title/location changes, explicit review before EOS transmission and accepted-form reset.
  * CHANGELOG: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT verifies visible context-specific business case suggestions, explicit insertion only, user edits, non-HR roles and exact EOS draft payload; existing independent maker/checker tests remain intact.
  * CHANGELOG: v1.2.0-INDEPENDENT-REVIEW-DECISION-CERT verifies authorized and rejected independent-review commands with source-only maker/checker enforcement and exact tenant boundaries.
@@ -106,7 +107,7 @@ describe('First HR leadership headcount EOS command', () => {
   it('supports enterprise roles beyond the four previous hardcoded HR choices',()=>{
     render(<FounderHeadcountStart tenantId={TENANT} admitted />);
     fireEvent.click(screen.getByRole('button', {name:'Create headcount request'}));
-    fireEvent.change(screen.getByRole('textbox',{name:'Position title'}),{target:{value:'Regional Compliance Officer'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'Regional Compliance Officer'}});
     fireEvent.change(screen.getByRole('textbox',{name:'Department identifier'}),{target:{value:'COMPLIANCE'}});
     fireEvent.change(screen.getByRole('textbox',{name:'Work location'}),{target:{value:'Cape Town'}});
     const choice=suggestHeadcountJustifications({
@@ -272,7 +273,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.1.0-HR12-STALE-SUGGESTION-CERT
+ * VERSION: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
