@@ -1,5 +1,10 @@
 """Append-only tenant ownership evidence history and current-pointer registry.
 
+CHANGELOG: v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY allows zero-revision
+GOVERNED_RECOVERY only with independently verified recovery evidence, no
+existing current pointer and no history, preventing ownerless legacy tenants
+from being permanently unrecoverable. The caller still owns the transaction.
+
 AUTHORITY: Persistence only. It accepts only the opaque result type emitted by
 an independently approved verifier; that verifier is deliberately unavailable.
 TRANSACTION: Every operation requires an already-active caller-owned Mongo
@@ -24,7 +29,7 @@ from tools.eos.auth.tenant_ownership_verifier import (
     VerifiedTenantOwnershipEvidence,
 )
 
-VERSION: Final[str] = "v1.0.0-ISSUE-300-OWNERSHIP-EVIDENCE-REGISTRY"
+VERSION: Final[str] = "v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY"
 HISTORY_COLLECTION: Final[str] = "tenant_ownership_evidence_history"
 CURRENT_COLLECTION: Final[str] = "tenant_ownership_current"
 EVIDENCE_INDEX: Final[str] = "tenant_ownership_tenant_evidence_unique"
@@ -423,7 +428,7 @@ class TenantOwnershipEvidenceRegistry:
             raise TenantOwnershipEvidenceConflictError("TENANT_SCOPE_MISMATCH")
         if event.operation is TenantOwnershipOperation.TENANT_GENESIS and expected_revision != 0:
             raise TenantOwnershipEvidenceConflictError("GENESIS_REVISION_INVALID")
-        if event.operation is not TenantOwnershipOperation.TENANT_GENESIS and expected_revision == 0:
+        if event.operation is TenantOwnershipOperation.OWNERSHIP_TRANSFER and expected_revision == 0:
             raise TenantOwnershipEvidenceConflictError("EXISTING_OWNERSHIP_REQUIRED")
         try:
             replay = self._history.find_one(
@@ -438,11 +443,19 @@ class TenantOwnershipEvidenceRegistry:
             if expected_revision == 0:
                 if current is not None:
                     raise TenantOwnershipEvidenceConflictError("OWNERSHIP_ALREADY_EXISTS")
-                if event.operation is not TenantOwnershipOperation.TENANT_GENESIS:
-                    raise TenantOwnershipEvidenceConflictError("GENESIS_EVIDENCE_REQUIRED")
+                if event.operation not in (
+                    TenantOwnershipOperation.TENANT_GENESIS,
+                    TenantOwnershipOperation.GOVERNED_RECOVERY,
+                ):
+                    raise TenantOwnershipEvidenceConflictError("INITIAL_OWNERSHIP_EVIDENCE_REQUIRED")
+                if (
+                    event.operation is TenantOwnershipOperation.GOVERNED_RECOVERY
+                    and event.recovery_independent_of_current_owner is not True
+                ):
+                    raise TenantOwnershipEvidenceConflictError("INDEPENDENT_RECOVERY_REQUIRED")
                 prior = self._history.find_one({"tenant_id": tenant}, session=session)
                 if prior is not None:
-                    raise TenantOwnershipEvidenceConflictError("GENESIS_HISTORY_ALREADY_EXISTS")
+                    raise TenantOwnershipEvidenceConflictError("INITIAL_OWNERSHIP_HISTORY_ALREADY_EXISTS")
             else:
                 if current is None:
                     if event.operation is not TenantOwnershipOperation.GOVERNED_RECOVERY:
