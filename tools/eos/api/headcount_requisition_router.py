@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS tenant-scoped headcount requisition HTTP commands.
-VERSION: v1.4.1-M03-SOURCE-STATUS-TYPE-NARROWING
+VERSION: v1.5.0-WILSY-FOUNDER-HEADCOUNT-COMPENSATING-REVIEW
 AUTHORITY: Python EOS tenant authorization and headcount registry composition.
 EPITOME: Exposes exact-tenant requisition read, creation, submission and independent
          decision routes over the canonical transactional headcount registry.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/he
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api.
 CERTIFICATION / UPDATE DATE: 2026-11-15.
 CHANGELOG:
+  v1.5.0-WILSY-FOUNDER-HEADCOUNT-COMPENSATING-REVIEW — Canonical company Owner, already admitted by independently assigned headcount decision IAM, may explicitly acknowledge same-principal headcount review with a reason of at least 20 characters; source owns exact-tenant CAS, replay fingerprint and immutable compensating approval basis. All other tenants retain maker-checker.
   v1.4.1-M03-SOURCE-STATUS-TYPE-NARROWING — Narrows the typed source-owned requisition status before
   serializing the bounded Overview projection; does not change authority.
   v1.4.1-M03-SOURCE-STATUS-TYPE-NARROWING — Adds role-gated exact-tenant paginated Headcount Overview,
@@ -46,7 +47,7 @@ from tools.eos.api.tenant_authorization_http import (
 from tools.eos.kernel.db import get_client, get_database
 from tools.eos.saas.domain.headcount_requisition import (
     HeadcountApproval, HeadcountRequisition, RequisitionDecision, RequisitionError,
-    RequisitionStatus,
+    RequisitionStatus, FOUNDER_DECISION_BASIS, WILSY_COMPANY_TENANT_ID,
 )
 from tools.eos.saas.hr.headcount_requisition_registry import (
     COLLECTION, EVENT_COLLECTION, HeadcountRequisitionNotFound,
@@ -96,6 +97,7 @@ class RequisitionDecisionRequest(BaseModel):
     expected_revision: int = Field(ge=1)
     decision: Literal["APPROVE", "REJECT"]
     reason: str = Field(min_length=1, max_length=2000)
+    founder_override_acknowledged: bool = False
 
 
 def _registry(database: Any) -> HeadcountRequisitionRegistry:
@@ -349,8 +351,19 @@ async def decide_headcount_requisition(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
     context: TenantAuthorizationContext = Depends(_DECIDE),
 ) -> dict[str, object]:
-    """Record an independently authorized decision; the domain rejects self-approval."""
+    """Record an independent decision or audited canonical Owner compensating review."""
     now = datetime.now(timezone.utc)
+    role = getattr(context.decision, "business_role", None)
+    # Existing _DECIDE dependency must independently admit assigned decision IAM.
+    # No browser-provided role, tenant alias or designation is trusted here.
+    founder_eligible = (
+        context.tenant_id == WILSY_COMPANY_TENANT_ID
+        and role == "tenant_owner"
+    )
+    if body.founder_override_acknowledged and not founder_eligible:
+        raise HTTPException(status_code=403, detail="HEADCOUNT_FOUNDER_DECISION_NOT_AUTHORIZED")
+    if body.founder_override_acknowledged and len(body.reason.strip()) < 20:
+        raise HTTPException(status_code=422, detail="HEADCOUNT_FOUNDER_DECISION_REASON_REQUIRED")
     request_fingerprint = _request_fingerprint(
         tenant_id=context.tenant_id, requisition_id=requisition_id,
         actor_principal_id=context.identity.identity_id, action=body.decision,
@@ -366,12 +379,20 @@ async def decide_headcount_requisition(
         current = registry.get(
             tenant_id=context.tenant_id, requisition_id=requisition_id, session=session,
         )
+        creator_is_reviewer = context.identity.identity_id in {
+            current.requested_by_principal_id, current.submitted_by_principal_id,
+        }
+        if creator_is_reviewer and not body.founder_override_acknowledged:
+            raise HTTPException(status_code=422, detail="REQUISITION_MAKER_CHECKER_VIOLATION")
+        if body.founder_override_acknowledged and not creator_is_reviewer:
+            raise HTTPException(status_code=422, detail="HEADCOUNT_FOUNDER_ACK_NOT_APPLICABLE")
         approval = HeadcountApproval(
             decision_id=f"HCA-{uuid.uuid4().hex.upper()}",
             actor_principal_id=context.identity.identity_id,
             decision=RequisitionDecision(body.decision),
             reason=body.reason,
             decided_at=now,
+            decision_basis=FOUNDER_DECISION_BASIS if creator_is_reviewer else None,
         )
         updated = current.decide(approval, expected_revision=body.expected_revision)
         return registry.transition(
@@ -391,7 +412,7 @@ __all__ = [
 
 
 # ARTIFACT: headcount_requisition_router.py
-# VERSION: v1.4.1-M03-SOURCE-STATUS-TYPE-NARROWING
+# VERSION: v1.5.0-WILSY-FOUNDER-HEADCOUNT-COMPENSATING-REVIEW
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM; separately assigned platform-employer permissions apply only to canonical WILSY. Customer HR still requires active HR entitlement. No offer acceptance, employee admission, IAM provisioning, payroll, payment, execution, settlement, or entitlement grant.
 # TENANT POSTURE: Authenticated exact tenant scope on every read, command, replay, and aggregate lookup; platform-employer pair selection is exact-WILSY only.
 # FAIL-CLOSED POSTURE: Missing authority, entitlement, stale revision, duplicate replay, transaction failure, or invalid request never reports success.
