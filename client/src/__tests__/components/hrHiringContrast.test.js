@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.4.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST
+ * VERSION: v1.4.1-HR11-ORGANIZATION-SELECTION-CONTRAST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.4.1-HR11-ORGANIZATION-SELECTION-CONTRAST verifies readable selection highlight in addition to neutral labels and placeholders.
  * CHANGELOG: v1.4.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST pins organization register search labels/placeholder to neutral contrast-safe colors and explicit browser text-fill so gold inheritance cannot return.
  * CHANGELOG: v1.3.1-HR09-EXACT-INTERVIEW-PROOF pins direct source readback by immutable scorecard identity.
  * CHANGELOG: v1.3.0-HR09-INTERVIEW-SCORECARD-UX-CERT requires candidate-stage-gated rubric controls, evidence readback and no unsupported offer decision from interview assessments.
@@ -61,6 +62,9 @@ describe('HR06 readable governed Hiring',()=>{
     expect(organizationCss).toContain('-webkit-text-fill-color: #475569 !important;');
     expect(organizationCss).toContain('-webkit-text-fill-color: #102744 !important;');
     expect(organizationCss).toContain('outline: 3px solid #1d4ed8 !important;');
+    expect(organizationCss).toContain('::selection {');
+    expect(organizationCss).toContain('background: #173c70 !important;');
+    expect(organizationCss).toContain('-webkit-text-fill-color: #ffffff !important;');
     for(const textColor of ['#173451','#475569','#102744','#64748b']){
       expect(ratio(textColor,'#ffffff')).toBeGreaterThanOrEqual(4.5);
     }
@@ -114,7 +118,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.4.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST
+ * VERSION: v1.4.1-HR11-ORGANIZATION-SELECTION-CONTRAST
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
