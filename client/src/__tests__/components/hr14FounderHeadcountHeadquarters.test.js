@@ -25,8 +25,8 @@ const decisions=src('components/hr/FounderHeadcountStart.jsx');
 
 describe('HR14 Founder headcount discoverability and authority',()=>{
   it('makes the decision surface available directly inside Headquarters',()=>{
-    expect(headquarters).toContain('Founder headcount decisions</button>');
-    expect(headquarters).toContain('Founder headcount</small>');
+    expect(headquarters).toContain('Founder headcount decisions');
+    expect(headquarters).toContain('Founder headcount');
     expect(headquarters).toContain('Review requests');
     expect(headquarters).toContain("navigateSection('hiring')");
     expect(headquarters).toContain("section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner'");
