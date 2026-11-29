@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v2.3.0-ENTERPRISE-HEADCOUNT-INPUTS
+ * VERSION: v2.3.1-CLEAR-ROLE-CHOICE
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v2.3.1-CLEAR-ROLE-CHOICE removes assumed HR Director/HR defaults; users actively choose a role and department; draft wording reflects every supported employment relationship, not permanent by default.
  * CHANGELOG: v2.3.0-ENTERPRISE-HEADCOUNT-INPUTS expands employment relationship categories within the existing EOS string contract; reuses versioned multi-industry position-title references; offers optional global workplace suggestions with free text; repairs low-contrast headcount context.
  * CHANGELOG: v2.2.1-NEUTRAL-HEADCOUNT-ACTIONS replaces amber-on-light submit/review action treatments with consistent contrast-safe blue without changing independent EOS decision permissions.
  * CHANGELOG: v2.2.0-SOURCE-VERIFIED-OVERLAP-REVIEW shows candidate duplicate requisition references solely from the authenticated verified EOS page, labels partial pages honestly, and requires explicit overlap review before submitting another matching request.
@@ -58,8 +59,8 @@ export const WORKPLACE_SUGGESTIONS = Object.freeze([
   'Dubai, United Arab Emirates',
 ]);
 const EMPTY = Object.freeze({
-  position_title: 'HR Director',
-  department_id: 'HR',
+  position_title: '',
+  department_id: '',
   employment_type: 'PERMANENT',
   work_location: '',
   headcount: 1,
@@ -77,8 +78,7 @@ export const suggestHeadcountJustifications = fields => {
   const role = String(fields?.position_title || '').trim().slice(0, 180);
   const dept = String(fields?.department_id || '').trim().slice(0, 180);
   const work = String(fields?.work_location || '').trim().slice(0, 180);
-  const employment = String(fields?.employment_type || '').trim() === 'FIXED_TERM'
-    ? 'fixed-term' : 'permanent';
+  const employment = EMPLOYMENT_RELATIONSHIPS.find(item=>item.value===String(fields?.employment_type || '').trim())?.label.toLocaleLowerCase() || 'unspecified';
   if (!role || !dept || !work) return [];
   const isHr = /human resources|^hr\b|people|talent|workforce/i.test(role + ' ' + dept);
   const functionName = isHr ? 'employee lifecycle governance and workforce operations'
@@ -280,7 +280,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
         {open && <form onSubmit={submit} className="mt-3 grid gap-3 rounded-lg border border-slate-300 bg-white p-3 sm:grid-cols-2">
           <label className="text-xs font-semibold text-slate-800">Position title
             <input required aria-label="Position title" list="wilsy-headcount-role-suggestions"
-              maxLength={180} value={form.position_title}
+              maxLength={180} value={form.position_title} placeholder="Search or enter a role"
               onChange={event => update('position_title', event.target.value)}
               className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900" />
             <datalist id="wilsy-headcount-role-suggestions">
@@ -563,7 +563,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v2.3.0-ENTERPRISE-HEADCOUNT-INPUTS
+ * VERSION: v2.3.1-CLEAR-ROLE-CHOICE
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
