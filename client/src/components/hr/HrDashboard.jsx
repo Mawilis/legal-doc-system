@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.38.5-HR14-STATUS-CHIP-CONTRAST
+ * VERSION: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS
+ * CHANGELOG: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS prevents a verified same-principal HR Director from attempting a decision that EOS will deny, while explaining the canonical Owner compensating pathway without granting authority.
  * CHANGELOG: v2.38.5-HR14-STATUS-CHIP-CONTRAST enforces readable lifecycle status paint for the People records table using the established WILSY status tones (submitted amber, approved green, rejected red, draft slate) without mutating EOS status truth.
  * CHANGELOG: v2.38.4-HR14-HIRING-OFFERS-ROUTE-CONTINUITY keeps Hiring and Offers selected in the address bar, browser history and direct-load refresh, using the existing governed EOS source reads.
  * CHANGELOG: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY reports source-specific failures and bounded codes rather than carrying unrelated Overview errors into Hiring.
@@ -2989,6 +2990,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             status: item.status,
             headcount: item.headcount,
             revision: item.revision,
+            current_principal_is_maker: item.current_principal_is_maker === true,
           })),
           total: source.total,
           offset: source.offset,
@@ -5967,9 +5969,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
                                 requisition={item} onSubmitted={() => loadDashboard()} />
                             : activeTab === 'jobOpenings' && item.status === 'SUBMITTED'
-                            ? <HeadcountIndependentDecision tenantId={tenantId}
-                                admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
-                                requisition={item} onDecided={() => loadDashboard()} />
+                            ? item.current_principal_is_maker === true
+                              ? <div className="max-w-xs text-xs font-semibold leading-5 text-slate-700">
+                                  You submitted this request. An independent reviewer must decide it.
+                                  Canonical WILSY Owner may use the separately governed Founder review under Owner capacity.
+                                </div>
+                              : <HeadcountIndependentDecision tenantId={tenantId}
+                                  admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
+                                  requisition={item} onDecided={() => loadDashboard()} />
                             : activeTab === 'jobOpenings' && item.status === 'APPROVED'
                               ? <button type="button" onClick={() => changeTab('candidates')}
                                 className="min-h-9 rounded-md border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100">
@@ -6526,7 +6533,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.38.5-HR14-STATUS-CHIP-CONTRAST
+ * VERSION: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
