@@ -1,5 +1,6 @@
 """
-CHANGELOG: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE adds separately assignable corporate verification-review possession to a non-Founder reviewer; no principal, employee or permission assignment is created.
+CHANGELOG: v1.64.0-FOUNDER-CORPORATE-EVIDENCE-INTAKE allows existing separately ACTIVE ENTERPRISE_ADMIN IAM to exercise only the exact WILSY platform-employer corporate-evidence read/upload permissions after a selected tenant_owner capacity and the router's active same-principal Founder check. Evidence custody is not ownership issuance, reviewer approval, verified directorship, HR role inheritance, or employee admission.
+CHANGELOG: v1.64.0-FOUNDER-CORPORATE-EVIDENCE-INTAKE adds separately assignable corporate verification-review possession to a non-Founder reviewer; no principal, employee or permission assignment is created.
 CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-POSSESSION adds separately assignable corporate-evidence read/upload vocabulary for canonical WILSY Owner only; immutable Founder designation and actual assignment remain mandatory.
 CHANGELOG: v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION adds headcount read/decide static possession to the existing Owner role, limited to the canonical platform-employer IAM pair and independently verified active Founder designation; no new role assignment or customer tenant grant.
 CHANGELOG: v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY adds exact separate organization proposal read eligibility to HR Manager and HR Director, with independent active assignment still required.
@@ -17,7 +18,7 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE
+VERSION: v1.64.0-FOUNDER-CORPORATE-EVIDENCE-INTAKE
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -33,7 +34,7 @@ creating tenant-wide matter reads, deputy possession, service, or financial
 authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/roles.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-17
+CERTIFICATION / UPDATE DATE: 2026-11-29
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
 SECURITY / PRIVACY POSTURE: Contains no credentials, principal records,
 memberships or runtime secrets. A role definition never proves possession.
@@ -813,6 +814,16 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].append(
     "company_operating_document:read"
 )
 
+# Pre-ownership evidence custody is distinct from legal ownership issuance.
+# Canonical business eligibility and the Founder evidence router still require
+# exact WILSY tenant, selected tenant_owner capacity, ACTIVE same-principal
+# Founder designation, and current independently assigned ENTERPRISE_ADMIN.
+# This does not issue TENANT_OWNER, review authority or employee admission.
+ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend((
+    "platform_employer:corporate_evidence:read",
+    "platform_employer:corporate_evidence:upload",
+))
+
 # These are separately assignable authorization roles, not business capacities.
 # They remain necessary for non-administrator reader, author and publisher paths.
 ROLE_PERMISSIONS_MAP["COMPANY_DOCUMENT_READER"] = ["company_operating_document:read"]
@@ -848,9 +859,9 @@ ROLE_PERMISSIONS_MAP["PROJECTS_PARTICIPANT_CONTRIBUTOR"] = [
 ]
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE
-# AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
-# TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
-# FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
+# VERSION: v1.64.0-FOUNDER-CORPORATE-EVIDENCE-INTAKE
+# AUTHORITY BOUNDARY: static permissions only; current assignment, selected owner business capacity, active Founder, and HTTP admission remain independent
+# TENANT POSTURE: company documents and Founder evidence intake remain hard-fenced to the canonical WILSY company tenant and separately governed ACTIVE assignments
+# FAIL-CLOSED POSTURE: unknown, inactive, foreign, non-Founder, review, author and publisher paths deny; no Owner assignment, director, employee, payroll or entitlement is issued
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
 # END OF WILSY OS SOVEREIGN ARTIFACT
