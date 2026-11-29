@@ -664,7 +664,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v2.3.2-READABLE-HEADCOUNT-REVIEW
+ * VERSION: v3.0.0-TASK-FIRST-SOURCE-BOUND-REQUEST
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
