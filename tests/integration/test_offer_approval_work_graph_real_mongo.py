@@ -1,5 +1,5 @@
 """TITLE: WILSY HR10 offer approval work graph MongoDB transaction tests.
-VERSION: v1.0.0-HR10-ATOMIC-ROUTING-REPLICA-CERT
+VERSION: v1.0.1-HR10-ATOMIC-ROUTING-REPLICA-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Verify exact-tenant offer work and source state share atomic
          transactions with durable decision evidence and rejected wrong checker.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Disposable hiring CI MongoDB replica-set certification.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.0.1-HR10-ATOMIC-ROUTING-REPLICA-CERT — Keeps graph readback inside the caller's actual MongoDB session.
   v1.0.0-HR10-ATOMIC-ROUTING-REPLICA-CERT — Tests pending route and independent
   decision in one transaction and rollback after checker denial.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -117,10 +118,10 @@ def test_policy_work_graph_source_atomicity_and_denied_checker_rollback():
         assert offers.find_one({"tenant_id": TENANT, "offer_id": "OFF-HR10"})["revision"] == 3
         assert work.count_documents({"tenant_id": TENANT, "status": "APPROVED"}) == 1
         assert events.count_documents({"tenant_id": TENANT}) == 2
-        assert graph.pending(
+        assert tx(lambda session: graph.pending(
             tenant_id=TENANT, checker_business_role="tenant_hr_director",
-            limit=10, session=object(),
-        ) == []
+            limit=10, session=session,
+        )) == []
         assert work.count_documents({"tenant_id": "other-tenant"}) == 0
     finally:
         client.drop_database(name)
@@ -128,7 +129,7 @@ def test_policy_work_graph_source_atomicity_and_denied_checker_rollback():
 
 
 # ARTIFACT: tests/integration/test_offer_approval_work_graph_real_mongo.py
-# VERSION: v1.0.0-HR10-ATOMIC-ROUTING-REPLICA-CERT
+# VERSION: v1.0.1-HR10-ATOMIC-ROUTING-REPLICA-CERT
 # AUTHORITY BOUNDARY: Graph and source transaction only, no authenticated IAM.
 # TENANT POSTURE: Tenant-first, disposable replica-set evidence.
 # FAIL-CLOSED POSTURE: Wrong checker capacity aborts source and graph.
