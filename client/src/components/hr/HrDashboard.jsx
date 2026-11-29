@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.38.2-HR14-ROUTER-OWNED-PEOPLE-NAVIGATION
+ * VERSION: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY
+ * CHANGELOG: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY reports source-specific failures and bounded codes rather than carrying unrelated Overview errors into Hiring.
  * CHANGELOG: v2.38.2-HR14-ROUTER-OWNED-PEOPLE-NAVIGATION delegates canonical Overview, Workforce, Organization and Headcount paths to React Router; URL updates and selected People lanes stay synchronized without direct history writes.
  * CHANGELOG: v2.38.1-HR14-LIST-HEADING-CONTINUITY preserves the recognized Headcount & roles list heading while the child editor independently presents Request headcount; fixes existing People Overview contracts.
  * CHANGELOG: v2.38.0-HR14-CANONICAL-HEADCOUNT-NAVIGATION synchronizes authenticated Headcount list/request URLs with the selected People lane and browser history, preserving the running EOS source and capacity navigation.
@@ -5162,24 +5163,28 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           )}
           {activeTab !== 'overview' && <React.Fragment>
           {(!isSourceConnected || shownState?.status === HR_READ_STATE.ACCESS_DENIED
-            || shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE
-            || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED)
-            && <div data-tone={shownState?.status === HR_READ_STATE.ACCESS_DENIED
-              || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED ? 'denied' : 'unavailable'}
+            || shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE)
+            && <div data-tone={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'denied' : 'unavailable'}
               role={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'alert' : 'status'}
               className={styles.peopleNotice + ' mb-4 rounded-lg border px-4 py-3 text-sm '
-                + (shownState?.status === HR_READ_STATE.ACCESS_DENIED || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED
+                + (shownState?.status === HR_READ_STATE.ACCESS_DENIED
                   ? 'border-rose-200 bg-rose-50 text-rose-950'
                   : 'border-amber-200 bg-amber-50 text-amber-950')}>
-              <strong className={styles.peopleNoticeTitle + " block"}>{!isSourceConnected ? 'Source execution not yet connected'
-                : shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'People source access denied'
-                : snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED ? 'People summary access denied'
-                : 'People source unavailable'}</strong>
+              <strong className={styles.peopleNoticeTitle + " block"}>{!isSourceConnected ? 'People function not connected'
+                : shownState?.status === HR_READ_STATE.ACCESS_DENIED ? getTabConfig(activeTab).label + ' access denied'
+                : getTabConfig(activeTab).label + ' source unavailable'}</strong>
               <p className="mt-1">{!isSourceConnected
-                ? 'This function is part of the MW-M03 People lifecycle. Its source-owned commands and approvals are not yet certified in this client. No simulated records or actions are shown.'
-                : shownState?.status === HR_READ_STATE.ACCESS_DENIED || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED
-                  ? 'Python EOS has not authorized the current tenant and operating capacity for this HR read. Select an eligible HR capacity or request the separate workforce permission; Founder status does not bypass IAM.'
-                  : 'Python EOS has not returned a current verified People result. Existing records are not represented as empty or zero.'}</p>
+                ? 'This function has no certified EOS integration. No simulated records are displayed.'
+                : shownState?.status === HR_READ_STATE.ACCESS_DENIED
+                  ? 'EOS denied this ' + getTabConfig(activeTab).label + ' read for the selected employer and operating capacity. Contact your employer administrator about the independently assigned source permission.'
+                  : 'EOS could not verify the ' + getTabConfig(activeTab).label + ' source. Records are withheld, not represented as empty.'}</p>
+              {isSourceConnected && <div className="mt-2 flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold">Diagnostic: {shownState?.errorCode || 'HR_SOURCE_UNAVAILABLE'}</span>
+                <button type="button" onClick={() => loadDashboard()} disabled={isRefreshing}
+                  className="rounded-md border border-current px-3 py-1.5 text-xs font-semibold disabled:opacity-50">
+                  {isRefreshing ? 'Rechecking source…' : 'Retry this source'}
+                </button>
+              </div>}
             </div>}
           {activeTab === 'employees' && <section className={styles.workforceSurface} aria-labelledby="workforce-directory-heading" data-testid="eos-workforce-directory">
             <div style={{display:'flex',gap:6,padding:'12px 20px 0',background:'#fff'}} role="group" aria-label="Workforce views">
@@ -6492,7 +6497,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.38.1-HR14-LIST-HEADING-CONTINUITY
+ * VERSION: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
