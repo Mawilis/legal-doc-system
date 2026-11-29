@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY
+ * VERSION: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS surfaces independent CIPC documentary reviewer attestation as a distinct restricted evidence state without inventing principal identity verification, current corporate authority or employment admission.
  * CHANGELOG: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY provides explicit safe PDF size/type guidance at selection instead of silently ignoring invalid document submissions.
  * CHANGELOG: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS requires a single approved Senior Architect position and matching department before showing candidate headcount context; a title match never claims an approved position-to-requisition link or recruitment authority.
  * CHANGELOG: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW adds current-Owner source-verified CIPC document receipts and protected multipart PDF upload, exact session guarding, stable idempotency per selected file, safe KMS/service failures, and no inferred directorship.
@@ -119,8 +120,10 @@ export default function FounderEmploymentReadiness({
         && data.items.length<=50 && data.items.every(item=>
           typeof item?.evidence_id==='string'
           && ['CIPC_COR14_3','CIPC_CURRENT_DISCLOSURE'].includes(item.document_kind)
-          && ['UPLOAD_PENDING','CUSTODIED_PENDING_VERIFICATION'].includes(item.status)
+          && ['UPLOAD_PENDING','CUSTODIED_PENDING_VERIFICATION','INDEPENDENT_REVIEW_RECORDED'].includes(item.status)
           && item.linked_to_existing_principal===true && item.current_director_verified===false
+          && typeof item.independent_review_recorded==='boolean'
+          && item.independent_review_recorded===(item.status==='INDEPENDENT_REVIEW_RECORDED')
           && Number.isFinite(Date.parse(item.registered_at)));
       if(!valid)throw Error('CORPORATE_EVIDENCE_CONTRACT_INVALID');
       setEvidence({scope:currentScope,status:'VERIFIED',items:data.items,message:''});
@@ -214,7 +217,9 @@ export default function FounderEmploymentReadiness({
         <div><h3>Corporate Director</h3>
           <p>Current CIPC directorship needs independent confirmation; historical company registration is not sufficient.</p></div>
         <span className="founderEmployment__status founderEmployment__status--pending">
-          {currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>item.status==='CUSTODIED_PENDING_VERIFICATION')
+          {currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>item.status==='INDEPENDENT_REVIEW_RECORDED')
+            ?'Independently reviewed · identity proof pending'
+            :currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>item.status==='CUSTODIED_PENDING_VERIFICATION')
             ?'Evidence held · verification pending':'Not verified'}
         </span>
       </div>
@@ -253,7 +258,9 @@ export default function FounderEmploymentReadiness({
           <div><strong>{item.document_kind==='CIPC_COR14_3'?'CIPC registration certificate':'CIPC disclosure'}</strong>
             <p>{item.evidence_id} · Document dated {item.claimed_document_date}</p></div>
           <span className="founderEmployment__status founderEmployment__status--pending">
-            {item.status==='UPLOAD_PENDING'?'Upload incomplete':'Held · awaiting verification'}
+            {item.status==='UPLOAD_PENDING'?'Upload incomplete'
+              :item.status==='INDEPENDENT_REVIEW_RECORDED'?'Independent review recorded · identity unverified'
+              :'Held · awaiting verification'}
           </span>
         </div>)}
         <form className="founderEmployment__upload" onSubmit={submitEvidence}>
@@ -308,7 +315,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY
+// VERSION: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
