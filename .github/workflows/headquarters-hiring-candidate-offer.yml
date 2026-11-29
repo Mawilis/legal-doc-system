@@ -1,3 +1,17 @@
+# TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
+# VERSION: v1.0.0-HR08-PROTECTED-PROFILE-CERT
+# AUTHORITY: WILSY OS Core Governance
+# EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
+# COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
+# CERTIFICATION / UPDATE DATE: 2026-11-29
+# CHANGELOG: v1.0.0-HR08-PROTECTED-PROFILE-CERT includes encrypted profile
+#   registry compile/unit tests alongside authenticated EOS and replica-set tests.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic identity fixtures only, no real KMS keys.
+# TENANT BOUNDARY: Registry unit and authenticated real Mongo tests enforce scope.
+# AUTHORITY BOUNDARY: CI is verification only and cannot grant hiring privileges.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution.
 name: WILSY Headquarters Candidate and Offer Lifecycle
 
 on:
@@ -11,7 +25,9 @@ on:
       - "tools/eos/auth/tenant_authority_policy.py"
       - "tools/eos/saas/domain/hiring_lifecycle.py"
       - "tools/eos/saas/hr/hiring_lifecycle_registry.py"
+      - "tools/eos/saas/hr/protected_applicant_profile_registry.py"
       - "tests/unit/test_hiring_lifecycle_domain.py"
+      - "tests/unit/test_protected_applicant_profile_registry.py"
       - "tests/integration/test_hiring_lifecycle_registry_real_mongo.py"
       - "tests/integration/test_hiring_lifecycle_authenticated_http.py"
       - "tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py"
@@ -65,13 +81,23 @@ jobs:
             tools/eos/auth/tenant_authority_policy.py \
             tools/eos/saas/domain/hiring_lifecycle.py \
             tools/eos/saas/hr/hiring_lifecycle_registry.py \
+            tools/eos/saas/hr/protected_applicant_profile_registry.py \
             tests/unit/test_hiring_lifecycle_domain.py \
+            tests/unit/test_protected_applicant_profile_registry.py \
             tests/integration/test_hiring_lifecycle_authenticated_http.py \
             tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py \
             tests/integration/test_hiring_lifecycle_authenticated_real_http.py \
             tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Run lifecycle, authenticated denial, IAM and real replica-set tests
-        run: python -m pytest -q tests/unit/test_hiring_lifecycle_domain.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
+        run: python -m pytest -q tests/unit/test_hiring_lifecycle_domain.py tests/unit/test_protected_applicant_profile_registry.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Stop MongoDB replica-set container
         if: always()
         run: docker rm --force hiring-mongo || true
+
+# ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
+# VERSION: v1.0.0-HR08-PROTECTED-PROFILE-CERT
+# AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
+# TENANT POSTURE: Synthetic exact-tenant cases; no production data.
+# FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS only.
+# END OF WILSY OS SOVEREIGN ARTIFACT
