@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE
+ * VERSION: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION
+ * CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
  * CHANGELOG: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE renders the current verified candidate page as restrained role-first application rows with distinct lifecycle-stage colours, exact source identifiers and appropriate next command; no decrypted applicant PII, invented status or new authority.
  * CHANGELOG: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE replaces compliance-heavy candidate intake with compact source-backed role context, readable application provenance and personal details, scoped light-surface contrast, and explicit existing approved-requisition validation. Preserves encrypted profile custody, EOS-issued candidate ID, current IAM, idempotent commands, and durable readback.
  * CHANGELOG: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS prevents a verified same-principal HR Director from attempting a decision that EOS will deny, while explaining the canonical Owner compensating pathway without granting authority.
@@ -5820,10 +5821,20 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <h2 id="people-hiring-heading" style={{color:'#102744',fontSize:23,lineHeight:1.3,fontWeight:750}}>Hiring pipeline</h2>
                 <p style={{marginTop:6,fontSize:13,color:'#455e79'}}>Move from approved roles to candidates, interviews and offers.</p>
               </div>
-              <button type="button" onClick={() => changeTab('jobOpenings')}
-                style={{padding:'9px 13px',border:'1px solid #afc2d8',borderRadius:8,color:'#173c70',fontWeight:700,fontSize:13}}>
-                Headcount &amp; roles <ArrowUpRight size={14} aria-hidden />
-              </button>
+              <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+                {currentCapacity==='tenant_hr_director'
+                  && authenticatedTenantId==='WILSYTENANT-4CD2FZ4O'
+                  && <button type="button" onClick={()=>navigate('/people/corporate-review')}
+                    style={{minHeight:42,padding:'9px 13px',border:'1px solid #afc2d8',
+                      borderRadius:8,color:'#173c70',fontWeight:700,fontSize:13}}>
+                    CIPC evidence reviews <ArrowUpRight size={14} aria-hidden />
+                  </button>}
+                <button type="button" onClick={() => changeTab('jobOpenings')}
+                  style={{minHeight:42,padding:'9px 13px',border:'1px solid #afc2d8',borderRadius:8,
+                    color:'#173c70',fontWeight:700,fontSize:13}}>
+                  Headcount &amp; roles <ArrowUpRight size={14} aria-hidden />
+                </button>
+              </div>
             </div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',background:'#f9fbfe',borderBottom:'1px solid #e1e9f3'}}>
               {[
@@ -6678,7 +6689,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE
+ * VERSION: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
