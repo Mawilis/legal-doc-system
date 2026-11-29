@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Founder Source-Bound Suggested Justification Certificate
- * VERSION: v1.0.0-EXECUTIVE-LEADERSHIP-SUGGESTION-REGRESSION
+ * VERSION: v1.1.0-EXPLICIT-USER-SUGGESTION-INSERTION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Prevent exact-record-ID suggestion regression and protect explicit
  *          acknowledgement / independent EOS decision authority.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: FounderOrganizationApprovals.jsx,
  *                            founderApprovalReason.js, EOS decision router.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.0-EXPLICIT-USER-SUGGESTION-INSERTION ensures suggestion text enters the textarea only when the operator deliberately activates Use suggested reason, and Approve toggles never fill text.
  * CHANGELOG: v1.0.0-EXECUTIVE-LEADERSHIP-SUGGESTION-REGRESSION asserts Executive
  *            Leadership, positions and business activities each get editable
  *            bounded suggested reasons and unknown source rows fail closed.
@@ -65,9 +66,12 @@ describe('Founder EOS source-specific justification suggestions',()=>{
     expect(suggestFounderApprovalReason({...executive,recordId:''})).toBe('');
     expect(suggestFounderApprovalReason(null)).toBe('');
   });
-  it('prefills from source-selected record but never prechecks or submits',()=>{
+  it('requires explicit operator action to insert suggestion; never prechecks or submits',()=>{
     expect(component).toContain('suggestFounderApprovalReason(activeRow)');
-    expect(component).toContain('setReason(sourceSuggestion)');
+    expect(component).not.toContain('setReason(sourceSuggestion)');
+    expect(component).toContain("onClick={()=>{setReason(suggestedReason);setAck(false);}}");
+    expect(component).toContain("onClick={()=>{setDecisionMode('APPROVE');setReason('');setAck(false);}}");
+    expect(component).not.toContain("setDecisionMode('APPROVE');setReason(suggestedReason)");
     expect(component).toContain('graphLinkedKeys.has(row.key)');
     expect(component).toContain('Use suggested reason');
     expect(component).toContain('onChange={event=>setReason(event.target.value)}');
@@ -80,7 +84,7 @@ describe('Founder EOS source-specific justification suggestions',()=>{
 });
 /*
  * ARTIFACT: hrFounderApprovalReason.test.js
- * VERSION: v1.0.0-EXECUTIVE-LEADERSHIP-SUGGESTION-REGRESSION
+ * VERSION: v1.1.0-EXPLICIT-USER-SUGGESTION-INSERTION
  * AUTHORITY BOUNDARY: Text-only, never auto-approves or submits.
  * TENANT POSTURE: All records synthetic and source-independent.
  * FAIL-CLOSED POSTURE: Unknown/unsubmitted rows produce no draft.
