@@ -42,11 +42,11 @@ describe('HR16 independent CIPC reviewer access',()=>{
     expect(review).toContain("setReviewKey(crypto.randomUUID())");
     expect(review).toContain("'Idempotency-Key':reviewKey");
     expect(review).toContain('independent');
-    expect(review).toContain('current personal identity and employment remain unverified');
+    expect(review).toContain('Current personal identity and employment remain unverified.');
     expect(review).not.toContain('8811045971084');
   });
   it('does not allow the current client to claim an employee record',()=>{
-    expect(review).toContain('reviewed');
+    expect(review).toContain('Independent CIPC review');
     expect(review).not.toContain('createEmployee(');
     expect(review).not.toContain('grantIam(');
     expect(review).not.toContain('employmentStatus:');
