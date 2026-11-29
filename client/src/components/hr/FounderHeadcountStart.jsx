@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v2.3.1-CLEAR-ROLE-CHOICE
+ * VERSION: v2.3.2-READABLE-HEADCOUNT-REVIEW
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v2.3.2-READABLE-HEADCOUNT-REVIEW exposes an exact scoped contract for source-context contrast independent of legacy People heading text fill.
  * CHANGELOG: v2.3.1-CLEAR-ROLE-CHOICE removes assumed HR Director/HR defaults; users actively choose a role and department; draft wording reflects every supported employment relationship, not permanent by default.
  * CHANGELOG: v2.3.0-ENTERPRISE-HEADCOUNT-INPUTS expands employment relationship categories within the existing EOS string contract; reuses versioned multi-industry position-title references; offers optional global workplace suggestions with free text; repairs low-contrast headcount context.
  * CHANGELOG: v2.2.1-NEUTRAL-HEADCOUNT-ACTIONS replaces amber-on-light submit/review action treatments with consistent contrast-safe blue without changing independent EOS decision permissions.
@@ -312,7 +313,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
             </datalist>
             <small className="mt-1 block text-xs font-normal text-slate-700">Select a suggested place or enter any country, city, site or approved workplace. References are not verified tenant offices.</small>
           </label>
-          <aside aria-label="Existing headcount review" className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <aside data-testid="headcount-source-context" aria-label="Existing headcount review" className="sm:col-span-2 rounded-lg border border-slate-300 bg-slate-50 p-3">
             <h3 className="text-sm font-bold !text-[#173451]" style={{color:'#173451',WebkitTextFillColor:'#173451'}}>Existing headcount context</h3>
             {sourcePageVerified ? <>
               <p className="mt-1 text-xs text-slate-700">Verified EOS page: {verifiedRows.length} of {verifiedRequisitions.total} requisitions, starting at offset {verifiedRequisitions.offset}. {verifiedRequisitions.hasMore ? 'More source pages exist; this is not a full-employer duplicate check.' : 'Only the currently loaded authorized page is compared.'}</p>
@@ -563,7 +564,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v2.3.1-CLEAR-ROLE-CHOICE
+ * VERSION: v2.3.2-READABLE-HEADCOUNT-REVIEW
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
