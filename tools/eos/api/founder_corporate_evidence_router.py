@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK
+VERSION: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW adds independently authorized, maker-checker-separated, time-bounded CIPC disclosure review with immutable event evidence; review is not yet current identity proof or employment admission.
 CHANGELOG: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK independently reads back the exact private S3 object, verifies KMS identity, metadata, length and SHA-512 bytes before committing custodied truth; failed readback remains an incomplete intent.
 CHANGELOG: v1.0.1-CIPC-MULTIPART-FORM-CONTRACT accepts the declared document kind and date as bounded multipart fields alongside the private PDF upload, enabling exact authenticated browser commands without query-string exposure.
 CHANGELOG: v1.0.0-CORPORATE-CIPC-KMS-CUSTODY adds exact-principal Founder-only bounded PDF
@@ -61,6 +62,30 @@ _WRITE = RequireTenantAuthorization(
     platform_employer_permission_id="platform_employer:corporate_evidence:upload",
     platform_employer_operation="platform_employer_corporate_evidence_upload",
 )
+_REVIEW = RequireTenantAuthorization(
+    "hr:corporate_evidence:review", "hr_corporate_evidence_review",
+    platform_employer_permission_id="platform_employer:corporate_evidence:review",
+    platform_employer_operation="platform_employer_corporate_evidence_review",
+)
+
+class IndependentDisclosureReview(BaseModel):
+    """Reviewer attests external CIPC disclosure inspection, never employee admission.
+
+    The source is the contemporaneous official CIPC disclosure; the applicant's
+    own uploaded document is evidence custody, not an independent identity proof.
+    """
+    model_config = ConfigDict(extra="forbid")
+    official_disclosure_reference: str = Field(
+        min_length=12, max_length=180,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9/._:-]{11,179}$",
+    )
+    company_registration_number: str = Field(
+        pattern=r"^2024/617944/07$",
+    )
+    observed_current_director: bool
+    review_reason: str = Field(min_length=50, max_length=2000)
+    verified_issuer_channel: Literal["CIPC_OFFICIAL_DISCLOSURE_PORTAL"]
+    expected_record_status: Literal["CUSTODIED_PENDING_VERIFICATION"]
 
 
 class CorporateEvidencePublic(BaseModel):
@@ -70,10 +95,11 @@ class CorporateEvidencePublic(BaseModel):
     evidence_id: str
     document_kind: Literal["CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE"]
     claimed_document_date: date
-    status: Literal["UPLOAD_PENDING", "CUSTODIED_PENDING_VERIFICATION"]
+    status: Literal["UPLOAD_PENDING", "CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED"]
     registered_at: datetime
     linked_to_existing_principal: bool = True
     current_director_verified: bool = False
+    independent_review_recorded: bool = False
 
 
 def _source():
@@ -136,6 +162,7 @@ def _public(row: dict[str, Any]) -> dict[str, Any]:
         claimed_document_date=row["claimed_document_date"],
         status=row["status"],
         registered_at=row["registered_at"],
+        independent_review_recorded=row["status"]=="INDEPENDENT_REVIEW_RECORDED",
     ).model_dump(mode="json")
 
 
@@ -299,8 +326,108 @@ async def register_corporate_evidence(
             "record": _public(saved), "replayed": replayed}
 
 
+@router.post("/{evidence_id}/independent-review")
+def independently_review_current_disclosure(
+    evidence_id: str,
+    body: IndependentDisclosureReview,
+    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=16, max_length=120),
+    context: TenantAuthorizationContext = Depends(_REVIEW),
+) -> dict[str, Any]:
+    """Record an independently authorized CIPC documentary review, not current identity proof.
+
+    The reviewer must be a different actual principal from the Founder. The
+    current CIPC disclosure must already be stored with verified private KMS
+    custody and have a document date within 30 days. The independent reviewer
+    records their official-channel observation; the attestation is immutable and
+    auditable but is NOT a machine CIPC API response or employee admission.
+    """
+    if not re.fullmatch(r"CEV-[A-F0-9]{32}", evidence_id):
+        raise HTTPException(422, "CORPORATE_EVIDENCE_ID_INVALID")
+    if context.tenant_id != TENANT or getattr(context.decision, "business_role", None) != "tenant_hr_director":
+        raise HTTPException(403, "CORPORATE_REVIEWER_CAPACITY_REQUIRED")
+    actor = getattr(context.identity, "identity_id", None)
+    if not isinstance(actor, str) or not actor:
+        raise HTTPException(403, "CORPORATE_REVIEWER_IDENTITY_REQUIRED")
+    if not body.observed_current_director:
+        raise HTTPException(422, "CORPORATE_CURRENT_DISCLOSURE_MUST_CONFIRM_DIRECTOR")
+    if len(body.review_reason.strip()) < 50:
+        raise HTTPException(422, "CORPORATE_REVIEW_REASON_INCOMPLETE")
+    request_fingerprint = hashlib.sha3_512(
+        (TENANT+"|"+actor+"|"+evidence_id+"|"+idempotency_key+"|"+
+         body.model_dump_json(exclude_none=True)).encode("utf-8")
+    ).hexdigest()
+    client, records, events, founders = _source()
+
+    def decide(session):
+        active_founders = list(founders.find(
+            {"tenant_id": TENANT, "designation": "Founder"},
+            {"_id": 0, "principal_id": 1, "state": 1,
+             "business_role": 1, "grants_permissions": 1}, session=session,
+        ).limit(2))
+        if len(active_founders)!=1 or not (
+            active_founders[0].get("state")=="ACTIVE"
+            and active_founders[0].get("business_role")=="tenant_owner"
+            and active_founders[0].get("grants_permissions") is False
+        ):
+            raise HTTPException(403, "CORPORATE_FOUNDER_DESIGNATION_REQUIRED")
+        principal=active_founders[0].get("principal_id")
+        if not isinstance(principal,str) or not principal or actor==principal:
+            raise HTTPException(403, "CORPORATE_INDEPENDENT_REVIEW_REQUIRED")
+        row=records.find_one(
+            {"tenant_id":TENANT,"principal_id":principal,"evidence_id":evidence_id},
+            session=session,
+        )
+        if not row:
+            raise HTTPException(404, "CORPORATE_EVIDENCE_NOT_FOUND")
+        if row.get("status")=="INDEPENDENT_REVIEW_RECORDED":
+            if row.get("review_fingerprint") != request_fingerprint:
+                raise HTTPException(409, "CORPORATE_REVIEW_REPLAY_CONFLICT")
+            return row, True
+        if (row.get("status")!="CUSTODIED_PENDING_VERIFICATION"
+                or row.get("document_kind")!="CIPC_CURRENT_DISCLOSURE"):
+            raise HTTPException(409,"CORPORATE_CURRENT_DISCLOSURE_REQUIRED")
+        try:
+            declared_date=date.fromisoformat(row["claimed_document_date"])
+        except (KeyError,TypeError,ValueError) as exc:
+            raise HTTPException(409,"CORPORATE_DOCUMENT_DATE_UNVERIFIED") from exc
+        age=(datetime.now(timezone.utc).date()-declared_date).days
+        if age<0 or age>30:
+            raise HTTPException(409,"CORPORATE_CURRENT_DISCLOSURE_STALE")
+        now=datetime.now(timezone.utc)
+        update=records.update_one(
+            {"tenant_id":TENANT,"principal_id":principal,"evidence_id":evidence_id,
+             "status":"CUSTODIED_PENDING_VERIFICATION"},
+            {"$set":{
+                "status":"INDEPENDENT_REVIEW_RECORDED",
+                "reviewer_principal_id":actor,
+                "review_fingerprint":request_fingerprint,
+                "reviewed_at":now,
+                "verified_channel":body.verified_issuer_channel,
+                "official_disclosure_reference":body.official_disclosure_reference,
+                "review_reason":body.review_reason.strip(),
+                "company_registration_number":body.company_registration_number,
+            }},session=session,
+        )
+        if update.modified_count!=1:
+            raise HTTPException(409,"CORPORATE_REVIEW_CONCURRENT_CONFLICT")
+        events.insert_one({
+            "tenant_id":TENANT,"evidence_id":evidence_id,
+            "event_type":"INDEPENDENT_REVIEW_RECORDED",
+            "maker_principal_id":principal,"checker_principal_id":actor,
+            "request_fingerprint":request_fingerprint,"occurred_at":now,
+            "disclosure_sha512":row["sha512"],
+            "review_method":body.verified_issuer_channel,
+        },session=session)
+        return {**row,"status":"INDEPENDENT_REVIEW_RECORDED"},False
+    saved,replayed=_transaction(client,decide)
+    return {"schema":"WILSY-FOUNDER-CORPORATE-EVIDENCE/V1",
+            "tenant_id":TENANT,"source":"EOS_PRIVATE_CORPORATE_EVIDENCE",
+            "record":_public(saved),"replayed":replayed,
+            "current_director_verified":False}
+
+
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK
+# VERSION: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
