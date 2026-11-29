@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.0.2-HR06-EXACT-JSX-HIRING-LABEL
+ * VERSION: v1.1.0-HR08-PROTECTED-APPLICANT-INTAKE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.0-HR08-PROTECTED-APPLICANT-INTAKE asserts actual protected contact fields, profile custody command, server-issued candidate intake, approved requisition gate and no manual IDs while retaining contrast checks.
  * CHANGELOG: v1.0.2-HR06-EXACT-JSX-HIRING-LABEL requires the actual JSX icon and accessible Hiring context label, preserving contrast ratios and source-backed admission checks.
  * CHANGELOG: v1.0.1-HR06-EXACT-HIRING-UX-ASSERTIONS binds protected identity limitations to exact existing UI copy without claiming a server-issued candidate ID service exists.
  * CHANGELOG: v1.0.0-HR06-WCAG-READABLE-HIRING-CERT tests minimum 4.5:1
@@ -55,21 +56,31 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('datasetReadStates.jobOpenings.revalidating');
     expect(dashboard).toContain("source?.source !== 'EOS_HEADCOUNT_REQUISITIONS'");
   });
-  it('uses human-readable commands but does not pretend to implement missing protected identity services',()=>{
+  it('uses governed encrypted applicant intake without manufacturing identities or accepting manual record IDs',()=>{
     expect(dashboard).toContain('<ShieldCheck size={16} /> People · Hiring</span>');
     expect(dashboard).toContain("candidateCreate:'Add candidate'");
     expect(dashboard).toContain("candidateTransition:'Record candidate stage'");
     expect(dashboard).toContain("offerSubmit:'Submit for approval'");
     expect(dashboard).not.toContain('Run EOS command');
-    expect(dashboard).toContain('Server-issued identifiers'); // limitation, not a capability claim
-    expect(dashboard).toContain('candidate_profile_reference: String(form.candidate_profile_reference');
-    expect(dashboard).toContain('a governed backend migration, not fabricated form values.');
+    expect(dashboard).toContain('Legal given name *');
+    expect(dashboard).toContain('Legal family name *');
+    expect(dashboard).toContain('Email address *');
+    expect(dashboard).toContain('Phone (optional)');
+    expect(dashboard).toContain('hrService.createHiringApplicantProfile(');
+    expect(dashboard).toContain('hrService.intakeHiringCandidate(');
+    expect(dashboard).toContain('candidate_profile_reference: profileReceipt.profile_reference');
+    expect(dashboard).toContain('aggregateId = acknowledgement?.candidate_id');
+    expect(dashboard).not.toContain('Candidate record ID *');
+    expect(dashboard).not.toContain('Protected profile reference *');
+    expect(dashboard).not.toContain('candidate_profile_reference: String(form.candidate_profile_reference');
+    expect(dashboard).toContain('Contact details alone do not establish legal identity');
+    expect(dashboard).toContain('ACKNOWLEDGED_READBACK_UNAVAILABLE');
   });
 });
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.0.2-HR06-EXACT-JSX-HIRING-LABEL
+ * VERSION: v1.1.0-HR08-PROTECTED-APPLICANT-INTAKE
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
