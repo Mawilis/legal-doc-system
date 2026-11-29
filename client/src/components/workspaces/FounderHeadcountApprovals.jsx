@@ -6,7 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.3.0 renders compact, accessible source-backed decision rows with on-demand detailed evidence; one entry expanded at a time, reset across tenant/session/page changes, and no static audit cards by default.
+ * CHANGELOG: v1.3.0-COMPACT-EXPANDABLE-DECISION-HISTORY renders compact, accessible source-backed decision rows with on-demand detailed evidence; one entry expanded at a time, reset across tenant/session/page changes, and no static audit cards by default.
  * CHANGELOG: v1.2.1 uses an additional authenticated, exact-tenant full-record read only when the older EOS overview omits terminal decision evidence; matches source ID/revision/status and retains fail-closed evidence validation without exposing principal IDs.
  * CHANGELOG: v1.2.0 shows approved and rejected requisitions with EOS-projected decision reference, timestamp, reason and basis after refresh, retaining pagination and verified-only display; terminal evidence is strict-validated before use.
  * CHANGELOG: v1.1.1 secures the nested EOS review action against inherited gold button text while preserving modal behavior and focus visibility.
