@@ -291,6 +291,9 @@ class HeadcountRequisitionRegistry:
                 "command_fingerprint": fingerprint,
                 "request_fingerprint": request_fingerprint,
                 "result_snapshot": updated.to_dict(),
+                **({"decision_basis": updated.approval.decision_basis}
+                  if updated.approval is not None and updated.approval.decision_basis is not None
+                  else {}),
                 "idempotency_key": key,
                 "occurred_at": occurred_at,
                 "schema": "wilsy.hr.headcount_requisition_event.v1",
