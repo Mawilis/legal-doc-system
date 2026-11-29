@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.2.0-INDEPENDENT-DECISION-DIALOG
+ * VERSION: v3.3.0-ROLE-AWARE-DECISION-CONTRAST
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.3.0-ROLE-AWARE-DECISION-CONTRAST enforces readable decision-dialog labels against inherited gold rules and provides explicitly selected, editable role-aware decision reasons derived only from the verified requisition fields. No approval facts or authority inferred.
  * CHANGELOG: v3.2.0-INDEPENDENT-DECISION-DIALOG moves the independent decision editor out of the narrow headcount grid into a focused accessible review dialog, using source-backed requisition context, legible decision choices, mandatory rationale and truthful EOS denial/concurrency messaging; maker-checker and revision CAS unchanged.
  * CHANGELOG: v3.1.1-EMPLOYER-CONTEXT-CAPACITY-GUIDANCE limits Founder-specific headcount guidance to the EOS-issued Founder designation in the canonical WILSY company tenant, while other employers receive contextual non-presumptive authorization instructions.
  * CHANGELOG: v3.1.0-ROLE-FAMILIES-AND-CAPACITY-EXPLANATIONS separates role-category browsing and user-entered titles, and explains the HR Manager creation versus HR Director decision boundary without relaxing EOS authorization.
@@ -632,6 +633,39 @@ export function HeadcountDraftSubmit({ tenantId, admitted, requisition, onSubmit
   </div>;
 }
 
+
+/**
+ * Draft editable role-aware review language using only the current EOS record.
+ * The content suggests checks; it never asserts a verified budget or approval.
+ */
+export const suggestHeadcountDecisionReasons = (record, decision='APPROVE') => {
+  if (record?.status!=='SUBMITTED' || !['APPROVE','REJECT'].includes(decision)) return [];
+  const role=String(record.title||'').trim().slice(0,180);
+  const dept=String(record.department||'').trim().slice(0,180);
+  const location=String(record.location||'').trim().slice(0,180);
+  const seats=Number.isSafeInteger(record.headcount)&&record.headcount>0?record.headcount:null;
+  if(!role||!dept||!location||!seats)return [];
+  const area=/hr|people|talent|recruit|workforce/i.test(role)?'people operations and employee governance'
+    :/sales|revenue|account|customer/i.test(role)?'customer service and commercial delivery'
+    :/engineer|software|technology|data|security|architect/i.test(role)?'technology delivery and control ownership'
+    :/finance|billing|accountant|credit|payroll/i.test(role)?'financial controls and reporting'
+    :/legal|compliance|risk/i.test(role)?'legal obligations and risk governance'
+    :/admin|office|secretar/i.test(role)?'administrative continuity and records'
+    :/chief|director|executive|board|head of/i.test(role)?'executive accountability and governance'
+    :/operation|logistic|procure|supply|service/i.test(role)?'operational capacity and service continuity'
+    :'role responsibilities and accountable business delivery';
+  const request=seats+' '+(seats===1?'seat':'seats')+' for '+role+' in '+dept+' at '+location;
+  return decision==='APPROVE'?[
+    {id:'need',title:'Business need',body:'I recommend approval of '+request+' to address the proposed need for '+area+'. [State the evidence personally verified, alternatives considered, funding confirmation and measurable outcomes before recording this decision.]'},
+    {id:'capacity',title:'Capacity and delivery',body:'I recommend approval of '+request+' subject to the confirmed delivery and staffing requirements for '+area+'. [Document the verified workload, business owner, budget authority and operational measures.]'},
+    {id:'oversight',title:'Governance and controls',body:'I recommend approval of '+request+' based on the proposed scope of '+area+'. [Record the independently verified reporting line, responsible budget owner and any approval conditions.]'},
+  ]:[
+    {id:'evidence',title:'Missing evidence',body:'I cannot approve '+request+' because [identify the exact missing supporting evidence]. Please document the need for '+area+' and resubmit for independent review.'},
+    {id:'funding',title:'Funding clarification',body:'I cannot approve '+request+' until [identify the funding or resource constraint that requires verification]. Please provide the accountable owner and supporting evidence.'},
+    {id:'scope',title:'Scope and accountability',body:'I cannot approve '+request+' because [specify the unresolved responsibilities, reporting line or alternatives]. Clarify the business need for '+area+' before resubmission.'},
+  ];
+};
+
 /**
  * Existing EOS independent headcount decision; maker/checker is enforced by
  * the domain, not browser role inference. Never infer Founder self-approval.
@@ -642,6 +676,7 @@ export function HeadcountIndependentDecision({
   const [open, setOpen] = useState(false);
   const [decision, setDecision] = useState('APPROVE');
   const [reason, setReason] = useState('');
+  const [showSuggestions,setShowSuggestions] = useState(false);
   const [state, setState] = useState({ kind: 'IDLE', text: '' });
   const keyRef = useRef(null);
   const inFlight = useRef(false);
@@ -656,6 +691,7 @@ export function HeadcountIndependentDecision({
     setOpen(false);
     setDecision('APPROVE');
     setReason('');
+    setShowSuggestions(false);
     setState({ kind: 'IDLE', text: '' });
   }, [tenantId, requisition?.id, requisition?.revision]);
 
@@ -760,6 +796,8 @@ export function HeadcountIndependentDecision({
   const updateDecision = value => {
     if (!['APPROVE','REJECT'].includes(value)) return;
     setDecision(value);
+    setReason('');
+    setShowSuggestions(false);
     keyRef.current = null;
     setState({ kind: 'IDLE', text: '' });
   };
@@ -768,6 +806,7 @@ export function HeadcountIndependentDecision({
     keyRef.current = null;
     setState({ kind: 'IDLE', text: '' });
   };
+  const reasonSuggestions=suggestHeadcountDecisionReasons(requisition,decision);
   return <>
     <div className="flex flex-col items-start gap-2">
       <button type="button" ref={openingButtonRef}
@@ -783,9 +822,10 @@ export function HeadcountIndependentDecision({
     {open && createPortal(
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 px-3 py-4 sm:px-6"
         data-testid="headcount-decision-backdrop">
+        <style>{`.wilsyDecisionDialog, .wilsyDecisionDialog h2, .wilsyDecisionDialog h3, .wilsyDecisionDialog label, .wilsyDecisionDialog legend, .wilsyDecisionDialog p, .wilsyDecisionDialog dt, .wilsyDecisionDialog dd {color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;} .wilsyDecisionDialog textarea{color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;background:#fff !important;} .wilsyDecisionDialog textarea::placeholder{color:#475569 !important;-webkit-text-fill-color:#475569 !important;} .wilsyDecisionDialog .wilsyDecisionConfirm,.wilsyDecisionDialog .wilsyDecisionStatus{color:#fff !important;-webkit-text-fill-color:#fff !important;} .wilsyDecisionDialog .wilsyDecisionStatus{background:#b45309 !important;} .wilsyDecisionDialog button{color:#1e3a8a !important;-webkit-text-fill-color:#1e3a8a !important;} .wilsyDecisionDialog .wilsyDecisionConfirm{color:#fff !important;-webkit-text-fill-color:#fff !important;}`}</style>
         <section role="dialog" aria-modal="true" aria-labelledby={dialogHeadingId}
           aria-describedby={dialogHelpId} tabIndex={-1} ref={dialogRef}
-          className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900 shadow-2xl focus:outline-none">
+          className="wilsyDecisionDialog flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900 shadow-2xl focus:outline-none">
           <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
             <div>
               <p className="text-xs font-bold uppercase tracking-wide text-slate-600">People · Headcount decision</p>
@@ -806,7 +846,7 @@ export function HeadcountIndependentDecision({
                 <div><dt className="font-semibold text-slate-600">Department</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.department || 'Unavailable'}</dd></div>
                 <div><dt className="font-semibold text-slate-600">Requested seats</dt><dd className="mt-1 font-medium text-slate-900">{Number.isSafeInteger(requisition.headcount) ? requisition.headcount : 'Unavailable'}</dd></div>
                 <div><dt className="font-semibold text-slate-600">Work location</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.location || 'Unavailable'}</dd></div>
-                <div><dt className="font-semibold text-slate-600">EOS status</dt><dd className="mt-1"><span className="inline-flex rounded-md border border-amber-700 bg-amber-700 px-2 py-1 text-xs font-bold text-white">SUBMITTED</span></dd></div>
+                <div><dt className="font-semibold text-slate-600">EOS status</dt><dd className="mt-1"><span className="wilsyDecisionStatus inline-flex rounded-md border border-amber-700 bg-amber-700 px-2 py-1 text-xs font-bold text-white">SUBMITTED</span></dd></div>
               </dl>
             </div>
             <p id={dialogHelpId} className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-slate-800">
@@ -830,6 +870,22 @@ export function HeadcountIndependentDecision({
                   </label>
                 </div>
               </fieldset>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <button type="button" aria-expanded={showSuggestions}
+                  onClick={()=>setShowSuggestions(v=>!v)}
+                  className="w-full rounded-md border border-blue-300 bg-white px-3 py-2 text-left text-sm font-bold text-blue-900">
+                  {showSuggestions?'Hide suggested reasons':'Suggest a decision reason'}
+                </button>
+                <p className="mt-2 text-xs leading-5 text-slate-700">Optional suggestions based on this requisition’s role, department, location and seats. They do not verify the business case, budget or reviewer authority.</p>
+                {showSuggestions && <div className="mt-3 grid gap-2">
+                  {reasonSuggestions.map(item=><button type="button" key={item.id}
+                    onClick={()=>{updateReason(item.body);setShowSuggestions(false);}}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-3 text-left text-sm font-bold text-blue-900 hover:border-blue-500 hover:bg-blue-50">
+                    {item.title}<span className="block pt-1 text-xs font-normal leading-5 text-slate-700">{item.body}</span>
+                  </button>)}
+                  <p className="text-xs font-semibold text-slate-700">Selecting inserts editable draft text. Replace bracketed instructions and verify all claims before submission.</p>
+                </div>}
+              </div>
               <label className="block text-sm font-bold text-slate-900" htmlFor="wilsy-headcount-decision-reason">
                 {decision === 'APPROVE' ? 'Approval reason' : 'Rejection reason'} <span aria-hidden="true">*</span>
               </label>
@@ -855,7 +911,7 @@ export function HeadcountIndependentDecision({
             </button>
             <button type="submit" form="wilsy-headcount-decision-form"
               disabled={!admitted || state.kind === 'PENDING' || !reason.trim()}
-              className={'min-h-11 rounded-lg px-5 py-2.5 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:cursor-not-allowed disabled:opacity-50 ' +
+              className={'wilsyDecisionConfirm min-h-11 rounded-lg px-5 py-2.5 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:cursor-not-allowed disabled:opacity-50 ' +
                 (decision === 'APPROVE' ? 'bg-emerald-800 hover:bg-emerald-900' : 'bg-red-800 hover:bg-red-900')}>
               {state.kind === 'PENDING' ? 'Verifying with EOS…' : decision === 'APPROVE' ? 'Approve requisition' : 'Reject requisition'}
             </button>
@@ -868,7 +924,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.2.0-INDEPENDENT-DECISION-DIALOG
+ * VERSION: v3.3.0-ROLE-AWARE-DECISION-CONTRAST
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
