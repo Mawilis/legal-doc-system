@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS immutable candidate interview scorecard registry.
-VERSION: v1.0.0-HR09-IMMUTABLE-SCORECARDS
+VERSION: v1.1.0-MONGO-TIMESTAMP-FINGERPRINT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Persist rubric-bound numeric interview assessments against an existing
          exact-tenant candidate with immutable event evidence and safe readback.
@@ -9,6 +9,7 @@ COLLABORATION / OWNERSHIP: Hiring lifecycle router admits authorized actors,
     MongoDB transaction; this registry owns scorecard persistence only.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.1.0-MONGO-TIMESTAMP-FINGERPRINT — Normalizes event time to MongoDB millisecond storage precision before fingerprinting so durable readback remains cryptographically consistent.
   v1.0.0-HR09-IMMUTABLE-SCORECARDS — Adds non-narrative rubric scores, source
   revision binding, exact-tenant immutable events and replay reconciliation.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -35,7 +36,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-HR09-IMMUTABLE-SCORECARDS"
+VERSION = "v1.1.0-MONGO-TIMESTAMP-FINGERPRINT"
 COLLECTION = "wilsy_hr_interview_scorecards"
 EVENT_COLLECTION = "wilsy_hr_interview_scorecard_events"
 SCHEMA = "wilsy.hr.interview_scorecard.v1"
@@ -182,7 +183,8 @@ class InterviewScorecardRegistry:
                 original.pop("_id", None)
                 return self._verify(original)
             scorecard_id = "ISC-" + secrets.token_hex(16).upper()
-            occurred_at = datetime.now(timezone.utc)
+            source_now = datetime.now(timezone.utc)
+            occurred_at = source_now.replace(microsecond=(source_now.microsecond // 1000) * 1000)
             record = {
                 **semantic, "scorecard_id": scorecard_id,
                 "created_at": occurred_at, "schema": SCHEMA, "version": VERSION,
@@ -259,7 +261,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_scorecard_registry.py
-# VERSION: v1.0.0-HR09-IMMUTABLE-SCORECARDS
+# VERSION: v1.1.0-MONGO-TIMESTAMP-FINGERPRINT
 # AUTHORITY BOUNDARY: Router authenticates actor, verifies candidate stage and evidence.
 # TENANT POSTURE: Tenant-first immutable registry, event and idempotency predicates.
 # FAIL-CLOSED POSTURE: Missing scope, evidence, payload integrity, and replays reject.
