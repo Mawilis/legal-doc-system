@@ -3,12 +3,13 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL
- * Changelog:      v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL corrects white-surface Hiring metrics and selected text alongside Organization registry.
+ * Version:        v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY
+ * Changelog:      v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY corrects white-surface Hiring metrics and selected text alongside Organization registry.
  * Authority:      Wilsy OS Core Governance
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
+ * Change log: 2026-11-29 v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY ensures source headcount context labels, heading and text remain slate/navy on light surface, including WebKit text fill and selection.
  * Change log: 2026-11-29 v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL scopes dark navy labels/input text and readable slate placeholders to the governed headcount composer, independent of inherited gold HR form styling.
  * Change log: 2026-11-29 v2.10.0-HR11-LIGHT-HIRING-CONTRAST gives Hiring metric captions, numeric values and descriptions explicit navy/slate text fill on light surfaces, with readable selection colours; no backend or business authority changes.
  * Change log: 2026-11-29 v2.9.1-HR11-ORGANIZATION-SELECTION-CONTRAST prevents gold text on light highlighted selections within Organization registry controls.
@@ -2207,6 +2208,32 @@
   cursor: not-allowed;
 }
 
+/* HR13: the actual verified Headcount context card is on a pale slate
+   surface. The legacy People h3 / -webkit-text-fill-color inheritance made
+   "Existing headcount context" effectively white. Enforce neutral contrast. */
+.peopleSurface [data-testid="first-hr-headcount-command"] [data-testid="headcount-source-context"] {
+  background: #f8fafc !important;
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] [data-testid="headcount-source-context"] h3,
+.peopleSurface [data-testid="first-hr-headcount-command"] [data-testid="headcount-source-context"] strong {
+  color: #102744 !important;
+  -webkit-text-fill-color: #102744 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] [data-testid="headcount-source-context"] :is(p, li, span) {
+  color: #405975 !important;
+  -webkit-text-fill-color: #405975 !important;
+  opacity: 1 !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] [data-testid="headcount-source-context"] ::selection {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #173c70 !important;
+}
+
 /* ARTIFACT: client/src/components/hr/HrDashboard.module.css
  * VERSION: v2.10.0-HR11-LIGHT-HIRING-CONTRAST
  * AUTHORITY BOUNDARY: Presentation only; source authorization remains exclusively Python EOS-owned.
@@ -2553,7 +2580,7 @@
 
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL
+VERSION: v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
