@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR04 Position Catalog and Draft-ID Regression Certificate
- * VERSION: v1.0.0-HR04-POSITION-SEARCH-AND-AUTHORITY-CERT
+ * VERSION: v1.0.1-SENIOR-ARCHITECT-SEARCH-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certify deterministic title selection, alias search, custom-title
  *          preservation and duplicate-safe draft code suggestions.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: organizationPositionCatalog.js, HrDashboard.jsx
  *                            and source-owned Python EOS organization admission.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.0.1-SENIOR-ARCHITECT-SEARCH-CERT confirms Senior Architect appears as a reference and unmatched custom searches can populate a draft without EOS authorization claims.
  * CHANGELOG: v1.0.0-HR04-POSITION-SEARCH-AND-AUTHORITY-CERT establishes bounded
  *            multi-sector selection, Founder office differentiation, draft ID
  *            collision checks and no-implicit-command presentation rules.
@@ -40,6 +41,17 @@ describe('HR04 governed position title selection',()=>{
       item.title==='Systems Architect')).toBe(true);
     expect(getPositionReferenceSuggestions('mechanic',['Senior Mechanic'],20).some(item=>
       item.title==='Senior Mechanic')).toBe(true);
+  });
+  it('offers Senior Architect as a neutral reference, not a corporate appointment',()=>{
+    expect(getPositionReferenceSuggestions('Senior Architect',[],20)).toContainEqual({
+      title:'Senior Architect',classification:'OCCUPATIONAL_TITLE_REFERENCE',
+      reference_version:POSITION_REFERENCE_VERSION,
+    });
+    expect(suggestPositionDraftCode('Senior Architect',[])).toBe('POS-SENIOR-ARCHITECT');
+    expect(source).toContain('Use “{positionCatalogSearch.trim()}” as draft title');
+    expect(source).toContain('setOrganizationForm(previous=>({');
+    expect(source).toContain('record_id:suggestPositionDraftCode(title,workforceStructure.items)');
+    expect(source).not.toContain('No reference title matches. Enter a custom position title below; EOS will still verify your draft.');
   });
   it('keeps custom job titles available and bounds unfiltered result size',()=>{
     const custom='Specialist for tenant-specific agricultural irrigation';
@@ -79,7 +91,7 @@ describe('HR04 governed position title selection',()=>{
 
 /*
  * ARTIFACT: hrPositionCatalog.test.js
- * VERSION: v1.0.0-HR04-POSITION-SEARCH-AND-AUTHORITY-CERT
+ * VERSION: v1.0.1-SENIOR-ARCHITECT-SEARCH-CERT
  * AUTHORITY BOUNDARY: Tests do not issue grants, create staff or prove external classifications.
  * TENANT POSTURE: Collision inputs are synthetic and scope-separated.
  * FAIL-CLOSED POSTURE: EOS retains real identifier uniqueness and maker/checker authority.
