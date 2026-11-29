@@ -179,6 +179,48 @@ def test_paged_overview_is_independently_authorized_and_excludes_private_fields(
     assert "PRIVATE-PRINCIPAL" not in response.text
 
 
+
+def test_paged_overview_returns_persisted_terminal_decision_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Completed decisions remain visible with source-owned reasons, not invented UI claims."""
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[_READ] = lambda: SimpleNamespace(
+        tenant_id="TENANT-A", identity=SimpleNamespace(identity_id="authorized-reader"),
+        decision=SimpleNamespace(business_role="tenant_hr_director"),
+    )
+    recorded_at = datetime(2026, 11, 29, 9, 40, tzinfo=timezone.utc)
+    approval = SimpleNamespace(
+        decision_id="HCA-EVIDENCE",
+        decision=subject.RequisitionDecision.APPROVE,
+        reason="Recorded operational rationale and independently documented budget evidence.",
+        decided_at=recorded_at, decision_basis=None,
+    )
+    class Source:
+        def list_overview_page(self, *, tenant_id, limit, offset, session):
+            return (SimpleNamespace(
+                requisition_id="REQ-EVIDENCE",
+                position_title="HR Director", department_id="DEP-1",
+                work_location="Johannesburg", headcount=1,
+                status=subject.RequisitionStatus.APPROVED,
+                revision=3, approval=approval,
+                requested_by_principal_id="PRIVATE-MAKER",
+                submitted_by_principal_id="PRIVATE-MAKER",
+            ),), 1
+    monkeypatch.setattr(subject, "_transaction", lambda fn: fn(Source(), object()))
+    response = TestClient(app).get("/hr/headcount-requisitions/overview")
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["status"] == "APPROVED"
+    assert item["decision_evidence"] == {
+        "decision_id": "HCA-EVIDENCE", "decision": "APPROVE",
+        "reason": approval.reason, "decided_at": recorded_at.isoformat(),
+        "decision_basis": None,
+    }
+    assert "PRIVATE-MAKER" not in response.text
+
+
 def test_headcount_overview_denies_before_transaction(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
