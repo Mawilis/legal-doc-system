@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS
+ * VERSION: v1.7.0-HR13-HEADCOUNT-CONTEXT-CONTRAST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.7.0-HR13-HEADCOUNT-CONTEXT-CONTRAST protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -118,6 +119,17 @@ describe('HR06 readable governed Hiring',()=>{
     expect(headcount).not.toContain('text-amber-950');
     expect(headcount).toContain('text-blue-900');
   });
+  it('protects the verified Headcount context title and detail on a slate surface',()=>{
+    const segment=css.slice(css.indexOf('/* HR13: the actual verified Headcount context card'));
+    expect(segment).toContain('[data-testid="headcount-source-context"] h3');
+    expect(segment).toContain('-webkit-text-fill-color: #102744 !important;');
+    expect(segment).toContain('-webkit-text-fill-color: #405975 !important;');
+    expect(segment).toContain('background: #f8fafc !important;');
+    expect(headcount).toContain('data-testid="headcount-source-context"');
+    for(const color of ['#102744','#405975']){
+      expect(ratio(color,'#f8fafc')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
   it('admits candidate creation only against independently verified approved requisitions',()=>{
     expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
     expect(dashboard).toContain("row.status==='APPROVED'");
@@ -163,7 +175,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS
+ * VERSION: v1.7.0-HR13-HEADCOUNT-CONTEXT-CONTRAST
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.

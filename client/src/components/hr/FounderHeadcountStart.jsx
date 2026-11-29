@@ -1,12 +1,15 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v2.2.1-NEUTRAL-HEADCOUNT-ACTIONS
+ * VERSION: v2.3.2-READABLE-HEADCOUNT-REVIEW
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v2.3.2-READABLE-HEADCOUNT-REVIEW exposes an exact scoped contract for source-context contrast independent of legacy People heading text fill.
+ * CHANGELOG: v2.3.1-CLEAR-ROLE-CHOICE removes assumed HR Director/HR defaults; users actively choose a role and department; draft wording reflects every supported employment relationship, not permanent by default.
+ * CHANGELOG: v2.3.0-ENTERPRISE-HEADCOUNT-INPUTS expands employment relationship categories within the existing EOS string contract; reuses versioned multi-industry position-title references; offers optional global workplace suggestions with free text; repairs low-contrast headcount context.
  * CHANGELOG: v2.2.1-NEUTRAL-HEADCOUNT-ACTIONS replaces amber-on-light submit/review action treatments with consistent contrast-safe blue without changing independent EOS decision permissions.
  * CHANGELOG: v2.2.0-SOURCE-VERIFIED-OVERLAP-REVIEW shows candidate duplicate requisition references solely from the authenticated verified EOS page, labels partial pages honestly, and requires explicit overlap review before submitting another matching request.
  * CHANGELOG: v2.1.0-STALENESS-GUARDED-COMPOSER blocks submission of a selected suggested draft after requisition context changes until the user explicitly revises or reselects it, and clears accepted form state to avoid stale subsequent requests.
@@ -26,10 +29,39 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
+import {getPositionReferenceSuggestions} from './organizationPositionCatalog';
 
+/**
+ * The existing Python EOS requisition schema accepts an employment_type string,
+ * not a closed two-value enum. These labels distinguish the employment
+ * relationship from working-time (full/part-time), working mode (hybrid/remote)
+ * and non-employee contractor procurement. Tenant employment rules still apply.
+ */
+export const EMPLOYMENT_RELATIONSHIPS = Object.freeze([
+  {value:'PERMANENT',label:'Permanent',help:'Ongoing employment without a fixed end date.'},
+  {value:'FIXED_TERM',label:'Fixed term',help:'Employment with a documented end date or defined completion condition.'},
+  {value:'TEMPORARY',label:'Temporary',help:'Time-limited employment for short-term operational coverage.'},
+  {value:'SEASONAL',label:'Seasonal',help:'Employment tied to a defined seasonal business requirement.'},
+  {value:'INTERNSHIP',label:'Internship',help:'A supervised work-based learning or graduate placement.'},
+  {value:'APPRENTICESHIP',label:'Apprenticeship',help:'Structured occupational training under an applicable formal programme.'},
+  {value:'CASUAL',label:'Casual',help:'Irregular employment only where permitted by applicable employment law and policy.'},
+]);
+/** Non-authoritative geographic references, never stored as a tenant-approved site. */
+export const WORKPLACE_SUGGESTIONS = Object.freeze([
+  'Johannesburg, Gauteng, South Africa',
+  'Pretoria, Gauteng, South Africa',
+  'Cape Town, Western Cape, South Africa',
+  'Durban, KwaZulu-Natal, South Africa',
+  'Gqeberha, Eastern Cape, South Africa',
+  'Bloemfontein, Free State, South Africa',
+  'London, England, United Kingdom',
+  'New York, New York, United States',
+  'Singapore, Singapore',
+  'Dubai, United Arab Emirates',
+]);
 const EMPTY = Object.freeze({
-  position_title: 'HR Director',
-  department_id: 'HR',
+  position_title: '',
+  department_id: '',
   employment_type: 'PERMANENT',
   work_location: '',
   headcount: 1,
@@ -47,8 +79,7 @@ export const suggestHeadcountJustifications = fields => {
   const role = String(fields?.position_title || '').trim().slice(0, 180);
   const dept = String(fields?.department_id || '').trim().slice(0, 180);
   const work = String(fields?.work_location || '').trim().slice(0, 180);
-  const employment = String(fields?.employment_type || '').trim() === 'FIXED_TERM'
-    ? 'fixed-term' : 'permanent';
+  const employment = EMPLOYMENT_RELATIONSHIPS.find(item=>item.value===String(fields?.employment_type || '').trim())?.label.toLocaleLowerCase() || 'unspecified';
   if (!role || !dept || !work) return [];
   const isHr = /human resources|^hr\b|people|talent|workforce/i.test(role + ' ' + dept);
   const functionName = isHr ? 'employee lifecycle governance and workforce operations'
@@ -146,6 +177,11 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     && normalized(row.department) === normalized(form.department_id));
   const overlapKey = [tenantId,normalized(form.position_title),normalized(form.department_id),
     ...overlaps.map(row=>row.id).sort()].join(':');
+  const positionReferences = getPositionReferenceSuggestions(form.position_title, [
+    'HR Director','HR Manager','HR Generalist','HR Administrator','Operations Manager',
+    'Software Engineer','Regional Compliance Officer',
+  ], 24);
+  const employmentChoice=EMPLOYMENT_RELATIONSHIPS.find(item=>item.value===form.employment_type);
   const drafts = suggestHeadcountJustifications(form);
   const insertSuggestedDraft = suggestion => {
     if (!admitted || inFlight.current || !drafts.some(item => item.id === suggestion.id)) return;
@@ -245,37 +281,40 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
         {open && <form onSubmit={submit} className="mt-3 grid gap-3 rounded-lg border border-slate-300 bg-white p-3 sm:grid-cols-2">
           <label className="text-xs font-semibold text-slate-800">Position title
             <input required aria-label="Position title" list="wilsy-headcount-role-suggestions"
-              maxLength={180} value={form.position_title}
+              maxLength={180} value={form.position_title} placeholder="Search or enter a role"
               onChange={event => update('position_title', event.target.value)}
               className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900" />
             <datalist id="wilsy-headcount-role-suggestions">
-              <option value="HR Director"/>
-              <option value="HR Manager"/>
-              <option value="HR Generalist"/>
-              <option value="Chief Financial Officer"/>
-              <option value="Operations Manager"/>
-              <option value="Software Engineer"/>
+              {positionReferences.map(item=><option key={item.title} value={item.title}/>)}
             </datalist>
+            <small className="mt-1 block text-xs font-normal text-slate-700">Search or enter any position title. Suggestions are reference terms, not authorized positions.</small>
           </label>
           <label className="text-xs font-semibold text-slate-800">Department identifier
             <input required maxLength={180} value={form.department_id} onChange={event => update('department_id', event.target.value)}
               className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900" />
           </label>
-          <label className="text-xs font-semibold text-slate-800">Employment type
+          <label className="text-xs font-semibold text-slate-800">Employment relationship
             <select aria-label="Employment type" value={form.employment_type}
               onChange={event => update('employment_type', event.target.value)}
               className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900">
-              <option value="PERMANENT">Permanent</option>
-              <option value="FIXED_TERM">Fixed term</option>
+              {EMPLOYMENT_RELATIONSHIPS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
+            <small className="mt-1 block text-xs font-normal text-slate-700">{employmentChoice?.help}</small>
+            <small className="block text-xs font-normal text-slate-700">Working hours, hybrid/remote arrangements and contractors require separate governed classification.</small>
           </label>
-          <label className="text-xs font-semibold text-slate-800">Work location
-            <input required maxLength={180} value={form.work_location}
+          <label className="text-xs font-semibold text-slate-800">Primary work location
+            <input required maxLength={180} list="wilsy-headcount-workplace-references"
+              aria-label="Work location" value={form.work_location}
               onChange={event => update('work_location', event.target.value)}
-              placeholder="Employer workplace" className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900"/>
+              placeholder="Search a city or enter your employer's workplace"
+              className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900"/>
+            <datalist id="wilsy-headcount-workplace-references">
+              {WORKPLACE_SUGGESTIONS.map(place=><option key={place} value={place}/>)}
+            </datalist>
+            <small className="mt-1 block text-xs font-normal text-slate-700">Select a suggested place or enter any country, city, site or approved workplace. References are not verified tenant offices.</small>
           </label>
-          <aside aria-label="Existing headcount review" className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <h3 className="text-sm font-bold text-slate-900">Existing headcount context</h3>
+          <aside data-testid="headcount-source-context" aria-label="Existing headcount review" className="sm:col-span-2 rounded-lg border border-slate-300 bg-slate-50 p-3">
+            <h3 className="text-sm font-bold !text-[#173451]" style={{color:'#173451',WebkitTextFillColor:'#173451'}}>Existing headcount context</h3>
             {sourcePageVerified ? <>
               <p className="mt-1 text-xs text-slate-700">Verified EOS page: {verifiedRows.length} of {verifiedRequisitions.total} requisitions, starting at offset {verifiedRequisitions.offset}. {verifiedRequisitions.hasMore ? 'More source pages exist; this is not a full-employer duplicate check.' : 'Only the currently loaded authorized page is compared.'}</p>
               {overlaps.length > 0 ? <div className="mt-2 rounded-md border border-blue-200 bg-white p-3">
@@ -525,7 +564,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v2.2.1-NEUTRAL-HEADCOUNT-ACTIONS
+ * VERSION: v2.3.2-READABLE-HEADCOUNT-REVIEW
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
