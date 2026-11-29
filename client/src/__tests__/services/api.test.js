@@ -7,6 +7,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/api.test.js
  * COLLABORATION / OWNERSHIP: api.js transport, server-owned EOS session truth.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
+ * CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
  * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
  * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT asserts that
  *            authenticated Projects, My Work, attention and CRM cannot
@@ -228,6 +229,33 @@ describe('api.js – Sovereign HTTP Client', () => {
   // ──────────────────────────────────────────────────────────────────────────
   // Strict legal-acceptance transport contract
   // ──────────────────────────────────────────────────────────────────────────
+
+  describe('Founder appointment-link strict EOS command body', () => {
+    it('never injects transport timestamp into the link JSON while preserving forensic and idempotency headers', async () => {
+      localStorageMock.setItem('wilsy_auth_token', 'synthetic-session-bearer');
+      setActiveTenantTransportId('WILSYTENANT-4CD2FZ4O');
+      const body = {
+        position_id: 'POS-SENIOR-ARCHITECT',
+        requisition_id: 'REQ-' + 'A'.repeat(24),
+        expected_position_revision: 3,
+        expected_requisition_revision: 3,
+        founder_acknowledged: true,
+        reason: 'Evidence-reviewed approved staffing link, not employee admission.',
+      };
+      const sealed = await requestInterceptorCapture.fulfilled({
+        url: '/hr/founder/appointment-links',
+        method: 'post',
+        data: { ...body },
+        headers: { 'Idempotency-Key': 'synthetic-link-command-key-12345' },
+      });
+      expect(sealed.data).toEqual(body);
+      expect(sealed.data).not.toHaveProperty('timestamp');
+      expect(sealed.headers['Idempotency-Key']).toBe('synthetic-link-command-key-12345');
+      expect(sealed.headers['X-Tenant-ID']).toBe('WILSYTENANT-4CD2FZ4O');
+      expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
+      expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
+    });
+  });
 
   describe('Legal acceptance transport contract', () => {
     const tenantId = 'WILSYTENANT-4CD2FZ4O';
