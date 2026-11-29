@@ -1305,7 +1305,7 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
 
 
 # ARTIFACT: tests/unit/test_permission_namespace.py
-# VERSION: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT
+# VERSION: v1.25.0-HR16-CORPORATE-PERMISSION-CERT
 # AUTHORITY BOUNDARY: certifies permission metadata and designated static role definitions only; assignments and current authorization remain separate
 # TENANT POSTURE: exact WILSY employer tenant enforcement and customer HR entitlement checks remain independent runtime gates
 # FAIL-CLOSED POSTURE: offer acceptance is absent; employee admission has one unassigned role and no operation binding or route
