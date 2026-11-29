@@ -65,7 +65,7 @@ describe('Founder organization approval route',()=>{
     expect(approvals).toContain('className="founderApproval__decisionForm"');
     expect(approvals).toContain('className="founderApproval__verifiedFacts"');
     expect(approvals).toContain('>Pending decisions</h2>');
-    expect(approvals).toContain('>Review selected proposal');
+    expect(approvals).toContain("activeRow?'Review selected proposal':'Review a proposal'");
     expect(approvals).toContain('aria-label="Decision outcome"');
     expect(approvals).toContain("decisionMode==='APPROVE'?'Approval justification':'Rejection justification'");
     expect(approvals).toContain('.founderApproval__decision .founderApproval__textarea { min-height: 110px; }');
