@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.28.0-HR05-READBACK-BOUND-REFERENCE-CODES
+ * VERSION: v2.29.0-HR06-HIRING-SOURCE-FIRST-OPERATIONS
+ * CHANGELOG: v2.29.0-HR06-HIRING-SOURCE-FIRST-OPERATIONS converts hiring pipeline and candidate intake to role-first human operations with readable labels and independent EOS admissibility, while preserving protected identity source contracts, source-owned offer commands, audited readback and capacity boundaries.
  * CHANGELOG: v2.28.0-HR05-READBACK-BOUND-REFERENCE-CODES uses collision-checked department code proposals from the verified same-tenant EOS registry for selected/custom department titles and explicitly disables irrelevant sector selection under exact product scope.
  * CHANGELOG: v2.27.0-HR05-PRODUCT-ROLE-AND-DEPARTMENT-COVERAGE gives the position-title workflow a selectable role scope for all eight WILSY EOS products without implying tenant entitlements, while preserving the existing EOS position commands.
  * CHANGELOG: v2.26.0-HR05-SUBSCRIPTION-ALIGNED-DEPARTMENT-CREATION connects the department draft to browsable enterprise/executive and all-sector reference families plus eight exact EOS product function identities; shows references as non-authorizing suggestions and preserves independently approved EOS department mutation.
@@ -3508,6 +3509,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    */
   const beginHiringCommand = (kind, item = null) => {
     if (!tenantScopeKey || !tenantId || hiringCommandInFlightRef.current) return;
+    // This client may only offer the approved requisitions on the currently
+    // verified EOS page. Pagination cannot imply additional approved roles.
+    if(kind==='candidateCreate' && (!isVerifiedReadState(datasetReadStates.jobOpenings)
+      || datasetReadStates.jobOpenings.revalidating
+      || !datasets.jobOpenings.items.some(row=>row.status==='APPROVED'
+        && typeof row.id==='string' && row.id.length>0)))return;
     const nextCandidateStages = {
       APPLIED: ['SCREENING', 'DECLINED', 'WITHDRAWN'],
       SCREENING: ['INTERVIEW', 'DECLINED', 'WITHDRAWN'],
@@ -4660,8 +4667,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   }
 
   const isSourceConnected = ['employees', 'candidates', 'offers', 'jobOpenings'].includes(activeTab);
-  const actionLabel = activeTab === 'candidates' ? 'Create candidate'
-    : activeTab === 'offers' ? 'Prepare offer' : null;
+  const actionLabel = activeTab === 'candidates' ? 'Add candidate' : null;
   const startSourceCommand = () => {
     if (activeTab === 'candidates') beginHiringCommand('candidateCreate');
     if (activeTab === 'offers') beginHiringCommand('offerCreate');
@@ -4720,7 +4726,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const hiringPipelineVerified = hiringCandidatesVerified && hiringRequisitionsVerified && hiringOffersVerified;
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
   const hiringHasApprovedRequisition = hiringRequisitionsVerified
+    && !datasetReadStates.jobOpenings.revalidating
     && datasets.jobOpenings.items.some(item => item.status === 'APPROVED');
+  const hiringApprovedRoles = hiringHasApprovedRequisition
+    ? datasets.jobOpenings.items.filter(item=>item.status==='APPROVED'
+      && typeof item.id==='string' && item.id.length>0) : [];
 
   return (
     <React.Fragment>
@@ -4746,7 +4756,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 onClick={() => loadDashboard()} disabled={isRefreshing}>
                 <RefreshCw size={17} className={isRefreshing ? 'animate-spin' : undefined} aria-hidden="true" />
               </button>
-              {actionLabel && <button type="button" disabled={isRefreshing || !tenantScopeKey || !isVerifiedReadState(activeReadState)}
+              {actionLabel && <button type="button" disabled={isRefreshing || !tenantScopeKey || !isVerifiedReadState(activeReadState)
+                  || (activeTab==='candidates' && (!isVerifiedReadState(datasetReadStates.jobOpenings)
+                    || datasetReadStates.jobOpenings.revalidating
+                    || !datasets.jobOpenings.items.some(row=>row.status==='APPROVED')))}
                 className="rounded-lg bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                 onClick={startSourceCommand}><Plus size={15} className="mr-1 inline-block" aria-hidden />{actionLabel}</button>}
             </div>
@@ -5612,10 +5625,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             </div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',background:'#f9fbfe',borderBottom:'1px solid #e1e9f3'}}>
               {[
-                {label:'Approved roles',verified:hiringRequisitionsVerified,value:hiringRequisitionsVerified ? datasets.jobOpenings.items.filter(item => item.status === 'APPROVED').length : null,detail:'On loaded headcount page'},
-                {label:'Candidates',verified:hiringCandidatesVerified,value:hiringCandidatesVerified ? datasets.candidates.total : null,detail:'Current hiring records'},
-                {label:'In interview',verified:hiringCandidatesVerified,value:hiringCandidatesVerified ? hiringLoadedCandidates.filter(item => item.stage === 'INTERVIEW').length : null,detail:'On loaded candidate page'},
-                {label:'Offers',verified:hiringOffersVerified,value:hiringOffersVerified ? datasets.offers.total : null,detail:'Current offer records'},
+                {label:'Approved roles',verified:hiringRequisitionsVerified && !datasetReadStates.jobOpenings.revalidating,value:hiringApprovedRoles.length,detail:'Approved seats on this page'},
+                {label:'Candidates',verified:hiringCandidatesVerified,value:hiringCandidatesVerified ? datasets.candidates.total : null,detail:'Authorized candidate records'},
+                {label:'In interview',verified:hiringCandidatesVerified,value:hiringCandidatesVerified ? hiringLoadedCandidates.filter(item => item.stage === 'INTERVIEW').length : null,detail:'Candidates on this page'},
+                {label:'Offers',verified:hiringOffersVerified,value:hiringOffersVerified ? datasets.offers.total : null,detail:'Authorized offer records'},
               ].map(metric => <div key={metric.label} style={{minWidth:0,padding:'15px 20px',borderRight:'1px solid #e1e9f3'}}>
                 <span style={{display:'block',fontSize:12,fontWeight:650,color:'#3c5673'}}>{metric.label}</span>
                 <strong style={{display:'block',fontSize:24,fontWeight:750,color:'#132f51',marginTop:4,fontVariantNumeric:'tabular-nums'}}>{metric.verified ? metric.value : '—'}</strong>
@@ -5635,14 +5648,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   style={{background:'#173c70',color:'#fff',padding:'10px 15px',borderRadius:8,fontSize:13,fontWeight:700}}>Request headcount</button>
                 <button type="button"
                   onClick={() => beginHiringCommand('candidateCreate')}
-                  title="Candidate intake requires an approved requisition; EOS independently verifies the submitted ID"
+                  disabled={!hiringHasApprovedRequisition}
+                  title={!hiringHasApprovedRequisition?'An approved recruiting role must be loaded first':'Add candidate to an approved role'}
                   style={{border:'1px solid #afc2d8',padding:'10px 15px',borderRadius:8,fontSize:13,fontWeight:700,color:'#173c70'}}>
-                  Start candidate intake
+                  Add candidate
                 </button>
                 <button type="button" onClick={() => changeTab('offers')}
                   style={{border:'1px solid #afc2d8',padding:'10px 15px',borderRadius:8,fontSize:13,fontWeight:700,color:'#173c70'}}>View offers</button>
               </div>
-              {!hiringHasApprovedRequisition && <p style={{fontSize:12,color:'#4b607a'}}>Candidate intake requires an approved requisition, which may be outside the current page. The submitted requisition ID is independently checked before creation.</p>}
+              {!hiringHasApprovedRequisition && <p style={{fontSize:13,color:'#405975'}}>An approved recruiting role must be loaded first. Open Headcount &amp; roles to find an approved requisition before adding candidates.</p>}
             </div>}
             {isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'15px 20px',display:'grid',gap:10}}>
               <p style={{fontSize:12,color:'#526982'}}>Current authorized candidate page · {shownDataset.total} total candidates</p>
@@ -6042,18 +6056,30 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             <section>
               <header>
                 <div>
-                  <span><ShieldCheck size={16} /> Python EOS Hiring Lifecycle</span>
-                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Create candidate application' : hiringCommand.kind === 'candidateTransition' ? 'Advance candidate with evidence' : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
+                  <span><ShieldCheck size={16} /> People · Hiring</span>
+                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateTransition' ? 'Advance candidate with evidence' : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
                 </div>
                 <button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} aria-label="Close hiring command"><X size={16} /></button>
               </header>
               <form className={styles.hrFormGrid} onSubmit={(event) => { event.preventDefault(); void saveHiringCommand(); }}>
                 {hiringCommand.kind === 'candidateCreate' && <>
-                  <p className="md:col-span-2 text-sm text-slate-300">Candidate intake requires a currently approved requisition in this tenant. Use only the opaque candidate profile reference; this command accepts no applicant name or contact data.</p>
-                  <label><span>Candidate ID *</span><input required maxLength={180} value={hiringForm.candidate_id || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, candidate_id: event.target.value }))}/></label>
-                  <label><span>Approved requisition ID *</span><input required maxLength={180} value={hiringForm.requisition_id || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, requisition_id: event.target.value }))}/></label>
-                  <label className="md:col-span-2"><span>Opaque candidate profile reference *</span><input required maxLength={240} value={hiringForm.candidate_profile_reference || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, candidate_profile_reference: event.target.value }))}/></label>
-                  <label><span>Application source *</span><input required maxLength={120} value={hiringForm.source || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, source: event.target.value }))}/></label>
+                  <p className="md:col-span-2 text-sm">Choose a verified recruiting role and application source. The protected identity system remains separate: this EOS command cannot safely accept applicant name, email or telephone fields.</p>
+                  <label className="md:col-span-2"><span>Approved recruiting role *</span><select required aria-label="Approved recruiting role" value={hiringForm.requisition_id || ''} onChange={event=>setHiringForm(previous=>({...previous,requisition_id:event.target.value}))}>
+                    <option value="">Choose an approved requisition</option>
+                    {hiringApprovedRoles.map(role=><option value={role.id} key={role.id}>{role.title} · {role.department||'Department unavailable'} · {role.id}</option>)}
+                  </select></label>
+                  <label><span>Application source *</span><select required aria-label="Application source" value={hiringForm.source || ''} onChange={event=>setHiringForm(previous=>({...previous,source:event.target.value}))}>
+                    <option value="">Choose a source</option>
+                    {['REFERRAL','CAREER_SITE','AGENCY','LINKEDIN','DIRECT','OTHER'].map(source=><option key={source} value={source}>{source.replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase())}</option>)}
+                  </select></label>
+                  <div className="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <strong className="text-sm text-slate-900">Protected identity references</strong>
+                    <p className="mt-1 text-sm">This existing EOS route still requires a candidate identifier and an existing protected profile reference. Server-issued identifiers and human-facing identity intake require a governed backend migration, not fabricated form values.</p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <label><span>Candidate record ID *</span><input required maxLength={180} value={hiringForm.candidate_id||''} onChange={event=>setHiringForm(previous=>({...previous,candidate_id:event.target.value}))}/></label>
+                      <label><span>Protected profile reference *</span><input required maxLength={240} value={hiringForm.candidate_profile_reference||''} onChange={event=>setHiringForm(previous=>({...previous,candidate_profile_reference:event.target.value}))}/></label>
+                    </div>
+                  </div>
                 </>}
                 {hiringCommand.kind === 'candidateTransition' && <>
                   <p className="md:col-span-2 text-sm text-slate-300">Candidate {hiringCommand.item?.candidate_id} · current revision {hiringCommand.item?.revision}. Upload and verify one candidate-profile object through Python EOS before the stage command is enabled. Candidate bytes stay in memory and are streamed directly to EOS.</p>
@@ -6070,7 +6096,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <label><span>Decision reason *</span><textarea required maxLength={2000} value={hiringForm.reason || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, reason: event.target.value }))}/></label>
                 </>}
                 {hiringCommand.kind === 'offerCreate' && <>
-                  <p className="md:col-span-2 text-sm text-slate-300">EOS accepts offers only for a selected candidate tied to the same approved requisition. Compensation remains visible only in this authorized offer form and is never included in table rows.</p>
+                  <p className="md:col-span-2 text-sm">Prepare an offer for a selected candidate and approved requisition. Compensation is shown only in this authorized form. Approval and sending are separate governed actions.</p>
                   <label><span>Offer ID *</span><input required maxLength={180} value={hiringForm.offer_id || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, offer_id: event.target.value }))}/></label>
                   <label><span>Candidate ID *</span><input required maxLength={180} value={hiringForm.candidate_id || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, candidate_id: event.target.value }))}/></label>
                   <label><span>Approved requisition ID *</span><input required maxLength={180} value={hiringForm.requisition_id || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, requisition_id: event.target.value }))}/></label>
@@ -6078,7 +6104,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <label><span>Employment type *</span><input required maxLength={80} value={hiringForm.employment_type || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, employment_type: event.target.value }))}/></label>
                   <label><span>Work location *</span><input required maxLength={180} value={hiringForm.work_location || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, work_location: event.target.value }))}/></label>
                   <label><span>Currency *</span><input required pattern="[A-Z]{3}" maxLength={3} value={hiringForm.currency || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, currency: event.target.value.toUpperCase() }))}/></label>
-                  <label><span>Gross compensation (minor units) *</span><input type="number" required min="1" step="1" value={hiringForm.gross_compensation_minor || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, gross_compensation_minor: event.target.value }))}/></label>
+                  <label><span>Gross compensation (smallest currency units) *</span><input type="number" required min="1" step="1" value={hiringForm.gross_compensation_minor || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, gross_compensation_minor: event.target.value }))}/></label>
                   <label><span>Pay frequency *</span><select required value={hiringForm.pay_frequency || 'MONTHLY'} onChange={(event) => setHiringForm((previous) => ({ ...previous, pay_frequency: event.target.value }))}>{['MONTHLY', 'ANNUAL', 'WEEKLY', 'FORTNIGHTLY', 'HOURLY'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
                   <label><span>Start date *</span><input type="date" required value={hiringForm.start_date || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, start_date: event.target.value }))}/></label>
                   <label><span>Offer expiry *</span><input type="datetime-local" required value={hiringForm.expires_at || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, expires_at: event.target.value }))}/></label>
@@ -6090,7 +6116,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </>}
                 {['offerSubmit', 'offerSend'].includes(hiringCommand.kind) && <p className="md:col-span-2 text-sm text-slate-300">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. Python EOS independently checks state and actor capability.</p>}
                 {hiringCommandState.detail && <p role={hiringCommandState.status === 'ACCESS_DENIED' ? 'alert' : 'status'} className="md:col-span-2 rounded-lg border border-white/10 p-3 text-sm text-amber-100">{hiringCommandState.detail}</p>}
-                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateTransition' && candidateEvidenceState.status !== 'VERIFIED')} className="rounded-lg bg-amber-300 px-4 py-2 text-xs font-semibold text-slate-950 disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Waiting for EOS…' : 'Run EOS command'}</button></footer>
+                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateTransition' && candidateEvidenceState.status !== 'VERIFIED')} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateTransition:'Record candidate stage',offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
               </form>
             </section>
           </div>
@@ -6257,7 +6283,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.28.0-HR05-READBACK-BOUND-REFERENCE-CODES
+ * VERSION: v2.29.0-HR06-HIRING-SOURCE-FIRST-OPERATIONS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
