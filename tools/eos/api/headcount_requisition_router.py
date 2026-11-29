@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS tenant-scoped headcount requisition HTTP commands.
-VERSION: v1.5.2-FOUNDER-ONLY-OWNER-READ-DECISION
+VERSION: v1.5.3-HEADCOUNT-DECISION-EVIDENCE-PROJECTION
 AUTHORITY: Python EOS tenant authorization and headcount registry composition.
 EPITOME: Exposes exact-tenant requisition read, creation, submission and independent
          decision routes over the canonical transactional headcount registry.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/he
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api.
 CERTIFICATION / UPDATE DATE: 2026-11-15.
 CHANGELOG:
+  v1.5.3-HEADCOUNT-DECISION-EVIDENCE-PROJECTION — Adds the canonical, tenant-authorized terminal decision ID, reason, decision time and compensating basis to the paginated overview so completed approvals remain verifiable after refresh; avoids exposing actor identifiers.
   v1.5.2-FOUNDER-ONLY-OWNER-READ-DECISION — Any canonical Owner use of platform-employer headcount reads or decisions must prove the unique active durable Founder designation inside the source transaction. HR Director and Manager reads are unchanged.
   v1.5.1-DURABLE-FOUNDER-DESIGNATION-GATE — Requires exactly one active institutional Founder designation, bound to the EOS principal and canonical Owner role, in the same majority decision transaction; designation alone never grants IAM.
   v1.5.0-WILSY-FOUNDER-HEADCOUNT-COMPENSATING-REVIEW — Canonical company Owner, already admitted by independently assigned headcount decision IAM, may explicitly acknowledge same-principal headcount review with a reason of at least 20 characters; source owns exact-tenant CAS, replay fingerprint and immutable compensating approval basis. All other tenants retain maker-checker.
@@ -288,6 +289,16 @@ async def read_headcount_overview(
             "headcount": value.headcount,
             "status": value.status.value if isinstance(value.status, RequisitionStatus) else str(value.status),
             "revision": value.revision,
+            # Source-owned terminal evidence only, not a client-inferred status.
+            # Decision actor and maker identity remain private in the overview;
+            # the exact decision remains auditable in the canonical event log.
+            "decision_evidence": ({
+                "decision_id": value.approval.decision_id,
+                "decision": value.approval.decision.value,
+                "reason": value.approval.reason,
+                "decided_at": value.approval.decided_at.isoformat(),
+                "decision_basis": value.approval.decision_basis,
+            } if value.approval is not None else None),
         } for value in records],
     }
 
@@ -454,7 +465,7 @@ __all__ = [
 
 
 # ARTIFACT: headcount_requisition_router.py
-# VERSION: v1.5.2-FOUNDER-ONLY-OWNER-READ-DECISION
+# VERSION: v1.5.3-HEADCOUNT-DECISION-EVIDENCE-PROJECTION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM; separately assigned platform-employer permissions apply only to canonical WILSY. Customer HR still requires active HR entitlement. No offer acceptance, employee admission, IAM provisioning, payroll, payment, execution, settlement, or entitlement grant.
 # TENANT POSTURE: Authenticated exact tenant scope on every read, command, replay, and aggregate lookup; platform-employer pair selection is exact-WILSY only.
 # FAIL-CLOSED POSTURE: Missing authority, entitlement, stale revision, duplicate replay, transaction failure, or invalid request never reports success.
