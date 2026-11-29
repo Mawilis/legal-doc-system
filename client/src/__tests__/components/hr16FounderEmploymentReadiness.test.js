@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT
+ * VERSION: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
  * CHANGELOG: v1.4.0-TASK-FIRST-READINESS-CERT certifies source-backed next action, completed staffing counters, collapsible audit details and preserved Owner/evidence boundary.
  * CHANGELOG: v1.3.2-STRICT-RECORD-MATCH-ASSERTION-CERT replaces the obsolete inline employee_admitted check with the shared exact persisted-link matcher and no-IAM predicate.
@@ -51,7 +52,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Persisted EOS staffing link: {verifiedLink.link_id}');
     expect(readiness).toContain("currentEvidence.status==='DENIED'");
     expect(readiness).toContain('Corporate evidence access is blocked');
-    expect(readiness).toContain('An authorized IAM administrator must resolve this grant');
+    expect(readiness).toContain('an authorized IAM administrator must inspect the active TENANT_OWNER role assignment');
     expect(readiness).toContain('View all six source checks and audit details');
     expect(readiness).toContain('<details className="founderEmployment__disclosure">');
     expect(readiness).toContain('Corporate evidence ·');
