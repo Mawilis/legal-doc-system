@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.0.0-FOUNDER-POSITION-HEADCOUNT-READINESS
+ * VERSION: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION changes the next HR action according to verified position and headcount state, without executing commands under Owner capacity or treating a role-title match as a linked employee.
  * CHANGELOG: v1.0.0-FOUNDER-POSITION-HEADCOUNT-READINESS provides exact-tenant, authenticated Founder decision readiness,
  *   verified Senior Architect position and headcount checks, precise unavailable
  *   states and next actions; corporate appointment and employment remain unverified.
@@ -144,7 +145,12 @@ export default function FounderEmploymentReadiness({
       </div>
     </div>
     <div className="founderEmployment__actions">
-      {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>Open authorized HR workspace</button>}
+      {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
+        {!organizationVerified?'Verify Organization in authorized HR'
+          :positions.length===0?'Prepare Senior Architect position'
+          :matching.length===0?'Request Senior Architect headcount'
+          :'Continue governed Senior Architect recruitment'}
+      </button>}
       {typeof onOpenHeadcount==='function'&&<button type="button" className="founderEmployment__button" onClick={onOpenHeadcount}>Review headcount</button>}
     </div>
     <p className="founderEmployment__notice" role="status">
@@ -157,7 +163,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.0.0-FOUNDER-POSITION-HEADCOUNT-READINESS
+// VERSION: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
