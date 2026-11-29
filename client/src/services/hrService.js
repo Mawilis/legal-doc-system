@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.10.0-PROTECTED-APPLICANT-INTAKE-TRANSPORT
+ * VERSION: v1.10.1-REQUISITION-BOUND-INTAKE-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,6 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
+ *   v1.10.1-REQUISITION-BOUND-INTAKE-TRANSPORT documents the approved requisition identifier required for protected PII custody before candidate intake.
  *   v1.10.0-PROTECTED-APPLICANT-INTAKE-TRANSPORT — Adds explicit, no-retry transport for encrypted applicant custody and server-issued candidate intake without assigning source identity client-side.
  *   v1.9.0-CANDIDATE-EVIDENCE-CUSTODY-TRANSPORT — Adds authenticated raw-binary candidate-evidence upload and exact-version integrity-read adapters; callers must verify upload receipts by source readback.
  *   v1.8.0-EOS-HIRING-COMMAND-TRANSPORT — Adds exact-tenant, caller-idempotent adapters for existing EOS candidate and offer lifecycle commands without automatic mutation retries.
@@ -524,7 +525,7 @@ const postHiringCommand = async (
 /**
  * @description Submit applicant contact fields exclusively to the KMS-backed EOS
  * profile-custody route, which returns only an opaque source reference.
- * @param {Object} data - Legal given/family names and contact channels.
+ * @param {Object} data - Approved requisition ID, legal given/family names and contact channels.
  * @param {string} tenantId - Exact authenticated tenant scope.
  * @param {string} idempotencyKey - Stable per-profile creation command key.
  * @returns {Promise<Object>} Opaque protected-profile reference, not proof of identity.
@@ -1101,7 +1102,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.10.0-PROTECTED-APPLICANT-INTAKE-TRANSPORT
+ * VERSION: v1.10.1-REQUISITION-BOUND-INTAKE-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
