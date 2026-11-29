@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.5.6-AUTOMATIC-EVIDENCE-READBACK-CERT
+ * VERSION: v1.5.7-AUTOMATIC-EVIDENCE-ASSERTION-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.7-AUTOMATIC-EVIDENCE-ASSERTION-CERT removes the retired manual verification button expectation and asserts automatic source comparison and failure-only retry.
  * CHANGELOG: v1.5.6-AUTOMATIC-EVIDENCE-READBACK-CERT confirms remount triggers a fresh automatic EOS comparison and only failed evidence displays a retry action.
  * CHANGELOG: v1.5.5-FOUNDER-HEADQUARTERS-STATUS-CERT protects exact-tenant full-register Founder KPI, zero state, unavailable state, and authorized route.
  * CHANGELOG: v1.5.4-TERMINAL-VERIFICATION-CERT protects green disabled verified state, duplicate-call prevention, per-record scope, refresh invalidation and stale readback locking.
@@ -99,7 +100,10 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
   });
 
   it('requires an independent persisted EOS read and compares every recorded decision field',()=>{
-    expect(owner).toContain('Verify against saved EOS record');
+    expect(owner).not.toContain('>Verify against saved EOS record</button>');
+    expect(owner).toContain('One authenticated register read verifies all terminal records on this page.');
+    expect(owner).toContain("'✓ Verified':'Verifying…'");
+    expect(owner).toContain('Retry EOS verification');
     expect(owner).toContain("api.get('/hr/headcount-requisitions',{headers:{'X-Tenant-ID':TENANT}})");
     expect(owner).toContain("register?.schema!=='WILSY-HEADCOUNT-REQUISITIONS/V1'");
     expect(owner).toContain('matches.length!==1');
