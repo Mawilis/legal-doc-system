@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS
+ * VERSION: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE
+ * CHANGELOG: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE replaces compliance-heavy candidate intake with compact source-backed role context, readable application provenance and personal details, scoped light-surface contrast, and explicit existing approved-requisition validation. Preserves encrypted profile custody, EOS-issued candidate ID, current IAM, idempotent commands, and durable readback.
  * CHANGELOG: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS prevents a verified same-principal HR Director from attempting a decision that EOS will deny, while explaining the canonical Owner compensating pathway without granting authority.
  * CHANGELOG: v2.38.5-HR14-STATUS-CHIP-CONTRAST enforces readable lifecycle status paint for the People records table using the established WILSY status tones (submitted amber, approved green, rejected red, draft slate) without mutating EOS status truth.
  * CHANGELOG: v2.38.4-HR14-HIRING-OFFERS-ROUTE-CONTINUITY keeps Hiring and Offers selected in the address bar, browser history and direct-load refresh, using the existing governed EOS source reads.
@@ -3777,7 +3778,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         };
         const phone = String(form.contact_phone || '').trim();
         if (phone) profileFields.contact_phone = phone;
-        if (!payload.requisition_id || !payload.source || !profileFields.legal_given_name
+        if (!hiringApprovedRoles.some(role => role.id === payload.requisition_id)
+          || !payload.requisition_id || !payload.source || !profileFields.legal_given_name
           || !profileFields.legal_family_name
           || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileFields.contact_email)) {
           throw Object.assign(new Error('HR_APPLICANT_INPUT_INVALID'), { code: 'HR_APPLICANT_INPUT_INVALID' });
@@ -3977,11 +3979,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         return;
       }
       const errorCode = hrReadErrorCode(error);
+      const invalidApplicant = kind === 'candidateCreate' && error?.code === 'HR_APPLICANT_INPUT_INVALID';
       const denied = failureState === HR_READ_STATE.ACCESS_DENIED;
       setHiringCommandState({
-        status: denied ? 'ACCESS_DENIED' : 'SOURCE_UNAVAILABLE',
-        detail: denied
-          ? 'Python EOS denied ' + action + ' for this principal and tenant. No change is claimed.'
+        status: invalidApplicant ? 'INPUT_INVALID' : denied ? 'ACCESS_DENIED' : 'SOURCE_UNAVAILABLE',
+        detail: invalidApplicant
+          ? 'Choose a currently approved role and application source, then enter the applicant’s given name, family name and valid email address. Nothing was submitted.'
+          : denied
+            ? 'Python EOS denied ' + action + ' for this principal and tenant. No change is claimed.'
           : error?.response?.status === 409 && errorCode === 'HIRING_APPROVED_REQUISITION_REQUIRED'
             ? 'Candidate intake requires an approved headcount requisition in this tenant. No candidate was created.'
             : 'Hiring source rejected or could not verify ' + action + ' (' + errorCode + '). No success is claimed; retry only after checking current source state.',
@@ -6287,9 +6292,45 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           </div>
         )}
 
+        {showHiringCommand && hiringCommand.kind === 'candidateCreate' && <style>{`
+          .wilsyCandidateIntake, .wilsyCandidateIntake h2, .wilsyCandidateIntake h3,
+          .wilsyCandidateIntake label, .wilsyCandidateIntake label span, .wilsyCandidateIntake p,
+          .wilsyCandidateIntake small {color:#17304f !important;-webkit-text-fill-color:#17304f !important;text-transform:none !important;letter-spacing:normal !important;}
+          .wilsyCandidateIntake {background:#fff !important;color:#17304f !important;}
+          .wilsyCandidateIntake > header {padding:14px 21px !important;min-height:75px !important;}
+          .wilsyCandidateIntake > header h2 {display:block !important;color:#102744 !important;-webkit-text-fill-color:#102744 !important;font-size:22px !important;line-height:1.25 !important;font-weight:800 !important;opacity:1 !important;visibility:visible !important;margin:4px 0 0 !important;}
+          .wilsyCandidateIntake > header span {font-size:11px !important;text-transform:none !important;letter-spacing:normal !important;}
+          .wilsyCandidateIntake .wilsyCandidateIntro {display:grid;gap:6px;padding:0 0 13px;border-bottom:1px solid #dce5ef;}
+          .wilsyCandidateIntake .wilsyCandidateIntro h3 {font-size:17px !important;line-height:1.35;font-weight:800;}
+          .wilsyCandidateIntake .wilsyCandidateIntro p {font-size:13px;line-height:1.55;margin:0;}
+          .wilsyCandidateIntake .wilsyCandidateIntro .wilsyCandidateStep {color:#315e99 !important;-webkit-text-fill-color:#315e99 !important;font-weight:750;font-size:11px;}
+          .wilsyCandidateIntake .wilsyCandidateSectionTitle {display:grid;gap:3px;padding:3px 0 0;}
+          .wilsyCandidateIntake .wilsyCandidateSectionTitle h3 {font-size:15px !important;font-weight:800;}
+          .wilsyCandidateIntake .wilsyCandidateSectionTitle p, .wilsyCandidateIntake .wilsyCandidateHelper {font-size:12px;line-height:1.55;color:#526982 !important;-webkit-text-fill-color:#526982 !important;}
+          .wilsyCandidateIntake .wilsyCandidateRole {display:grid;gap:9px;}
+          .wilsyCandidateIntake .wilsyCandidateField {display:grid;align-content:start;gap:5px;font-size:13px;font-weight:700;line-height:1.4;}
+          .wilsyCandidateIntake .wilsyCandidateField span {font-weight:700;}
+          .wilsyCandidateIntake .wilsyCandidateField input, .wilsyCandidateIntake .wilsyCandidateField select {width:100%;min-height:45px;border:1px solid #9eb3cf !important;border-radius:8px;background:#fff !important;color:#17304f !important;-webkit-text-fill-color:#17304f !important;padding:9px 12px !important;font-size:14px !important;font-weight:500;}
+          .wilsyCandidateIntake .wilsyCandidateField input::placeholder {color:#63768e !important;-webkit-text-fill-color:#63768e !important;}
+          .wilsyCandidateIntake .wilsyCandidateField small {font-weight:500;font-size:11px !important;color:#526982 !important;-webkit-text-fill-color:#526982 !important;}
+          .wilsyCandidateIntake .wilsyCandidateField input:focus-visible, .wilsyCandidateIntake .wilsyCandidateField select:focus-visible {outline:3px solid #2563eb;outline-offset:2px;}
+          .wilsyCandidateIntake .wilsyCandidateRoleDetail {display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;border:1px solid #b5dec9;border-radius:8px;background:#f0fdf6;color:#164934;font-size:12px;}
+          .wilsyCandidateIntake .wilsyCandidateRoleDetail strong {color:#164934 !important;-webkit-text-fill-color:#164934 !important;}
+          .wilsyCandidateIntake .wilsyCandidateRoleDetail span {color:#285a49 !important;-webkit-text-fill-color:#285a49 !important;}
+          .wilsyCandidateIntake .wilsyCandidateVerified {font-weight:750;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy {display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #d4e1f1;border-radius:9px;background:#f7fafe;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy svg {color:#17457d;flex:none;margin-top:2px;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy p {font-size:12px;line-height:1.55;margin:0;color:#405b79 !important;-webkit-text-fill-color:#405b79 !important;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy strong {color:#183d64 !important;-webkit-text-fill-color:#183d64 !important;}
+          .wilsyCandidateIntake > form {gap:14px !important;padding-top:15px !important;}
+          .wilsyCandidateIntake > form > footer button {min-height:43px;font-size:13px !important;text-transform:none !important;letter-spacing:normal !important;}
+          .wilsyCandidateIntake > form > footer [data-primary=true] {background:#1c46a7 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;}
+          @media(max-width:640px){.wilsyCandidateIntake > header {padding:12px 15px !important;}.wilsyCandidateIntake > form {padding:14px !important;}}
+        `}</style>}
+
         {showHiringCommand && hiringCommand.scopeKey === tenantScopeKey && (
-          <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label="Python EOS hiring command">
-            <section>
+          <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label={hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : 'Python EOS hiring command'}>
+            <section className={hiringCommand.kind === 'candidateCreate' ? 'wilsyCandidateIntake' : undefined}>
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
@@ -6299,21 +6340,83 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </header>
               <form className={styles.hrFormGrid} onSubmit={(event) => { event.preventDefault(); void saveHiringCommand(); }}>
                 {hiringCommand.kind === 'candidateCreate' && <>
-                  <p className="md:col-span-2 text-sm">Choose an approved recruiting role and enter applicant contact information. Python EOS encrypts the profile and issues protected references. Contact details alone do not establish legal identity or authorize employment.</p>
-                  <label className="md:col-span-2"><span>Approved recruiting role *</span><select required aria-label="Approved recruiting role" value={hiringForm.requisition_id || ''} onChange={event=>setHiringForm(previous=>({...previous,requisition_id:event.target.value}))}>
-                    <option value="">Choose an approved requisition</option>
-                    {hiringApprovedRoles.map(role=><option value={role.id} key={role.id}>{role.title} · {role.department||'Department unavailable'} · {role.id}</option>)}
-                  </select></label>
-                  <label><span>Application source *</span><select required aria-label="Application source" value={hiringForm.source || ''} onChange={event=>setHiringForm(previous=>({...previous,source:event.target.value}))}>
-                    <option value="">Choose a source</option>
-                    {['REFERRAL','CAREERS_PORTAL','CAREER_SITE','AGENCY','LINKEDIN','DIRECT','OTHER'].map(source=><option key={source} value={source}>{source.replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase())}</option>)}
-                  </select></label>
-                  <div className="md:col-span-2 grid gap-3 sm:grid-cols-2">
-                    <label><span>Legal given name *</span><input required autoComplete="off" maxLength={240} value={hiringForm.legal_given_name||''} onChange={event=>setHiringForm(previous=>({...previous,legal_given_name:event.target.value}))}/></label>
-                    <label><span>Legal family name *</span><input required autoComplete="off" maxLength={240} value={hiringForm.legal_family_name||''} onChange={event=>setHiringForm(previous=>({...previous,legal_family_name:event.target.value}))}/></label>
-                    <label><span>Email address *</span><input type="email" required autoComplete="off" maxLength={254} value={hiringForm.contact_email||''} onChange={event=>setHiringForm(previous=>({...previous,contact_email:event.target.value}))}/></label>
-                    <label><span>Phone (optional)</span><input type="tel" autoComplete="off" maxLength={240} value={hiringForm.contact_phone||''} onChange={event=>setHiringForm(previous=>({...previous,contact_phone:event.target.value}))}/></label>
-                    <p className="sm:col-span-2 text-sm text-slate-700">This intake does not verify legal identity. Candidate documents use separately governed evidence custody. Encryption or EOS failure will not be represented as successful hiring.</p>
+                  <div className="wilsyCandidateIntro md:col-span-2">
+                    <p className="wilsyCandidateStep">New application · Step 1 of 1</p>
+                    <h3>Add an applicant to an approved role</h3>
+                    <p>Choose the approved role, record how the person applied, then add their contact details. The application begins at Applied; screening and employment decisions happen separately.</p>
+                  </div>
+                  <div className="wilsyCandidateRole md:col-span-2">
+                    <label className="wilsyCandidateField" htmlFor="wilsy-candidate-requisition">
+                      <span>Hiring for <span aria-hidden="true">*</span></span>
+                      <select id="wilsy-candidate-requisition" required
+                        value={hiringForm.requisition_id || ''}
+                        onChange={event=>setHiringForm(previous=>({...previous,requisition_id:event.target.value}))}>
+                        <option value="">Choose an approved role</option>
+                        {hiringApprovedRoles.map(role=><option key={role.id} value={role.id}>
+                          {role.title} · {role.department||'Department unavailable'}
+                        </option>)}
+                      </select>
+                    </label>
+                    {hiringApprovedRoles.filter(role=>role.id===hiringForm.requisition_id).map(role=>
+                      <div key={role.id} className="wilsyCandidateRoleDetail" role="status">
+                        <span className="wilsyCandidateVerified">Approved requisition</span>
+                        <strong>{role.title}</strong>
+                        <span>{role.department||'Department unavailable'} · {role.id}</span>
+                      </div>)}
+                    <p className="wilsyCandidateHelper">Only currently verified approved requisitions for this employer are available.</p>
+                  </div>
+                  <div className="wilsyCandidateSectionTitle md:col-span-2">
+                    <h3>Application details</h3>
+                    <p>Enter information supplied by the applicant. Nothing is prefilled or submitted until you choose Add candidate.</p>
+                  </div>
+                  <label className="wilsyCandidateField md:col-span-2" htmlFor="wilsy-candidate-source">
+                    <span>How did this person apply? <span aria-hidden="true">*</span></span>
+                    <select id="wilsy-candidate-source" required value={hiringForm.source||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,source:event.target.value}))}>
+                      <option value="">Choose application source</option>
+                      {[
+                        ['CAREERS_PORTAL','Careers portal'],
+                        ['CAREER_SITE','Company careers site'],
+                        ['REFERRAL','Employee or professional referral'],
+                        ['AGENCY','Recruitment agency'],
+                        ['LINKEDIN','LinkedIn'],
+                        ['DIRECT','Direct application'],
+                        ['OTHER','Other source'],
+                      ].map(([value,label])=><option key={value} value={value}>{label}</option>)}
+                    </select>
+                    <small>Source records how the application arrived; it is not evidence of screening or consent.</small>
+                  </label>
+                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-given">
+                    <span>Given name <span aria-hidden="true">*</span></span>
+                    <input id="wilsy-candidate-given" required autoComplete="off" maxLength={240}
+                      placeholder="As provided by applicant"
+                      value={hiringForm.legal_given_name||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,legal_given_name:event.target.value}))}/>
+                  </label>
+                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-family">
+                    <span>Family name <span aria-hidden="true">*</span></span>
+                    <input id="wilsy-candidate-family" required autoComplete="off" maxLength={240}
+                      placeholder="As provided by applicant"
+                      value={hiringForm.legal_family_name||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,legal_family_name:event.target.value}))}/>
+                  </label>
+                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-email">
+                    <span>Email address <span aria-hidden="true">*</span></span>
+                    <input id="wilsy-candidate-email" type="email" required autoComplete="off"
+                      maxLength={254} inputMode="email" placeholder="name@example.com"
+                      value={hiringForm.contact_email||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,contact_email:event.target.value}))}/>
+                  </label>
+                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-phone">
+                    <span>Phone number <small>Optional</small></span>
+                    <input id="wilsy-candidate-phone" type="tel" autoComplete="off" maxLength={240}
+                      placeholder="Include country code when available"
+                      value={hiringForm.contact_phone||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,contact_phone:event.target.value}))}/>
+                  </label>
+                  <div className="wilsyCandidatePrivacy md:col-span-2">
+                    <ShieldCheck size={17} aria-hidden />
+                    <p><strong>Applicant information</strong> is encrypted by Python EOS and linked to this requisition. Before collecting information, follow your employer's recruitment privacy-notice and lawful-processing procedures. Creating an application does not verify identity, approve an offer or establish employment.</p>
                   </div>
                 </>}
                 {['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && <>
@@ -6533,7 +6636,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS
+ * VERSION: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
