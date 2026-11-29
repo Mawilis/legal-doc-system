@@ -1,4 +1,5 @@
 """
+CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-POSSESSION adds separately assignable corporate-evidence read/upload vocabulary for canonical WILSY Owner only; immutable Founder designation and actual assignment remain mandatory.
 CHANGELOG: v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION adds headcount read/decide static possession to the existing Owner role, limited to the canonical platform-employer IAM pair and independently verified active Founder designation; no new role assignment or customer tenant grant.
 CHANGELOG: v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY adds exact separate organization proposal read eligibility to HR Manager and HR Director, with independent active assignment still required.
 CHANGELOG: v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY adds separately assignable HR Manager organization maker and HR Director organization maker/checker static eligibility, including canonical platform employer equivalents. Active role possession, explicit IAM assignments, independent checker and tenant fences remain mandatory.
@@ -15,7 +16,7 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION
+VERSION: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-POSSESSION
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -589,6 +590,8 @@ ROLE_PERMISSIONS_MAP["TENANT_OWNER"].extend((
     "platform_employer:headcount_requisition:read",
     "platform_employer:headcount_requisition:decide",
     "platform_employer:hiring_offer:sign",
+    "platform_employer:corporate_evidence:read",
+    "platform_employer:corporate_evidence:upload",
 ))
 
 # Employee admission is an independently assigned, single-purpose role. The
@@ -837,7 +840,7 @@ ROLE_PERMISSIONS_MAP["PROJECTS_PARTICIPANT_CONTRIBUTOR"] = [
 ]
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION
+# VERSION: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-POSSESSION
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
