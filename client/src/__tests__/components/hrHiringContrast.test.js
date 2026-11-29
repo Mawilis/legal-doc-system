@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.4.1-HR11-ORGANIZATION-SELECTION-CONTRAST
+ * VERSION: v1.5.0-HR11-LIGHT-HIRING-CONTRAST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
  * CHANGELOG: v1.4.1-HR11-ORGANIZATION-SELECTION-CONTRAST verifies readable selection highlight in addition to neutral labels and placeholders.
  * CHANGELOG: v1.4.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST pins organization register search labels/placeholder to neutral contrast-safe colors and explicit browser text-fill so gold inheritance cannot return.
  * CHANGELOG: v1.3.1-HR09-EXACT-INTERVIEW-PROOF pins direct source readback by immutable scorecard identity.
@@ -73,6 +74,26 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('aria-label="Organization record filter"');
     expect(dashboard).toContain("setOrganizationRegistryQuery('');setOrganizationRegistryFilter('ALL')");
   });
+  it('prevents legacy gold on the Hiring metric strip and selected text',()=>{
+    const scope='section[aria-labelledby="people-hiring-heading"]';
+    const lightCss=css.slice(css.indexOf('/* HR11: Hiring is a light workspace.'));
+    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > span');
+    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > strong');
+    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > small');
+    expect(lightCss).toContain('-webkit-text-fill-color: #334e6e !important;');
+    expect(lightCss).toContain('-webkit-text-fill-color: #102744 !important;');
+    expect(lightCss).toContain('-webkit-text-fill-color: #475569 !important;');
+    expect(lightCss).toContain(scope+' ::selection');
+    expect(lightCss).toContain('background: #173c70 !important;');
+    for(const color of ['#334e6e','#102744','#475569']){
+      expect(ratio(color,'#f9fbfe')).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(dashboard).toContain('id="people-hiring-heading"');
+    expect(dashboard).toContain("detail:'Approved seats on this page'");
+    expect(dashboard).toContain("detail:'Authorized candidate records'");
+    expect(dashboard).toContain("detail:'Candidates on this page'");
+    expect(dashboard).toContain("detail:'Authorized offer records'");
+  });
   it('admits candidate creation only against independently verified approved requisitions',()=>{
     expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
     expect(dashboard).toContain("row.status==='APPROVED'");
@@ -118,7 +139,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.4.1-HR11-ORGANIZATION-SELECTION-CONTRAST
+ * VERSION: v1.5.0-HR11-LIGHT-HIRING-CONTRAST
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
