@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.38.0-HR14-CANONICAL-HEADCOUNT-NAVIGATION
+ * VERSION: v2.38.1-HR14-LIST-HEADING-CONTINUITY
+ * CHANGELOG: v2.38.1-HR14-LIST-HEADING-CONTINUITY preserves the recognized Headcount & roles list heading while the child editor independently presents Request headcount; fixes existing People Overview contracts.
  * CHANGELOG: v2.38.0-HR14-CANONICAL-HEADCOUNT-NAVIGATION synchronizes authenticated Headcount list/request URLs with the selected People lane and browser history, preserving the running EOS source and capacity navigation.
  * CHANGELOG: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER places compliance and privacy posture in the initial bounded sovereign header scanned by repository integrity.
  * CHANGELOG: v2.37.1-SOVEREIGN-HEADCOUNT-CONTEXT restores the mandatory sovereign security/privacy posture header for exact-head repository integrity without touching runtime behavior.
@@ -5869,9 +5870,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <div>
                 <p className="text-xs font-semibold text-slate-600">People operations</p>
                 <h2 id="people-current-heading" className="mt-1 text-lg font-bold !text-[#142b49]">
-                  {activeTab === 'jobOpenings'
-                    ? 'Headcount requests'
-                    : peopleModules.find(module => module.id === activeTab)?.title || 'People'}
+                  {peopleModules.find(module => module.id === activeTab)?.title || 'People'}
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">
                   {isSourceConnected ? 'Current records for this employer' : 'This service is not yet available in People.'}
@@ -6494,7 +6493,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.38.0-HR14-CANONICAL-HEADCOUNT-NAVIGATION
+ * VERSION: v2.38.1-HR14-LIST-HEADING-CONTINUITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
