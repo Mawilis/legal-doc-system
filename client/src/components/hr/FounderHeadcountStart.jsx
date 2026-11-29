@@ -196,6 +196,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
   const [showDraftHelp,setShowDraftHelp] = useState(false);
   const pendingSubmitKey = useRef(null);
   const organizationSequence = useRef(0);
+  const composerEditedRef = useRef(false);
   // A deep link is a lookup hint only: it cannot establish an approved role.
   // Admit it only after the exact-tenant EOS Organization read has succeeded.
   const requestedPositionRef = useRef(
@@ -217,6 +218,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     setShowDraftHelp(false);
     pendingSubmitKey.current = null;
     setForm({ ...EMPTY });
+    composerEditedRef.current = false;
     setRoleFamily('');
     setDraftChoice('');
     setDraftRequiresReview(false);
@@ -255,7 +257,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
         const hint=requestedPositionRef.current;
         // Apply exactly once, to an empty composer, only for a unique approved
         // source record and an approved department. No command is dispatched.
-        if(canCreateDraft && hint && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(hint)) {
+        if(canCreateDraft && hint && !composerEditedRef.current && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(hint)) {
           const matched=positions.filter(row=>row.record_id===hint);
           if(matched.length===1 &&
             departments.some(dept=>dept.record_id===matched[0].department_id)) {
@@ -291,6 +293,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     onRouteChange?.('/people/headcount/new');
   };
   const update = (name, value) => {
+    composerEditedRef.current = true;
     keyRef.current = null;
     pendingSubmitKey.current = null;
     if (name === 'business_justification') {
