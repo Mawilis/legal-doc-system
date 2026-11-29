@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.2.0-POLICY-ROUTED-OFFER-DECISIONS
+VERSION: v2.3.0-GOVERNED-ONBOARDING-PREPARATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
   v2.2.0-POLICY-ROUTED-OFFER-DECISIONS — Couples existing offer submit/decision to exact-tenant policy capacity work edges and immutable events in the same transaction, with limited legacy-source adoption and a capacity-scoped pending offer queue.
   v2.1.0-EXACT-SCORECARD-READBACK — Adds direct scorecard proof read and bounded paginated interview history with independent exact candidate authorization, avoiding false complete-history claims.
   v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
@@ -91,6 +92,12 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistry,
     HeadcountRequisitionRegistryError,
 )
+from tools.eos.saas.hr.onboarding_preparation_registry import (
+    COLLECTION as ONBOARDING_COLLECTION,
+    EVENT_COLLECTION as ONBOARDING_EVENT_COLLECTION,
+    OnboardingPreparationRegistry, OnboardingPreparationError,
+    OnboardingPreparationConflict, OnboardingPreparationNotFound,
+)
 from tools.eos.saas.hr.offer_approval_work_graph import (
     COLLECTION as OFFER_WORK_COLLECTION,
     EVENT_COLLECTION as OFFER_WORK_EVENT_COLLECTION,
@@ -114,7 +121,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.2.0-POLICY-ROUTED-OFFER-DECISIONS"
+VERSION = "v2.3.0-GOVERNED-ONBOARDING-PREPARATION"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -240,6 +247,19 @@ class OfferCreate(StrictModel):
     pay_frequency: str = Field(min_length=1, max_length=40)
     start_date: date
     expires_at: datetime
+
+
+class OnboardingPreparationCreate(StrictModel):
+    """Admit preparation only against the current existing approved offer."""
+
+    expected_offer_revision: int = Field(strict=True, ge=1)
+
+
+class OnboardingTaskConfirm(StrictModel):
+    """Staff-attest one operational task; no legal/identity gate can be completed."""
+
+    expected_plan_revision: int = Field(strict=True, ge=1)
+    reason: str = Field(min_length=1, max_length=1000)
 
 
 class OfferDecisionRequest(StrictModel):
@@ -1178,6 +1198,130 @@ async def send_offer(
     return _transaction(command).to_dict()
 
 
+def _onboarding_registry(db: Any) -> OnboardingPreparationRegistry:
+    """Provision tenant/offer scoped readiness custody before transactions."""
+    options = {
+        "read_concern": ReadConcern("majority"),
+        "write_concern": WriteConcern(w="majority", j=True),
+    }
+    current = db.get_collection(ONBOARDING_COLLECTION, **options)
+    events = db.get_collection(ONBOARDING_EVENT_COLLECTION, **options)
+    try:
+        OnboardingPreparationRegistry.ensure_indexes(current, events)
+        return OnboardingPreparationRegistry(current, events)
+    except OnboardingPreparationError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+
+
+def _check_preparation_source(
+    registry: HiringLifecycleRegistry, *,
+    tenant_id: str, offer_id: str, session: Any,
+) -> EmploymentOffer:
+    """A live approved/unexpired offer is necessary but never employment admission."""
+    offer = registry.get_offer(tenant_id=tenant_id, offer_id=offer_id, session=session)
+    if offer.status not in {OfferStatus.APPROVED, OfferStatus.SENT}:
+        raise HTTPException(status_code=409, detail="ONBOARDING_OFFER_NOT_PREPARABLE")
+    if offer.terms.expires_at <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=409, detail="ONBOARDING_OFFER_EXPIRED")
+    candidate = registry.get_candidate(
+        tenant_id=tenant_id, candidate_id=offer.candidate_id, session=session,
+    )
+    if candidate.requisition_id != offer.requisition_id or candidate.stage is not CandidateStage.SELECTED:
+        raise HTTPException(status_code=409, detail="ONBOARDING_SELECTED_CANDIDATE_REQUIRED")
+    return offer
+
+
+@router.post("/offers/{offer_id}/onboarding-preparation", status_code=201)
+async def create_onboarding_preparation(
+    offer_id: str, body: OnboardingPreparationCreate,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_OFFER_SEND),
+):
+    """Prepare a non-admission onboarding plan under separately authorized offer command."""
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    plans = _onboarding_registry(database)
+
+    def command(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, Any]:
+        offer = _check_preparation_source(
+            registry, tenant_id=context.tenant_id, offer_id=offer_id, session=tx,
+        )
+        if offer.revision != body.expected_offer_revision:
+            raise HTTPException(status_code=409, detail="ONBOARDING_OFFER_REVISION_CONFLICT")
+        try:
+            return plans.create(
+                tenant_id=context.tenant_id, offer_id=offer_id,
+                candidate_id=offer.candidate_id, source_offer_revision=offer.revision,
+                source_offer_fingerprint=offer.fingerprint,
+                actor_principal_id=context.identity.identity_id,
+                idempotency_key=idempotency_key, session=tx,
+            )
+        except OnboardingPreparationConflict as error:
+            raise HTTPException(status_code=409, detail=error.code) from error
+        except OnboardingPreparationError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
+
+    return _transaction(command)
+
+
+@router.get("/offers/{offer_id}/onboarding-preparation")
+async def read_onboarding_preparation(
+    offer_id: str,
+    context: TenantAuthorizationContext = Depends(_OFFER_READ),
+):
+    """Read exact-tenant preparation truth; missing plans do not become empty success."""
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    plans = _onboarding_registry(database)
+
+    def read(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, Any]:
+        registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        try:
+            return plans.get(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        except OnboardingPreparationNotFound as error:
+            raise HTTPException(status_code=404, detail=error.code) from error
+        except OnboardingPreparationError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
+
+    return _transaction(read)
+
+
+@router.post("/offers/{offer_id}/onboarding-preparation/tasks/{task_code}/confirm")
+async def confirm_onboarding_preparation_task(
+    offer_id: str, task_code: str, body: OnboardingTaskConfirm,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_OFFER_SEND),
+):
+    """Record staff-attested operational preparation only; all admission gates blocked."""
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    plans = _onboarding_registry(database)
+
+    def command(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, Any]:
+        _check_preparation_source(
+            registry, tenant_id=context.tenant_id, offer_id=offer_id, session=tx,
+        )
+        try:
+            return plans.confirm_task(
+                tenant_id=context.tenant_id, offer_id=offer_id,
+                task_code=task_code, expected_revision=body.expected_plan_revision,
+                reason=body.reason, actor_principal_id=context.identity.identity_id,
+                idempotency_key=idempotency_key, session=tx,
+            )
+        except OnboardingPreparationConflict as error:
+            raise HTTPException(status_code=409, detail=error.code) from error
+        except OnboardingPreparationError as error:
+            status = 422 if error.code in {
+                "ONBOARDING_TASK_NOT_CONFIRMABLE", "ONBOARDING_REASON_INVALID",
+            } else 503
+            raise HTTPException(status_code=status, detail=error.code) from error
+
+    return _transaction(command)
+
+
 @router.post("/offers/{offer_id}/signing-document")
 async def download_offer_signing_document(
     offer_id: str,
@@ -1330,7 +1474,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.2.0-POLICY-ROUTED-OFFER-DECISIONS
+# VERSION: v2.3.0-GOVERNED-ONBOARDING-PREPARATION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
