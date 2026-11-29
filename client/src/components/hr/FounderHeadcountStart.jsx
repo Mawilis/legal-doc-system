@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.3.1-MAKER-CHECKER-DENIAL-CLARITY
+ * VERSION: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW adds explicit canonical Owner self-decision acknowledgement and 20-character substantive reason before sending a distinct EOS decision body, while preserving separate HR Director review and server-only authorization.
  * CHANGELOG: v3.3.1-MAKER-CHECKER-DENIAL-CLARITY translates the exact EOS requisition maker-checker domain denial into safe, actionable reviewer guidance; HTTP 422 alone is not incorrectly interpreted as maker-checker and no authority is widened.
  * CHANGELOG: v3.3.0-ROLE-AWARE-DECISION-CONTRAST enforces readable decision-dialog labels against inherited gold rules and provides explicitly selected, editable role-aware decision reasons derived only from the verified requisition fields. No approval facts or authority inferred.
  * CHANGELOG: v3.2.0-INDEPENDENT-DECISION-DIALOG moves the independent decision editor out of the narrow headcount grid into a focused accessible review dialog, using source-backed requisition context, legible decision choices, mandatory rationale and truthful EOS denial/concurrency messaging; maker-checker and revision CAS unchanged.
@@ -672,8 +673,13 @@ export const suggestHeadcountDecisionReasons = (record, decision='APPROVE') => {
  * the domain, not browser role inference. Never infer Founder self-approval.
  */
 export function HeadcountIndependentDecision({
-  tenantId, admitted, requisition, onDecided,
+  tenantId, admitted, requisition, onDecided, founderOwnerMode = false,
 }) {
+  const makerForCurrentPrincipal = requisition?.current_principal_is_maker === true;
+  // This is a presentation hint; Python EOS independently verifies Owner
+  // capacity, exact tenant, assigned decision permission and creator identity.
+  const compensatingReview = founderOwnerMode && makerForCurrentPrincipal && tenantId === "WILSYTENANT-4CD2FZ4O";
+  const [founderAcknowledged,setFounderAcknowledged] = useState(false);
   const [open, setOpen] = useState(false);
   const [decision, setDecision] = useState('APPROVE');
   const [reason, setReason] = useState('');
@@ -693,6 +699,7 @@ export function HeadcountIndependentDecision({
     setDecision('APPROVE');
     setReason('');
     setShowSuggestions(false);
+    setFounderAcknowledged(false);
     setState({ kind: 'IDLE', text: '' });
   }, [tenantId, requisition?.id, requisition?.revision]);
 
@@ -740,6 +747,7 @@ export function HeadcountIndependentDecision({
   const send = async event => {
     event.preventDefault();
     if (!admitted || !tenantId || inFlight.current || !reason.trim()
+        || (compensatingReview && (!founderAcknowledged || reason.trim().length < 20))
         || !/^REQ-[A-F0-9]{24}$/.test(String(requisition.id))
         || !Number.isSafeInteger(requisition.revision) || requisition.revision < 1) return;
     if (!keyRef.current) {
@@ -752,11 +760,14 @@ export function HeadcountIndependentDecision({
     }
     inFlight.current = true;
     const requestedTenant = tenantId;
-    setState({ kind: 'PENDING', text: 'EOS is verifying the independent decision…' });
+    setState({ kind: 'PENDING', text: compensatingReview
+      ? 'EOS is verifying your audited Founder compensating decision…'
+      : 'EOS is verifying the independent decision…' });
     try {
       const response = await api.post(
         '/hr/headcount-requisitions/' + encodeURIComponent(requisition.id) + '/decision',
-        { expected_revision: requisition.revision, decision, reason: reason.trim() },
+        { expected_revision: requisition.revision, decision, reason: reason.trim(),
+          ...(compensatingReview ? {founder_override_acknowledged: founderAcknowledged} : {}) },
         { headers: { 'X-Tenant-ID': requestedTenant, 'Idempotency-Key': keyRef.current } },
       );
       if (scopeRef.current !== requestedTenant) return;
@@ -788,8 +799,12 @@ export function HeadcountIndependentDecision({
         const domainCode = typeof detail === 'string' ? detail
           : (detail && typeof detail === 'object' && !Array.isArray(detail)
             ? detail.code || detail.error_code : null);
-        const message = domainCode === 'REQUISITION_MAKER_CHECKER_VIOLATION'
-          ? 'Independent review required. EOS confirms that this requisition was created by your principal identity. Changing from HR Manager to HR Director does not make the same person an independent reviewer. No decision was recorded. A different authorized reviewer must review this submitted request under the same employer. Do not resubmit or create a duplicate.'
+        const message = domainCode === 'HEADCOUNT_FOUNDER_DECISION_NOT_AUTHORIZED'
+          ? 'This session is not authorized to use the WILSY Founder headcount control. Sign in as canonical Owner with a separately assigned headcount decision permission; no decision was recorded.'
+          : domainCode === 'HEADCOUNT_FOUNDER_DECISION_REASON_REQUIRED'
+            ? 'Founder compensating review requires a reason of at least 20 characters and an explicit acknowledgement. No decision was recorded.'
+          : domainCode === 'REQUISITION_MAKER_CHECKER_VIOLATION'
+          ? 'Independent review required. This requisition was created by the current principal. A different independently authorized reviewer is required, unless canonical WILSY Owner completes a separately authorized, acknowledged Founder compensating review. No decision was recorded.'
           : status === 403
             ? 'EOS denied this decision for the current employer and reviewer. Check the separately assigned HR decision permission and independent reviewer identity. No decision was confirmed.'
             : status === 409
@@ -860,7 +875,9 @@ export function HeadcountIndependentDecision({
               </dl>
             </div>
             <p id={dialogHelpId} className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-slate-800">
-              EOS requires an independent reviewer. A request creator cannot approve or reject their own requisition, even if the same person signs in under a different HR capacity.
+              {compensatingReview
+                ? 'Canonical WILSY Founder compensating review: you are the original maker. This is not an independent review. Python EOS will require active Owner capacity, a separately assigned headcount decision permission, your acknowledgement and a documented reason.'
+                : 'EOS requires an independent reviewer. A request creator cannot approve or reject their own requisition merely by changing HR capacity. The canonical WILSY Owner compensating process is separate and explicitly governed.'}
             </p>
             <form id="wilsy-headcount-decision-form" onSubmit={send} className="mt-5 space-y-5">
               <fieldset disabled={state.kind === 'PENDING'}>
@@ -896,6 +913,12 @@ export function HeadcountIndependentDecision({
                   <p className="text-xs font-semibold text-slate-700">Selecting inserts editable draft text. Replace bracketed instructions and verify all claims before submission.</p>
                 </div>}
               </div>
+              {compensatingReview && <label className="flex items-start gap-3 rounded-lg border border-blue-300 bg-blue-50 p-3 text-sm font-semibold leading-6 text-slate-950">
+                <input type="checkbox" checked={founderAcknowledged} disabled={state.kind==='PENDING'}
+                  onChange={event=>{setFounderAcknowledged(event.target.checked);keyRef.current=null;setState({kind:'IDLE',text:''});}}
+                  className="mt-1 h-4 w-4 shrink-0 accent-blue-800" />
+                I acknowledge that this is an auditable WILSY founding Owner compensating decision, not independent maker-checker review. My decision, reason and identity will be recorded by Python EOS.
+              </label>}
               <label className="block text-sm font-bold text-slate-900" htmlFor="wilsy-headcount-decision-reason">
                 {decision === 'APPROVE' ? 'Approval reason' : 'Rejection reason'} <span aria-hidden="true">*</span>
               </label>
@@ -906,7 +929,7 @@ export function HeadcountIndependentDecision({
                 placeholder={decision === 'APPROVE' ? 'State the business rationale and what has been verified.' : 'Explain the concern and what must change before resubmission.'}
                 className="mt-[-12px] block min-h-28 w-full resize-y rounded-lg border border-slate-400 bg-white p-3 text-base font-medium text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-800 disabled:opacity-60"/>
               <p id="wilsy-headcount-decision-reason-help" className="mt-[-12px] text-xs text-slate-600">
-                Required · Up to 2,000 characters · {reason.length.toLocaleString()} entered. This reason becomes part of the EOS decision record.
+                Required · {compensatingReview?'Founder minimum 20 characters · ':''}Up to 2,000 characters · {reason.length.toLocaleString()} entered. This reason becomes part of the EOS decision record.
               </p>
               {state.kind !== 'IDLE' && <p role={state.kind === 'ERROR' ? 'alert' : 'status'}
                 className={'rounded-lg border p-3 text-sm font-semibold leading-6 ' + (state.kind === 'ERROR'
@@ -920,10 +943,13 @@ export function HeadcountIndependentDecision({
               Cancel
             </button>
             <button type="submit" form="wilsy-headcount-decision-form"
-              disabled={!admitted || state.kind === 'PENDING' || !reason.trim()}
+              disabled={!admitted || state.kind === 'PENDING' || !reason.trim()
+                || (compensatingReview && (!founderAcknowledged || reason.trim().length < 20))}
               className={'wilsyDecisionConfirm min-h-11 rounded-lg px-5 py-2.5 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:cursor-not-allowed disabled:opacity-50 ' +
                 (decision === 'APPROVE' ? 'bg-emerald-800 hover:bg-emerald-900' : 'bg-red-800 hover:bg-red-900')}>
-              {state.kind === 'PENDING' ? 'Verifying with EOS…' : decision === 'APPROVE' ? 'Approve requisition' : 'Reject requisition'}
+              {state.kind === 'PENDING' ? 'Verifying with EOS…' : compensatingReview
+                ? decision === 'APPROVE' ? 'Record Founder approval' : 'Record Founder rejection'
+                : decision === 'APPROVE' ? 'Approve requisition' : 'Reject requisition'}
             </button>
           </footer>
         </section>
@@ -934,7 +960,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.3.1-MAKER-CHECKER-DENIAL-CLARITY
+ * VERSION: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
