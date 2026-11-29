@@ -232,7 +232,7 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     assert get_roles_granting_permission("platform_employer:hiring_offer:accept") == ()
 
 
-VERSION = "v1.13.0-HR16-CORPORATE-PERMISSION-ROLE-CERT"
+VERSION = "v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION"
 
 EXPECTED_ROLE_PERMISSIONS: dict[str, list[str]] = {
     "SOVEREIGN_ARCHITECT": [
