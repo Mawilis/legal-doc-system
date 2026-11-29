@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Governed Onboarding Preparation Workbench
- * VERSION: v1.0.0-HR11-SOURCE-VERIFIED-PREPARATION
+ * VERSION: v1.1.0-HR11-TENANT-ROW-ISOLATION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Execute authorized non-admission preparation work against approved
  *          Python EOS offers and source-owned readiness records.
@@ -9,6 +9,7 @@
  *                            capacity; hrService transports EOS commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
+ *   v1.1.0-HR11-TENANT-ROW-ISOLATION hides any offer row whose own tenant identity differs from the authenticated scope, even if the page envelope is otherwise accepted.
  *   v1.0.0-HR11-SOURCE-VERIFIED-PREPARATION — Loads source offer pages on
  *   demand, selects preparable offers, verifies idempotent preparation and
  *   operational tasks by exact EOS readback, and displays blocked admission.
@@ -34,7 +35,7 @@ const GATES = Object.freeze([
   ['SIGNED_OFFER_ACCEPTANCE','Signed offer acceptance'],
   ['EMPLOYEE_ADMISSION_AUTHORITY','Employee admission authority'],
 ]);
-const isEligible = offer => offer && ['APPROVED','SENT'].includes(offer.status)
+const isEligible = (offer,tenantId) => offer && offer.tenant_id===tenantId && ['APPROVED','SENT'].includes(offer.status)
   && typeof offer.offer_id === 'string' && Number.isSafeInteger(offer.revision);
 const statusCode = error => error?.response?.status ?? error?.status ?? 0;
 const code = error => {
@@ -90,7 +91,7 @@ export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey}) {
   },[tenantId,scopeKey]);
 
   const chooseOffer = async offer => {
-    if (!scopeKey || !tenantId || offers.status!=='VERIFIED' || !isEligible(offer) || saving) return;
+    if (!scopeKey || !tenantId || offers.status!=='VERIFIED' || !isEligible(offer,tenantId) || saving) return;
     const expected = scopeKey;
     const marker = Symbol('onboarding-read');
     operation.current=marker;
@@ -127,7 +128,7 @@ export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey}) {
 
   const startPlan = async () => {
     const offer=selected.offer;
-    if (!offer || selected.status!=='NOT_CREATED' || !isEligible(offer) || saving) return;
+    if (!offer || selected.status!=='NOT_CREATED' || !isEligible(offer,tenantId) || saving) return;
     const expected=scopeKey,marker=Symbol('onboarding-create');
     operation.current=marker;
     const intent=expected+':prepare:'+offer.offer_id+':'+offer.revision;
@@ -186,7 +187,7 @@ export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey}) {
     }finally{setSaving(false);}
   };
 
-  const available=offers.items.filter(isEligible);
+  const available=offers.items.filter(offer=>isEligible(offer,tenantId));
   return <section aria-label="Onboarding preparation" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
       <div>
@@ -254,7 +255,7 @@ export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey}) {
 
 /*
  * ARTIFACT: client/src/components/hr/HrOnboardingPreparationWorkspace.jsx
- * VERSION: v1.0.0-HR11-SOURCE-VERIFIED-PREPARATION
+ * VERSION: v1.1.0-HR11-TENANT-ROW-ISOLATION
  * AUTHORITY BOUNDARY: Client display/transport only; EOS owns all HR authority.
  * TENANT POSTURE: Authenticated scope and stale-network checks; no fallback.
  * FAIL-CLOSED POSTURE: Source denial/uncertainty never renders fabricated success.
