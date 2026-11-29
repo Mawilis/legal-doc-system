@@ -3096,10 +3096,12 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
         },
         "tenant_owner": {
             "platform_employer_hiring_offer_sign",
-            # Canonical company Founder eligibility; separate current IAM
-            # decision and exact tenant scope remain mandatory for commands.
+            # Canonical company Founder eligibility; separate current IAM,
+            # active designation and exact tenant remain mandatory for commands.
             "platform_employer_organization_read",
             "platform_employer_organization_decide",
+            "platform_employer_headcount_requisition_read",
+            "platform_employer_headcount_requisition_decide",
             "platform_employer_corporate_evidence_read",
             "platform_employer_corporate_evidence_upload",
         },
