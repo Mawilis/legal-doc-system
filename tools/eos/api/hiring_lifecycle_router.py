@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v1.9.0-APPROVED-REQUISITION-PII-ADMISSION
+VERSION: v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
   v1.9.0-APPROVED-REQUISITION-PII-ADMISSION — Requires currently approved same-tenant headcount before encrypted PII custody is recorded; profile, replay and candidate binding remain requisition scoped.
   v1.8.0-ENCRYPTED-PROFILE-BINDING — Adds KMS-encrypted applicant profile creation and exact-tenant profile custody verification to both candidate create routes; offer acceptance remains disabled.
   v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE — Adds a distinct authorized candidate intake route with server-issued opaque identity, exact-tenant approved-requisition checks, existing protected profile-reference contract, and transactionally reconciled idempotency replay. Does not claim to store PII or perform identity proofing.
@@ -88,6 +89,11 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistry,
     HeadcountRequisitionRegistryError,
 )
+from tools.eos.saas.hr.interview_scorecard_registry import (
+    COLLECTION as INTERVIEW_SCORECARD_COLLECTION,
+    EVENT_COLLECTION as INTERVIEW_SCORECARD_EVENT_COLLECTION,
+    InterviewScorecardRegistry, InterviewScorecardError, InterviewScorecardConflict,
+)
 from tools.eos.saas.hr.protected_applicant_profile_registry import (
     PROFILE_COLLECTION, PROFILE_EVENT_COLLECTION,
     ProtectedApplicantProfileRegistry,
@@ -100,7 +106,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v1.9.0-APPROVED-REQUISITION-PII-ADMISSION"
+VERSION = "v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -186,6 +192,17 @@ class CandidateIntake(StrictModel):
     requisition_id: str = Field(min_length=1, max_length=180)
     candidate_profile_reference: str = Field(min_length=1, max_length=240)
     source: str = Field(min_length=1, max_length=120)
+
+
+class InterviewScorecardCreate(StrictModel):
+    """A source-custody-backed assessment, never a hiring decision."""
+
+    expected_candidate_revision: int = Field(ge=1, strict=True)
+    scores: dict[str, Annotated[int, Field(strict=True, ge=1, le=5)]]
+    evidence_reference: str = Field(
+        pattern=r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
+    )
+    evidence_fingerprint: str = Field(pattern=r"^[0-9a-f]{128}$")
 
 
 class CandidateTransition(StrictModel):
@@ -711,6 +728,119 @@ async def read_candidate(candidate_id: str, context: TenantAuthorizationContext 
     )).to_dict()
 
 
+def _interview_registry(database: Any) -> InterviewScorecardRegistry:
+    """Verify tenant-first scorecard indexes before caller-owned transactions."""
+    settings = {
+        "write_concern": WriteConcern(w="majority", j=True),
+        "read_concern": ReadConcern("majority"),
+    }
+    scorecards = database.get_collection(INTERVIEW_SCORECARD_COLLECTION, **settings)
+    events = database.get_collection(INTERVIEW_SCORECARD_EVENT_COLLECTION, **settings)
+    try:
+        InterviewScorecardRegistry.ensure_indexes(scorecards, events)
+        return InterviewScorecardRegistry(scorecards, events)
+    except InterviewScorecardError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+
+
+@router.post("/candidates/{candidate_id}/interview-scorecards", status_code=201)
+async def record_interview_scorecard(
+    candidate_id: str,
+    body: InterviewScorecardCreate,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_TRANSITION),
+):
+    """Record an immutable rubric only while the current candidate is in INTERVIEW.
+
+    The existing authenticated candidate-transition capability is required.
+    This limited record of review does not assert interviewer assignment, change
+    candidate stage, approve an offer, or create a workforce relationship.
+    Evidence must be an existing exact-candidate, digest-verified custody record.
+    """
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    scorecards = _interview_registry(database)
+    settings = {
+        "write_concern": WriteConcern(w="majority", j=True),
+        "read_concern": ReadConcern("majority"),
+    }
+    evidence = CandidateEvidenceRegistry(
+        database.get_collection(CANDIDATE_EVIDENCE_COLLECTION, **settings),
+        database.get_collection(CANDIDATE_EVIDENCE_EVENT_COLLECTION, **settings),
+    )
+    identity = body.evidence_reference.removeprefix("candidate-evidence://")
+    evidence_id, _, evidence_version_id = identity.partition("/")
+
+    def command(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, object]:
+        candidate = registry.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        if candidate.stage is not CandidateStage.INTERVIEW or candidate.revision != body.expected_candidate_revision:
+            raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_STAGE_OR_REVISION_NOT_CURRENT")
+        try:
+            custody = evidence.get(
+                tenant_id=context.tenant_id, candidate_id=candidate_id,
+                evidence_id=evidence_id, evidence_version_id=evidence_version_id,
+                session=tx,
+            )
+        except CandidateEvidenceRegistryNotFound as error:
+            raise HTTPException(status_code=409, detail="INTERVIEW_EVIDENCE_CUSTODY_REQUIRED") from error
+        if (
+            custody.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
+            or custody.content_digest_sha3_512 != body.evidence_fingerprint
+        ):
+            raise HTTPException(status_code=409, detail="INTERVIEW_EVIDENCE_CUSTODY_INVALID")
+        try:
+            return scorecards.record(
+                tenant_id=context.tenant_id, candidate_id=candidate_id,
+                candidate_revision=candidate.revision,
+                reviewer_principal_id=context.identity.identity_id,
+                idempotency_key=idempotency_key,
+                scores=body.scores, evidence_reference=body.evidence_reference,
+                evidence_fingerprint=body.evidence_fingerprint, session=tx,
+            )
+        except InterviewScorecardConflict as error:
+            raise HTTPException(status_code=409, detail=error.code) from error
+        except InterviewScorecardError as error:
+            status = 422 if error.code in {
+                "INTERVIEW_RUBRIC_INCOMPLETE", "INTERVIEW_RUBRIC_SCORE_INVALID",
+                "INTERVIEW_EVIDENCE_REFERENCE_INVALID", "INTERVIEW_EVIDENCE_DIGEST_INVALID",
+            } else 503
+            raise HTTPException(status_code=status, detail=error.code) from error
+
+    return _transaction(command)
+
+
+@router.get("/candidates/{candidate_id}/interview-scorecards")
+async def list_interview_scorecards(
+    candidate_id: str,
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_READ),
+):
+    """Read bounded source-authored assessments without applicant PII."""
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    scorecards = _interview_registry(database)
+
+    def read(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, object]:
+        registry.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        try:
+            records = scorecards.list_candidate(
+                tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+            )
+        except InterviewScorecardError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
+        return {
+            "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "items": records, "total": len(records),
+        }
+
+    return _transaction(read)
+
+
 @router.post("/candidates/{candidate_id}/transition")
 async def transition_candidate(
     candidate_id: str, body: CandidateTransition,
@@ -1074,7 +1204,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v1.9.0-APPROVED-REQUISITION-PII-ADMISSION
+# VERSION: v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
