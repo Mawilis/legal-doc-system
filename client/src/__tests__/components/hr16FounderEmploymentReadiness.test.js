@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT
+ * VERSION: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
  * CHANGELOG: v1.4.0-TASK-FIRST-READINESS-CERT certifies source-backed next action, completed staffing counters, collapsible audit details and preserved Owner/evidence boundary.
@@ -27,7 +28,25 @@ import {resolve} from 'node:path';
 const source=path=>readFileSync(resolve(process.cwd(),'src',path),'utf8');
 const owner=source('components/workspaces/OwnerPeopleGovernanceWorkspace.jsx');
 const readiness=source('components/workspaces/FounderEmploymentReadiness.jsx');
+const app=source('App.jsx');
 describe('Founder appointment readiness is never automatic employment',()=>{
+  it('shows the real exact-scope EOS IAM inspection in My access rather than a static Owner label',()=>{
+    expect(app).toContain("accountDetail!=='access'");
+    expect(app).toContain("currentCapacity!=='tenant_owner'");
+    expect(app).toContain("api.get('/hr/founder/corporate-evidence/access-inspection'");
+    expect(app).toContain("'X-Tenant-ID':sessionUser.tenantId");
+    expect(app).toContain("data?.schema==='WILSY-FOUNDER-SELF-ACCESS-INSPECTION/V1'");
+    expect(app).toContain("data?.tenant_id===sessionUser.tenantId");
+    expect(app).toContain("data?.authorization_role==='TENANT_OWNER'");
+    expect(app).toContain('Checking current EOS IAM authority');
+    expect(app).toContain('accessInspection.data.assignment_status');
+    expect(app).toContain('accessInspection.data.permissions.map(item');
+    expect(app).toContain("item.allowed?'Authorized':'Denied'");
+    expect(app).toContain("status:error?.response?.status===403?'DENIED':'UNAVAILABLE'");
+    expect(app).toContain('Current IAM assignments remain unverified');
+    expect(app).toContain('Owner privileges cannot be pooled or inherited');
+    expect(app).toContain("return ()=>{cancelled=true;}");
+  });
   it('uses semantic status text and chips without overriding EOS source truth',()=>{
     expect(readiness).toContain("nextAction.kind==='DENIED'?'denied':'pending'");
     expect(readiness).toContain("currentEvidence.status==='DENIED'?'denied'");
