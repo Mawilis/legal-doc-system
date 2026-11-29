@@ -188,6 +188,9 @@ export default function FounderHeadcountApprovals(){
   const [evidenceCheck,setEvidenceCheck]=useState({id:null,status:'IDLE',message:''});
   const evidenceSerial=useRef(0);
   const load=useCallback(async()=>{
+    // A previous verification never certifies a subsequently refreshed snapshot.
+    evidenceSerial.current+=1;
+    setEvidenceCheck({id:null,status:'IDLE',message:''});
     const requestedScope=scope;
     if(!allowed){setState({status:'DENIED',items:[],total:0,hasMore:false,error:'OWNER_SESSION_REQUIRED'});return;}
     setState(previous=>({...previous,status:'PENDING',error:''}));
@@ -365,6 +368,8 @@ export default function FounderHeadcountApprovals(){
                   <div>
                     <p className="fh-muted text-xs font-bold">Recorded decision reason</p>
                     <p className="fh-evidence-reason">{item.decision_evidence.reason}</p>
+                    {/\[[^\]\r\n]{8,300}\]/.test(item.decision_evidence.reason) &&
+                      <p role="note" className="mt-2 text-sm font-semibold text-amber-900">Historical decision contains unfinished drafting instructions. The original EOS audit reason is preserved unchanged; future decisions require completed wording.</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <button type="button" className="fh-button" disabled={evidenceCheck.status==='PENDING'}
