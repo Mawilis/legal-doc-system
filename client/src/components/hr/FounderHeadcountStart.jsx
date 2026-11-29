@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v2.2.0-SOURCE-VERIFIED-OVERLAP-REVIEW
+ * VERSION: v2.2.1-NEUTRAL-HEADCOUNT-ACTIONS
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v2.2.1-NEUTRAL-HEADCOUNT-ACTIONS replaces amber-on-light submit/review action treatments with consistent contrast-safe blue without changing independent EOS decision permissions.
  * CHANGELOG: v2.2.0-SOURCE-VERIFIED-OVERLAP-REVIEW shows candidate duplicate requisition references solely from the authenticated verified EOS page, labels partial pages honestly, and requires explicit overlap review before submitting another matching request.
  * CHANGELOG: v2.1.0-STALENESS-GUARDED-COMPOSER blocks submission of a selected suggested draft after requisition context changes until the user explicitly revises or reselects it, and clears accepted form state to avoid stale subsequent requests.
  * CHANGELOG: v2.0.0-CONTEXT-AWARE-HEADCOUNT-COMPOSER expands editable position titles for paying employers, supplies three transparent rule-based context drafts only on explicit user selection, retains unsent edits, and keeps EOS and maker-checker boundaries unchanged.
@@ -405,7 +406,7 @@ export function HeadcountDraftSubmit({ tenantId, admitted, requisition, onSubmit
   return <div className="flex flex-col items-start gap-1">
     <button type="button" disabled={!admitted || state.kind === 'PENDING'}
       onClick={submit}
-      className="min-h-9 rounded-md border border-amber-400 bg-amber-50 px-3 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50">
+      className="min-h-9 rounded-md border border-blue-300 bg-blue-50 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-100 disabled:opacity-50">
       Submit for review
     </button>
     {state.kind !== 'IDLE' && <span role="status" className="text-xs text-slate-700">{state.text}</span>}
@@ -495,7 +496,7 @@ export function HeadcountIndependentDecision({
   return <div className="min-w-[160px]">
     <button type="button" disabled={!admitted || state.kind === 'PENDING'}
       aria-expanded={open} onClick={() => setOpen(value => !value)}
-      className="min-h-9 rounded-md border border-amber-400 bg-amber-50 px-3 text-xs font-semibold text-amber-950 disabled:opacity-50">
+      className="min-h-9 rounded-md border border-blue-300 bg-blue-50 px-3 text-xs font-semibold text-blue-900 disabled:opacity-50">
       {open ? 'Close decision' : 'Independent decision'}
     </button>
     {open && <form onSubmit={send} className="mt-2 grid gap-2 rounded-md border border-slate-300 bg-white p-2">
@@ -524,7 +525,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v2.2.0-SOURCE-VERIFIED-OVERLAP-REVIEW
+ * VERSION: v2.2.1-NEUTRAL-HEADCOUNT-ACTIONS
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
