@@ -7,7 +7,7 @@ membership, business capacity and role-assignment repositories.
 EPITOME: In one caller-owned Mongo transaction establish independently verified
 legacy ownership evidence and issue the missing TENANT_OWNER role only to the
 same active canonical Founder principal with existing administrative assignment.
-ABSOLUTE CANONICAL PATH: tools/eos/auth/founder_legacy_owner_recovery.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/founder_legacy_owner_recovery.py
 COLLABORATION / OWNERSHIP: WILSY Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-11-29
 CHANGELOG: v1.0.0-VERIFIED-FOUNDER-OWNER-HISTORYLESS-RECOVERY adds a one-time, transaction-bound repair for the historical
