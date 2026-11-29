@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR14 Headcount Request Source and Navigation Certification
- * VERSION: v3.0.0-HR14-TASK-FIRST-REQUISTION-TESTS
+ * VERSION: v3.1.0-HR16-AUTHENTICATED-HEADCOUNT-TESTS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test task-first request, verified department picker, user-selected
  *          context help, protected drafts and two-command approval submission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: EOS organization source, HR create and submit.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v3.0.0-HR14-TASK-FIRST-REQUISTION-TESTS replaces retired
+ * CHANGELOG: v3.1.0-HR16-AUTHENTICATED-HEADCOUNT-TESTS replaces retired
  *    draft-only, HR-prefilled assumptions with exact-tenant org choices,
  *    bounded seats, canonical URL, human copy, and two-phase EOS readback.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -26,6 +26,9 @@ import FounderHeadcountStart, {
 import api from '../../services/api';
 
 vi.mock('../../services/api',()=>({default:{get:vi.fn(),post:vi.fn()}}));
+// The mounted composer requires the authenticated selected HR Manager capacity;
+// synthetic tests cannot bypass the production AuthProvider guard.
+vi.mock('../../contexts/authContext',()=>({useAuth:()=>({user:{role:'tenant_hr_manager',tenantId:'WILSYTENANT-4CD2FZ4O'}})}));
 const TENANT='WILSYTENANT-4CD2FZ4O';
 const SOURCE={
   tenant_id:TENANT,requisition_id:'REQ-0123456789ABCDEF01234567',status:'DRAFT',revision:1,
@@ -54,9 +57,10 @@ const fill=async()=>{
 beforeEach(()=>{
   window.history.replaceState({},'', '/people/headcount');
   vi.clearAllMocks();
+  vi.stubGlobal('crypto',{getRandomValues:array=>{array.fill(7);return array;}});
   api.get.mockResolvedValue({data:ORGANIZATION});
 });
-afterEach(()=>{cleanup();});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 
 describe('HR14 task-first requisition',()=>{
   it('does not open an unauthorized editor or submit a command',()=>{
@@ -233,11 +237,11 @@ describe('First HR independent headcount decision', () => {
     api.post.mockResolvedValueOnce({ data: { ...SOURCE, status: 'APPROVED' } });
     const refreshed = vi.fn().mockResolvedValue();
     render(<HeadcountIndependentDecision tenantId={TENANT} admitted requisition={record} onDecided={refreshed}/>);
-    fireEvent.click(screen.getByRole('button', { name: 'Independent decision' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Independent decision reason' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'Review decision' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reason for approval' }), {
       target: { value: 'Independently verified opening approval' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Record decision through EOS' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve requisition' }));
     await waitFor(() => expect(refreshed).toHaveBeenCalledOnce());
     const [path, payload, config] = api.post.mock.calls[0];
     expect(path).toBe('/hr/headcount-requisitions/' + SOURCE.requisition_id + '/decision');
@@ -250,26 +254,26 @@ describe('First HR independent headcount decision', () => {
   });
 
   it('reflects maker-checker denial without pretending approval', async () => {
-    api.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: 'HEADCOUNT_SELF_APPROVAL_DENIED' } } });
+    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: 'REQUISITION_MAKER_CHECKER_VIOLATION' } } });
     render(<HeadcountIndependentDecision tenantId={TENANT} admitted requisition={record}/>);
-    fireEvent.click(screen.getByRole('button', { name: 'Independent decision' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Independent decision reason' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'Review decision' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reason for approval' }), {
       target: { value: 'Founder initial appointment' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Record decision through EOS' }));
-    expect(await screen.findByText(/HEADCOUNT_SELF_APPROVAL_DENIED/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve requisition' }));
+    expect(await screen.findByText(/Independent review required\. This requisition was created by the current principal/)).toBeVisible();
     expect(screen.queryByText(/recorded the independent decision/)).not.toBeInTheDocument();
   });
 
   it('does not expose a submit action for unverified authority', () => {
     render(<HeadcountIndependentDecision tenantId={TENANT} admitted={false} requisition={record}/>);
-    expect(screen.getByRole('button', { name: 'Independent decision' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Review decision' })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v3.0.0-HR14-TASK-FIRST-REQUISTION-TESTS
+ * VERSION: v3.1.0-HR16-AUTHENTICATED-HEADCOUNT-TESTS
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
