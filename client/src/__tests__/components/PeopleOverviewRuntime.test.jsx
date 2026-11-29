@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.6.0-HR06-VERIFIED-REQUISITION-FIRST-USE
+ * VERSION: v1.7.1-HR15-ROUTED-PEOPLE-TEST-HARNESS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -9,6 +9,7 @@
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
  * CHANGELOG:
+ *   v1.7.1-HR15-ROUTED-PEOPLE-TEST-HARNESS provides the real Router required by current Hiring navigation, retaining all existing source/authority and command assertions.
  *   v1.6.0-HR06-VERIFIED-REQUISITION-FIRST-USE confirms empty first-use Hiring cannot open candidate creation before a source-verified approved requisition and routes the operator directly to Headcount without an EOS write.
  *   v1.5.0-HR05-DEPARTMENT-REFERENCE-UX-REGRESSION certifies the new enterprise-sector and source-aware department selector without weakening existing approved-name suppression, draft preservation or no-write-before-save checks.
  *   v1.4.1-ORGANIZATION-CRYPTO-TEST-ISOLATION independently resets command transport and supplies deterministic secure random command IDs in mounted tests, preserving production crypto and exact idempotency assertions.
@@ -47,6 +48,7 @@
  */
 
 import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { sha3_512 } from 'js-sha3';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -223,7 +225,7 @@ const setAuthenticatedScope = (tenantId, principalId, sessionGeneration = 1) => 
   };
 };
 
-const renderDashboard = () => render(<HrDashboard />);
+const renderDashboard = () => render(<MemoryRouter><HrDashboard /></MemoryRouter>);
 
 afterEach(() => {
   cleanup();
