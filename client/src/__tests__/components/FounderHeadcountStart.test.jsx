@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR14 Headcount Request Source and Navigation Certification
- * VERSION: v3.2.1-DECISION-REASON-DRAFT-CERT
+ * VERSION: v3.2.2-APPROVED-POSITION-HANDOFF-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test task-first request, verified department picker, user-selected
  *          context help, protected drafts and two-command approval submission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: EOS organization source, HR create and submit.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.2.2-APPROVED-POSITION-HANDOFF-CERT ensures a position deep link prefills only after exact-tenant approved source readback and never mutates headcount on its own.
  * CHANGELOG: v3.2.1-DECISION-REASON-DRAFT-CERT verifies bracketed evidence instructions cannot be submitted and completed rationale is accepted.
  * CHANGELOG: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET replaces retired
  *    draft-only, HR-prefilled assumptions with exact-tenant org choices,
@@ -77,6 +78,29 @@ describe('HR14 task-first requisition',()=>{
     render(<FounderHeadcountStart tenantId={TENANT} admitted={false}/>);
     expect(screen.getByRole('button',{name:'Request headcount'})).toBeDisabled();
     expect(api.get).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+  it('prefills a linked Senior Architect requisition only after an approved same-tenant Organization read',async()=>{
+    window.history.replaceState({},'', '/people/headcount/new?position=POS-SENIOR-ARCHITECT');
+    const registry={...ORGANIZATION,count:4,items:[...ORGANIZATION.items,{
+      kind:'POSITION',status:'APPROVED',record_id:'POS-SENIOR-ARCHITECT',
+      name:'Senior Architect',department_id:'DEP-ENGINEERING',revision:3,
+    }]};
+    api.get.mockResolvedValue({data:registry});
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    await waitFor(()=>expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('Senior Architect'));
+    expect(screen.getByRole('combobox',{name:'Department'})).toHaveValue('DEP-ENGINEERING');
+    expect(screen.getByRole('combobox',{name:'Role category'})).toHaveValue('TECH');
+    expect(api.get).toHaveBeenCalledWith('/hr/workforce/structure',expect.objectContaining({
+      headers:{'X-Tenant-ID':TENANT},
+    }));
+    expect(api.post).not.toHaveBeenCalled();
+  });
+  it('does not trust an unapproved position named by an URL query',async()=>{
+    window.history.replaceState({},'', '/people/headcount/new?position=POS-SENIOR-ARCHITECT');
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('not uniquely approved');
+    expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('');
     expect(api.post).not.toHaveBeenCalled();
   });
   it('opens a human request with approved department choices and no debug copy',async()=>{
@@ -302,7 +326,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v3.2.1-DECISION-REASON-DRAFT-CERT
+ * VERSION: v3.2.2-APPROVED-POSITION-HANDOFF-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
