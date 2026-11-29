@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Canonical Founder Headcount Decisions
- * VERSION: v1.1.0-FOUNDER-QUEUE-CONTRAST-AND-OPERATING-LAYOUT
+ * VERSION: v1.1.1-FOUNDER-QUEUE-ACTION-CONTRAST
  * AUTHORITY: Python EOS headcount-requisition read and decision IAM exclusively.
  * EPITOME: Source-verified exact-tenant Founder Owner queue for compensating decisions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.1 secures the nested EOS review action against inherited gold button text while preserving modal behavior and focus visibility.
  * CHANGELOG: v1.1.0 scopes high-contrast light-surface colors and webkit text fills against inherited Headquarters gold selectors, replaces cramped text with structured requisition fields, and preserves EOS verified read/decision gating.
  * CHANGELOG: v1.0.1 distinguishes canonical Founder designation failure, separately assigned Owner IAM denial and stale EOS route, while withholding unverified records.
  * CHANGELOG: v1.0.0 supplies a fail-closed exact-WILSY Owner view of existing headcount requisitions with server-owned maker flags, EOS status, audited compensating acknowledgement and refreshed source readback. No IAM is issued here.
@@ -50,6 +51,11 @@ const FOUNDER_HEADCOUNT_STYLES = `
 .founderHeadcount .fh-field dt {font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px;}
 .founderHeadcount .fh-field dd {font-size:13px;line-height:1.4;font-weight:650;margin:0;overflow-wrap:anywhere;}
 .founderHeadcount .fh-action {align-self:center;}
+.founderHeadcount .fh-action button {background:#153e75 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1px solid #153e75 !important;border-radius:9px;padding:10px 16px;min-height:44px;min-width:142px;font-weight:800;}
+.founderHeadcount .fh-action button:hover {background:#0d2b54 !important;border-color:#0d2b54 !important;}
+.founderHeadcount .fh-action button:focus-visible {outline:3px solid #2563eb;outline-offset:3px;}
+.founderHeadcount .fh-action button:disabled {opacity:.65;cursor:not-allowed;}
+
 .founderHeadcount .fh-action > div {align-items:stretch;}
 .founderHeadcount .fh-button {min-height:42px;padding:9px 14px;border:1px solid #9bb2d3;border-radius:9px;background:#fff !important;color:#173d77 !important;-webkit-text-fill-color:#173d77 !important;font-size:13px;font-weight:750;white-space:normal;line-height:1.3;}
 .founderHeadcount .fh-button:hover {background:#eaf2fe !important;border-color:#315b96;}
@@ -182,7 +188,7 @@ export default function FounderHeadcountApprovals(){
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderHeadcountApprovals.jsx
-// VERSION: v1.1.0-FOUNDER-QUEUE-CONTRAST-AND-OPERATING-LAYOUT
+// VERSION: v1.1.1-FOUNDER-QUEUE-ACTION-CONTRAST
 // AUTHORITY BOUNDARY: EOS-assigned Owner headcount read and decision IAM; no grant.
 // TENANT POSTURE: Canonical WILSY only, session scoped.
 // FAIL-CLOSED POSTURE: Unverified reads and command outcomes are never treated as successes.
