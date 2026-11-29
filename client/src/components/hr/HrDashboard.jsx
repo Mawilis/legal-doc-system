@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.35.1-INTERVIEW-SCORECARD-WORKBENCH
+ * VERSION: v2.35.2-EXACT-SCORECARD-PROOF
+ * CHANGELOG: v2.35.2-EXACT-SCORECARD-PROOF reads back the one immutable scorecard ID rather than assuming it appears on an arbitrary page.
  * CHANGELOG: v2.35.1-INTERVIEW-SCORECARD-WORKBENCH renders stage-gated scorecard controls, required rubric selectors and verified-evidence submission gating.
  * CHANGELOG: v2.35.0-INTERVIEW-SCORECARD-WORKBENCH adds governed candidate interview scores with verified evidence, source-owned recording, and independent persisted readback without an offer or stage mutation.
  * CHANGELOG: v2.34.0-REQUISITION-BOUND-APPLICANT-INTAKE requires the currently selected approved requisition on the protected PII custody command before candidate creation.
@@ -3876,9 +3877,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           || !/^[a-f0-9]{128}$/.test(acknowledgement.fingerprint||'')) {
           throw Object.assign(new Error('HR_INTERVIEW_RECEIPT_INVALID'),{code:'HR_INTERVIEW_RECEIPT_INVALID'});
         }
-        const readback = await hrService.getHiringInterviewScorecards(aggregateId,tenantId);
+        const stored = await hrService.getHiringInterviewScorecard(aggregateId,acknowledgement.scorecard_id,tenantId);
         if (tenantScopeKeyRef.current !== requestedScope || hiringCommandInFlightRef.current !== token) return;
-        const stored = readback.items.find(row=>row.scorecard_id===acknowledgement.scorecard_id);
         if (!stored || stored.tenant_id!==tenantId || stored.candidate_id!==aggregateId
           || stored.candidate_revision!==item.revision || stored.fingerprint!==acknowledgement.fingerprint
           || JSON.stringify(stored.scores)!==JSON.stringify(payload.scores)
@@ -6464,7 +6464,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.35.1-INTERVIEW-SCORECARD-WORKBENCH
+ * VERSION: v2.35.2-EXACT-SCORECARD-PROOF
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
