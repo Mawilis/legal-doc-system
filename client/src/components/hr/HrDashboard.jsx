@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.29.1-HR06-CANONICAL-CAREERS-SOURCE
+ * VERSION: v2.30.0-HR06-VERIFIED-RECRUITING-ROLE-PARITY
+ * CHANGELOG: v2.30.0-HR06-VERIFIED-RECRUITING-ROLE-PARITY reads the independent exact-tenant headcount source alongside the candidate page while Hiring is selected, enabling current approved-requisition picker and truthful counts without forcing a detour through Headcount; denied/unavailable headcount cannot enable creation.
  * CHANGELOG: v2.29.1-HR06-CANONICAL-CAREERS-SOURCE includes canonical CAREERS_PORTAL source vocabulary accepted by existing EOS candidate-create regression and preserves exact source string in command fingerprints.
  * CHANGELOG: v2.29.0-HR06-HIRING-SOURCE-FIRST-OPERATIONS converts hiring pipeline and candidate intake to role-first human operations with readable labels and independent EOS admissibility, while preserving protected identity source contracts, source-owned offer commands, audited readback and capacity boundaries.
  * CHANGELOG: v2.28.0-HR05-READBACK-BOUND-REFERENCE-CODES uses collision-checked department code proposals from the verified same-tenant EOS registry for selected/custom department titles and explicitly disables irrelevant sector selection under exact product scope.
@@ -3048,7 +3049,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           fetchTabData('offers', pageStates.offers, ''),
           fetchTabData('jobOpenings', pageStates.jobOpenings, ''),
         ]
-      : sourceTab ? [fetchTabData(sourceTab, pageStates[sourceTab], searchTerm)] : [];
+      : activeTab === 'candidates'
+        ? [
+            fetchTabData('candidates', pageStates.candidates, searchTerm),
+            fetchTabData('jobOpenings', pageStates.jobOpenings, ''),
+          ]
+        : sourceTab ? [fetchTabData(sourceTab, pageStates[sourceTab], searchTerm)] : [];
     // An authenticated exact-scope shell is not an authorized source result.
     // Render immediately with PENDING per-source states while independent EOS
     // reads continue. One slow source must not lock the entire People surface.
@@ -3058,8 +3064,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       setDataScopeKey(requestedScopeKey);
       setLoading(false);
     }
-    // Each non-Overview lane reads only its own independently authorized
-    // source; workforce typing must not refetch unrelated HR summaries.
+    // Hiring separately reads exact-tenant candidates and approved headcount
+    // because candidate creation cannot proceed without an admitted requisition.
+    // All other non-Overview lanes read only their owning source; typing in
+    // Workforce does not refetch unrelated HR summaries.
     const outcomes = await Promise.all(reads);
     if (tenantScopeKeyRef.current !== requestedScopeKey) return;
     if (outcomes.some((outcome) => outcome.status === HR_READ_STATE.AUTHENTICATION_REQUIRED)) {
@@ -6284,7 +6292,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.29.1-HR06-CANONICAL-CAREERS-SOURCE
+ * VERSION: v2.30.0-HR06-VERIFIED-RECRUITING-ROLE-PARITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
