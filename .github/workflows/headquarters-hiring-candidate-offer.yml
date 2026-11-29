@@ -1,10 +1,11 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.4.0-HR11-ONBOARDING-PREPARATION-CERT
+# VERSION: v1.5.0-HR11-MOUNTED-ONBOARDING-CERT
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-11-29
+# CHANGELOG: v1.5.0-HR11-MOUNTED-ONBOARDING-CERT runs mounted React source and admission-blocking tests in the hiring exact-head certificate.
 # CHANGELOG: v1.4.0-HR11-ONBOARDING-PREPARATION-CERT includes non-admission onboarding, idempotency, CAS and real replica-set tests.
 # CHANGELOG: v1.3.0-HR10-OFFER-GRAPH-CERT includes offer work-graph policy tests and real MongoDB atomic source/graph rollback.
 # CHANGELOG: v1.2.0-HR09-SCORECARD-TRANSACTION-CERT adds scorecard registry and real MongoDB replay/integrity coverage to exact-head hiring CI.
@@ -23,8 +24,10 @@ on:
     paths:
       - "tools/eos/api/hiring_lifecycle_router.py"
       - "client/src/components/hr/HrDashboard.jsx"
+      - "client/src/components/hr/HrOnboardingPreparationWorkspace.jsx"
+      - "client/src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx"
       - "client/src/services/hrService.js"
-      - "client/src/__tests__/components/hrHiringContrast.test.js"
+      - "client/src/__tests__/components/hrHiringContrast.test.js src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx"
       - "tools/eos/api/server.py"
       - "tools/eos/auth/permission_namespace.py"
       - "tools/eos/auth/tenant_authorization.py"
@@ -130,7 +133,7 @@ jobs:
         run: docker rm --force hiring-mongo || true
 
 # ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
-# VERSION: v1.4.0-HR11-ONBOARDING-PREPARATION-CERT
+# VERSION: v1.5.0-HR11-MOUNTED-ONBOARDING-CERT
 # AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
 # TENANT POSTURE: Synthetic exact-tenant cases; no production data.
 # FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.
