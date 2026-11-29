@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Canonical Founder Headcount Decisions
- * VERSION: v1.0.0-CANONICAL-FOUNDER-HEADCOUNT-REVIEW
+ * VERSION: v1.0.1-EXACT-EOS-FOUNDER-ERROR-GUIDANCE
  * AUTHORITY: Python EOS headcount-requisition read and decision IAM exclusively.
  * EPITOME: Source-verified exact-tenant Founder Owner queue for compensating decisions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.0.1 distinguishes canonical Founder designation failure, separately assigned Owner IAM denial and stale EOS route, while withholding unverified records.
  * CHANGELOG: v1.0.0 supplies a fail-closed exact-WILSY Owner view of existing headcount requisitions with server-owned maker flags, EOS status, audited compensating acknowledgement and refreshed source readback. No IAM is issued here.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; AGENTS.md.
  * SECURITY / PRIVACY POSTURE: No credential storage; no requester identity, candidate PII, employee admission or synthetic records.
@@ -65,8 +66,17 @@ export default function FounderHeadcountApprovals(){
       setState({status:'VERIFIED',items:result.data.items,total:result.data.total,hasMore:result.data.hasMore,error:''});
     }catch(error){
       if(scopeRef.current!==requestedScope)return;
-      const code=error?.response?.status===403?'HEADCOUNT_OWNER_READ_PERMISSION_DENIED'
+      const detail=error?.response?.data?.detail;
+      const reason=typeof detail==='string' ? detail
+        :typeof detail?.error_code==='string' ? detail.error_code
+        :typeof error?.response?.data?.error_code==='string' ? error.response.data.error_code
+        :null;
+      const code=error?.response?.status===403
+        ? reason==='HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED'
+          ? 'HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED'
+          : 'HEADCOUNT_OWNER_READ_PERMISSION_DENIED'
         :error?.response?.status===401?'OWNER_SESSION_INVALID'
+        :error?.response?.status===404?'HEADCOUNT_OWNER_ROUTE_UNAVAILABLE'
         :error?.message==='HEADCOUNT_OVERVIEW_CONTRACT_INVALID'?'HEADCOUNT_OVERVIEW_CONTRACT_INVALID'
         :'HEADCOUNT_SOURCE_UNAVAILABLE';
       setState({status:'ERROR',items:[],total:0,hasMore:false,error:code});
@@ -92,8 +102,12 @@ export default function FounderHeadcountApprovals(){
             className="rounded-lg border border-blue-300 bg-white px-4 py-2 text-sm font-bold text-blue-900 disabled:opacity-60">Refresh authorized source</button>
         </div>
         {state.status==='PENDING'&&<p role="status" className="mt-4 text-sm text-slate-700">Checking current EOS headcount authority…</p>}
-        {state.status==='ERROR'&&<p role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-950">{state.error==='HEADCOUNT_OWNER_READ_PERMISSION_DENIED'
-          ?'EOS has not authorized this Owner session for headcount read. The Founder decision permission must be assigned independently through the governed tenant IAM service; this page cannot grant it.'
+        {state.status==='ERROR'&&<p role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-950">{state.error==='HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED'
+          ?'EOS did not verify the unique active Founder designation for this principal and employer. The Owner session alone does not establish Founder status. No records were disclosed.'
+          :state.error==='HEADCOUNT_OWNER_READ_PERMISSION_DENIED'
+            ?'EOS denied headcount read for your selected Owner session. The running EOS may be outdated, or the current Owner role assignment may lack headcount read authority. Revalidate the EOS process and current IAM assignment; this page cannot issue permissions.'
+          :state.error==='HEADCOUNT_OWNER_ROUTE_UNAVAILABLE'
+            ?'The running Python EOS has no canonical headcount overview endpoint. Restart the updated backend from the exact HR14 branch; refreshing the browser cannot update server routes.'
           :state.error==='OWNER_SESSION_INVALID'?'Owner session expired. Sign in again to revalidate EOS authority.'
           :'EOS did not verify the headcount register. No requisitions have been represented as empty. Diagnostic: '+state.error}</p>}
         {state.status==='VERIFIED'&&<div className="mt-4 space-y-3">
@@ -127,7 +141,7 @@ export default function FounderHeadcountApprovals(){
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderHeadcountApprovals.jsx
-// VERSION: v1.0.0-CANONICAL-FOUNDER-HEADCOUNT-REVIEW
+// VERSION: v1.0.1-EXACT-EOS-FOUNDER-ERROR-GUIDANCE
 // AUTHORITY BOUNDARY: EOS-assigned Owner headcount read and decision IAM; no grant.
 // TENANT POSTURE: Canonical WILSY only, session scoped.
 // FAIL-CLOSED POSTURE: Unverified reads and command outcomes are never treated as successes.
