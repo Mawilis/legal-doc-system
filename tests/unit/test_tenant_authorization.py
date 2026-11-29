@@ -4,8 +4,9 @@ SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by th
 TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
+CHANGELOG: v1.38.0-FOUNDER-CORPORATE-INTAKE-ADMIN-ASSIGNMENT certifies exact WILSY Founder corporate-evidence custody using an independently ACTIVE ENTERPRISE_ADMIN assignment and tenant_owner capacity, while denying revoked or missing assignments, HR capacity, crossed operation, foreign tenants, and corporate review.
 TITLE: Tenant Authorization Composition Certification.
-VERSION: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS
+VERSION: v1.38.0-FOUNDER-CORPORATE-INTAKE-ADMIN-ASSIGNMENT
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
 capacity and billing-intelligence evidence reads, remain conjunctive with
@@ -14,7 +15,7 @@ permissions are restricted to the exact WILSY company tenant before authority re
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
-CHANGELOG: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS certifies exact current CIPC operation bindings plus canonical Founder headcount and separate reviewer eligibility without altering runtime authorization.
+CHANGELOG: v1.38.0-FOUNDER-CORPORATE-INTAKE-ADMIN-ASSIGNMENT certifies exact current CIPC operation bindings plus canonical Founder headcount and separate reviewer eligibility without altering runtime authorization.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT asserts exact canonical Owner organization read/decide eligibility while denying creation and unrelated operations without issuing IAM grants.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT verifies explicit read operation binding and HR-only eligibility for confidential organization proposals without inheriting employee-directory visibility.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT pins exact own-tenant and WILSY employer operation bindings and HR-manager/HR-director eligibility, while retaining active membership, tenant fence and no-implicit-owner grants.
@@ -3322,8 +3323,103 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
     assert missing_admission_role.reason is TenantAuthorizationReason.PERMISSION_NOT_GRANTED
 
 
+
+@pytest.mark.parametrize(
+    ("permission", "operation"),
+    (
+        ("platform_employer:corporate_evidence:read", "platform_employer_corporate_evidence_read"),
+        ("platform_employer:corporate_evidence:upload", "platform_employer_corporate_evidence_upload"),
+    ),
+)
+def test_canonical_founder_admin_assignment_admits_corporate_evidence_intake(
+    permission: str, operation: str
+) -> None:
+    """A separately assigned administrator may prepare evidence, never issue Owner IAM."""
+    result = _decision(
+        permission_id=permission,
+        operation=operation,
+        business_repository=_business("tenant_owner", tenant_id=WILSY_COMPANY_TENANT_ID),
+        assignment_repository=_assignments("ENTERPRISE_ADMIN", tenant_id=WILSY_COMPANY_TENANT_ID),
+        membership_repository=_membership(tenant_id=WILSY_COMPANY_TENANT_ID),
+        tenant_id=WILSY_COMPANY_TENANT_ID,
+        selected_business_role="tenant_owner",
+    )
+    assert result == TenantAuthorizationDecision(
+        True, TenantAuthorizationReason.AUTHORIZED, "tenant_owner", "ENTERPRISE_ADMIN"
+    )
+
+
+@pytest.mark.parametrize("assignment", ("missing", "revoked"))
+def test_corporate_evidence_intake_denies_missing_or_revoked_admin(
+    assignment: str,
+) -> None:
+    """Founder designation/capacity alone is insufficient without ACTIVE IAM."""
+    roles = (
+        _assignments(tenant_id=WILSY_COMPANY_TENANT_ID)
+        if assignment == "missing"
+        else _assignments(
+            revoked_roles=("ENTERPRISE_ADMIN",),
+            tenant_id=WILSY_COMPANY_TENANT_ID,
+        )
+    )
+    result = _decision(
+        permission_id="platform_employer:corporate_evidence:upload",
+        operation="platform_employer_corporate_evidence_upload",
+        business_repository=_business("tenant_owner", tenant_id=WILSY_COMPANY_TENANT_ID),
+        assignment_repository=roles,
+        membership_repository=_membership(tenant_id=WILSY_COMPANY_TENANT_ID),
+        tenant_id=WILSY_COMPANY_TENANT_ID,
+        selected_business_role="tenant_owner",
+    )
+    assert result.authorized is False
+    assert result.reason in {
+        TenantAuthorizationReason.PERMISSION_NOT_GRANTED,
+        TenantAuthorizationReason.ROLE_ASSIGNMENT_INACTIVE,
+    }
+
+
+def test_founder_admin_corporate_intake_denies_wrong_capacity_tenant_and_review() -> None:
+    """Corporate intake cannot grant HR capacity, cross-tenant or review authority."""
+    base = {
+        "assignment_repository": _assignments(
+            "ENTERPRISE_ADMIN", tenant_id=WILSY_COMPANY_TENANT_ID
+        ),
+        "membership_repository": _membership(tenant_id=WILSY_COMPANY_TENANT_ID),
+        "tenant_id": WILSY_COMPANY_TENANT_ID,
+    }
+    hr_capacity = _decision(
+        permission_id="platform_employer:corporate_evidence:read",
+        operation="platform_employer_corporate_evidence_read",
+        business_repository=_business("tenant_hr_director", tenant_id=WILSY_COMPANY_TENANT_ID),
+        selected_business_role="tenant_hr_director", **base
+    )
+    review = _decision(
+        permission_id="platform_employer:corporate_evidence:review",
+        operation="platform_employer_corporate_evidence_review",
+        business_repository=_business("tenant_owner", tenant_id=WILSY_COMPANY_TENANT_ID),
+        selected_business_role="tenant_owner", **base
+    )
+    crossed = _decision(
+        permission_id="platform_employer:corporate_evidence:read",
+        operation="platform_employer_corporate_evidence_upload",
+        business_repository=_business("tenant_owner", tenant_id=WILSY_COMPANY_TENANT_ID),
+        selected_business_role="tenant_owner", **base
+    )
+    foreign = _decision(
+        permission_id="platform_employer:corporate_evidence:read",
+        operation="platform_employer_corporate_evidence_read",
+        business_repository=_business("tenant_owner", tenant_id="OTHER-TENANT"),
+        assignment_repository=_assignments("ENTERPRISE_ADMIN", tenant_id="OTHER-TENANT"),
+        membership_repository=_membership(tenant_id="OTHER-TENANT"),
+        tenant_id="OTHER-TENANT",
+        selected_business_role="tenant_owner",
+    )
+    assert all(not d.authorized for d in (hr_capacity, review, crossed, foreign))
+    assert crossed.reason is TenantAuthorizationReason.PERMISSION_OPERATION_MISMATCH
+
+
 # ARTIFACT: tests/unit/test_tenant_authorization.py
-# VERSION: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS
+# VERSION: v1.38.0-FOUNDER-CORPORATE-INTAKE-ADMIN-ASSIGNMENT
 # AUTHORITY BOUNDARY: certifies exact composition, operation policy and static role conjunctions only; fixtures create no assignment
 # TENANT POSTURE: platform-employer decisions are restricted to the canonical WILSY company tenant and require active membership, eligible business role and active assigned authorization role
 # FAIL-CLOSED POSTURE: crossed pairs deny; offer acceptance remains unbound; admission has no command or route
