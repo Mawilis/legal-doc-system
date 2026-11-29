@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.11.0-INTERVIEW-SCORECARD-TRANSPORT
+ * VERSION: v1.12.0-EXACT-SCORECARD-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,6 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
+ *   v1.12.0-EXACT-SCORECARD-READBACK adds direct immutable scorecard proof and bounded read envelopes with accurate total/hasMore metadata.
  *   v1.11.0-INTERVIEW-SCORECARD-TRANSPORT — Adds source-authorized interview rubric record/read commands with stable no-retry keys and exact-tenant bounded readback.
  *   v1.10.1-REQUISITION-BOUND-INTAKE-TRANSPORT documents the approved requisition identifier required for protected PII custody before candidate intake.
  *   v1.10.0-PROTECTED-APPLICANT-INTAKE-TRANSPORT — Adds explicit, no-retry transport for encrypted applicant custody and server-issued candidate intake without assigning source identity client-side.
@@ -582,16 +583,32 @@ export const recordHiringInterviewScorecard = (candidateId, data, tenantId, idem
  * @param {string} tenantId - Authenticated tenant.
  * @returns {Promise<Object>} Source-owned bounded scorecard page.
  */
-export const getHiringInterviewScorecards = async (candidateId, tenantId) => {
+export const getHiringInterviewScorecard = async (candidateId, scorecardId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interview-scorecards/${encodeURIComponent(scorecardId)}`,
+    { headers: { 'X-Tenant-ID': tenant } },
+  );
+  const source = response?.data;
+  if (!source || source.tenant_id !== tenant || source.candidate_id !== candidateId
+      || source.scorecard_id !== scorecardId || !/^[a-f0-9]{128}$/.test(source.fingerprint || '')) {
+    throw createHrTransportError('HR_INTERVIEW_SCORECARD_READBACK_INVALID',502);
+  }
+  return source;
+};
+
+export const getHiringInterviewScorecards = async (candidateId, tenantId, params = {}) => {
   const tenant = requireTenantScope(tenantId);
   const response = await api.get(
     `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interview-scorecards`,
-    { headers: { 'X-Tenant-ID': tenant } },
+    { headers: { 'X-Tenant-ID': tenant }, params: {limit:params.limit??50,offset:params.offset??0} },
   );
   const data = response?.data;
   if (!data || data.tenant_id !== tenant || data.candidate_id !== candidateId
       || !Array.isArray(data.items) || !Number.isSafeInteger(data.total)
-      || data.total !== data.items.length) {
+      || !Number.isSafeInteger(data.limit) || !Number.isSafeInteger(data.offset)
+      || typeof data.hasMore !== 'boolean'
+      || data.hasMore !== (data.offset + data.items.length < data.total)) {
     throw createHrTransportError('HR_INTERVIEW_SCORECARD_READBACK_INVALID', 502);
   }
   return data;
@@ -1105,6 +1122,7 @@ export default {
   createHiringCandidate,
   recordHiringInterviewScorecard,
   getHiringInterviewScorecards,
+  getHiringInterviewScorecard,
   transitionHiringCandidate,
   uploadHiringCandidateEvidence,
   readHiringCandidateEvidence,
@@ -1141,7 +1159,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.11.0-INTERVIEW-SCORECARD-TRANSPORT
+ * VERSION: v1.12.0-EXACT-SCORECARD-READBACK
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
