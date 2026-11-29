@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.1.1-CIPC-RECEIPT-COPY-CERT
+ * VERSION: v1.2.0-EXACT-POSITION-LINKAGE-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.2.0-EXACT-POSITION-LINKAGE-CERT rejects role title-only headcount linkage and ambiguous approved positions, preserving exact employer and approval state.
  * CHANGELOG: v1.1.1-CIPC-RECEIPT-COPY-CERT aligns the expected source-verified evidence status with the current UI copy without altering the assertion's security semantics.
  * CHANGELOG: v1.1.0-CIPC-EVIDENCE-SAFE-WORKFLOW-CERT asserts protected CIPC EOS read/upload, pending verification and explicit no-current-director claims.
  * CHANGELOG: v1.0.0-FOUNDER-EMPLOYMENT-READINESS-CERT asserts exact tenant, owner-capacity gating, EOS source verification, no inferred employment, and live Organization/headcount navigation.
@@ -41,6 +42,10 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Employment admission');
     expect(readiness).toContain('Not employed by this workflow');
     expect(readiness).toContain('A role-name match alone is not a verified');
+    expect(readiness).toContain("positions.length===1");
+    expect(readiness).toContain("item.department_id===positions[0].department_id");
+    expect(readiness).toContain('Title and department match · linkage unverified');
+    expect(readiness).toContain('Verify position-to-requisition linkage');
     expect(readiness).toContain('protected evidence service');
     expect(readiness).toContain("api.get('/hr/founder/corporate-evidence'");
     expect(readiness).toContain("api.post('/hr/founder/corporate-evidence'");
@@ -57,7 +62,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.1.1-CIPC-RECEIPT-COPY-CERT
+// VERSION: v1.2.0-EXACT-POSITION-LINKAGE-CERT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
