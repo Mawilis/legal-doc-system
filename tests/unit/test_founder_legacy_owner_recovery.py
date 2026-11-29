@@ -8,10 +8,13 @@ invalid principal can create canonical TENANT_OWNER.
 ABSOLUTE CANONICAL PATH: tests/unit/test_founder_legacy_owner_recovery.py
 COLLABORATION / OWNERSHIP: WILSY Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-11-29
-SECURITY/PRIVACY: No production credentials or authentic identity data.
+CHANGELOG: v1.0.0-FOUNDER-HISTORYLESS-RECOVERY-CERT tests active-tenant,
+identity, independent verification, transaction and role-replay constraints.
+COMPLIANCE: POPIA section 19; GDPR Article 32; ISO 27001.
+SECURITY / PRIVACY POSTURE: No production credentials or authentic identity data.
 TENANT BOUNDARY: Fixed WILSY tenant and same-principal Founder.
 AUTHORITY BOUNDARY: Test fake evidence is never production verifier authority.
-FINANCIAL EXECUTION: None.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
