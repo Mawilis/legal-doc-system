@@ -289,6 +289,41 @@ def test_headcount_overview_page_uses_exact_tenant_and_transactional_total():
     with pytest.raises(HeadcountRequisitionRegistryError, match="SESSION_REQUIRED"):
         registry.list_overview_page(tenant_id=TENANT, session=None)
 
+def test_status_summary_counts_entire_tenant_not_just_first_page():
+    """The dashboard must never show zero pending from one page of a larger queue."""
+    class StatusCollection:
+        def __init__(self):
+            self.rows = [
+                {"tenant_id": TENANT, "status": "DRAFT"},
+                {"tenant_id": TENANT, "status": "APPROVED"},
+                {"tenant_id": TENANT, "status": "SUBMITTED"},
+                {"tenant_id": TENANT, "status": "SUBMITTED"},
+                {"tenant_id": TENANT, "status": "REJECTED"},
+                {"tenant_id": "OTHER-TENANT", "status": "SUBMITTED"},
+            ]
+            self.queries = []
+        def count_documents(self, query, session=None):
+            assert session is marker
+            self.queries.append(query)
+            return sum(all(row.get(key) == value for key, value in query.items()) for row in self.rows)
+    marker = object()
+    collection = StatusCollection()
+    registry = HeadcountRequisitionRegistry(collection, Collection())
+    summary = registry.count_statuses_for_tenant(tenant_id=TENANT, session=marker)
+    assert summary == {"DRAFT": 1, "SUBMITTED": 2, "APPROVED": 1, "REJECTED": 1, "total": 5}
+    assert len(collection.queries) == 5
+    assert all(query["tenant_id"] == TENANT for query in collection.queries)
+
+
+def test_status_summary_fails_closed_if_status_totals_disagree():
+    class CorruptCollection:
+        def count_documents(self, query, session=None):
+            return 2 if "status" not in query else 0
+    registry = HeadcountRequisitionRegistry(CorruptCollection(), Collection())
+    with pytest.raises(HeadcountRequisitionRegistryError, match="HEADCOUNT_STATUS_SUMMARY_INCONSISTENT"):
+        registry.count_statuses_for_tenant(tenant_id=TENANT, session=object())
+
+
 # ARTIFACT: tests/unit/test_headcount_requisition_registry.py
 # VERSION: v1.2.0-FOUNDER-DECISION-AUDIT-EVENT-REGRESSION
 # AUTHORITY BOUNDARY: Regression evidence only; independent EOS maker-checker remains authoritative.
