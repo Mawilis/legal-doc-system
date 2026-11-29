@@ -1404,6 +1404,7 @@ _pfe_role_operations = {
         # remain mandatory. No customer-tenant HR access is implied.
         "platform_employer_organization_read",
         "platform_employer_organization_decide",
+        "platform_employer_headcount_requisition_read",
         # Eligibility only: canonical Founder must still hold a separately assigned
         # headcount decision permission and acknowledge audited self-review.
         "platform_employer_headcount_requisition_decide",
