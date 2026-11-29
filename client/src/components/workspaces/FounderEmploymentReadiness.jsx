@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.5.0-TASK-FIRST-READINESS
+ * VERSION: v1.5.1-SEMANTIC-STATUS-CONTRAST
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
  * CHANGELOG: v1.4.1-STAFFING-LINK-READBACK-CERTAINTY requires an exact readback before claiming a saved link, reconciles interrupted responses without duplicating commands and reports safe EOS domain errors for remediation.\n * CHANGELOG: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK adds exact-tenant verified approved staffing-link readback and an explicit Founder acknowledgement command only for unique approved Senior Architect position and requisition, without granting identity or employment.
  * CHANGELOG: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS surfaces independent CIPC documentary reviewer attestation as a distinct restricted evidence state without inventing principal identity verification, current corporate authority or employment admission.
@@ -69,6 +70,17 @@ const css=`
 .founderEmployment__disclosure>summary{cursor:pointer;padding:12px 16px;font-size:13px;font-weight:800;color:#174578}
 .founderEmployment__disclosure[open]>summary{border-bottom:1px solid #d2deeb}
 .founderEmployment__disclosure>.founderEmployment__list{padding:0 15px}
+.founderEmployment .founderEmployment__statusTitle--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important}
+.founderEmployment .founderEmployment__statusTitle--pending{color:#194b86!important;-webkit-text-fill-color:#194b86!important}
+.founderEmployment .founderEmployment__statusTitle--success{color:#086343!important;-webkit-text-fill-color:#086343!important}
+.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--success{color:#086343!important;-webkit-text-fill-color:#086343!important;background:#e7f8f0;border-color:#8dcfb2}
+.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--pending{color:#194b86!important;-webkit-text-fill-color:#194b86!important;background:#eaf2ff;border-color:#a8c6ec}
+.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important;background:#fff0ef;border-color:#eab3ad}
+.founderEmployment .founderEmployment__statusNote--success{color:#086343!important;-webkit-text-fill-color:#086343!important;font-weight:750;overflow-wrap:anywhere}
+.founderEmployment .founderEmployment__status--pending{color:#194b86!important;-webkit-text-fill-color:#194b86!important;background:#eaf2ff;border-color:#a8c6ec}
+.founderEmployment .founderEmployment__status--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important;background:#fff0ef;border-color:#eab3ad}
+.founderEmployment .founderEmployment__disclosure>summary.founderEmployment__disclosureSummary--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important}
+.founderEmployment .founderEmployment__disclosure>summary.founderEmployment__disclosureSummary--verified{color:#086343!important;-webkit-text-fill-color:#086343!important}
 @media(max-width:820px){.founderEmployment__pulse{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.founderEmployment__upload{grid-template-columns:1fr}}
 `;
@@ -346,7 +358,11 @@ export default function FounderEmploymentReadiness({
             :currentEvidence.status!=='VERIFIED'
               ?{title:'Verify protected corporate evidence',detail:'Corporate evidence is unavailable; directorship has not been independently established.',kind:'EVIDENCE'}
               :{title:'Complete independently reviewed corporate evidence',detail:'Current directorship and identity remain unverified; document custody is not an appointment or employment.',kind:'EVIDENCE'};
-  const requisitionState=current.status!=='VERIFIED'?'Unverified'
+  const nextActionTone=nextAction.kind==='DENIED'?'denied':'pending';
+  const evidenceTone=currentEvidence.status==='DENIED'?'denied'
+    :currentEvidence.status==='VERIFIED'?'verified':'pending';
+  const requisitionState=verifiedLink?'Approved · staffing link verified'
+    :current.status!=='VERIFIED'?'Unverified'
     :positions.length!==1?'Position not uniquely verified'
     :matching.length?'Title and department match · linkage unverified'
     :current.hasMore?'More records to check':'No matching approved requisition';
@@ -364,7 +380,7 @@ export default function FounderEmploymentReadiness({
     <section className="founderEmployment__pulse" aria-label="Appointment status and next action">
       <div className="founderEmployment__pulseMain">
         <span className="founderEmployment__eyebrow">Next required step</span>
-        <h3>{nextAction.title}</h3>
+        <h3 className={'founderEmployment__statusTitle--'+nextActionTone}>{nextAction.title}</h3>
         <p>{nextAction.detail}</p>
         <div className="founderEmployment__pulseActions">
           {nextAction.kind==='LINK'&&mayLink&&<a className="founderEmployment__button" href="#founder-staffing-link">Complete staffing link</a>}
@@ -377,11 +393,11 @@ export default function FounderEmploymentReadiness({
       <div className="founderEmployment__pulseSide">
         <span className="founderEmployment__eyebrow">What has been completed</span>
         <div className="founderEmployment__quickFacts" aria-live="polite">
-          <span>{completedCount} / 4 staffing prerequisites verified</span>
-          <span>{staffingReady?'Staffing linked':'Staffing incomplete'}</span>
-          <span>Employee not admitted</span>
+          <span className={'founderEmployment__fact--'+(completedCount===4?'success':'pending')}>{completedCount} / 4 staffing prerequisites verified</span>
+          <span className={'founderEmployment__fact--'+(staffingReady?'success':'pending')}>{staffingReady?'Staffing linked':'Staffing incomplete'}</span>
+          <span className="founderEmployment__fact--pending">Employee not admitted</span>
         </div>
-        {verifiedLink&&<p>Persisted EOS staffing link: {verifiedLink.link_id}</p>}
+        {verifiedLink&&<p className="founderEmployment__statusNote--success">Persisted EOS staffing link: {verifiedLink.link_id}</p>}
         <p>Corporate office, employment and IAM remain separate governed authorities.</p>
       </div>
     </section>
@@ -400,7 +416,7 @@ export default function FounderEmploymentReadiness({
       <div className="founderEmployment__item">
         <div><h3>Corporate Director</h3>
           <p>Current CIPC directorship needs independent confirmation; historical company registration is not sufficient.</p></div>
-        <span className="founderEmployment__status founderEmployment__status--pending">
+        <span className={'founderEmployment__status '+(currentEvidence.status==='DENIED'?'founderEmployment__status--denied':'founderEmployment__status--pending')}>
           {currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>item.status==='INDEPENDENT_REVIEW_RECORDED')
             ?'Independently reviewed · identity proof pending'
             :currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>item.status==='CUSTODIED_PENDING_VERIFICATION')
@@ -420,7 +436,7 @@ export default function FounderEmploymentReadiness({
             ?matching.map(item=>'Approved requisition '+item.requisition_id).join('; ')
             :current.message||'A separate approved headcount requisition must match this operational role.'}
             {current.hasMore?' Additional pages were not verified.':''}</p></div>
-        <span className="founderEmployment__status founderEmployment__status--pending">{requisitionState}</span>
+        <span className={'founderEmployment__status '+(verifiedLink?'founderEmployment__status--ready':'founderEmployment__status--pending')}>{requisitionState}</span>
       </div>
       <div className="founderEmployment__item">
         <div><h3>Approved position-to-headcount link</h3>
@@ -464,7 +480,7 @@ export default function FounderEmploymentReadiness({
     {linkSubmit.status!=='IDLE'&&<p role={linkSubmit.status==='FAILED'?'alert':'status'}
       className="founderEmployment__notice">{linkSubmit.message}</p>}
     <details className="founderEmployment__disclosure">
-      <summary>Corporate evidence · {currentEvidence.status==='DENIED'?'Access denied':currentEvidence.status==='VERIFIED'?'Source verified':'Verification pending'}</summary>
+      <summary className={'founderEmployment__disclosureSummary--'+evidenceTone}>Corporate evidence · {currentEvidence.status==='DENIED'?'Access denied':currentEvidence.status==='VERIFIED'?'Source verified':'Verification pending'}</summary>
     <section className="founderEmployment__evidence" aria-label="CIPC corporate document custody">
       <div className="founderEmployment__heading">
         <div><h3>Corporate evidence</h3>
@@ -537,7 +553,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.5.0-TASK-FIRST-READINESS
+// VERSION: v1.5.1-SEMANTIC-STATUS-CONTRAST
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
