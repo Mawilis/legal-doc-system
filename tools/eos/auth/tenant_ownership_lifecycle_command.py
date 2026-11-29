@@ -1,5 +1,9 @@
 """Fail-closed ownership lifecycle orchestration over canonical authorities.
 
+CHANGELOG: v1.2.0-VERIFIED-HISTORYLESS-RECOVERY permits independently
+issuer-and-recovery-root-verified recovery for a historyless legacy tenant,
+requiring distinct issuer/recovery authorities and transactional currentness.
+
 This command composes the existing tenant ownership verifier and append-only
 registry. It owns no Mongo transaction lifecycle, role/membership mutation,
 HTTP transport, or independent legal authority.
@@ -21,7 +25,7 @@ from tools.eos.auth.tenant_ownership_verifier import (
     VerifiedTenantOwnershipEvidence,
 )
 
-VERSION: Final[str] = "v1.1.0-ISSUE-300-TWO-PHASE-LIFECYCLE-COMMAND"
+VERSION: Final[str] = "v1.2.0-VERIFIED-HISTORYLESS-RECOVERY"
 
 
 class TenantOwnershipLifecycleCommandError(RuntimeError):
@@ -163,8 +167,13 @@ class TenantOwnershipLifecycleCommand:
                 session=session,
             )
         elif request.operation is TenantOwnershipOperation.GOVERNED_RECOVERY:
-            if type(expected_revision) is not int or expected_revision < 1:
-                raise TenantOwnershipLifecycleCommandError("RECOVERY_HISTORY_REVISION_REQUIRED")
+            # Historical Founder tenants may have ACTIVE membership but no
+            # ownership-event history. Independently verified recovery can
+            # establish the initial pointer; registry rejects prior history.
+            if type(expected_revision) is not int or expected_revision < 0:
+                raise TenantOwnershipLifecycleCommandError("RECOVERY_EXPECTED_REVISION_INVALID")
+            if expected_revision == 0 and current is not None:
+                raise TenantOwnershipLifecycleCommandError("RECOVERY_CURRENT_OWNER_ALREADY_EXISTS")
         else:
             raise TenantOwnershipLifecycleCommandError("OWNERSHIP_OPERATION_INVALID")
 
@@ -205,6 +214,8 @@ class TenantOwnershipLifecycleCommand:
                 or getattr(recovery_root, "authority_scope", None) != "TENANT_OWNERSHIP_GOVERNED_RECOVERY"
                 or getattr(recovery_root, "issuer_identity", None) != recovery.recovery_authority_identity
                 or recovery.not_revoked is not True
+                or recovery.trust_root_reference == issuer.trust_root_reference
+                or recovery.recovery_authority_identity == issuer.issuer_identity
             ):
                 raise TenantOwnershipVerificationError("GOVERNED_RECOVERY_TRUST_ROOT_NOT_CURRENT")
         elif evidence.recovery_authorization is not None:
