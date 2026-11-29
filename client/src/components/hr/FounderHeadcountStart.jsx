@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.3.0-ROLE-AWARE-DECISION-CONTRAST
+ * VERSION: v3.3.1-MAKER-CHECKER-DENIAL-CLARITY
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.3.1-MAKER-CHECKER-DENIAL-CLARITY translates the exact EOS requisition maker-checker domain denial into safe, actionable reviewer guidance; HTTP 422 alone is not incorrectly interpreted as maker-checker and no authority is widened.
  * CHANGELOG: v3.3.0-ROLE-AWARE-DECISION-CONTRAST enforces readable decision-dialog labels against inherited gold rules and provides explicitly selected, editable role-aware decision reasons derived only from the verified requisition fields. No approval facts or authority inferred.
  * CHANGELOG: v3.2.0-INDEPENDENT-DECISION-DIALOG moves the independent decision editor out of the narrow headcount grid into a focused accessible review dialog, using source-backed requisition context, legible decision choices, mandatory rationale and truthful EOS denial/concurrency messaging; maker-checker and revision CAS unchanged.
  * CHANGELOG: v3.1.1-EMPLOYER-CONTEXT-CAPACITY-GUIDANCE limits Founder-specific headcount guidance to the EOS-issued Founder designation in the canonical WILSY company tenant, while other employers receive contextual non-presumptive authorization instructions.
@@ -780,13 +781,22 @@ export function HeadcountIndependentDecision({
     } catch (error) {
       if (scopeRef.current === requestedTenant) {
         const status = error?.response?.status;
-        const message = status === 403
-          ? 'EOS denied this decision. The current principal may be the request creator or may lack independent decision authority. Switching capacities does not override maker-checker controls; obtain a separately authorized reviewer.'
-          : status === 409
-            ? 'This requisition changed since it was opened. No new decision is confirmed. Close the panel and refresh the list before retrying.'
-            : status === 422
-              ? 'EOS rejected the decision details. Check the reason and refresh the requisition before retrying.'
-              : 'EOS did not confirm the decision. Check the current request status before retrying. Reference: ' + safeCode(error);
+        // EOS domain failures can be returned as a direct string detail rather
+        // than the generic HTTP validation-error envelope. Classify only the
+        // exact canonical reason; do not guess from 422 or expose backend traces.
+        const detail = error?.response?.data?.detail;
+        const domainCode = typeof detail === 'string' ? detail
+          : (detail && typeof detail === 'object' && !Array.isArray(detail)
+            ? detail.code || detail.error_code : null);
+        const message = domainCode === 'REQUISITION_MAKER_CHECKER_VIOLATION'
+          ? 'Independent review required. EOS confirms that this requisition was created by your principal identity. Changing from HR Manager to HR Director does not make the same person an independent reviewer. No decision was recorded. A different authorized reviewer must review this submitted request under the same employer. Do not resubmit or create a duplicate.'
+          : status === 403
+            ? 'EOS denied this decision for the current employer and reviewer. Check the separately assigned HR decision permission and independent reviewer identity. No decision was confirmed.'
+            : status === 409
+              ? 'This requisition changed since it was opened. No new decision is confirmed. Close the panel and refresh the list before retrying.'
+              : status === 422
+                ? 'EOS rejected the submitted decision details. No decision was confirmed. Review the reason and request status before retrying.'
+                : 'EOS did not confirm the decision. Check the current request status before retrying. Reference: ' + safeCode(error);
         setState({ kind: 'ERROR', text: message });
       }
     } finally {
@@ -924,7 +934,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.3.0-ROLE-AWARE-DECISION-CONTRAST
+ * VERSION: v3.3.1-MAKER-CHECKER-DENIAL-CLARITY
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
