@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE
+ * VERSION: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE
+ * CHANGELOG: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE renders the current verified candidate page as restrained role-first application rows with distinct lifecycle-stage colours, exact source identifiers and appropriate next command; no decrypted applicant PII, invented status or new authority.
  * CHANGELOG: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE replaces compliance-heavy candidate intake with compact source-backed role context, readable application provenance and personal details, scoped light-surface contrast, and explicit existing approved-requisition validation. Preserves encrypted profile custody, EOS-issued candidate ID, current IAM, idempotent commands, and durable readback.
  * CHANGELOG: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS prevents a verified same-principal HR Director from attempting a decision that EOS will deny, while explaining the canonical Owner compensating pathway without granting authority.
  * CHANGELOG: v2.38.5-HR14-STATUS-CHIP-CONTRAST enforces readable lifecycle status paint for the People records table using the established WILSY status tones (submitted amber, approved green, rejected red, draft slate) without mutating EOS status truth.
@@ -5884,21 +5885,62 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   style={{minHeight:42,padding:'9px 13px',border:'1px solid #9cb4d0',background:'#fff',color:'#173c70',borderRadius:8,fontWeight:700}}>Clear pipeline filters</button>
               </div>
               {hiringVisibleCandidates.length===0 && <p role="status" style={{fontSize:13,color:'#526982'}}>No candidate records on this verified page match the current filters.</p>}
-              {hiringVisibleCandidates.map(item => <article key={item.candidate_id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap',padding:'13px 15px',border:'1px solid #d4dfeb',borderRadius:9}}>
-                <div style={{minWidth:0}}>
-                  <strong style={{fontSize:13,color:'#143351'}}>{item.candidate_id}</strong>
-                  <p style={{fontSize:12,color:'#536982',marginTop:4}}>Requisition {item.requisition_id} · Stage: {item.stage?.replaceAll('_',' ') || 'Stage unavailable'} · Revision {item.revision}</p>
-                </div>
-                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                  {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && <button type="button" disabled={hiringCommandState.status === 'PENDING'} onClick={() => beginHiringCommand('candidateTransition',item)}
-                    style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Advance with evidence</button>}
-                  {item.stage === 'INTERVIEW' && <button type="button" disabled={hiringCommandState.status === 'PENDING'}
-                    onClick={() => beginHiringCommand('candidateScorecard',item)}
-                    style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Record interview scorecard</button>}
-                  {item.stage === 'SELECTED' && <button type="button" disabled={hiringCommandState.status === 'PENDING'} onClick={() => beginHiringCommand('offerCreate',item)}
-                    style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Prepare offer</button>}
-                </div>
-              </article>)}
+              {hiringVisibleCandidates.map(item => {
+                const recruitingRole=hiringApprovedRoles.find(role=>role.id===item.requisition_id);
+                const stagePresentation={
+                  APPLIED:{label:'Applied',background:'#eaf2ff',ink:'#1e40af',next:'Begin screening'},
+                  SCREENING:{label:'Screening',background:'#eef2ff',ink:'#3730a3',next:'Record screening outcome'},
+                  INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Record interview outcome'},
+                  REFERENCE_CHECK:{label:'Reference check',background:'#e0f2f1',ink:'#115e59',next:'Record reference outcome'},
+                  SELECTED:{label:'Selected',background:'#dcfce7',ink:'#166534',next:'Prepare offer'},
+                  DECLINED:{label:'Declined',background:'#fee2e2',ink:'#991b1b',next:null},
+                  WITHDRAWN:{label:'Withdrawn',background:'#e2e8f0',ink:'#334155',next:null},
+                }[item.stage]||{label:'Unverified stage',background:'#e2e8f0',ink:'#334155',next:null};
+                return <article key={item.candidate_id} aria-label={'Application '+item.candidate_id}
+                  style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',alignItems:'center',gap:14,
+                    padding:'14px 16px',border:'1px solid #d4dfeb',borderRadius:10,background:'#fff'}}>
+                  <div style={{minWidth:0,display:'grid',gap:6}}>
+                    <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+                      <strong style={{fontSize:14,color:'#143351',fontWeight:750}}>
+                        {recruitingRole?.title || 'Candidate application'}
+                      </strong>
+                      <span style={{border:'1px solid '+stagePresentation.ink+'55',borderRadius:6,
+                        background:stagePresentation.background,color:stagePresentation.ink,
+                        WebkitTextFillColor:stagePresentation.ink,padding:'3px 8px',
+                        fontSize:11,fontWeight:800}}>{stagePresentation.label}</span>
+                    </div>
+                    <div style={{display:'flex',gap:6,flexWrap:'wrap',fontSize:12,color:'#536982',lineHeight:1.5}}>
+                      <span>Application {item.candidate_id}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{recruitingRole?.department||'Requisition '+item.requisition_id}</span>
+                    </div>
+                  </div>
+                  <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',alignItems:'center'}}>
+                    {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
+                      <button type="button" disabled={hiringCommandState.status==='PENDING'}
+                        onClick={()=>beginHiringCommand('candidateTransition',item)}
+                        style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
+                          padding:'8px 12px',borderRadius:8,color:'#173c70',
+                          WebkitTextFillColor:'#173c70',fontSize:12,fontWeight:750}}>
+                        {stagePresentation.next}
+                      </button>}
+                    {item.stage==='INTERVIEW' && <button type="button"
+                      disabled={hiringCommandState.status==='PENDING'}
+                      onClick={()=>beginHiringCommand('candidateScorecard',item)}
+                      style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',padding:'8px 12px',
+                        borderRadius:8,color:'#173c70',WebkitTextFillColor:'#173c70',
+                        fontSize:12,fontWeight:750}}>Interview scorecard</button>}
+                    {item.stage==='SELECTED' && <button type="button"
+                      disabled={hiringCommandState.status==='PENDING'}
+                      onClick={()=>beginHiringCommand('offerCreate',item)}
+                      style={{minHeight:40,background:'#173c70',padding:'8px 12px',borderRadius:8,
+                        color:'#fff',WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750}}>
+                      Prepare offer</button>}
+                    {['DECLINED','WITHDRAWN'].includes(item.stage) &&
+                      <span style={{color:'#526982',fontSize:12}}>No further stage action</span>}
+                  </div>
+                </article>;
+              })}
               {shownDataset.hasMore && <button type="button" onClick={() => updatePageOffset(true)}
                 style={{padding:'9px 12px',border:'1px solid #afc2d8',color:'#173c70',borderRadius:7,justifySelf:'start',fontWeight:700}}>Next candidates</button>}
               {shownDataset.offset > 0 && <button type="button" onClick={() => updatePageOffset(false)}
@@ -6636,7 +6678,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE
+ * VERSION: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
