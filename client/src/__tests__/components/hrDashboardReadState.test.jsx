@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.18.0-HR16-CANDIDATE-DIALOG-READBACK-CERT
+ * VERSION: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,10 +8,11 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.18.0-HR16-CANDIDATE-DIALOG-READBACK-CERT certifies mounted protected-profile creation followed by server-issued candidate intake and exact-source fingerprint readback, preserving stable distinct idempotency keys and rejection of legacy write transport.
- * CHANGELOG: v1.18.0-HR16-CANDIDATE-DIALOG-READBACK-CERT mounts the current canonical HR dashboard under MemoryRouter, retaining real navigation hooks and all race, 401, source-readback, and PII-denial regression assertions.
- * CHANGELOG: v1.18.0-HR16-CANDIDATE-DIALOG-READBACK-CERT certifies application-prefixed immutable candidate IDs, the role-first Hiring display and source-bound task-first protected intake labels without introducing manual identities, source mutation, or bypasses.
- * CHANGELOG: v1.18.0-HR16-CANDIDATE-DIALOG-READBACK-CERT preserves the accessibility name of the candidate-create dialog and verifies Screening through the exact application row following EOS mutation/readback, not the retired tabular sentence.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies mounted protected-profile creation followed by server-issued candidate intake and exact-source fingerprint readback, preserving stable distinct idempotency keys and rejection of legacy write transport.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK mounts the current canonical HR dashboard under MemoryRouter, retaining real navigation hooks and all race, 401, source-readback, and PII-denial regression assertions.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies application-prefixed immutable candidate IDs, the role-first Hiring display and source-bound task-first protected intake labels without introducing manual identities, source mutation, or bypasses.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK preserves the accessibility name of the candidate-create dialog and verifies Screening through the exact application row following EOS mutation/readback, not the retired tabular sentence.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK waits for the current mounted application row and Screening stage together, avoiding stale DOM nodes across the authoritative EOS post-command refresh.
  * CHANGELOG: v1.14.2-HR06-EXPLICIT-STAGE-ROW-LABEL asserts the new human-labeled stage and exact requisition in the evidence-backed candidate transition without weakening revised-state readback.
  * CHANGELOG: v1.14.1-HR06-EARLY-REQUISITION-ADMISSION-FIXTURE installs the synthetic approved-role source before the first Hiring read in fingerprint-denial regression, so the real source-authorization gate is exercised instead of timing out on a disabled button.
  * CHANGELOG: v1.14.0-HR06-HIRING-STAGE-PROJECTION-CERT certifies current-page candidate stage filtering and search with verified-empty-versus-filtered-empty semantics, while preserving protected profile concealment, exact EOS source ID and unmutated state.
@@ -525,8 +526,11 @@ describe('mounted HR dashboard read-state boundaries', () => {
       );
       fireEvent.change(screen.getByLabelText('Decision reason *'), { target: { value: 'Reviewed candidate profile' } });
       fireEvent.click(runCommand);
-      expect(await screen.findByRole('article',{name:'Application '+candidate.candidate_id})).toBeInTheDocument();
-      expect(within(screen.getByRole('article',{name:'Application '+candidate.candidate_id})).getByText('Screening')).toBeInTheDocument();
+      await waitFor(()=>{
+        const application=screen.getByRole('article',{name:'Application '+candidate.candidate_id});
+        expect(application).toBeInTheDocument();
+        expect(within(application).getByText('Screening')).toBeInTheDocument();
+      });
       expect(mockState.candidateTransition).toHaveBeenCalledWith(candidate.candidate_id, {
         expected_revision: 1,
         target_stage: 'SCREENING',
@@ -791,7 +795,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.18.0-HR16-CANDIDATE-DIALOG-READBACK-CERT
+ * VERSION: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.
