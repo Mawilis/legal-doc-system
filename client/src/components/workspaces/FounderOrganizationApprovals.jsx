@@ -6,7 +6,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.9.0-SOURCE-VERIFIED-EMPTY-QUEUE forbids automatic text insertion on source selection or Approve outcome toggle: only the operator-activated Use suggested reason button inserts a draft, with acknowledgement remaining separate.
+ * CHANGELOG: v1.9.0-SOURCE-VERIFIED-EMPTY-QUEUE replaces the oversized dual-pane zero state with compact live verified counts; inconsistent graph/source records fail closed without concealing pending work. Existing authorization and decisions are unchanged.
+ * CHANGELOG: v1.8.1-EXPLICIT-REASON-INSERTION-ONLY forbids automatic text insertion on source selection or Approve outcome toggle: only the operator-activated Use suggested reason button inserts a draft, with acknowledgement remaining separate.
  * CHANGELOG: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS restores optional auto-generated editable Founder approval justifications for every independently verified submitted organization/activity source record, including Executive Leadership, without implicitly acknowledging or authorizing decisions.
  * CHANGELOG: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION eliminates inherited white-on-light text, restores scroll-contained footer, and blocks decisions until graph evidence verifies; an EOS 404 is explicitly reported.
  * CHANGELOG: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT adds scoped foreground contrast to approval panels.
