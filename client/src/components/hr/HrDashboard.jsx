@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.33.0-ENCRYPTED-APPLICANT-INTAKE
+ * VERSION: v2.33.1-ENCRYPTED-APPLICANT-INTAKE-CERT
+ * CHANGELOG: v2.33.1-ENCRYPTED-APPLICANT-INTAKE-CERT corrects applicant email validation escape semantics during source self-audit.
  * CHANGELOG: v2.33.0-ENCRYPTED-APPLICANT-INTAKE connects authorized KMS-backed applicant profiles and server-issued candidate IDs with stable retries and source readback.
  * CHANGELOG: v2.32.0-HR06-ACTIONABLE-HIRING-PIPELINE-FILTERS adds searchable, stage-filtered hiring worklist with row-level stage/next-action, verified-page scope and filtered-empty differentiation, while keeping evidence-backed transition commands and readback exclusively in EOS.
  * CHANGELOG: v2.31.0-HR06-ORGANIZATION-ACTIONABLE-REGISTRY upgrades the real source-verified Organization registry to a compact searchable/filterable workbench with lifecycle totals, filtered-empty distinction and direct persisted record actions; no separate authority, fabricated totals or new mutations.
@@ -3737,7 +3738,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         if (phone) profileFields.contact_phone = phone;
         if (!payload.requisition_id || !payload.source || !profileFields.legal_given_name
           || !profileFields.legal_family_name
-          || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(profileFields.contact_email)) {
+          || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileFields.contact_email)) {
           throw Object.assign(new Error('HR_APPLICANT_INPUT_INVALID'), { code: 'HR_APPLICANT_INPUT_INVALID' });
         }
         action = 'create candidate';
@@ -6392,7 +6393,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.33.0-ENCRYPTED-APPLICANT-INTAKE
+ * VERSION: v2.33.1-ENCRYPTED-APPLICANT-INTAKE-CERT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
