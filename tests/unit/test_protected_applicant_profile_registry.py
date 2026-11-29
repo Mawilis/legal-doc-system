@@ -1,5 +1,5 @@
 """TITLE: Protected applicant custody tenant, encryption and replay contracts.
-VERSION: v1.0.0-PROTECTED-PROFILE-CONTRACT-CERT
+VERSION: v1.1.0-REQUISITION-BOUND-CUSTODY-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Reject non-tenant reads, plaintext persistence and divergent commands.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_protected_applicant_profile_registry.py
@@ -7,6 +7,7 @@ COLLABORATION / OWNERSHIP: Tests protected profile registry in isolation with a
     deterministic KMS protocol double; real KMS/Mongo certifications are separate.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.1.0-REQUISITION-BOUND-CUSTODY-CERT covers role-scoped PII custody, divergent requisition replay and cross-requisition binding denial.
   v1.0.0-PROTECTED-PROFILE-CONTRACT-CERT — Tenant, replay, custody and KMS
   context unit scenarios for the new encrypted applicant registry.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -110,16 +111,16 @@ def test_profile_creation_exposes_only_reference_and_non_pii_event():
     """Pseudonymous reference and audit data never embed plaintext fields."""
     registry, profiles, events, tx = _registry()
     reference = registry.create_profile(
-        tenant_id=TENANT, actor_principal_id=ACTOR,
+        tenant_id=TENANT, requisition_id="REQ-A", actor_principal_id=ACTOR,
         idempotency_key="profile-create-1", fields=FIELDS, session=tx,
     )
     assert reference.startswith("applicant-profile://")
     assert len(reference) == len("applicant-profile://") + 32
     registry.verify_reference(
-        tenant_id=TENANT, profile_reference=reference, session=tx,
+        tenant_id=TENANT, requisition_id="REQ-A", profile_reference=reference, session=tx,
     )
     assert registry.read_profile(
-        tenant_id=TENANT, profile_reference=reference, session=tx,
+        tenant_id=TENANT, requisition_id="REQ-A", profile_reference=reference, session=tx,
     ) == FIELDS
     assert len(profiles.rows) == len(events.rows) == 1
     assert "legal_given_name" not in profiles.rows[0]
@@ -134,7 +135,7 @@ def test_exact_replay_returns_same_reference_and_divergence_fails():
     """Same tenant+key+actor+data replays, changed PII rejects without second write."""
     registry, profiles, events, tx = _registry()
     kwargs = {
-        "tenant_id": TENANT, "actor_principal_id": ACTOR,
+        "tenant_id": TENANT, "requisition_id": "REQ-A", "actor_principal_id": ACTOR,
         "idempotency_key": "profile-create-2", "fields": FIELDS, "session": tx,
     }
     original = registry.create_profile(**kwargs)
@@ -146,6 +147,8 @@ def test_exact_replay_returns_same_reference_and_divergence_fails():
     assert error.value.code == "APPLICANT_PROFILE_DIVERGENT_REPLAY"
     with pytest.raises(ApplicantProfileConflict):
         registry.create_profile(**{**kwargs, "actor_principal_id": "other-actor"})
+    with pytest.raises(ApplicantProfileConflict):
+        registry.create_profile(**{**kwargs, "requisition_id": "REQ-OTHER"})
     assert len(profiles.rows) == len(events.rows) == 1
 
 
@@ -153,17 +156,22 @@ def test_cross_tenant_reference_is_indistinguishable_from_absence():
     """Cross-tenant custody never resolves as a valid applicant."""
     registry, _, _, tx = _registry()
     reference = registry.create_profile(
-        tenant_id=TENANT, actor_principal_id=ACTOR,
+        tenant_id=TENANT, requisition_id="REQ-A", actor_principal_id=ACTOR,
         idempotency_key="profile-create-3", fields=FIELDS, session=tx,
     )
     with pytest.raises(ApplicantProfileNotFound) as error:
         registry.verify_reference(
-            tenant_id="sample-tenant-b", profile_reference=reference, session=tx,
+            tenant_id="sample-tenant-b", requisition_id="REQ-A", profile_reference=reference, session=tx,
         )
     assert error.value.code == "APPLICANT_PROFILE_NOT_FOUND"
     with pytest.raises(ApplicantProfileNotFound):
+        registry.verify_reference(
+            tenant_id=TENANT, requisition_id="REQ-OTHER",
+            profile_reference=reference, session=tx,
+        )
+    with pytest.raises(ApplicantProfileNotFound):
         registry.read_profile(
-            tenant_id="sample-tenant-b", profile_reference=reference, session=tx,
+            tenant_id="sample-tenant-b", requisition_id="REQ-A", profile_reference=reference, session=tx,
         )
 
 
@@ -172,16 +180,16 @@ def test_invalid_identity_and_unavailable_dependencies_fail_closed():
     registry, profiles, events, tx = _registry()
     with pytest.raises(ApplicantProfileError):
         registry.verify_reference(
-            tenant_id=TENANT, profile_reference="user-supplied-id", session=tx,
+            tenant_id=TENANT, requisition_id="REQ-A", profile_reference="user-supplied-id", session=tx,
         )
     with pytest.raises(ApplicantProfileError):
         registry.create_profile(
-            tenant_id=TENANT, actor_principal_id=ACTOR,
+            tenant_id=TENANT, requisition_id="REQ-A", actor_principal_id=ACTOR,
             idempotency_key="invalid", fields={**FIELDS, "raw_document": "sensitive"}, session=tx,
         )
     with pytest.raises(ApplicantProfileError):
         registry.create_profile(
-            tenant_id=TENANT, actor_principal_id=ACTOR,
+            tenant_id=TENANT, requisition_id="REQ-A", actor_principal_id=ACTOR,
             idempotency_key="no-transaction", fields=FIELDS, session=None,
         )
     with pytest.raises(ApplicantProfileError):
@@ -191,7 +199,7 @@ def test_invalid_identity_and_unavailable_dependencies_fail_closed():
 
 
 # ARTIFACT: tests/unit/test_protected_applicant_profile_registry.py
-# VERSION: v1.0.0-PROTECTED-PROFILE-CONTRACT-CERT
+# VERSION: v1.1.0-REQUISITION-BOUND-CUSTODY-CERT
 # AUTHORITY BOUNDARY: Isolated registry tests only, no authenticated HTTP claims.
 # TENANT POSTURE: Exact-tenant non-disclosure and replay tests.
 # FAIL-CLOSED POSTURE: Invalid scopes, PII fields, missing KMS and transaction reject.
