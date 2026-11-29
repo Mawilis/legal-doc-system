@@ -2,8 +2,13 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
+ * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.36.0-SOURCE-VERIFIED-ONBOARDING
+ * VERSION: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER
+ * CHANGELOG: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER places compliance and privacy posture in the initial bounded sovereign header scanned by repository integrity.
+ * CHANGELOG: v2.37.1-SOVEREIGN-HEADCOUNT-CONTEXT restores the mandatory sovereign security/privacy posture header for exact-head repository integrity without touching runtime behavior.
+ * CHANGELOG: v2.37.0-HEADCOUNT-SOURCE-CONTEXT passes only authenticated, source-verified current requisition page evidence to the headcount composer for overlap review; no additional EOS calls, IAM or admission changes.
  * CHANGELOG: v2.36.0-SOURCE-VERIFIED-ONBOARDING mounts the live non-admission onboarding preparation workbench into the existing People topology, replacing the disconnected placeholder without moving the shared footer.
  * CHANGELOG: v2.35.2-EXACT-SCORECARD-PROOF reads back the one immutable scorecard ID rather than assuming it appears on an arbitrary page.
  * CHANGELOG: v2.35.1-INTERVIEW-SCORECARD-WORKBENCH renders stage-gated scorecard controls, required rubric selectors and verified-evidence submission gating.
@@ -97,6 +102,7 @@ CHANGELOG:
  *     binds displayed and requested HR state to the matching authenticated
  *     principal/tenant/session scope, and ignores late responses from old scopes.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
+ * SECURITY / PRIVACY POSTURE: Source-verified, role-authorized and tenant-isolated HR projections only; applicant PII, identity documents and hiring decision authority remain in Python EOS custody.
  * SECURITY / PRIVACY POSTURE: No HR request is issued without a current AuthContext
  *                             principal and matching server-projected tenant;
  *                             tenant/principal/session changes clear retained HR state
@@ -5876,6 +5882,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <FounderHeadcountStart
                 tenantId={tenantId}
                 admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
+                verifiedRequisitions={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)
+                  ? {tenantId, records:shownDataset.items, total:shownDataset.total,
+                    offset:shownDataset.offset, hasMore:shownDataset.hasMore}
+                  : null}
                 onCreated={() => loadDashboard()}
               />
             </div>}
@@ -6467,7 +6477,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.36.0-SOURCE-VERIFIED-ONBOARDING
+ * VERSION: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

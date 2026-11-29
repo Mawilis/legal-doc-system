@@ -1,12 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.5.0-HR11-LIGHT-HIRING-CONTRAST
+ * VERSION: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
+ * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
  * CHANGELOG: v1.4.1-HR11-ORGANIZATION-SELECTION-CONTRAST verifies readable selection highlight in addition to neutral labels and placeholders.
  * CHANGELOG: v1.4.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST pins organization register search labels/placeholder to neutral contrast-safe colors and explicit browser text-fill so gold inheritance cannot return.
@@ -31,6 +33,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const css=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.module.css'),'utf8');
+const headcount=readFileSync(resolve(process.cwd(),'src/components/hr/FounderHeadcountStart.jsx'),'utf8');
 const dashboard=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
 
 const rgb=hex=>[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16)/255)
@@ -94,6 +97,27 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("detail:'Candidates on this page'");
     expect(dashboard).toContain("detail:'Authorized offer records'");
   });
+  it('keeps the real headcount composer readable on white, not gold',()=>{
+    const scope='[data-testid="first-hr-headcount-command"]';
+    const cssBlock=css.slice(css.indexOf('/* HR12: Headcount form sits on a WHITE operating surface.'));
+    expect(cssBlock).toContain(scope+' label');
+    expect(cssBlock).toContain(scope+' :is(input, select, textarea)');
+    expect(cssBlock).toContain(scope+' :is(input, textarea)::placeholder');
+    expect(cssBlock).toContain(scope+' ::selection');
+    expect(cssBlock).toContain('-webkit-text-fill-color: #173451 !important;');
+    expect(cssBlock).toContain('-webkit-text-fill-color: #102744 !important;');
+    expect(cssBlock).toContain('-webkit-text-fill-color: #475569 !important;');
+    expect(cssBlock).toContain('background: #173c70 !important;');
+    for(const color of ['#173451','#102744','#475569']){
+      expect(ratio(color,'#ffffff')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('removes amber action styling from headcount creation and independent checker steps',()=>{
+    expect(headcount).not.toContain('border-amber-400');
+    expect(headcount).not.toContain('bg-amber-50');
+    expect(headcount).not.toContain('text-amber-950');
+    expect(headcount).toContain('text-blue-900');
+  });
   it('admits candidate creation only against independently verified approved requisitions',()=>{
     expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
     expect(dashboard).toContain("row.status==='APPROVED'");
@@ -139,7 +163,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.5.0-HR11-LIGHT-HIRING-CONTRAST
+ * VERSION: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
