@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE
+ * VERSION: v20.17.0-EOS-SELF-ACCESS-PROFILE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,6 +24,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
+ * CHANGELOG: v20.17.0-EOS-SELF-ACCESS-PROFILE replaces static My access with exact-tenant authenticated Owner role and permission inspection without IAM grants.
  * CHANGELOG: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE admits only the authenticated canonical WILSY HR Director capacity to the independently authorized CIPC reviewer workspace; EOS still enforces distinct principal maker-checker and current review IAM.
  * CHANGELOG: v20.7.3-HR14-FOUNDER-HEADCOUNT-ROUTE opens the exact-tenant EOS-authorized canonical Owner headcount review workspace on the existing /people/headcount path, preserving HR Manager/Director routes and shared session chrome.
  * CHANGELOG: v20.7.2-HR14-HIRING-OFFERS-DEEP-LINKS recognizes authenticated /people/hiring and /people/offers destinations without extending any selected EOS business capacity.
@@ -268,6 +269,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
   const [searchNotice, setSearchNotice] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [accountDetail, setAccountDetail] = useState(null);
+  const [accessInspection,setAccessInspection] = useState({status:'IDLE',data:null});
   const [profileDensity, setProfileDensity] = useState(() => {
     try { return window.localStorage.getItem('wilsy:chrome:profile-density') === 'compact' ? 'compact' : 'comfortable'; }
     catch { return 'comfortable'; }
@@ -412,6 +414,36 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
       { replace: true, state: null });
   }, [location.pathname, location.search, location.state, currentWorkScope, navigate]);
   const isPlatformOwnerWorkspace = Boolean(currentWorkScope && isWilsyPlatformTenant(sessionUser?.tenantId));
+
+  useEffect(() => {
+    let cancelled=false;
+    setAccessInspection({status:'IDLE',data:null});
+    if(!userMenuOpen||accountDetail!=='access'||!sessionUser?.tenantId||!hasAuthenticatedSession||!exactPrincipal)
+      return ()=>{cancelled=true;};
+    if(sessionUser.tenantId!=='WILSYTENANT-4CD2FZ4O'||currentCapacity!=='tenant_owner'){
+      setAccessInspection({status:'UNSUPPORTED',data:null});
+      return ()=>{cancelled=true;};
+    }
+    setAccessInspection({status:'PENDING',data:null});
+    api.get('/hr/founder/corporate-evidence/access-inspection',{
+      headers:{'X-Tenant-ID':sessionUser.tenantId},
+    }).then(({data})=>{
+      if(cancelled)return;
+      const required=['platform_employer:corporate_evidence:read','platform_employer:corporate_evidence:upload'];
+      const valid=data?.schema==='WILSY-FOUNDER-SELF-ACCESS-INSPECTION/V1'
+        &&data?.tenant_id===sessionUser.tenantId
+        &&data?.selected_capacity==='tenant_owner'
+        &&data?.authorization_role==='TENANT_OWNER'
+        &&Array.isArray(data?.permissions)&&data.permissions.length===2
+        &&required.every(permission=>data.permissions.some(item=>item.permission_id===permission
+          &&typeof item.allowed==='boolean'));
+      setAccessInspection(valid?{status:'VERIFIED',data}:{status:'INVALID',data:null});
+    }).catch(error=>{
+      if(cancelled)return;
+      setAccessInspection({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',data:null});
+    });
+    return ()=>{cancelled=true;};
+  },[userMenuOpen,accountDetail,accountScope,hasAuthenticatedSession,exactPrincipal,sessionUser?.tenantId,currentCapacity]);
 
   useEffect(() => {
     setUserMenuOpen(false);
@@ -748,8 +780,27 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                       </>}
                       {accountDetail === 'access' && <>
                         <p className="text-sm font-semibold text-white">My access</p>
-                        <p className="mt-2 font-semibold">{selectedCapacityLabel || 'No current operating capacity verified'}</p>
-                        <p className="mt-2">EOS admits each workspace and command independently. HR and Owner privileges cannot be pooled or inherited from this menu.</p>
+                        <p className="mt-1 text-slate-300">Operating capacity: <strong className="text-white">{selectedCapacityLabel || 'Unverified'}</strong></p>
+                        {accessInspection.status==='PENDING'&&<p role="status" className="mt-3">Checking current EOS IAM authority…</p>}
+                        {accessInspection.status==='VERIFIED'&&<div className="mt-3 rounded-lg border border-white/20 bg-slate-800/70 p-3">
+                          <p className="font-semibold text-white">TENANT_OWNER authorization role</p>
+                          <p className={accessInspection.data.assignment_status==='ACTIVE'?'font-bold text-emerald-300':'font-bold text-red-300'}>
+                            {accessInspection.data.assignment_status}
+                            {Number.isInteger(accessInspection.data.assignment_revision)?' · Revision '+accessInspection.data.assignment_revision:''}
+                          </p>
+                          {accessInspection.data.permissions.map(item=><div key={item.permission_id} className="mt-2 border-t border-white/10 pt-2">
+                            <p className="break-all text-slate-100">{item.permission_id}</p>
+                            <p className={item.allowed?'font-semibold text-emerald-300':'font-semibold text-red-300'}>
+                              {item.allowed?'Authorized':'Denied'} · {item.reason_code}
+                            </p>
+                          </div>)}
+                          <p className="mt-2 text-slate-300">Source: current EOS self-access inspection. No IAM grant or employment is created.</p>
+                        </div>}
+                        {accessInspection.status==='DENIED'&&<p role="alert" className="mt-3 text-red-300">EOS denied self-access inspection. Current IAM assignments remain unverified.</p>}
+                        {accessInspection.status==='UNAVAILABLE'&&<p role="status" className="mt-3 text-amber-200">EOS IAM inspection unavailable; no permission is inferred.</p>}
+                        {accessInspection.status==='INVALID'&&<p role="alert" className="mt-3 text-red-300">EOS inspection response invalid. Access remains unverified.</p>}
+                        {accessInspection.status==='UNSUPPORTED'&&<p className="mt-3 text-slate-300">Founder IAM inspection requires the canonical Wilsy Owner session.</p>}
+                        <p className="mt-3 text-slate-300">EOS admits each workspace and command independently. HR and Owner privileges cannot be pooled or inherited from this menu.</p>
                       </>}
                       {accountDetail === 'preferences' && <>
                         <p className="text-sm font-semibold text-white">Personal settings</p>
