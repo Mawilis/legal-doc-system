@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.3.1-HR09-EXACT-INTERVIEW-PROOF
+ * VERSION: v1.4.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.4.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST pins organization register search labels/placeholder to neutral contrast-safe colors and explicit browser text-fill so gold inheritance cannot return.
  * CHANGELOG: v1.3.1-HR09-EXACT-INTERVIEW-PROOF pins direct source readback by immutable scorecard identity.
  * CHANGELOG: v1.3.0-HR09-INTERVIEW-SCORECARD-UX-CERT requires candidate-stage-gated rubric controls, evidence readback and no unsupported offer decision from interview assessments.
  * CHANGELOG: v1.2.0-REQUISITION-BOUND-INTAKE-CERT requires selected approved requisition to accompany protected PII creation.
@@ -50,6 +51,23 @@ describe('HR06 readable governed Hiring',()=>{
     expect(css).toContain('-webkit-text-fill-color: #173451 !important;');
     expect(css).toContain('background: #ffffff !important;');
     expect(css).toContain('outline: 3px solid #1d4ed8');
+  });
+  it('keeps Organization search labels, placeholder, and filtering readable on white',()=>{
+    const scoped='[role="search"][aria-label="Filter authorized organization records"]';
+    const organizationCss=css.slice(css.indexOf('/* HR11: Organization is a WHITE source-owned operating surface.'));
+    expect(organizationCss).toContain(scoped+' label');
+    expect(organizationCss).toContain(scoped+' input::placeholder');
+    expect(organizationCss).toContain('-webkit-text-fill-color: #173451 !important;');
+    expect(organizationCss).toContain('-webkit-text-fill-color: #475569 !important;');
+    expect(organizationCss).toContain('-webkit-text-fill-color: #102744 !important;');
+    expect(organizationCss).toContain('outline: 3px solid #1d4ed8 !important;');
+    for(const textColor of ['#173451','#475569','#102744','#64748b']){
+      expect(ratio(textColor,'#ffffff')).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(dashboard).toContain('aria-label="Find organization records"');
+    expect(dashboard).toContain('placeholder="Search department, position, code or status"');
+    expect(dashboard).toContain('aria-label="Organization record filter"');
+    expect(dashboard).toContain("setOrganizationRegistryQuery('');setOrganizationRegistryFilter('ALL')");
   });
   it('admits candidate creation only against independently verified approved requisitions',()=>{
     expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
@@ -96,7 +114,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.3.1-HR09-EXACT-INTERVIEW-PROOF
+ * VERSION: v1.4.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
