@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v1.2.0-INDEPENDENT-HEADCOUNT-DECISION
+ * VERSION: v2.0.0-CONTEXT-AWARE-HEADCOUNT-COMPOSER
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
- * EPITOME: Source-verified headcount request creation for the first HR Director
- *          and Manager without asserting approval or employee admission.
+ * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
+ *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v2.0.0-CONTEXT-AWARE-HEADCOUNT-COMPOSER expands editable position titles for paying employers, supplies three transparent rule-based context drafts only on explicit user selection, retains unsent edits, and keeps EOS and maker-checker boundaries unchanged.
  * CHANGELOG: v1.2.0-INDEPENDENT-HEADCOUNT-DECISION adds EOS-authorized approve/reject with separate decision reason and revision CAS; maker/checker remains strictly source-owned.
  * CHANGELOG: v1.1.1-WEBCRYPTO-REPLAY-IDEMPOTENCY uses native WebCrypto entropy for replay keys without depending on randomUUID support in embedded browser/test runtimes; no noncryptographic fallback.
  * CHANGELOG: v1.1.0-HEADCOUNT-SUBMIT-TO-INDEPENDENT-REVIEW adds an existing-requisition submit command with revision CAS, exact source response and independent reviewer boundary.
@@ -31,6 +32,53 @@ const EMPTY = Object.freeze({
   headcount: 1,
   business_justification: '',
 });
+/**
+ * Build optional, explainable justification drafts from user-selected role
+ * attributes only. This never reads applicant PII, invents staffing levels,
+ * infers a tenant's financial position or submits a requisition. Wording
+ * describes proposed outcomes and explicit validation requirements, not fact.
+ * @param {Object} fields - Current unsent requisition fields.
+ * @returns {Array<{id:string,title:string,body:string}>} Draft proposals.
+ */
+export const suggestHeadcountJustifications = fields => {
+  const role = String(fields?.position_title || '').trim().slice(0, 180);
+  const dept = String(fields?.department_id || '').trim().slice(0, 180);
+  const work = String(fields?.work_location || '').trim().slice(0, 180);
+  const employment = String(fields?.employment_type || '').trim() === 'FIXED_TERM'
+    ? 'fixed-term' : 'permanent';
+  if (!role || !dept || !work) return [];
+  const isHr = /human resources|^hr\b|people|talent|workforce/i.test(role + ' ' + dept);
+  const functionName = isHr ? 'employee lifecycle governance and workforce operations'
+    : dept + ' operational delivery';
+  const scope = 'one ' + role + ' position in ' + dept
+    + ' on a ' + employment + ' basis at ' + work;
+  return [
+    {
+      id: 'accountability',
+      title: 'Governance and accountability',
+      body: 'Request authorization for ' + scope + '. The proposed role would establish clear ownership of '
+        + functionName + ', defined reporting responsibilities, and documented control of the relevant processes. '
+        + 'Before approval, the hiring manager must substantiate the current ownership gap, reporting line, '
+        + 'funding authority and measurable outcomes.',
+    },
+    {
+      id: 'delivery',
+      title: 'Operational capacity',
+      body: 'Propose ' + scope + ' to support consistent service delivery and accountable execution of '
+        + functionName + '. The business case should compare current workload and available capacity '
+        + 'with the proposed responsibilities, establish the consequences of leaving the position unfilled, '
+        + 'and confirm budget availability and the performance measures to be reviewed after appointment.',
+    },
+    {
+      id: 'readiness',
+      title: 'Capability and continuity',
+      body: 'Seek approval for ' + scope + ' to strengthen the continuity, documentation and repeatability of '
+        + functionName + '. Before making the staffing decision, validate whether reassignment, '
+        + 'temporary support or process improvements could meet the requirement, identify the accountable '
+        + 'manager, and confirm costs, milestones and expected benefits.',
+    },
+  ];
+};
 const issueReplayKey = () => {
   if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== 'function') {
     throw new Error('CRYPTOGRAPHIC_IDEMPOTENCY_UNAVAILABLE');
@@ -47,6 +95,7 @@ const safeCode = error => {
 export default function FounderHeadcountStart({ tenantId, admitted, onCreated }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ ...EMPTY });
+  const [draftChoice, setDraftChoice] = useState('');
   const [status, setStatus] = useState({ kind: 'IDLE', text: '' });
   const keyRef = useRef(null);
   const inFlight = useRef(false);
@@ -55,13 +104,23 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
     scopeRef.current = tenantId;
     setOpen(false);
     setForm({ ...EMPTY });
+    setDraftChoice('');
     setStatus({ kind: 'IDLE', text: '' });
     keyRef.current = null;
   }, [tenantId]);
   const update = (name, value) => {
     keyRef.current = null;
+    setDraftChoice('');
     setForm(previous => ({ ...previous, [name]: value }));
     setStatus({ kind: 'IDLE', text: '' });
+  };
+  const drafts = suggestHeadcountJustifications(form);
+  const insertSuggestedDraft = suggestion => {
+    if (!admitted || inFlight.current || !drafts.some(item => item.id === suggestion.id)) return;
+    // No automatic insertion: a real click explicitly replaces the unsent
+    // textarea, preserving the normal edit and EOS confirmation journey.
+    update('business_justification', suggestion.body);
+    setDraftChoice(suggestion.id);
   };
   const submit = async event => {
     event.preventDefault();
@@ -126,28 +185,32 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
     }
   };
   return (
-    <div className="w-full" data-testid="first-hr-headcount-command">
+    <div className="w-full wilsyHeadcountComposer" data-testid="first-hr-headcount-command">
       <button type="button" disabled={!admitted || inFlight.current}
         onClick={() => setOpen(value => !value)}
         aria-expanded={open} aria-controls="first-hr-headcount-form"
         className="min-h-9 rounded-md border border-blue-300 bg-blue-50 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-100 disabled:opacity-50">
-        {open ? 'Close requisition' : 'Request first HR position'}
+        {open ? 'Close requisition' : 'Create headcount request'}
       </button>
       <p className="mt-1 text-xs text-slate-600">
-        A draft request only. A different authorized person must make its independent decision.
+        Prepare one requisition from real role context. Draft suggestions are optional; EOS and an independent checker retain final authority.
       </p>
       {status.kind !== 'IDLE' && <p role="status" className="mt-1 text-xs text-slate-800">{status.text}</p>}
       <div id="first-hr-headcount-form" hidden={!open}>
         {open && <form onSubmit={submit} className="mt-3 grid gap-3 rounded-lg border border-slate-300 bg-white p-3 sm:grid-cols-2">
-          <label className="text-xs font-semibold text-slate-800">Position
-            <select aria-label="HR leadership position" value={form.position_title}
+          <label className="text-xs font-semibold text-slate-800">Position title
+            <input required aria-label="Position title" list="wilsy-headcount-role-suggestions"
+              maxLength={180} value={form.position_title}
               onChange={event => update('position_title', event.target.value)}
-              className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900">
-              <option value="HR Director">HR Director</option>
-              <option value="HR Manager">HR Manager</option>
-              <option value="HR Generalist">HR Generalist</option>
-              <option value="HR Administrator">HR Administrator</option>
-            </select>
+              className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900" />
+            <datalist id="wilsy-headcount-role-suggestions">
+              <option value="HR Director"/>
+              <option value="HR Manager"/>
+              <option value="HR Generalist"/>
+              <option value="Chief Financial Officer"/>
+              <option value="Operations Manager"/>
+              <option value="Software Engineer"/>
+            </datalist>
           </label>
           <label className="text-xs font-semibold text-slate-800">Department identifier
             <input required maxLength={180} value={form.department_id} onChange={event => update('department_id', event.target.value)}
@@ -166,12 +229,36 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
               onChange={event => update('work_location', event.target.value)}
               placeholder="Employer workplace" className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900"/>
           </label>
-          <label className="text-xs font-semibold text-slate-800 sm:col-span-2">Business justification
-            <textarea required maxLength={4000} rows={3} value={form.business_justification}
+          <div className="sm:col-span-2" aria-label="Business case composer">
+            <label htmlFor="wilsy-headcount-business-case" className="block text-xs font-semibold text-slate-800">Business justification *</label>
+            <p className="mt-1 text-xs text-slate-700">Use your own evidence or select a role-aware draft below. Nothing is inserted or sent automatically.</p>
+            <textarea id="wilsy-headcount-business-case" aria-label="Business justification" required maxLength={4000}
+              rows={5} value={form.business_justification}
               onChange={event => update('business_justification', event.target.value)}
-              placeholder="Why the first HR appointment is required"
-              className="mt-1 block w-full rounded-md border border-slate-300 p-2 text-sm text-slate-900"/>
-          </label>
+              placeholder="Explain the confirmed business need, alternatives, funding owner and expected outcomes."
+              className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-3 text-sm text-slate-900"/>
+            <section aria-label="Suggested justifications" className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-900">Suggested business cases</h3>
+                <span className="text-xs font-semibold text-slate-600">Context-based · review before use</span>
+              </div>
+              <p className="mt-1 text-xs text-slate-700">Drafts reflect only the position, department, employment type and workplace entered above. They are not verified staffing or budget evidence.</p>
+              {drafts.length === 0
+                ? <p role="status" className="mt-3 text-sm text-slate-700">Complete the position, department and work location to see relevant drafts.</p>
+                : <div className="mt-3 grid gap-3 lg:grid-cols-3">
+                  {drafts.map(suggestion => <article key={suggestion.id} className="flex flex-col gap-2 rounded-lg border border-slate-300 bg-white p-3">
+                    <h4 className="text-sm font-bold text-slate-900">{suggestion.title}</h4>
+                    <p className="flex-1 text-xs leading-relaxed text-slate-700">{suggestion.body}</p>
+                    <button type="button" disabled={!admitted || inFlight.current}
+                      onClick={() => insertSuggestedDraft(suggestion)}
+                      className="min-h-10 rounded-md border border-blue-400 bg-blue-50 px-3 text-xs font-bold text-blue-900 hover:bg-blue-100 disabled:opacity-50">
+                      {draftChoice === suggestion.id ? 'Draft inserted — edit above' : 'Use this draft'}
+                    </button>
+                  </article>)}
+                </div>}
+              <p className="mt-3 text-xs text-slate-700">Before submitting, validate the actual staffing gap, alternatives, funding owner, reporting line and measurable outcomes. EOS creates a draft only; another authorized person decides.</p>
+            </section>
+          </div>
           <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
             <button type="submit" disabled={inFlight.current || !admitted}
               className="min-h-10 rounded-md bg-blue-800 px-4 text-xs font-semibold text-white hover:bg-blue-900 disabled:opacity-50">
@@ -370,7 +457,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v1.2.0-INDEPENDENT-HEADCOUNT-DECISION
+ * VERSION: v2.0.0-CONTEXT-AWARE-HEADCOUNT-COMPOSER
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
