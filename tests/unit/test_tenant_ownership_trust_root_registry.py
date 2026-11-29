@@ -183,6 +183,21 @@ def test_one_human_without_exact_recovery_mandate_is_denied(
         registry.enroll(request(**kwargs), session=Session())
 
 
+def test_solo_founder_cannot_enroll_other_tenants_root() -> None:
+    registry = GovernedTrustRootRegistry(Database(), Verifier())
+    with pytest.raises(TrustRootError, match="SOLO_FOUNDER_TENANT_BOUND_ROOT_REQUIRED"):
+        registry.enroll(
+            request(
+                trust_root_reference="OTHER-TENANT:recovery-root",
+                authority_scope=RECOVERY_SCOPE,
+                governance_decision_reference=SOLO_FOUNDER_RECOVERY_DECISION,
+                governance_decision_fingerprint=SOLO_FOUNDER_MANDATE_SHA256,
+                approver_subjects=("authenticated-founder",),
+                required_approvals=1,
+            ), session=Session(),
+        )
+
+
 def test_one_human_founder_cannot_approve_self_issued_root() -> None:
     registry = GovernedTrustRootRegistry(Database(), Verifier())
     with pytest.raises(TrustRootError, match="ISSUER_CANNOT_APPROVE_OWN_TRUST_ROOT"):
