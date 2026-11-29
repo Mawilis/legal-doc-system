@@ -1,12 +1,15 @@
 """TITLE: WILSY EOS hiring list and command real-Mongo HTTP regressions.
-VERSION: v1.6.0-STRUCTURED-HR-DENIAL-CERT
+VERSION: v1.9.0-APPROVED-REQUISITION-PII-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies authenticated hiring commands and bounded candidate/offer reads
          against an isolated writable MongoDB replica set.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hiring_lifecycle_authenticated_real_http.py
 COLLABORATION / OWNERSHIP: Direct HTTP integration coverage for hiring_lifecycle_router.py.
-CERTIFICATION / UPDATE DATE: 2026-11-12.
+CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.9.0-APPROVED-REQUISITION-PII-CERT — Rejects applicant personal-data admission while requisition is draft and binds all encrypted profile creation and replay commands to the approved requisition.
+  v1.8.0-PROTECTED-APPLICANT-REPLAY-CERT — Asserts exact profile and candidate replay, rejects divergent profile PII and missing profile reference without creating a second candidate.
+  v1.7.0-PROTECTED-APPLICANT-HTTP-CERT — Tests encrypted-profile creation followed by server-ID candidate intake, exact-tenant durable Mongo readback and no plaintext profile persistence, rather than inventing a candidate profile reference.
   v1.6.0-STRUCTURED-HR-DENIAL-CERT — Asserts the standard structured 403 error code for an IAM-current but unentitled customer instead of assuming a FastAPI detail field.
   v1.5.0-EXPLICIT-HR-ENTITLEMENT-CERT — Seeds customer HR entitlement through D22B2, proves same-tenant customer access requires it, and adds an independently runnable employer route-pair contract.
   v1.4.0-ACCEPTANCE-IDENTITY-FAIL-CLOSED-HTTP — Verifies authenticated offer acceptance returns the governed identity-binding unavailable outcome and writes neither offer state nor lifecycle events.
@@ -24,6 +27,8 @@ from __future__ import annotations
 
 import os
 import uuid
+import hashlib
+import json
 from datetime import datetime, timezone
 
 import pytest
@@ -272,6 +277,39 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
         monkeypatch.setattr(headcount_router, "get_database", lambda: db)
         assert AuthRegistry().get_credential_revision(tenant, manager) == 0
 
+        class _DisposableKms:
+            """Deterministic cryptographic-protocol double; never a production cipher."""
+
+            @staticmethod
+            def _scope(context):
+                return hashlib.sha3_512(
+                    json.dumps(context, sort_keys=True).encode("utf-8")
+                ).digest()
+
+            def encrypt(self, *, KeyId, Plaintext, EncryptionContext):
+                assert KeyId == "alias/wilsy-applicant-http-test"
+                return {
+                    "CiphertextBlob": self._scope(EncryptionContext)
+                    + bytes(byte ^ 0xA5 for byte in Plaintext)
+                }
+
+            def decrypt(self, *, CiphertextBlob, EncryptionContext):
+                binding = self._scope(EncryptionContext)
+                if not CiphertextBlob.startswith(binding):
+                    return {"Plaintext": b""}
+                return {
+                    "Plaintext": bytes(byte ^ 0xA5 for byte in CiphertextBlob[len(binding):])
+                }
+
+        monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_KEY_ID", "alias/wilsy-applicant-http-test")
+        monkeypatch.setenv("AWS_REGION", "af-south-1")
+        monkeypatch.setattr(
+            hiring_router.boto3, "client",
+            lambda service, region_name: _DisposableKms()
+            if service == "kms" and region_name == "af-south-1"
+            else pytest.fail("unexpected KMS transport"),
+        )
+
         app = FastAPI()
         app.include_router(headcount_router.router, prefix="/api")
         app.include_router(hiring_router.router, prefix="/api")
@@ -307,6 +345,21 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
             )
             assert unapproved.status_code == 409, unapproved.text
             assert unapproved.json()["detail"] == "HIRING_APPROVED_REQUISITION_REQUIRED"
+            premature_profile = http.post(
+                "/api/hr/hiring/profiles",
+                headers={**_headers(manager, tenant), "Idempotency-Key": "http-premature-profile"},
+                json={
+                    "requisition_id": requisition_id,
+                    "legal_given_name": "Premature",
+                    "legal_family_name": "Applicant",
+                    "contact_email": "premature@example.invalid",
+                },
+            )
+            assert premature_profile.status_code == 409, premature_profile.text
+            assert premature_profile.json()["detail"] == "HIRING_APPROVED_REQUISITION_REQUIRED"
+            assert db["wilsy_hr_protected_applicant_profiles"].count_documents(
+                {"tenant_id": tenant}
+            ) == 0
 
             submitted = http.post(
                 f"/api/hr/headcount-requisitions/{requisition_id}/submit",
@@ -322,18 +375,98 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
             assert approved.status_code == 200, approved.text
             assert approved.json()["status"] == "APPROVED"
 
+            protected_profile = http.post(
+                "/api/hr/hiring/profiles",
+                headers={**_headers(manager, tenant), "Idempotency-Key": "http-profile-1"},
+                json={
+                    "requisition_id": requisition_id,
+                    "legal_given_name": "Example",
+                    "legal_family_name": "Applicant",
+                    "contact_email": "example.applicant@example.invalid",
+                },
+            )
+            assert protected_profile.status_code == 201, protected_profile.text
+            profile_reference = protected_profile.json()["profile_reference"]
+            assert profile_reference.startswith("applicant-profile://")
+            assert protected_profile.json()["custody_state"] == "ENCRYPTED"
+            assert "contact_email" not in protected_profile.json()
             allowed = http.post(
-                "/api/hr/hiring/candidates",
+                "/api/hr/hiring/candidates/intake",
                 headers={**_headers(manager, tenant), "Idempotency-Key": "http-candidate-1"},
                 json={
-                    "candidate_id": "CAN-HTTP-1", "requisition_id": requisition_id,
-                    "candidate_profile_reference": "candidate-profile://opaque/http-1",
+                    "requisition_id": requisition_id,
+                    "candidate_profile_reference": profile_reference,
                     "source": "CAREERS_PORTAL",
                 },
             )
             assert allowed.status_code == 201, allowed.text
             assert allowed.json()["tenant_id"] == tenant
             assert allowed.json()["requisition_id"] == requisition_id
+            assert allowed.json()["candidate_profile_reference"] == profile_reference
+            candidate_id = allowed.json()["candidate_id"]
+            assert candidate_id.startswith("CND-")
+            assert "example.applicant@example.invalid" not in repr(
+                list(db["wilsy_hr_protected_applicant_profiles"].find({"tenant_id": tenant}))
+            )
+            assert "example.applicant@example.invalid" not in repr(
+                list(db["wilsy_hr_protected_applicant_profile_events"].find({"tenant_id": tenant}))
+            )
+            assert db["wilsy_hr_protected_applicant_profiles"].count_documents(
+                {"tenant_id": tenant}
+            ) == 1
+
+            profile_replay = http.post(
+                "/api/hr/hiring/profiles",
+                headers={**_headers(manager, tenant), "Idempotency-Key": "http-profile-1"},
+                json={
+                    "requisition_id": requisition_id,
+                    "legal_given_name": "Example",
+                    "legal_family_name": "Applicant",
+                    "contact_email": "example.applicant@example.invalid",
+                },
+            )
+            assert profile_replay.status_code == 201, profile_replay.text
+            assert profile_replay.json()["profile_reference"] == profile_reference
+            profile_divergence = http.post(
+                "/api/hr/hiring/profiles",
+                headers={**_headers(manager, tenant), "Idempotency-Key": "http-profile-1"},
+                json={
+                    "requisition_id": requisition_id,
+                    "legal_given_name": "Different",
+                    "legal_family_name": "Applicant",
+                    "contact_email": "example.applicant@example.invalid",
+                },
+            )
+            assert profile_divergence.status_code == 409, profile_divergence.text
+            assert profile_divergence.json()["detail"] == "APPLICANT_PROFILE_DIVERGENT_REPLAY"
+            candidate_replay = http.post(
+                "/api/hr/hiring/candidates/intake",
+                headers={**_headers(manager, tenant), "Idempotency-Key": "http-candidate-1"},
+                json={
+                    "requisition_id": requisition_id,
+                    "candidate_profile_reference": profile_reference,
+                    "source": "CAREERS_PORTAL",
+                },
+            )
+            assert candidate_replay.status_code == 201, candidate_replay.text
+            assert candidate_replay.json()["candidate_id"] == candidate_id
+            unsupported_reference = http.post(
+                "/api/hr/hiring/candidates/intake",
+                headers={**_headers(manager, tenant), "Idempotency-Key": "http-candidate-unknown-profile"},
+                json={
+                    "requisition_id": requisition_id,
+                    "candidate_profile_reference": "applicant-profile://" + ("0" * 32),
+                    "source": "CAREERS_PORTAL",
+                },
+            )
+            assert unsupported_reference.status_code == 409, unsupported_reference.text
+            assert unsupported_reference.json()["detail"] == "APPLICANT_PROFILE_NOT_FOUND"
+            assert db["wilsy_hr_protected_applicant_profiles"].count_documents(
+                {"tenant_id": tenant}
+            ) == 1
+            assert db["wilsy_hr_candidate_applications"].count_documents(
+                {"tenant_id": tenant}
+            ) == 1
 
             candidate_page = http.get(
                 "/api/hr/hiring/candidates?limit=1&offset=0",
@@ -341,7 +474,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
             )
             assert candidate_page.status_code == 200, candidate_page.text
             candidate_payload = candidate_page.json()
-            assert candidate_payload["items"][0]["candidate_id"] == "CAN-HTTP-1"
+            assert candidate_payload["items"][0]["candidate_id"] == candidate_id
             assert candidate_payload["total"] == 1
             assert candidate_payload["limit"] == 1
             assert candidate_payload["offset"] == 0
@@ -429,7 +562,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
 
 
 # ARTIFACT: tests/integration/test_hiring_lifecycle_authenticated_real_http.py
-# VERSION: v1.6.0-STRUCTURED-HR-DENIAL-CERT
+# VERSION: v1.9.0-APPROVED-REQUISITION-PII-CERT
 # AUTHORITY BOUNDARY: Customer HTTP cases use durable synthetic active D22B2 HR entitlement plus exact IAM; platform-employer route contracts remain separately pinned.
 # TENANT POSTURE: UUID-isolated replica-set database; mismatched scopes deny.
 # FAIL-CLOSED POSTURE: Readback, authorization, or cleanup failures fail the test.

@@ -3,7 +3,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.32.0-HR06-ACTIONABLE-HIRING-PIPELINE-FILTERS
+ * VERSION: v2.34.0-REQUISITION-BOUND-APPLICANT-INTAKE
+ * CHANGELOG: v2.34.0-REQUISITION-BOUND-APPLICANT-INTAKE requires the currently selected approved requisition on the protected PII custody command before candidate creation.
+ * CHANGELOG: v2.33.1-ENCRYPTED-APPLICANT-INTAKE-CERT corrects applicant email validation escape semantics during source self-audit.
+ * CHANGELOG: v2.33.0-ENCRYPTED-APPLICANT-INTAKE connects authorized KMS-backed applicant profiles and server-issued candidate IDs with stable retries and source readback.
  * CHANGELOG: v2.32.0-HR06-ACTIONABLE-HIRING-PIPELINE-FILTERS adds searchable, stage-filtered hiring worklist with row-level stage/next-action, verified-page scope and filtered-empty differentiation, while keeping evidence-backed transition commands and readback exclusively in EOS.
  * CHANGELOG: v2.31.0-HR06-ORGANIZATION-ACTIONABLE-REGISTRY upgrades the real source-verified Organization registry to a compact searchable/filterable workbench with lifecycle totals, filtered-empty distinction and direct persisted record actions; no separate authority, fabricated totals or new mutations.
  * CHANGELOG: v2.30.0-HR06-VERIFIED-RECRUITING-ROLE-PARITY reads the independent exact-tenant headcount source alongside the candidate page while Hiring is selected, enabling current approved-requisition picker and truthful counts without forcing a detour through Headcount; denied/unavailable headcount cannot enable creation.
@@ -21,7 +24,7 @@ CHANGELOG: v2.23.0-M03-HR03-INTELLIGENT-ORGANIZATION-PARITY introduces approved 
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React workspace; AuthContext and TenantContext provide
  *                            server-projected principal and exact active tenant.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG: v2.23.0-M03-HR03-INTELLIGENT-ORGANIZATION-PARITY replaces canned approval reasons with checker-authored evidence, suppresses own-proposal review using a session-relative maker flag, and preserves EOS checker authority and durable readback.
  * CHANGELOG: v2.23.0-M03-HR03-INTELLIGENT-ORGANIZATION-PARITY introduces the separate source-verified organization register, an authorized draft/submit/checker UI and independently validated readback, current tenant isolation, retained command idempotency and denied/unknown outcomes. No client-side permission grant or admission is inferred.
  * CHANGELOG: v2.23.0-M03-HR03-INTELLIGENT-ORGANIZATION-PARITY replaces duplicate Organization empty-state actions and invisible count labels with an accessible, exact-source organizational planning workspace: observed departments, source-verified headcount requisitions, bounded approved-on-page counts and one governed action. No approved org structure or employee admission is inferred.
@@ -3537,7 +3540,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       REFERENCE_CHECK: ['SELECTED', 'DECLINED', 'WITHDRAWN'],
     };
     const defaults = {
-      candidateCreate: { candidate_id: '', requisition_id: '', candidate_profile_reference: '', source: '' },
+      candidateCreate: { requisition_id: '', source: '', legal_given_name: '', legal_family_name: '', contact_email: '', contact_phone: '' },
       candidateTransition: {
         expected_revision: item?.revision || 0,
         target_stage: nextCandidateStages[item?.stage]?.[0] || '',
@@ -3721,17 +3724,24 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     const isCandidate = kind.startsWith('candidate');
     const tabName = isCandidate ? 'candidates' : 'offers';
     let payload;
+    let profileFields = null;
     let aggregateId;
     let action;
     try {
       if (kind === 'candidateCreate') {
-        payload = {
-          candidate_id: String(form.candidate_id || '').trim(),
-          requisition_id: String(form.requisition_id || '').trim(),
-          candidate_profile_reference: String(form.candidate_profile_reference || '').trim(),
-          source: String(form.source || '').trim(),
+        payload = { requisition_id: String(form.requisition_id || '').trim(), source: String(form.source || '').trim() };
+        profileFields = {
+          legal_given_name: String(form.legal_given_name || '').trim(),
+          legal_family_name: String(form.legal_family_name || '').trim(),
+          contact_email: String(form.contact_email || '').trim(),
         };
-        aggregateId = payload.candidate_id;
+        const phone = String(form.contact_phone || '').trim();
+        if (phone) profileFields.contact_phone = phone;
+        if (!payload.requisition_id || !payload.source || !profileFields.legal_given_name
+          || !profileFields.legal_family_name
+          || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileFields.contact_email)) {
+          throw Object.assign(new Error('HR_APPLICANT_INPUT_INVALID'), { code: 'HR_APPLICANT_INPUT_INVALID' });
+        }
         action = 'create candidate';
       } else if (kind === 'candidateTransition') {
         payload = {
@@ -3795,7 +3805,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       return;
     }
 
-    const intent = requestedScope + ':' + kind + ':' + JSON.stringify(payload);
+    const intent = requestedScope + ':' + kind + ':' + JSON.stringify({ payload, profileFields });
     let idempotencyKey = hiringCommandKeysRef.current.get(intent);
     if (!idempotencyKey) {
       if (typeof globalThis.crypto?.randomUUID !== 'function') {
@@ -3812,7 +3822,23 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     setIsRefreshing(true);
     try {
       let acknowledgement;
-      if (kind === 'candidateCreate') acknowledgement = await hrService.createHiringCandidate(payload, tenantId, idempotencyKey);
+      if (kind === 'candidateCreate') {
+        const profileReceipt = await hrService.createHiringApplicantProfile(
+          { ...profileFields, requisition_id: payload.requisition_id },
+          tenantId, idempotencyKey + ':profile',
+        );
+        if (!profileReceipt || profileReceipt.custody_state !== 'ENCRYPTED'
+          || typeof profileReceipt.profile_reference !== 'string'
+          || !/^applicant-profile:\/\/[a-f0-9]{32}$/.test(profileReceipt.profile_reference)) {
+          throw Object.assign(new Error('HR_APPLICANT_PROFILE_RECEIPT_INVALID'), { code: 'HR_APPLICANT_PROFILE_RECEIPT_INVALID' });
+        }
+        if (tenantScopeKeyRef.current !== requestedScope || hiringCommandInFlightRef.current !== token) return;
+        acknowledgement = await hrService.intakeHiringCandidate(
+          { ...payload, candidate_profile_reference: profileReceipt.profile_reference },
+          tenantId, idempotencyKey + ':candidate',
+        );
+        aggregateId = acknowledgement?.candidate_id;
+      }
       if (kind === 'candidateTransition') acknowledgement = await hrService.transitionHiringCandidate(aggregateId, payload, tenantId, idempotencyKey);
       if (kind === 'offerCreate') acknowledgement = await hrService.createHiringOffer(payload, tenantId, idempotencyKey);
       if (kind === 'offerSubmit') acknowledgement = await hrService.submitHiringOffer(aggregateId, item.revision, tenantId, idempotencyKey);
@@ -6150,7 +6176,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </header>
               <form className={styles.hrFormGrid} onSubmit={(event) => { event.preventDefault(); void saveHiringCommand(); }}>
                 {hiringCommand.kind === 'candidateCreate' && <>
-                  <p className="md:col-span-2 text-sm">Choose a verified recruiting role and application source. The protected identity system remains separate: this EOS command cannot safely accept applicant name, email or telephone fields.</p>
+                  <p className="md:col-span-2 text-sm">Choose an approved recruiting role and enter applicant contact information. Python EOS encrypts the profile and issues protected references. Contact details alone do not establish legal identity or authorize employment.</p>
                   <label className="md:col-span-2"><span>Approved recruiting role *</span><select required aria-label="Approved recruiting role" value={hiringForm.requisition_id || ''} onChange={event=>setHiringForm(previous=>({...previous,requisition_id:event.target.value}))}>
                     <option value="">Choose an approved requisition</option>
                     {hiringApprovedRoles.map(role=><option value={role.id} key={role.id}>{role.title} · {role.department||'Department unavailable'} · {role.id}</option>)}
@@ -6159,13 +6185,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <option value="">Choose a source</option>
                     {['REFERRAL','CAREERS_PORTAL','CAREER_SITE','AGENCY','LINKEDIN','DIRECT','OTHER'].map(source=><option key={source} value={source}>{source.replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase())}</option>)}
                   </select></label>
-                  <div className="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                    <strong className="text-sm text-slate-900">Protected identity references</strong>
-                    <p className="mt-1 text-sm">This existing EOS route still requires a candidate identifier and an existing protected profile reference. Server-issued identifiers and human-facing identity intake require a governed backend migration, not fabricated form values.</p>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <label><span>Candidate record ID *</span><input required maxLength={180} value={hiringForm.candidate_id||''} onChange={event=>setHiringForm(previous=>({...previous,candidate_id:event.target.value}))}/></label>
-                      <label><span>Protected profile reference *</span><input required maxLength={240} value={hiringForm.candidate_profile_reference||''} onChange={event=>setHiringForm(previous=>({...previous,candidate_profile_reference:event.target.value}))}/></label>
-                    </div>
+                  <div className="md:col-span-2 grid gap-3 sm:grid-cols-2">
+                    <label><span>Legal given name *</span><input required autoComplete="off" maxLength={240} value={hiringForm.legal_given_name||''} onChange={event=>setHiringForm(previous=>({...previous,legal_given_name:event.target.value}))}/></label>
+                    <label><span>Legal family name *</span><input required autoComplete="off" maxLength={240} value={hiringForm.legal_family_name||''} onChange={event=>setHiringForm(previous=>({...previous,legal_family_name:event.target.value}))}/></label>
+                    <label><span>Email address *</span><input type="email" required autoComplete="off" maxLength={254} value={hiringForm.contact_email||''} onChange={event=>setHiringForm(previous=>({...previous,contact_email:event.target.value}))}/></label>
+                    <label><span>Phone (optional)</span><input type="tel" autoComplete="off" maxLength={240} value={hiringForm.contact_phone||''} onChange={event=>setHiringForm(previous=>({...previous,contact_phone:event.target.value}))}/></label>
+                    <p className="sm:col-span-2 text-sm text-slate-700">This intake does not verify legal identity. Candidate documents use separately governed evidence custody. Encryption or EOS failure will not be represented as successful hiring.</p>
                   </div>
                 </>}
                 {hiringCommand.kind === 'candidateTransition' && <>
@@ -6370,7 +6395,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.32.0-HR06-ACTIONABLE-HIRING-PIPELINE-FILTERS
+ * VERSION: v2.34.0-REQUISITION-BOUND-APPLICANT-INTAKE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
