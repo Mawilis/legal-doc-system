@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.38.4-HR14-HIRING-OFFERS-ROUTE-CONTINUITY
+ * VERSION: v2.38.5-HR14-STATUS-CHIP-CONTRAST
+ * CHANGELOG: v2.38.5-HR14-STATUS-CHIP-CONTRAST enforces readable lifecycle status paint for the People records table using the established WILSY status tones (submitted amber, approved green, rejected red, draft slate) without mutating EOS status truth.
  * CHANGELOG: v2.38.4-HR14-HIRING-OFFERS-ROUTE-CONTINUITY keeps Hiring and Offers selected in the address bar, browser history and direct-load refresh, using the existing governed EOS source reads.
  * CHANGELOG: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY reports source-specific failures and bounded codes rather than carrying unrelated Overview errors into Hiring.
  * CHANGELOG: v2.38.2-HR14-ROUTER-OWNED-PEOPLE-NAVIGATION delegates canonical Overview, Workforce, Organization and Headcount paths to React Router; URL updates and selected People lanes stay synchronized without direct history writes.
@@ -177,7 +178,7 @@ import OrganizationLifecycleWorkspace from './OrganizationLifecycleWorkspace.jsx
 import BusinessActivityContextWorkspace from './BusinessActivityContextWorkspace.jsx';
 import OrganizationAssignmentWorkspace from './OrganizationAssignmentWorkspace.jsx';
 import HrOnboardingPreparationWorkspace from './HrOnboardingPreparationWorkspace.jsx';
-import { workStatusClasses } from '../../theme/workStatus.js';
+import { workStatusClasses, workStatusTone } from '../../theme/workStatus.js';
 
 const DEFAULT_PAGE = Object.freeze({ offset: 0, limit: 12 });
 
@@ -4459,6 +4460,25 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @collaboration Each process needs useful columns rather than a generic data dump.
    */
   const renderRowCells = (item = {}) => {
+    // Preserve the shared status semantics even when legacy workspace CSS or
+    // an ungenerated utility selector overrides the badge class presentation.
+    // Inline paint is restricted to the EOS status cell; no state is inferred.
+    const statusPaint = (status) => {
+      const tones = {
+        neutral: { backgroundColor: '#475569', borderColor: '#475569' },
+        active: { backgroundColor: '#1d4ed8', borderColor: '#1d4ed8' },
+        success: { backgroundColor: '#047857', borderColor: '#047857' },
+        caution: { backgroundColor: '#b45309', borderColor: '#b45309' },
+        blocked: { backgroundColor: '#b91c1c', borderColor: '#b91c1c' },
+      };
+      return {
+        ...(tones[workStatusTone(status)] || tones.neutral),
+        color: '#ffffff', display: 'inline-flex', alignItems: 'center',
+        padding: '4px 9px', borderStyle: 'solid', borderWidth: 1,
+        borderRadius: 6, fontSize: 12, fontWeight: 700,
+        lineHeight: '18px', whiteSpace: 'nowrap',
+      };
+    };
     const rows = {
       employees: [item.name, item.email, item.department || 'Unassigned', item.position || 'Staff', item.status || 'ACTIVE'],
       candidates: [item.candidate_id, item.requisition_id, item.stage, item.source, item.revision],
@@ -4477,7 +4497,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     return (rows[activeTab] || rows.employees).map((value, index) => <td
       key={`${sourceIdentity}-${index}`} className="px-4 py-3 text-sm text-slate-800">
       {index === statusIndex && typeof value === 'string'
-        ? <span className={workStatusClasses(value)}>{value.replaceAll('_', ' ')}</span>
+        ? <span className={workStatusClasses(value)} style={statusPaint(value)}>{value.replaceAll('_', ' ')}</span>
         : value ?? 'Unavailable'}
     </td>);
   };
