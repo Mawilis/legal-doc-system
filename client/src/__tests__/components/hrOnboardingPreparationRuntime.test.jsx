@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR11 Non-admission Onboarding Runtime Certificate
- * VERSION: v1.0.0-HR11-MOUNTED-ONBOARDING-CERT
+ * VERSION: v1.1.0-HR11-STRICT-TENANT-OFFER-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify source-loaded approved offers, idempotent onboarding
  *          preparation, task CAS readback and permanently blocked admission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: HrOnboardingPreparationWorkspace and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.0-HR11-STRICT-TENANT-OFFER-CERT rejects foreign-tenant offer rows before rendering actionable onboarding preparation.
  * CHANGELOG: v1.0.0-HR11-MOUNTED-ONBOARDING-CERT exercises mounted tasks,
  *            truthful 404/source-unavailable separation and no fake admission.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2.
@@ -77,6 +78,14 @@ describe('HR11 authenticated non-admission onboarding preparation',()=>{
     expect(screen.queryByText(/0 total offers/)).not.toBeInTheDocument();
   });
 
+  it('never renders a foreign-tenant offer as actionable preparation',async()=>{
+    mock.offers.mockResolvedValueOnce(page([{...offer,tenant_id:'TENANT-OTHER'}]));
+    render(<HrOnboardingPreparationWorkspace tenantId="TENANT-HR11" scopeKey="SCOPE-1"/>);
+    expect(await screen.findByText(/No approved or sent offers are present/)).toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Open preparation'})).not.toBeInTheDocument();
+    expect(mock.create).not.toHaveBeenCalled();
+  });
+
   it('creates a preparation plan, verifies readback and never unblocks employment',async()=>{
     mock.read.mockRejectedValueOnce({response:{status:404}})
       .mockResolvedValueOnce(plan);
@@ -132,7 +141,7 @@ describe('HR11 authenticated non-admission onboarding preparation',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx
- * VERSION: v1.0.0-HR11-MOUNTED-ONBOARDING-CERT
+ * VERSION: v1.1.0-HR11-STRICT-TENANT-OFFER-CERT
  * AUTHORITY BOUNDARY: Mounted UI only; EOS controls all mutations.
  * TENANT POSTURE: Synthetic exact-tenant source and fresh scope.
  * FAIL-CLOSED POSTURE: Unverified receipts and source failures withhold success.
