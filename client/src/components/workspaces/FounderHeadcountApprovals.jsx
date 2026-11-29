@@ -281,7 +281,7 @@ export default function FounderHeadcountApprovals(){
       setEvidenceChecks(previous=>({...previous,[item.requisition_id]:{status:'FAILED',
         message:'Independent EOS readback could not verify this decision. No record was changed.'}}));
     }finally{
-      evidenceInFlight.current.delete(item.requisition_id);
+      if(sequence===evidenceSerial.current) evidenceInFlight.current.delete(item.requisition_id);
     }
   };
   if(!allowed)return <main className="p-6 text-slate-900" role="alert">Canonical WILSY Owner session required. No requisition data was disclosed.</main>;
