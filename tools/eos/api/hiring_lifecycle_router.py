@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS
+VERSION: v2.1.0-EXACT-SCORECARD-READBACK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v2.1.0-EXACT-SCORECARD-READBACK — Adds direct scorecard proof read and bounded paginated interview history with independent exact candidate authorization, avoiding false complete-history claims.
   v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
   v1.9.0-APPROVED-REQUISITION-PII-ADMISSION — Requires currently approved same-tenant headcount before encrypted PII custody is recorded; profile, replay and candidate binding remain requisition scoped.
   v1.8.0-ENCRYPTED-PROFILE-BINDING — Adds KMS-encrypted applicant profile creation and exact-tenant profile custody verification to both candidate create routes; offer acceptance remains disabled.
@@ -93,6 +94,7 @@ from tools.eos.saas.hr.interview_scorecard_registry import (
     COLLECTION as INTERVIEW_SCORECARD_COLLECTION,
     EVENT_COLLECTION as INTERVIEW_SCORECARD_EVENT_COLLECTION,
     InterviewScorecardRegistry, InterviewScorecardError, InterviewScorecardConflict,
+    InterviewScorecardNotFound,
 )
 from tools.eos.saas.hr.protected_applicant_profile_registry import (
     PROFILE_COLLECTION, PROFILE_EVENT_COLLECTION,
@@ -106,7 +108,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS"
+VERSION = "v2.1.0-EXACT-SCORECARD-READBACK"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -815,6 +817,8 @@ async def record_interview_scorecard(
 @router.get("/candidates/{candidate_id}/interview-scorecards")
 async def list_interview_scorecards(
     candidate_id: str,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
     context: TenantAuthorizationContext = Depends(_CANDIDATE_READ),
 ):
     """Read bounded source-authored assessments without applicant PII."""
@@ -828,15 +832,45 @@ async def list_interview_scorecards(
             tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
         )
         try:
-            records = scorecards.list_candidate(
-                tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+            records, total = scorecards.list_candidate(
+                tenant_id=context.tenant_id, candidate_id=candidate_id,
+                limit=limit, offset=offset, session=tx,
             )
         except InterviewScorecardError as error:
             raise HTTPException(status_code=503, detail=error.code) from error
         return {
             "tenant_id": context.tenant_id, "candidate_id": candidate_id,
-            "items": records, "total": len(records),
+            "items": records, "total": total, "limit": limit,
+            "offset": offset, "hasMore": offset + len(records) < total,
         }
+
+    return _transaction(read)
+
+
+@router.get("/candidates/{candidate_id}/interview-scorecards/{scorecard_id}")
+async def read_interview_scorecard(
+    candidate_id: str, scorecard_id: str,
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_READ),
+):
+    """Resolve one exact source scorecard for authenticated immutable readback."""
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    scorecards = _interview_registry(database)
+
+    def read(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, object]:
+        registry.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        try:
+            return scorecards.get(
+                tenant_id=context.tenant_id, candidate_id=candidate_id,
+                scorecard_id=scorecard_id, session=tx,
+            )
+        except InterviewScorecardNotFound as error:
+            raise HTTPException(status_code=404, detail=error.code) from error
+        except InterviewScorecardError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
 
     return _transaction(read)
 
@@ -1204,7 +1238,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS
+# VERSION: v2.1.0-EXACT-SCORECARD-READBACK
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
