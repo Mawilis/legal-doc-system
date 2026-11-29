@@ -1,5 +1,5 @@
 """TITLE: Protected applicant custody tenant, encryption and replay contracts.
-VERSION: v1.1.0-REQUISITION-BOUND-CUSTODY-CERT
+VERSION: v1.1.1-REQUISITION-BOUND-CUSTODY-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Reject non-tenant reads, plaintext persistence and divergent commands.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_protected_applicant_profile_registry.py
@@ -7,6 +7,7 @@ COLLABORATION / OWNERSHIP: Tests protected profile registry in isolation with a
     deterministic KMS protocol double; real KMS/Mongo certifications are separate.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.1.1-REQUISITION-BOUND-CUSTODY-CERT — Aligns separately authorized profile read test with unchanged read signature while enforcing requisition in binding checks.
   v1.1.0-REQUISITION-BOUND-CUSTODY-CERT covers role-scoped PII custody, divergent requisition replay and cross-requisition binding denial.
   v1.0.0-PROTECTED-PROFILE-CONTRACT-CERT — Tenant, replay, custody and KMS
   context unit scenarios for the new encrypted applicant registry.
@@ -120,7 +121,7 @@ def test_profile_creation_exposes_only_reference_and_non_pii_event():
         tenant_id=TENANT, requisition_id="REQ-A", profile_reference=reference, session=tx,
     )
     assert registry.read_profile(
-        tenant_id=TENANT, requisition_id="REQ-A", profile_reference=reference, session=tx,
+        tenant_id=TENANT, profile_reference=reference, session=tx,
     ) == FIELDS
     assert len(profiles.rows) == len(events.rows) == 1
     assert "legal_given_name" not in profiles.rows[0]
@@ -171,7 +172,7 @@ def test_cross_tenant_reference_is_indistinguishable_from_absence():
         )
     with pytest.raises(ApplicantProfileNotFound):
         registry.read_profile(
-            tenant_id="sample-tenant-b", requisition_id="REQ-A", profile_reference=reference, session=tx,
+            tenant_id="sample-tenant-b", profile_reference=reference, session=tx,
         )
 
 
@@ -199,7 +200,7 @@ def test_invalid_identity_and_unavailable_dependencies_fail_closed():
 
 
 # ARTIFACT: tests/unit/test_protected_applicant_profile_registry.py
-# VERSION: v1.1.0-REQUISITION-BOUND-CUSTODY-CERT
+# VERSION: v1.1.1-REQUISITION-BOUND-CUSTODY-CERT
 # AUTHORITY BOUNDARY: Isolated registry tests only, no authenticated HTTP claims.
 # TENANT POSTURE: Exact-tenant non-disclosure and replay tests.
 # FAIL-CLOSED POSTURE: Invalid scopes, PII fields, missing KMS and transaction reject.
