@@ -1,4 +1,21 @@
-"""Unit certification for append-only Issue #300 ownership evidence storage."""
+"""Unit certification for append-only Issue #300 ownership evidence.
+
+TITLE: WILSY Tenant Ownership Evidence Registry Unit Tests
+VERSION: v1.0.0-HISTORYLESS-OWNER-EVIDENCE-CERT
+AUTHORITY: Isolated registry tests against mock immutable ownership events.
+EPITOME: Certifies zero-history independently verified recovery, no replay,
+no orphan-event overwrite, current pointer and strict tenant scope.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_ownership_evidence_registry.py
+COLLABORATION / OWNERSHIP: WILSY Core Engineering
+CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.0.0-HISTORYLESS-OWNER-EVIDENCE-CERT proves legacy first recovery revision remains distinct
+from unverified genesis and refuses existing unpointed history.
+COMPLIANCE: POPIA section 19; GDPR Article 32; ISO 27001.
+SECURITY / PRIVACY POSTURE: All tests use synthetic identifiers and no secrets.
+TENANT BOUNDARY: Exact test tenant and no cross-tenant alias.
+AUTHORITY BOUNDARY: Mock-generated events grant no production ownership.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -194,3 +211,11 @@ def test_missing_transaction_is_rejected_before_untrusted_evidence_inspection() 
             session=None,
         )
     assert history.reads == history.writes == current.reads == current.writes == 0
+
+# ARTIFACT: tests/unit/test_tenant_ownership_evidence_registry.py
+# VERSION: v1.0.0-HISTORYLESS-OWNER-EVIDENCE-CERT
+# AUTHORITY BOUNDARY: isolated registry tests do not issue IAM
+# TENANT POSTURE: fixed tenant scope for every event
+# FAIL-CLOSED POSTURE: malformed, absent proof and replay deny
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
