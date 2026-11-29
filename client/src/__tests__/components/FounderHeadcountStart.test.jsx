@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR14 Headcount Request Source and Navigation Certification
- * VERSION: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET
+ * VERSION: v3.2.1-DECISION-REASON-DRAFT-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test task-first request, verified department picker, user-selected
  *          context help, protected drafts and two-command approval submission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: EOS organization source, HR create and submit.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.2.1-DECISION-REASON-DRAFT-CERT verifies bracketed evidence instructions cannot be submitted and completed rationale is accepted.
  * CHANGELOG: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET replaces retired
  *    draft-only, HR-prefilled assumptions with exact-tenant org choices,
  *    bounded seats, canonical URL, human copy, and two-phase EOS readback.
@@ -21,7 +22,7 @@ import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import FounderHeadcountStart, {
   HeadcountDraftSubmit,HeadcountIndependentDecision,
-  suggestHeadcountJustifications,EMPLOYMENT_RELATIONSHIPS,WORKPLACE_SUGGESTIONS,
+  suggestHeadcountJustifications,suggestHeadcountDecisionReasons,containsHeadcountDecisionDraftInstructions,EMPLOYMENT_RELATIONSHIPS,WORKPLACE_SUGGESTIONS,
 } from '../../components/hr/FounderHeadcountStart';
 import api from '../../services/api';
 
@@ -263,6 +264,24 @@ describe('First HR independent headcount decision', () => {
     expect(config.headers['Idempotency-Key']).toEqual(expect.any(String));
   });
 
+  it('requires removal of unresolved instructions before accepting a suggested reason', async () => {
+    const complete={...record,title:'HR Director',department:'DEP-EXECUTIVE',location:'Johannesburg',headcount:1};
+    const suggestion=suggestHeadcountDecisionReasons(complete,'APPROVE')[0].body;
+    expect(containsHeadcountDecisionDraftInstructions(suggestion)).toBe(true);
+    expect(containsHeadcountDecisionDraftInstructions('Approved because signed workload evidence was reviewed.')).toBe(false);
+    render(<HeadcountIndependentDecision tenantId={TENANT} admitted requisition={complete}/>);
+    fireEvent.click(screen.getByRole('button',{name:'Review decision'}));
+    fireEvent.click(screen.getByRole('button',{name:'Suggest a decision reason'}));
+    fireEvent.click(screen.getByRole('button',{name:/Business need/}));
+    expect(screen.getByRole('alert')).toHaveTextContent('Complete the bracketed evidence prompts');
+    expect(screen.getByRole('button',{name:'Approve requisition'})).toBeDisabled();
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('textbox',{name:'Reason for approval'}),{
+      target:{value:'Approval recommended following verification of business need and recorded resourcing review.'},
+    });
+    expect(screen.getByRole('button',{name:'Approve requisition'})).toBeEnabled();
+  });
+
   it('reflects maker-checker denial without pretending approval', async () => {
     api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: 'REQUISITION_MAKER_CHECKER_VIOLATION' } } });
     render(<HeadcountIndependentDecision tenantId={TENANT} admitted requisition={record}/>);
@@ -283,7 +302,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET
+ * VERSION: v3.2.1-DECISION-REASON-DRAFT-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
