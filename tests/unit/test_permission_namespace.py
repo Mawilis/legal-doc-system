@@ -4,8 +4,9 @@ SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by th
 TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
+CHANGELOG: v1.26.0-FOUNDER-CORPORATE-INTAKE-ROLE-PARITY verifies exact corporate evidence read/upload static granting roles include active-assignment-only ENTERPRISE_ADMIN eligibility, preserving canonical business-role and tenant restrictions, with reviewer reserved independently.
 TITLE: WILSY OS Permission Namespace Canon Certification.
-VERSION: v1.25.0-HR16-CORPORATE-PERMISSION-CERT
+VERSION: v1.26.0-FOUNDER-CORPORATE-INTAKE-ROLE-PARITY
 AUTHORITY: Certification of immutable permission vocabulary semantics only.
 EPITOME: Proves bounded namespaces, fail-closed metadata, deterministic policy
 bytes, and exact own-tenant subscription/plan/WILSY AI capacity,
@@ -14,7 +15,7 @@ semantics and exact WILSY platform-employer permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_permission_namespace.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
-CHANGELOG: v1.25.0-HR16-CORPORATE-PERMISSION-CERT certifies 214 canonical permissions and 217 total rows after three independent, canonical-tenant corporate-evidence permissions; historical Organization entries and their separate authorization remain unchanged.
+CHANGELOG: v1.26.0-FOUNDER-CORPORATE-INTAKE-ROLE-PARITY certifies 214 canonical permissions and 217 total rows after three independent, canonical-tenant corporate-evidence permissions; historical Organization entries and their separate authorization remain unchanged.
 CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT extends the exact canonical count by two own-tenant and two platform-employer organization permissions; no anonymous, cross-tenant, implicit or financial grants are admitted.
 CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT pins 205 explicit canonical
 permissions and 208 rows after exactly two non-inherited participant pairs,
@@ -1287,8 +1288,8 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
         "platform_employer:hiring_offer:send": {"HR_MANAGER"},
         "platform_employer:hiring_offer:sign": {"TENANT_OWNER"},
         "platform_employer:employee_admission:create": {"PLATFORM_EMPLOYEE_ADMISSION_OFFICER"},
-        "platform_employer:corporate_evidence:read": {"TENANT_OWNER"},
-        "platform_employer:corporate_evidence:upload": {"TENANT_OWNER"},
+        "platform_employer:corporate_evidence:read": {"ENTERPRISE_ADMIN", "TENANT_OWNER"},
+        "platform_employer:corporate_evidence:upload": {"ENTERPRISE_ADMIN", "TENANT_OWNER"},
         "platform_employer:corporate_evidence:review": {"PLATFORM_CORPORATE_EVIDENCE_REVIEWER"},
     }
     assert set(expected_role_sets) == set(PLATFORM_EMPLOYER_PERMISSIONS)
@@ -1305,7 +1306,7 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
 
 
 # ARTIFACT: tests/unit/test_permission_namespace.py
-# VERSION: v1.25.0-HR16-CORPORATE-PERMISSION-CERT
+# VERSION: v1.26.0-FOUNDER-CORPORATE-INTAKE-ROLE-PARITY
 # AUTHORITY BOUNDARY: certifies permission metadata and designated static role definitions only; assignments and current authorization remain separate
 # TENANT POSTURE: exact WILSY employer tenant enforcement and customer HR entitlement checks remain independent runtime gates
 # FAIL-CLOSED POSTURE: offer acceptance is absent; employee admission has one unassigned role and no operation binding or route
