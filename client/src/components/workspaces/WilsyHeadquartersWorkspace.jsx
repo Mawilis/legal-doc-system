@@ -6,6 +6,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
  * VERSION: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT
+ * CHANGELOG: v2.4.3-FOUNDER-HEADCOUNT-HQ-INTEGRATION routes canonical WILSY Owner's hiring decisions through the new source-owned Founder queue under Headquarters, exposes it in sidebar and ensures browser refresh deep-link continuity. Legacy command panel is not mounted for this Owner path.
  * CHANGELOG: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT sends the Owner's explicit HR capacity request to the existing global confirmation flow without prematurely revoking their session or inventing HR grants.
  * CHANGELOG: v4.24.0-MY-WORK-ROUTE-CURRENTNESS records My Work navigation and exact source-key handoffs in canonical Headquarters URL state, preserving refresh, browser back and EOS re-verification.
  * CHANGELOG: v4.23.0-MY-WORK-CANVAS-OWNERSHIP grants the existing EOS My Work queue the complete Headquarters application canvas, removing duplicate navigation/frame constraints while retaining the global footer and server-owned command authority.
@@ -221,6 +222,7 @@ import TenantModuleWorkspace from '../os/TenantModuleWorkspace.jsx';
 
 const HRDashboard = lazy(() => import('../hr/HrDashboard.jsx'));
 const OwnerPeopleGovernanceWorkspace = lazy(() => import('./OwnerPeopleGovernanceWorkspace.jsx'));
+const FounderHeadcountApprovals = lazy(() => import('./FounderHeadcountApprovals.jsx'));
 
 const departments = [
   { id: 'engineering', label: 'Engineering', icon: Code2, description: 'Product delivery, repository activity, releases and CI evidence.' },
@@ -236,7 +238,7 @@ const businessModels = [
   'Clinics', 'Spare-parts businesses', 'Mechanics & workshops',
   'Vehicle dealerships', 'Agriculture', 'General trading',
 ];
-const linkedSections = new Set(['hr-workspace', 'operations', 'diagnostics', 'projects']);
+const linkedSections = new Set(['hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects']);
 const navigationGroups = [
   { id: 'departments', label: 'Departments', icon: Building2, items: [
     { id: 'engineering', label: 'Engineering', icon: Code2 },
@@ -1045,7 +1047,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     }));
   };
 
-  const peopleOwnsCanvas = section === 'hr-workspace' && !showMyWork;
+  const founderHeadcountCanvas = section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner' && !showMyWork;
+  const peopleOwnsCanvas = (section === 'hr-workspace' || founderHeadcountCanvas) && !showMyWork;
   const applicationOwnsCanvas = peopleOwnsCanvas || showMyWork;
   return (
     <main className="wilsyHqShell" data-wilsy-headquarters="operating-workspace" data-company-purpose={platformOwnerWorkspace ? 'PLATFORM_OWNER' : undefined}>
@@ -1059,6 +1062,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{currentSnapshot && <span className="hq-nav-badge">{currentSnapshot.summary.active_count}</span>}</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('people')} className="hq-nav-button" aria-label="Organisation & People" aria-current={section === 'people' ? 'page' : undefined}><Users/> Organisation</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('hr-workspace')} className="hq-nav-button" aria-current={section === 'hr-workspace' ? 'page' : undefined}><BriefcaseBusiness/> HR & People</button>
+            {platformOwnerWorkspace && operatingCapacity === 'tenant_owner' &&
+              <button type="button" data-nav-destination="true" onClick={() => navigateSection('hiring')}
+                className="hq-nav-button" aria-current={section === 'hiring' ? 'page' : undefined}>
+                <CheckCircle2/> Founder headcount decisions
+              </button>}
             {platformOwnerWorkspace && operatingCapacity === 'tenant_owner' &&
               <button type="button" data-nav-destination="true"
                 onClick={() => navigate('/headquarters/organization-approvals')}
@@ -1293,7 +1301,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   )}
                 </section>
               )}
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><ActionCard title="Hiring" detail="Approved headcount and source-owned requisitions" onClick={() => setSection('hiring')} icon={BriefcaseBusiness}/><ActionCard title="Employee onboarding" detail="Offer acceptance and employee admission remain unavailable pending independent identity binding" onClick={() => setSection('onboarding')} icon={Users}/><ActionCard title="Open HR workspace" detail="Customer HR remains independently entitlement- and tenant-authorized" onClick={() => setSection('hr-workspace')} icon={ArrowUpRight}/></div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><ActionCard title="Founder headcount decisions" detail="Review submitted requisitions through EOS Founder authority" onClick={() => navigateSection('hiring')} icon={CheckCircle2}/><ActionCard title="Employee onboarding" detail="Offer acceptance and employee admission remain separately governed" onClick={() => navigateSection('onboarding')} icon={Users}/><ActionCard title="Open HR workspace" detail="People management and organization governance" onClick={() => navigateSection('hr-workspace')} icon={ArrowUpRight}/></div>
             </>
           ) : section === 'diagnostics' ? (
             <>
@@ -1319,6 +1327,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                         }));
                       }}/>
                   : <HRDashboard user={authUser} onReturnToHeadquarters={() => navigateSection('overview')}/>}
+              </Suspense>
+            </section>
+          ) : section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner' ? (
+            <section className="hq-people-app" aria-label="Founder headcount decisions" data-workspace-ownership="PEOPLE">
+              <Suspense fallback={<section role="status" className="hq-people-loading">Verifying Founder headcount decisions…</section>}>
+                <FounderHeadcountApprovals embedded onReturnToHeadquarters={() => navigateSection('overview')}/>
               </Suspense>
             </section>
           ) : section === 'hiring' ? (
