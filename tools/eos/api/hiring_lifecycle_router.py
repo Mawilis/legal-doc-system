@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v1.8.0-ENCRYPTED-PROFILE-BINDING
+VERSION: v1.9.0-APPROVED-REQUISITION-PII-ADMISSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.9.0-APPROVED-REQUISITION-PII-ADMISSION — Requires currently approved same-tenant headcount before encrypted PII custody is recorded; profile, replay and candidate binding remain requisition scoped.
   v1.8.0-ENCRYPTED-PROFILE-BINDING — Adds KMS-encrypted applicant profile creation and exact-tenant profile custody verification to both candidate create routes; offer acceptance remains disabled.
   v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE — Adds a distinct authorized candidate intake route with server-issued opaque identity, exact-tenant approved-requisition checks, existing protected profile-reference contract, and transactionally reconciled idempotency replay. Does not claim to store PII or perform identity proofing.
   v1.6.0-SAFE-MY-WORK-PROJECTION — Adds an internal, source-owned, minimal
@@ -99,7 +100,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v1.8.0-ENCRYPTED-PROFILE-BINDING"
+VERSION = "v1.9.0-APPROVED-REQUISITION-PII-ADMISSION"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -165,8 +166,9 @@ class CandidateCreate(StrictModel):
 
 
 class ApplicantProfileCreate(StrictModel):
-    """PII intake with KMS encryption, returning only an opaque reference."""
+    """PII intake for an already approved tenant recruiting requisition."""
 
+    requisition_id: str = Field(min_length=1, max_length=180)
     legal_given_name: str = Field(min_length=1, max_length=240)
     legal_family_name: str = Field(min_length=1, max_length=240)
     contact_email: str = Field(min_length=3, max_length=254)
@@ -452,12 +454,13 @@ def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
 
 def _verify_profile(
     custody: ProtectedApplicantProfileRegistry, *,
-    tenant_id: str, profile_reference: str, session: Any,
+    tenant_id: str, requisition_id: str, profile_reference: str, session: Any,
 ) -> None:
     """Reject a missing, invalid or cross-tenant profile before candidate writes."""
     try:
         custody.verify_reference(
-            tenant_id=tenant_id, profile_reference=profile_reference, session=session,
+            tenant_id=tenant_id, requisition_id=requisition_id,
+            profile_reference=profile_reference, session=session,
         )
     except ApplicantProfileNotFound as error:
         raise HTTPException(status_code=409, detail=error.code) from error
@@ -477,12 +480,37 @@ async def create_applicant_profile(
     if database is None:
         raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
     custody = _profile_registry(database)
-    fields = body.model_dump(exclude_none=True)
+    fields = body.model_dump(exclude_none=True, exclude={"requisition_id"})
+    headcount_current = database.get_collection(
+        HEADCOUNT_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
+        read_concern=ReadConcern("majority"),
+    )
+    headcount_events = database.get_collection(
+        HEADCOUNT_EVENT_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
+        read_concern=ReadConcern("majority"),
+    )
+    try:
+        HeadcountRequisitionRegistry.ensure_indexes(headcount_current, headcount_events)
+    except HeadcountRequisitionRegistryError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+    headcount = HeadcountRequisitionRegistry(headcount_current, headcount_events)
 
     def command(_hiring: HiringLifecycleRegistry, tx: Any) -> str:
         try:
+            try:
+                requisition = headcount.get(
+                    tenant_id=context.tenant_id, requisition_id=body.requisition_id,
+                    session=tx,
+                )
+            except HeadcountRequisitionNotFound as error:
+                raise HTTPException(
+                    status_code=409, detail="HIRING_APPROVED_REQUISITION_REQUIRED",
+                ) from error
+            if requisition.status is not RequisitionStatus.APPROVED:
+                raise HTTPException(status_code=409, detail="HIRING_APPROVED_REQUISITION_REQUIRED")
             return custody.create_profile(
-                tenant_id=context.tenant_id, actor_principal_id=context.identity.identity_id,
+                tenant_id=context.tenant_id, requisition_id=body.requisition_id,
+                actor_principal_id=context.identity.identity_id,
                 idempotency_key=idempotency_key, fields=fields, session=tx,
             )
         except ApplicantProfileConflict as error:
@@ -556,7 +584,7 @@ async def create_candidate(
                 detail="HIRING_APPROVED_REQUISITION_REQUIRED",
             )
         _verify_profile(
-            custody, tenant_id=context.tenant_id,
+            custody, tenant_id=context.tenant_id, requisition_id=body.requisition_id,
             profile_reference=body.candidate_profile_reference, session=tx,
         )
         return registry.create_candidate(
@@ -617,7 +645,7 @@ async def intake_candidate(
             raise HTTPException(status_code=409, detail="HIRING_APPROVED_REQUISITION_REQUIRED")
 
         _verify_profile(
-            custody, tenant_id=tenant_id,
+            custody, tenant_id=tenant_id, requisition_id=body.requisition_id,
             profile_reference=body.candidate_profile_reference, session=tx,
         )
         prior = db[EVENT_COLLECTION].find_one(
@@ -1046,7 +1074,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v1.8.0-ENCRYPTED-PROFILE-BINDING
+# VERSION: v1.9.0-APPROVED-REQUISITION-PII-ADMISSION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
