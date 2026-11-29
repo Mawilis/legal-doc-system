@@ -5,7 +5,7 @@ EPITOME: Verify immutable Founder decision basis and tenant-specific maker-check
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr14_founder_headcount_compensating_review.py
 COLLABORATION / OWNERSHIP: headcount_requisition domain, router and exact-tenant IAM admission.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.0.0 certifies compensating Founder aggregate evidence, canonical tenant only, substantive reason, ordinary legacy fingerprints and denial for all other tenants.
+CHANGELOG: v1.0.0-FOUNDER-HEADCOUNT-COMPENSATING-DECISION-CERT certifies compensating Founder aggregate evidence, canonical tenant only, substantive reason, ordinary legacy fingerprints and denial for all other tenants.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic principal identifiers and no financial, candidate, employee or credential records.
 TENANT BOUNDARY: Canonical WILSY approval explicitly differs from paying tenant decisions.
