@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.1.0-ROLE-FAMILIES-AND-CAPACITY-EXPLANATIONS
+ * VERSION: v3.1.1-EMPLOYER-CONTEXT-CAPACITY-GUIDANCE
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.1.1-EMPLOYER-CONTEXT-CAPACITY-GUIDANCE limits Founder-specific headcount guidance to the EOS-issued Founder designation in the canonical WILSY company tenant, while other employers receive contextual non-presumptive authorization instructions.
  * CHANGELOG: v3.1.0-ROLE-FAMILIES-AND-CAPACITY-EXPLANATIONS separates role-category browsing and user-entered titles, and explains the HR Manager creation versus HR Director decision boundary without relaxing EOS authorization.
  * CHANGELOG: v3.0.2-NONREDUNDANT-HEADCOUNT-NAVIGATION distinguishes Back to headcount navigation from Cancel unsent request, reducing duplicate header/footer action labels.
  * CHANGELOG: v3.0.1-VISIBLE-HEADCOUNT-ACTIONS keeps the actual Save draft and Submit for approval controls visible above the uniform OS footer during form scrolling.
@@ -158,9 +159,28 @@ const safeCode = error => {
 
 export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequisitions = null, onCreated, onRouteChange }) {
   const auth=useAuth() || {};
-  const selectedCapacity=auth.user?.role;
+  const selectedCapacity=auth.user?.businessRole || auth.user?.role;
   const canCreateDraft=selectedCapacity==='tenant_hr_manager';
   const directorViewing=selectedCapacity==='tenant_hr_director';
+  // Founder guidance requires both authenticated employer identity and EOS-issued designation.
+  // Never infer Founder status from role, display name, or a browser-selected tenant alone.
+  const isVerifiedWilsyFounder=tenantId==='WILSYTENANT-4CD2FZ4O'
+    && auth.user?.tenantId===tenantId
+    && auth.user?.institutionalDesignation==='Founder'
+    && auth.user?.workspaceContractVersion==='v1.0.0-WILSY-EOS-WORKSPACE-RESOLUTION';
+  const employerContext=tenantId==='WILSYTENANT-4CD2FZ4O' ? 'WILSY employer workspace' : 'this employer workspace';
+  const guidanceTitle=isVerifiedWilsyFounder && directorViewing
+    ? 'HR Director reviews headcount requests'
+    : directorViewing ? 'Your current capacity cannot create headcount requests'
+      : 'Headcount creation is unavailable in this capacity';
+  const guidanceDescription=isVerifiedWilsyFounder && directorViewing
+    ? 'Your selected HR Director capacity can review submitted requests but cannot create or submit drafts. Switch to HR Manager using your account profile and complete the governed sign-in. The capacities remain separate.'
+    : directorViewing
+      ? 'For '+employerContext+', this signed-in HR Director capacity is not eligible to create or submit headcount requests. Use your organization’s authorized headcount creator or change to an eligible capacity through the account profile. The employer’s current EOS permissions determine access.'
+      : 'The current operating capacity is not eligible to create a headcount request for '+employerContext+'. Ask your employer’s administrator which capacity is assigned to this workflow, and select that capacity through the governed sign-in.';
+  const guidanceFootnote=isVerifiedWilsyFounder && directorViewing
+    ? 'EOS still requires valid employer membership and assigned permissions; selecting a capacity does not itself grant access.'
+    : 'Access depends on the employer’s active membership, entitlements and EOS-assigned permissions. Changing a capacity does not grant access by itself.';
   const [roleFamily,setRoleFamily]=useState('');
   const [open, setOpen] = useState(() => window.location.pathname === '/people/headcount/new');
   const [organization, setOrganization] = useState({status:'IDLE',departments:[],positions:[]});
@@ -285,9 +305,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     event.preventDefault();
     const intent = event.nativeEvent?.submitter?.value === 'submit' ? 'submit' : 'draft';
     if (!admitted || !tenantId || !canCreateDraft || inFlight.current) {
-      setStatus({kind:'ERROR',text:directorViewing
-        ? 'You are signed in as HR Director. HR Managers create requests; HR Directors review them. Change capacity through the account profile and complete sign-in.'
-        : 'This session is not confirmed as HR Manager. No request was sent. Choose an authorized HR Manager capacity in your account profile.'});
+      setStatus({kind:'ERROR',text:guidanceDescription+' No request was sent.'});
       return;
     }
     if (overlaps.length > 0 && overlapAcknowledgementKey !== overlapKey) {
@@ -412,11 +430,9 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
       </header>}
       {status.kind !== 'IDLE' && <p role={status.kind==='ERROR'?'alert':'status'} className={'mt-1 rounded-md px-3 py-2 text-sm '+(status.kind==='ERROR'?'border border-rose-200 bg-rose-50 text-rose-900':'text-slate-800')}>{status.text}</p>}
       {open && !canCreateDraft && <section role="status" aria-label="Headcount creation access" className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-slate-900">
-        <h3 className="font-bold">{directorViewing?'HR Director reviews headcount requests':'Headcount creation requires HR Manager capacity'}</h3>
-        <p className="mt-1">{directorViewing
-          ? 'Your selected HR Director capacity can review submitted requests but cannot create or submit drafts. Switch to HR Manager using your account profile and complete the governed sign-in. The capacities remain separate.'
-          : 'This session is not confirmed as HR Manager. Select an authorized HR Manager capacity through your account profile.'}</p>
-        <p className="mt-2 text-xs text-slate-700">EOS still requires valid employer membership and assigned permissions; selecting a capacity does not itself grant access.</p>
+        <h3 className="font-bold">{guidanceTitle}</h3>
+        <p className="mt-1">{guidanceDescription}</p>
+        <p className="mt-2 text-xs text-slate-700">{guidanceFootnote}</p>
       </section>}
       <div id="first-hr-headcount-form" hidden={!open}>
         {open && canCreateDraft && <form onSubmit={submit} className="mt-3 grid gap-4 rounded-lg border border-slate-300 bg-white p-4 sm:grid-cols-2">
@@ -726,7 +742,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.1.0-ROLE-FAMILIES-AND-CAPACITY-EXPLANATIONS
+ * VERSION: v3.1.1-EMPLOYER-CONTEXT-CAPACITY-GUIDANCE
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
