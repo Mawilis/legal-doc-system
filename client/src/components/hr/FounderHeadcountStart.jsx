@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v2.1.0-STALENESS-GUARDED-COMPOSER
+ * VERSION: v2.2.0-SOURCE-VERIFIED-OVERLAP-REVIEW
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v2.2.0-SOURCE-VERIFIED-OVERLAP-REVIEW shows candidate duplicate requisition references solely from the authenticated verified EOS page, labels partial pages honestly, and requires explicit overlap review before submitting another matching request.
  * CHANGELOG: v2.1.0-STALENESS-GUARDED-COMPOSER blocks submission of a selected suggested draft after requisition context changes until the user explicitly revises or reselects it, and clears accepted form state to avoid stale subsequent requests.
  * CHANGELOG: v2.0.0-CONTEXT-AWARE-HEADCOUNT-COMPOSER expands editable position titles for paying employers, supplies three transparent rule-based context drafts only on explicit user selection, retains unsent edits, and keeps EOS and maker-checker boundaries unchanged.
  * CHANGELOG: v1.2.0-INDEPENDENT-HEADCOUNT-DECISION adds EOS-authorized approve/reject with separate decision reason and revision CAS; maker/checker remains strictly source-owned.
@@ -93,11 +94,12 @@ const safeCode = error => {
   return /^[A-Z0-9_]{3,100}$/.test(String(code)) ? String(code) : 'HEADCOUNT_COMMAND_UNVERIFIED';
 };
 
-export default function FounderHeadcountStart({ tenantId, admitted, onCreated }) {
+export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequisitions = null, onCreated }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ ...EMPTY });
   const [draftChoice, setDraftChoice] = useState('');
   const [draftRequiresReview, setDraftRequiresReview] = useState(false);
+  const [overlapAcknowledgementKey, setOverlapAcknowledgementKey] = useState('');
   const [status, setStatus] = useState({ kind: 'IDLE', text: '' });
   const keyRef = useRef(null);
   const inFlight = useRef(false);
@@ -108,6 +110,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
     setForm({ ...EMPTY });
     setDraftChoice('');
     setDraftRequiresReview(false);
+    setOverlapAcknowledgementKey('');
     setStatus({ kind: 'IDLE', text: '' });
     keyRef.current = null;
   }, [tenantId]);
@@ -115,7 +118,10 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
     keyRef.current = null;
     if (name === 'business_justification') {
       setDraftRequiresReview(false);
-    } else if (draftChoice) {
+    } else {
+      setOverlapAcknowledgementKey('');
+    }
+    if (name !== 'business_justification' && draftChoice) {
       // Requisition context changed after a chosen draft. Retain the text so
       // the operator can revise it, but reject it until explicitly reviewed.
       setDraftRequiresReview(true);
@@ -124,6 +130,21 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
     setForm(previous => ({ ...previous, [name]: value }));
     setStatus({ kind: 'IDLE', text: '' });
   };
+  const sourcePageVerified = admitted && tenantId
+    && verifiedRequisitions?.tenantId === tenantId
+    && Array.isArray(verifiedRequisitions?.records)
+    && Number.isSafeInteger(verifiedRequisitions?.total)
+    && Number.isSafeInteger(verifiedRequisitions?.offset)
+    && typeof verifiedRequisitions?.hasMore === 'boolean';
+  const verifiedRows = sourcePageVerified ? verifiedRequisitions.records : [];
+  const normalized = value => String(value || '').trim().toLocaleLowerCase();
+  const overlaps = verifiedRows.filter(row =>
+    row && typeof row.id === 'string' && typeof row.title === 'string'
+    && ['DRAFT', 'SUBMITTED', 'APPROVED'].includes(row.status)
+    && normalized(row.title) === normalized(form.position_title)
+    && normalized(row.department) === normalized(form.department_id));
+  const overlapKey = [tenantId,normalized(form.position_title),normalized(form.department_id),
+    ...overlaps.map(row=>row.id).sort()].join(':');
   const drafts = suggestHeadcountJustifications(form);
   const insertSuggestedDraft = suggestion => {
     if (!admitted || inFlight.current || !drafts.some(item => item.id === suggestion.id)) return;
@@ -136,6 +157,10 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
   const submit = async event => {
     event.preventDefault();
     if (!admitted || !tenantId || inFlight.current) return;
+    if (overlaps.length > 0 && overlapAcknowledgementKey !== overlapKey) {
+      setStatus({kind:'ERROR',text:'An existing matching requisition appears on the verified page. Review its status and acknowledge the potential overlap before submitting another request.'});
+      return;
+    }
     if (draftRequiresReview) {
       setStatus({ kind: 'ERROR', text: 'Requisition details changed after the suggested draft. Review and edit the justification or choose a current suggestion before submitting.' });
       return;
@@ -182,6 +207,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
       setForm({ ...EMPTY });
       setDraftChoice('');
       setDraftRequiresReview(false);
+      setOverlapAcknowledgementKey('');
       keyRef.current = null;
       if (typeof onCreated === 'function') {
         try {
@@ -247,6 +273,26 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
               onChange={event => update('work_location', event.target.value)}
               placeholder="Employer workplace" className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900"/>
           </label>
+          <aside aria-label="Existing headcount review" className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <h3 className="text-sm font-bold text-slate-900">Existing headcount context</h3>
+            {sourcePageVerified ? <>
+              <p className="mt-1 text-xs text-slate-700">Verified EOS page: {verifiedRows.length} of {verifiedRequisitions.total} requisitions, starting at offset {verifiedRequisitions.offset}. {verifiedRequisitions.hasMore ? 'More source pages exist; this is not a full-employer duplicate check.' : 'Only the currently loaded authorized page is compared.'}</p>
+              {overlaps.length > 0 ? <div className="mt-2 rounded-md border border-blue-200 bg-white p-3">
+                <p className="text-sm font-semibold text-slate-900">{overlaps.length} possible overlapping requisition{overlaps.length===1?'':'s'} on this verified page</p>
+                <ul className="mt-2 grid gap-1 text-xs text-slate-700">
+                  {overlaps.slice(0,4).map(row=><li key={row.id}>{row.id} · {row.title} · {row.status}</li>)}
+                  {overlaps.length>4 && <li>And {overlaps.length-4} additional matching records on this page</li>}
+                </ul>
+                <label className="mt-3 flex items-start gap-2 text-sm font-semibold text-slate-900">
+                  <input type="checkbox" aria-label="Acknowledge reviewed overlapping requisitions"
+                    checked={overlapAcknowledgementKey===overlapKey}
+                    onChange={event=>setOverlapAcknowledgementKey(event.target.checked?overlapKey:'')}
+                    className="mt-0.5 size-4 accent-blue-800"/>
+                  I reviewed these requests and still need an additional requisition.
+                </label>
+              </div> : <p className="mt-2 text-xs text-slate-700">No exact role-and-department match appears on this loaded page. Other pages may contain relevant requests.</p>}
+            </> : <p role="status" className="mt-1 text-xs text-slate-700">Headcount context is not source-verified. No duplicate count is inferred; source authorization still controls submission.</p>}
+          </aside>
           <div className="sm:col-span-2" aria-label="Business case composer">
             <label htmlFor="wilsy-headcount-business-case" className="block text-xs font-semibold text-slate-800">Business justification *</label>
             <p className="mt-1 text-xs text-slate-700">Use your own evidence or select a role-aware draft below. Nothing is inserted or sent automatically.</p>
@@ -478,7 +524,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v2.1.0-STALENESS-GUARDED-COMPOSER
+ * VERSION: v2.2.0-SOURCE-VERIFIED-OVERLAP-REVIEW
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
