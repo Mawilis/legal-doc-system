@@ -3032,6 +3032,12 @@ PLATFORM_EMPLOYER_BINDINGS = {
         "platform_employer:hiring_offer:sign",
     "platform_employer_employee_admission_create":
         "platform_employer:employee_admission:create",
+    "platform_employer_corporate_evidence_read":
+        "platform_employer:corporate_evidence:read",
+    "platform_employer_corporate_evidence_upload":
+        "platform_employer:corporate_evidence:upload",
+    "platform_employer_corporate_evidence_review":
+        "platform_employer:corporate_evidence:review",
 }
 
 
@@ -3086,6 +3092,7 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_hiring_offer_read",
             "platform_employer_hiring_offer_decide",
             "platform_employer_employee_admission_create",
+            "platform_employer_corporate_evidence_review",
         },
         "tenant_owner": {
             "platform_employer_hiring_offer_sign",
@@ -3093,6 +3100,8 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             # decision and exact tenant scope remain mandatory for commands.
             "platform_employer_organization_read",
             "platform_employer_organization_decide",
+            "platform_employer_corporate_evidence_read",
+            "platform_employer_corporate_evidence_upload",
         },
     }
     for role, operations in expected.items():
