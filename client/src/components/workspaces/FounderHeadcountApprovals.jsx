@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Canonical Founder Headcount Decisions
- * VERSION: v1.2.1-VERIFIED-LEGACY-EOS-DECISION-READBACK
+ * VERSION: v1.3.0-COMPACT-EXPANDABLE-DECISION-HISTORY
  * AUTHORITY: Python EOS headcount-requisition read and decision IAM exclusively.
  * EPITOME: Source-verified exact-tenant Founder Owner queue for compensating decisions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.3.0 renders compact, accessible source-backed decision rows with on-demand detailed evidence; one entry expanded at a time, reset across tenant/session/page changes, and no static audit cards by default.
  * CHANGELOG: v1.2.1 uses an additional authenticated, exact-tenant full-record read only when the older EOS overview omits terminal decision evidence; matches source ID/revision/status and retains fail-closed evidence validation without exposing principal IDs.
  * CHANGELOG: v1.2.0 shows approved and rejected requisitions with EOS-projected decision reference, timestamp, reason and basis after refresh, retaining pagination and verified-only display; terminal evidence is strict-validated before use.
  * CHANGELOG: v1.1.1 secures the nested EOS review action against inherited gold button text while preserving modal behavior and focus visibility.
@@ -65,6 +66,16 @@ const FOUNDER_HEADCOUNT_STYLES = `
 .founderHeadcount .fh-button:disabled {opacity:.65;cursor:not-allowed;background:#f3f5f8 !important;color:#52627a !important;-webkit-text-fill-color:#52627a !important;}
 .founderHeadcount .fh-decision-approved {background:#047857 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1px solid #047857;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:normal;}
 .founderHeadcount .fh-decision-rejected {background:#b91c1c !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1px solid #b91c1c;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:normal;}
+.founderHeadcount .fh-history-item {border:1px solid #ccd8e8;border-radius:10px;background:#fff;overflow:hidden;}
+.founderHeadcount .fh-history-trigger {display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:12px 16px;border:0;background:#fff !important;text-align:left;cursor:pointer;color:#142947 !important;-webkit-text-fill-color:#142947 !important;text-transform:none !important;letter-spacing:normal !important;}
+.founderHeadcount .fh-history-trigger:hover {background:#f3f7fc !important;}
+.founderHeadcount .fh-history-trigger:focus-visible {outline:3px solid #2563eb;outline-offset:-3px;}
+.founderHeadcount .fh-history-primary {display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;}
+.founderHeadcount .fh-history-title {font-size:15px;font-weight:750;color:#142947 !important;-webkit-text-fill-color:#142947 !important;}
+.founderHeadcount .fh-history-date {font-size:13px;white-space:nowrap;}
+.founderHeadcount .fh-history-chevron {font-size:20px;line-height:1;font-weight:600;min-width:18px;text-align:center;color:#465d7b !important;-webkit-text-fill-color:#465d7b !important;}
+.founderHeadcount .fh-history-detail {padding:16px 18px 20px;border-top:1px solid #d5dfeb;display:grid;gap:16px;}
+@media (max-width:480px){.founderHeadcount .fh-history-trigger {flex-wrap:wrap;gap:9px;padding:12px;}.founderHeadcount .fh-history-date {margin-left:0;}.founderHeadcount .fh-history-detail {padding:14px;}}
 .founderHeadcount .fh-evidence {border-top:1px solid #d5dfeb;margin-top:12px;padding-top:12px;display:grid;gap:9px;}
 .founderHeadcount .fh-evidence-reason {border:1px solid #d5dfeb;background:#f8fafc;border-radius:8px;padding:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;}
 .founderHeadcount .fh-decision-approved::selection, .founderHeadcount .fh-decision-rejected::selection {background:#34465b;color:#fff;}
@@ -169,6 +180,7 @@ export default function FounderHeadcountApprovals(){
   scopeRef.current=scope;
   const [state,setState]=useState({status:'PENDING',items:[],total:0,hasMore:false,error:''});
   const [offset,setOffset]=useState(0);
+  const [expandedDecisionId,setExpandedDecisionId]=useState(null);
   const load=useCallback(async()=>{
     const requestedScope=scope;
     if(!allowed){setState({status:'DENIED',items:[],total:0,hasMore:false,error:'OWNER_SESSION_REQUIRED'});return;}
@@ -218,6 +230,10 @@ export default function FounderHeadcountApprovals(){
   useEffect(()=>{load();},[load]);
   const submitted=useMemo(()=>state.items.filter(item=>item.status==='SUBMITTED'),[state.items]);
   const decided=useMemo(()=>state.items.filter(item=>item.status==='APPROVED'||item.status==='REJECTED'),[state.items]);
+  // A selected record must always belong to the current verified employer page.
+  const visibleExpandedId=state.status==='VERIFIED' && decided.some(item=>item.requisition_id===expandedDecisionId)
+    ? expandedDecisionId : null;
+  useEffect(()=>{setExpandedDecisionId(null);},[scope,offset]);
   if(!allowed)return <main className="p-6 text-slate-900" role="alert">Canonical WILSY Owner session required. No requisition data was disclosed.</main>;
   return <main className="founderHeadcount min-h-[65vh] p-4 sm:p-7" data-testid="founder-headcount-decisions">
     <style>{FOUNDER_HEADCOUNT_STYLES}</style>
@@ -270,22 +286,32 @@ export default function FounderHeadcountApprovals(){
               <p className="fh-muted text-sm">{decided.length} decided requisition(s) on this verified page</p>
             </div>
             {decided.length===0&&<p className="fh-muted text-sm">No recorded approvals or rejections on this page.</p>}
-            {decided.map(item=><article key={item.requisition_id} className="fh-request">
-              <div className="min-w-0">
-                <div className="fh-request-heading">
-                  <h3 className="fh-request-title">{item.position_title}</h3>
-                  <span className={item.status==='APPROVED'?'fh-decision-approved':'fh-decision-rejected'}>
-                    {item.status==='APPROVED'?'Approved':'Rejected'}
+            {decided.map(item=>{
+              const expanded=visibleExpandedId===item.requisition_id;
+              const detailId='founder-decision-'+item.requisition_id;
+              return <article key={item.requisition_id} className="fh-history-item">
+                <button type="button" className="fh-history-trigger"
+                  aria-expanded={expanded} aria-controls={detailId}
+                  onClick={()=>setExpandedDecisionId(expanded?null:item.requisition_id)}>
+                  <span className="fh-history-primary">
+                    <span className="fh-history-title">{item.position_title}</span>
+                    <span className={item.status==='APPROVED'?'fh-decision-approved':'fh-decision-rejected'}>
+                      {item.status==='APPROVED'?'Approved':'Rejected'}
+                    </span>
                   </span>
-                </div>
-                <p className="fh-reference fh-muted">{item.requisition_id}</p>
-                <dl className="fh-fields">
-                  <div className="fh-field"><dt>Department</dt><dd>{item.department_id}</dd></div>
-                  <div className="fh-field"><dt>Work location</dt><dd>{item.work_location}</dd></div>
-                  <div className="fh-field"><dt>Requested seats</dt><dd>{item.headcount}</dd></div>
-                </dl>
-                <div className="fh-evidence">
+                  <span className="fh-history-date fh-muted">
+                    <time dateTime={item.decision_evidence.decided_at}>
+                      {new Date(item.decision_evidence.decided_at).toLocaleDateString()}
+                    </time>
+                  </span>
+                  <span className="fh-history-chevron" aria-hidden="true">{expanded?'−':'+'}</span>
+                </button>
+                {expanded && <div id={detailId} className="fh-history-detail">
+                  <p className="fh-reference fh-muted">{item.requisition_id}</p>
                   <dl className="fh-fields">
+                    <div className="fh-field"><dt>Department</dt><dd>{item.department_id}</dd></div>
+                    <div className="fh-field"><dt>Work location</dt><dd>{item.work_location}</dd></div>
+                    <div className="fh-field"><dt>Requested seats</dt><dd>{item.headcount}</dd></div>
                     <div className="fh-field">
                       <dt>Decision recorded</dt>
                       <dd><time dateTime={item.decision_evidence.decided_at}>
@@ -293,21 +319,19 @@ export default function FounderHeadcountApprovals(){
                       </time></dd>
                     </div>
                     <div className="fh-field"><dt>Decision reference</dt><dd>{item.decision_evidence.decision_id}</dd></div>
-                    <div className="fh-field">
-                      <dt>Decision basis</dt>
+                    <div className="fh-field"><dt>Decision basis</dt>
                       <dd>{item.decision_evidence.decision_basis==='WILSY_CANONICAL_OWNER_HEADCOUNT_COMPENSATING_REVIEW_V1'
-                        ? 'Founder compensating review'
-                        : 'Independent review'}</dd>
+                        ? 'Founder compensating review' : 'Independent review'}</dd>
                     </div>
                   </dl>
                   <div>
                     <p className="fh-muted text-xs font-bold">Recorded decision reason</p>
                     <p className="fh-evidence-reason">{item.decision_evidence.reason}</p>
                   </div>
-                </div>
-              </div>
-            </article>)}
-          </section>
+                </div>}
+              </article>;
+            })}
+</section>
           <div className="fh-pagination">
             <button type="button" disabled={offset===0} onClick={()=>setOffset(v=>Math.max(0,v-PAGE_SIZE))}
               className="fh-button">Previous</button>
@@ -322,7 +346,7 @@ export default function FounderHeadcountApprovals(){
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderHeadcountApprovals.jsx
-// VERSION: v1.2.1-VERIFIED-LEGACY-EOS-DECISION-READBACK
+// VERSION: v1.3.0-COMPACT-EXPANDABLE-DECISION-HISTORY
 // AUTHORITY BOUNDARY: EOS-assigned Owner headcount read and decision IAM; no grant.
 // TENANT POSTURE: Canonical WILSY only, session scoped.
 // FAIL-CLOSED POSTURE: Unverified reads and command outcomes are never treated as successes.
