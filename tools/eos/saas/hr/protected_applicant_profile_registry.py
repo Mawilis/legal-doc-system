@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected applicant profile custody registry.
-VERSION: v1.0.0-ENCRYPTED-APPLICANT-CUSTODY
+VERSION: v1.1.0-CRYPTOGRAPHIC-BINDING-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Store encrypted applicant identity/contact records with exact-tenant
          transaction and immutable non-PII command evidence.
@@ -8,6 +8,7 @@ COLLABORATION / OWNERSHIP: Python EOS hiring lifecycle router owns authenticatio
     authorization, approved-headcount admission and command transaction.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.1.0-CRYPTOGRAPHIC-BINDING-CERT — Requires KMS decrypt and canonical payload validation before binding a profile to a candidate; hashes tenant/profile identifiers in KMS context to avoid exposing raw scope metadata in CloudTrail.
   v1.0.0-ENCRYPTED-APPLICANT-CUSTODY — Introduces KMS-encrypted applicant profile
   custody and exact-tenant, event-backed idempotent creation and binding reads.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -36,7 +37,7 @@ from bson.binary import Binary
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-ENCRYPTED-APPLICANT-CUSTODY"
+VERSION = "v1.1.0-CRYPTOGRAPHIC-BINDING-CERT"
 PROFILE_COLLECTION = "wilsy_hr_protected_applicant_profiles"
 PROFILE_EVENT_COLLECTION = "wilsy_hr_protected_applicant_profile_events"
 SCHEMA = "wilsy.hr.applicant_profile.v1"
@@ -111,7 +112,11 @@ def _reference(value: object) -> str:
 
 def _context(tenant_id: str, profile_reference: str) -> dict[str, str]:
     """Bind KMS operations cryptographically to tenant, profile and schema."""
-    return {"tenant_id": tenant_id, "profile_reference": profile_reference, "schema": SCHEMA}
+    return {
+        "tenant_scope_sha3_512": sha3_512(tenant_id.encode("utf-8")).hexdigest(),
+        "profile_scope_sha3_512": sha3_512(profile_reference.encode("utf-8")).hexdigest(),
+        "schema": SCHEMA,
+    }
 
 
 class ProtectedApplicantProfileRegistry:
@@ -269,6 +274,14 @@ class ProtectedApplicantProfileRegistry:
             not row.get("kms_key_id")
         ):
             raise ApplicantProfileError("APPLICANT_PROFILE_RECORD_CORRUPT")
+        plaintext = self._decrypt(tenant_id=tenant, profile_reference=ref, row=row)
+        try:
+            decoded = json.loads(plaintext)
+            validated = _profile_bytes(decoded)
+        except (ValueError, TypeError, UnicodeDecodeError, ApplicantProfileError) as error:
+            raise ApplicantProfileError("APPLICANT_PROFILE_PAYLOAD_CORRUPT") from error
+        if not hmac.compare_digest(validated, plaintext):
+            raise ApplicantProfileError("APPLICANT_PROFILE_PAYLOAD_CORRUPT")
 
     def read_profile(
         self, *, tenant_id: str, profile_reference: str, session: object,
@@ -310,7 +323,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/protected_applicant_profile_registry.py
-# VERSION: v1.0.0-ENCRYPTED-APPLICANT-CUSTODY
+# VERSION: v1.1.0-CRYPTOGRAPHIC-BINDING-CERT
 # AUTHORITY BOUNDARY: Caller-owned EOS IAM and transaction; registry never grants access.
 # TENANT POSTURE: Exact-tenant idempotent writes, reads, KMS context and binding checks.
 # FAIL-CLOSED POSTURE: Missing KMS, malformed ciphertext, diverging replays or absent custody reject.
