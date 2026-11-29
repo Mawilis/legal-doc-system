@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.0.0-FOUNDER-HEADCOUNT-HQ-JOURNEY-CERT
+ * VERSION: v1.1.0-FOUNDER-HEADCOUNT-CONTRAST-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.0 checks scoped high contrast on the Founder queue heading, record data, amber status and review button under inherited OS chrome styles without changing real EOS authorization.
  * CHANGELOG: v1.0.0 certifies Headquarter's sidebar/card, persisted section route, dedicated Owner source, maker acknowledgement and no access bypass.
  * COMPLIANCE: AGENTS.md, WCAG 2.2, POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Static source assertions without credentials or personal data.
@@ -24,6 +25,20 @@ const app=src('App.jsx');
 const decisions=src('components/hr/FounderHeadcountStart.jsx');
 
 describe('HR14 Founder headcount discoverability and authority',()=>{
+  it('keeps the source-backed Founder queue legible under inherited legacy gold rules',()=>{
+    expect(owner).toContain('founderHeadcount min-h-[65vh]');
+    expect(owner).toContain('FOUNDER_HEADCOUNT_STYLES');
+    expect(owner).toContain('-webkit-text-fill-color:#142947 !important');
+    expect(owner).toContain('.founderHeadcount .fh-status');
+    expect(owner).toContain('background:#b45309 !important');
+    expect(owner).toContain('-webkit-text-fill-color:#fff !important');
+    expect(owner).toContain('.founderHeadcount .fh-action button');
+    expect(owner).toContain('fh-fields');
+    expect(owner).toContain('data-testid="founder-headcount-decisions"');
+    expect(owner).toContain('role="alert"');
+    expect(owner).toContain('current_principal_is_maker');
+  });
+
   it('makes the decision surface available directly inside Headquarters',()=>{
     expect(headquarters).toContain('Founder headcount decisions');
     expect(headquarters).toContain('Founder headcount');
@@ -51,7 +66,7 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
 });
 
 // ARTIFACT: client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
-// VERSION: v1.0.0-FOUNDER-HEADCOUNT-HQ-JOURNEY-CERT
+// VERSION: v1.1.0-FOUNDER-HEADCOUNT-CONTRAST-CERT
 // AUTHORITY BOUNDARY: Static source checks only, server IAM required.
 // TENANT POSTURE: Canonical Founder Owner only.
 // FAIL-CLOSED POSTURE: No fallback to unverified records or legacy Owner self-approval.
