@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v2.3.2-READABLE-HEADCOUNT-REVIEW
+ * VERSION: v3.0.0-TASK-FIRST-SOURCE-BOUND-REQUEST
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.0.0-TASK-FIRST-SOURCE-BOUND-REQUEST replaces raw department identifiers, static disclaimers and fixed-one-seat creation with exact-EOS department picker, bounded seats, progressive optional drafting help, source-only overlap warning and a truthful save-draft/submit-for-approval command journey.
  * CHANGELOG: v2.3.2-READABLE-HEADCOUNT-REVIEW exposes an exact scoped contract for source-context contrast independent of legacy People heading text fill.
  * CHANGELOG: v2.3.1-CLEAR-ROLE-CHOICE removes assumed HR Director/HR defaults; users actively choose a role and department; draft wording reflects every supported employment relationship, not permanent by default.
  * CHANGELOG: v2.3.0-ENTERPRISE-HEADCOUNT-INPUTS expands employment relationship categories within the existing EOS string contract; reuses versioned multi-industry position-title references; offers optional global workplace suggestions with free text; repairs low-contrast headcount context.
@@ -126,8 +127,12 @@ const safeCode = error => {
   return /^[A-Z0-9_]{3,100}$/.test(String(code)) ? String(code) : 'HEADCOUNT_COMMAND_UNVERIFIED';
 };
 
-export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequisitions = null, onCreated }) {
-  const [open, setOpen] = useState(false);
+export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequisitions = null, onCreated, onRouteChange }) {
+  const [open, setOpen] = useState(() => window.location.pathname === '/people/headcount/new');
+  const [organization, setOrganization] = useState({status:'IDLE',departments:[],positions:[]});
+  const [showDraftHelp,setShowDraftHelp] = useState(false);
+  const pendingSubmitKey = useRef(null);
+  const organizationSequence = useRef(0);
   const [form, setForm] = useState({ ...EMPTY });
   const [draftChoice, setDraftChoice] = useState('');
   const [draftRequiresReview, setDraftRequiresReview] = useState(false);
@@ -138,7 +143,10 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
   const scopeRef = useRef(tenantId);
   useEffect(() => {
     scopeRef.current = tenantId;
-    setOpen(false);
+    setOpen(window.location.pathname === '/people/headcount/new');
+    setOrganization({status:'IDLE',departments:[],positions:[]});
+    setShowDraftHelp(false);
+    pendingSubmitKey.current = null;
     setForm({ ...EMPTY });
     setDraftChoice('');
     setDraftRequiresReview(false);
@@ -146,8 +154,57 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     setStatus({ kind: 'IDLE', text: '' });
     keyRef.current = null;
   }, [tenantId]);
+  useEffect(() => {
+    const onPop = () => setOpen(window.location.pathname === '/people/headcount/new');
+    window.addEventListener('popstate',onPop);
+    return () => window.removeEventListener('popstate',onPop);
+  },[]);
+  useEffect(() => {
+    if (!open || !tenantId || !admitted) return undefined;
+    const seq = ++organizationSequence.current;
+    const tenant = tenantId;
+    setOrganization({status:'PENDING',departments:[],positions:[]});
+    void api.get('/hr/workforce/structure', {headers:{'X-Tenant-ID':tenant}})
+      .then(response => {
+        if (seq !== organizationSequence.current || scopeRef.current !== tenant) return;
+        const data=response?.data;
+        if (data?.schema!=='WILSY-HR-ORGANIZATION-REGISTRY/V1'
+          || data?.source!=='EOS_HR_ORGANIZATION_REGISTRY'
+          || data?.tenant_id!==tenant || !Array.isArray(data.items)
+          || !Number.isSafeInteger(data.count) || data.count!==data.items.length
+          || data.items.length>200 || data.items.some(row=>
+            !['DEPARTMENT','POSITION'].includes(row?.kind)
+            || !['DRAFT','SUBMITTED','APPROVED','REJECTED','RETIRED'].includes(row?.status)
+            || typeof row.record_id!=='string' || typeof row.name!=='string')) {
+          setOrganization({status:'UNAVAILABLE',departments:[],positions:[]});
+          return;
+        }
+        setOrganization({
+          status:'VERIFIED',
+          departments:data.items.filter(row=>row.kind==='DEPARTMENT' && row.status==='APPROVED'),
+          positions:data.items.filter(row=>row.kind==='POSITION' && row.status==='APPROVED'),
+        });
+      })
+      .catch(error => {
+        if (seq !== organizationSequence.current || scopeRef.current!==tenant) return;
+        setOrganization({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',departments:[],positions:[]});
+      });
+    return () => { organizationSequence.current += 1; };
+  },[open,tenantId,admitted]);
+  const closeEditor = () => {
+    if (inFlight.current) return;
+    setOpen(false);
+    setShowDraftHelp(false);
+    onRouteChange?.('/people/headcount');
+  };
+  const openEditor = () => {
+    if (!admitted || inFlight.current) return;
+    setOpen(true);
+    onRouteChange?.('/people/headcount/new');
+  };
   const update = (name, value) => {
     keyRef.current = null;
+    pendingSubmitKey.current = null;
     if (name === 'business_justification') {
       setDraftRequiresReview(false);
     } else {
@@ -182,6 +239,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     'Software Engineer','Regional Compliance Officer',
   ], 24);
   const employmentChoice=EMPLOYMENT_RELATIONSHIPS.find(item=>item.value===form.employment_type);
+  const approvedRoleMatch = organization.positions.find(item => item.name.trim().toLocaleLowerCase() === form.position_title.trim().toLocaleLowerCase());
   const drafts = suggestHeadcountJustifications(form);
   const insertSuggestedDraft = suggestion => {
     if (!admitted || inFlight.current || !drafts.some(item => item.id === suggestion.id)) return;
@@ -202,14 +260,23 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
       setStatus({ kind: 'ERROR', text: 'Requisition details changed after the suggested draft. Review and edit the justification or choose a current suggestion before submitting.' });
       return;
     }
+    if (organization.status !== 'VERIFIED'
+        || !organization.departments.some(department=>department.record_id===form.department_id)) {
+      setStatus({kind:'ERROR',text:'Choose an approved department before creating this request.'});
+      return;
+    }
     const payload = {
       position_title: form.position_title.trim(),
       department_id: form.department_id.trim(),
       employment_type: form.employment_type.trim(),
       work_location: form.work_location.trim(),
-      headcount: 1,
+      headcount: Number(form.headcount),
       business_justification: form.business_justification.trim(),
     };
+    if (!Number.isSafeInteger(payload.headcount) || payload.headcount < 1 || payload.headcount > 50) {
+      setStatus({kind:'ERROR',text:'Enter between 1 and 50 seats.'});
+      return;
+    }
     if (Object.entries(payload).some(([key, value]) => key !== 'headcount' && !value)) {
       setStatus({ kind: 'ERROR', text: 'All requisition fields are required.' });
       return;
