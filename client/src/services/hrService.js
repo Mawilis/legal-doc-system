@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.12.0-EXACT-SCORECARD-READBACK
+ * VERSION: v1.13.1-STRICT-ONBOARDING-GATES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,6 +9,8 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
+ *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
+ *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
  *   v1.12.0-EXACT-SCORECARD-READBACK adds direct immutable scorecard proof and bounded read envelopes with accurate total/hasMore metadata.
  *   v1.11.0-INTERVIEW-SCORECARD-TRANSPORT — Adds source-authorized interview rubric record/read commands with stable no-retry keys and exact-tenant bounded readback.
  *   v1.10.1-REQUISITION-BOUND-INTAKE-TRANSPORT documents the approved requisition identifier required for protected PII custody before candidate intake.
@@ -746,6 +748,65 @@ export const readHiringCandidateEvidence = async (
  * @returns {Promise<Object>} EOS acknowledgement requiring tenant-scoped durable readback.
  * @throws {Error} On scope, key, authorization, network or source failure.
  */
+/**
+ * @description Create non-admission onboarding preparation for a source-approved offer.
+ * @param {string} offerId - Current authorized source offer identity.
+ * @param {number} revision - Current source offer revision.
+ * @param {string} tenantId - Exact authenticated tenant.
+ * @param {string} key - Stable per-command idempotency key.
+ * @returns {Promise<Object>} Preparation-only acknowledgement, never admitted employment.
+ */
+export const createHiringOnboardingPreparation = (offerId, revision, tenantId, key) =>
+  postHiringCommand(
+    `/hr/hiring/offers/${encodeURIComponent(offerId)}/onboarding-preparation`,
+    {expected_offer_revision:revision}, tenantId, key,
+  );
+
+/**
+ * @description Read current prepared-only plan with explicit blocked admission gates.
+ * @param {string} offerId - Exact source offer.
+ * @param {string} tenantId - Exact authenticated tenant.
+ * @returns {Promise<Object>} Source-owned plan, or strict HTTP unavailable/denied/not-found.
+ */
+export const getHiringOnboardingPreparation = async (offerId, tenantId) => {
+  const scope = requireTenantScope(tenantId);
+  const response = await api.get(
+    `/hr/hiring/offers/${encodeURIComponent(offerId)}/onboarding-preparation`,
+    {headers:{'X-Tenant-ID':scope}},
+  );
+  const plan = response?.data;
+  if (!plan || plan.tenant_id!==scope || plan.offer_id!==offerId
+    || plan.status!=='PREPARATION_ONLY' || plan.admission_ready!==false
+    || !/^[a-f0-9]{128}$/.test(plan.fingerprint||'')
+    || !Number.isSafeInteger(plan.revision) || plan.revision<1
+    || !/^ONB-[A-F0-9]{32}$/.test(plan.plan_id||'')
+    || !plan.admission_gates || typeof plan.admission_gates!=='object'
+    || Object.keys(plan.admission_gates).length!==3
+    || ['CANDIDATE_IDENTITY_PROOF','SIGNED_OFFER_ACCEPTANCE','EMPLOYEE_ADMISSION_AUTHORITY'].some(gate=>plan.admission_gates[gate]!=='BLOCKED')
+    || !plan.tasks || typeof plan.tasks!=='object'
+    || Object.keys(plan.tasks).length!==3
+    || ['WORKPLACE_READINESS','EQUIPMENT_READINESS','ORIENTATION_SCHEDULED'].some(task=>!['PENDING','CONFIRMED'].includes(plan.tasks[task]))) {
+    throw createHrTransportError('HR_ONBOARDING_SOURCE_CONTRACT_INVALID',502);
+  }
+  return plan;
+};
+
+/**
+ * @description Confirm an authorized non-admission task through revision CAS.
+ * @param {string} offerId - Source offer.
+ * @param {string} task - Source-defined operational preparation task.
+ * @param {number} revision - Exact plan revision.
+ * @param {string} reason - Operator's attestation, retained only as event digest.
+ * @param {string} tenantId - Exact authenticated tenant.
+ * @param {string} key - Stable command idempotency key.
+ * @returns {Promise<Object>} Acknowledgement requiring source readback.
+ */
+export const confirmHiringOnboardingTask = (offerId,task,revision,reason,tenantId,key) =>
+  postHiringCommand(
+    `/hr/hiring/offers/${encodeURIComponent(offerId)}/onboarding-preparation/tasks/${encodeURIComponent(task)}/confirm`,
+    {expected_plan_revision:revision,reason},tenantId,key,
+  );
+
 export const createHiringOffer = (data, tenantId, idempotencyKey) =>
   postHiringCommand('/hr/hiring/offers', data, tenantId, idempotencyKey);
 
@@ -1126,6 +1187,9 @@ export default {
   transitionHiringCandidate,
   uploadHiringCandidateEvidence,
   readHiringCandidateEvidence,
+  createHiringOnboardingPreparation,
+  getHiringOnboardingPreparation,
+  confirmHiringOnboardingTask,
   createHiringOffer,
   submitHiringOffer,
   decideHiringOffer,
@@ -1159,7 +1223,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.12.0-EXACT-SCORECARD-READBACK
+ * VERSION: v1.13.1-STRICT-ONBOARDING-GATES
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
