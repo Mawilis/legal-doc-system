@@ -3,12 +3,13 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.10.0-HR11-LIGHT-HIRING-CONTRAST
- * Changelog:      v2.10.0-HR11-LIGHT-HIRING-CONTRAST corrects white-surface Hiring metrics and selected text alongside Organization registry.
+ * Version:        v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL
+ * Changelog:      v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL corrects white-surface Hiring metrics and selected text alongside Organization registry.
  * Authority:      Wilsy OS Core Governance
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
+ * Change log: 2026-11-29 v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL scopes dark navy labels/input text and readable slate placeholders to the governed headcount composer, independent of inherited gold HR form styling.
  * Change log: 2026-11-29 v2.10.0-HR11-LIGHT-HIRING-CONTRAST gives Hiring metric captions, numeric values and descriptions explicit navy/slate text fill on light surfaces, with readable selection colours; no backend or business authority changes.
  * Change log: 2026-11-29 v2.9.1-HR11-ORGANIZATION-SELECTION-CONTRAST prevents gold text on light highlighted selections within Organization registry controls.
  * Change log: 2026-11-29 v2.9.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST removes inherited gold from Organization registry labels and input placeholder on white, with explicit browser text-fill and visible focus states; no EOS changes.
@@ -2160,6 +2161,52 @@
   outline-offset: 2px;
 }
 
+/* HR12: Headcount form sits on a WHITE operating surface. All labels, control
+   text, placeholders and selected text have explicit contrast and Chromium
+   text-fill. The legacy dark-theme gold cannot inherit into this composer. */
+.peopleSurface [data-testid="first-hr-headcount-command"] label,
+.peopleSurface [data-testid="first-hr-headcount-command"] label > span {
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  text-shadow: none !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] :is(input, select, textarea) {
+  background: #ffffff !important;
+  color: #102744 !important;
+  -webkit-text-fill-color: #102744 !important;
+  border: 1px solid #91a9c5 !important;
+  opacity: 1 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  color-scheme: light;
+  caret-color: #173c70;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] :is(input, textarea)::placeholder {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  opacity: 1 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] :is(input, select, textarea, button):focus-visible {
+  outline: 3px solid #1d4ed8 !important;
+  outline-offset: 2px;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] ::selection {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #173c70 !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] button:disabled {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  opacity: 1 !important;
+  cursor: not-allowed;
+}
+
 /* ARTIFACT: client/src/components/hr/HrDashboard.module.css
  * VERSION: v2.10.0-HR11-LIGHT-HIRING-CONTRAST
  * AUTHORITY BOUNDARY: Presentation only; source authorization remains exclusively Python EOS-owned.
@@ -2506,7 +2553,7 @@
 
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.10.0-HR11-LIGHT-HIRING-CONTRAST
+VERSION: v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
