@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT
+ * VERSION: v2.2.0-HR12-OVERLAP-REVIEW-CERT
  * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
  * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
  *          denied source entry and adverse server provenance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v2.2.0-HR12-OVERLAP-REVIEW-CERT requires an explicit authorized overlap acknowledgement when a verified same-role department requisition exists on the loaded page, and never converts paged absence into full-employer certainty.
  * CHANGELOG: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT recognizes the native accessible combobox role assigned to a datalist-enabled role title input; production remains unchanged.
  * CHANGELOG: v2.1.0-HR12-STALE-SUGGESTION-CERT exercises fail-closed stale draft context when title/location changes, explicit review before EOS transmission and accepted-form reset.
  * CHANGELOG: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT verifies visible context-specific business case suggestions, explicit insertion only, user edits, non-HR roles and exact EOS draft payload; existing independent maker/checker tests remain intact.
@@ -102,6 +103,35 @@ describe('First HR leadership headcount EOS command', () => {
     fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
     await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post.mock.calls[0][1].business_justification).toContain('Cape Town');
+  });
+
+  it('uses source-verified headcount records to flag overlaps before creating another request',async()=>{
+    api.post.mockResolvedValueOnce({data:SOURCE});
+    const context={tenantId:TENANT,records:[{
+      id:'REQ-AAAAAAAAAAAAAAAAAAAAAAAA',title:'HR Director',
+      department:'HR',status:'APPROVED',
+    }],total:122,offset:0,hasMore:true};
+    render(<FounderHeadcountStart tenantId={TENANT} admitted verifiedRequisitions={context}/>);
+    fillForm();
+    expect(screen.getByText(/1 possible overlapping requisition on this verified page/)).toBeVisible();
+    expect(screen.getByText(/More source pages exist; this is not a full-employer duplicate check/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('acknowledge the potential overlap');
+    fireEvent.click(screen.getByRole('checkbox',{name:'Acknowledge reviewed overlapping requisitions'}));
+    fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(1));
+    expect(api.post.mock.calls[0][1].position_title).toBe('HR Director');
+  });
+
+  it('does not infer duplicate counts or source records from an unverified tenant',()=>{
+    render(<FounderHeadcountStart tenantId={TENANT} admitted verifiedRequisitions={{
+      tenantId:'OTHER-TENANT',records:[{id:'REQ-SECRET',title:'HR Director',department:'HR',status:'APPROVED'}],
+      total:1,offset:0,hasMore:false,
+    }}/>);
+    fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
+    expect(screen.queryByText(/REQ-SECRET/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Headcount context is not source-verified/)).toBeVisible();
   });
 
   it('supports enterprise roles beyond the four previous hardcoded HR choices',()=>{
@@ -273,7 +303,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT
+ * VERSION: v2.2.0-HR12-OVERLAP-REVIEW-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
