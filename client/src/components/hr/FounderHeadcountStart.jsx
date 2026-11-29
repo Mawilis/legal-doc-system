@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.0.1-VISIBLE-HEADCOUNT-ACTIONS
+ * VERSION: v3.0.2-NONREDUNDANT-HEADCOUNT-NAVIGATION
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.0.2-NONREDUNDANT-HEADCOUNT-NAVIGATION distinguishes Back to headcount navigation from Cancel unsent request, reducing duplicate header/footer action labels.
  * CHANGELOG: v3.0.1-VISIBLE-HEADCOUNT-ACTIONS keeps the actual Save draft and Submit for approval controls visible above the uniform OS footer during form scrolling.
  * CHANGELOG: v3.0.0-TASK-FIRST-SOURCE-BOUND-REQUEST replaces raw department identifiers, static disclaimers and fixed-one-seat creation with exact-EOS department picker, bounded seats, progressive optional drafting help, source-only overlap warning and a truthful save-draft/submit-for-approval command journey.
  * CHANGELOG: v2.3.2-READABLE-HEADCOUNT-REVIEW exposes an exact scoped contract for source-context contrast independent of legacy People heading text fill.
@@ -367,7 +368,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
       {open && <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-lg font-bold text-slate-900">Request headcount</h2>
           <p className="text-sm text-slate-600">Open a role for independent approval.</p></div>
-        <button type="button" onClick={closeEditor} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-blue-900">Cancel</button>
+        <button type="button" onClick={closeEditor} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-blue-900">Back to headcount</button>
       </header>}
       {status.kind !== 'IDLE' && <p role="status" className="mt-1 text-xs text-slate-800">{status.text}</p>}
       <div id="first-hr-headcount-form" hidden={!open}>
@@ -665,7 +666,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.0.1-VISIBLE-HEADCOUNT-ACTIONS
+ * VERSION: v3.0.2-NONREDUNDANT-HEADCOUNT-NAVIGATION
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
