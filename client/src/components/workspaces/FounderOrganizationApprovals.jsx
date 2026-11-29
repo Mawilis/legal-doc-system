@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.9.0-SOURCE-VERIFIED-EMPTY-QUEUE
+ * VERSION: v1.10.0-DECISION-FIRST-PENDING-WORKSPACE
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.10.0-DECISION-FIRST-PENDING-WORKSPACE delivers a compact pending queue above a two-column verified-source and decision-action layout, without changing EOS authorization, acknowledgement, idempotency or readback.
  * CHANGELOG: v1.9.0-SOURCE-VERIFIED-EMPTY-QUEUE replaces the oversized dual-pane zero state with compact live verified counts; inconsistent graph/source records fail closed without concealing pending work. Existing authorization and decisions are unchanged.
  * CHANGELOG: v1.8.1-EXPLICIT-REASON-INSERTION-ONLY forbids automatic text insertion on source selection or Approve outcome toggle: only the operator-activated Use suggested reason button inserts a draft, with acknowledgement remaining separate.
  * CHANGELOG: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS restores optional auto-generated editable Founder approval justifications for every independently verified submitted organization/activity source record, including Executive Leadership, without implicitly acknowledging or authorizing decisions.
@@ -46,12 +47,12 @@ const WORKSPACE_STYLES = `
 .founderApproval__btn:disabled { cursor: not-allowed; opacity: .65; }
 .founderApproval__btn--primary { background: #173c70; border-color: #173c70; color: #fff; }
 .founderApproval__btn--primary:hover:not(:disabled) { background: #102f5c; }
-.founderApproval__columns { display: grid; grid-template-columns: minmax(270px, 0.84fr) minmax(0, 1.5fr); gap: 18px; align-items: start; }
+.founderApproval__columns { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; align-items: start; }
 .founderApproval__panel { background: #fff; border: 1px solid #cbd9e9; border-radius: 12px; box-shadow: 0 1px 2px rgba(21, 49, 84, .035); overflow: hidden; min-width: 0; }
 .founderApproval__panelHead { border-bottom: 1px solid #e0e8f2; padding: 17px 19px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .founderApproval__panelBody { padding: 17px 19px; }
 .founderApproval__count { font-size: 12px; font-weight: 750; color: #173c70; padding: 5px 9px; background: #eaf1fa; border-radius: 7px; }
-.founderApproval__recordList { display: grid; gap: 9px; }
+.founderApproval__recordList { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,275px),1fr)); gap: 8px; }
 .founderApproval__record { width: 100%; display: grid; gap: 5px; text-align: left; padding: 15px; border: 1px solid #d5e0ed; border-radius: 9px; background: #fff; color: #142b49; cursor: pointer; }
 .founderApproval__record:hover { background: #f5f8fd; }
 .founderApproval__record[aria-pressed="true"] { border-color: #2c5c95; background: #eff5fd; box-shadow: inset 3px 0 0 #1b508c; }
@@ -59,7 +60,12 @@ const WORKSPACE_STYLES = `
 .founderApproval__recordMeta { font-size: 12px; color: #4c6178; line-height: 1.55; overflow-wrap: anywhere; }
 .founderApproval__recordTop { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .founderApproval__status { font-size: 11px; font-weight: 750; color: #75540b; background: #fff2d5; border: 1px solid #ead3a3; padding: 3px 7px; border-radius: 6px; }
-.founderApproval__decision { display: grid; gap: 16px; }
+.founderApproval__decision { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 20px; align-items: start; }
+.founderApproval__decisionSource,.founderApproval__decisionForm { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.founderApproval__decisionNote { color: #415774; font-size: 12px; line-height: 1.5; margin: 0; }
+.founderApproval__verifiedFacts { background: #f8fafd; border: 1px solid #dce6f1; border-radius: 9px; padding: 13px 15px; }
+.founderApproval__decision .founderApproval__textarea { min-height: 110px; }
+.founderApproval__actions .founderApproval__btn[aria-pressed="true"] { background: #e6f0fc; border-color: #28588f; color: #173c70; box-shadow: inset 0 0 0 1px #28588f; }
 .founderApproval__choice { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; align-items: center; }
 .founderApproval__label { display: block; color: #173652; font-size: 13px; font-weight: 720; line-height: 1.4; }
 .founderApproval__textarea { border: 1px solid #a7bdd5; border-radius: 9px; color: #142b49; font-size: 14px; line-height: 1.6; background: #fff; width: 100%; min-height: 158px; padding: 13px; resize: vertical; margin-top: 8px; }
@@ -139,7 +145,7 @@ html body .founderApproval .founderApproval__notice[data-tone="error"] strong {
 .founderApproval__decision > *, .founderApproval__notice > * { min-width: 0; overflow-wrap: anywhere; }
 .founderApproval__panelBody, .founderApproval__panelHead { min-width: 0; }
 
-@media (max-width: 820px) { .founderApproval__columns { grid-template-columns: 1fr; } .founderApproval__placeholder { min-height: 140px; } }
+@media (max-width: 820px) { .founderApproval__columns,.founderApproval__decision { grid-template-columns: 1fr; } .founderApproval__placeholder { min-height: 140px; } }
 @media (max-width: 520px) { .founderApproval { padding: 14px; } .founderApproval__panelHead, .founderApproval__panelBody { padding: 14px; } .founderApproval__toolbar, .founderApproval__toolbar .founderApproval__btn { width: 100%; } .founderApproval__actions .founderApproval__btn { flex: 1; } }
 `;
 
@@ -437,7 +443,7 @@ export default function FounderOrganizationApprovals() {
           : <div className="founderApproval__columns">
           <section className="founderApproval__panel" aria-label="Pending Organization decisions">
             <div className="founderApproval__panelHead">
-              <h2>Awaiting you</h2>
+              <h2>Pending decisions</h2>
               <span className="founderApproval__count">{sources.status==='PENDING'?'Loading':sources.status==='VERIFIED'?rows.length+' pending':rows.length+' known'}</span>
             </div>
             <div className="founderApproval__panelBody">
@@ -466,7 +472,7 @@ export default function FounderOrganizationApprovals() {
           </section>
           <section className="founderApproval__panel" aria-label="Founder decision workspace">
             <div className="founderApproval__panelHead">
-              <h2>{activeRow?'Decision review':'Review a proposal'}</h2>
+              <h2>{activeRow?'Review selected proposal':'Review a proposal'}</h2>
               {activeRow && <span className="founderApproval__count">Revision {activeRow.revision}</span>}
             </div>
             <div className="founderApproval__panelBody">
@@ -475,13 +481,14 @@ export default function FounderOrganizationApprovals() {
                 <p className="founderApproval__subtle">{sources.status==='VERIFIED'&&rows.length===0?'When a new organization proposal is submitted, it will appear in this queue.':sources.status==='PENDING'?'Loading the current authorized approval queue.':'No review can be opened without a verified submitted record.'}</p>
               </div>}
               {activeRow && <div className="founderApproval__decision">
+                <div className="founderApproval__decisionSource">
                 <div>
                   <span className="founderApproval__eyebrow">{activeRow.kind==='activity'?'BUSINESS ACTIVITY':'ORGANIZATION STRUCTURE'}</span>
                   <h2 style={{fontSize:21,margin:'6px 0'}}>{activeRow.label}</h2>
                   <p className="founderApproval__subtle">{activeRow.detail} · Submitted · Revision {activeRow.revision}</p>
                 </div>
-                <div className="founderApproval__notice">
-                  <strong>Requested change</strong>
+                <div className="founderApproval__verifiedFacts">
+                  <strong>Verified proposal details</strong>
                   {activeRow.sourceReason
                     ? <p className="founderApproval__subtle" style={{marginTop:5,whiteSpace:'pre-wrap'}}>{activeRow.sourceReason}</p>
                     : <p className="founderApproval__subtle" style={{marginTop:5}}>The current EOS organization registry does not expose the original request justification. Review the source-owned fields below before deciding.</p>}
@@ -496,10 +503,9 @@ export default function FounderOrganizationApprovals() {
                     {activeRow.kind==='activity' && <div><strong>Selected activities</strong><div>{activeRow.activityIds.join(', ')}</div></div>}
                   </div>
                 </div>
-                <div className="founderApproval__notice">
-                  <strong>Founder compensating approval</strong>
-                  <p className="founderApproval__subtle" style={{marginTop:5}}>This decision is not an independent checker review. EOS must separately authorize your Owner capacity and record the reason.</p>
                 </div>
+                <div className="founderApproval__decisionForm">
+                  <p className="founderApproval__decisionNote"><strong>Founder compensating review.</strong> Not independent checker approval; EOS must authorize Owner capacity and record the reason.</p>
                 <div>
                   <div className="founderApproval__choice">
                     <label className="founderApproval__label" htmlFor="founder-approval-reason">Approval justification</label>
@@ -531,6 +537,7 @@ export default function FounderOrganizationApprovals() {
                   <button type="button" className="founderApproval__btn" disabled={command.status==='PENDING'} onClick={()=>{setReason('');setAck(false);}}>Clear justification</button>
                 </div>
                 <p className="founderApproval__hint" style={{margin:0}}>The selected outcome is confirmed only after EOS verifies the decision and persisted source record. Both outcomes require a reason and explicit Founder acknowledgement.</p>
+                </div>
               </div>}
             </div>
           </section>
@@ -542,7 +549,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.9.0-SOURCE-VERIFIED-EMPTY-QUEUE
+ * VERSION: v1.10.0-DECISION-FIRST-PENDING-WORKSPACE
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
