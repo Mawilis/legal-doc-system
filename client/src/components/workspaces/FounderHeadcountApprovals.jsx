@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Canonical Founder Headcount Decisions
- * VERSION: v1.0.1-EXACT-EOS-FOUNDER-ERROR-GUIDANCE
+ * VERSION: v1.1.0-FOUNDER-QUEUE-CONTRAST-AND-OPERATING-LAYOUT
  * AUTHORITY: Python EOS headcount-requisition read and decision IAM exclusively.
  * EPITOME: Source-verified exact-tenant Founder Owner queue for compensating decisions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.0 scopes high-contrast light-surface colors and webkit text fills against inherited Headquarters gold selectors, replaces cramped text with structured requisition fields, and preserves EOS verified read/decision gating.
  * CHANGELOG: v1.0.1 distinguishes canonical Founder designation failure, separately assigned Owner IAM denial and stale EOS route, while withholding unverified records.
  * CHANGELOG: v1.0.0 supplies a fail-closed exact-WILSY Owner view of existing headcount requisitions with server-owned maker flags, EOS status, audited compensating acknowledgement and refreshed source readback. No IAM is issued here.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; AGENTS.md.
@@ -20,7 +21,48 @@ import {useAuth} from '../../contexts/authContext.jsx';
 import {useTenants} from '../../contexts/tenantContext.jsx';
 import api from '../../services/api.js';
 import {HeadcountIndependentDecision} from '../hr/FounderHeadcountStart.jsx';
-import {workStatusClasses} from '../../theme/workStatus.js';
+
+
+/*
+ * All Founder review text is explicitly inked. The surrounding Headquarters
+ * chrome may set golden text and -webkit-text-fill-color on descendants.
+ * Scope overrides to this one light-surface application, not global chrome
+ * and never recolor the approved status or primary-action semantics.
+ */
+const FOUNDER_HEADCOUNT_STYLES = `
+.founderHeadcount { background:#f5f7fb; color:#142947 !important; -webkit-text-fill-color:#142947 !important; font-family:inherit; }
+.founderHeadcount :is(h1,h2,h3,p,dt,dd,small,strong,label) {color:#142947 !important;-webkit-text-fill-color:#142947 !important;}
+.founderHeadcount .fh-muted {color:#465d7b !important;-webkit-text-fill-color:#465d7b !important;}
+.founderHeadcount .fh-page {max-width:1152px;margin:0 auto;display:grid;gap:18px;}
+.founderHeadcount .fh-header {display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+.founderHeadcount .fh-eyebrow {font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;}
+.founderHeadcount .fh-title {font-size:clamp(24px,2.2vw,32px);line-height:1.2;letter-spacing:-.025em;font-weight:800;margin:6px 0 8px;}
+.founderHeadcount .fh-description {max-width:740px;line-height:1.6;font-size:14px;margin:0;}
+.founderHeadcount .fh-panel {border:1px solid #cbd7e6;background:#fff;border-radius:14px;box-shadow:0 2px 12px #1027440a;overflow:hidden;}
+.founderHeadcount .fh-panel-header {padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid #dce5f0;}
+.founderHeadcount .fh-panel-heading {font-size:18px;font-weight:800;line-height:1.35;margin:0;}
+.founderHeadcount .fh-panel-body {padding:18px 20px;display:grid;gap:14px;}
+.founderHeadcount .fh-request {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;border:1px solid #ccd8e8;background:#fff;border-radius:12px;padding:18px;}
+.founderHeadcount .fh-request-heading {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:7px;}
+.founderHeadcount .fh-request-title {font-size:18px;font-weight:800;line-height:1.3;margin:0;}
+.founderHeadcount .fh-reference {font-size:12px;overflow-wrap:anywhere;margin:0 0 12px;}
+.founderHeadcount .fh-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.founderHeadcount .fh-field dt {font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px;}
+.founderHeadcount .fh-field dd {font-size:13px;line-height:1.4;font-weight:650;margin:0;overflow-wrap:anywhere;}
+.founderHeadcount .fh-action {align-self:center;}
+.founderHeadcount .fh-action > div {align-items:stretch;}
+.founderHeadcount .fh-button {min-height:42px;padding:9px 14px;border:1px solid #9bb2d3;border-radius:9px;background:#fff !important;color:#173d77 !important;-webkit-text-fill-color:#173d77 !important;font-size:13px;font-weight:750;white-space:normal;line-height:1.3;}
+.founderHeadcount .fh-button:hover {background:#eaf2fe !important;border-color:#315b96;}
+.founderHeadcount .fh-button:focus-visible {outline:3px solid #2563eb;outline-offset:3px;}
+.founderHeadcount .fh-button:disabled {opacity:.65;cursor:not-allowed;background:#f3f5f8 !important;color:#52627a !important;-webkit-text-fill-color:#52627a !important;}
+.founderHeadcount .fh-status {display:inline-flex;align-items:center;border:1px solid #9a3c06;border-radius:6px;background:#b45309 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:.03em;}
+.founderHeadcount .fh-founder-note {margin:12px 0 0;font-size:12px;font-weight:650;line-height:1.55;}
+.founderHeadcount .fh-pagination {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:5px;}
+.founderHeadcount .fh-notice {border:1px solid #e7adad;border-radius:10px;background:#fff4f4;padding:16px;color:#761e1e !important;-webkit-text-fill-color:#761e1e !important;font-weight:700;}
+.founderHeadcount .fh-notice * {color:#761e1e !important;-webkit-text-fill-color:#761e1e !important;}
+@media (max-width:760px){.founderHeadcount .fh-request {grid-template-columns:1fr;}.founderHeadcount .fh-fields{grid-template-columns:1fr 1fr;}.founderHeadcount .fh-action{justify-self:start;}}
+@media (max-width:480px){.founderHeadcount .fh-fields{grid-template-columns:1fr;}.founderHeadcount .fh-header{gap:10px;}.founderHeadcount .fh-panel-header{padding:14px;}.founderHeadcount .fh-panel-body{padding:14px;}.founderHeadcount .fh-request{padding:14px;}}
+`;
 
 const TENANT='WILSYTENANT-4CD2FZ4O';
 const PAGE_SIZE=25;
@@ -85,21 +127,22 @@ export default function FounderHeadcountApprovals(){
   useEffect(()=>{load();},[load]);
   const submitted=useMemo(()=>state.items.filter(item=>item.status==='SUBMITTED'),[state.items]);
   if(!allowed)return <main className="p-6 text-slate-900" role="alert">Canonical WILSY Owner session required. No requisition data was disclosed.</main>;
-  return <main className="min-h-[65vh] bg-slate-50 p-4 text-slate-900 sm:p-7">
-    <div className="mx-auto max-w-6xl space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+  return <main className="founderHeadcount min-h-[65vh] p-4 sm:p-7" data-testid="founder-headcount-decisions">
+    <style>{FOUNDER_HEADCOUNT_STYLES}</style>
+    <div className="fh-page">
+      <header className="fh-header">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-600">People · WILSY employer</p>
-          <h1 className="mt-1 text-2xl font-extrabold text-slate-950">Founder headcount decisions</h1>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-700">Review source-verified submitted requisitions. A same-principal Founder decision is an explicitly acknowledged compensating control—not an independent approval.</p>
+          <p className="fh-eyebrow fh-muted">People / Wilsy employer</p>
+          <h1 className="fh-title">Founder headcount decisions</h1>
+          <p className="fh-description fh-muted">Review submitted requisitions and record an accountable Founder decision. A compensating Founder review is not independent approval.</p>
         </div>
-        <button type="button" onClick={()=>navigate('/headquarters')} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-blue-900">Back to Headquarters</button>
+        <button type="button" onClick={()=>navigate('/headquarters')} className="fh-button">Back to Headquarters</button>
       </header>
-      <section className="rounded-xl border border-slate-300 bg-white p-4 sm:p-5" aria-label="Authorized headcount review">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-slate-900">Requisitions awaiting a decision</h2>
+      <section className="fh-panel" aria-label="Authorized headcount review">
+        <div className="fh-panel-header">
+          <h2 className="fh-panel-heading">Awaiting Founder decision</h2>
           <button type="button" disabled={state.status==='PENDING'} onClick={load}
-            className="rounded-lg border border-blue-300 bg-white px-4 py-2 text-sm font-bold text-blue-900 disabled:opacity-60">Refresh authorized source</button>
+            className="fh-button">Refresh requests</button>
         </div>
         {state.status==='PENDING'&&<p role="status" className="mt-4 text-sm text-slate-700">Checking current EOS headcount authority…</p>}
         {state.status==='ERROR'&&<p role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-950">{state.error==='HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED'
@@ -110,29 +153,27 @@ export default function FounderHeadcountApprovals(){
             ?'The running Python EOS has no canonical headcount overview endpoint. Restart the updated backend from the exact HR14 branch; refreshing the browser cannot update server routes.'
           :state.error==='OWNER_SESSION_INVALID'?'Owner session expired. Sign in again to revalidate EOS authority.'
           :'EOS did not verify the headcount register. No requisitions have been represented as empty. Diagnostic: '+state.error}</p>}
-        {state.status==='VERIFIED'&&<div className="mt-4 space-y-3">
-          <p className="text-sm text-slate-700">{submitted.length} submitted request(s) on this verified page · {state.total} total records across this employer</p>
+        {state.status==='VERIFIED'&&<div className="fh-panel-body">
+          <p className="fh-muted text-sm">{submitted.length} awaiting a decision on this page · {state.total} total requisitions</p>
           {submitted.length===0&&<p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">No submitted requisitions on this page. Other pages may contain additional requests.</p>}
-          {submitted.map(item=><article key={item.requisition_id} className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2"><h3 className="text-base font-bold text-slate-950">{item.position_title}</h3><span className={workStatusClasses(item.status)}>SUBMITTED</span></div>
-                <p className="mt-1 break-all text-xs text-slate-600">{item.requisition_id}</p>
-                <p className="mt-2 text-sm text-slate-700">{item.department_id} · {item.work_location} · {item.headcount} seat(s)</p>
-                <p className="mt-1 text-xs font-semibold text-slate-700">{item.current_principal_is_maker?'Founder compensating acknowledgement required':'Independent reviewer eligibility still verified by EOS'}</p>
+          {submitted.map(item=><article key={item.requisition_id} className="fh-request">
+            <div className="min-w-0">
+                <div className="fh-request-heading"><h3 className="fh-request-title">{item.position_title}</h3><span className="fh-status">SUBMITTED</span></div>
+                <p className="fh-reference fh-muted">{item.requisition_id}</p>
+                <dl className="fh-fields"><div className="fh-field"><dt>Department</dt><dd>{item.department_id}</dd></div><div className="fh-field"><dt>Work location</dt><dd>{item.work_location}</dd></div><div className="fh-field"><dt>Requested seats</dt><dd>{item.headcount}</dd></div></dl>
+                <p className="fh-founder-note fh-muted">{item.current_principal_is_maker?'Founder acknowledgement required before deciding':'EOS will verify independent reviewer eligibility'}</p>
               </div>
-              <HeadcountIndependentDecision tenantId={TENANT} admitted={true} founderOwnerMode={true}
+              <div className="fh-action"><HeadcountIndependentDecision tenantId={TENANT} admitted={true} founderOwnerMode={true}
                 requisition={{id:item.requisition_id,title:item.position_title,department:item.department_id,location:item.work_location,
                   headcount:item.headcount,revision:item.revision,status:item.status,current_principal_is_maker:item.current_principal_is_maker}}
-                onDecided={load}/>
-            </div>
+                onDecided={load}/></div>
           </article>)}
-          <div className="flex items-center justify-between gap-3 pt-2">
+          <div className="fh-pagination">
             <button type="button" disabled={offset===0} onClick={()=>setOffset(v=>Math.max(0,v-PAGE_SIZE))}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-blue-900 disabled:opacity-50">Previous</button>
+              className="fh-button">Previous</button>
             <span className="text-xs font-semibold text-slate-700">Records {offset+1}–{Math.min(offset+PAGE_SIZE,state.total)} of {state.total}</span>
             <button type="button" disabled={!state.hasMore} onClick={()=>setOffset(v=>v+PAGE_SIZE)}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-blue-900 disabled:opacity-50">Next</button>
+              className="fh-button">Next</button>
           </div>
         </div>}
       </section>
@@ -141,7 +182,7 @@ export default function FounderHeadcountApprovals(){
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderHeadcountApprovals.jsx
-// VERSION: v1.0.1-EXACT-EOS-FOUNDER-ERROR-GUIDANCE
+// VERSION: v1.1.0-FOUNDER-QUEUE-CONTRAST-AND-OPERATING-LAYOUT
 // AUTHORITY BOUNDARY: EOS-assigned Owner headcount read and decision IAM; no grant.
 // TENANT POSTURE: Canonical WILSY only, session scoped.
 // FAIL-CLOSED POSTURE: Unverified reads and command outcomes are never treated as successes.
