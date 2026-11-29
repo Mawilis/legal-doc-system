@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.1.0-CIPC-EVIDENCE-SAFE-WORKFLOW-CERT
+ * VERSION: v1.1.1-CIPC-RECEIPT-COPY-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.1-CIPC-RECEIPT-COPY-CERT aligns the expected source-verified evidence status with the current UI copy without altering the assertion's security semantics.
  * CHANGELOG: v1.1.0-CIPC-EVIDENCE-SAFE-WORKFLOW-CERT asserts protected CIPC EOS read/upload, pending verification and explicit no-current-director claims.
  * CHANGELOG: v1.0.0-FOUNDER-EMPLOYMENT-READINESS-CERT asserts exact tenant, owner-capacity gating, EOS source verification, no inferred employment, and live Organization/headcount navigation.
  * COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
@@ -33,7 +34,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
   it('distinguishes corporate appointment, position approval and employee admission',()=>{
     expect(readiness).toContain('Corporate Director');
-    expect(readiness).toContain('Held · verification pending');
+    expect(readiness).toContain('Evidence held · verification pending');
     expect(readiness).toContain('Current CIPC directorship needs independent confirmation');
     expect(readiness).toContain('Senior Architect · Organization position');
     expect(readiness).toContain('Senior Architect · Headcount');
@@ -56,7 +57,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.1.0-CIPC-EVIDENCE-SAFE-WORKFLOW-CERT
+// VERSION: v1.1.1-CIPC-RECEIPT-COPY-CERT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
