@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.7.3-HR14-FOUNDER-HEADCOUNT-ROUTE
+ * VERSION: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,6 +24,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
+ * CHANGELOG: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE admits only the authenticated canonical WILSY HR Director capacity to the independently authorized CIPC reviewer workspace; EOS still enforces distinct principal maker-checker and current review IAM.
  * CHANGELOG: v20.7.3-HR14-FOUNDER-HEADCOUNT-ROUTE opens the exact-tenant EOS-authorized canonical Owner headcount review workspace on the existing /people/headcount path, preserving HR Manager/Director routes and shared session chrome.
  * CHANGELOG: v20.7.2-HR14-HIRING-OFFERS-DEEP-LINKS recognizes authenticated /people/hiring and /people/offers destinations without extending any selected EOS business capacity.
  * CHANGELOG: v20.7.1-HR14-PEOPLE-REFRESH-ROUTE-ADMISSION admits the existing exact People URLs through the authenticated refresh guard and gives HR capacity a canonical /people/overview entry without changing EOS authorization.
@@ -163,6 +164,7 @@ import LedgerExplorer from './components/billing/LedgerExplorer.jsx';
 import MyWorkWorkspace from './components/workspaces/MyWorkWorkspace.jsx';
 import FounderOrganizationApprovals from './components/workspaces/FounderOrganizationApprovals.jsx';
 import FounderHeadcountApprovals from './components/workspaces/FounderHeadcountApprovals.jsx';
+import FounderCorporateEvidenceReview from './components/workspaces/FounderCorporateEvidenceReview.jsx';
 import { resolveUnifiedWorkRoute } from './services/unifiedMyWorkProjection.js';
 import api from './services/api';
 import {
@@ -941,7 +943,7 @@ const SovereignRouter = () => {
     // Versioned legal acceptance is server-derived; the gate owns its own
     // status read and remains reachable at the compatibility /covenant path.
     if (location.pathname === '/covenant') return null;
-    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/hiring', '/people/offers', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
+    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/hiring', '/people/corporate-review', '/people/offers', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
   }, [
     location.pathname,
     isAuthenticated,
@@ -1035,6 +1037,14 @@ const SovereignRouter = () => {
             ? <Navigate to="/headquarters?section=hr-workspace" replace />
             : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
           : <Navigate to="/" replace />
+      } />
+      <Route path="/people/corporate-review" element={
+        isAuthenticated && user && !systemServicesSession
+          && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
+          && (user.businessRole || user.role) === 'tenant_hr_director'
+          ? <ErrorBoundary><FounderCorporateEvidenceReview
+              principalId={user.id} sessionGeneration={sessionGeneration}/></ErrorBoundary>
+          : <Navigate to="/people/overview" replace />
       } />
       <Route path="/people/offers" element={
         isAuthenticated && user && !systemServicesSession
@@ -1423,7 +1433,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.7.3-HR14-FOUNDER-HEADCOUNT-ROUTE
+ * VERSION: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
