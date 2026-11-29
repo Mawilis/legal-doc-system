@@ -5,7 +5,7 @@ VERSION: v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY
 AUTHORITY: Canonical immutable ownership evidence persistence only.
 EPITOME: Caller-transaction-only append and current pointer, permitting an
 independently verified recovery to seed truly empty legacy ownership history.
-ABSOLUTE CANONICAL PATH: tools/eos/auth/tenant_ownership_evidence_registry.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_ownership_evidence_registry.py
 COLLABORATION / OWNERSHIP: WILSY Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-11-29
 CHANGELOG: v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY permits initial
