@@ -1,0 +1,284 @@
+"""TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
+VERSION: v1.0.0-CORPORATE-CIPC-KMS-CUSTODY
+AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
+EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
+         independent verification without granting directorship, employment or identity.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/founder_corporate_evidence_router.py
+COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
+         Mongo majority transactional evidence ledger; dedicated private S3 bucket.
+CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.0.0-CORPORATE-CIPC-KMS-CUSTODY adds exact-principal Founder-only bounded PDF
+         upload, idempotent KMS object custody, durable PENDING_VERIFICATION evidence
+         ledger and redacted authenticated readback, with no corporate attestation.
+COMPLIANCE: POPIA section 19; GDPR Article 32; Companies Act 71/2008 section 75.
+SECURITY / PRIVACY POSTURE: Never logs, echoes, parses, indexes or stores raw ID numbers,
+         private addresses or PDF bytes in Mongo; S3 objects use SSE-KMS and no public ACL.
+TENANT BOUNDARY: WILSYTENANT-4CD2FZ4O only, with immutable identity/tenant-scoped queries.
+AUTHORITY BOUNDARY: Exact selected tenant_owner, separately assigned corporate evidence
+         read/upload IAM, unique active Founder designation; documents are unverified evidence.
+FINANCIAL AUTHORITY BOUNDARY: No remuneration approval, offer, payroll or financial execution.
+FAIL-CLOSED POSTURE: Unknown provider config, bad PDF, ambiguous Founder, incomplete or
+         contradictory custody, replay conflicts and unavailable database are rejected.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+import hashlib
+import os
+import re
+from typing import Any, Literal
+from uuid import uuid4
+
+import boto3
+from botocore.exceptions import BotoCoreError, ClientError
+from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from pydantic import BaseModel, ConfigDict, Field
+from pymongo.errors import DuplicateKeyError
+from pymongo.read_concern import ReadConcern
+from pymongo.read_preferences import ReadPreference
+from pymongo.write_concern import WriteConcern
+
+from tools.eos.api.tenant_authorization_http import (
+    RequireTenantAuthorization, TenantAuthorizationContext,
+)
+from tools.eos.kernel.db import get_client, get_database
+
+TENANT = "WILSYTENANT-4CD2FZ4O"
+COLLECTION = "founder_corporate_evidence"
+EVENTS = "founder_corporate_evidence_events"
+MAX_PDF_BYTES = 8 * 1024 * 1024
+_ALLOWED_KINDS = ("CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE")
+router = APIRouter(prefix="/api/hr/founder/corporate-evidence", tags=["Founder corporate evidence"])
+_READ = RequireTenantAuthorization(
+    "hr:corporate_evidence:read", "hr_corporate_evidence_read",
+    platform_employer_permission_id="platform_employer:corporate_evidence:read",
+    platform_employer_operation="platform_employer_corporate_evidence_read",
+)
+_WRITE = RequireTenantAuthorization(
+    "hr:corporate_evidence:upload", "hr_corporate_evidence_upload",
+    platform_employer_permission_id="platform_employer:corporate_evidence:upload",
+    platform_employer_operation="platform_employer_corporate_evidence_upload",
+)
+
+
+class CorporateEvidencePublic(BaseModel):
+    """Redacted, own-principal evidence receipt; not current CIPC verification."""
+
+    model_config = ConfigDict(extra="forbid")
+    evidence_id: str
+    document_kind: Literal["CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE"]
+    claimed_document_date: date
+    status: Literal["UPLOAD_PENDING", "CUSTODIED_PENDING_VERIFICATION"]
+    registered_at: datetime
+    linked_to_existing_principal: bool = True
+    current_director_verified: bool = False
+
+
+def _source():
+    """Return majority-read/write collections; never operate on an unverified database."""
+    db, client = get_database(), get_client()
+    if db is None or client is None:
+        raise HTTPException(503, "CORPORATE_EVIDENCE_SOURCE_UNAVAILABLE")
+    def collection(name: str):
+        return db.get_collection(
+            name, read_concern=ReadConcern("majority"),
+            write_concern=WriteConcern(w="majority", j=True),
+        )
+    return client, collection(COLLECTION), collection(EVENTS), collection("institutional_principal_designations")
+
+
+def _transaction(client: Any, callback):
+    """Commit one majority Mongo transaction; never claim partial corporate verification."""
+    try:
+        with client.start_session() as session:
+            return session.with_transaction(
+                callback, read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+    except HTTPException:
+        raise
+    except DuplicateKeyError as exc:
+        raise HTTPException(409, "CORPORATE_EVIDENCE_CONCURRENT_CONFLICT") from exc
+    except Exception as exc:
+        raise HTTPException(503, "CORPORATE_EVIDENCE_TRANSACTION_UNAVAILABLE") from exc
+
+
+def _founder(context: TenantAuthorizationContext, founders: Any, session: Any) -> str:
+    """Verify exactly one active canonical Founder without creating IAM or a principal."""
+    if context.tenant_id != TENANT or getattr(context.decision, "business_role", None) != "tenant_owner":
+        raise HTTPException(403, "CORPORATE_FOUNDER_OWNER_REQUIRED")
+    identity = getattr(context.identity, "identity_id", None)
+    if not isinstance(identity, str) or not identity:
+        raise HTTPException(403, "CORPORATE_FOUNDER_IDENTITY_UNAVAILABLE")
+    records = list(founders.find(
+        {"tenant_id": TENANT, "designation": "Founder"},
+        {"_id": 0, "principal_id": 1, "state": 1, "business_role": 1, "grants_permissions": 1},
+        session=session,
+    ).limit(2))
+    if len(records) != 1 or not (
+        records[0].get("principal_id") == identity
+        and records[0].get("state") == "ACTIVE"
+        and records[0].get("business_role") == "tenant_owner"
+        and records[0].get("grants_permissions") is False
+    ):
+        raise HTTPException(403, "CORPORATE_FOUNDER_DESIGNATION_REQUIRED")
+    return identity
+
+
+def _public(row: dict[str, Any]) -> dict[str, Any]:
+    """Project only safe audit metadata, never object identifiers or certificate PII."""
+    return CorporateEvidencePublic(
+        evidence_id=row["evidence_id"],
+        document_kind=row["document_kind"],
+        claimed_document_date=row["claimed_document_date"],
+        status=row["status"],
+        registered_at=row["registered_at"],
+    ).model_dump(mode="json")
+
+
+def _s3():
+    """Construct only private KMS-backed custody with explicitly configured resources."""
+    bucket = os.getenv("WILSY_FOUNDER_CIPC_EVIDENCE_BUCKET", "").strip()
+    key_id = os.getenv("WILSY_FOUNDER_CIPC_EVIDENCE_KMS_KEY_ARN", "").strip()
+    region = os.getenv("AWS_REGION", "af-south-1").strip()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{2,62}", bucket) or not re.fullmatch(
+        r"arn:aws:kms:[a-z0-9-]+:\d{12}:key/[A-Za-z0-9-]{12,}", key_id
+    ) or region != "af-south-1":
+        raise HTTPException(503, "CORPORATE_EVIDENCE_KMS_CUSTODY_UNCONFIGURED")
+    return boto3.client("s3", region_name=region), bucket, key_id
+
+
+def _indexes(records: Any, events: Any):
+    """Ensure replay and immutable-event uniqueness within tenant scope."""
+    records.create_index([("tenant_id", 1), ("principal_id", 1), ("idempotency_digest", 1)], unique=True)
+    records.create_index([("tenant_id", 1), ("evidence_id", 1)], unique=True)
+    events.create_index([("tenant_id", 1), ("evidence_id", 1), ("event_type", 1)], unique=True)
+
+
+@router.get("")
+def read_corporate_evidence(context: TenantAuthorizationContext = Depends(_READ)) -> dict[str, Any]:
+    """Read own redacted custody receipts, never infer contemporary director standing."""
+    client, records, _, founders = _source()
+    def read(session):
+        actor = _founder(context, founders, session)
+        entries = list(records.find(
+            {"tenant_id": TENANT, "principal_id": actor},
+            {"_id": 0}, session=session,
+        ).sort([("registered_at", -1), ("evidence_id", 1)]).limit(51))
+        if len(entries)>50:
+            raise HTTPException(503, "CORPORATE_EVIDENCE_PAGE_LIMIT_EXCEEDED")
+        return entries
+    entries = _transaction(client, read)
+    return {"schema": "WILSY-FOUNDER-CORPORATE-EVIDENCE/V1",
+            "tenant_id": TENANT, "source": "EOS_PRIVATE_CORPORATE_EVIDENCE",
+            "current_director_verified": False, "items": [_public(row) for row in entries]}
+
+
+@router.post("", status_code=201)
+async def register_corporate_evidence(
+    document_kind: Literal["CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE"],
+    claimed_document_date: date,
+    file: UploadFile = File(...),
+    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=16, max_length=120),
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, Any]:
+    """Custody only a bounded PDF, with idempotent durable source receipt and no verification."""
+    if not idempotency_key.strip() or len(idempotency_key.strip())<16:
+        raise HTTPException(422, "CORPORATE_EVIDENCE_IDEMPOTENCY_KEY_INVALID")
+    if claimed_document_date > datetime.now(timezone.utc).date():
+        raise HTTPException(422, "CORPORATE_EVIDENCE_DATE_IN_FUTURE")
+    if file.content_type != "application/pdf":
+        raise HTTPException(422, "CORPORATE_EVIDENCE_PDF_REQUIRED")
+    pdf = await file.read(MAX_PDF_BYTES+1)
+    await file.close()
+    if len(pdf)<100 or len(pdf)>MAX_PDF_BYTES or not pdf.startswith(b"%PDF-") or b"%%EOF" not in pdf[-2048:]:
+        raise HTTPException(422, "CORPORATE_EVIDENCE_PDF_INVALID")
+    # The PDF remains opaque, private and never parsed into unverified identity fields.
+    digest = hashlib.sha512(pdf).hexdigest()
+    replay = hashlib.sha512(f"{TENANT}|{idempotency_key.strip()}".encode()).hexdigest()
+    client, records, events, founders = _source()
+    try:
+        _indexes(records, events)
+    except Exception as exc:
+        raise HTTPException(503, "CORPORATE_EVIDENCE_INDEX_UNAVAILABLE") from exc
+    now = datetime.now(timezone.utc)
+    def begin(session):
+        actor = _founder(context, founders, session)
+        existing = records.find_one(
+            {"tenant_id": TENANT, "principal_id": actor, "idempotency_digest": replay},
+            session=session,
+        )
+        if existing:
+            if existing["sha512"]!=digest or existing["document_kind"]!=document_kind or (
+                existing["claimed_document_date"]!=claimed_document_date.isoformat()
+            ):
+                raise HTTPException(409, "CORPORATE_EVIDENCE_REPLAY_CONFLICT")
+            return existing
+        evidence_id = "CEV-"+uuid4().hex.upper()
+        row = {
+            "tenant_id": TENANT, "principal_id": actor,
+            "evidence_id": evidence_id, "idempotency_digest": replay,
+            "document_kind": document_kind, "claimed_document_date": claimed_document_date.isoformat(),
+            "sha512": digest, "status": "UPLOAD_PENDING",
+            "object_key": f"corporate-evidence/{TENANT}/{evidence_id}.pdf",
+            "registered_at": now,
+        }
+        records.insert_one(row, session=session)
+        return row
+    row = _transaction(client, begin)
+    if row["status"]=="CUSTODIED_PENDING_VERIFICATION":
+        return {"schema": "WILSY-FOUNDER-CORPORATE-EVIDENCE/V1",
+                "tenant_id": TENANT, "source": "EOS_PRIVATE_CORPORATE_EVIDENCE",
+                "record": _public(row), "replayed": True}
+    if row["status"]!="UPLOAD_PENDING":
+        raise HTTPException(409, "CORPORATE_EVIDENCE_STATE_CONFLICT")
+    storage, bucket, key_id = _s3()
+    try:
+        storage.put_object(
+            Bucket=bucket, Key=row["object_key"], Body=pdf,
+            ContentType="application/pdf",
+            ServerSideEncryption="aws:kms", SSEKMSKeyId=key_id,
+            Metadata={"sha512": digest, "evidence-id": row["evidence_id"]},
+        )
+    except (BotoCoreError, ClientError, OSError) as exc:
+        raise HTTPException(503, "CORPORATE_EVIDENCE_PRIVATE_STORAGE_UNAVAILABLE") from exc
+    finally:
+        del pdf
+    def commit(session):
+        actor = _founder(context, founders, session)
+        current = records.find_one(
+            {"tenant_id": TENANT, "principal_id": actor, "evidence_id": row["evidence_id"]},
+            session=session,
+        )
+        if current is None or current["sha512"]!=digest:
+            raise HTTPException(409, "CORPORATE_EVIDENCE_CUSTODY_CONFLICT")
+        if current["status"]=="CUSTODIED_PENDING_VERIFICATION":
+            return current, True
+        result = records.update_one(
+            {"tenant_id": TENANT, "principal_id": actor, "evidence_id": row["evidence_id"],
+             "status": "UPLOAD_PENDING", "sha512": digest},
+            {"$set": {"status": "CUSTODIED_PENDING_VERIFICATION"}},
+            session=session,
+        )
+        if result.modified_count!=1:
+            raise HTTPException(409, "CORPORATE_EVIDENCE_REVISION_CONFLICT")
+        events.insert_one({
+            "tenant_id": TENANT, "evidence_id": row["evidence_id"],
+            "event_type": "CUSTODIED_PENDING_VERIFICATION",
+            "principal_id": actor, "sha512": digest, "at": now,
+        }, session=session)
+        return {**current, "status": "CUSTODIED_PENDING_VERIFICATION"}, False
+    saved, replayed = _transaction(client, commit)
+    return {"schema": "WILSY-FOUNDER-CORPORATE-EVIDENCE/V1",
+            "tenant_id": TENANT, "source": "EOS_PRIVATE_CORPORATE_EVIDENCE",
+            "record": _public(saved), "replayed": replayed}
+
+
+# ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
+# VERSION: v1.0.0-CORPORATE-CIPC-KMS-CUSTODY
+# AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
+# TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
+# FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
