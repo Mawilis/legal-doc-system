@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.4.0-TASK-FIRST-READINESS-CERT
+ * VERSION: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
  * CHANGELOG: v1.4.0-TASK-FIRST-READINESS-CERT certifies source-backed next action, completed staffing counters, collapsible audit details and preserved Owner/evidence boundary.
  * CHANGELOG: v1.3.2-STRICT-RECORD-MATCH-ASSERTION-CERT replaces the obsolete inline employee_admitted check with the shared exact persisted-link matcher and no-IAM predicate.
  * CHANGELOG: v1.3.1-READBACK-CERTAINTY-CERT checks exact independent saved-link verification, interrupted-result reconciliation and domain-specific failure feedback without duplicate writes.\n * CHANGELOG: v1.3.0-APPROVED-STAFFING-LINK-CERT verifies a live dual-authorized link source and explicit Founder-controlled exact-revision staffing command without creating employment.
@@ -26,6 +27,22 @@ const source=path=>readFileSync(resolve(process.cwd(),'src',path),'utf8');
 const owner=source('components/workspaces/OwnerPeopleGovernanceWorkspace.jsx');
 const readiness=source('components/workspaces/FounderEmploymentReadiness.jsx');
 describe('Founder appointment readiness is never automatic employment',()=>{
+  it('uses semantic status text and chips without overriding EOS source truth',()=>{
+    expect(readiness).toContain("nextAction.kind==='DENIED'?'denied':'pending'");
+    expect(readiness).toContain("currentEvidence.status==='DENIED'?'denied'");
+    expect(readiness).toContain("completedCount===4?'success':'pending'");
+    expect(readiness).toContain("staffingReady?'success':'pending'");
+    expect(readiness).toContain('founderEmployment__fact--pending">Employee not admitted');
+    expect(readiness).toContain("founderEmployment__statusTitle--'+nextActionTone");
+    expect(readiness).toContain('founderEmployment__statusNote--success');
+    expect(readiness).toContain("founderEmployment__disclosureSummary--'+evidenceTone");
+    expect(readiness).toContain("const requisitionState=verifiedLink?'Approved · staffing link verified'");
+    expect(readiness).toContain('.founderEmployment .founderEmployment__statusTitle--denied{color:#a12622!important');
+    expect(readiness).toContain('.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--success{color:#086343!important');
+    expect(readiness).toContain('.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--pending{color:#194b86!important');
+    expect(readiness).toContain("item.employee_admitted===false && item.identity_granted===false");
+    expect(readiness).toContain("api.get('/hr/founder/corporate-evidence'");
+  });
   it('places the EOS-derived next action and completed staffing checks above expandable audit detail',()=>{
     expect(readiness).toContain('aria-label="Appointment status and next action"');
     expect(readiness).toContain('Next required step');
