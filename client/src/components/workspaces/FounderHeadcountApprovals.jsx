@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Canonical Founder Headcount Decisions
- * VERSION: v1.3.0-COMPACT-EXPANDABLE-DECISION-HISTORY
+ * VERSION: v1.3.1-HISTORY-FIRST-ZERO-PENDING
  * AUTHORITY: Python EOS headcount-requisition read and decision IAM exclusively.
  * EPITOME: Source-verified exact-tenant Founder Owner queue for compensating decisions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.3.1-HISTORY-FIRST-ZERO-PENDING removes the redundant zero-pending notice and presents verified decision history directly beneath a compact source-owned status summary, preserving pending review, evidence, pagination and EOS authority.
  * CHANGELOG: v1.3.0-COMPACT-EXPANDABLE-DECISION-HISTORY renders compact, accessible source-backed decision rows with on-demand detailed evidence; one entry expanded at a time, reset across tenant/session/page changes, and no static audit cards by default.
  * CHANGELOG: v1.2.1 uses an additional authenticated, exact-tenant full-record read only when the older EOS overview omits terminal decision evidence; matches source ID/revision/status and retains fail-closed evidence validation without exposing principal IDs.
  * CHANGELOG: v1.2.0 shows approved and rejected requisitions with EOS-projected decision reference, timestamp, reason and basis after refresh, retaining pagination and verified-only display; terminal evidence is strict-validated before use.
@@ -77,6 +78,8 @@ const FOUNDER_HEADCOUNT_STYLES = `
 .founderHeadcount .fh-history-detail {padding:16px 18px 20px;border-top:1px solid #d5dfeb;display:grid;gap:16px;}
 @media (max-width:480px){.founderHeadcount .fh-history-trigger {flex-wrap:wrap;gap:9px;padding:12px;}.founderHeadcount .fh-history-date {margin-left:0;}.founderHeadcount .fh-history-detail {padding:14px;}}
 .founderHeadcount .fh-evidence {border-top:1px solid #d5dfeb;margin-top:12px;padding-top:12px;display:grid;gap:9px;}
+.founderHeadcount .fh-panel-body--history {gap:10px;padding-top:12px;}
+.founderHeadcount .fh-panel-body--history .fh-evidence {border-top:0;margin-top:0;padding-top:0;}
 .founderHeadcount .fh-evidence-reason {border:1px solid #d5dfeb;background:#f8fafc;border-radius:8px;padding:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;}
 .founderHeadcount .fh-decision-approved::selection, .founderHeadcount .fh-decision-rejected::selection {background:#34465b;color:#fff;}
 .founderHeadcount .fh-status {display:inline-flex;align-items:center;border:1px solid #9a3c06;border-radius:6px;background:#b45309 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:.03em;}
@@ -248,7 +251,7 @@ export default function FounderHeadcountApprovals(){
       </header>
       <section className="fh-panel" aria-label="Authorized headcount review">
         <div className="fh-panel-header">
-          <h2 className="fh-panel-heading">Awaiting Founder decision</h2>
+          <h2 className="fh-panel-heading">{state.status==='VERIFIED' && submitted.length===0?'Headcount activity':'Awaiting Founder decision'}</h2>
           <button type="button" disabled={state.status==='PENDING'} onClick={load}
             className="fh-button">Refresh requests</button>
         </div>
@@ -265,9 +268,10 @@ export default function FounderHeadcountApprovals(){
           :state.error==='HEADCOUNT_DECISION_SOURCE_MISMATCH'
             ?'The headcount overview and persisted requisition evidence did not match. No decision has been inferred. Verify the Python EOS version and retry the authorized read.'
           :'EOS did not verify the headcount register. No requisitions have been represented as empty. Diagnostic: '+state.error}</p>}
-        {state.status==='VERIFIED'&&<div className="fh-panel-body">
-          <p className="fh-muted text-sm">{submitted.length} awaiting a decision on this page · {state.total} total requisitions</p>
-          {submitted.length===0&&<p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">No requisitions awaiting a decision on this page. Recorded decisions are listed below.</p>}
+        {state.status==='VERIFIED'&&<div className={submitted.length===0?'fh-panel-body fh-panel-body--history':'fh-panel-body'}>
+          <p className="fh-muted text-sm" role="status">{submitted.length===0
+            ? `No decisions awaiting on this verified page · ${state.total} total requisitions`
+            : `${submitted.length} awaiting a decision on this page · ${state.total} total requisitions`}</p>
           {submitted.map(item=><article key={item.requisition_id} className="fh-request">
             <div className="min-w-0">
                 <div className="fh-request-heading"><h3 className="fh-request-title">{item.position_title}</h3><span className="fh-status">SUBMITTED</span></div>
@@ -346,7 +350,7 @@ export default function FounderHeadcountApprovals(){
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderHeadcountApprovals.jsx
-// VERSION: v1.3.0-COMPACT-EXPANDABLE-DECISION-HISTORY
+// VERSION: v1.3.1-HISTORY-FIRST-ZERO-PENDING
 // AUTHORITY BOUNDARY: EOS-assigned Owner headcount read and decision IAM; no grant.
 // TENANT POSTURE: Canonical WILSY only, session scoped.
 // FAIL-CLOSED POSTURE: Unverified reads and command outcomes are never treated as successes.
