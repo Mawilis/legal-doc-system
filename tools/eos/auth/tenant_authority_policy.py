@@ -1404,6 +1404,9 @@ _pfe_role_operations = {
         # remain mandatory. No customer-tenant HR access is implied.
         "platform_employer_organization_read",
         "platform_employer_organization_decide",
+        # Eligibility only: canonical Founder must still hold a separately assigned
+        # headcount decision permission and acknowledge audited self-review.
+        "platform_employer_headcount_requisition_decide",
         "platform_employer_hiring_offer_sign",
     ),
 }
@@ -1472,7 +1475,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.69.1-ORGANIZATION-READ-ELIGIBILITY
+# VERSION: v1.70.0-WILSY-OWNER-HEADCOUNT-DECISION-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
