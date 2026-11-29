@@ -1,6 +1,9 @@
 """Governed issuer trust-root enrollment registry for tenant ownership.
 
-The registry persists governance-verified trust-root metadata only. A tightly\nscoped canonical WILSY solo-Founder recovery decision admits one human approver,\nonly with independent governance verification and a separately identified issuer.\nIt stores no
+The registry persists governance-verified trust-root metadata only. A tightly
+scoped canonical WILSY solo-Founder recovery decision admits one human approver,
+only with independent governance verification and a separately identified issuer.
+It stores no
 private keys and grants no authority by itself. Enrollment verification is an
 injected independent governance adapter; deployments without one remain closed.
 All writes require the caller's active Mongo transaction.
@@ -36,7 +39,9 @@ COLLECTION: Final[str] = "tenant_ownership_governed_trust_roots"
 EVENTS: Final[str] = "tenant_ownership_trust_root_events"
 ROOT_SCOPE: Final[str] = "TENANT_OWNERSHIP_ISSUER"
 RECOVERY_SCOPE: Final[str] = "TENANT_OWNERSHIP_GOVERNED_RECOVERY"
-MAX_GOVERNANCE_VERIFICATION_AGE: Final[timedelta] = timedelta(minutes=5)\nSOLO_FOUNDER_RECOVERY_DECISION: Final[str] = "WILSY-IAM-OWNER-RECOVERY-20261129"\nSOLO_FOUNDER_MANDATE_SHA256: Final[str] = "03fb5bd13f994a660487db07b0b83c0f09b0c941c9405ce624891b90b6e24890"
+MAX_GOVERNANCE_VERIFICATION_AGE: Final[timedelta] = timedelta(minutes=5)
+SOLO_FOUNDER_RECOVERY_DECISION: Final[str] = "WILSY-IAM-OWNER-RECOVERY-20261129"
+SOLO_FOUNDER_MANDATE_SHA256: Final[str] = "03fb5bd13f994a660487db07b0b83c0f09b0c941c9405ce624891b90b6e24890"
 
 
 class TrustRootError(RuntimeError):
@@ -450,7 +455,8 @@ class GovernedTrustRootRegistry:
 
 __all__ = [
     "COLLECTION", "EVENTS", "ROOT_SCOPE", "RECOVERY_SCOPE", "VERSION",
-    "MAX_GOVERNANCE_VERIFICATION_AGE",\n    "SOLO_FOUNDER_RECOVERY_DECISION", "SOLO_FOUNDER_MANDATE_SHA256",
+    "MAX_GOVERNANCE_VERIFICATION_AGE",
+    "SOLO_FOUNDER_RECOVERY_DECISION", "SOLO_FOUNDER_MANDATE_SHA256",
     "GovernedTrustRootRegistry", "PreparedTrustRootRevocation",
     "TrustRootEnrollmentRequest", "TrustRootEnrollmentVerifier",
     "TrustRootError", "TrustRootRecord", "TrustRootRevocationProof",
