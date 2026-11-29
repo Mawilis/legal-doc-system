@@ -1,11 +1,11 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.4.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION
+VERSION: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.4.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION adds a dedicated nonpossessory canonical employer permission for independent corporate evidence review, without assigning it to the Founder.
+CHANGELOG: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION adds a dedicated nonpossessory canonical employer permission for independent corporate evidence review, without assigning it to the Founder.
 CHANGELOG: v1.67.0-FOUNDER-CORPORATE-EVIDENCE-PERMISSIONS adds bounded read/upload rights for private Founder CIPC evidence, not corporate identity proof or employment admission.
 CHANGELOG: v1.66.1-ORGANIZATION-CONFIDENTIAL-READ gives draft and submitted organization records a dedicated tenant/platform-employer read permission; directory visibility is no longer sufficient to inspect staffing proposals.
 CHANGELOG: v1.66.1-ORGANIZATION-CONFIDENTIAL-READ defines exact tenant and canonical platform-employer organization create/decide metadata only, without granting possession, admission, financial execution or bypass authority.
@@ -1505,7 +1505,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.4.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION
+# VERSION: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
