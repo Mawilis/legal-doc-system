@@ -10,15 +10,15 @@ same active canonical Founder principal with existing administrative assignment.
 ABSOLUTE CANONICAL PATH: tools/eos/auth/founder_legacy_owner_recovery.py
 COLLABORATION / OWNERSHIP: WILSY Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.0.0 adds a one-time, transaction-bound repair for the historical
+CHANGELOG: v1.0.0-VERIFIED-FOUNDER-OWNER-HISTORYLESS-RECOVERY adds a one-time, transaction-bound repair for the historical
 WILSY tenant lacking an ownership ledger; neither Founder designation, uploaded
 CIPC files, an administrator session nor environment flags are ownership proof.
 COMPLIANCE: POPIA section 19; GDPR Article 32; ISO 27001.
-SECURITY/PRIVACY: No raw corporate, identity or signing documents persisted.
+SECURITY / PRIVACY POSTURE: No raw corporate, identity or signing documents persisted.
 TENANT BOUNDARY: Fixed historical WILSY tenant; no paying tenant bootstrap.
 AUTHORITY BOUNDARY: No issuer, trust root, verifier, revocation, authentication
 or transaction authority created here. The independent lifecycle must admit.
-FINANCIAL EXECUTION: Kennel EOS exclusively.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
