@@ -1,11 +1,12 @@
 """TITLE: WILSY OS HR16 Founder Corporate Evidence HTTP Certificate
-VERSION: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT
+VERSION: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT
 AUTHORITY: Python EOS synthetic dependency-overridden boundary regression.
 EPITOME: Prove exact Owner/Founder admission, no false director verification,
          private KMS custody, idempotency and transaction-backed immutable receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_corporate_evidence_http.py
 COLLABORATION / OWNERSHIP: founder_corporate_evidence_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT adds read-only exact-tenant IAM assignment and current permission decision tests without tenant switching or granting access.
 CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
 CHANGELOG: v1.1.0-PRIVATE-S3-READBACK-CERT confirms complete encrypted S3 readback before a custodied receipt and denies corrupt private object content, including after successful PUT.
 CHANGELOG: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST checks bounded reads under a synthetic low size limit instead of a resource-intensive 8 MiB multipart request; failure semantics remain identical.
@@ -298,3 +299,85 @@ def test_storage_failure_never_claims_custodied(monkeypatch):
 # FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
+
+
+def test_founder_self_access_inspector_shows_current_assignment_and_permission_decisions(monkeypatch):
+    """Read-only current-truth inspection never creates grants or CIPC verification."""
+    from tools.eos.auth.role_assignment import RoleAssignmentStatus
+    from tools.eos.auth.tenant_authorization import (
+        TenantAuthorizationDecision, TenantAuthorizationReason,
+    )
+    seen = []
+    class AssignmentRepo:
+        def resolve(self, principal, tenant, role, *, session=None):
+            seen.append(("assignment", principal, tenant, role))
+            return SimpleNamespace(status=RoleAssignmentStatus.ACTIVE, revision=9)
+    def decision(**kwargs):
+        seen.append(("decision", kwargs["principal_id"], kwargs["tenant_id"], kwargs["operation"]))
+        return TenantAuthorizationDecision(
+            True, TenantAuthorizationReason.AUTHORIZED, "tenant_owner", "TENANT_OWNER",
+        )
+    monkeypatch.setattr(subject, "authorize_tenant_operation", decision)
+    ctx=SimpleNamespace(
+        tenant_id=TENANT,
+        identity=SimpleNamespace(identity_id="founder-id",principal_scope="GLOBAL",roles=("tenant_owner",)),
+        decision=SimpleNamespace(business_role="tenant_owner"),
+    )
+    result=subject.inspect_own_corporate_evidence_authority(
+        context=ctx,principal_repository=object(),membership_repository=object(),
+        role_repository=AssignmentRepo(),
+    )
+    assert result["schema"]=="WILSY-FOUNDER-SELF-ACCESS-INSPECTION/V1"
+    assert result["assignment_status"]=="ACTIVE"
+    assert result["assignment_revision"]==9
+    assert result["selected_capacity"]=="tenant_owner"
+    assert result["read_only"] is True and result["grants_permissions"] is False
+    assert result["current_director_verified"] is False
+    assert len(result["permissions"])==2
+    assert all(item["allowed"] and item["reason_code"]=="AUTHORIZED" for item in result["permissions"])
+    assert seen[0]==("assignment","founder-id",TENANT,"TENANT_OWNER")
+    assert len(seen)==3
+
+
+def test_founder_self_access_inspection_does_not_infer_missing_role_or_denied_permission(monkeypatch):
+    from tools.eos.auth.role_assignment_repository import RoleAssignmentNotFoundError
+    from tools.eos.auth.tenant_authorization import (
+        TenantAuthorizationDecision, TenantAuthorizationReason,
+    )
+    class Missing:
+        def resolve(self, *args):
+            raise RoleAssignmentNotFoundError("ROLE_ASSIGNMENT_NOT_FOUND")
+    monkeypatch.setattr(subject,"authorize_tenant_operation",lambda **_:
+        TenantAuthorizationDecision(False,TenantAuthorizationReason.PERMISSION_NOT_GRANTED,"tenant_owner"))
+    ctx=SimpleNamespace(tenant_id=TENANT,
+        identity=SimpleNamespace(identity_id="founder-id",principal_scope="GLOBAL",roles=("tenant_owner",)),
+        decision=SimpleNamespace(business_role="tenant_owner"))
+    result=subject.inspect_own_corporate_evidence_authority(
+        context=ctx,principal_repository=object(),membership_repository=object(),
+        role_repository=Missing(),
+    )
+    assert result["assignment_status"]=="NOT_ASSIGNED"
+    assert all(not item["allowed"] for item in result["permissions"])
+    assert all(item["reason_code"]=="PERMISSION_NOT_GRANTED" for item in result["permissions"])
+    assert result["policy_declares_corporate_read"] is True
+
+
+@pytest.mark.parametrize("tenant,role,principal_scope,roles",[
+    ("CUSTOMER-TENANT","tenant_owner","GLOBAL",("tenant_owner",)),
+    (TENANT,"tenant_hr_director","GLOBAL",("tenant_hr_director",)),
+    (TENANT,"tenant_owner","GLOBAL",("tenant_owner","tenant_hr_director")),
+    (TENANT,"tenant_owner","SYSTEM",("tenant_owner",)),
+])
+def test_founder_self_access_inspection_denies_foreign_or_ineligible_context(
+    tenant,role,principal_scope,roles,
+):
+    from fastapi import HTTPException
+    ctx=SimpleNamespace(tenant_id=tenant,
+        identity=SimpleNamespace(identity_id="founder-id",principal_scope=principal_scope,roles=roles),
+        decision=SimpleNamespace(business_role=role))
+    with pytest.raises(HTTPException) as exc:
+        subject.inspect_own_corporate_evidence_authority(
+            context=ctx,principal_repository=object(),membership_repository=object(),
+            role_repository=object(),
+        )
+    assert exc.value.status_code==403
