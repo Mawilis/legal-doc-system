@@ -769,7 +769,7 @@ describe('production People Overview source contracts', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
- * VERSION: v1.6.0-HR06-VERIFIED-REQUISITION-FIRST-USE
+ * VERSION: v1.7.1-HR15-ROUTED-PEOPLE-TEST-HARNESS
  * AUTHORITY BOUNDARY: Source-read regression; Python EOS owns IAM and workforce truth.
  * TENANT POSTURE: Synthetic tenant and employee examples only.
  * FAIL-CLOSED POSTURE: Denied source never materializes false workforce counts.
