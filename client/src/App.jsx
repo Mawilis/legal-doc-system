@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.7.1-HR14-PEOPLE-REFRESH-ROUTE-ADMISSION
+ * VERSION: v20.7.2-HR14-HIRING-OFFERS-DEEP-LINKS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,6 +24,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
+ * CHANGELOG: v20.7.2-HR14-HIRING-OFFERS-DEEP-LINKS recognizes authenticated /people/hiring and /people/offers destinations without extending any selected EOS business capacity.
  * CHANGELOG: v20.7.1-HR14-PEOPLE-REFRESH-ROUTE-ADMISSION admits the existing exact People URLs through the authenticated refresh guard and gives HR capacity a canonical /people/overview entry without changing EOS authorization.
  * CHANGELOG: v20.7.0-HR14-CANONICAL-HEADCOUNT-ROUTES adds authenticated /people/headcount and /people/headcount/new routes with the same capacity/tenant authority as Workforce; no bypass or legacy route.
  * CHANGELOG: v20.4.23-VISIBLE-HR-SWITCH-CONFIRMATION opens the global account menu to display the existing confirmation when an authorized Owner People capacity intent is received; no session action happens until confirmation.
@@ -938,7 +939,7 @@ const SovereignRouter = () => {
     // Versioned legal acceptance is server-derived; the gate owns its own
     // status read and remains reachable at the compatibility /covenant path.
     if (location.pathname === '/covenant') return null;
-    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
+    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/hiring', '/people/offers', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
   }, [
     location.pathname,
     isAuthenticated,
@@ -1020,6 +1021,20 @@ const SovereignRouter = () => {
           : <Navigate to="/headquarters" replace />
       } />
       <Route path="/people/overview" element={
+        isAuthenticated && user && !systemServicesSession
+          ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
+            ? <Navigate to="/headquarters?section=hr-workspace" replace />
+            : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+          : <Navigate to="/" replace />
+      } />
+      <Route path="/people/hiring" element={
+        isAuthenticated && user && !systemServicesSession
+          ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
+            ? <Navigate to="/headquarters?section=hr-workspace" replace />
+            : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+          : <Navigate to="/" replace />
+      } />
+      <Route path="/people/offers" element={
         isAuthenticated && user && !systemServicesSession
           ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
             ? <Navigate to="/headquarters?section=hr-workspace" replace />
