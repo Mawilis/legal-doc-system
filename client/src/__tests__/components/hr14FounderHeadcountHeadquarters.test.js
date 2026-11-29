@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.5.0-COMPACT-DECISION-DISCLOSURE-CERT
+ * VERSION: v1.5.1-HISTORY-FIRST-ZERO-PENDING-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.1-HISTORY-FIRST-ZERO-PENDING-CERT asserts a compact verified zero-pending status with immediate decision history and preserves the active submitted queue.
  * CHANGELOG: v1.5.0-COMPACT-DECISION-DISCLOSURE-CERT verifies collapsed source-backed decision rows, explicit expand/collapse interaction, accessible state and guarded details after source and capacity changes.
  * CHANGELOG: v1.4.0 verifies narrow legacy EOS terminal evidence recovery with cross-matched ID, status, revision, department and fingerprint and fail-closed mismatch reporting.
  * CHANGELOG: v1.3.0 ensures terminal approved/rejected decisions remain visible with source-verified reason, decision reference, time and basis, without changing pending actions.
@@ -41,6 +42,16 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
     expect(owner).toContain('fh-history-date');
     expect(owner).toContain('item.decision_evidence.reason');
     expect(owner).toContain('item.decision_evidence.decision_id');
+  });
+
+  it('displays history immediately after a compact verified zero-pending summary',()=>{
+    expect(owner).toContain("state.status==='VERIFIED'&&<div className={submitted.length===0?'fh-panel-body fh-panel-body--history':'fh-panel-body'}>");
+    expect(owner).toContain("state.status==='VERIFIED' && submitted.length===0?'Headcount activity':'Awaiting Founder decision'");
+    expect(owner).toContain('.founderHeadcount .fh-panel-body--history .fh-evidence {border-top:0;margin-top:0;padding-top:0;}');
+    expect(owner).toContain('No decisions awaiting on this verified page');
+    expect(owner).not.toContain('No requisitions awaiting a decision on this page. Recorded decisions are listed below.');
+    expect(owner).toContain('{submitted.map(item=><article');
+    expect(owner).toContain('<section aria-label="Decision history" className="fh-evidence">');
   });
 
   it('recovers terminal evidence from a compatible authenticated legacy EOS register',()=>{
