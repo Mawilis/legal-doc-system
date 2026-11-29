@@ -1,11 +1,12 @@
 """TITLE: WILSY OS HR16 Founder Corporate Evidence HTTP Certificate
-VERSION: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST
+VERSION: v1.1.0-PRIVATE-S3-READBACK-CERT
 AUTHORITY: Python EOS synthetic dependency-overridden boundary regression.
 EPITOME: Prove exact Owner/Founder admission, no false director verification,
          private KMS custody, idempotency and transaction-backed immutable receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_corporate_evidence_http.py
 COLLABORATION / OWNERSHIP: founder_corporate_evidence_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.1.0-PRIVATE-S3-READBACK-CERT confirms complete encrypted S3 readback before a custodied receipt and denies corrupt private object content, including after successful PUT.
 CHANGELOG: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST checks bounded reads under a synthetic low size limit instead of a resource-intensive 8 MiB multipart request; failure semantics remain identical.
 CHANGELOG: v1.0.0-FOUNDER-CIPC-EVIDENCE-HTTP-CERT checks scoped corporate custody and denies mistaken employment/director authority.
 COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
@@ -84,6 +85,18 @@ def harness(monkeypatch, tenant=TENANT, role="tenant_owner", principal="founder-
     class Storage:
         def put_object(self, **kwargs):
             stored.append(kwargs)
+        def get_object(self, *, Bucket, Key):
+            item = next(x for x in stored if x["Bucket"] == Bucket and x["Key"] == Key)
+            class Body:
+                def read(self, maximum):
+                    return item["Body"][:maximum]
+                def close(self):
+                    pass
+            return {
+                "Body": Body(), "ServerSideEncryption": item["ServerSideEncryption"],
+                "SSEKMSKeyId": item["SSEKMSKeyId"], "ContentLength": len(item["Body"]),
+                "ContentType": item["ContentType"], "Metadata": item["Metadata"],
+            }
     monkeypatch.setattr(subject,"_source",lambda:(object(),records,events,founder or Founders()))
     monkeypatch.setattr(subject,"_transaction",lambda client, fn:fn("TRANSACTION"))
     monkeypatch.setattr(subject,"_indexes",lambda records,events:None)
@@ -170,6 +183,30 @@ def test_bound_is_enforced_before_storage_with_small_simulated_limit(monkeypatch
     assert records.rows == [] and events.rows == [] and stored == []
 
 
+def test_provider_readback_mismatch_does_not_commit_custody(monkeypatch):
+    """A successful S3 PUT but corrupt GET must remain an incomplete intent."""
+    client,records,events,stored=harness(monkeypatch)
+    class Corrupt:
+        def put_object(self, **kwargs):
+            stored.append(kwargs)
+        def get_object(self, **kwargs):
+            class Body:
+                def read(self, maximum):
+                    return b"%PDF-1.7\\nCORRUPTED"
+                def close(self):
+                    pass
+            return {"Body":Body(),"ServerSideEncryption":"aws:kms",
+                    "SSEKMSKeyId":"synthetic-kms-key",
+                    "ContentLength":len(PDF),"ContentType":"application/pdf",
+                    "Metadata":{"sha512":"unverified","evidence-id":"wrong"}}
+    monkeypatch.setattr(subject,"_s3",lambda:(Corrupt(),"private-bucket","synthetic-kms-key"))
+    result=send(client)
+    assert result.status_code==503
+    assert result.json()["detail"]=="CORPORATE_EVIDENCE_PROVIDER_READBACK_INVALID"
+    assert len(records.rows)==1 and records.rows[0]["status"]=="UPLOAD_PENDING"
+    assert events.rows==[]
+
+
 def test_storage_failure_never_claims_custodied(monkeypatch):
     """A failed upload retains only incomplete ledger truth; no verification claim."""
     client,records,events,stored=harness(monkeypatch)
@@ -184,7 +221,7 @@ def test_storage_failure_never_claims_custodied(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_corporate_evidence_http.py
-# VERSION: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST
+# VERSION: v1.1.0-PRIVATE-S3-READBACK-CERT
 # AUTHORITY BOUNDARY: Synthetic IAM only, never certificate attestation.
 # TENANT POSTURE: Foreign tenants and principal mismatch denied.
 # FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.
