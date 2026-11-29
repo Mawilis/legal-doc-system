@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Approved Position-to-Headcount Binding
-VERSION: v1.0.0-FOUNDER-POSITION-HEADCOUNT-LINK
+VERSION: v1.0.1-APPOINTMENT-LINK-SOURCE-CURRENTNESS
 AUTHORITY: EOS separately admitted organization and headcount decision IAM.
 EPITOME: Bind one approved canonical WILSY organization position to its exact
          approved requisition with source revisions and compensating Owner audit.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR Organization canonical registry, headcount registry,
          current Founder designation and independent employee-admission service.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.0.1-APPOINTMENT-LINK-SOURCE-CURRENTNESS checks current approved source state on both replay and linked readback so retired or revised records cannot remain a current staffing link.
 CHANGELOG: v1.0.0-FOUNDER-POSITION-HEADCOUNT-LINK adds a majority-transaction
          source-checked, idempotent Founder binding with immutable event, exact
          current revision, department/position title and capacity validation.
@@ -197,6 +198,12 @@ def link_approved_senior_architect(
         if previous:
             if previous.get("command_fingerprint")!=digest:
                 raise HTTPException(409,"FOUNDER_APPOINTMENT_REPLAY_CONFLICT")
+            current_position=positions.find_one(
+                {"tenant_id":TENANT,"record_id":body.position_id,"kind":"POSITION"},
+                session=session)
+            current_requisition=requisitions.find_one(
+                {"tenant_id":TENANT,"requisition_id":body.requisition_id},session=session)
+            _source_link(position=current_position,requisition=current_requisition,body=body)
             return previous,True
         pos=positions.find_one({"tenant_id":TENANT,"record_id":body.position_id,"kind":"POSITION"},
                                session=session)
@@ -245,8 +252,17 @@ def read_founder_appointment_links(
                                     "kind":"POSITION"},session=session)
             req=requisitions.find_one({"tenant_id":TENANT,"requisition_id":row["requisition_id"]},
                                       session=session)
-            current=bool(pos and req and pos.get("revision")==row["position_revision"]
-                and req.get("revision")==row["requisition_revision"])
+            current=bool(
+                pos and req
+                and pos.get("status")=="APPROVED"
+                and req.get("status")=="APPROVED"
+                and pos.get("revision")==row["position_revision"]
+                and req.get("revision")==row["requisition_revision"]
+                and pos.get("department_id")==req.get("department_id")
+                and isinstance(pos.get("name"),str)
+                and isinstance(req.get("position_title"),str)
+                and pos["name"].strip().casefold()==req["position_title"].strip().casefold()
+            )
             projected.append(_public(row,current=current))
         return projected
     items=_run(client,query)
@@ -256,7 +272,7 @@ def read_founder_appointment_links(
 
 
 # ARTIFACT: tools/eos/api/founder_appointment_link_router.py
-# VERSION: v1.0.0-FOUNDER-POSITION-HEADCOUNT-LINK
+# VERSION: v1.0.1-APPOINTMENT-LINK-SOURCE-CURRENTNESS
 # AUTHORITY BOUNDARY: Two EOS source permissions plus active canonical Founder designation.
 # TENANT POSTURE: Exact WILSY company and actor; source revisions rechecked on read.
 # FAIL-CLOSED POSTURE: No approved current position/requisition means no link; no employment inferred.
