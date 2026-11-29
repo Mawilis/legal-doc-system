@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.5.1-HISTORY-FIRST-ZERO-PENDING-CERT
+ * VERSION: v1.5.2-MAKER-ACKNOWLEDGEMENT-ASSERTION-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.2-MAKER-ACKNOWLEDGEMENT-ASSERTION-CERT replaces a retired UI copy assertion with exact current maker status and actual Founder acknowledgement command guards, without granting authority.
  * CHANGELOG: v1.5.1-HISTORY-FIRST-ZERO-PENDING-CERT asserts a compact verified zero-pending status with immediate decision history and preserves the active submitted queue.
  * CHANGELOG: v1.5.0-COMPACT-DECISION-DISCLOSURE-CERT verifies collapsed source-backed decision rows, explicit expand/collapse interaction, accessible state and guarded details after source and capacity changes.
  * CHANGELOG: v1.4.0 verifies narrow legacy EOS terminal evidence recovery with cross-matched ID, status, revision, department and fingerprint and fail-closed mismatch reporting.
@@ -119,7 +120,11 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
     expect(owner).toContain("api.get('/hr/headcount-requisitions/overview'");
     expect(owner).toContain("item.current_principal_is_maker");
     expect(owner).toContain("user.role==='tenant_owner' && user.tenantId===TENANT");
-    expect(owner).toContain('Founder compensating acknowledgement required');
+    // The queue explains maker acknowledgement; the independent decision
+    // component enforces its affirmative checkbox and command payload.
+    expect(owner).toContain("item.current_principal_is_maker?'Founder acknowledgement required before deciding':'EOS will verify independent reviewer eligibility'");
+    expect(decisions).toContain('founder_override_acknowledged: founderAcknowledged');
+    expect(decisions).toContain("founderAcknowledged || reason.trim().length < 20");
     expect(owner).toContain('HEADCOUNT_OWNER_READ_PERMISSION_DENIED');
   });
   it('requires source-owned Founder acknowledgement and verifiable outcome',()=>{
