@@ -848,7 +848,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
         if (current) setRequisitionsLoading(false);
       });
     return () => { current = false; controller.abort(); };
-  }, [auth.sessionGeneration, authUser.id, section, requisitionsRefresh, workScope, workTenantId]);
+  }, [auth.sessionGeneration, authUser.id, section, requisitionsRefresh, workScope, workTenantId, platformOwnerWorkspace, operatingCapacity]);
   useEffect(() => {
     if (section !== 'overview' || showMyWork) return undefined;
     if (!workScope || !workTenantId || !authUser.id) {
