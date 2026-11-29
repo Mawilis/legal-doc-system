@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.26.0-FOUNDER-HEADCOUNT-HQ-ROUTING
+ * VERSION: v4.26.1-CUSTOMER-HIRING-ACTION-CONTEXT
+ * CHANGELOG: v4.26.1-CUSTOMER-HIRING-ACTION-CONTEXT distinguishes generic tenant Hiring from canonical Founder decision navigation, preserving the original independently authorized headcount route for non-Founder employers.
  * CHANGELOG: v4.26.0-FOUNDER-HEADCOUNT-HQ-ROUTING exposes Founder decisions in Headquarters' sidebar and main overview, preserves section=hiring across refresh, and stops legacy headcount reads from overwriting the new source-owned Founder queue.
  * CHANGELOG: v2.4.3-FOUNDER-HEADCOUNT-HQ-INTEGRATION routes canonical WILSY Owner's hiring decisions through the new source-owned Founder queue under Headquarters, exposes it in sidebar and ensures browser refresh deep-link continuity. Legacy command panel is not mounted for this Owner path.
  * CHANGELOG: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT sends the Owner's explicit HR capacity request to the existing global confirmation flow without prematurely revoking their session or inventing HR grants.
@@ -1304,7 +1305,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   )}
                 </section>
               )}
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><ActionCard title="Founder headcount decisions" detail="Review submitted requisitions through EOS Founder authority" onClick={() => navigateSection('hiring')} icon={CheckCircle2}/><ActionCard title="Employee onboarding" detail="Offer acceptance and employee admission remain separately governed" onClick={() => navigateSection('onboarding')} icon={Users}/><ActionCard title="Open HR workspace" detail="People management and organization governance" onClick={() => navigateSection('hr-workspace')} icon={ArrowUpRight}/></div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><ActionCard title={platformOwnerWorkspace ? "Founder headcount decisions" : "Hiring"} detail={platformOwnerWorkspace ? "Review submitted requisitions through EOS Founder authority" : "Review source-authorized hiring requisitions"} onClick={() => navigateSection('hiring')} icon={CheckCircle2}/><ActionCard title="Employee onboarding" detail="Offer acceptance and employee admission remain separately governed" onClick={() => navigateSection('onboarding')} icon={Users}/><ActionCard title="Open HR workspace" detail="People management and organization governance" onClick={() => navigateSection('hr-workspace')} icon={ArrowUpRight}/></div>
             </>
           ) : section === 'diagnostics' ? (
             <>
@@ -1893,7 +1894,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.26.0-FOUNDER-HEADCOUNT-HQ-ROUTING
+ * VERSION: v4.26.1-CUSTOMER-HIRING-ACTION-CONTEXT
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
