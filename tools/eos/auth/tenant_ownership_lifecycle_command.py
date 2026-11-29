@@ -5,7 +5,7 @@ VERSION: v1.2.0-VERIFIED-HISTORYLESS-RECOVERY
 AUTHORITY: Canonical verifier and exact independent issuer/recovery trust roots.
 EPITOME: Verify ownership and append history in a caller-owned transaction,
 including independently approved ownerless legacy recovery.
-ABSOLUTE CANONICAL PATH: tools/eos/auth/tenant_ownership_lifecycle_command.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_ownership_lifecycle_command.py
 COLLABORATION / OWNERSHIP: WILSY Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-11-29
 CHANGELOG: v1.2.0-VERIFIED-HISTORYLESS-RECOVERY admits signed recovery with
