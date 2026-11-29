@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS tenant-scoped headcount requisition HTTP commands.
-VERSION: v1.5.3-HEADCOUNT-DECISION-EVIDENCE-PROJECTION
+VERSION: v1.5.4-HEADCOUNT-DRAFT-INSTRUCTION-GATE
 AUTHORITY: Python EOS tenant authorization and headcount registry composition.
 EPITOME: Exposes exact-tenant requisition read, creation, submission and independent
          decision routes over the canonical transactional headcount registry.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/he
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api.
 CERTIFICATION / UPDATE DATE: 2026-11-15.
 CHANGELOG:
+  v1.5.4-HEADCOUNT-DRAFT-INSTRUCTION-GATE — Reject unresolved bracketed instructional prompts in new headcount approvals/rejections before any transaction; preserve historical immutable evidence.
   v1.5.3-HEADCOUNT-DECISION-EVIDENCE-PROJECTION — Adds the canonical, tenant-authorized terminal decision ID, reason, decision time and compensating basis to the paginated overview so completed approvals remain verifiable after refresh; avoids exposing actor identifiers.
   v1.5.2-FOUNDER-ONLY-OWNER-READ-DECISION — Any canonical Owner use of platform-employer headcount reads or decisions must prove the unique active durable Founder designation inside the source transaction. HR Director and Manager reads are unchanged.
   v1.5.1-DURABLE-FOUNDER-DESIGNATION-GATE — Requires exactly one active institutional Founder designation, bound to the EOS principal and canonical Owner role, in the same majority decision transaction; designation alone never grants IAM.
@@ -35,6 +36,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
+import re
 import uuid
 from typing import Any, Literal
 
@@ -411,6 +413,8 @@ async def decide_headcount_requisition(
         raise HTTPException(status_code=403, detail="HEADCOUNT_FOUNDER_DECISION_NOT_AUTHORIZED")
     if body.founder_override_acknowledged and len(body.reason.strip()) < 20:
         raise HTTPException(status_code=422, detail="HEADCOUNT_FOUNDER_DECISION_REASON_REQUIRED")
+    if re.search(r"\[[^\]\r\n]{8,300}\]", body.reason):
+        raise HTTPException(status_code=422, detail="HEADCOUNT_DECISION_DRAFT_INSTRUCTIONS_UNRESOLVED")
     request_fingerprint = _request_fingerprint(
         tenant_id=context.tenant_id, requisition_id=requisition_id,
         actor_principal_id=context.identity.identity_id, action=body.decision,
@@ -465,7 +469,7 @@ __all__ = [
 
 
 # ARTIFACT: headcount_requisition_router.py
-# VERSION: v1.5.3-HEADCOUNT-DECISION-EVIDENCE-PROJECTION
+# VERSION: v1.5.4-HEADCOUNT-DRAFT-INSTRUCTION-GATE
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM; separately assigned platform-employer permissions apply only to canonical WILSY. Customer HR still requires active HR entitlement. No offer acceptance, employee admission, IAM provisioning, payroll, payment, execution, settlement, or entitlement grant.
 # TENANT POSTURE: Authenticated exact tenant scope on every read, command, replay, and aggregate lookup; platform-employer pair selection is exact-WILSY only.
 # FAIL-CLOSED POSTURE: Missing authority, entitlement, stale revision, duplicate replay, transaction failure, or invalid request never reports success.
