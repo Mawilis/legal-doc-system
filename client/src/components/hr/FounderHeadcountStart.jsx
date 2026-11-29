@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.4.3-DECISION-REASON-DRAFT-SAFETY
+ * VERSION: v3.4.4-VERIFIED-POSITION-HANDOFF
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.4.4-VERIFIED-POSITION-HANDOFF reads an optional position deep-link only after exact-tenant EOS approval verification, prefills untouched headcount fields for HR Manager and never submits or grants employment.
  * CHANGELOG: v3.4.3-DECISION-REASON-DRAFT-SAFETY prevents recording unresolved bracketed drafting instructions; requires human-completed evidence rationale.
  * CHANGELOG: v3.4.2-DECISION-SENTENCE-CASE restores calm sentence-case typography to the decision dialog, removes inherited tracking/uppercase at its scoped boundary and shortens explicit Founder acknowledgement without altering the EOS decision payload or legal audit consent.
  * CHANGELOG: v3.4.1-FOUNDER-BASIS-READBACK verifies the exact EOS compensating decision basis before reporting the Founder approval as accepted; normal independent decisions retain their existing readback contract.
@@ -195,6 +196,12 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
   const [showDraftHelp,setShowDraftHelp] = useState(false);
   const pendingSubmitKey = useRef(null);
   const organizationSequence = useRef(0);
+  // A deep link is a lookup hint only: it cannot establish an approved role.
+  // Admit it only after the exact-tenant EOS Organization read has succeeded.
+  const requestedPositionRef = useRef(
+    window.location.pathname === '/people/headcount/new'
+      ? new URLSearchParams(window.location.search).get('position') : null,
+  );
   const [form, setForm] = useState({ ...EMPTY });
   const [draftChoice, setDraftChoice] = useState('');
   const [draftRequiresReview, setDraftRequiresReview] = useState(false);
@@ -242,18 +249,36 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
           setOrganization({status:'UNAVAILABLE',departments:[],positions:[]});
           return;
         }
-        setOrganization({
-          status:'VERIFIED',
-          departments:data.items.filter(row=>row.kind==='DEPARTMENT' && row.status==='APPROVED'),
-          positions:data.items.filter(row=>row.kind==='POSITION' && row.status==='APPROVED'),
-        });
+        const departments=data.items.filter(row=>row.kind==='DEPARTMENT' && row.status==='APPROVED');
+        const positions=data.items.filter(row=>row.kind==='POSITION' && row.status==='APPROVED');
+        setOrganization({status:'VERIFIED',departments,positions});
+        const hint=requestedPositionRef.current;
+        // Apply exactly once, to an empty composer, only for a unique approved
+        // source record and an approved department. No command is dispatched.
+        if(canCreateDraft && hint && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(hint)) {
+          const matched=positions.filter(row=>row.record_id===hint);
+          if(matched.length===1 &&
+            departments.some(dept=>dept.record_id===matched[0].department_id)) {
+            setForm(previous=>{
+              if(previous.position_title || previous.department_id ||
+                previous.business_justification)return previous;
+              return {...previous,position_title:matched[0].name,
+                department_id:matched[0].department_id};
+            });
+            setRoleFamily('TECH');
+            setStatus({kind:'IDLE',text:''});
+          } else {
+            setStatus({kind:'ERROR',text:'The linked position is not uniquely approved in this employer’s current EOS Organization registry. Select an approved position manually; no requisition was created.'});
+          }
+          requestedPositionRef.current=null;
+        }
       })
       .catch(error => {
         if (seq !== organizationSequence.current || scopeRef.current!==tenant) return;
         setOrganization({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',departments:[],positions:[]});
       });
     return () => { organizationSequence.current += 1; };
-  },[open,tenantId,admitted]);
+  },[open,tenantId,admitted,canCreateDraft]);
   const closeEditor = () => {
     if (inFlight.current) return;
     setOpen(false);
