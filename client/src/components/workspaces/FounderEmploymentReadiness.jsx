@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION
+ * VERSION: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW adds current-Owner source-verified CIPC document receipts and protected multipart PDF upload, exact session guarding, stable idempotency per selected file, safe KMS/service failures, and no inferred directorship.
  * CHANGELOG: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION changes the next HR action according to verified position and headcount state, without executing commands under Owner capacity or treating a role-title match as a linked employee.
  * CHANGELOG: v1.0.0-FOUNDER-POSITION-HEADCOUNT-READINESS provides exact-tenant, authenticated Founder decision readiness,
  *   verified Senior Architect position and headcount checks, precise unavailable
@@ -44,6 +45,13 @@ const css=`
 .founderEmployment__button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 .founderEmployment__button:disabled{cursor:not-allowed;opacity:.55}
 .founderEmployment__notice{padding:12px;background:#f6f9fd;border:1px solid #cbd9e9;border-radius:8px;font-size:12px;line-height:1.6}
+.founderEmployment__evidence{display:grid;gap:12px;padding:15px;border:1px solid #d2deeb;border-radius:10px}
+.founderEmployment__evidence h3{font-size:15px;font-weight:800}
+.founderEmployment__upload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.founderEmployment__upload label{display:grid;gap:5px;font-size:12px;font-weight:700}
+.founderEmployment__upload input,.founderEmployment__upload select{background:#fff;border:1px solid #a0b5d2;padding:10px;border-radius:8px;min-height:43px;color:#193854;-webkit-text-fill-color:#193854}
+.founderEmployment__upload button{align-self:end}
+@media(max-width:640px){.founderEmployment__upload{grid-template-columns:1fr}}
 `;
 const validOverview = data => data?.schema===VERSION && data?.source==='EOS_HEADCOUNT_REQUISITIONS'
   && data?.tenant_id===TENANT && Number.isSafeInteger(data.total) && data.total>=0
@@ -62,6 +70,13 @@ export default function FounderEmploymentReadiness({
   const scopeRef=useRef(scope);
   scopeRef.current=scope;
   const seq=useRef(0);
+  const evidenceSeq=useRef(0);
+  const [evidence,setEvidence]=useState({scope:null,status:'PENDING',items:[],message:''});
+  const [documentKind,setDocumentKind]=useState('CIPC_COR14_3');
+  const [documentDate,setDocumentDate]=useState('');
+  const [documentFile,setDocumentFile]=useState(null);
+  const [documentKey,setDocumentKey]=useState('');
+  const [upload,setUpload]=useState({status:'IDLE',message:''});
   const admitted=tenantId===TENANT && operatingCapacity==='tenant_owner'
     && typeof principalId==='string' && principalId.length>0
     && typeof sessionScope==='string' && sessionScope.length>0;
@@ -88,7 +103,76 @@ export default function FounderEmploymentReadiness({
     }
   },[scope,admitted]);
   useEffect(()=>{void refresh();return()=>{seq.current+=1;}},[refresh]);
+  const refreshEvidence=useCallback(async()=>{
+    const request=++evidenceSeq.current, currentScope=scope;
+    if(!admitted){setEvidence({scope:currentScope,status:'DENIED',items:[],message:'Owner session required.'});return;}
+    setEvidence({scope:currentScope,status:'PENDING',items:[],message:''});
+    try {
+      const response=await api.get('/hr/founder/corporate-evidence',{headers:{'X-Tenant-ID':TENANT}});
+      if(request!==evidenceSeq.current||scopeRef.current!==currentScope)return;
+      const data=response?.data;
+      const valid=data?.schema==='WILSY-FOUNDER-CORPORATE-EVIDENCE/V1'
+        && data?.tenant_id===TENANT && data?.source==='EOS_PRIVATE_CORPORATE_EVIDENCE'
+        && data.current_director_verified===false && Array.isArray(data.items)
+        && data.items.length<=50 && data.items.every(item=>
+          typeof item?.evidence_id==='string'
+          && ['CIPC_COR14_3','CIPC_CURRENT_DISCLOSURE'].includes(item.document_kind)
+          && ['UPLOAD_PENDING','CUSTODIED_PENDING_VERIFICATION'].includes(item.status)
+          && item.linked_to_existing_principal===true && item.current_director_verified===false
+          && Number.isFinite(Date.parse(item.registered_at)));
+      if(!valid)throw Error('CORPORATE_EVIDENCE_CONTRACT_INVALID');
+      setEvidence({scope:currentScope,status:'VERIFIED',items:data.items,message:''});
+    }catch(error){
+      if(request!==evidenceSeq.current||scopeRef.current!==currentScope)return;
+      const code=error?.response?.status;
+      setEvidence({scope:currentScope,status:code===403?'DENIED':'UNAVAILABLE',items:[],
+        message:code===403?'Current Owner capacity lacks separately assigned corporate evidence read authority.'
+          :code===404?'Your running EOS has not loaded the corporate evidence route.'
+          :'Protected corporate evidence source unavailable or unverified.'});
+    }
+  },[admitted,scope]);
+  useEffect(()=>{void refreshEvidence();return()=>{evidenceSeq.current+=1;}},[refreshEvidence]);
+  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setUpload({status:'IDLE',message:''});},[scope]);
+  const submitEvidence=async event=>{
+    event.preventDefault();
+    const currentScope=scope;
+    if(evidence.scope!==scope||evidence.status!=='VERIFIED'||upload.status==='PENDING'
+       ||!documentFile||documentFile.type!=='application/pdf'||documentFile.size>8*1024*1024
+       ||documentFile.size<100||!documentDate||!documentKey)return;
+    setUpload({status:'PENDING',message:'Recording encrypted document custody through EOS…'});
+    try{
+      const form=new FormData();
+      form.append('file',documentFile);
+      form.append('document_kind',documentKind);
+      form.append('claimed_document_date',documentDate);
+      const response=await api.post('/hr/founder/corporate-evidence',form,{
+        headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':documentKey},
+      });
+      if(scopeRef.current!==currentScope)return;
+      const data=response?.data;
+      if(data?.schema!=='WILSY-FOUNDER-CORPORATE-EVIDENCE/V1'
+         ||data?.tenant_id!==TENANT
+         ||data?.record?.status!=='CUSTODIED_PENDING_VERIFICATION'
+         ||data?.record?.current_director_verified!==false)
+        throw Error('CORPORATE_EVIDENCE_RECEIPT_INVALID');
+      setDocumentFile(null);
+      setDocumentDate('');
+      setDocumentKey('');
+      setUpload({status:'SAVED',message:'PDF stored in protected EOS custody. Current Director verification is still pending.'});
+      await refreshEvidence();
+    }catch(error){
+      if(scopeRef.current!==currentScope)return;
+      const status=error?.response?.status;
+      setUpload({status:'FAILED',message:status===403
+        ?'EOS denied corporate-evidence upload. A separate Owner assignment and Founder designation are required.'
+        :status===503?'Encrypted storage or EOS evidence service is unavailable. Verify S3/KMS configuration; no success is claimed.'
+        :status===409?'The same upload key conflicts with previously submitted content. Verify the evidence register before trying again.'
+        :'The document was not verified as stored. Review the source error before retrying.'});
+    }
+  };
+
   const current=read.scope===scope?read:{status:'PENDING',items:[],total:0,hasMore:false,message:''};
+  const currentEvidence=evidence.scope===scope?evidence:{status:'PENDING',items:[],message:''};
   if(!admitted)return null;
   const positions=organizationVerified && Array.isArray(organizationRecords)
     ?organizationRecords.filter(item=>item.kind==='POSITION'
@@ -120,8 +204,11 @@ export default function FounderEmploymentReadiness({
       </div>
       <div className="founderEmployment__item">
         <div><h3>Corporate Director</h3>
-          <p>Company registration certificate and current CIPC director confirmation need restricted EOS evidence custody and identity binding.</p></div>
-        <span className="founderEmployment__status founderEmployment__status--pending">Evidence not linked</span>
+          <p>Current CIPC directorship needs independent confirmation; historical company registration is not sufficient.</p></div>
+        <span className="founderEmployment__status founderEmployment__status--pending">
+          {currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>item.status==='CUSTODIED_PENDING_VERIFICATION')
+            ?'Evidence held · verification pending':'Not verified'}
+        </span>
       </div>
       <div className="founderEmployment__item">
         <div><h3>Senior Architect · Organization position</h3>
@@ -144,6 +231,53 @@ export default function FounderEmploymentReadiness({
         <span className="founderEmployment__status founderEmployment__status--pending">Not employed by this workflow</span>
       </div>
     </div>
+    <section className="founderEmployment__evidence" aria-label="CIPC corporate document custody">
+      <div className="founderEmployment__heading">
+        <div><h3>Corporate evidence</h3>
+          <p className="ownerPeople__meta">Securely register an official CIPC PDF. EOS does not treat uploads as director verification.</p>
+        </div>
+        <button type="button" className="founderEmployment__button"
+          disabled={currentEvidence.status==='PENDING'} onClick={refreshEvidence}>Refresh evidence</button>
+      </div>
+      {currentEvidence.status==='VERIFIED'?<>
+        {currentEvidence.items.length===0&&<p className="ownerPeople__meta">No corporate evidence registered under this principal.</p>}
+        {currentEvidence.items.map(item=><div key={item.evidence_id} className="founderEmployment__item">
+          <div><strong>{item.document_kind==='CIPC_COR14_3'?'CIPC registration certificate':'CIPC disclosure'}</strong>
+            <p>{item.evidence_id} · Document dated {item.claimed_document_date}</p></div>
+          <span className="founderEmployment__status founderEmployment__status--pending">
+            {item.status==='UPLOAD_PENDING'?'Upload incomplete':'Held · awaiting verification'}
+          </span>
+        </div>)}
+        <form className="founderEmployment__upload" onSubmit={submitEvidence}>
+          <label>Document type
+            <select value={documentKind} onChange={event=>setDocumentKind(event.target.value)}>
+              <option value="CIPC_COR14_3">CIPC registration certificate (CoR14.3)</option>
+              <option value="CIPC_CURRENT_DISCLOSURE">Current CIPC company disclosure</option>
+            </select>
+          </label>
+          <label>Document issue date
+            <input type="date" required value={documentDate} max={new Date().toISOString().slice(0,10)}
+              onChange={event=>setDocumentDate(event.target.value)}/>
+          </label>
+          <label>Private PDF (8 MB maximum)
+            <input type="file" accept="application/pdf,.pdf" required
+              onChange={event=>{
+                const file=event.target.files?.[0]||null;
+                setDocumentFile(file);
+                setDocumentKey(file?crypto.randomUUID():'');
+                setUpload({status:'IDLE',message:''});
+              }}/>
+          </label>
+          <button type="submit" className="founderEmployment__button" disabled={
+            !documentFile||!documentDate||!documentKey||upload.status==='PENDING'}>
+            {upload.status==='PENDING'?'Registering…':'Register encrypted document'}
+          </button>
+        </form>
+      </>:<p role="alert" className="founderEmployment__notice">{currentEvidence.status==='PENDING'
+        ?'Verifying the corporate evidence source…':currentEvidence.message}</p>}
+      {upload.status!=='IDLE'&&<p className="founderEmployment__notice"
+        role={upload.status==='FAILED'?'alert':'status'}>{upload.message}</p>}
+    </section>
     <div className="founderEmployment__actions">
       {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
         {!organizationVerified?'Verify Organization in authorized HR'
@@ -163,7 +297,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION
+// VERSION: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
