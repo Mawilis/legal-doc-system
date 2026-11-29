@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS
+ * VERSION: v2.3.0-HR13-ENTERPRISE-INPUT-CERT
  * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
  * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
  *          denied source entry and adverse server provenance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v2.3.0-HR13-ENTERPRISE-INPUT-CERT checks unassumed role/department, non-HR job references, seven employment types, location suggestions, user-entered global sites, and contextual justification; retains EOS tenant and maker-checker assertions.
  * CHANGELOG: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS targets source-denied command feedback by its actual text instead of assuming there can be only one accessible status region in the composer's independent live source context.
  * CHANGELOG: v2.2.0-HR12-OVERLAP-REVIEW-CERT requires an explicit authorized overlap acknowledgement when a verified same-role department requisition exists on the loaded page, and never converts paged absence into full-employer certainty.
  * CHANGELOG: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT recognizes the native accessible combobox role assigned to a datalist-enabled role title input; production remains unchanged.
@@ -25,7 +26,7 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import FounderHeadcountStart, { HeadcountDraftSubmit, HeadcountIndependentDecision, suggestHeadcountJustifications } from '../../components/hr/FounderHeadcountStart';
+import FounderHeadcountStart, { HeadcountDraftSubmit, HeadcountIndependentDecision, suggestHeadcountJustifications, EMPLOYMENT_RELATIONSHIPS, WORKPLACE_SUGGESTIONS } from '../../components/hr/FounderHeadcountStart';
 import api from '../../services/api';
 
 vi.mock('../../services/api', () => ({
@@ -41,7 +42,13 @@ const SOURCE = {
 
 const fillForm = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Create headcount request' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Work location' }), {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Position title' }), {
+    target: { value: 'HR Director' },
+  });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Department identifier' }), {
+    target: { value: 'HR' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Work location' }), {
     target: { value: 'Johannesburg' },
   });
   fireEvent.change(screen.getByRole('textbox', { name: 'Business justification' }), {
@@ -64,6 +71,33 @@ describe('First HR leadership headcount EOS command', () => {
     expect(field).toHaveValue('');
     expect(screen.getByRole('region',{name:'Suggested justifications'})).toBeVisible();
     expect(screen.getByText(/Complete the position, department and work location/)).toBeVisible();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('starts with no assumed role, department or business justification',()=>{
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
+    expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('');
+    expect(screen.getByRole('textbox',{name:'Department identifier'})).toHaveValue('');
+    expect(screen.getByRole('textbox',{name:'Business justification'})).toHaveValue('');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('shows employment categories and employer-neutral workplace suggestions without automatic selection',()=>{
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
+    const employment=screen.getByRole('combobox',{name:'Employment type'});
+    expect(EMPLOYMENT_RELATIONSHIPS.map(item=>item.value)).toEqual([
+      'PERMANENT','FIXED_TERM','TEMPORARY','SEASONAL','INTERNSHIP','APPRENTICESHIP','CASUAL',
+    ]);
+    for(const {label} of EMPLOYMENT_RELATIONSHIPS)expect(screen.getByRole('option',{name:label})).toBeInTheDocument();
+    expect(WORKPLACE_SUGGESTIONS).toContain('Johannesburg, Gauteng, South Africa');
+    const workplace=screen.getByRole('combobox',{name:'Work location'});
+    expect(workplace).toHaveValue('');
+    fireEvent.change(workplace,{target:{value:'Berlin, Germany — Tenant Office 8'}});
+    expect(workplace).toHaveValue('Berlin, Germany — Tenant Office 8');
+    fireEvent.change(employment,{target:{value:'APPRENTICESHIP'}});
+    expect(screen.getByText(/Structured occupational training/)).toBeVisible();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -91,11 +125,13 @@ describe('First HR leadership headcount EOS command', () => {
     api.post.mockResolvedValueOnce({data:SOURCE});
     render(<FounderHeadcountStart tenantId={TENANT} admitted />);
     fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
-    fireEvent.change(screen.getByRole('textbox',{name:'Work location'}),{target:{value:'Johannesburg'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'HR Director'}});
+    fireEvent.change(screen.getByRole('textbox',{name:'Department identifier'}),{target:{value:'HR'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Johannesburg'}});
     fireEvent.click(screen.getAllByRole('button',{name:'Use this draft'})[0]);
     const field=screen.getByRole('textbox',{name:'Business justification'});
     expect(field.value).toContain('Johannesburg');
-    fireEvent.change(screen.getByRole('textbox',{name:'Work location'}),{target:{value:'Cape Town'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Cape Town'}});
     expect(screen.getByRole('alert')).toHaveTextContent('Role context changed');
     fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
     expect(api.post).not.toHaveBeenCalled();
@@ -140,7 +176,7 @@ describe('First HR leadership headcount EOS command', () => {
     fireEvent.click(screen.getByRole('button', {name:'Create headcount request'}));
     fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'Regional Compliance Officer'}});
     fireEvent.change(screen.getByRole('textbox',{name:'Department identifier'}),{target:{value:'COMPLIANCE'}});
-    fireEvent.change(screen.getByRole('textbox',{name:'Work location'}),{target:{value:'Cape Town'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Cape Town'}});
     const choice=suggestHeadcountJustifications({
       position_title:'Regional Compliance Officer',
       department_id:'COMPLIANCE',
@@ -304,7 +340,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS
+ * VERSION: v2.3.0-HR13-ENTERPRISE-INPUT-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
