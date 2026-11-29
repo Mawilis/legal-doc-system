@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.5.1-SEMANTIC-STATUS-CONTRAST
+ * VERSION: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
  * CHANGELOG: v1.4.1-STAFFING-LINK-READBACK-CERTAINTY requires an exact readback before claiming a saved link, reconciles interrupted responses without duplicating commands and reports safe EOS domain errors for remediation.\n * CHANGELOG: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK adds exact-tenant verified approved staffing-link readback and an explicit Founder acknowledgement command only for unique approved Senior Architect position and requisition, without granting identity or employment.
@@ -352,7 +353,7 @@ export default function FounderEmploymentReadiness({
           ?'Both sources are approved. Record the separately governed position-to-headcount link.'
           :'Verify the staffing-link register before recording any new binding.',kind:'LINK'}
         :currentEvidence.status==='DENIED'
-          ?{title:'Corporate evidence access is blocked',detail:'EOS denied the separately assigned corporate-evidence read permission. An authorized IAM administrator must resolve this grant; Owner capacity alone does not provide it.',kind:'DENIED'}
+          ?{title:'Corporate evidence access is blocked',detail:'EOS denied current corporate-evidence read authorization. Owner eligibility and the TENANT_OWNER permission definition already exist; an authorized IAM administrator must inspect the active TENANT_OWNER role assignment, tenant membership and session capacity before making any narrowly scoped correction.',kind:'DENIED'}
           :currentEvidence.status==='PENDING'
             ?{title:'Checking corporate evidence access',detail:'The protected CIPC evidence source is being verified.',kind:'EVIDENCE'}
             :currentEvidence.status!=='VERIFIED'
@@ -553,7 +554,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.5.1-SEMANTIC-STATUS-CONTRAST
+// VERSION: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
