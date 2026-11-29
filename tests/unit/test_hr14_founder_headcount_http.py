@@ -163,6 +163,54 @@ def test_durable_founder_identity_requires_exact_unique_active_designation(monke
         assert failure.value.status_code==403
 
 
+def test_status_summary_read_verifies_owner_and_full_tenant_counts(monkeypatch):
+    """The Founder card receives no client-generated count or employee data."""
+    api = FastAPI()
+    api.include_router(subject.router)
+    api.dependency_overrides[subject._READ] = lambda: SimpleNamespace(
+        tenant_id=TENANT,
+        identity=SimpleNamespace(identity_id="founder-principal"),
+        decision=SimpleNamespace(business_role="tenant_owner", authorized=True),
+    )
+    admitted = []
+    monkeypatch.setattr(
+        subject, "_require_canonical_founder_designation",
+        lambda **kwargs: admitted.append(kwargs),
+    )
+    class Registry:
+        def count_statuses_for_tenant(self, **kwargs):
+            assert kwargs["tenant_id"] == TENANT
+            assert kwargs["session"] == "SNAPSHOT"
+            return {"DRAFT": 0, "SUBMITTED": 0, "APPROVED": 1, "REJECTED": 0, "total": 1}
+    monkeypatch.setattr(subject, "_transaction", lambda callback: callback(Registry(), "SNAPSHOT"))
+    response = TestClient(api).get("/hr/headcount-requisitions/status-summary")
+    assert response.status_code == 200
+    value = response.json()
+    assert value["schema"] == "WILSY-HEADCOUNT-STATUS-SUMMARY/V1"
+    assert value["tenant_id"] == TENANT
+    assert value["source"] == "EOS_HEADCOUNT_REQUISITIONS"
+    assert (value["total"], value["submitted"], value["approved"]) == (1, 0, 1)
+    assert "items" not in value and "principal_id" not in value
+    assert admitted == [{"principal_id": "founder-principal", "session": "SNAPSHOT"}]
+
+
+def test_status_summary_owner_denied_without_durable_founder_designation(monkeypatch):
+    api = FastAPI()
+    api.include_router(subject.router)
+    api.dependency_overrides[subject._READ] = lambda: SimpleNamespace(
+        tenant_id=TENANT,
+        identity=SimpleNamespace(identity_id="unauthorized-owner"),
+        decision=SimpleNamespace(business_role="tenant_owner", authorized=True),
+    )
+    def deny(**kwargs):
+        raise subject.HTTPException(status_code=403, detail="HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED")
+    monkeypatch.setattr(subject, "_require_canonical_founder_designation", deny)
+    monkeypatch.setattr(subject, "_transaction", lambda callback: callback(object(), "SNAPSHOT"))
+    response = TestClient(api).get("/hr/headcount-requisitions/status-summary")
+    assert response.status_code == 403
+    assert response.json()["detail"] == "HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED"
+
+
 def test_owner_headcount_read_denies_without_durable_founder_designation(monkeypatch):
     """An Owner with source IAM does not see the register without Founder identity."""
     api=FastAPI()
