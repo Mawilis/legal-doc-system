@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.4.2-DECISION-SENTENCE-CASE
+ * VERSION: v3.4.3-DECISION-REASON-DRAFT-SAFETY
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.4.3-DECISION-REASON-DRAFT-SAFETY prevents recording unresolved bracketed drafting instructions; requires human-completed evidence rationale.
  * CHANGELOG: v3.4.2-DECISION-SENTENCE-CASE restores calm sentence-case typography to the decision dialog, removes inherited tracking/uppercase at its scoped boundary and shortens explicit Founder acknowledgement without altering the EOS decision payload or legal audit consent.
  * CHANGELOG: v3.4.1-FOUNDER-BASIS-READBACK verifies the exact EOS compensating decision basis before reporting the Founder approval as accepted; normal independent decisions retain their existing readback contract.
  * CHANGELOG: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW adds explicit canonical Owner self-decision acknowledgement and 20-character substantive reason before sending a distinct EOS decision body, while preserving separate HR Director review and server-only authorization.
@@ -642,6 +643,8 @@ export function HeadcountDraftSubmit({ tenantId, admitted, requisition, onSubmit
  * Draft editable role-aware review language using only the current EOS record.
  * The content suggests checks; it never asserts a verified budget or approval.
  */
+export const containsHeadcountDecisionDraftInstructions = reason => /\[[^\]\r\n]{8,300}\]/.test(String(reason || ''));
+
 export const suggestHeadcountDecisionReasons = (record, decision='APPROVE') => {
   if (record?.status!=='SUBMITTED' || !['APPROVE','REJECT'].includes(decision)) return [];
   const role=String(record.title||'').trim().slice(0,180);
@@ -749,6 +752,7 @@ export function HeadcountIndependentDecision({
   const send = async event => {
     event.preventDefault();
     if (!admitted || !tenantId || inFlight.current || !reason.trim()
+        || containsHeadcountDecisionDraftInstructions(reason)
         || (compensatingReview && (!founderAcknowledged || reason.trim().length < 20))
         || !/^REQ-[A-F0-9]{24}$/.test(String(requisition.id))
         || !Number.isSafeInteger(requisition.revision) || requisition.revision < 1) return;
@@ -914,7 +918,7 @@ export function HeadcountIndependentDecision({
                     className="rounded-lg border border-slate-300 bg-white px-3 py-3 text-left text-sm font-bold text-blue-900 hover:border-blue-500 hover:bg-blue-50">
                     {item.title}<span className="block pt-1 text-xs font-normal leading-5 text-slate-700">{item.body}</span>
                   </button>)}
-                  <p className="text-xs font-semibold text-slate-700">Selecting inserts editable draft text. Replace bracketed instructions and verify all claims before submission.</p>
+                  <p className="text-xs font-semibold text-slate-700">Selecting inserts an editable starting point, not verified evidence. Replace all bracketed prompts with your own documented findings before recording the decision.</p>
                 </div>}
               </div>
               {compensatingReview && <label className="flex items-start gap-3 rounded-lg border border-blue-300 bg-blue-50 p-3 text-sm font-semibold leading-6 text-slate-950">
@@ -933,8 +937,9 @@ export function HeadcountIndependentDecision({
                 placeholder={decision === 'APPROVE' ? 'State the business rationale and what has been verified.' : 'Explain the concern and what must change before resubmission.'}
                 className="mt-[-12px] block min-h-28 w-full resize-y rounded-lg border border-slate-400 bg-white p-3 text-base font-medium text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-800 disabled:opacity-60"/>
               <p id="wilsy-headcount-decision-reason-help" className="mt-[-12px] text-xs text-slate-600">
-                {compensatingReview?'At least 20 characters · ':''}{reason.length.toLocaleString()}/2,000 characters. Your reason will be recorded with the decision.
+                {compensatingReview?'At least 20 characters · ':''}{reason.length.toLocaleString()}/2,000 characters. Your reason will be recorded with the decision. Unresolved bracketed drafting instructions cannot be submitted.
               </p>
+              {containsHeadcountDecisionDraftInstructions(reason) && <p role="alert" className="mt-1 text-sm font-semibold text-red-800">Complete the bracketed evidence prompts in your own words before submitting this decision.</p>}
               {state.kind !== 'IDLE' && <p role={state.kind === 'ERROR' ? 'alert' : 'status'}
                 className={'rounded-lg border p-3 text-sm font-semibold leading-6 ' + (state.kind === 'ERROR'
                   ? 'border-red-300 bg-red-50 text-red-950'
@@ -947,7 +952,7 @@ export function HeadcountIndependentDecision({
               Cancel
             </button>
             <button type="submit" form="wilsy-headcount-decision-form"
-              disabled={!admitted || state.kind === 'PENDING' || !reason.trim()
+              disabled={!admitted || state.kind === 'PENDING' || !reason.trim() || containsHeadcountDecisionDraftInstructions(reason)
                 || (compensatingReview && (!founderAcknowledged || reason.trim().length < 20))}
               className={'wilsyDecisionConfirm min-h-11 rounded-lg px-5 py-2.5 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:cursor-not-allowed disabled:opacity-50 ' +
                 (decision === 'APPROVE' ? 'bg-emerald-800 hover:bg-emerald-900' : 'bg-red-800 hover:bg-red-900')}>
@@ -964,7 +969,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.4.2-DECISION-SENTENCE-CASE
+ * VERSION: v3.4.3-DECISION-REASON-DRAFT-SAFETY
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
