@@ -5,14 +5,15 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Role Definition Policy Unit Contract.
-VERSION: v1.16.1-ORGANIZATION-READ-ROLE-CERT
+VERSION: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION
 AUTHORITY: Deterministic unit verification of canonical Python role-definition policy only.
 EPITOME: Proves the exact closed role vocabulary, tenant/subscription/plan and
 WILSY AI usage-capacity and billing-intelligence evidence read permission grants, deterministic expansion,
 reverse lookup, and fail-closed non-bypass behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_roles.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-17.
+CERTIFICATION / UPDATE DATE: 2026-11-29.
+CHANGELOG: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION certifies canonical Founder headcount possession and distinct CIPC custody/reviewer role grants while preserving nonpossessory permission checks.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT checks the exact, non-inherited organization read role grant for HR Director and Manager, including WILSY employer variants.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT pins exactly eligible HR Manager maker and HR Director maker/checker roles for tenant and WILSY employer organization commands, without treating static grants as live possession or bypassing independent checker.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT proves separately assigned viewer and
@@ -993,7 +994,7 @@ def test_legal_evidence_write_is_granted_only_to_partner() -> None:
 
 
 # ARTIFACT: test_roles.py
-# VERSION: v1.16.1-ORGANIZATION-READ-ROLE-CERT
+# VERSION: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION
 # AUTHORITY BOUNDARY: deterministic verification of static role definitions only; no assignment or current authorization is created
 # TENANT POSTURE: platform-employer use is restricted by the separate exact WILSY tenant authorization gate; customer HR authority remains separate
 # FAIL-CLOSED POSTURE: offer acceptance stays ungranted; admission has one unassigned role and no operation binding; unknown permissions deny
