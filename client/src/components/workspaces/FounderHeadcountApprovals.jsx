@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Canonical Founder Headcount Decisions
- * VERSION: v1.2.0-SOURCE-OWNED-DECISION-HISTORY
+ * VERSION: v1.2.1-VERIFIED-LEGACY-EOS-DECISION-READBACK
  * AUTHORITY: Python EOS headcount-requisition read and decision IAM exclusively.
  * EPITOME: Source-verified exact-tenant Founder Owner queue for compensating decisions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.2.1 uses an additional authenticated, exact-tenant full-record read only when the older EOS overview omits terminal decision evidence; matches source ID/revision/status and retains fail-closed evidence validation without exposing principal IDs.
  * CHANGELOG: v1.2.0 shows approved and rejected requisitions with EOS-projected decision reference, timestamp, reason and basis after refresh, retaining pagination and verified-only display; terminal evidence is strict-validated before use.
  * CHANGELOG: v1.1.1 secures the nested EOS review action against inherited gold button text while preserving modal behavior and focus visibility.
  * CHANGELOG: v1.1.0 scopes high-contrast light-surface colors and webkit text fills against inherited Headquarters gold selectors, replaces cramped text with structured requisition fields, and preserves EOS verified read/decision gating.
@@ -106,6 +107,54 @@ const verified = (value,offset) => value?.schema==='WILSY-HEADCOUNT-OVERVIEW/V1'
           || item.decision_evidence.decision_basis === 'WILSY_CANONICAL_OWNER_HEADCOUNT_COMPENSATING_REVIEW_V1')
       : item.decision_evidence === null));
 
+/**
+ * Compatibility with an authenticated EOS that still serves the older bounded
+ * overview contract. The canonical full-record endpoint is used only when
+ * terminal evidence is missing; records are cross-checked against the overview
+ * row and reduced to the same narrow display fields. Never manufacture a
+ * decision from status alone or expose principal IDs in the UI.
+ */
+export const hydrateHeadcountDecisionEvidence = (overview, register) => {
+  if (register?.schema !== 'WILSY-HEADCOUNT-REQUISITIONS/V1'
+      || register?.tenant_id !== TENANT || !Array.isArray(register?.items)) {
+    throw new Error('HEADCOUNT_DECISION_SOURCE_MISMATCH');
+  }
+  const records = new Map();
+  for (const record of register.items) {
+    if (!record || record.tenant_id !== TENANT
+        || !/^REQ-[A-F0-9]{24}$/.test(record.requisition_id)
+        || records.has(record.requisition_id)) {
+      throw new Error('HEADCOUNT_DECISION_SOURCE_MISMATCH');
+    }
+    records.set(record.requisition_id, record);
+  }
+  return {...overview, items:overview.items.map(item=>{
+    if (!['APPROVED','REJECTED'].includes(item.status)
+        || item.decision_evidence !== undefined) return item;
+    const record=records.get(item.requisition_id);
+    if (!record || record.status!==item.status || record.revision!==item.revision
+        || record.position_title!==item.position_title
+        || record.department_id!==item.department_id
+        || record.work_location!==item.work_location
+        || record.headcount!==item.headcount
+        || typeof record.fingerprint!=='string'
+        || !/^[a-f0-9]{128}$/i.test(record.fingerprint)) {
+      throw new Error('HEADCOUNT_DECISION_SOURCE_MISMATCH');
+    }
+    const approval=record.approval;
+    if (!approval || typeof approval!=='object' || Array.isArray(approval)) {
+      throw new Error('HEADCOUNT_DECISION_SOURCE_MISMATCH');
+    }
+    return {...item, decision_evidence:{
+      decision_id:approval.decision_id,
+      decision:approval.decision,
+      reason:approval.reason,
+      decided_at:approval.decided_at,
+      decision_basis:approval.decision_basis ?? null,
+    }};
+  })};
+};
+
 export default function FounderHeadcountApprovals(){
   const auth=useAuth()||{};
   const {activeTenant}=useTenants();
@@ -129,8 +178,24 @@ export default function FounderHeadcountApprovals(){
         params:{limit:PAGE_SIZE,offset},headers:{'X-Tenant-ID':TENANT}
       });
       if(scopeRef.current!==requestedScope)return;
-      if(!verified(result?.data,offset))throw new Error('HEADCOUNT_OVERVIEW_CONTRACT_INVALID');
-      setState({status:'VERIFIED',items:result.data.items,total:result.data.total,hasMore:result.data.hasMore,error:''});
+      const original=result?.data;
+      const needsEvidence=original?.schema==='WILSY-HEADCOUNT-OVERVIEW/V1'
+        && original?.tenant_id===TENANT && Array.isArray(original.items)
+        && original.items.some(item=>['APPROVED','REJECTED'].includes(item?.status)
+          && item.decision_evidence===undefined);
+      let authoritative=original;
+      if (needsEvidence) {
+        // The older EOS overview omitted decision details. An independent
+        // exact-tenant authorized read supplies persisted evidence, not UI
+        // reconstruction or a fabricated success message.
+        const register=await api.get('/hr/headcount-requisitions',{
+          headers:{'X-Tenant-ID':TENANT},
+        });
+        if(scopeRef.current!==requestedScope)return;
+        authoritative=hydrateHeadcountDecisionEvidence(original,register?.data);
+      }
+      if(!verified(authoritative,offset))throw new Error('HEADCOUNT_OVERVIEW_CONTRACT_INVALID');
+      setState({status:'VERIFIED',items:authoritative.items,total:authoritative.total,hasMore:authoritative.hasMore,error:''});
     }catch(error){
       if(scopeRef.current!==requestedScope)return;
       const detail=error?.response?.data?.detail;
@@ -145,6 +210,7 @@ export default function FounderHeadcountApprovals(){
         :error?.response?.status===401?'OWNER_SESSION_INVALID'
         :error?.response?.status===404?'HEADCOUNT_OWNER_ROUTE_UNAVAILABLE'
         :error?.message==='HEADCOUNT_OVERVIEW_CONTRACT_INVALID'?'HEADCOUNT_OVERVIEW_CONTRACT_INVALID'
+        :error?.message==='HEADCOUNT_DECISION_SOURCE_MISMATCH'?'HEADCOUNT_DECISION_SOURCE_MISMATCH'
         :'HEADCOUNT_SOURCE_UNAVAILABLE';
       setState({status:'ERROR',items:[],total:0,hasMore:false,error:code});
     }
@@ -178,6 +244,10 @@ export default function FounderHeadcountApprovals(){
           :state.error==='HEADCOUNT_OWNER_ROUTE_UNAVAILABLE'
             ?'The running Python EOS has no canonical headcount overview endpoint. Restart the updated backend from the exact HR14 branch; refreshing the browser cannot update server routes.'
           :state.error==='OWNER_SESSION_INVALID'?'Owner session expired. Sign in again to revalidate EOS authority.'
+          :state.error==='HEADCOUNT_OVERVIEW_CONTRACT_INVALID'
+            ?'The running EOS returned a headcount overview that does not match the authorized display contract. Restart the updated Python EOS process and refresh this page. No unverified decision was displayed.'
+          :state.error==='HEADCOUNT_DECISION_SOURCE_MISMATCH'
+            ?'The headcount overview and persisted requisition evidence did not match. No decision has been inferred. Verify the Python EOS version and retry the authorized read.'
           :'EOS did not verify the headcount register. No requisitions have been represented as empty. Diagnostic: '+state.error}</p>}
         {state.status==='VERIFIED'&&<div className="fh-panel-body">
           <p className="fh-muted text-sm">{submitted.length} awaiting a decision on this page · {state.total} total requisitions</p>
@@ -252,7 +322,7 @@ export default function FounderHeadcountApprovals(){
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderHeadcountApprovals.jsx
-// VERSION: v1.2.0-SOURCE-OWNED-DECISION-HISTORY
+// VERSION: v1.2.1-VERIFIED-LEGACY-EOS-DECISION-READBACK
 // AUTHORITY BOUNDARY: EOS-assigned Owner headcount read and decision IAM; no grant.
 // TENANT POSTURE: Canonical WILSY only, session scoped.
 // FAIL-CLOSED POSTURE: Unverified reads and command outcomes are never treated as successes.
