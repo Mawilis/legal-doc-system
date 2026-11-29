@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.0.2-NONREDUNDANT-HEADCOUNT-NAVIGATION
+ * VERSION: v3.1.0-ROLE-FAMILIES-AND-CAPACITY-EXPLANATIONS
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.1.0-ROLE-FAMILIES-AND-CAPACITY-EXPLANATIONS separates role-category browsing and user-entered titles, and explains the HR Manager creation versus HR Director decision boundary without relaxing EOS authorization.
  * CHANGELOG: v3.0.2-NONREDUNDANT-HEADCOUNT-NAVIGATION distinguishes Back to headcount navigation from Cancel unsent request, reducing duplicate header/footer action labels.
  * CHANGELOG: v3.0.1-VISIBLE-HEADCOUNT-ACTIONS keeps the actual Save draft and Submit for approval controls visible above the uniform OS footer during form scrolling.
  * CHANGELOG: v3.0.0-TASK-FIRST-SOURCE-BOUND-REQUEST replaces raw department identifiers, static disclaimers and fixed-one-seat creation with exact-EOS department picker, bounded seats, progressive optional drafting help, source-only overlap warning and a truthful save-draft/submit-for-approval command journey.
@@ -32,7 +33,8 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
-import {getPositionReferenceSuggestions} from './organizationPositionCatalog';
+import {useAuth} from '../../contexts/authContext';
+import {CORPORATE_OFFICE_TITLES, WILSY_PRODUCT_POSITION_REFERENCES} from './organizationPositionCatalog';
 
 /**
  * The existing Python EOS requisition schema accepts an employment_type string,
@@ -62,6 +64,31 @@ export const WORKPLACE_SUGGESTIONS = Object.freeze([
   'Singapore, Singapore',
   'Dubai, United Arab Emirates',
 ]);
+/** Reference categories are tenant-neutral UI vocabulary, never EOS-approved positions. */
+export const HEADCOUNT_ROLE_FAMILIES = Object.freeze([
+  {id:'EXECUTIVE',label:'Executive & governance',titles:CORPORATE_OFFICE_TITLES},
+  {id:'ADMIN',label:'Administration & office support',titles:['Administrative Assistant','Office Administrator','Office Manager','Executive Assistant','Receptionist','Personal Assistant','Records Administrator','Document Controller','Data Entry Clerk','Business Support Officer','Facilities Administrator']},
+  {id:'SALES',label:'Sales & customer relations',titles:WILSY_PRODUCT_POSITION_REFERENCES.find(g=>g.id==='CRM').titles},
+  {id:'PEOPLE',label:'People & HR',titles:WILSY_PRODUCT_POSITION_REFERENCES.find(g=>g.id==='HR').titles},
+  {id:'FINANCE',label:'Finance & billing',titles:WILSY_PRODUCT_POSITION_REFERENCES.find(g=>g.id==='BILLING').titles},
+  {id:'OPERATIONS',label:'Operations & supply chain',titles:WILSY_PRODUCT_POSITION_REFERENCES.find(g=>g.id==='OPERATIONS').titles},
+  {id:'TECH',label:'Technology, engineering & data',titles:[...WILSY_PRODUCT_POSITION_REFERENCES.find(g=>g.id==='INTELLIGENCE').titles,'Software Engineer','Frontend Developer','Backend Developer','DevOps Engineer','Systems Administrator','Network Engineer','Cybersecurity Analyst','QA Engineer','Technical Support Specialist','Solutions Architect']},
+  {id:'PROJECTS',label:'Projects & delivery',titles:WILSY_PRODUCT_POSITION_REFERENCES.find(g=>g.id==='PROJECTS').titles},
+  {id:'LEGAL',label:'Legal & compliance',titles:WILSY_PRODUCT_POSITION_REFERENCES.find(g=>g.id==='LEGAL_OPERATIONS').titles},
+  {id:'RETAIL',label:'Retail & customer service',titles:WILSY_PRODUCT_POSITION_REFERENCES.find(g=>g.id==='POS').titles},
+  {id:'MARKETING',label:'Marketing & communications',titles:['Marketing Director','Marketing Manager','Digital Marketing Specialist','Communications Manager','Brand Manager','Content Strategist','Public Relations Officer','Social Media Manager','Graphic Designer']},
+  {id:'OTHER',label:'Other / custom role',titles:[]},
+]);
+/** Return bounded reference titles for a chosen category and typed query. No admission is inferred. */
+export const getHeadcountFamilyTitles = (familyId, query='') => {
+  const family=HEADCOUNT_ROLE_FAMILIES.find(item=>item.id===familyId);
+  if (!family) return [];
+  const needle=String(query||'').trim().toLocaleLowerCase();
+  return [...new Set(family.titles)]
+    .filter(title=>!needle || title.toLocaleLowerCase().includes(needle))
+    .sort((a,b)=>a.localeCompare(b)).slice(0,40);
+};
+
 const EMPTY = Object.freeze({
   position_title: '',
   department_id: '',
@@ -130,6 +157,11 @@ const safeCode = error => {
 };
 
 export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequisitions = null, onCreated, onRouteChange }) {
+  const auth=useAuth() || {};
+  const selectedCapacity=auth.user?.role;
+  const canCreateDraft=selectedCapacity==='tenant_hr_manager';
+  const directorViewing=selectedCapacity==='tenant_hr_director';
+  const [roleFamily,setRoleFamily]=useState('');
   const [open, setOpen] = useState(() => window.location.pathname === '/people/headcount/new');
   const [organization, setOrganization] = useState({status:'IDLE',departments:[],positions:[]});
   const [showDraftHelp,setShowDraftHelp] = useState(false);
@@ -150,6 +182,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     setShowDraftHelp(false);
     pendingSubmitKey.current = null;
     setForm({ ...EMPTY });
+    setRoleFamily('');
     setDraftChoice('');
     setDraftRequiresReview(false);
     setOverlapAcknowledgementKey('');
@@ -236,10 +269,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     && normalized(row.department) === normalized(form.department_id));
   const overlapKey = [tenantId,normalized(form.position_title),normalized(form.department_id),
     ...overlaps.map(row=>row.id).sort()].join(':');
-  const positionReferences = getPositionReferenceSuggestions(form.position_title, [
-    'HR Director','HR Manager','HR Generalist','HR Administrator','Operations Manager',
-    'Software Engineer','Regional Compliance Officer',
-  ], 24);
+  const positionReferences=getHeadcountFamilyTitles(roleFamily,form.position_title);
   const employmentChoice=EMPLOYMENT_RELATIONSHIPS.find(item=>item.value===form.employment_type);
   const approvedRoleMatch = organization.positions.find(item => item.name.trim().toLocaleLowerCase() === form.position_title.trim().toLocaleLowerCase());
   const drafts = suggestHeadcountJustifications(form);
@@ -254,7 +284,12 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
   const submit = async event => {
     event.preventDefault();
     const intent = event.nativeEvent?.submitter?.value === 'submit' ? 'submit' : 'draft';
-    if (!admitted || !tenantId || inFlight.current) return;
+    if (!admitted || !tenantId || !canCreateDraft || inFlight.current) {
+      setStatus({kind:'ERROR',text:directorViewing
+        ? 'You are signed in as HR Director. HR Managers create requests; HR Directors review them. Change capacity through the account profile and complete sign-in.'
+        : 'This session is not confirmed as HR Manager. No request was sent. Choose an authorized HR Manager capacity in your account profile.'});
+      return;
+    }
     if (overlaps.length > 0 && overlapAcknowledgementKey !== overlapKey) {
       setStatus({kind:'ERROR',text:'An existing matching requisition appears on the verified page. Review its status and acknowledge the potential overlap before submitting another request.'});
       return;
@@ -334,6 +369,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
       setOpen(false);
       onRouteChange?.('/people/headcount');
       setForm({ ...EMPTY });
+      setRoleFamily('');
       setDraftChoice('');
       setDraftRequiresReview(false);
       setOverlapAcknowledgementKey('');
@@ -352,14 +388,18 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
       }
     } catch (error) {
       if (scopeRef.current !== requestedTenant) return;
-      setStatus({ kind: 'ERROR', text: 'EOS did not verify the draft: ' + safeCode(error) });
+      setStatus({ kind: 'ERROR', text: error?.response?.status===403
+        ? 'EOS denied this headcount creation for the selected HR Manager session and employer. No draft was verified. Check your current membership, assigned creation permission and employer access.'
+        : error?.response?.status===401
+          ? 'This session requires sign-in again. No draft was verified. Check the request list before retrying.'
+          : 'EOS could not verify a saved draft. Check the request list before retrying to avoid duplicates. Reference: '+safeCode(error) });
     } finally {
       inFlight.current = false;
     }
   };
   return (
     <div className="w-full wilsyHeadcountComposer" data-testid="first-hr-headcount-command">
-      {!open && <button type="button" disabled={!admitted || inFlight.current}
+      {!open && <button type="button" disabled={!admitted || !canCreateDraft || inFlight.current}
         onClick={openEditor}
         aria-expanded={open} aria-controls="first-hr-headcount-form"
         className="min-h-10 rounded-lg bg-blue-800 px-4 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-50">
@@ -370,18 +410,38 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
           <p className="text-sm text-slate-600">Open a role for independent approval.</p></div>
         <button type="button" onClick={closeEditor} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-blue-900">Back to headcount</button>
       </header>}
-      {status.kind !== 'IDLE' && <p role="status" className="mt-1 text-xs text-slate-800">{status.text}</p>}
+      {status.kind !== 'IDLE' && <p role={status.kind==='ERROR'?'alert':'status'} className={'mt-1 rounded-md px-3 py-2 text-sm '+(status.kind==='ERROR'?'border border-rose-200 bg-rose-50 text-rose-900':'text-slate-800')}>{status.text}</p>}
+      {open && !canCreateDraft && <section role="status" aria-label="Headcount creation access" className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-slate-900">
+        <h3 className="font-bold">{directorViewing?'HR Director reviews headcount requests':'Headcount creation requires HR Manager capacity'}</h3>
+        <p className="mt-1">{directorViewing
+          ? 'Your selected HR Director capacity can review submitted requests but cannot create or submit drafts. Switch to HR Manager using your account profile and complete the governed sign-in. The capacities remain separate.'
+          : 'This session is not confirmed as HR Manager. Select an authorized HR Manager capacity through your account profile.'}</p>
+        <p className="mt-2 text-xs text-slate-700">EOS still requires valid employer membership and assigned permissions; selecting a capacity does not itself grant access.</p>
+      </section>}
       <div id="first-hr-headcount-form" hidden={!open}>
-        {open && <form onSubmit={submit} className="mt-3 grid gap-4 rounded-lg border border-slate-300 bg-white p-4 sm:grid-cols-2">
-          <label className="text-sm font-semibold text-slate-800">Role *
-            <input required aria-label="Position title" list="wilsy-headcount-role-suggestions"
-              maxLength={180} value={form.position_title} placeholder="Search or enter a role"
+        {open && canCreateDraft && <form onSubmit={submit} className="mt-3 grid gap-4 rounded-lg border border-slate-300 bg-white p-4 sm:grid-cols-2">
+          <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-slate-800">Role category *
+              <select required aria-label="Role category" value={roleFamily}
+                onChange={event=>{setRoleFamily(event.target.value);update('position_title','');}}
+                className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900">
+                <option value="">Choose a role category</option>
+                {HEADCOUNT_ROLE_FAMILIES.map(family=><option key={family.id} value={family.id}>{family.label}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-semibold text-slate-800">Role *
+            <input required aria-label="Position title" list="wilsy-headcount-role-suggestions" disabled={!roleFamily}
+              maxLength={180} value={form.position_title} placeholder={roleFamily?'Search or enter a role':'Select a category first'}
               onChange={event => update('position_title', event.target.value)}
               className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900" />
             <datalist id="wilsy-headcount-role-suggestions">
-              {positionReferences.map(item=><option key={item.title} value={item.title}/>)}
+              {positionReferences.map(title=><option key={title} value={title}/>)}
             </datalist>
-            {organization.positions.length>0 && <select aria-label="Approved position" value={approvedRoleMatch?.record_id||''}
+            </label>
+          </div>
+          <div className="sm:col-span-2">
+            <p className="text-xs text-slate-600">Category narrows reference titles only. You may enter another title. References are not approved company positions.</p>
+            {roleFamily && organization.positions.length>0 && <select aria-label="Approved position" value={approvedRoleMatch?.record_id||''}
               onChange={event=>{
                 const record=organization.positions.find(item=>item.record_id===event.target.value);
                 if (record) {
@@ -390,10 +450,10 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
                     setForm(previous=>({...previous,position_title:record.name,department_id:record.department_id}));
                 }
               }} className="mt-2 block min-h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
-              <option value="">Browse approved positions</option>
+              <option value="">Browse approved company positions (all categories)</option>
               {organization.positions.map(item=><option key={item.record_id} value={item.record_id}>{item.name}</option>)}
             </select>}
-          </label>
+          </div>
           <label className="text-sm font-semibold text-slate-800">Department *
             <select required aria-label="Department" value={form.department_id}
               disabled={organization.status!=='VERIFIED'}
@@ -470,9 +530,9 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
           </div>
           <div className="wilsyHeadcountActions flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3 sm:col-span-2">
             <button type="button" onClick={closeEditor} className="min-h-10 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-700">Cancel</button>
-            <button type="submit" name="intent" value="draft" disabled={inFlight.current || !admitted || organization.status!=='VERIFIED'}
+            <button type="submit" name="intent" value="draft" disabled={inFlight.current || !admitted || !canCreateDraft || organization.status!=='VERIFIED'}
               className="min-h-10 rounded-md border border-blue-300 bg-white px-4 text-sm font-semibold text-blue-900 disabled:opacity-50">Save draft</button>
-            <button type="submit" name="intent" value="submit" disabled={inFlight.current || !admitted || organization.status!=='VERIFIED'}
+            <button type="submit" name="intent" value="submit" disabled={inFlight.current || !admitted || !canCreateDraft || organization.status!=='VERIFIED'}
               className="min-h-10 rounded-md bg-blue-800 px-4 text-sm font-semibold text-white disabled:opacity-50">Submit for approval</button>
           </div>
         </form>}
@@ -666,7 +726,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.0.2-NONREDUNDANT-HEADCOUNT-NAVIGATION
+ * VERSION: v3.1.0-ROLE-FAMILIES-AND-CAPACITY-EXPLANATIONS
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
