@@ -1,0 +1,59 @@
+/**
+ * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
+ * VERSION: v1.0.0-FOUNDER-HEADCOUNT-HQ-JOURNEY-CERT
+ * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
+ * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
+ * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.0.0 certifies Headquarter's sidebar/card, persisted section route, dedicated Owner source, maker acknowledgement and no access bypass.
+ * COMPLIANCE: AGENTS.md, WCAG 2.2, POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: Static source assertions without credentials or personal data.
+ * TENANT BOUNDARY: Canonical company Owner only; customer HR navigation unchanged.
+ * AUTHORITY BOUNDARY: Server-held permissions and Founder designation remain mandatory.
+ * FINANCIAL AUTHORITY BOUNDARY: No payroll, offer or financial execution.
+ */
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+const src = file => readFileSync(resolve(process.cwd(),'src',file),'utf8');
+const headquarters=src('components/workspaces/WilsyHeadquartersWorkspace.jsx');
+const owner=src('components/workspaces/FounderHeadcountApprovals.jsx');
+const app=src('App.jsx');
+const decisions=src('components/hr/FounderHeadcountStart.jsx');
+
+describe('HR14 Founder headcount discoverability and authority',()=>{
+  it('makes the decision surface available directly inside Headquarters',()=>{
+    expect(headquarters).toContain('Founder headcount decisions</button>');
+    expect(headquarters).toContain('Founder headcount</small>');
+    expect(headquarters).toContain('Review requests');
+    expect(headquarters).toContain("navigateSection('hiring')");
+    expect(headquarters).toContain("section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner'");
+    expect(headquarters).toContain('<FounderHeadcountApprovals embedded');
+    expect(headquarters).toContain("'hiring', 'operations'");
+    expect(headquarters).toContain("section !== 'hiring' || (platformOwnerWorkspace && operatingCapacity === 'tenant_owner')");
+  });
+  it('routes Owner headcount into source owned queue, never into a different capacity',()=>{
+    expect(app).toContain('<Route path="/people/headcount/*"');
+    expect(app).toContain('<ErrorBoundary><FounderHeadcountApprovals /></ErrorBoundary>');
+    expect(owner).toContain("api.get('/hr/headcount-requisitions/overview'");
+    expect(owner).toContain("item.current_principal_is_maker");
+    expect(owner).toContain("user.role==='tenant_owner' && user.tenantId===TENANT");
+    expect(owner).toContain('Founder compensating acknowledgement required');
+    expect(owner).toContain('HEADCOUNT_OWNER_READ_PERMISSION_DENIED');
+  });
+  it('requires source-owned Founder acknowledgement and verifiable outcome',()=>{
+    expect(decisions).toContain('founder_override_acknowledged: founderAcknowledged');
+    expect(decisions).toContain("founderAcknowledged || reason.trim().length < 20");
+    expect(decisions).toContain("data?.approval?.decision_basis !== 'WILSY_CANONICAL_OWNER_HEADCOUNT_COMPENSATING_REVIEW_V1'");
+  });
+});
+
+// ARTIFACT: client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
+// VERSION: v1.0.0-FOUNDER-HEADCOUNT-HQ-JOURNEY-CERT
+// AUTHORITY BOUNDARY: Static source checks only, server IAM required.
+// TENANT POSTURE: Canonical Founder Owner only.
+// FAIL-CLOSED POSTURE: No fallback to unverified records or legacy Owner self-approval.
+// FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+// END OF WILSY OS SOVEREIGN ARTIFACT
