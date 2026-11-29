@@ -1,16 +1,22 @@
 """Append-only tenant ownership evidence history and current-pointer registry.
 
-CHANGELOG: v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY allows zero-revision
-GOVERNED_RECOVERY only with independently verified recovery evidence, no
-existing current pointer and no history, preventing ownerless legacy tenants
-from being permanently unrecoverable. The caller still owns the transaction.
-
-AUTHORITY: Persistence only. It accepts only the opaque result type emitted by
-an independently approved verifier; that verifier is deliberately unavailable.
-TRANSACTION: Every operation requires an already-active caller-owned Mongo
-transaction. This module never starts, commits, aborts, or retries a transaction.
-PRIVACY: Only opaque references and fingerprints are persisted; no documents,
-credentials, identity attributes, or cryptographic key material are stored.
+TITLE: WILSY Tenant Ownership Evidence Registry
+VERSION: v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY
+AUTHORITY: Canonical immutable ownership evidence persistence only.
+EPITOME: Caller-transaction-only append and current pointer, permitting an
+independently verified recovery to seed truly empty legacy ownership history.
+ABSOLUTE CANONICAL PATH: tools/eos/auth/tenant_ownership_evidence_registry.py
+COLLABORATION / OWNERSHIP: WILSY Core Engineering
+CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY permits initial
+GOVERNED_RECOVERY only with independently verified recovery evidence and
+no existing current pointer or historical event.
+COMPLIANCE: POPIA section 19; GDPR Article 32; ISO 27001.
+SECURITY / PRIVACY POSTURE: Fingerprints and opaque references only.
+TENANT BOUNDARY: All queries tenant-first, no alias or cross-tenant fallback.
+AUTHORITY BOUNDARY: Does not authenticate issuers, create ownership evidence or
+start, commit, retry, or abort a caller Mongo transaction.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -534,3 +540,11 @@ __all__ = [
     "TenantOwnershipEvidencePersistenceError", "TenantOwnershipEvidenceRegistry",
     "TenantOwnershipEvidenceRegistryError", "TenantOwnershipEvidenceTransactionRequiredError",
 ]
+
+# ARTIFACT: tools/eos/auth/tenant_ownership_evidence_registry.py
+# VERSION: v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY
+# AUTHORITY BOUNDARY: stores preverified evidence only, no IAM or issuer issuance
+# TENANT POSTURE: strict tenant-first append and CAS current ownership pointer
+# FAIL-CLOSED POSTURE: duplicate, replay, legacy history, invalid recovery deny
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
