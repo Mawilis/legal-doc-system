@@ -1,4 +1,5 @@
 """
+CHANGELOG: v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION adds headcount read/decide static possession to the existing Owner role, limited to the canonical platform-employer IAM pair and independently verified active Founder designation; no new role assignment or customer tenant grant.
 CHANGELOG: v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY adds exact separate organization proposal read eligibility to HR Manager and HR Director, with independent active assignment still required.
 CHANGELOG: v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY adds separately assignable HR Manager organization maker and HR Director organization maker/checker static eligibility, including canonical platform employer equivalents. Active role possession, explicit IAM assignments, independent checker and tenant fences remain mandatory.
 CHANGELOG: v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY establishes two separately assignable,
@@ -265,7 +266,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY"
+VERSION = "v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
@@ -581,9 +582,14 @@ ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend((
     "platform_employer:hiring_offer:read",
     "platform_employer:hiring_offer:decide",
 ))
-ROLE_PERMISSIONS_MAP["TENANT_OWNER"].append(
+# Canonical-WILSY employer Owner possession only; no paying-tenant grant.
+# A unique active Founder designation and tenant_owner selected capacity are
+# revalidated by the source router. This is NOT a bypass of durable assignment.
+ROLE_PERMISSIONS_MAP["TENANT_OWNER"].extend((
+    "platform_employer:headcount_requisition:read",
+    "platform_employer:headcount_requisition:decide",
     "platform_employer:hiring_offer:sign",
-)
+))
 
 # Employee admission is an independently assigned, single-purpose role. The
 # shared tenant authorization composer still requires exact WILSY scope, active
@@ -831,7 +837,7 @@ ROLE_PERMISSIONS_MAP["PROJECTS_PARTICIPANT_CONTRIBUTOR"] = [
 ]
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY
+# VERSION: v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
