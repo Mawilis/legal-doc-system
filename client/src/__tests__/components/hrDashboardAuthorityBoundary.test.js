@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Authority and Read-State Regression Certificate
- * VERSION: v1.8.12-PEOPLE-FIRST-USE-AUTHORITY-CERT
+ * VERSION: v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Prevents dashboard consumers from presenting unavailable or stale HR
  *          sources as empty success and guards the exact session invalidation boundary.
@@ -8,10 +8,11 @@
  * COLLABORATION / OWNERSHIP: Client HR dashboard and hrService contract maintainers.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
  * CHANGELOG:
+ *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR certifies Hiring independently reads candidates and source-admitted headcount for role-first creation, while other non-Overview functions retain their own isolated source and 401/session boundaries.
  *   v1.8.12-PEOPLE-FIRST-USE-AUTHORITY-CERT preserves verified-empty gating, headcount-first candidate admission, server-controlled candidate commands, and verified-only progressive navigation while retiring the obsolete EOS-voice presentation assertion.
- *   v1.8.12-PEOPLE-FIRST-USE-AUTHORITY-CERT tracks the compact, sentence-case People operating surface without changing IAM, source provenance, verified-empty semantics or full-page loading protections.
- *   v1.8.12-PEOPLE-FIRST-USE-AUTHORITY-CERT reconciles retired overview strings with current source-verified actions and tests nonblocking exact-session shell admission; existing IAM, privacy, provenance and footer assertions remain intact.
- *   v1.8.12-PEOPLE-FIRST-USE-AUTHORITY-CERT inspects the real shared footer component and its verified employer props instead of hardcoding old inline JSX in Headquarters.
+ *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR tracks the compact, sentence-case People operating surface without changing IAM, source provenance, verified-empty semantics or full-page loading protections.
+ *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR reconciles retired overview strings with current source-verified actions and tests nonblocking exact-session shell admission; existing IAM, privacy, provenance and footer assertions remain intact.
+ *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR inspects the real shared footer component and its verified employer props instead of hardcoding old inline JSX in Headquarters.
  *   v1.8.8-ACCEPTED-PEOPLE-AUTHORITY-UX-CERT reconciles accepted compact People chrome, per-source access diagnostics, accessible back ownership and high-contrast status palette.
  *   v1.8.7-BOUNDED-INDEPENDENT-PEOPLE-READS asserts the Overview's independent source reads and strictly selected-source navigation without redundant HR fanout per search keystroke.
  *   v1.8.6-HR-ADMISSION-FAIL-CLOSED-ASSERTION certifies the existing safe employee-admission-denial command instead of incorrectly treating its protective text as a legacy UI regression.
@@ -309,11 +310,15 @@ describe('HR dashboard authority and read-state boundary', () => {
     expect(dashboard).toContain("const reads = activeTab === 'overview'");
     expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
     expect(dashboard).toContain('? activeTab : null;');
+    expect(dashboard).toContain("activeTab === 'candidates'");
+    expect(dashboard).toContain("fetchTabData('candidates', pageStates.candidates, searchTerm)");
+    expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
     expect(dashboard).toContain(': sourceTab ? [fetchTabData(sourceTab, pageStates[sourceTab], searchTerm)] : [];');
     expect(dashboard).toContain('tenantScopeKeyRef.current === requestedScopeKey');
     expect(dashboard).toContain('invalidatedSessionScopeKeyRef.current !== requestedScopeKey');
     expect(dashboard.indexOf('setLoading(false);', dashboard.indexOf('const loadDashboard = useCallback'))).toBeLessThan(dashboard.indexOf('const outcomes = await Promise.all(reads)'));
-    expect(dashboard).toContain('Each non-Overview lane reads only its own independently authorized');
+    expect(dashboard).toContain('Hiring separately reads exact-tenant candidates and approved headcount');
+    expect(dashboard).toContain('All other non-Overview lanes read only their owning source');
     expect(dashboard).toContain("id: 'onboarding', title: 'Onboarding'");
     expect(dashboard).toContain("id: 'exit', title: 'Exit'");
   });
@@ -338,7 +343,7 @@ describe('HR dashboard authority and read-state boundary', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardAuthorityBoundary.test.js
- * VERSION: v1.8.12-PEOPLE-FIRST-USE-AUTHORITY-CERT
+ * VERSION: v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR
  * AUTHORITY BOUNDARY: Regression assertions only; Python EOS owns HR authorization and truth.
  * TENANT POSTURE: Checks exact principal, tenant and session scope without fixture credentials.
  * FAIL-CLOSED POSTURE: Prevents denied, unavailable, malformed and unauthenticated reads from becoming empty success.
