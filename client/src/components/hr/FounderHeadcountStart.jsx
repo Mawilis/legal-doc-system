@@ -251,6 +251,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
   };
   const submit = async event => {
     event.preventDefault();
+    const intent = event.nativeEvent?.submitter?.value === 'submit' ? 'submit' : 'draft';
     if (!admitted || !tenantId || inFlight.current) return;
     if (overlaps.length > 0 && overlapAcknowledgementKey !== overlapKey) {
       setStatus({kind:'ERROR',text:'An existing matching requisition appears on the verified page. Review its status and acknowledge the potential overlap before submitting another request.'});
@@ -291,7 +292,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     }
     const requestedTenant = tenantId;
     inFlight.current = true;
-    setStatus({ kind: 'PENDING', text: 'Submitting one governed draft requisition…' });
+    setStatus({ kind: 'PENDING', text: intent === 'submit' ? 'Saving request and routing for approval…' : 'Saving draft…' });
     try {
       const response = await api.post('/hr/headcount-requisitions', payload, {
         headers: { 'X-Tenant-ID': requestedTenant, 'Idempotency-Key': keyRef.current },
@@ -300,14 +301,36 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
       if (scopeRef.current !== requestedTenant) return;
       if (result?.tenant_id !== requestedTenant
           || !/^REQ-[A-F0-9]{24}$/.test(String(result?.requisition_id))
-          || result?.status !== 'DRAFT') {
+          || result?.status !== 'DRAFT' || !Number.isSafeInteger(result?.revision)
+          || result.revision < 1) {
         throw new Error('HEADCOUNT_READBACK_PROVENANCE_UNVERIFIED');
       }
-      setStatus({
-        kind: 'ACCEPTED',
-        text: 'Draft requisition accepted by EOS. Approval has not been granted.',
-      });
+      // Creation and submission are two independent EOS commands; the first
+      // may persist even if the second fails. Record this distinction truthfully.
+      let outcome='Draft saved. Submit it for approval from the request list.';
+      if (intent === 'submit') {
+        try {
+          if (!pendingSubmitKey.current) pendingSubmitKey.current = issueReplayKey();
+          const submitted = await api.post(
+            '/hr/headcount-requisitions/' + encodeURIComponent(result.requisition_id) + '/submit',
+            {expected_revision:result.revision},
+            {headers:{'X-Tenant-ID':requestedTenant,'Idempotency-Key':pendingSubmitKey.current}},
+          );
+          if (scopeRef.current !== requestedTenant) return;
+          const ack=submitted?.data;
+          if (ack?.tenant_id!==requestedTenant || ack?.requisition_id!==result.requisition_id
+              || ack?.status!=='SUBMITTED' || ack?.revision!==result.revision+1)
+            throw new Error('HEADCOUNT_SUBMISSION_UNVERIFIED');
+          outcome='Request submitted for independent approval.';
+          pendingSubmitKey.current=null;
+        } catch {
+          if (scopeRef.current !== requestedTenant) return;
+          outcome='Draft saved. Approval submission was not verified. Use Submit for review in the request list.';
+        }
+      }
+      setStatus({kind:'ACCEPTED',text:outcome});
       setOpen(false);
+      onRouteChange?.('/people/headcount');
       setForm({ ...EMPTY });
       setDraftChoice('');
       setDraftRequiresReview(false);
