@@ -14,7 +14,7 @@ semantics and exact WILSY platform-employer permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_permission_namespace.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
-CHANGELOG: v1.25.0-HR16-CORPORATE-PERMISSION-CERT certifies 214 canonical own-tenant/system permissions including separate HR organization-register read; previously held 209 count increases by two exact read entries.
+CHANGELOG: v1.25.0-HR16-CORPORATE-PERMISSION-CERT certifies 214 canonical permissions and 217 total rows after three independent, canonical-tenant corporate-evidence permissions; historical Organization entries and their separate authorization remain unchanged.
 CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT extends the exact canonical count by two own-tenant and two platform-employer organization permissions; no anonymous, cross-tenant, implicit or financial grants are admitted.
 CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT pins 205 explicit canonical
 permissions and 208 rows after exactly two non-inherited participant pairs,
