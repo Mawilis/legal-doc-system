@@ -1062,8 +1062,11 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_hiring_offer_sign": "platform_employer:hiring_offer:sign",
         "platform_employer_employee_admission_create":
             "platform_employer:employee_admission:create",
+        "platform_employer_corporate_evidence_read": "platform_employer:corporate_evidence:read",
+        "platform_employer_corporate_evidence_upload": "platform_employer:corporate_evidence:upload",
+        "platform_employer_corporate_evidence_review": "platform_employer:corporate_evidence:review",
     }
-    assert len(expected) == 19
+    assert len(expected) == 22
     assert set(expected) == set(PLATFORM_EMPLOYER_OPERATIONS)
     for operation, permission in expected.items():
         assert BUSINESS_ROLE_OPERATION_PERMISSIONS[operation] == permission
@@ -1098,6 +1101,12 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_hiring_offer_decide",
         "platform_employer_employee_admission_create",
     }
+    # Corporate verification requires distinct selected capacity and independent IAM.
+    assert tenant_role_operation_eligibility("tenant_owner", "platform_employer_corporate_evidence_read") == ELIGIBLE
+    assert tenant_role_operation_eligibility("tenant_owner", "platform_employer_corporate_evidence_upload") == ELIGIBLE
+    assert tenant_role_operation_eligibility("tenant_hr_director", "platform_employer_corporate_evidence_review") == ELIGIBLE
+    assert tenant_role_operation_eligibility("tenant_owner", "platform_employer_corporate_evidence_review") == DENY
+    assert tenant_role_operation_eligibility("tenant_hr_director", "platform_employer_corporate_evidence_upload") == DENY
     for operation in manager_operations:
         assert tenant_role_operation_eligibility("tenant_hr_manager", operation) == ELIGIBLE
     for operation in director_operations:
