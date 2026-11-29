@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.5.3-INDEPENDENT-EOS-READBACK-CERT
+ * VERSION: v1.5.4-TERMINAL-VERIFICATION-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.4-TERMINAL-VERIFICATION-CERT protects green disabled verified state, duplicate-call prevention, per-record scope, refresh invalidation and stale readback locking.
  * CHANGELOG: v1.5.3-INDEPENDENT-EOS-READBACK-CERT verifies explicit persisted EOS comparison, refresh invalidation and unaltered historical reason notice.
  * CHANGELOG: v1.5.2-MAKER-ACKNOWLEDGEMENT-ASSERTION-CERT replaces a retired UI copy assertion with exact current maker status and actual Founder acknowledgement command guards, without granting authority.
  * CHANGELOG: v1.5.1-HISTORY-FIRST-ZERO-PENDING-CERT asserts a compact verified zero-pending status with immediate decision history and preserves the active submitted queue.
@@ -66,6 +67,18 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
     expect(owner).toContain("HEADCOUNT_DECISION_SOURCE_MISMATCH");
     expect(owner).toContain("if(!verified(authoritative,offset))");
     expect(owner).toContain("item.decision_evidence===undefined");
+  });
+
+  it('locks a successful saved-record verification as a green disabled per-record control',()=>{
+    expect(owner).toContain('const [evidenceChecks,setEvidenceChecks]=useState({})');
+    expect(owner).toContain('const evidenceInFlight=useRef(new Set())');
+    expect(owner).toContain("['PENDING','VERIFIED'].includes(evidenceChecks[item.requisition_id]?.status)");
+    expect(owner).toContain("evidenceInFlight.current.has(item.requisition_id)");
+    expect(owner).toContain("disabled={['PENDING','VERIFIED'].includes(evidenceChecks[item.requisition_id]?.status)}");
+    expect(owner).toContain("'✓ Verified'");
+    expect(owner).toContain("fh-button--verified:disabled {background:#e4f6eb !important");
+    expect(owner).toContain("evidenceInFlight.current.clear()");
+    expect(owner).toContain("if(sequence===evidenceSerial.current) evidenceInFlight.current.delete(item.requisition_id)");
   });
 
   it('requires an independent persisted EOS read and compares every recorded decision field',()=>{
