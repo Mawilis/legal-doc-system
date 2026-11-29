@@ -334,19 +334,21 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
   };
   return (
     <div className="w-full wilsyHeadcountComposer" data-testid="first-hr-headcount-command">
-      <button type="button" disabled={!admitted || inFlight.current}
-        onClick={() => setOpen(value => !value)}
+      {!open && <button type="button" disabled={!admitted || inFlight.current}
+        onClick={openEditor}
         aria-expanded={open} aria-controls="first-hr-headcount-form"
-        className="min-h-9 rounded-md border border-blue-300 bg-blue-50 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-100 disabled:opacity-50">
-        {open ? 'Close requisition' : 'Create headcount request'}
-      </button>
-      <p className="mt-1 text-xs text-slate-600">
-        Prepare one requisition from real role context. Draft suggestions are optional; EOS and an independent checker retain final authority.
-      </p>
+        className="min-h-10 rounded-lg bg-blue-800 px-4 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-50">
+        Request headcount
+      </button>}
+      {open && <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-lg font-bold text-slate-900">Request headcount</h2>
+          <p className="text-sm text-slate-600">Open a role for independent approval.</p></div>
+        <button type="button" onClick={closeEditor} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-blue-900">Cancel</button>
+      </header>}
       {status.kind !== 'IDLE' && <p role="status" className="mt-1 text-xs text-slate-800">{status.text}</p>}
       <div id="first-hr-headcount-form" hidden={!open}>
-        {open && <form onSubmit={submit} className="mt-3 grid gap-3 rounded-lg border border-slate-300 bg-white p-3 sm:grid-cols-2">
-          <label className="text-xs font-semibold text-slate-800">Position title
+        {open && <form onSubmit={submit} className="mt-3 grid gap-4 rounded-lg border border-slate-300 bg-white p-4 sm:grid-cols-2">
+          <label className="text-sm font-semibold text-slate-800">Role *
             <input required aria-label="Position title" list="wilsy-headcount-role-suggestions"
               maxLength={180} value={form.position_title} placeholder="Search or enter a role"
               onChange={event => update('position_title', event.target.value)}
@@ -354,22 +356,40 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
             <datalist id="wilsy-headcount-role-suggestions">
               {positionReferences.map(item=><option key={item.title} value={item.title}/>)}
             </datalist>
-            <small className="mt-1 block text-xs font-normal text-slate-700">Search or enter any position title. Suggestions are reference terms, not authorized positions.</small>
+            {organization.positions.length>0 && <select aria-label="Approved position" value={approvedRoleMatch?.record_id||''}
+              onChange={event=>{
+                const record=organization.positions.find(item=>item.record_id===event.target.value);
+                if (record) {
+                  update('position_title',record.name);
+                  if (record.department_id && organization.departments.some(unit=>unit.record_id===record.department_id))
+                    setForm(previous=>({...previous,position_title:record.name,department_id:record.department_id}));
+                }
+              }} className="mt-2 block min-h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
+              <option value="">Browse approved positions</option>
+              {organization.positions.map(item=><option key={item.record_id} value={item.record_id}>{item.name}</option>)}
+            </select>}
           </label>
-          <label className="text-xs font-semibold text-slate-800">Department identifier
-            <input required maxLength={180} value={form.department_id} onChange={event => update('department_id', event.target.value)}
-              className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-2 text-sm text-slate-900" />
+          <label className="text-sm font-semibold text-slate-800">Department *
+            <select required aria-label="Department" value={form.department_id}
+              disabled={organization.status!=='VERIFIED'}
+              onChange={event=>update('department_id',event.target.value)}
+              className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900">
+              <option value="">Select approved department</option>
+              {organization.departments.map(unit=><option key={unit.record_id} value={unit.record_id}>{unit.name}</option>)}
+            </select>
+            {organization.status==='PENDING' && <small className="block text-xs font-normal text-slate-600">Loading departments…</small>}
+            {organization.status==='VERIFIED' && organization.departments.length===0 && <small role="status" className="block text-xs font-normal text-slate-700">No approved departments yet. Open Workforce → Organization to create one.</small>}
+            {['DENIED','UNAVAILABLE'].includes(organization.status) && <small role="alert" className="block text-xs font-normal text-rose-800">Departments could not be loaded. Retry the request before submitting.</small>}
           </label>
-          <label className="text-xs font-semibold text-slate-800">Employment relationship
+          <label className="text-sm font-semibold text-slate-800">Employment type
             <select aria-label="Employment type" value={form.employment_type}
               onChange={event => update('employment_type', event.target.value)}
               className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900">
               {EMPLOYMENT_RELATIONSHIPS.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
-            <small className="mt-1 block text-xs font-normal text-slate-700">{employmentChoice?.help}</small>
-            <small className="block text-xs font-normal text-slate-700">Working hours, hybrid/remote arrangements and contractors require separate governed classification.</small>
+            <small className="mt-1 block text-xs font-normal text-slate-600">{employmentChoice?.help}</small>
           </label>
-          <label className="text-xs font-semibold text-slate-800">Primary work location
+          <label className="text-sm font-semibold text-slate-800">Location *
             <input required maxLength={180} list="wilsy-headcount-workplace-references"
               aria-label="Work location" value={form.work_location}
               onChange={event => update('work_location', event.target.value)}
@@ -378,31 +398,29 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
             <datalist id="wilsy-headcount-workplace-references">
               {WORKPLACE_SUGGESTIONS.map(place=><option key={place} value={place}/>)}
             </datalist>
-            <small className="mt-1 block text-xs font-normal text-slate-700">Select a suggested place or enter any country, city, site or approved workplace. References are not verified tenant offices.</small>
+ 
           </label>
-          <aside data-testid="headcount-source-context" aria-label="Existing headcount review" className="sm:col-span-2 rounded-lg border border-slate-300 bg-slate-50 p-3">
-            <h3 className="text-sm font-bold !text-[#173451]" style={{color:'#173451',WebkitTextFillColor:'#173451'}}>Existing headcount context</h3>
-            {sourcePageVerified ? <>
-              <p className="mt-1 text-xs text-slate-700">Verified EOS page: {verifiedRows.length} of {verifiedRequisitions.total} requisitions, starting at offset {verifiedRequisitions.offset}. {verifiedRequisitions.hasMore ? 'More source pages exist; this is not a full-employer duplicate check.' : 'Only the currently loaded authorized page is compared.'}</p>
-              {overlaps.length > 0 ? <div className="mt-2 rounded-md border border-blue-200 bg-white p-3">
-                <p className="text-sm font-semibold text-slate-900">{overlaps.length} possible overlapping requisition{overlaps.length===1?'':'s'} on this verified page</p>
-                <ul className="mt-2 grid gap-1 text-xs text-slate-700">
-                  {overlaps.slice(0,4).map(row=><li key={row.id}>{row.id} · {row.title} · {row.status}</li>)}
-                  {overlaps.length>4 && <li>And {overlaps.length-4} additional matching records on this page</li>}
-                </ul>
-                <label className="mt-3 flex items-start gap-2 text-sm font-semibold text-slate-900">
-                  <input type="checkbox" aria-label="Acknowledge reviewed overlapping requisitions"
-                    checked={overlapAcknowledgementKey===overlapKey}
-                    onChange={event=>setOverlapAcknowledgementKey(event.target.checked?overlapKey:'')}
-                    className="mt-0.5 size-4 accent-blue-800"/>
-                  I reviewed these requests and still need an additional requisition.
-                </label>
-              </div> : <p className="mt-2 text-xs text-slate-700">No exact role-and-department match appears on this loaded page. Other pages may contain relevant requests.</p>}
-            </> : <p role="status" className="mt-1 text-xs text-slate-700">Headcount context is not source-verified. No duplicate count is inferred; source authorization still controls submission.</p>}
-          </aside>
+          <label className="text-sm font-semibold text-slate-800">Seats *
+            <input type="number" aria-label="Seats" min="1" max="50" step="1" required
+              value={form.headcount} onChange={event=>update('headcount',event.target.value)}
+              className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900"/>
+          </label>
+          {sourcePageVerified && overlaps.length>0 && <section data-testid="headcount-source-context"
+            aria-label="Existing headcount review" className="sm:col-span-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+            <h3 className="text-sm font-bold text-slate-900">Similar request exists</h3>
+            <p className="text-sm text-slate-700">{overlaps.length} matching role and department request{overlaps.length===1?'':'s'} found.</p>
+            <ul className="mt-2 text-xs text-slate-700">{overlaps.slice(0,4).map(row=>
+              <li key={row.id}>{row.title} · {row.status} · {row.id}</li>)}</ul>
+            <label className="mt-2 flex items-start gap-2 text-sm text-slate-800">
+              <input type="checkbox" aria-label="Acknowledge reviewed overlapping requisitions"
+                checked={overlapAcknowledgementKey===overlapKey}
+                onChange={event=>setOverlapAcknowledgementKey(event.target.checked?overlapKey:'')}/>
+              I reviewed these requests and still need another.
+            </label>
+          </section>}
           <div className="sm:col-span-2" aria-label="Business case composer">
             <label htmlFor="wilsy-headcount-business-case" className="block text-xs font-semibold text-slate-800">Business justification *</label>
-            <p className="mt-1 text-xs text-slate-700">Use your own evidence or select a role-aware draft below. Nothing is inserted or sent automatically.</p>
+ 
             <textarea id="wilsy-headcount-business-case" aria-label="Business justification" required maxLength={4000}
               rows={5} value={form.business_justification}
               onChange={event => update('business_justification', event.target.value)}
@@ -411,34 +429,26 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
             {draftRequiresReview && <p role="alert" className="mt-2 rounded-md border border-rose-300 bg-rose-50 p-2 text-xs font-semibold text-rose-900">
               Role context changed after your selected draft. Update the business justification or select a current suggestion before submitting.
             </p>}
-            <section aria-label="Suggested justifications" className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900">Suggested business cases</h3>
-                <span className="text-xs font-semibold text-slate-600">Context-based · review before use</span>
-              </div>
-              <p className="mt-1 text-xs text-slate-700">Drafts reflect only the position, department, employment type and workplace entered above. They are not verified staffing or budget evidence.</p>
+            <details aria-label="Suggested justifications" className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-blue-900">Help me write the justification</summary>
               {drafts.length === 0
                 ? <p role="status" className="mt-3 text-sm text-slate-700">Complete the position, department and work location to see relevant drafts.</p>
-                : <div className="mt-3 grid gap-3 lg:grid-cols-3">
-                  {drafts.map(suggestion => <article key={suggestion.id} className="flex flex-col gap-2 rounded-lg border border-slate-300 bg-white p-3">
-                    <h4 className="text-sm font-bold text-slate-900">{suggestion.title}</h4>
-                    <p className="flex-1 text-xs leading-relaxed text-slate-700">{suggestion.body}</p>
-                    <button type="button" disabled={!admitted || inFlight.current}
-                      onClick={() => insertSuggestedDraft(suggestion)}
-                      className="min-h-10 rounded-md border border-blue-400 bg-blue-50 px-3 text-xs font-bold text-blue-900 hover:bg-blue-100 disabled:opacity-50">
-                      {draftChoice === suggestion.id ? 'Draft inserted — edit above' : 'Use this draft'}
-                    </button>
-                  </article>)}
+                : <div className="mt-3 grid gap-2">
+                  {drafts.map(suggestion => <button type="button" key={suggestion.id}
+                    disabled={!admitted || inFlight.current}
+                    onClick={() => insertSuggestedDraft(suggestion)}
+                    className="rounded-lg border border-slate-300 bg-white p-3 text-left text-sm font-semibold text-blue-900 hover:bg-blue-50 disabled:opacity-50">
+                    {suggestion.title} <span className="ml-2 text-xs font-normal text-slate-600">Use draft</span>
+                  </button>)}
                 </div>}
-              <p className="mt-3 text-xs text-slate-700">Before submitting, validate the actual staffing gap, alternatives, funding owner, reporting line and measurable outcomes. EOS creates a draft only; another authorized person decides.</p>
-            </section>
+            </details>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-            <button type="submit" disabled={inFlight.current || !admitted}
-              className="min-h-10 rounded-md bg-blue-800 px-4 text-xs font-semibold text-white hover:bg-blue-900 disabled:opacity-50">
-              Submit draft to EOS
-            </button>
-            <span className="text-xs text-slate-600">One position · no automatic approval or admission</span>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3 sm:col-span-2">
+            <button type="button" onClick={closeEditor} className="min-h-10 rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-700">Cancel</button>
+            <button type="submit" name="intent" value="draft" disabled={inFlight.current || !admitted || organization.status!=='VERIFIED'}
+              className="min-h-10 rounded-md border border-blue-300 bg-white px-4 text-sm font-semibold text-blue-900 disabled:opacity-50">Save draft</button>
+            <button type="submit" name="intent" value="submit" disabled={inFlight.current || !admitted || organization.status!=='VERIFIED'}
+              className="min-h-10 rounded-md bg-blue-800 px-4 text-sm font-semibold text-white disabled:opacity-50">Submit for approval</button>
           </div>
         </form>}
       </div>
