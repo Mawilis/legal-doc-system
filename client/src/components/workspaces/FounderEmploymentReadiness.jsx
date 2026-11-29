@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK
+ * VERSION: v1.4.1-STAFFING-LINK-READBACK-CERTAINTY
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK adds exact-tenant verified approved staffing-link readback and an explicit Founder acknowledgement command only for unique approved Senior Architect position and requisition, without granting identity or employment.
+ * CHANGELOG: v1.4.1-STAFFING-LINK-READBACK-CERTAINTY requires an exact readback before claiming a saved link, reconciles interrupted responses without duplicating commands and reports safe EOS domain errors for remediation.\n * CHANGELOG: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK adds exact-tenant verified approved staffing-link readback and an explicit Founder acknowledgement command only for unique approved Senior Architect position and requisition, without granting identity or employment.
  * CHANGELOG: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS surfaces independent CIPC documentary reviewer attestation as a distinct restricted evidence state without inventing principal identity verification, current corporate authority or employment admission.
  * CHANGELOG: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY provides explicit safe PDF size/type guidance at selection instead of silently ignoring invalid document submissions.
  * CHANGELOG: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS requires a single approved Senior Architect position and matching department before showing candidate headcount context; a title match never claims an approved position-to-requisition link or recruitment authority.
@@ -204,12 +204,14 @@ export default function FounderEmploymentReadiness({
           && item.basis==='WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1');
       if(!verified)throw Error('FOUNDER_LINK_READBACK_INVALID');
       setLinks({scope:requested,status:'VERIFIED',items:data.items,message:''});
+      return {status:'VERIFIED',items:data.items};
     }catch(error){
       if(request!==linkSeq.current||scopeRef.current!==requested)return;
       const code=error?.response?.status;
       setLinks({scope:requested,status:code===403?'DENIED':'UNAVAILABLE',items:[],
         message:code===403?'EOS did not authorize the separate Organization and Headcount source reads.'
           :'The current approved position-to-headcount link register was not verified.'});
+      return {status:code===403?'DENIED':'UNAVAILABLE',items:[]};
     }
   },[admitted,scope]);
   useEffect(()=>{void refreshLinks();return()=>{linkSeq.current+=1;}},[refreshLinks]);
@@ -251,6 +253,18 @@ export default function FounderEmploymentReadiness({
     const key=linkKey||crypto.randomUUID();
     if(!linkKey)setLinkKey(key);
     setLinkSubmit({status:'PENDING',message:'Linking the existing approved EOS sources…'});
+    const matchesSaved = item=>item?.state==='CURRENT_LINK'
+      && item.position_id===position.record_id && item.requisition_id===req.requisition_id
+      && item.position_revision===position.revision
+      && item.requisition_revision===req.revision
+      && item.employee_admitted===false && item.identity_granted===false
+      && item.basis==='WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1';
+    const confirmReadback=async()=>{
+      const saved=await refreshLinks();
+      if(scopeRef.current!==requested)return false;
+      return saved?.status==='VERIFIED'
+        && saved.items.filter(matchesSaved).length===1;
+    };
     try{
       const response=await api.post('/hr/founder/appointment-links',{
         position_id:position.record_id,requisition_id:req.requisition_id,
@@ -260,23 +274,41 @@ export default function FounderEmploymentReadiness({
       if(scopeRef.current!==requested)return;
       const data=response?.data;
       if(data?.schema!=='WILSY-FOUNDER-APPOINTMENT-LINK/V1'
-        ||data?.tenant_id!==TENANT ||data?.record?.state!=='CURRENT_LINK'
-        ||data?.record?.employee_admitted!==false
-        ||data?.record?.position_id!==position.record_id
-        ||data?.record?.requisition_id!==req.requisition_id
-        ||data?.record?.basis!=='WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1')
+        ||data?.tenant_id!==TENANT ||!matchesSaved(data?.record))
         throw Error('FOUNDER_LINK_COMMAND_UNVERIFIED');
-      await refreshLinks();
+      if(!await confirmReadback())
+        throw Error('FOUNDER_LINK_PERSISTED_READBACK_UNVERIFIED');
       if(scopeRef.current!==requested)return;
-      setLinkSubmit({status:'SAVED',message:'Approved position and requisition linked in EOS. No employee or IAM record was created.'});
+      setLinkSubmit({status:'SAVED',message:'EOS independently verified the saved Senior Architect staffing link. No employee or IAM record was created.'});
       setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
     }catch(error){
       if(scopeRef.current!==requested)return;
-      setLinkSubmit({status:'FAILED',message:error?.response?.status===409
-        ?'An approved source changed or the command conflicted. Refresh current sources before retrying.'
-        :error?.response?.status===403
-        ?'Current Owner authority is not admitted for both Organization and Headcount decisions.'
-        :'EOS has not verified a persisted approved staffing link. Do not treat this as completed.'});
+      // A timeout or late response must not cause a second unique binding.
+      // Re-read first: if the exact source-owned link exists, treat it as saved.
+      if(await confirmReadback()){
+        if(scopeRef.current!==requested)return;
+        setLinkSubmit({status:'SAVED',message:'The command response was interrupted, but an independent EOS read confirmed the existing approved staffing link. No duplicate was created.'});
+        setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+        return;
+      }
+      if(scopeRef.current!==requested)return;
+      const status=error?.response?.status;
+      const detail=error?.response?.data?.detail;
+      const code=typeof detail==='string'&&/^FOUNDER_[A-Z0-9_]{3,110}$/.test(detail)
+        ?detail:typeof error?.message==='string'&&/^FOUNDER_[A-Z0-9_]{3,110}$/.test(error.message)
+          ?error.message:'FOUNDER_LINK_COMMAND_NOT_VERIFIED';
+      const explanation=status===403
+        ?'EOS denied one or both separately assigned Founder source-decision authorities.'
+        :status===409
+          ?'EOS reported an approved-source revision, competing binding or idempotency conflict.'
+          :status===422
+            ?'EOS rejected the submitted staffing-link fields or justification.'
+            :status===404
+              ?'The staffing-link route or an approved source record was not found in the running EOS process.'
+              :status===503
+                ?'EOS reported a database, index or transactional service failure.'
+                :'EOS did not confirm the command and persisted readback.';
+      setLinkSubmit({status:'FAILED',message:`${explanation} Reference: ${code}. The original command key is retained; check current source state before retrying.`});
     }
   };
 
