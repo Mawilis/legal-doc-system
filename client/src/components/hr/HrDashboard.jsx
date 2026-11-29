@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.30.0-HR06-VERIFIED-RECRUITING-ROLE-PARITY
+ * VERSION: v2.31.0-HR06-ORGANIZATION-ACTIONABLE-REGISTRY
+ * CHANGELOG: v2.31.0-HR06-ORGANIZATION-ACTIONABLE-REGISTRY upgrades the real source-verified Organization registry to a compact searchable/filterable workbench with lifecycle totals, filtered-empty distinction and direct persisted record actions; no separate authority, fabricated totals or new mutations.
  * CHANGELOG: v2.30.0-HR06-VERIFIED-RECRUITING-ROLE-PARITY reads the independent exact-tenant headcount source alongside the candidate page while Hiring is selected, enabling current approved-requisition picker and truthful counts without forcing a detour through Headcount; denied/unavailable headcount cannot enable creation.
  * CHANGELOG: v2.29.1-HR06-CANONICAL-CAREERS-SOURCE includes canonical CAREERS_PORTAL source vocabulary accepted by existing EOS candidate-create regression and preserves exact source string in command fingerprints.
  * CHANGELOG: v2.29.0-HR06-HIRING-SOURCE-FIRST-OPERATIONS converts hiring pipeline and candidate intake to role-first human operations with readable labels and independent EOS admissibility, while preserving protected identity source contracts, source-owned offer commands, audited readback and capacity boundaries.
@@ -2428,6 +2429,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [supportingOrganizationOpen, setSupportingOrganizationOpen] = useState(false);
   const [organizationGovernanceOpen, setOrganizationGovernanceOpen] = useState(false);
   const [organizationFormOpen, setOrganizationFormOpen] = useState(false);
+  const [organizationRegistryQuery,setOrganizationRegistryQuery] = useState('');
+  const [organizationRegistryFilter,setOrganizationRegistryFilter] = useState('ALL');
   const [organizationFocusedRecordId, setOrganizationFocusedRecordId] = useState(() => {
     if (window.location.pathname !== '/people/workforce/organization') return null;
     const id = new URLSearchParams(window.location.search).get('record');
@@ -4734,6 +4737,21 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const hiringOffersVerified = isVerifiedReadState(datasetReadStates.offers);
   const hiringPipelineVerified = hiringCandidatesVerified && hiringRequisitionsVerified && hiringOffersVerified;
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
+  const organizationVerifiedRows=workforceStructureStatus==='VERIFIED' && workforceStructure
+    ? workforceStructure.items : [];
+  const organizationVisibleRows=organizationVerifiedRows.filter(item=>{
+    if(organizationRegistryFilter==='DEPARTMENT' && item.kind!=='DEPARTMENT')return false;
+    if(organizationRegistryFilter==='POSITION' && item.kind!=='POSITION')return false;
+    if(organizationRegistryFilter==='AWAITING' && item.status!=='SUBMITTED')return false;
+    const query=organizationRegistryQuery.trim().toLocaleLowerCase();
+    return !query || [item.name,item.record_id,item.status,item.kind,item.department_id]
+      .some(value=>typeof value==='string' && value.toLocaleLowerCase().includes(query));
+  });
+  const organizationVerifiedTotals={
+    departments:organizationVerifiedRows.filter(item=>item.kind==='DEPARTMENT').length,
+    positions:organizationVerifiedRows.filter(item=>item.kind==='POSITION').length,
+    submitted:organizationVerifiedRows.filter(item=>item.status==='SUBMITTED').length,
+  };
   const hiringHasApprovedRequisition = hiringRequisitionsVerified
     && !datasetReadStates.jobOpenings.revalidating
     && datasets.jobOpenings.items.some(item => item.status === 'APPROVED');
@@ -5208,7 +5226,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {!organizationFocusedRecordId && <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12,padding:'15px 17px',background:'#f8fafd',borderBottom:'1px solid #dbe5f0'}}>
                     <div>
                       <h3 id="organization-registry-heading" style={{fontSize:15,fontWeight:750,color:'#142f50'}}>Governed structure</h3>
-                      <p style={{fontSize:12,color:'#526781',marginTop:4}}>Create, submit and independently approve departments and positions through EOS.</p>
+                      <p style={{fontSize:12,color:'#526781',marginTop:4}}>Verified registry · {organizationVerifiedTotals.departments} departments · {organizationVerifiedTotals.positions} positions · {organizationVerifiedTotals.submitted} submitted for decision</p>
                     </div>
                     {workforceStructureStatus === 'VERIFIED' && <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                       <button type="button" onClick={() => {setOrganizationKind('departments');setDepartmentCatalogSearch('');setDepartmentTemplate('');setOrganizationForm({record_id:'',name:'',parent_id:'',department_id:'',effective_from:'',capacity:'1'});setOrganizationFormOpen(true);beginOrganizationDraftUsage();setOrganizationCommandState({status:'IDLE',message:''});}}
@@ -5222,12 +5240,40 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {workforceStructureStatus === 'UNAVAILABLE' && <div role="status" style={{padding:17,display:'grid',gap:8,color:'#4b607a'}}><p>The organization register could not be verified. No approved structure is displayed.</p><p style={{fontSize:12}}>Source: /api/hr/workforce/structure · {workforceStructureFailureCode || 'UNVERIFIED'}. Verify the authenticated response in Network. The runtime returned this status; do not infer an empty register or bypass authorization.</p><button type="button" onClick={() => setWorkforceOrganizationRefresh(n => n + 1)} style={{justifySelf:'start',border:'1px solid #aabdd3',borderRadius:8,padding:'8px 12px',color:'#173c70'}}>Retry registry read</button></div>}
 
                   {workforceStructureStatus === 'VERIFIED' && workforceStructure && <div style={{padding:'15px 17px'}}>
+                    {!organizationFormOpen && !organizationFocusedRecordId &&
+                    <div role="search" aria-label="Filter authorized organization records" style={{display:'flex',gap:10,alignItems:'end',flexWrap:'wrap',paddingBottom:14}}>
+                      <label style={{display:'grid',gap:5,flex:'1 1 260px',minWidth:190,fontSize:12,color:'#244560',fontWeight:700}}>
+                        Find an organization record
+                        <input type="search" aria-label="Find organization records" value={organizationRegistryQuery}
+                          onChange={event=>setOrganizationRegistryQuery(event.target.value)}
+                          placeholder="Search department, position, code or status"
+                          style={{minHeight:42,padding:'9px 12px',border:'1px solid #9cb4d0',borderRadius:8,background:'#fff',color:'#102744'}}/>
+                      </label>
+                      <label style={{display:'grid',gap:5,fontSize:12,color:'#244560',fontWeight:700}}>
+                        Show
+                        <select aria-label="Organization record filter" value={organizationRegistryFilter}
+                          onChange={event=>setOrganizationRegistryFilter(event.target.value)}
+                          style={{minHeight:42,padding:'9px 12px',border:'1px solid #9cb4d0',borderRadius:8,background:'#fff',color:'#102744'}}>
+                          <option value="ALL">All records</option>
+                          <option value="DEPARTMENT">Departments</option>
+                          <option value="POSITION">Positions</option>
+                          <option value="AWAITING">Awaiting approval</option>
+                        </select>
+                      </label>
+                      <button type="button" disabled={!organizationRegistryQuery && organizationRegistryFilter==='ALL'}
+                        onClick={()=>{setOrganizationRegistryQuery('');setOrganizationRegistryFilter('ALL');}}
+                        style={{minHeight:42,padding:'9px 13px',border:'1px solid #9cb4d0',borderRadius:8,color:'#173c70',background:'#fff',fontWeight:700}}>Clear filters</button>
+                    </div>}
                     {organizationFocusedRecordId && !workforceStructure.items.some(item => item.record_id === organizationFocusedRecordId)
                       ? <p role="status" style={{fontSize:13,color:'#526781'}}>This record is not present in the latest verified registry. Return to all organization work to refresh.</p>
                       : workforceStructure.items.length === 0
                       ? <p style={{fontSize:13,color:'#526781'}}>No department or position proposals yet. Create a draft to begin the governed approval process.</p>
+                      : !organizationFocusedRecordId && organizationVisibleRows.length === 0
+                      ? <p role="status" style={{fontSize:13,color:'#526781'}}>No verified organization records match these filters. Clear filters to return to the current EOS register.</p>
                       : <div style={{display:'grid',gap:8}}>
-                          {workforceStructure.items.filter(item => !organizationFocusedRecordId || item.record_id === organizationFocusedRecordId).map(item => <div key={item.kind+':'+item.record_id}
+                          {(organizationFocusedRecordId
+                            ? workforceStructure.items.filter(item=>item.record_id===organizationFocusedRecordId)
+                            : organizationVisibleRows).map(item => <div key={item.kind+':'+item.record_id}
                             style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',border:'1px solid #dce6f1',borderRadius:8,padding:'12px 14px'}}>
                             <div>
                               <strong style={{fontSize:13,color:'#143454'}}>{item.name}</strong>
@@ -6292,7 +6338,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.30.0-HR06-VERIFIED-RECRUITING-ROLE-PARITY
+ * VERSION: v2.31.0-HR06-ORGANIZATION-ACTIONABLE-REGISTRY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
