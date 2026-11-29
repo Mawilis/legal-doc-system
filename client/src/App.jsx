@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.17.0-EOS-SELF-ACCESS-PROFILE
+ * VERSION: v20.17.1-EOS-SELF-ACCESS-REFRESH
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,6 +24,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
+ * CHANGELOG: v20.17.1-EOS-SELF-ACCESS-REFRESH adds an explicit bounded current-session refresh for My access without persisting permission verdicts or re-authenticating.
  * CHANGELOG: v20.17.0-EOS-SELF-ACCESS-PROFILE replaces static My access with exact-tenant authenticated Owner role and permission inspection without IAM grants.
  * CHANGELOG: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE admits only the authenticated canonical WILSY HR Director capacity to the independently authorized CIPC reviewer workspace; EOS still enforces distinct principal maker-checker and current review IAM.
  * CHANGELOG: v20.7.3-HR14-FOUNDER-HEADCOUNT-ROUTE opens the exact-tenant EOS-authorized canonical Owner headcount review workspace on the existing /people/headcount path, preserving HR Manager/Director routes and shared session chrome.
@@ -270,6 +271,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [accountDetail, setAccountDetail] = useState(null);
   const [accessInspection,setAccessInspection] = useState({status:'IDLE',data:null});
+  const [accessInspectionRevision,setAccessInspectionRevision] = useState(0);
   const [profileDensity, setProfileDensity] = useState(() => {
     try { return window.localStorage.getItem('wilsy:chrome:profile-density') === 'compact' ? 'compact' : 'comfortable'; }
     catch { return 'comfortable'; }
@@ -443,7 +445,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
       setAccessInspection({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',data:null});
     });
     return ()=>{cancelled=true;};
-  },[userMenuOpen,accountDetail,accountScope,hasAuthenticatedSession,exactPrincipal,sessionUser?.tenantId,currentCapacity]);
+  },[userMenuOpen,accountDetail,accountScope,hasAuthenticatedSession,exactPrincipal,sessionUser?.tenantId,currentCapacity,accessInspectionRevision]);
 
   useEffect(() => {
     setUserMenuOpen(false);
@@ -781,6 +783,12 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                       {accountDetail === 'access' && <>
                         <p className="text-sm font-semibold text-white">My access</p>
                         <p className="mt-1 text-slate-300">Operating capacity: <strong className="text-white">{selectedCapacityLabel || 'Unverified'}</strong></p>
+                        {sessionUser?.tenantId==='WILSYTENANT-4CD2FZ4O' && currentCapacity==='tenant_owner'&&
+                          <button type="button" onClick={()=>setAccessInspectionRevision(value=>value+1)}
+                            disabled={accessInspection.status==='PENDING'}
+                            className="mt-2 min-h-9 rounded-md border border-slate-400 px-3 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-50">
+                            {accessInspection.status==='PENDING'?'Checking access…':'Refresh access'}
+                          </button>}
                         {accessInspection.status==='PENDING'&&<p role="status" className="mt-3">Checking current EOS IAM authority…</p>}
                         {accessInspection.status==='VERIFIED'&&<div className="mt-3 rounded-lg border border-white/20 bg-slate-800/70 p-3">
                           <p className="font-semibold text-white">TENANT_OWNER authorization role</p>
