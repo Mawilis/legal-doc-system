@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS tenant-scoped headcount requisition HTTP commands.
-VERSION: v1.5.0-WILSY-FOUNDER-HEADCOUNT-COMPENSATING-REVIEW
+VERSION: v1.5.1-DURABLE-FOUNDER-DESIGNATION-GATE
 AUTHORITY: Python EOS tenant authorization and headcount registry composition.
 EPITOME: Exposes exact-tenant requisition read, creation, submission and independent
          decision routes over the canonical transactional headcount registry.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/he
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api.
 CERTIFICATION / UPDATE DATE: 2026-11-15.
 CHANGELOG:
+  v1.5.1-DURABLE-FOUNDER-DESIGNATION-GATE — Requires exactly one active institutional Founder designation, bound to the EOS principal and canonical Owner role, in the same majority decision transaction; designation alone never grants IAM.
   v1.5.0-WILSY-FOUNDER-HEADCOUNT-COMPENSATING-REVIEW — Canonical company Owner, already admitted by independently assigned headcount decision IAM, may explicitly acknowledge same-principal headcount review with a reason of at least 20 characters; source owns exact-tenant CAS, replay fingerprint and immutable compensating approval basis. All other tenants retain maker-checker.
   v1.4.1-M03-SOURCE-STATUS-TYPE-NARROWING — Narrows the typed source-owned requisition status before
   serializing the bounded Overview projection; does not change authority.
@@ -114,6 +115,31 @@ def _registry(database: Any) -> HeadcountRequisitionRegistry:
     )
     return HeadcountRequisitionRegistry(current, events)
 
+
+
+def _require_canonical_founder_designation(*, principal_id: str, session: Any) -> None:
+    """Verify the unique active canonical Founder identity inside the decision transaction.
+
+    The designation is an identity fact, not a permission grant. A separate
+    authorized tenant_owner headcount-decision admission has already succeeded.
+    """
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="FOUNDER_DESIGNATION_SOURCE_UNAVAILABLE")
+    cursor = database.get_collection("institutional_principal_designations").find(
+        {"tenant_id": WILSY_COMPANY_TENANT_ID, "designation": "Founder"},
+        {"_id": 0, "principal_id": 1, "state": 1, "business_role": 1,
+         "grants_permissions": 1},
+        session=session,
+    ).limit(2)
+    founders = list(cursor)
+    if len(founders) != 1 or not (
+        founders[0].get("principal_id") == principal_id
+        and founders[0].get("state") == "ACTIVE"
+        and founders[0].get("business_role") == "tenant_owner"
+        and founders[0].get("grants_permissions") is False
+    ):
+        raise HTTPException(status_code=403, detail="HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED")
 
 def _request_fingerprint(
     *, tenant_id: str, requisition_id: str, actor_principal_id: str,
@@ -391,6 +417,10 @@ async def decide_headcount_requisition(
             raise HTTPException(status_code=422, detail="REQUISITION_MAKER_CHECKER_VIOLATION")
         if body.founder_override_acknowledged and not creator_is_reviewer:
             raise HTTPException(status_code=422, detail="HEADCOUNT_FOUNDER_ACK_NOT_APPLICABLE")
+        if creator_is_reviewer and body.founder_override_acknowledged:
+            _require_canonical_founder_designation(
+                principal_id=context.identity.identity_id, session=session,
+            )
         approval = HeadcountApproval(
             decision_id=f"HCA-{uuid.uuid4().hex.upper()}",
             actor_principal_id=context.identity.identity_id,
@@ -417,7 +447,7 @@ __all__ = [
 
 
 # ARTIFACT: headcount_requisition_router.py
-# VERSION: v1.5.0-WILSY-FOUNDER-HEADCOUNT-COMPENSATING-REVIEW
+# VERSION: v1.5.1-DURABLE-FOUNDER-DESIGNATION-GATE
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM; separately assigned platform-employer permissions apply only to canonical WILSY. Customer HR still requires active HR entitlement. No offer acceptance, employee admission, IAM provisioning, payroll, payment, execution, settlement, or entitlement grant.
 # TENANT POSTURE: Authenticated exact tenant scope on every read, command, replay, and aggregate lookup; platform-employer pair selection is exact-WILSY only.
 # FAIL-CLOSED POSTURE: Missing authority, entitlement, stale revision, duplicate replay, transaction failure, or invalid request never reports success.
