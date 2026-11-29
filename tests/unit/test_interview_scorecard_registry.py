@@ -1,5 +1,5 @@
 """TITLE: WILSY HR09 immutable interview scorecard registry tests.
-VERSION: v1.0.0-HR09-REGISTRY-CONTRACT
+VERSION: v1.1.0-HR09-PAGED-REGISTRY-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Certify exact-tenant review records, evidence metadata, idempotency
          replay and immutable source readback without granting hiring decisions.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Isolated contract for canonical Python scorecard registry.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.1.0-HR09-PAGED-REGISTRY-CONTRACT asserts bounded count, correct paging and exact scorecard readback under tenant scope.
   v1.0.0-HR09-REGISTRY-CONTRACT — Covers rubric validation, replay, tenant
   isolation, one reviewer per candidate revision, and snapshot integrity.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -46,6 +47,10 @@ class _Cursor:
             self.rows.sort(key=lambda item: item[field], reverse=(direction < 0))
         return self
 
+    def skip(self, count):
+        self.rows = self.rows[count:]
+        return self
+
     def limit(self, count):
         self.rows = self.rows[:count]
         return self
@@ -76,6 +81,10 @@ class _Collection:
         return next((deepcopy(row) for row in self.rows if all(
             row.get(field) == value for field, value in predicate.items()
         )), None)
+
+    def count_documents(self, predicate, *, session):
+        assert session is not None
+        return sum(all(row.get(field) == value for field, value in predicate.items()) for row in self.rows)
 
     def find(self, predicate, *, projection, session):
         assert session is not None and projection == {"_id": False}
@@ -116,9 +125,22 @@ def test_immutable_rubric_and_tenant_scoped_readback():
     assert len(records.rows) == len(events.rows) == 1
     assert "candidate_profile_reference" not in records.rows[0]
     assert "notes" not in events.rows[0]
-    assert registry.list_candidate(tenant_id="tenant-A", candidate_id="CND-A", session=tx) == [saved]
-    assert registry.list_candidate(tenant_id="tenant-B", candidate_id="CND-A", session=tx) == []
-    assert registry.list_candidate(tenant_id="tenant-A", candidate_id="CND-B", session=tx) == []
+    assert registry.get(
+        tenant_id="tenant-A", candidate_id="CND-A",
+        scorecard_id=saved["scorecard_id"], session=tx,
+    ) == saved
+    assert registry.list_candidate(
+        tenant_id="tenant-A", candidate_id="CND-A", limit=50, offset=0, session=tx,
+    ) == ([saved], 1)
+    assert registry.list_candidate(
+        tenant_id="tenant-A", candidate_id="CND-A", limit=50, offset=1, session=tx,
+    ) == ([], 1)
+    assert registry.list_candidate(
+        tenant_id="tenant-B", candidate_id="CND-A", limit=50, offset=0, session=tx,
+    ) == ([], 0)
+    assert registry.list_candidate(
+        tenant_id="tenant-A", candidate_id="CND-B", limit=50, offset=0, session=tx,
+    ) == ([], 0)
     assert records.indexes and events.indexes
 
 
@@ -161,12 +183,12 @@ def test_scorecard_integrity_detects_tampered_ratings():
     registry.record(**_data(), session=tx)
     records.rows[0]["scores"]["communication"] = 1
     with pytest.raises(InterviewScorecardError) as error:
-        registry.list_candidate(tenant_id="tenant-A", candidate_id="CND-A", session=tx)
+        registry.list_candidate(tenant_id="tenant-A", candidate_id="CND-A", limit=50, offset=0, session=tx)
     assert error.value.code == "INTERVIEW_RECORD_FINGERPRINT_MISMATCH"
 
 
 # ARTIFACT: tests/unit/test_interview_scorecard_registry.py
-# VERSION: v1.0.0-HR09-REGISTRY-CONTRACT
+# VERSION: v1.1.0-HR09-PAGED-REGISTRY-CONTRACT
 # AUTHORITY BOUNDARY: Registry unit tests only; no IAM grants.
 # TENANT POSTURE: Verified exact-tenant persistence isolation.
 # FAIL-CLOSED POSTURE: Incomplete rubric, divergent replay and tampering reject.
