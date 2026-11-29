@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v2.0.0-CONTEXT-AWARE-HEADCOUNT-COMPOSER
+ * VERSION: v2.1.0-STALENESS-GUARDED-COMPOSER
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v2.1.0-STALENESS-GUARDED-COMPOSER blocks submission of a selected suggested draft after requisition context changes until the user explicitly revises or reselects it, and clears accepted form state to avoid stale subsequent requests.
  * CHANGELOG: v2.0.0-CONTEXT-AWARE-HEADCOUNT-COMPOSER expands editable position titles for paying employers, supplies three transparent rule-based context drafts only on explicit user selection, retains unsent edits, and keeps EOS and maker-checker boundaries unchanged.
  * CHANGELOG: v1.2.0-INDEPENDENT-HEADCOUNT-DECISION adds EOS-authorized approve/reject with separate decision reason and revision CAS; maker/checker remains strictly source-owned.
  * CHANGELOG: v1.1.1-WEBCRYPTO-REPLAY-IDEMPOTENCY uses native WebCrypto entropy for replay keys without depending on randomUUID support in embedded browser/test runtimes; no noncryptographic fallback.
@@ -96,6 +97,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ ...EMPTY });
   const [draftChoice, setDraftChoice] = useState('');
+  const [draftRequiresReview, setDraftRequiresReview] = useState(false);
   const [status, setStatus] = useState({ kind: 'IDLE', text: '' });
   const keyRef = useRef(null);
   const inFlight = useRef(false);
@@ -105,11 +107,19 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
     setOpen(false);
     setForm({ ...EMPTY });
     setDraftChoice('');
+    setDraftRequiresReview(false);
     setStatus({ kind: 'IDLE', text: '' });
     keyRef.current = null;
   }, [tenantId]);
   const update = (name, value) => {
     keyRef.current = null;
+    if (name === 'business_justification') {
+      setDraftRequiresReview(false);
+    } else if (draftChoice) {
+      // Requisition context changed after a chosen draft. Retain the text so
+      // the operator can revise it, but reject it until explicitly reviewed.
+      setDraftRequiresReview(true);
+    }
     setDraftChoice('');
     setForm(previous => ({ ...previous, [name]: value }));
     setStatus({ kind: 'IDLE', text: '' });
@@ -120,11 +130,16 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
     // No automatic insertion: a real click explicitly replaces the unsent
     // textarea, preserving the normal edit and EOS confirmation journey.
     update('business_justification', suggestion.body);
+    setDraftRequiresReview(false);
     setDraftChoice(suggestion.id);
   };
   const submit = async event => {
     event.preventDefault();
     if (!admitted || !tenantId || inFlight.current) return;
+    if (draftRequiresReview) {
+      setStatus({ kind: 'ERROR', text: 'Requisition details changed after the suggested draft. Review and edit the justification or choose a current suggestion before submitting.' });
+      return;
+    }
     const payload = {
       position_title: form.position_title.trim(),
       department_id: form.department_id.trim(),
@@ -164,6 +179,9 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
         text: 'Draft requisition accepted by EOS. Approval has not been granted.',
       });
       setOpen(false);
+      setForm({ ...EMPTY });
+      setDraftChoice('');
+      setDraftRequiresReview(false);
       keyRef.current = null;
       if (typeof onCreated === 'function') {
         try {
@@ -237,6 +255,9 @@ export default function FounderHeadcountStart({ tenantId, admitted, onCreated })
               onChange={event => update('business_justification', event.target.value)}
               placeholder="Explain the confirmed business need, alternatives, funding owner and expected outcomes."
               className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-3 text-sm text-slate-900"/>
+            {draftRequiresReview && <p role="alert" className="mt-2 rounded-md border border-rose-300 bg-rose-50 p-2 text-xs font-semibold text-rose-900">
+              Role context changed after your selected draft. Update the business justification or select a current suggestion before submitting.
+            </p>}
             <section aria-label="Suggested justifications" className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-slate-900">Suggested business cases</h3>
@@ -457,7 +478,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v2.0.0-CONTEXT-AWARE-HEADCOUNT-COMPOSER
+ * VERSION: v2.1.0-STALENESS-GUARDED-COMPOSER
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
