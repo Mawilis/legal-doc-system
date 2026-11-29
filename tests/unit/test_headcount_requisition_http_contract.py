@@ -137,6 +137,7 @@ def test_paged_overview_is_independently_authorized_and_excludes_private_fields(
     app.include_router(router)
     app.dependency_overrides[_READ] = lambda: SimpleNamespace(
         tenant_id="TENANT-A", identity=SimpleNamespace(identity_id="viewer"),
+        decision=SimpleNamespace(business_role="tenant_hr_director"),
     )
     observed = {}
 
