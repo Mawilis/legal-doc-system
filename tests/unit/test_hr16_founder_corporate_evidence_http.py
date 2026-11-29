@@ -1,11 +1,12 @@
 """TITLE: WILSY OS HR16 Founder Corporate Evidence HTTP Certificate
-VERSION: v1.1.0-PRIVATE-S3-READBACK-CERT
+VERSION: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT
 AUTHORITY: Python EOS synthetic dependency-overridden boundary regression.
 EPITOME: Prove exact Owner/Founder admission, no false director verification,
          private KMS custody, idempotency and transaction-backed immutable receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_corporate_evidence_http.py
 COLLABORATION / OWNERSHIP: founder_corporate_evidence_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
 CHANGELOG: v1.1.0-PRIVATE-S3-READBACK-CERT confirms complete encrypted S3 readback before a custodied receipt and denies corrupt private object content, including after successful PUT.
 CHANGELOG: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST checks bounded reads under a synthetic low size limit instead of a resource-intensive 8 MiB multipart request; failure semantics remain identical.
 CHANGELOG: v1.0.0-FOUNDER-CIPC-EVIDENCE-HTTP-CERT checks scoped corporate custody and denies mistaken employment/director authority.
@@ -80,6 +81,10 @@ def harness(monkeypatch, tenant=TENANT, role="tenant_owner", principal="founder-
         decision=SimpleNamespace(business_role=role))
     api.dependency_overrides[subject._READ] = lambda:ctx
     api.dependency_overrides[subject._WRITE] = lambda:ctx
+    api.dependency_overrides[subject._REVIEW] = lambda: SimpleNamespace(
+        tenant_id=TENANT, identity=SimpleNamespace(identity_id="independent-checker"),
+        decision=SimpleNamespace(business_role="tenant_hr_director"),
+    )
     records, events = Rows(), Rows()
     stored = []
     class Storage:
@@ -109,6 +114,72 @@ def send(client, key="candidate-free-cipc-test-key-12345", data=PDF):
         headers={"Idempotency-Key":key},
         data={"document_kind":"CIPC_COR14_3","claimed_document_date":"2024-10-02"},
         files={"file":("synthetic.pdf",data,"application/pdf")})
+
+
+def test_independent_current_cipc_review_records_only_review_not_employment(monkeypatch):
+    """A separate reviewer records current-document inspection without issuing identity."""
+    client, records, events, stored = harness(monkeypatch)
+    from datetime import datetime, timezone
+    today = datetime.now(timezone.utc).date().isoformat()
+    response = client.post("/api/hr/founder/corporate-evidence",
+        headers={"Idempotency-Key":"synthetic-current-disclosure-2026"},
+        data={"document_kind":"CIPC_CURRENT_DISCLOSURE","claimed_document_date":today},
+        files={"file":("current.pdf",PDF,"application/pdf")})
+    assert response.status_code==201,response.text
+    evidence_id=response.json()["record"]["evidence_id"]
+    review_body={
+        "official_disclosure_reference":"CIPC-2026-DISCLOSURE-12345",
+        "company_registration_number":"2024/617944/07",
+        "observed_current_director":True,
+        "review_reason":"Independently inspected the current official CIPC disclosure and confirmed matching company records.",
+        "verified_issuer_channel":"CIPC_OFFICIAL_DISCLOSURE_PORTAL",
+        "expected_record_status":"CUSTODIED_PENDING_VERIFICATION",
+    }
+    result=client.post(
+        f"/api/hr/founder/corporate-evidence/{evidence_id}/independent-review",
+        headers={"Idempotency-Key":"different-checker-review-2026"},
+        json=review_body)
+    assert result.status_code==200,result.text
+    assert result.json()["record"]["status"]=="INDEPENDENT_REVIEW_RECORDED"
+    assert result.json()["record"]["current_director_verified"] is False
+    assert result.json()["current_director_verified"] is False
+    assert result.json()["record"]["independent_review_recorded"] is True
+    assert events.rows[-1]["checker_principal_id"]=="independent-checker"
+    assert events.rows[-1]["maker_principal_id"]=="founder-id"
+    replay=client.post(
+        f"/api/hr/founder/corporate-evidence/{evidence_id}/independent-review",
+        headers={"Idempotency-Key":"different-checker-review-2026"},json=review_body)
+    assert replay.status_code==200 and replay.json()["replayed"] is True
+    altered={**review_body,"review_reason":review_body["review_reason"]+" altered"}
+    conflicting=client.post(
+        f"/api/hr/founder/corporate-evidence/{evidence_id}/independent-review",
+        headers={"Idempotency-Key":"different-checker-review-2026"},json=altered)
+    assert conflicting.status_code==409
+    assert len(events.rows)==2
+
+
+def test_founder_cannot_independently_review_own_corporate_evidence(monkeypatch):
+    """Switching capacity never makes the same principal an independent checker."""
+    client,records,events,stored=harness(monkeypatch)
+    response=send(client)
+    assert response.status_code==201
+    evidence=response.json()["record"]["evidence_id"]
+    client.app.dependency_overrides[subject._REVIEW]=lambda:SimpleNamespace(
+        tenant_id=TENANT,identity=SimpleNamespace(identity_id="founder-id"),
+        decision=SimpleNamespace(business_role="tenant_hr_director"))
+    review={
+        "official_disclosure_reference":"CIPC-2026-DISCLOSURE-12345",
+        "company_registration_number":"2024/617944/07",
+        "observed_current_director":True,
+        "review_reason":"Synthetic evidence cannot certify current director or identity status independently.",
+        "verified_issuer_channel":"CIPC_OFFICIAL_DISCLOSURE_PORTAL",
+        "expected_record_status":"CUSTODIED_PENDING_VERIFICATION",
+    }
+    result=client.post(f"/api/hr/founder/corporate-evidence/{evidence}/independent-review",
+        headers={"Idempotency-Key":"founder-self-review-test"},json=review)
+    assert result.status_code==403
+    assert result.json()["detail"]=="CORPORATE_INDEPENDENT_REVIEW_REQUIRED"
+    assert len(events.rows)==1
 
 
 def test_owner_receipt_has_private_sse_kms_custody_and_no_director_claim(monkeypatch):
@@ -221,7 +292,7 @@ def test_storage_failure_never_claims_custodied(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_corporate_evidence_http.py
-# VERSION: v1.1.0-PRIVATE-S3-READBACK-CERT
+# VERSION: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT
 # AUTHORITY BOUNDARY: Synthetic IAM only, never certificate attestation.
 # TENANT POSTURE: Foreign tenants and principal mismatch denied.
 # FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.
