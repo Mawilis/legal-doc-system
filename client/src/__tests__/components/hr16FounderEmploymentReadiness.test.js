@@ -39,6 +39,9 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(app).toContain("data?.tenant_id===sessionUser.tenantId");
     expect(app).toContain("data?.authorization_role==='TENANT_OWNER'");
     expect(app).toContain('Checking current EOS IAM authority');
+    expect(app).toContain('Refresh access');
+    expect(app).toContain('setAccessInspectionRevision(value=>value+1)');
+    expect(app).toContain('accessInspectionRevision]');
     expect(app).toContain('accessInspection.data.assignment_status');
     expect(app).toContain('accessInspection.data.permissions.map(item');
     expect(app).toContain("item.allowed?'Authorized':'Denied'");
