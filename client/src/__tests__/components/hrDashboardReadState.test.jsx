@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.12.1-HR06-EXPLICIT-HIRING-RECEIPTS
+ * VERSION: v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX certifies the mounted source-verified Organization filter/search, page-local lifecycle counts, zero-with-filter distinction, clear filters and absence of writes until a governed command is issued.
  * CHANGELOG: v1.12.1-HR06-EXPLICIT-HIRING-RECEIPTS distinguishes primary Hiring lane actions from the actual modal submit, verifies no approved role means no add-candidate permission, and retains exact verified create/idempotent readback while unsupported free-floating offer create is absent.
  * CHANGELOG: v1.12.0-HR06-HIRING-ROLE-PICKER-SOURCE-CERT preserves candidate create, exact readback and idempotent retry while exercising a verified approved-requisition picker instead of free-typed IDs and a generic EOS action button.
  * CHANGELOG: v1.11.0-HR05-DEPARTMENT-AND-ROLE-PRODUCT-CERT also certifies selection of an EOS Legal Operations role reference in the mounted Position form without granting a subscription or staff role.
@@ -15,8 +16,8 @@
  * CHANGELOG: v1.9.0-HR04-POSITION-DRAFT-MOUNTED-CERT mounts the real HR Organization position form, searches CFO/architecture reference titles, verifies prefilled name/code and approved department while preserving independent EOS creation authority.
  * CHANGELOG: v1.8.2-HIRING-EMPTY-CONTRACT-RECONCILIATION uses current People navigation and canonical workforce provenance; preserves source-readback, custody, 401 and cross-tenant race assertions.
  * CHANGELOG:
- *   v1.12.1-HR06-EXPLICIT-HIRING-RECEIPTS asserts the real verified-empty Hiring heading instead of deleted prototype copy; preserves all candidate command idempotency, evidence, tenant, session, and source readback journeys.
- *   v1.12.1-HR06-EXPLICIT-HIRING-RECEIPTS checks the canonical Workforce employee button after the tab's table-to-directory migration; existing candidate command, session invalidation, tenant swap and EOS readback checks are preserved.
+ *   v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX asserts the real verified-empty Hiring heading instead of deleted prototype copy; preserves all candidate command idempotency, evidence, tenant, session, and source readback journeys.
+ *   v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX checks the canonical Workforce employee button after the tab's table-to-directory migration; existing candidate command, session invalidation, tenant swap and EOS readback checks are preserved.
  *   v1.7.0-EOS-CANDIDATE-EVIDENCE-LOOP — Certifies streamed candidate evidence custody, exact binary digest/size readback, stage-command gating, and stale-scope evidence response rejection.
  *   v1.6.0-EOS-HIRING-COMMAND-LOOP — Certifies source-owned candidate command acknowledgement, exact tenant readback, stable idempotent retry, and no legacy write path.
  *   v1.5.0-CANONICAL-HIRING-READS — Exercises the Python EOS candidate and offer projections, asserts opaque identity display, and prevents local legacy mutations.
@@ -265,6 +266,44 @@ beforeEach(() => {
 });
 
 describe('mounted HR dashboard read-state boundaries', () => {
+  it('filters the real authorized Organization register by position, department, and query without mutating EOS',async()=>{
+    window.history.replaceState(null,'','/people/workforce/organization');
+    mockState.apiGet.mockImplementation(path=>{
+      if(path==='/hr/workforce/structure')return Promise.resolve({data:{
+        schema:'WILSY-HR-ORGANIZATION-REGISTRY/V1',source:'EOS_HR_ORGANIZATION_REGISTRY',
+        tenant_id:'TENANT-HR-A',count:3,items:[
+          {kind:'DEPARTMENT',record_id:'DEP-EXECUTIVE',name:'Executive Leadership',status:'APPROVED',revision:3},
+          {kind:'DEPARTMENT',record_id:'DEP-OPERATIONS',name:'Infrastructure & Operations',status:'APPROVED',revision:3},
+          {kind:'POSITION',record_id:'POS-CEO',name:'Chief Executive Officer',status:'SUBMITTED',revision:2,
+            department_id:'DEP-EXECUTIVE',capacity:1},
+        ],
+      }});
+      if(path==='/hr/workforce/overview')return Promise.resolve({data:{
+        schema:'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',
+        source:'AUTHORISED_HR_EMPLOYEE_REGISTRY',tenant_id:'TENANT-HR-A',
+        metrics:{active_employees:1,departments:2},generated_at:'2026-11-29T00:00:00Z',
+      }});
+      if(path==='/hr/workforce')return Promise.resolve(validPage('HR Certificate Employee'));
+      return Promise.reject({response:{status:404}});
+    });
+    render(<HrDashboard/>);
+    expect(await screen.findByText('Executive Leadership')).toBeInTheDocument();
+    expect(screen.getByText(/2 departments · 1 positions · 1 submitted for decision/)).toBeInTheDocument();
+    const search=screen.getByRole('searchbox',{name:'Find organization records'});
+    const filter=screen.getByRole('combobox',{name:'Organization record filter'});
+    fireEvent.change(filter,{target:{value:'POSITION'}});
+    expect(screen.getByText('Chief Executive Officer')).toBeInTheDocument();
+    expect(screen.queryByText('Executive Leadership')).not.toBeInTheDocument();
+    fireEvent.change(filter,{target:{value:'ALL'}});
+    fireEvent.change(search,{target:{value:'nonexistent-title'}});
+    expect(screen.getByRole('status')).toHaveTextContent('No verified organization records match these filters');
+    fireEvent.click(screen.getByRole('button',{name:'Clear filters'}));
+    expect(screen.getByText('Infrastructure & Operations')).toBeInTheDocument();
+    expect(mockState.apiGet).toHaveBeenCalledWith('/hr/workforce/structure',expect.anything());
+    expect(mockState.candidateCreate).not.toHaveBeenCalled();
+  });
+
+
   it('discovers a Founder executive office, then separately browses EOS Legal product departments without creating tenant records', async () => {
     window.history.replaceState(null, '', '/people/workforce/organization');
     mockState.apiGet.mockImplementation(path => {
@@ -708,7 +747,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.12.1-HR06-EXPLICIT-HIRING-RECEIPTS
+ * VERSION: v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.
