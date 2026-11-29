@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder Organization Decision Workspace
- * VERSION: v1.8.1-EXPLICIT-REASON-INSERTION-ONLY
+ * VERSION: v1.9.0-SOURCE-VERIFIED-EMPTY-QUEUE
  * AUTHORITY: Wilsy OS Core Governance, canonical employer Founder presentation
  * EPITOME: Compact, source-verified Owner decision queue with editable business rationale.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderOrganizationApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner UI; Python EOS organization and context routers
- * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.8.1-EXPLICIT-REASON-INSERTION-ONLY forbids automatic text insertion on source selection or Approve outcome toggle: only the operator-activated Use suggested reason button inserts a draft, with acknowledgement remaining separate.
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.9.0-SOURCE-VERIFIED-EMPTY-QUEUE forbids automatic text insertion on source selection or Approve outcome toggle: only the operator-activated Use suggested reason button inserts a draft, with acknowledgement remaining separate.
  * CHANGELOG: v1.8.0-SOURCE-VERIFIED-JUSTIFICATION-SUGGESTIONS restores optional auto-generated editable Founder approval justifications for every independently verified submitted organization/activity source record, including Executive Leadership, without implicitly acknowledging or authorizing decisions.
  * CHANGELOG: v1.7.0-HR03-VIEWPORT-AND-SOURCE-ADMISSION eliminates inherited white-on-light text, restores scroll-contained footer, and blocks decisions until graph evidence verifies; an EOS 404 is explicitly reported.
  * CHANGELOG: v1.6.0-HR03-CONTRAST-AND-FOOTER-VIEWPORT adds scoped foreground contrast to approval panels.
@@ -70,6 +70,12 @@ const WORKSPACE_STYLES = `
 .founderApproval__notice[data-tone="error"] { border-color: #d8aaa4; background: #fff6f5; }
 .founderApproval__notice[data-tone="success"] { border-color: #a5cfbc; background: #f1f9f5; }
 .founderApproval__placeholder { display: grid; justify-items: start; align-content: center; gap: 10px; min-height: 280px; }
+.founderApproval__empty { padding: clamp(22px, 3vw, 36px); display: grid; gap: 21px; max-width: 970px; }
+.founderApproval__emptyHeading { display: flex; gap: 15px; align-items: flex-start; }
+.founderApproval__emptyHeading h2 { margin: 0 0 7px; font-size: 19px; }
+.founderApproval__emptyMark { width: 34px; height: 34px; flex: 0 0 34px; display: inline-grid; place-items: center; color: #155e4a; background: #e4f4ed; border: 1px solid #b7dbcb; border-radius: 50%; font-size: 19px; font-weight: 800; }
+.founderApproval__emptySources { display: flex; flex-wrap: wrap; column-gap: 23px; row-gap: 9px; border-top: 1px solid #e0e8f2; padding-top: 16px; color: #445d79; font-size: 13px; }
+.founderApproval__emptySources strong { color: #132f50; font-variant-numeric: tabular-nums; }
 .founderApproval__actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 /* The legacy global chrome applies white text to headings and strong tags.
    Scoped, explicit text-fill and specificity prevent that inheritance. */
@@ -205,6 +211,21 @@ export default function FounderOrganizationApprovals() {
     if(!structure) errors.push('Department registry: '+(results[0].status === 'rejected' ? fail(results[0].reason) : 'INVALID_EOS_RESPONSE'));
     if(!activity) errors.push('Business activities: '+(results[1].status === 'rejected' ? fail(results[1].reason) : 'INVALID_EOS_RESPONSE'));
     if(!graph) errors.push('Approval work graph: '+(results[2].status === 'rejected' ? fail(results[2].reason) : 'INVALID_EOS_RESPONSE'));
+    // A graph that still has pending work cannot be presented as "all clear"
+    // when the current authoritative sources contain no matching submission.
+    // Require source/graph agreement rather than hiding stranded work.
+    if(structure && activity && graph) {
+      const submitted=new Set([
+        ...structure.items.filter(item=>item.status==='SUBMITTED')
+          .map(item=>'org:'+item.kind+':'+item.record_id),
+        ...activity.proposals.filter(item=>item.status==='SUBMITTED')
+          .map(item=>'activity:'+item.proposal_id),
+      ]);
+      if(graph.items.some(item=>!submitted.has(
+        item.kind==='BUSINESS_ACTIVITY'?'activity:'+item.subject_ref:
+          'org:'+item.kind+':'+item.subject_ref
+      ))) errors.push('Approval work graph: SOURCE_GRAPH_MISMATCH');
+    }
     // Focus only a real submitted record returned by an authenticated EOS source.
     // Retain the current decision when still pending; otherwise advance to the
     // next source-owned item. No browser-created approval request is invented.
@@ -394,7 +415,25 @@ export default function FounderOrganizationApprovals() {
           </button>
           {linkState.status!=='IDLE' && <p className="founderApproval__subtle">{linkState.message}</p>}
         </section>}
-        <div className="founderApproval__columns">
+        {sources.status==='VERIFIED' && rows.length===0
+          ? <section className="founderApproval__panel founderApproval__empty" aria-label="Verified empty Organization approval queue" role="status">
+              <div className="founderApproval__emptyHeading">
+                <span className="founderApproval__emptyMark" aria-hidden="true">✓</span>
+                <div>
+                  <h2>No Organization decisions awaiting you</h2>
+                  <p className="founderApproval__subtle">Your authorized Organization, business-activity and approval-work sources agree: there are no submitted proposals awaiting a decision.</p>
+                </div>
+              </div>
+              <div className="founderApproval__emptySources" aria-label="Current verified source summary">
+                <span><strong>{sources.structure?.items.filter(item=>item.kind==='DEPARTMENT'&&item.status==='APPROVED').length ?? 0}</strong> approved departments</span>
+                <span><strong>{sources.structure?.items.filter(item=>item.kind==='POSITION'&&item.status==='APPROVED').length ?? 0}</strong> approved positions</span>
+                <span><strong>{sources.graph?.count ?? 0}</strong> pending approval-work records</span>
+              </div>
+              <div className="founderApproval__actions">
+                <button type="button" className="founderApproval__btn founderApproval__btn--primary" onClick={()=>navigate('/headquarters')}>Return to Headquarters</button>
+              </div>
+            </section>
+          : <div className="founderApproval__columns">
           <section className="founderApproval__panel" aria-label="Pending Organization decisions">
             <div className="founderApproval__panelHead">
               <h2>Awaiting you</h2>
@@ -494,7 +533,7 @@ export default function FounderOrganizationApprovals() {
               </div>}
             </div>
           </section>
-        </div>
+        </div>}
       </>}
     </div>
   </main>;
@@ -502,7 +541,7 @@ export default function FounderOrganizationApprovals() {
 
 /*
  * ARTIFACT: client/src/components/workspaces/FounderOrganizationApprovals.jsx
- * VERSION: v1.8.1-EXPLICIT-REASON-INSERTION-ONLY
+ * VERSION: v1.9.0-SOURCE-VERIFIED-EMPTY-QUEUE
  * AUTHORITY BOUNDARY: Owner-only presentation; EOS authenticates, authorizes, decides and records.
  * TENANT POSTURE: Canonical WILSY company only; current tenant validated on every server operation.
  * FAIL-CLOSED POSTURE: Missing data/authorization never becomes approval or empty verified source.
