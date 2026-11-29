@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.0.0-CORPORATE-CIPC-KMS-CUSTODY
+VERSION: v1.0.1-CIPC-MULTIPART-FORM-CONTRACT
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.0.1-CIPC-MULTIPART-FORM-CONTRACT accepts the declared document kind and date as bounded multipart fields alongside the private PDF upload, enabling exact authenticated browser commands without query-string exposure.
 CHANGELOG: v1.0.0-CORPORATE-CIPC-KMS-CUSTODY adds exact-principal Founder-only bounded PDF
          upload, idempotent KMS object custody, durable PENDING_VERIFICATION evidence
          ledger and redacted authenticated readback, with no corporate attestation.
@@ -31,7 +32,7 @@ from uuid import uuid4
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
 from pymongo.read_concern import ReadConcern
@@ -177,8 +178,8 @@ def read_corporate_evidence(context: TenantAuthorizationContext = Depends(_READ)
 
 @router.post("", status_code=201)
 async def register_corporate_evidence(
-    document_kind: Literal["CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE"],
-    claimed_document_date: date,
+    document_kind: Literal["CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE"] = Form(...),
+    claimed_document_date: date = Form(...),
     file: UploadFile = File(...),
     idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=16, max_length=120),
     context: TenantAuthorizationContext = Depends(_WRITE),
@@ -276,7 +277,7 @@ async def register_corporate_evidence(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.0.0-CORPORATE-CIPC-KMS-CUSTODY
+# VERSION: v1.0.1-CIPC-MULTIPART-FORM-CONTRACT
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
