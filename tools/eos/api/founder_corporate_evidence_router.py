@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW
+VERSION: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE exposes a bounded, redacted independently authorized current-disclosure review queue while rejecting the Founder's own principal across capacity switches.
 CHANGELOG: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW adds independently authorized, maker-checker-separated, time-bounded CIPC disclosure review with immutable event evidence; review is not yet current identity proof or employment admission.
 CHANGELOG: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK independently reads back the exact private S3 object, verifies KMS identity, metadata, length and SHA-512 bytes before committing custodied truth; failed readback remains an incomplete intent.
 CHANGELOG: v1.0.1-CIPC-MULTIPART-FORM-CONTRACT accepts the declared document kind and date as bounded multipart fields alongside the private PDF upload, enabling exact authenticated browser commands without query-string exposure.
@@ -326,6 +327,53 @@ async def register_corporate_evidence(
             "record": _public(saved), "replayed": replayed}
 
 
+@router.get("/review-queue")
+def list_independent_disclosure_reviews(
+    context: TenantAuthorizationContext = Depends(_REVIEW),
+) -> dict[str, Any]:
+    """Bounded current-disclosure work for a separately authorized checker only.
+
+    No PDF, director identity number, original filename, S3 object key or
+    principal ID is exposed. An HR capacity switched by the Founder principal
+    is denied because it is not independent of the document maker.
+    """
+    if context.tenant_id!=TENANT or getattr(context.decision,"business_role",None)!="tenant_hr_director":
+        raise HTTPException(403,"CORPORATE_REVIEWER_CAPACITY_REQUIRED")
+    actor=getattr(context.identity,"identity_id",None)
+    client,records,_,founders=_source()
+    def query(session):
+        found=list(founders.find(
+            {"tenant_id":TENANT,"designation":"Founder"},
+            {"_id":0,"principal_id":1,"state":1,"business_role":1,"grants_permissions":1},
+            session=session,
+        ).limit(2))
+        if len(found)!=1 or not (found[0].get("state")=="ACTIVE"
+            and found[0].get("business_role")=="tenant_owner"
+            and found[0].get("grants_permissions") is False):
+            raise HTTPException(403,"CORPORATE_FOUNDER_DESIGNATION_REQUIRED")
+        principal=found[0].get("principal_id")
+        if not isinstance(actor,str) or not actor or not isinstance(principal,str) or actor==principal:
+            raise HTTPException(403,"CORPORATE_INDEPENDENT_REVIEW_REQUIRED")
+        rows=list(records.find(
+            {"tenant_id":TENANT,"principal_id":principal,
+             "document_kind":"CIPC_CURRENT_DISCLOSURE",
+             "status":"CUSTODIED_PENDING_VERIFICATION"},
+            {"_id":0,"evidence_id":1,"claimed_document_date":1,"registered_at":1},
+            session=session,
+        ).sort([("registered_at",-1)]).limit(51))
+        if len(rows)>50:
+            raise HTTPException(503,"CORPORATE_REVIEW_QUEUE_LIMIT_EXCEEDED")
+        return rows
+    rows=_transaction(client,query)
+    return {"schema":"WILSY-FOUNDER-CIPC-REVIEW-QUEUE/V1",
+            "tenant_id":TENANT,"items":[{
+                "evidence_id":row["evidence_id"],
+                "document_kind":"CIPC_CURRENT_DISCLOSURE",
+                "claimed_document_date":row["claimed_document_date"],
+                "registered_at":row["registered_at"].isoformat(),
+            } for row in rows],"count":len(rows)}
+
+
 @router.post("/{evidence_id}/independent-review")
 def independently_review_current_disclosure(
     evidence_id: str,
@@ -427,7 +475,7 @@ def independently_review_current_disclosure(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW
+# VERSION: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
