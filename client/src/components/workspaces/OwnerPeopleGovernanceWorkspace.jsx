@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Owner People Governance Workspace
- * VERSION: v1.6.0-FOUNDER-HEADCOUNT-HQ-HANDOFF
+ * VERSION: v1.7.0-FOUNDER-EMPLOYMENT-READINESS
  * AUTHORITY: Python EOS Organization read / approval source; no HR capacity inference.
  * EPITOME: The canonical company Owner can operate on admitted Organization
  *   records without being directed to employee/hiring HR screens that require
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, Global Principal and EOS Organization registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.7.0-FOUNDER-EMPLOYMENT-READINESS integrates source-verified Founder identity/headcount and existing approved Organization position readiness without conflating corporate office, candidate intake or employment admission.
  * CHANGELOG: v1.6.0-FOUNDER-HEADCOUNT-HQ-HANDOFF exposes the governed Founder headcount decision workflow from Owner People governance through Headquarters' canonical section route without combining HR capacities or broadening tenant IAM.
  * CHANGELOG: v1.5.0-OWNER-SCOPE-CURRENTNESS-FAIL-CLOSED prevents last-session Organization/approval rows from crossing an in-place tenant, principal or selected-capacity change; each read is tagged with its exact authenticated scope and stale responses are rejected.
  * CHANGELOG: v1.4.0-TENANT-SCOPED-OWNER-PEOPLE-GOVERNANCE removes the Founder-only client-side tenant assumption so authenticated paying-tenant Owner reads use their exact tenant ID and independently fail closed through EOS; Founder-only capacity-switch UI is not offered to other tenants.
@@ -24,6 +25,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import api from '../../services/api.js';
+import FounderEmploymentReadiness from './FounderEmploymentReadiness.jsx';
 
 const FOUNDER_COMPANY_TENANT='WILSYTENANT-4CD2FZ4O';
 const css=`
@@ -162,6 +164,11 @@ export default function OwnerPeopleGovernanceWorkspace({
         <strong>{currentSource.status==='PENDING'?'Verifying the EOS Organization source':'Organization source not verified'}</strong>
         <p>{currentSource.message||'Checking your current Owner authorization and source records.'}</p>
       </div>}
+      {tenantId===FOUNDER_COMPANY_TENANT && permitted && <FounderEmploymentReadiness
+        tenantId={tenantId} principalId={principalId} operatingCapacity={operatingCapacity}
+        sessionScope={sessionScope} organizationVerified={currentSource.status==='VERIFIED'}
+        organizationRecords={rows} onEnterHrCapacity={onEnterHrCapacity}
+        onOpenHeadcount={()=>navigate('/headquarters?section=hiring')}/>}
       <section className="ownerPeople__panel" aria-label="Owner pending organization approval work">
         <div className="ownerPeople__head">
           <div><h2>Organization decisions requiring action</h2>
@@ -205,7 +212,7 @@ export default function OwnerPeopleGovernanceWorkspace({
 
 /*
  * ARTIFACT: client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
- * VERSION: v1.6.0-FOUNDER-HEADCOUNT-HQ-HANDOFF
+ * VERSION: v1.7.0-FOUNDER-EMPLOYMENT-READINESS
  * AUTHORITY BOUNDARY: Reads are admitted by EOS, no implied employee access.
  * TENANT POSTURE: Exact current canonical company only.
  * FAIL-CLOSED POSTURE: Denied or unavailable does not become verified zero.
