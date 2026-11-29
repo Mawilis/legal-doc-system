@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX
+ * VERSION: v1.14.0-HR06-HIRING-STAGE-PROJECTION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v1.14.0-HR06-HIRING-STAGE-PROJECTION-CERT certifies current-page candidate stage filtering and search with verified-empty-versus-filtered-empty semantics, while preserving protected profile concealment, exact EOS source ID and unmutated state.
  * CHANGELOG: v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX certifies the mounted source-verified Organization filter/search, page-local lifecycle counts, zero-with-filter distinction, clear filters and absence of writes until a governed command is issued.
  * CHANGELOG: v1.12.1-HR06-EXPLICIT-HIRING-RECEIPTS distinguishes primary Hiring lane actions from the actual modal submit, verifies no approved role means no add-candidate permission, and retains exact verified create/idempotent readback while unsupported free-floating offer create is absent.
  * CHANGELOG: v1.12.0-HR06-HIRING-ROLE-PICKER-SOURCE-CERT preserves candidate create, exact readback and idempotent retry while exercising a verified approved-requisition picker instead of free-typed IDs and a generic EOS action button.
@@ -16,8 +17,8 @@
  * CHANGELOG: v1.9.0-HR04-POSITION-DRAFT-MOUNTED-CERT mounts the real HR Organization position form, searches CFO/architecture reference titles, verifies prefilled name/code and approved department while preserving independent EOS creation authority.
  * CHANGELOG: v1.8.2-HIRING-EMPTY-CONTRACT-RECONCILIATION uses current People navigation and canonical workforce provenance; preserves source-readback, custody, 401 and cross-tenant race assertions.
  * CHANGELOG:
- *   v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX asserts the real verified-empty Hiring heading instead of deleted prototype copy; preserves all candidate command idempotency, evidence, tenant, session, and source readback journeys.
- *   v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX checks the canonical Workforce employee button after the tab's table-to-directory migration; existing candidate command, session invalidation, tenant swap and EOS readback checks are preserved.
+ *   v1.14.0-HR06-HIRING-STAGE-PROJECTION-CERT asserts the real verified-empty Hiring heading instead of deleted prototype copy; preserves all candidate command idempotency, evidence, tenant, session, and source readback journeys.
+ *   v1.14.0-HR06-HIRING-STAGE-PROJECTION-CERT checks the canonical Workforce employee button after the tab's table-to-directory migration; existing candidate command, session invalidation, tenant swap and EOS readback checks are preserved.
  *   v1.7.0-EOS-CANDIDATE-EVIDENCE-LOOP — Certifies streamed candidate evidence custody, exact binary digest/size readback, stage-command gating, and stale-scope evidence response rejection.
  *   v1.6.0-EOS-HIRING-COMMAND-LOOP — Certifies source-owned candidate command acknowledgement, exact tenant readback, stable idempotent retry, and no legacy write path.
  *   v1.5.0-CANONICAL-HIRING-READS — Exercises the Python EOS candidate and offer projections, asserts opaque identity display, and prevents local legacy mutations.
@@ -410,6 +411,12 @@ describe('mounted HR dashboard read-state boundaries', () => {
     expect(await screen.findByText('CAN-EOS-2026-01')).toBeInTheDocument();
     expect(screen.getByText(/Requisition REQ-EOS-2026-01/)).toBeInTheDocument();
     expect(screen.queryByText('PROFILE-PRIVATE-REF')).not.toBeInTheDocument();
+    const stageFilter=screen.getByRole('combobox',{name:'Filter candidate stage'});
+    fireEvent.change(stageFilter,{target:{value:'INTERVIEW'}});
+    expect(screen.queryByText('CAN-EOS-2026-01')).not.toBeInTheDocument();
+    expect(screen.getByText('No candidate records on this verified page match the current filters.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Clear pipeline filters'}));
+    expect(screen.getByText('CAN-EOS-2026-01')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Advance with evidence' })).toBeInTheDocument();
     expect(mockState.candidateRead).toHaveBeenCalledWith('TENANT-HR-A', expect.objectContaining({ limit: 12, offset: 0 }));
@@ -747,7 +754,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.13.0-HR06-ORGANIZATION-SEARCH-AND-DECISION-UX
+ * VERSION: v1.14.0-HR06-HIRING-STAGE-PROJECTION-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.
