@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS hiring list and command real-Mongo HTTP regressions.
-VERSION: v1.8.0-PROTECTED-APPLICANT-REPLAY-CERT
+VERSION: v1.9.0-APPROVED-REQUISITION-PII-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies authenticated hiring commands and bounded candidate/offer reads
          against an isolated writable MongoDB replica set.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Direct HTTP integration coverage for hiring_lifecycle_router.py.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.9.0-APPROVED-REQUISITION-PII-CERT — Rejects applicant personal-data admission while requisition is draft and binds all encrypted profile creation and replay commands to the approved requisition.
   v1.8.0-PROTECTED-APPLICANT-REPLAY-CERT — Asserts exact profile and candidate replay, rejects divergent profile PII and missing profile reference without creating a second candidate.
   v1.7.0-PROTECTED-APPLICANT-HTTP-CERT — Tests encrypted-profile creation followed by server-ID candidate intake, exact-tenant durable Mongo readback and no plaintext profile persistence, rather than inventing a candidate profile reference.
   v1.6.0-STRUCTURED-HR-DENIAL-CERT — Asserts the standard structured 403 error code for an IAM-current but unentitled customer instead of assuming a FastAPI detail field.
@@ -344,6 +345,21 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
             )
             assert unapproved.status_code == 409, unapproved.text
             assert unapproved.json()["detail"] == "HIRING_APPROVED_REQUISITION_REQUIRED"
+            premature_profile = http.post(
+                "/api/hr/hiring/profiles",
+                headers={**_headers(manager, tenant), "Idempotency-Key": "http-premature-profile"},
+                json={
+                    "requisition_id": requisition_id,
+                    "legal_given_name": "Premature",
+                    "legal_family_name": "Applicant",
+                    "contact_email": "premature@example.invalid",
+                },
+            )
+            assert premature_profile.status_code == 409, premature_profile.text
+            assert premature_profile.json()["detail"] == "HIRING_APPROVED_REQUISITION_REQUIRED"
+            assert db["wilsy_hr_protected_applicant_profiles"].count_documents(
+                {"tenant_id": tenant}
+            ) == 0
 
             submitted = http.post(
                 f"/api/hr/headcount-requisitions/{requisition_id}/submit",
@@ -363,6 +379,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
                 "/api/hr/hiring/profiles",
                 headers={**_headers(manager, tenant), "Idempotency-Key": "http-profile-1"},
                 json={
+                    "requisition_id": requisition_id,
                     "legal_given_name": "Example",
                     "legal_family_name": "Applicant",
                     "contact_email": "example.applicant@example.invalid",
@@ -402,6 +419,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
                 "/api/hr/hiring/profiles",
                 headers={**_headers(manager, tenant), "Idempotency-Key": "http-profile-1"},
                 json={
+                    "requisition_id": requisition_id,
                     "legal_given_name": "Example",
                     "legal_family_name": "Applicant",
                     "contact_email": "example.applicant@example.invalid",
@@ -413,6 +431,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
                 "/api/hr/hiring/profiles",
                 headers={**_headers(manager, tenant), "Idempotency-Key": "http-profile-1"},
                 json={
+                    "requisition_id": requisition_id,
                     "legal_given_name": "Different",
                     "legal_family_name": "Applicant",
                     "contact_email": "example.applicant@example.invalid",
@@ -543,7 +562,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
 
 
 # ARTIFACT: tests/integration/test_hiring_lifecycle_authenticated_real_http.py
-# VERSION: v1.8.0-PROTECTED-APPLICANT-REPLAY-CERT
+# VERSION: v1.9.0-APPROVED-REQUISITION-PII-CERT
 # AUTHORITY BOUNDARY: Customer HTTP cases use durable synthetic active D22B2 HR entitlement plus exact IAM; platform-employer route contracts remain separately pinned.
 # TENANT POSTURE: UUID-isolated replica-set database; mismatched scopes deny.
 # FAIL-CLOSED POSTURE: Readback, authorization, or cleanup failures fail the test.
