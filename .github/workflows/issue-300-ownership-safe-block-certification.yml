@@ -2,12 +2,13 @@ name: Issue 300 Ownership Safe-Block Certification
 
 on:
   pull_request:
-    branches: [main, eos/atomic-owner-genesis-integration]
+    branches: [main, eos/atomic-owner-genesis-integration, eos/hr14-task-first-requisition-workspace-20261129]
     paths:
       - "tools/eos/auth/tenant_owner_bootstrap.py"
       - "tools/eos/auth/tenant_ownership_verifier.py"
       - "tools/eos/auth/tenant_ownership_evidence_registry.py"
       - "tools/eos/auth/tenant_ownership_lifecycle_command.py"
+      - "tools/eos/auth/founder_legacy_owner_recovery.py"
       - "tools/eos/auth/tenant_ownership_trust_root_registry.py"
       - "tools/eos/auth/tenant_ownership_provider_ports.py"
       - "tools/eos/auth/tenant_ownership_evidence_validation.py"
@@ -24,6 +25,7 @@ on:
       - "tests/unit/test_tenant_ownership_verifier.py"
       - "tests/unit/test_tenant_ownership_evidence_registry.py"
       - "tests/unit/test_tenant_ownership_lifecycle_command.py"
+      - "tests/unit/test_founder_legacy_owner_recovery.py"
       - "tests/unit/test_tenant_ownership_trust_root_registry.py"
       - "tests/unit/test_tenant_ownership_transfer_protocol.py"
       - "tests/integration/test_tenant_ownership_evidence_registry_real_mongo.py"
@@ -43,6 +45,7 @@ on:
       - "tools/eos/auth/tenant_ownership_verifier.py"
       - "tools/eos/auth/tenant_ownership_evidence_registry.py"
       - "tools/eos/auth/tenant_ownership_lifecycle_command.py"
+      - "tools/eos/auth/founder_legacy_owner_recovery.py"
       - "tools/eos/auth/tenant_ownership_trust_root_registry.py"
       - "tools/eos/auth/tenant_ownership_provider_ports.py"
       - "tools/eos/auth/tenant_ownership_evidence_validation.py"
@@ -59,6 +62,7 @@ on:
       - "tests/unit/test_tenant_ownership_verifier.py"
       - "tests/unit/test_tenant_ownership_evidence_registry.py"
       - "tests/unit/test_tenant_ownership_lifecycle_command.py"
+      - "tests/unit/test_founder_legacy_owner_recovery.py"
       - "tests/unit/test_tenant_ownership_trust_root_registry.py"
       - "tests/unit/test_tenant_ownership_transfer_protocol.py"
       - "tests/integration/test_tenant_ownership_evidence_registry_real_mongo.py"
@@ -112,6 +116,7 @@ jobs:
             tools/eos/auth/tenant_ownership_verifier.py  \
             tools/eos/auth/tenant_ownership_evidence_registry.py  \
             tools/eos/auth/tenant_ownership_lifecycle_command.py  \
+            tools/eos/auth/founder_legacy_owner_recovery.py  \
             tools/eos/auth/tenant_ownership_trust_root_registry.py  \
             tools/eos/auth/tenant_ownership_provider_ports.py  \
             tools/eos/auth/tenant_ownership_evidence_validation.py  \
@@ -122,6 +127,7 @@ jobs:
             tests/unit/test_tenant_ownership_verifier.py  \
             tests/unit/test_tenant_ownership_evidence_registry.py  \
             tests/unit/test_tenant_ownership_lifecycle_command.py  \
+            tests/unit/test_founder_legacy_owner_recovery.py  \
             tests/unit/test_tenant_ownership_trust_root_registry.py  \
             tests/unit/test_tenant_ownership_provider_ports.py  \
             tests/unit/test_tenant_ownership_evidence_validation.py  \
@@ -148,6 +154,7 @@ jobs:
             tools/eos/auth/tenant_ownership_verifier.py  \
             tools/eos/auth/tenant_ownership_evidence_registry.py  \
             tools/eos/auth/tenant_ownership_lifecycle_command.py  \
+            tools/eos/auth/founder_legacy_owner_recovery.py  \
             tools/eos/auth/tenant_ownership_trust_root_registry.py  \
             tools/eos/auth/tenant_ownership_provider_ports.py  \
             tools/eos/auth/tenant_ownership_evidence_validation.py  \
@@ -158,6 +165,7 @@ jobs:
             tests/unit/test_tenant_ownership_verifier.py  \
             tests/unit/test_tenant_ownership_evidence_registry.py  \
             tests/unit/test_tenant_ownership_lifecycle_command.py  \
+            tests/unit/test_founder_legacy_owner_recovery.py  \
             tests/unit/test_tenant_ownership_trust_root_registry.py  \
             tests/unit/test_tenant_ownership_provider_ports.py  \
             tests/unit/test_tenant_ownership_evidence_validation.py  \
@@ -182,6 +190,7 @@ jobs:
             tests/unit/test_tenant_ownership_verifier.py \
             tests/unit/test_tenant_ownership_evidence_registry.py \
             tests/unit/test_tenant_ownership_lifecycle_command.py \
+            tests/unit/test_founder_legacy_owner_recovery.py \
             tests/unit/test_tenant_ownership_trust_root_registry.py \
             tests/unit/test_tenant_ownership_provider_ports.py \
             tests/unit/test_tenant_ownership_evidence_validation.py \
