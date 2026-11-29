@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.0.1-HR06-EXACT-HIRING-UX-ASSERTIONS
+ * VERSION: v1.0.2-HR06-EXACT-JSX-HIRING-LABEL
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.0.2-HR06-EXACT-JSX-HIRING-LABEL requires the actual JSX icon and accessible Hiring context label, preserving contrast ratios and source-backed admission checks.
  * CHANGELOG: v1.0.1-HR06-EXACT-HIRING-UX-ASSERTIONS binds protected identity limitations to exact existing UI copy without claiming a server-issued candidate ID service exists.
  * CHANGELOG: v1.0.0-HR06-WCAG-READABLE-HIRING-CERT tests minimum 4.5:1
  *            contrast of real client CSS colors against the white modal and
@@ -55,7 +56,7 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("source?.source !== 'EOS_HEADCOUNT_REQUISITIONS'");
   });
   it('uses human-readable commands but does not pretend to implement missing protected identity services',()=>{
-    expect(dashboard).toContain('>People · Hiring</span>');
+    expect(dashboard).toContain('<ShieldCheck size={16} /> People · Hiring</span>');
     expect(dashboard).toContain("candidateCreate:'Add candidate'");
     expect(dashboard).toContain("candidateTransition:'Record candidate stage'");
     expect(dashboard).toContain("offerSubmit:'Submit for approval'");
@@ -68,7 +69,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.0.1-HR06-EXACT-HIRING-UX-ASSERTIONS
+ * VERSION: v1.0.2-HR06-EXACT-JSX-HIRING-LABEL
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
