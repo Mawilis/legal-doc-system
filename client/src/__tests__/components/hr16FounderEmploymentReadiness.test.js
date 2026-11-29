@@ -6,6 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.3.2-STRICT-RECORD-MATCH-ASSERTION-CERT replaces the obsolete inline employee_admitted check with the shared exact persisted-link matcher and no-IAM predicate.
  * CHANGELOG: v1.3.1-READBACK-CERTAINTY-CERT checks exact independent saved-link verification, interrupted-result reconciliation and domain-specific failure feedback without duplicate writes.\n * CHANGELOG: v1.3.0-APPROVED-STAFFING-LINK-CERT verifies a live dual-authorized link source and explicit Founder-controlled exact-revision staffing command without creating employment.
  * CHANGELOG: v1.2.0-EXACT-POSITION-LINKAGE-CERT rejects role title-only headcount linkage and ambiguous approved positions, preserving exact employer and approval state.
  * CHANGELOG: v1.1.1-CIPC-RECEIPT-COPY-CERT aligns the expected source-verified evidence status with the current UI copy without altering the assertion's security semantics.
@@ -34,7 +35,8 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("founder_acknowledged:true");
     expect(readiness).toContain("expected_position_revision:position.revision");
     expect(readiness).toContain("expected_requisition_revision:req.revision");
-    expect(readiness).toContain("data?.record?.employee_admitted!==false");
+    expect(readiness).toContain("item.employee_admitted===false && item.identity_granted===false");
+    expect(readiness).toContain("!matchesSaved(data?.record)");
     expect(readiness).toContain('Founder compensating staffing decision');
     expect(readiness).toContain('setLinkKey(key)');
   });
