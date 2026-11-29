@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.5.2-MAKER-ACKNOWLEDGEMENT-ASSERTION-CERT
+ * VERSION: v1.5.3-INDEPENDENT-EOS-READBACK-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.3-INDEPENDENT-EOS-READBACK-CERT verifies explicit persisted EOS comparison, refresh invalidation and unaltered historical reason notice.
  * CHANGELOG: v1.5.2-MAKER-ACKNOWLEDGEMENT-ASSERTION-CERT replaces a retired UI copy assertion with exact current maker status and actual Founder acknowledgement command guards, without granting authority.
  * CHANGELOG: v1.5.1-HISTORY-FIRST-ZERO-PENDING-CERT asserts a compact verified zero-pending status with immediate decision history and preserves the active submitted queue.
  * CHANGELOG: v1.5.0-COMPACT-DECISION-DISCLOSURE-CERT verifies collapsed source-backed decision rows, explicit expand/collapse interaction, accessible state and guarded details after source and capacity changes.
@@ -65,6 +66,21 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
     expect(owner).toContain("HEADCOUNT_DECISION_SOURCE_MISMATCH");
     expect(owner).toContain("if(!verified(authoritative,offset))");
     expect(owner).toContain("item.decision_evidence===undefined");
+  });
+
+  it('requires an independent persisted EOS read and compares every recorded decision field',()=>{
+    expect(owner).toContain('Verify against saved EOS record');
+    expect(owner).toContain("api.get('/hr/headcount-requisitions',{headers:{'X-Tenant-ID':TENANT}})");
+    expect(owner).toContain("register?.schema!=='WILSY-HEADCOUNT-REQUISITIONS/V1'");
+    expect(owner).toContain('matches.length!==1');
+    expect(owner).toContain('record.revision!==item.revision');
+    expect(owner).toContain('approval.decision_id!==evidence.decision_id');
+    expect(owner).toContain('approval.reason!==evidence.reason');
+    expect(owner).toContain('approval.decided_at!==evidence.decided_at');
+    expect(owner).toContain('(approval.decision_basis??null)!==(evidence.decision_basis??null)');
+    expect(owner).toContain("status:'FAILED'");
+    expect(owner).toContain('evidenceSerial.current+=1');
+    expect(owner).toContain('Historical decision contains unfinished drafting instructions');
   });
 
   it('preserves completed decision records with verified EOS reason, date and basis',()=>{
