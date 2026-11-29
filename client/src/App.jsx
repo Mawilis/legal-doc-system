@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.7.2-HR14-HIRING-OFFERS-DEEP-LINKS
+ * VERSION: v20.7.3-HR14-FOUNDER-HEADCOUNT-ROUTE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,6 +24,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
+ * CHANGELOG: v20.7.3-HR14-FOUNDER-HEADCOUNT-ROUTE opens the exact-tenant EOS-authorized canonical Owner headcount review workspace on the existing /people/headcount path, preserving HR Manager/Director routes and shared session chrome.
  * CHANGELOG: v20.7.2-HR14-HIRING-OFFERS-DEEP-LINKS recognizes authenticated /people/hiring and /people/offers destinations without extending any selected EOS business capacity.
  * CHANGELOG: v20.7.1-HR14-PEOPLE-REFRESH-ROUTE-ADMISSION admits the existing exact People URLs through the authenticated refresh guard and gives HR capacity a canonical /people/overview entry without changing EOS authorization.
  * CHANGELOG: v20.7.0-HR14-CANONICAL-HEADCOUNT-ROUTES adds authenticated /people/headcount and /people/headcount/new routes with the same capacity/tenant authority as Workforce; no bypass or legacy route.
@@ -161,6 +162,7 @@ import Sovereign_TenantManager from './components/sovereign/Sovereign_TenantMana
 import LedgerExplorer from './components/billing/LedgerExplorer.jsx';
 import MyWorkWorkspace from './components/workspaces/MyWorkWorkspace.jsx';
 import FounderOrganizationApprovals from './components/workspaces/FounderOrganizationApprovals.jsx';
+import FounderHeadcountApprovals from './components/workspaces/FounderHeadcountApprovals.jsx';
 import { resolveUnifiedWorkRoute } from './services/unifiedMyWorkProjection.js';
 import api from './services/api';
 import {
@@ -1044,7 +1046,7 @@ const SovereignRouter = () => {
       <Route path="/people/headcount/*" element={
         isAuthenticated && user && !systemServicesSession
           ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
-            ? <Navigate to="/headquarters?section=hr-workspace" replace />
+            ? <ErrorBoundary><FounderHeadcountApprovals /></ErrorBoundary>
             : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
           : <Navigate to="/" replace />
       } />
