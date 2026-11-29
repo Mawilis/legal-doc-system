@@ -16,6 +16,7 @@
  *                            Python EOS owns auth/recovery business truth and
  *                            server contracts; external HTTP is transport only.
  * CERTIFICATION / UPDATE DATE: 2026-11-25
+ * CHANGELOG: v74.24.0-FOUNDER-APPOINTMENT-STRICT-BODY keeps the Founder staffing-link POST body byte-field canonical; forensic timestamp remains in headers, never strict EOS request JSON.
  * CHANGELOG: v74.23.0-HR-HEADCOUNT-STRICT-COMMAND-BODIES preserves exact Python EOS headcount requisition create, submit and decision JSON bodies. Forensic timestamp, nonce, trace and SHA3 request seal remain in dedicated headers, without changing session, IAM or tenant authority.
  * CHANGELOG: v74.22.0-HR-ORGANIZATION-STRICT-COMMAND-BODIES preserves exact HR Organization structure and assignment command payloads; forensic timestamp remains a transport header and no EOS IAM or validation contract changes.
  * CHANGELOG: v74.21.0-RECOVERY-CONTACT-STATUS-READBACK preserves strict encrypted-history PUT payloads and adds Dock/history to the existing tenant transport interlock.
@@ -552,6 +553,11 @@ api.interceptors.request.use(
         // Canonical HR headcount commands reject unknown Pydantic fields (including body.timestamp).
         // Preserve POST create, /submit and /decision caller bodies; forensic metadata remains headers.
         || (/^\/hr\/headcount-requisitions(?:\/(?:REQ-[A-F0-9]{24})\/(?:submit|decision))?\/?$/i.test(config.url)
+          && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
+        // Founder appointment-link POST has a strict extra=forbid Pydantic body.
+        // Preserve exact source revisions, reason, acknowledgement and idempotency;
+        // forensic timestamp/nonce/seal stay in transport headers.
+        || (/^\/hr\/founder\/appointment-links\/?$/i.test(config.url)
           && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
         || /^\/wilsy-ai\/reasoning$/i.test(config.url)
         || /^\/wilsy-ai\/history\/session-[a-f0-9-]{36}$/i.test(config.url)
