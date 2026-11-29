@@ -49,17 +49,17 @@ const WORKSPACE_STYLES = `
 .founderApproval__btn--primary:hover:not(:disabled) { background: #102f5c; }
 .founderApproval__columns { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; align-items: start; }
 .founderApproval__panel { background: #fff; border: 1px solid #cbd9e9; border-radius: 12px; box-shadow: 0 1px 2px rgba(21, 49, 84, .035); overflow: hidden; min-width: 0; }
-.founderApproval__panelHead { border-bottom: 1px solid #e0e8f2; padding: 17px 19px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.founderApproval__panelBody { padding: 17px 19px; }
+.founderApproval__panelHead { border-bottom: 1px solid #e0e8f2; padding: 12px 17px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.founderApproval__panelBody { padding: 13px 17px; }
 .founderApproval__count { font-size: 12px; font-weight: 750; color: #173c70; padding: 5px 9px; background: #eaf1fa; border-radius: 7px; }
 .founderApproval__recordList { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,275px),1fr)); gap: 8px; }
-.founderApproval__record { width: 100%; display: grid; gap: 5px; text-align: left; padding: 15px; border: 1px solid #d5e0ed; border-radius: 9px; background: #fff; color: #142b49; cursor: pointer; }
+.founderApproval__record { width: 100%; display: grid; gap: 3px; text-align: left; padding: 11px 13px; border: 1px solid #d5e0ed; border-radius: 9px; background: #fff; color: #142b49; cursor: pointer; }
 .founderApproval__record:hover { background: #f5f8fd; }
 .founderApproval__record[aria-pressed="true"] { border-color: #2c5c95; background: #eff5fd; box-shadow: inset 3px 0 0 #1b508c; }
 .founderApproval__record strong { font-size: 14px; line-height: 1.35; }
 .founderApproval__recordMeta { font-size: 12px; color: #4c6178; line-height: 1.55; overflow-wrap: anywhere; }
 .founderApproval__recordTop { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.founderApproval__status { font-size: 11px; font-weight: 750; color: #75540b; background: #fff2d5; border: 1px solid #ead3a3; padding: 3px 7px; border-radius: 6px; }
+.founderApproval__status { font-size: 11px; font-weight: 750; color: #174778; background: #e8f2ff; border: 1px solid #b7d0ee; padding: 3px 7px; border-radius: 6px; }
 .founderApproval__decision { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 20px; align-items: start; }
 .founderApproval__decisionSource,.founderApproval__decisionForm { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .founderApproval__decisionNote { color: #415774; font-size: 12px; line-height: 1.5; margin: 0; }
@@ -129,8 +129,8 @@ html body .founderApproval .founderApproval__btn--primary {
   -webkit-text-fill-color: #ffffff !important;
 }
 html body .founderApproval .founderApproval__status {
-  color: #684a06 !important;
-  -webkit-text-fill-color: #684a06 !important;
+  color: #174778 !important;
+  -webkit-text-fill-color: #174778 !important;
 }
 html body .founderApproval .founderApproval__textarea {
   color: #142b49 !important;
@@ -460,11 +460,8 @@ export default function FounderOrganizationApprovals() {
                     <strong>{row.label}</strong>
                     <span className="founderApproval__status">Submitted</span>
                   </span>
-                  <span className="founderApproval__recordMeta">{row.kind==='activity'?'Business classification':row.recordKind==='POSITION'?'Position proposal':'Department'} · Revision {row.revision}</span>
-                  <span className="founderApproval__recordMeta">{row.kind==='activity'?row.detail:row.recordId}</span>
-                  {sources.graph && <span className="founderApproval__recordMeta">
-                    {graphLinkedKeys.has(row.key)?'Linked approval work':'Source-owned submission · linkage required'}
-                  </span>}
+                  <span className="founderApproval__recordMeta">{row.kind==='activity'?'Business activity':row.recordKind==='POSITION'?'Position':'Department'} · Rev {row.revision} · {row.kind==='activity'?row.detail:row.recordId}</span>
+                  {sources.graph && !graphLinkedKeys.has(row.key) && <span className="founderApproval__recordMeta">Approval-work linkage required</span>}
                   {row.sourceReason && <span className="founderApproval__recordMeta">{row.sourceReason.length>110?row.sourceReason.slice(0,107)+'…':row.sourceReason}</span>}
                 </button>)}
               </div>
@@ -491,8 +488,8 @@ export default function FounderOrganizationApprovals() {
                   <strong>Verified proposal details</strong>
                   {activeRow.sourceReason
                     ? <p className="founderApproval__subtle" style={{marginTop:5,whiteSpace:'pre-wrap'}}>{activeRow.sourceReason}</p>
-                    : <p className="founderApproval__subtle" style={{marginTop:5}}>The current EOS organization registry does not expose the original request justification. Review the source-owned fields below before deciding.</p>}
-                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(165px,1fr))',gap:10,marginTop:12,fontSize:13}}>
+                    : <p className="founderApproval__subtle" style={{marginTop:5}}>Original request justification unavailable from EOS. Review the verified fields below.</p>}
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(135px,1fr))',gap:11,marginTop:11,fontSize:13}}>
                     {activeRow.kind==='organization' && <>
                       <div><strong>Code</strong><div>{activeRow.recordId}</div></div>
                       <div><strong>Parent</strong><div>{activeRow.parent || 'Top level'}</div></div>
@@ -506,9 +503,15 @@ export default function FounderOrganizationApprovals() {
                 </div>
                 <div className="founderApproval__decisionForm">
                   <p className="founderApproval__decisionNote"><strong>Founder compensating review.</strong> Not independent checker approval; EOS must authorize Owner capacity and record the reason.</p>
+                  <div className="founderApproval__actions" role="group" aria-label="Decision outcome">
+                    <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='REJECT'}
+                      disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('REJECT');setReason('');setAck(false);}}>Reject</button>
+                    <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='APPROVE'}
+                      disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('APPROVE');setReason('');setAck(false);}}>Approve</button>
+                  </div>
                 <div>
                   <div className="founderApproval__choice">
-                    <label className="founderApproval__label" htmlFor="founder-approval-reason">Approval justification</label>
+                    <label className="founderApproval__label" htmlFor="founder-approval-reason">{decisionMode==='APPROVE'?'Approval justification':'Rejection justification'}</label>
                     {decisionMode==='APPROVE' && suggestedReason &&
                       <button type="button" className="founderApproval__btn"
                         onClick={()=>{setReason(suggestedReason);setAck(false);}}>
@@ -517,8 +520,8 @@ export default function FounderOrganizationApprovals() {
                   </div>
                   <textarea id="founder-approval-reason" className="founderApproval__textarea" rows={5}
                     maxLength={2000} value={reason} onChange={event=>setReason(event.target.value)}
-                    placeholder="Explain the organizational purpose, why the decision is appropriate, and your accountability." />
-                  <p className="founderApproval__hint" style={{margin:'5px 0 0'}}>Suggested wording uses only the currently verified EOS proposal fields. Review and edit the purpose, source evidence and accountability before deciding. It does not approve anything. {reason.trim().length}/2000 characters; minimum 20.</p>
+                    placeholder={decisionMode==='APPROVE'?'Explain the business need and evidence supporting approval.':'Explain the specific reasons and evidence for rejection.'} />
+                  <p className="founderApproval__hint" style={{margin:'5px 0 0'}}>Record your verified reasons; suggestions do not establish evidence or approve anything. {reason.trim().length}/2000 characters; minimum 20.</p>
                 </div>
                 <div className="founderApproval__divider"/>
                 <label className="founderApproval__ack">
@@ -528,10 +531,6 @@ export default function FounderOrganizationApprovals() {
                 {(!sources.graph || !graphLinkedKeys.has(activeRow.key) || sources.status!=='VERIFIED') &&
                   <p className="founderApproval__hint" role="status">Decision unavailable: verify the EOS approval work graph and link this submitted record before approving or rejecting.</p>}
                 <div className="founderApproval__actions">
-                  <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='REJECT'}
-                    disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('REJECT');setReason('');setAck(false);}}>Reject</button>
-                  <button type="button" className="founderApproval__btn" aria-pressed={decisionMode==='APPROVE'}
-                    disabled={command.status==='PENDING'} onClick={()=>{setDecisionMode('APPROVE');setReason('');setAck(false);}}>Approve</button>
                   <button type="button" className="founderApproval__btn founderApproval__btn--primary"
                     disabled={!canApprove} onClick={()=>void decide(decisionMode)}>{decisionMode==='APPROVE'?'Confirm approval':'Confirm rejection'}</button>
                   <button type="button" className="founderApproval__btn" disabled={command.status==='PENDING'} onClick={()=>{setReason('');setAck(false);}}>Clear justification</button>
