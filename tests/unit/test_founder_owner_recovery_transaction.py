@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -48,9 +49,9 @@ class Session:
 
 def authorization(tenant: str = TENANT, *, admitted: bool = True) -> TenantAuthorizationContext:
     return TenantAuthorizationContext(
-        identity=SimpleNamespace(identity_id="test-founder"),
+        identity=cast(Any, SimpleNamespace(identity_id="test-founder")),
         tenant_id=tenant,
-        decision=SimpleNamespace(authorized=admitted),
+        decision=cast(Any, SimpleNamespace(authorized=admitted)),
     )
 
 
