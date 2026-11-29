@@ -1,10 +1,11 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.1.0-HR08-CLIENT-PARITY-CERT
+# VERSION: v1.2.0-HR09-SCORECARD-TRANSACTION-CERT
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-11-29
+# CHANGELOG: v1.2.0-HR09-SCORECARD-TRANSACTION-CERT adds scorecard registry and real MongoDB replay/integrity coverage to exact-head hiring CI.
 # CHANGELOG: v1.1.0-HR08-CLIENT-PARITY-CERT adds HR06/HR08 intake contrast and manual-ID denial tests to the same exact-head hiring gate.
 # CHANGELOG: v1.0.0-HR08-PROTECTED-PROFILE-CERT includes encrypted profile
 #   registry compile/unit tests alongside authenticated EOS and replica-set tests.
@@ -30,8 +31,11 @@ on:
       - "tools/eos/saas/domain/hiring_lifecycle.py"
       - "tools/eos/saas/hr/hiring_lifecycle_registry.py"
       - "tools/eos/saas/hr/protected_applicant_profile_registry.py"
+      - "tools/eos/saas/hr/interview_scorecard_registry.py"
       - "tests/unit/test_hiring_lifecycle_domain.py"
       - "tests/unit/test_protected_applicant_profile_registry.py"
+      - "tests/unit/test_interview_scorecard_registry.py"
+      - "tests/integration/test_interview_scorecard_registry_real_mongo.py"
       - "tests/integration/test_hiring_lifecycle_registry_real_mongo.py"
       - "tests/integration/test_hiring_lifecycle_authenticated_http.py"
       - "tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py"
@@ -86,14 +90,17 @@ jobs:
             tools/eos/saas/domain/hiring_lifecycle.py \
             tools/eos/saas/hr/hiring_lifecycle_registry.py \
             tools/eos/saas/hr/protected_applicant_profile_registry.py \
+            tools/eos/saas/hr/interview_scorecard_registry.py \
             tests/unit/test_hiring_lifecycle_domain.py \
             tests/unit/test_protected_applicant_profile_registry.py \
+            tests/unit/test_interview_scorecard_registry.py \
+            tests/integration/test_interview_scorecard_registry_real_mongo.py \
             tests/integration/test_hiring_lifecycle_authenticated_http.py \
             tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py \
             tests/integration/test_hiring_lifecycle_authenticated_real_http.py \
             tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Run lifecycle, authenticated denial, IAM and real replica-set tests
-        run: python -m pytest -q tests/unit/test_hiring_lifecycle_domain.py tests/unit/test_protected_applicant_profile_registry.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
+        run: python -m pytest -q tests/unit/test_hiring_lifecycle_domain.py tests/unit/test_protected_applicant_profile_registry.py tests/unit/test_interview_scorecard_registry.py tests/integration/test_interview_scorecard_registry_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Prepare HR UI certification runner
         uses: actions/setup-node@v4
         with:
@@ -109,7 +116,7 @@ jobs:
         run: docker rm --force hiring-mongo || true
 
 # ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
-# VERSION: v1.1.0-HR08-CLIENT-PARITY-CERT
+# VERSION: v1.2.0-HR09-SCORECARD-TRANSACTION-CERT
 # AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
 # TENANT POSTURE: Synthetic exact-tenant cases; no production data.
 # FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.

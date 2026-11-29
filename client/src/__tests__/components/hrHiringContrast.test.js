@@ -1,12 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.2.0-REQUISITION-BOUND-INTAKE-CERT
+ * VERSION: v1.3.1-HR09-EXACT-INTERVIEW-PROOF
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.3.1-HR09-EXACT-INTERVIEW-PROOF pins direct source readback by immutable scorecard identity.
+ * CHANGELOG: v1.3.0-HR09-INTERVIEW-SCORECARD-UX-CERT requires candidate-stage-gated rubric controls, evidence readback and no unsupported offer decision from interview assessments.
  * CHANGELOG: v1.2.0-REQUISITION-BOUND-INTAKE-CERT requires selected approved requisition to accompany protected PII creation.
  * CHANGELOG: v1.1.0-HR08-PROTECTED-APPLICANT-INTAKE asserts actual protected contact fields, profile custody command, server-issued candidate intake, approved requisition gate and no manual IDs while retaining contrast checks.
  * CHANGELOG: v1.0.2-HR06-EXACT-JSX-HIRING-LABEL requires the actual JSX icon and accessible Hiring context label, preserving contrast ratios and source-backed admission checks.
@@ -57,6 +59,18 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('datasetReadStates.jobOpenings.revalidating');
     expect(dashboard).toContain("source?.source !== 'EOS_HEADCOUNT_REQUISITIONS'");
   });
+  it('shows source-backed interview rubrics only at INTERVIEW and keeps evidence verified',()=>{
+    expect(dashboard).toContain("item.stage === 'INTERVIEW' && <button");
+    expect(dashboard).toContain("beginHiringCommand('candidateScorecard',item)");
+    expect(dashboard).toContain("kind === 'candidateScorecard'");
+    expect(dashboard).toContain("hrService.recordHiringInterviewScorecard(");
+    expect(dashboard).toContain("hrService.getHiringInterviewScorecard(");
+    expect(dashboard).toContain("candidateEvidenceState.status !== 'VERIFIED'");
+    for(const label of ['Role competence','Problem solving','Communication','Professional conduct']){
+      expect(dashboard).toContain(label);
+    }
+    expect(dashboard).toContain('Scores do not approve offers or advance the candidate.');
+  });
   it('uses governed encrypted applicant intake without manufacturing identities or accepting manual record IDs',()=>{
     expect(dashboard).toContain('<ShieldCheck size={16} /> People · Hiring</span>');
     expect(dashboard).toContain("candidateCreate:'Add candidate'");
@@ -82,7 +96,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.2.0-REQUISITION-BOUND-INTAKE-CERT
+ * VERSION: v1.3.1-HR09-EXACT-INTERVIEW-PROOF
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
