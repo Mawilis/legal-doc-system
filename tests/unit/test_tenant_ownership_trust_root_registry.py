@@ -27,6 +27,8 @@ from tools.eos.auth.tenant_ownership_trust_root_registry import (
     GovernedTrustRootRegistry,
     TrustRootEnrollmentRequest,
     TrustRootError,
+    RECOVERY_SCOPE, SOLO_FOUNDER_RECOVERY_DECISION, SOLO_FOUNDER_MANDATE_SHA256,
+    SOLO_FOUNDER_TENANT,
     VerifiedTrustRootEnrollment,
 )
 
