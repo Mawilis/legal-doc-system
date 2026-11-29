@@ -40,6 +40,7 @@ EVENTS: Final[str] = "tenant_ownership_trust_root_events"
 ROOT_SCOPE: Final[str] = "TENANT_OWNERSHIP_ISSUER"
 RECOVERY_SCOPE: Final[str] = "TENANT_OWNERSHIP_GOVERNED_RECOVERY"
 MAX_GOVERNANCE_VERIFICATION_AGE: Final[timedelta] = timedelta(minutes=5)
+SOLO_FOUNDER_TENANT: Final[str] = "WILSYTENANT-4CD2FZ4O"
 SOLO_FOUNDER_RECOVERY_DECISION: Final[str] = "WILSY-IAM-OWNER-RECOVERY-20261129"
 SOLO_FOUNDER_MANDATE_SHA256: Final[str] = "03fb5bd13f994a660487db07b0b83c0f09b0c941c9405ce624891b90b6e24890"
 
@@ -230,6 +231,8 @@ class GovernedTrustRootRegistry:
             and decision == SOLO_FOUNDER_RECOVERY_DECISION
             and decision_fp == SOLO_FOUNDER_MANDATE_SHA256
         )
+        if solo_founder_recovery and not ref.startswith(SOLO_FOUNDER_TENANT + ":"):
+            raise TrustRootError("SOLO_FOUNDER_TENANT_BOUND_ROOT_REQUIRED")
         minimum_approvals = 1 if solo_founder_recovery else 2
         if type(request.required_approvals) is not int or request.required_approvals < minimum_approvals:
             raise TrustRootError("INDEPENDENT_GOVERNANCE_QUORUM_REQUIRED")
@@ -457,6 +460,7 @@ __all__ = [
     "COLLECTION", "EVENTS", "ROOT_SCOPE", "RECOVERY_SCOPE", "VERSION",
     "MAX_GOVERNANCE_VERIFICATION_AGE",
     "SOLO_FOUNDER_RECOVERY_DECISION", "SOLO_FOUNDER_MANDATE_SHA256",
+    "SOLO_FOUNDER_TENANT",
     "GovernedTrustRootRegistry", "PreparedTrustRootRevocation",
     "TrustRootEnrollmentRequest", "TrustRootEnrollmentVerifier",
     "TrustRootError", "TrustRootRecord", "TrustRootRevocationProof",
