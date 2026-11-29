@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Wilsy Core Engineering; certifies headcount_requisition_router.py and existing shared authorization composition.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
 CHANGELOG:
-  v1.5.0-DECISION-EVIDENCE-OVERVIEW-CERT pins null decision evidence on submitted source records while preserving redaction of requester identities and private business justification.
+  v1.5.0-DECISION-EVIDENCE-OVERVIEW-CERT pins null evidence for pending records and source-owned approval reasons, references and times for terminal records while preserving redaction of requester identities and private business justification.
   v1.4.0-FOUNDER-MAKER-PROJECTION-CERT supplies authenticated principal identity to the overview dependency fixture and verifies the server-origin maker flag without exposing principal IDs.
   v1.4.0-FOUNDER-MAKER-PROJECTION-CERT — Proves the bounded Overview serializes the actual
   enum-backed source status, not a synthetic status-string fallback.
@@ -24,6 +24,7 @@ AUTHORITY BOUNDARY: Permission metadata and role eligibility do not self-authori
 FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, execution, settlement, or commercial entitlement grant.
 """
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI, HTTPException
