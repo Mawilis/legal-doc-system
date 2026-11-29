@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE
+VERSION: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
 CHANGELOG: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE exposes a bounded, redacted independently authorized current-disclosure review queue while rejecting the Founder's own principal across capacity switches.
 CHANGELOG: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW adds independently authorized, maker-checker-separated, time-bounded CIPC disclosure review with immutable event evidence; review is not yet current identity proof or employment admission.
 CHANGELOG: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK independently reads back the exact private S3 object, verifies KMS identity, metadata, length and SHA-512 bytes before committing custodied truth; failed readback remains an incomplete intent.
@@ -45,6 +46,15 @@ from pymongo.write_concern import WriteConcern
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
+from tools.eos.auth.authentication import get_principal_authority_repository
+from tools.eos.auth.tenant_access import get_tenant_membership_repository
+from tools.eos.auth.tenant_authorization import authorize_tenant_operation
+from tools.eos.auth.tenant_authorization import TenantAuthorizationReason
+from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP
+from tools.eos.auth.role_assignment import RoleAssignmentStatus
+from tools.eos.auth.role_assignment_repository import RoleAssignmentNotFoundError, RoleAssignmentRepositoryError
+from tools.eos.api.tenant_authorization_http import get_role_assignment_repository
+
 from tools.eos.kernel.db import get_client, get_database
 
 TENANT = "WILSYTENANT-4CD2FZ4O"
@@ -67,6 +77,12 @@ _REVIEW = RequireTenantAuthorization(
     "hr:corporate_evidence:review", "hr_corporate_evidence_review",
     platform_employer_permission_id="platform_employer:corporate_evidence:review",
     platform_employer_operation="platform_employer_corporate_evidence_review",
+)
+
+_OWNER_INSPECT = RequireTenantAuthorization(
+    "hr:headcount_requisition:read", "hr_headcount_requisition_read",
+    platform_employer_permission_id="platform_employer:headcount_requisition:read",
+    platform_employer_operation="platform_employer_headcount_requisition_read",
 )
 
 class IndependentDisclosureReview(BaseModel):
@@ -184,6 +200,84 @@ def _indexes(records: Any, events: Any):
     records.create_index([("tenant_id", 1), ("principal_id", 1), ("idempotency_digest", 1)], unique=True)
     records.create_index([("tenant_id", 1), ("evidence_id", 1)], unique=True)
     events.create_index([("tenant_id", 1), ("evidence_id", 1), ("event_type", 1)], unique=True)
+
+
+@router.get("/access-inspection")
+def inspect_own_corporate_evidence_authority(
+    context: TenantAuthorizationContext = Depends(_OWNER_INSPECT),
+    principal_repository: Any = Depends(get_principal_authority_repository),
+    membership_repository: Any = Depends(get_tenant_membership_repository),
+    role_repository: Any = Depends(get_role_assignment_repository),
+) -> dict[str, Any]:
+    """Read-only self-diagnostic after a separate exact-tenant Owner admission.
+
+    This route grants no permissions, never returns another user's assignments
+    and cannot infer company-director status or expose CIPC document content.
+    """
+    identity = context.identity
+    if (context.tenant_id != TENANT
+        or getattr(context.decision, "business_role", None) != "tenant_owner"
+        or getattr(identity, "principal_scope", None) != "GLOBAL"
+        or tuple(getattr(identity, "roles", ())) != ("tenant_owner",)
+        or not getattr(identity, "identity_id", None)):
+        raise HTTPException(403, "CORPORATE_ACCESS_INSPECTION_OWNER_REQUIRED")
+    principal_id = identity.identity_id
+    try:
+        assignment = role_repository.resolve(principal_id, TENANT, "TENANT_OWNER")
+        assignment_status = (
+            "ACTIVE" if assignment.status is RoleAssignmentStatus.ACTIVE else "REVOKED"
+        )
+        assignment_revision = assignment.revision
+    except RoleAssignmentNotFoundError:
+        assignment_status, assignment_revision = "NOT_ASSIGNED", None
+    except RoleAssignmentRepositoryError as exc:
+        raise HTTPException(503, "CORPORATE_ACCESS_ROLE_SOURCE_UNAVAILABLE") from exc
+    pairs = (
+        ("platform_employer:corporate_evidence:read", "platform_employer_corporate_evidence_read"),
+        ("platform_employer:corporate_evidence:upload", "platform_employer_corporate_evidence_upload"),
+    )
+    decisions = []
+    for permission, operation in pairs:
+        try:
+            decision = authorize_tenant_operation(
+                principal_id=principal_id,
+                tenant_id=TENANT,
+                permission_id=permission,
+                operation=operation,
+                principal_repository=principal_repository,
+                membership_repository=membership_repository,
+                business_role_repository=role_repository,
+                role_assignment_repository=role_repository,
+                selected_business_role="tenant_owner",
+            )
+        except Exception as exc:
+            raise HTTPException(503, "CORPORATE_ACCESS_EVALUATION_UNAVAILABLE") from exc
+        if decision.reason in (
+            TenantAuthorizationReason.PRINCIPAL_AUTHORITY_UNAVAILABLE,
+            TenantAuthorizationReason.MEMBERSHIP_AUTHORITY_UNAVAILABLE,
+            TenantAuthorizationReason.TENANT_BUSINESS_ROLE_AUTHORITY_UNAVAILABLE,
+            TenantAuthorizationReason.ROLE_ASSIGNMENT_AUTHORITY_UNAVAILABLE,
+            TenantAuthorizationReason.WORKFORCE_AUTHORITY_UNAVAILABLE,
+        ):
+            raise HTTPException(503, "CORPORATE_ACCESS_EVALUATION_UNAVAILABLE")
+        decisions.append({
+            "permission_id": permission,
+            "allowed": decision.authorized is True,
+            "reason_code": decision.reason.value,
+        })
+    return {
+        "schema": "WILSY-FOUNDER-SELF-ACCESS-INSPECTION/V1",
+        "tenant_id": TENANT,
+        "selected_capacity": "tenant_owner",
+        "authorization_role": "TENANT_OWNER",
+        "assignment_status": assignment_status,
+        "assignment_revision": assignment_revision,
+        "policy_declares_corporate_read": "platform_employer:corporate_evidence:read" in ROLE_PERMISSIONS_MAP["TENANT_OWNER"],
+        "permissions": decisions,
+        "read_only": True,
+        "current_director_verified": False,
+        "grants_permissions": False,
+    }
 
 
 @router.get("")
