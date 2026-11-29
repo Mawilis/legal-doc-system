@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.31.0-HR06-ORGANIZATION-ACTIONABLE-REGISTRY
+ * VERSION: v2.32.0-HR06-ACTIONABLE-HIRING-PIPELINE-FILTERS
+ * CHANGELOG: v2.32.0-HR06-ACTIONABLE-HIRING-PIPELINE-FILTERS adds searchable, stage-filtered hiring worklist with row-level stage/next-action, verified-page scope and filtered-empty differentiation, while keeping evidence-backed transition commands and readback exclusively in EOS.
  * CHANGELOG: v2.31.0-HR06-ORGANIZATION-ACTIONABLE-REGISTRY upgrades the real source-verified Organization registry to a compact searchable/filterable workbench with lifecycle totals, filtered-empty distinction and direct persisted record actions; no separate authority, fabricated totals or new mutations.
  * CHANGELOG: v2.30.0-HR06-VERIFIED-RECRUITING-ROLE-PARITY reads the independent exact-tenant headcount source alongside the candidate page while Hiring is selected, enabling current approved-requisition picker and truthful counts without forcing a detour through Headcount; denied/unavailable headcount cannot enable creation.
  * CHANGELOG: v2.29.1-HR06-CANONICAL-CAREERS-SOURCE includes canonical CAREERS_PORTAL source vocabulary accepted by existing EOS candidate-create regression and preserves exact source string in command fingerprints.
@@ -2430,6 +2431,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [organizationGovernanceOpen, setOrganizationGovernanceOpen] = useState(false);
   const [organizationFormOpen, setOrganizationFormOpen] = useState(false);
   const [organizationRegistryQuery,setOrganizationRegistryQuery] = useState('');
+  const [hiringStageFilter,setHiringStageFilter] = useState('ALL');
+  const [hiringCandidateSearch,setHiringCandidateSearch] = useState('');
   const [organizationRegistryFilter,setOrganizationRegistryFilter] = useState('ALL');
   const [organizationFocusedRecordId, setOrganizationFocusedRecordId] = useState(() => {
     if (window.location.pathname !== '/people/workforce/organization') return null;
@@ -4737,6 +4740,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const hiringOffersVerified = isVerifiedReadState(datasetReadStates.offers);
   const hiringPipelineVerified = hiringCandidatesVerified && hiringRequisitionsVerified && hiringOffersVerified;
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
+  const hiringVisibleCandidates=hiringLoadedCandidates.filter(item=>{
+    if(hiringStageFilter!=='ALL' && item.stage!==hiringStageFilter)return false;
+    const query=hiringCandidateSearch.trim().toLocaleLowerCase();
+    return !query || [item.candidate_id,item.requisition_id,item.stage].some(value=>
+      typeof value==='string' && value.toLocaleLowerCase().includes(query));
+  });
   const organizationVerifiedRows=workforceStructureStatus==='VERIFIED' && workforceStructure
     ? workforceStructure.items : [];
   const organizationVisibleRows=organizationVerifiedRows.filter(item=>{
@@ -5714,11 +5723,34 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               {!hiringHasApprovedRequisition && <p style={{fontSize:13,color:'#405975'}}>An approved recruiting role must be loaded first. Open Headcount &amp; roles to find an approved requisition before adding candidates.</p>}
             </div>}
             {isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'15px 20px',display:'grid',gap:10}}>
-              <p style={{fontSize:12,color:'#526982'}}>Current authorized candidate page · {shownDataset.total} total candidates</p>
-              {shownDataset.items.map(item => <article key={item.candidate_id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap',padding:'13px 15px',border:'1px solid #d4dfeb',borderRadius:9}}>
+              <p style={{fontSize:12,color:'#526982'}}>Current authorized candidate page · {shownDataset.total} total candidates · {shownDataset.items.length} loaded in this page</p>
+              <div role="search" aria-label="Filter candidate pipeline" style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'end'}}>
+                <label style={{display:'grid',gap:5,flex:'1 1 250px',color:'#244560',fontWeight:700,fontSize:12}}>
+                  Find an application
+                  <input aria-label="Find hiring applications" type="search"
+                    value={hiringCandidateSearch} onChange={event=>setHiringCandidateSearch(event.target.value)}
+                    placeholder="Candidate reference or requisition"
+                    style={{minHeight:42,padding:'9px 12px',color:'#173451',border:'1px solid #9cb4d0',borderRadius:8,background:'#fff'}}/>
+                </label>
+                <label style={{display:'grid',gap:5,color:'#244560',fontWeight:700,fontSize:12}}>
+                  Pipeline stage
+                  <select aria-label="Filter candidate stage" value={hiringStageFilter}
+                    onChange={event=>setHiringStageFilter(event.target.value)}
+                    style={{minHeight:42,padding:'9px 12px',color:'#173451',border:'1px solid #9cb4d0',borderRadius:8,background:'#fff'}}>
+                    <option value="ALL">All stages</option>
+                    {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK','SELECTED','DECLINED','WITHDRAWN'].map(stage=>
+                      <option key={stage} value={stage}>{stage.replaceAll('_',' ')}</option>)}
+                  </select>
+                </label>
+                <button type="button" disabled={!hiringCandidateSearch&&hiringStageFilter==='ALL'}
+                  onClick={()=>{setHiringCandidateSearch('');setHiringStageFilter('ALL');}}
+                  style={{minHeight:42,padding:'9px 13px',border:'1px solid #9cb4d0',background:'#fff',color:'#173c70',borderRadius:8,fontWeight:700}}>Clear pipeline filters</button>
+              </div>
+              {hiringVisibleCandidates.length===0 && <p role="status" style={{fontSize:13,color:'#526982'}}>No candidate records on this verified page match the current filters.</p>}
+              {hiringVisibleCandidates.map(item => <article key={item.candidate_id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap',padding:'13px 15px',border:'1px solid #d4dfeb',borderRadius:9}}>
                 <div style={{minWidth:0}}>
                   <strong style={{fontSize:13,color:'#143351'}}>{item.candidate_id}</strong>
-                  <p style={{fontSize:12,color:'#536982',marginTop:4}}>Requisition {item.requisition_id} · {item.stage?.replaceAll('_',' ') || 'Stage unavailable'}</p>
+                  <p style={{fontSize:12,color:'#536982',marginTop:4}}>Requisition {item.requisition_id} · Stage: {item.stage?.replaceAll('_',' ') || 'Stage unavailable'} · Revision {item.revision}</p>
                 </div>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && <button type="button" disabled={hiringCommandState.status === 'PENDING'} onClick={() => beginHiringCommand('candidateTransition',item)}
@@ -6338,7 +6370,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.31.0-HR06-ORGANIZATION-ACTIONABLE-REGISTRY
+ * VERSION: v2.32.0-HR06-ACTIONABLE-HIRING-PIPELINE-FILTERS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
