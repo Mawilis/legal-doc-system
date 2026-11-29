@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.1.1-EMPLOYER-CONTEXT-CAPACITY-GUIDANCE
+ * VERSION: v3.2.0-INDEPENDENT-DECISION-DIALOG
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.2.0-INDEPENDENT-DECISION-DIALOG moves the independent decision editor out of the narrow headcount grid into a focused accessible review dialog, using source-backed requisition context, legible decision choices, mandatory rationale and truthful EOS denial/concurrency messaging; maker-checker and revision CAS unchanged.
  * CHANGELOG: v3.1.1-EMPLOYER-CONTEXT-CAPACITY-GUIDANCE limits Founder-specific headcount guidance to the EOS-issued Founder designation in the canonical WILSY company tenant, while other employers receive contextual non-presumptive authorization instructions.
  * CHANGELOG: v3.1.0-ROLE-FAMILIES-AND-CAPACITY-EXPLANATIONS separates role-category browsing and user-entered titles, and explains the HR Manager creation versus HR Director decision boundary without relaxing EOS authorization.
  * CHANGELOG: v3.0.2-NONREDUNDANT-HEADCOUNT-NAVIGATION distinguishes Back to headcount navigation from Cancel unsent request, reducing duplicate header/footer action labels.
@@ -32,7 +33,8 @@
  * AUTHORITY BOUNDARY: Creation of DRAFT requisition only; approval remains independent.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import {useAuth} from '../../contexts/authContext';
 import {CORPORATE_OFFICE_TITLES, WILSY_PRODUCT_POSITION_REFERENCES} from './organizationPositionCatalog';
@@ -644,6 +646,10 @@ export function HeadcountIndependentDecision({
   const keyRef = useRef(null);
   const inFlight = useRef(false);
   const scopeRef = useRef(tenantId);
+  const dialogRef = useRef(null);
+  const openingButtonRef = useRef(null);
+  const dialogHeadingId = useId();
+  const dialogHelpId = useId();
   useEffect(() => {
     scopeRef.current = tenantId;
     keyRef.current = null;
@@ -652,7 +658,48 @@ export function HeadcountIndependentDecision({
     setReason('');
     setState({ kind: 'IDLE', text: '' });
   }, [tenantId, requisition?.id, requisition?.revision]);
+
+  // The dialog is outside the table cell via a portal, so its width and
+  // reading order are independent of the number of grid columns.
+  useEffect(() => {
+    if (!open) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.focus();
+    const onKeyDown = event => {
+      if (event.key === 'Escape' && !inFlight.current) {
+        event.preventDefault();
+        setOpen(false);
+        openingButtonRef.current?.focus();
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const controls = [...dialogRef.current.querySelectorAll(
+        'button:not([disabled]),input:not([disabled]),textarea:not([disabled])'
+      )].filter(node => node.getClientRects().length > 0);
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      openingButtonRef.current?.focus();
+    };
+  }, [open]);
+
   if (!requisition || requisition.status !== 'SUBMITTED') return null;
+  const closeDialog = () => {
+    if (inFlight.current) return;
+    setOpen(false);
+  };
   const send = async event => {
     event.preventDefault();
     if (!admitted || !tenantId || inFlight.current || !reason.trim()
@@ -662,13 +709,13 @@ export function HeadcountIndependentDecision({
       try {
         keyRef.current = issueReplayKey();
       } catch {
-        setState({ kind: 'ERROR', text: 'Secure decision identifier unavailable; nothing was submitted.' });
+        setState({ kind: 'ERROR', text: 'A secure decision identifier is unavailable. Nothing was sent.' });
         return;
       }
     }
     inFlight.current = true;
     const requestedTenant = tenantId;
-    setState({ kind: 'PENDING', text: 'EOS verifying independent decision authority…' });
+    setState({ kind: 'PENDING', text: 'EOS is verifying the independent decision…' });
     try {
       const response = await api.post(
         '/hr/headcount-requisitions/' + encodeURIComponent(requisition.id) + '/decision',
@@ -680,27 +727,38 @@ export function HeadcountIndependentDecision({
       const expectedStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
       if (data?.tenant_id !== requestedTenant || data?.requisition_id !== requisition.id
           || data?.status !== expectedStatus) throw new Error('HEADCOUNT_DECISION_UNVERIFIED');
-      setState({ kind: 'ACCEPTED', text: 'EOS recorded the independent decision. List revalidation required.' });
-      setOpen(false);
+      setState({ kind: 'ACCEPTED', text: expectedStatus === 'APPROVED'
+        ? 'EOS accepted the approval. Revalidating the request list…'
+        : 'EOS recorded the rejection. Revalidating the request list…' });
       keyRef.current = null;
+      setOpen(false);
       if (typeof onDecided === 'function') {
         try {
           await onDecided();
         } catch {
           if (scopeRef.current === requestedTenant) {
-            setState({ kind: 'ACCEPTED', text: 'Decision recorded; current list refresh unavailable.' });
+            setState({ kind: 'ACCEPTED', text: 'EOS accepted the decision, but the list could not be reverified. Refresh before taking another action.' });
           }
         }
       }
     } catch (error) {
       if (scopeRef.current === requestedTenant) {
-        setState({ kind: 'ERROR', text: 'EOS denied or could not verify decision: ' + safeCode(error) });
+        const status = error?.response?.status;
+        const message = status === 403
+          ? 'EOS denied this decision. The current principal may be the request creator or may lack independent decision authority. Switching capacities does not override maker-checker controls; obtain a separately authorized reviewer.'
+          : status === 409
+            ? 'This requisition changed since it was opened. No new decision is confirmed. Close the panel and refresh the list before retrying.'
+            : status === 422
+              ? 'EOS rejected the decision details. Check the reason and refresh the requisition before retrying.'
+              : 'EOS did not confirm the decision. Check the current request status before retrying. Reference: ' + safeCode(error);
+        setState({ kind: 'ERROR', text: message });
       }
     } finally {
       inFlight.current = false;
     }
   };
   const updateDecision = value => {
+    if (!['APPROVE','REJECT'].includes(value)) return;
     setDecision(value);
     keyRef.current = null;
     setState({ kind: 'IDLE', text: '' });
@@ -710,39 +768,107 @@ export function HeadcountIndependentDecision({
     keyRef.current = null;
     setState({ kind: 'IDLE', text: '' });
   };
-  return <div className="min-w-[160px]">
-    <button type="button" disabled={!admitted || state.kind === 'PENDING'}
-      aria-expanded={open} onClick={() => setOpen(value => !value)}
-      className="min-h-9 rounded-md border border-blue-300 bg-blue-50 px-3 text-xs font-semibold text-blue-900 disabled:opacity-50">
-      {open ? 'Close decision' : 'Independent decision'}
-    </button>
-    {open && <form onSubmit={send} className="mt-2 grid gap-2 rounded-md border border-slate-300 bg-white p-2">
-      <p className="max-w-xs text-xs text-slate-700">EOS rejects a decision by the requisition creator, including a Founder with both HR capacities.</p>
-      <label className="text-xs font-semibold text-slate-800">Decision
-        <select value={decision} onChange={event => updateDecision(event.target.value)}
-          aria-label="Independent headcount decision"
-          className="mt-1 block min-h-9 w-full rounded border border-slate-300 bg-white px-2 text-sm">
-          <option value="APPROVE">Approve</option>
-          <option value="REJECT">Reject</option>
-        </select>
-      </label>
-      <label className="text-xs font-semibold text-slate-800">Reason
-        <textarea required maxLength={2000} value={reason}
-          onChange={event => updateReason(event.target.value)} rows={2}
-          className="mt-1 block w-full rounded border border-slate-300 p-2 text-sm"
-          aria-label="Independent decision reason"/>
-      </label>
-      <button type="submit" disabled={state.kind === 'PENDING' || !reason.trim()}
-        className="min-h-9 rounded-md bg-blue-800 px-3 text-xs font-semibold text-white disabled:opacity-50">
-        Record decision through EOS
+  return <>
+    <div className="flex flex-col items-start gap-2">
+      <button type="button" ref={openingButtonRef}
+        disabled={!admitted || state.kind === 'PENDING'}
+        aria-haspopup="dialog" aria-expanded={open}
+        onClick={() => { setState({ kind: 'IDLE', text: '' }); setOpen(true); }}
+        className="min-h-10 rounded-lg border border-blue-300 bg-white px-4 py-2 text-sm font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:opacity-50">
+        Review decision
       </button>
-    </form>}
-    {state.kind !== 'IDLE' && <p role="status" className="mt-1 text-xs text-slate-700">{state.text}</p>}
-  </div>;
+      {state.kind !== 'IDLE' && !open && <p role={state.kind === 'ERROR' ? 'alert' : 'status'}
+        className="max-w-xs text-sm font-semibold text-slate-800">{state.text}</p>}
+    </div>
+    {open && createPortal(
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 px-3 py-4 sm:px-6"
+        data-testid="headcount-decision-backdrop">
+        <section role="dialog" aria-modal="true" aria-labelledby={dialogHeadingId}
+          aria-describedby={dialogHelpId} tabIndex={-1} ref={dialogRef}
+          className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900 shadow-2xl focus:outline-none">
+          <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-600">People · Headcount decision</p>
+              <h2 id={dialogHeadingId} className="mt-1 text-xl font-bold leading-snug text-slate-950">Review requisition</h2>
+              <p className="mt-1 text-sm text-slate-600">{requisition.id}</p>
+            </div>
+            <button type="button" aria-label="Close requisition review" onClick={closeDialog}
+              disabled={state.kind === 'PENDING'}
+              className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800 disabled:opacity-50">
+              Close
+            </button>
+          </header>
+          <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Submitted requisition</p>
+              <h3 className="mt-1 text-lg font-bold text-slate-950">{requisition.title || 'Position not verified'}</h3>
+              <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                <div><dt className="font-semibold text-slate-600">Department</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.department || 'Unavailable'}</dd></div>
+                <div><dt className="font-semibold text-slate-600">Requested seats</dt><dd className="mt-1 font-medium text-slate-900">{Number.isSafeInteger(requisition.headcount) ? requisition.headcount : 'Unavailable'}</dd></div>
+                <div><dt className="font-semibold text-slate-600">Work location</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.location || 'Unavailable'}</dd></div>
+                <div><dt className="font-semibold text-slate-600">EOS status</dt><dd className="mt-1"><span className="inline-flex rounded-md border border-amber-700 bg-amber-700 px-2 py-1 text-xs font-bold text-white">SUBMITTED</span></dd></div>
+              </dl>
+            </div>
+            <p id={dialogHelpId} className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-slate-800">
+              EOS requires an independent reviewer. A request creator cannot approve or reject their own requisition, even if the same person signs in under a different HR capacity.
+            </p>
+            <form id="wilsy-headcount-decision-form" onSubmit={send} className="mt-5 space-y-5">
+              <fieldset disabled={state.kind === 'PENDING'}>
+                <legend className="mb-2 text-sm font-bold text-slate-900">Your decision</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className={'flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 px-4 py-3 text-sm font-bold focus-within:ring-2 focus-within:ring-blue-800 ' +
+                    (decision === 'APPROVE' ? 'border-emerald-700 bg-emerald-50 text-emerald-950' : 'border-slate-300 bg-white text-slate-800')}>
+                    <input type="radio" name="headcount-decision" value="APPROVE" checked={decision === 'APPROVE'}
+                      onChange={() => updateDecision('APPROVE')} className="h-4 w-4 accent-emerald-700"/>
+                    Approve request
+                  </label>
+                  <label className={'flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 px-4 py-3 text-sm font-bold focus-within:ring-2 focus-within:ring-blue-800 ' +
+                    (decision === 'REJECT' ? 'border-red-700 bg-red-50 text-red-950' : 'border-slate-300 bg-white text-slate-800')}>
+                    <input type="radio" name="headcount-decision" value="REJECT" checked={decision === 'REJECT'}
+                      onChange={() => updateDecision('REJECT')} className="h-4 w-4 accent-red-700"/>
+                    Reject request
+                  </label>
+                </div>
+              </fieldset>
+              <label className="block text-sm font-bold text-slate-900" htmlFor="wilsy-headcount-decision-reason">
+                {decision === 'APPROVE' ? 'Approval reason' : 'Rejection reason'} <span aria-hidden="true">*</span>
+              </label>
+              <textarea id="wilsy-headcount-decision-reason" required minLength={1} maxLength={2000}
+                rows={4} value={reason} disabled={state.kind === 'PENDING'}
+                onChange={event => updateReason(event.target.value)}
+                aria-describedby="wilsy-headcount-decision-reason-help"
+                placeholder={decision === 'APPROVE' ? 'State the business rationale and what has been verified.' : 'Explain the concern and what must change before resubmission.'}
+                className="mt-[-12px] block min-h-28 w-full resize-y rounded-lg border border-slate-400 bg-white p-3 text-base font-medium text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-800 disabled:opacity-60"/>
+              <p id="wilsy-headcount-decision-reason-help" className="mt-[-12px] text-xs text-slate-600">
+                Required · Up to 2,000 characters · {reason.length.toLocaleString()} entered. This reason becomes part of the EOS decision record.
+              </p>
+              {state.kind !== 'IDLE' && <p role={state.kind === 'ERROR' ? 'alert' : 'status'}
+                className={'rounded-lg border p-3 text-sm font-semibold leading-6 ' + (state.kind === 'ERROR'
+                  ? 'border-red-300 bg-red-50 text-red-950'
+                  : 'border-blue-200 bg-blue-50 text-blue-950')}>{state.text}</p>}
+            </form>
+          </div>
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:px-6">
+            <button type="button" onClick={closeDialog} disabled={state.kind === 'PENDING'}
+              className="min-h-11 rounded-lg border border-slate-400 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800 disabled:opacity-50">
+              Cancel
+            </button>
+            <button type="submit" form="wilsy-headcount-decision-form"
+              disabled={!admitted || state.kind === 'PENDING' || !reason.trim()}
+              className={'min-h-11 rounded-lg px-5 py-2.5 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:cursor-not-allowed disabled:opacity-50 ' +
+                (decision === 'APPROVE' ? 'bg-emerald-800 hover:bg-emerald-900' : 'bg-red-800 hover:bg-red-900')}>
+              {state.kind === 'PENDING' ? 'Verifying with EOS…' : decision === 'APPROVE' ? 'Approve requisition' : 'Reject requisition'}
+            </button>
+          </footer>
+        </section>
+      </div>,
+      document.body,
+    )}
+  </>;
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.1.1-EMPLOYER-CONTEXT-CAPACITY-GUIDANCE
+ * VERSION: v3.2.0-INDEPENDENT-DECISION-DIALOG
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
