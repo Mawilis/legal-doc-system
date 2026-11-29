@@ -153,6 +153,7 @@ def test_paged_overview_is_independently_authorized_and_excludes_private_fields(
                 revision=3,
                 business_justification="PRIVATE-BUSINESS-REASON",
                 requested_by_principal_id="PRIVATE-PRINCIPAL",
+                submitted_by_principal_id="PRIVATE-PRINCIPAL",
             ),), 13
 
     monkeypatch.setattr(subject, "_transaction", lambda callback: callback(Source(), object()))
