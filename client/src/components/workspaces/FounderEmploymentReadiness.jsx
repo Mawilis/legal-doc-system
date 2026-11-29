@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW
+ * VERSION: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS requires a single approved Senior Architect position and matching department before showing candidate headcount context; a title match never claims an approved position-to-requisition link or recruitment authority.
  * CHANGELOG: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW adds current-Owner source-verified CIPC document receipts and protected multipart PDF upload, exact session guarding, stable idempotency per selected file, safe KMS/service failures, and no inferred directorship.
  * CHANGELOG: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION changes the next HR action according to verified position and headcount state, without executing commands under Owner capacity or treating a role-title match as a linked employee.
  * CHANGELOG: v1.0.0-FOUNDER-POSITION-HEADCOUNT-READINESS provides exact-tenant, authenticated Founder decision readiness,
@@ -177,11 +178,17 @@ export default function FounderEmploymentReadiness({
   const positions=organizationVerified && Array.isArray(organizationRecords)
     ?organizationRecords.filter(item=>item.kind==='POSITION'
       && item.status==='APPROVED' && item.name.trim().toLocaleLowerCase()===APP_TITLE.toLocaleLowerCase()):[];
-  const matching=current.status==='VERIFIED' ?current.items.filter(item=>item.status==='APPROVED'
-    && item.position_title.trim().toLocaleLowerCase()===APP_TITLE.toLocaleLowerCase()):[];
-  const positionState=!organizationVerified?'Unverified':positions.length?'Approved position found':'Position not approved';
+  const matching=current.status==='VERIFIED' && positions.length===1
+    ?current.items.filter(item=>item.status==='APPROVED'
+      && item.position_title.trim().toLocaleLowerCase()===APP_TITLE.toLocaleLowerCase()
+      && item.department_id===positions[0].department_id):[];
+  const positionState=!organizationVerified?'Unverified'
+    :positions.length>1?'Multiple positions need review'
+    :positions.length===1?'Approved position found':'Position not approved';
   const requisitionState=current.status!=='VERIFIED'?'Unverified'
-    :matching.length?'Approved requisition found':current.hasMore?'More records to check':'No approved requisition';
+    :positions.length!==1?'Position not uniquely verified'
+    :matching.length?'Title and department match · linkage unverified'
+    :current.hasMore?'More records to check':'No matching approved requisition';
   return <section className="ownerPeople__panel founderEmployment" aria-label="Founder employment readiness">
     <style>{css}</style>
     <header className="founderEmployment__heading">
@@ -215,7 +222,7 @@ export default function FounderEmploymentReadiness({
           <p>{positions.length
             ?positions.map(item=>'Approved position '+item.record_id+' · '+(item.department_id||'Department not identified')).join('; ')
             :organizationVerified?'No approved Senior Architect position in current Organization records.':'Organization register not verified.'}</p></div>
-        <span className={'founderEmployment__status '+(positions.length?'founderEmployment__status--ready':'founderEmployment__status--pending')}>{positionState}</span>
+        <span className={'founderEmployment__status '+(positions.length===1?'founderEmployment__status--ready':'founderEmployment__status--pending')}>{positionState}</span>
       </div>
       <div className="founderEmployment__item">
         <div><h3>Senior Architect · Headcount</h3>
@@ -223,7 +230,7 @@ export default function FounderEmploymentReadiness({
             ?matching.map(item=>'Approved requisition '+item.requisition_id).join('; ')
             :current.message||'A separate approved headcount requisition must match this operational role.'}
             {current.hasMore?' Additional pages were not verified.':''}</p></div>
-        <span className={'founderEmployment__status '+(matching.length?'founderEmployment__status--ready':'founderEmployment__status--pending')}>{requisitionState}</span>
+        <span className="founderEmployment__status founderEmployment__status--pending">{requisitionState}</span>
       </div>
       <div className="founderEmployment__item">
         <div><h3>Employment admission</h3>
@@ -281,9 +288,9 @@ export default function FounderEmploymentReadiness({
     <div className="founderEmployment__actions">
       {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
         {!organizationVerified?'Verify Organization in authorized HR'
-          :positions.length===0?'Prepare Senior Architect position'
+          :positions.length!==1?'Verify unique Senior Architect position'
           :matching.length===0?'Request Senior Architect headcount'
-          :'Continue governed Senior Architect recruitment'}
+          :'Verify position-to-requisition linkage'}
       </button>}
       {typeof onOpenHeadcount==='function'&&<button type="button" className="founderEmployment__button" onClick={onOpenHeadcount}>Review headcount</button>}
     </div>
@@ -297,7 +304,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW
+// VERSION: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
