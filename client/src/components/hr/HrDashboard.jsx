@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.38.1-HR14-LIST-HEADING-CONTINUITY
+ * VERSION: v2.38.2-HR14-ROUTER-OWNED-PEOPLE-NAVIGATION
+ * CHANGELOG: v2.38.2-HR14-ROUTER-OWNED-PEOPLE-NAVIGATION delegates canonical Overview, Workforce, Organization and Headcount paths to React Router; URL updates and selected People lanes stay synchronized without direct history writes.
  * CHANGELOG: v2.38.1-HR14-LIST-HEADING-CONTINUITY preserves the recognized Headcount & roles list heading while the child editor independently presents Request headcount; fixes existing People Overview contracts.
  * CHANGELOG: v2.38.0-HR14-CANONICAL-HEADCOUNT-NAVIGATION synchronizes authenticated Headcount list/request URLs with the selected People lane and browser history, preserving the running EOS source and capacity navigation.
  * CHANGELOG: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER places compliance and privacy posture in the initial bounded sovereign header scanned by repository integrity.
@@ -120,6 +121,7 @@ CHANGELOG:
  */
 /* eslint-disable */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { sha3_512 } from 'js-sha3';
 import {
   Activity,
@@ -2389,6 +2391,8 @@ const buildHrWorkspace = ({ activeTab, snapshot, datasets, datasetReadStates, sn
  * @collaboration Wilson mandated HR must become a usable business operating surface, not a static data table.
  */
 const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { activeTenant, authorityMismatch } = useTenants();
   const auth = useAuth() || {};
   const { user: authUser, logout } = auth;
@@ -3396,7 +3400,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const url = new URL(window.location.href);
       if (nextId) url.searchParams.set('record',nextId);
       else url.searchParams.delete('record');
-      window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+      navigate(url.pathname + url.search + url.hash, { replace: true });
     }
     setOrganizationFocusedRecordId(nextId);
   };
@@ -3406,14 +3410,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     setWorkforceView(nextView);
     if (nextView !== 'organization') setOrganizationFocusedRecordId(null);
     const nextPath = nextView === 'organization' ? '/people/workforce/organization' : '/people/workforce';
-    if (window.location.pathname !== nextPath && ['/','/dashboard','/headquarters','/people/workforce','/people/workforce/organization'].includes(window.location.pathname)) {
-      window.history.pushState(window.history.state, '', nextPath);
-    }
+    if (location.pathname !== nextPath) navigate(nextPath);
   };
 
   useEffect(() => {
     const syncPeopleRoute = () => {
-      const path = window.location.pathname;
+      const path = location.pathname;
       if (path === '/people/workforce/organization') {
         setActiveTab('employees');
         setWorkforceView('organization');
@@ -3425,11 +3427,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         setOrganizationFocusedRecordId(null);
       } else if (path === '/people/headcount' || path === '/people/headcount/new') {
         setActiveTab('jobOpenings');
+      } else if (path === '/people/overview') {
+        setActiveTab('overview');
       }
     };
-    window.addEventListener('popstate', syncPeopleRoute);
-    return () => window.removeEventListener('popstate', syncPeopleRoute);
-  }, []);
+    syncPeopleRoute();
+  }, [location.pathname, location.search]);
 
   const changeTab = (tabId) => {
     workforceDetailSequenceRef.current += 1;
@@ -3443,12 +3446,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     setActiveTab(tabId);
     if (tabId === 'employees') openWorkforceSubview(workforceView);
     else if (tabId === 'jobOpenings') {
-      if (window.location.pathname !== '/people/headcount') {
-        window.history.pushState(window.history.state, '', '/people/headcount');
-      }
-    } else if (window.location.pathname.startsWith('/people/workforce')
-      || window.location.pathname.startsWith('/people/headcount')) {
-      window.history.replaceState(window.history.state, '', '/');
+      if (location.pathname !== '/people/headcount') navigate('/people/headcount');
+    } else if (tabId === 'overview' && location.pathname !== '/people/overview') {
+      navigate('/people/overview');
     }
     setMorePeopleModulesOpen(false);
     pushFeedback({ tone: 'ready', title: `${tabId === 'overview' ? 'People overview' : getTabConfig(tabId).label} opened`, detail: 'Workspace process changed.' });
@@ -5894,8 +5894,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 tenantId={tenantId}
                 onRouteChange={nextPath => {
                   if (nextPath !== '/people/headcount' && nextPath !== '/people/headcount/new') return;
-                  if (window.location.pathname !== nextPath)
-                    window.history.pushState(window.history.state, '', nextPath);
+                  if (location.pathname !== nextPath) navigate(nextPath);
                 }}
                 admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
                 verifiedRequisitions={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)
