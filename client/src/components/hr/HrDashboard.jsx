@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.35.0-INTERVIEW-SCORECARD-WORKBENCH
+ * VERSION: v2.35.1-INTERVIEW-SCORECARD-WORKBENCH
+ * CHANGELOG: v2.35.1-INTERVIEW-SCORECARD-WORKBENCH renders stage-gated scorecard controls, required rubric selectors and verified-evidence submission gating.
  * CHANGELOG: v2.35.0-INTERVIEW-SCORECARD-WORKBENCH adds governed candidate interview scores with verified evidence, source-owned recording, and independent persisted readback without an offer or stage mutation.
  * CHANGELOG: v2.34.0-REQUISITION-BOUND-APPLICANT-INTAKE requires the currently selected approved requisition on the protected PII custody command before candidate creation.
  * CHANGELOG: v2.33.1-ENCRYPTED-APPLICANT-INTAKE-CERT corrects applicant email validation escape semantics during source self-audit.
@@ -5831,6 +5832,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && <button type="button" disabled={hiringCommandState.status === 'PENDING'} onClick={() => beginHiringCommand('candidateTransition',item)}
                     style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Advance with evidence</button>}
+                  {item.stage === 'INTERVIEW' && <button type="button" disabled={hiringCommandState.status === 'PENDING'}
+                    onClick={() => beginHiringCommand('candidateScorecard',item)}
+                    style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Record interview scorecard</button>}
                   {item.stage === 'SELECTED' && <button type="button" disabled={hiringCommandState.status === 'PENDING'} onClick={() => beginHiringCommand('offerCreate',item)}
                     style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Prepare offer</button>}
                 </div>
@@ -6254,8 +6258,23 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </div>
                   {candidateEvidenceState.detail && <p role={candidateEvidenceState.status === 'UNVERIFIED' || candidateEvidenceState.status === 'UNAVAILABLE' ? 'alert' : 'status'} className="md:col-span-2 rounded-lg border border-white/10 p-3 text-xs text-slate-200">{candidateEvidenceState.detail}</p>}
                   {candidateEvidenceState.status === 'VERIFIED' && <p className="md:col-span-2 break-all rounded-lg border border-emerald-300/15 bg-emerald-300/[0.04] p-3 text-xs text-emerald-100">Verified source reference: {candidateEvidenceState.reference}<br/>SHA3-512: {candidateEvidenceState.contentDigestSha3_512}</p>}
+                  {hiringCommand.kind === 'candidateTransition' && <>
                   <label><span>Next stage *</span><select required value={hiringForm.target_stage || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, target_stage: event.target.value }))}>{({ APPLIED: ['SCREENING', 'DECLINED', 'WITHDRAWN'], SCREENING: ['INTERVIEW', 'DECLINED', 'WITHDRAWN'], INTERVIEW: ['REFERENCE_CHECK', 'DECLINED', 'WITHDRAWN'], REFERENCE_CHECK: ['SELECTED', 'DECLINED', 'WITHDRAWN'] }[hiringCommand.item?.stage] || []).map((stage) => <option key={stage} value={stage}>{stage}</option>)}</select></label>
                   <label><span>Decision reason *</span><textarea required maxLength={2000} value={hiringForm.reason || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, reason: event.target.value }))}/></label>
+                  </>}
+                  {hiringCommand.kind === 'candidateScorecard' && <>
+                    <p className="md:col-span-2 text-sm text-slate-700">Rate each standard criterion from 1 (not demonstrated) to 5 (consistently demonstrated). No unencrypted personal notes are collected. Scores do not approve offers or advance the candidate.</p>
+                    {[
+                      ['role_competence','Role competence'],['problem_solving','Problem solving'],
+                      ['communication','Communication'],['professional_conduct','Professional conduct'],
+                    ].map(([field,label])=><label key={field}><span>{label} *</span>
+                      <select required aria-label={label} value={hiringForm.scores?.[field]||''}
+                        onChange={event=>setHiringForm(previous=>({...previous,scores:{...previous.scores,[field]:event.target.value}}))}>
+                        <option value="">Choose score</option>
+                        {[1,2,3,4,5].map(value=><option key={value} value={value}>{value} / 5</option>)}
+                      </select>
+                    </label>)}
+                  </>}
                 </>}
                 {hiringCommand.kind === 'offerCreate' && <>
                   <p className="md:col-span-2 text-sm">Prepare an offer for a selected candidate and approved requisition. Compensation is shown only in this authorized form. Approval and sending are separate governed actions.</p>
@@ -6278,7 +6297,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </>}
                 {['offerSubmit', 'offerSend'].includes(hiringCommand.kind) && <p className="md:col-span-2 text-sm text-slate-300">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. Python EOS independently checks state and actor capability.</p>}
                 {hiringCommandState.detail && <p role={hiringCommandState.status === 'ACCESS_DENIED' ? 'alert' : 'status'} className="md:col-span-2 rounded-lg border border-white/10 p-3 text-sm text-amber-100">{hiringCommandState.detail}</p>}
-                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateTransition' && candidateEvidenceState.status !== 'VERIFIED')} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateTransition:'Record candidate stage',offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
+                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED')} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:'Record candidate stage',offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
               </form>
             </section>
           </div>
@@ -6445,7 +6464,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.35.0-INTERVIEW-SCORECARD-WORKBENCH
+ * VERSION: v2.35.1-INTERVIEW-SCORECARD-WORKBENCH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
