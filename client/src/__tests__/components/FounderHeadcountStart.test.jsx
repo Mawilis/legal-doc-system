@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v2.2.0-HR12-OVERLAP-REVIEW-CERT
+ * VERSION: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS
  * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
  * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
  *          denied source entry and adverse server provenance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS targets source-denied command feedback by its actual text instead of assuming there can be only one accessible status region in the composer's independent live source context.
  * CHANGELOG: v2.2.0-HR12-OVERLAP-REVIEW-CERT requires an explicit authorized overlap acknowledgement when a verified same-role department requisition exists on the loaded page, and never converts paged absence into full-employer certainty.
  * CHANGELOG: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT recognizes the native accessible combobox role assigned to a datalist-enabled role title input; production remains unchanged.
  * CHANGELOG: v2.1.0-HR12-STALE-SUGGESTION-CERT exercises fail-closed stale draft context when title/location changes, explicit review before EOS transmission and accepted-form reset.
@@ -194,7 +195,7 @@ describe('First HR leadership headcount EOS command', () => {
     render(<FounderHeadcountStart tenantId={TENANT} admitted onCreated={refresh}/>);
     fillForm();
     fireEvent.click(screen.getByRole('button', { name: 'Submit draft to EOS' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('did not verify');
+    expect(await screen.findByText(/EOS did not verify the draft:/)).toBeVisible();
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -303,7 +304,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.2.0-HR12-OVERLAP-REVIEW-CERT
+ * VERSION: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
