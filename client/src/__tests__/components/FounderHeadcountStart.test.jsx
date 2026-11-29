@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v2.3.0-HR13-ENTERPRISE-INPUT-CERT
+ * VERSION: v2.3.1-HR13-ROLE-FIRST-TEST-REPAIR
  * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
  * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
  *          denied source entry and adverse server provenance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v2.3.1-HR13-ROLE-FIRST-TEST-REPAIR updates the context-suggestion test to enter role and department explicitly before the workplace, preserving the no-assumed-role guarantee.
  * CHANGELOG: v2.3.0-HR13-ENTERPRISE-INPUT-CERT checks unassumed role/department, non-HR job references, seven employment types, location suggestions, user-entered global sites, and contextual justification; retains EOS tenant and maker-checker assertions.
  * CHANGELOG: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS targets source-denied command feedback by its actual text instead of assuming there can be only one accessible status region in the composer's independent live source context.
  * CHANGELOG: v2.2.0-HR12-OVERLAP-REVIEW-CERT requires an explicit authorized overlap acknowledgement when a verified same-role department requisition exists on the loaded page, and never converts paged absence into full-employer certainty.
@@ -104,7 +105,9 @@ describe('First HR leadership headcount EOS command', () => {
   it('offers three role-aware alternatives only after relevant context and never inserts without a click',()=>{
     render(<FounderHeadcountStart tenantId={TENANT} admitted />);
     fireEvent.click(screen.getByRole('button', { name: 'Create headcount request' }));
-    fireEvent.change(screen.getByRole('textbox', {name:'Work location'}),{target:{value:'Johannesburg'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'HR Director'}});
+    fireEvent.change(screen.getByRole('textbox',{name:'Department identifier'}),{target:{value:'HR'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Johannesburg'}});
     const field=screen.getByRole('textbox',{name:'Business justification'});
     expect(field).toHaveValue('');
     expect(screen.getByText('Governance and accountability')).toBeVisible();
@@ -340,7 +343,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.3.0-HR13-ENTERPRISE-INPUT-CERT
+ * VERSION: v2.3.1-HR13-ROLE-FIRST-TEST-REPAIR
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
