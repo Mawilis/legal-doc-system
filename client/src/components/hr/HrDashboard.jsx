@@ -3,7 +3,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.29.0-HR06-HIRING-SOURCE-FIRST-OPERATIONS
+ * VERSION: v2.29.1-HR06-CANONICAL-CAREERS-SOURCE
+ * CHANGELOG: v2.29.1-HR06-CANONICAL-CAREERS-SOURCE includes canonical CAREERS_PORTAL source vocabulary accepted by existing EOS candidate-create regression and preserves exact source string in command fingerprints.
  * CHANGELOG: v2.29.0-HR06-HIRING-SOURCE-FIRST-OPERATIONS converts hiring pipeline and candidate intake to role-first human operations with readable labels and independent EOS admissibility, while preserving protected identity source contracts, source-owned offer commands, audited readback and capacity boundaries.
  * CHANGELOG: v2.28.0-HR05-READBACK-BOUND-REFERENCE-CODES uses collision-checked department code proposals from the verified same-tenant EOS registry for selected/custom department titles and explicitly disables irrelevant sector selection under exact product scope.
  * CHANGELOG: v2.27.0-HR05-PRODUCT-ROLE-AND-DEPARTMENT-COVERAGE gives the position-title workflow a selectable role scope for all eight WILSY EOS products without implying tenant entitlements, while preserving the existing EOS position commands.
@@ -6070,7 +6071,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </select></label>
                   <label><span>Application source *</span><select required aria-label="Application source" value={hiringForm.source || ''} onChange={event=>setHiringForm(previous=>({...previous,source:event.target.value}))}>
                     <option value="">Choose a source</option>
-                    {['REFERRAL','CAREER_SITE','AGENCY','LINKEDIN','DIRECT','OTHER'].map(source=><option key={source} value={source}>{source.replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase())}</option>)}
+                    {['REFERRAL','CAREERS_PORTAL','CAREER_SITE','AGENCY','LINKEDIN','DIRECT','OTHER'].map(source=><option key={source} value={source}>{source.replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase())}</option>)}
                   </select></label>
                   <div className="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
                     <strong className="text-sm text-slate-900">Protected identity references</strong>
@@ -6283,7 +6284,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.29.0-HR06-HIRING-SOURCE-FIRST-OPERATIONS
+ * VERSION: v2.29.1-HR06-CANONICAL-CAREERS-SOURCE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
