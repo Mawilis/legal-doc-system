@@ -3,12 +3,15 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.8.0-HR06-HIRING-READABLE-INTERACTION
- * Changelog:      v2.8.0-HR06-HIRING-READABLE-INTERACTION aligns governed department profile and lifecycle styles.
+ * Version:        v2.10.0-HR11-LIGHT-HIRING-CONTRAST
+ * Changelog:      v2.10.0-HR11-LIGHT-HIRING-CONTRAST corrects white-surface Hiring metrics and selected text alongside Organization registry.
  * Authority:      Wilsy OS Core Governance
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
+ * Change log: 2026-11-29 v2.10.0-HR11-LIGHT-HIRING-CONTRAST gives Hiring metric captions, numeric values and descriptions explicit navy/slate text fill on light surfaces, with readable selection colours; no backend or business authority changes.
+ * Change log: 2026-11-29 v2.9.1-HR11-ORGANIZATION-SELECTION-CONTRAST prevents gold text on light highlighted selections within Organization registry controls.
+ * Change log: 2026-11-29 v2.9.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST removes inherited gold from Organization registry labels and input placeholder on white, with explicit browser text-fill and visible focus states; no EOS changes.
  * Change log: 2026-11-29 v2.8.0-HR06-HIRING-READABLE-INTERACTION corrects dark/gold legacy modal label inheritance on the white Hiring command surface, with readable inputs, contrast-safe body copy, responsive fields and accessible focus/disabled controls; zero EOS permission or source changes.
  * Change log: 2026-11-28 v2.7.0-M03-HR03-BUSINESS-CONTEXT-READABILITY enforces readable dark navy headings, metrics and source text inside Workforce Organization, keeps one-line action label and icon, and protects footer clearance in responsive workspaces; no IAM or business authority changes.
  * Change log: 2026-11-28 v2.6.1-WORKFORCE-SEARCH-ICON-CONTRAST fixes the Workforce search icon to high-contrast navy on white, with an explicit stroke override and stable size; no other surface, source or authority changes.
@@ -2071,8 +2074,94 @@
   }
 }
 
+/* HR11: Organization is a WHITE source-owned operating surface.
+   The prior fix scoped headings only; nested label and placeholder text still
+   inherited legacy gold and translucent text fills. Do not use gold on white.
+   Explicit Chromium text fill and normal opacity keep the result readable. */
+.peopleSurface section[aria-labelledby="workforce-organization-heading"] [role="search"][aria-label="Filter authorized organization records"] label,
+.peopleSurface section[aria-labelledby="workforce-organization-heading"] [role="search"][aria-label="Filter authorized organization records"] label > span {
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.peopleSurface section[aria-labelledby="workforce-organization-heading"] [role="search"][aria-label="Filter authorized organization records"] :is(input, select) {
+  background: #ffffff !important;
+  color: #102744 !important;
+  -webkit-text-fill-color: #102744 !important;
+  opacity: 1 !important;
+  border: 1px solid #91a9c5 !important;
+  caret-color: #173c70 !important;
+  color-scheme: light;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-weight: 500;
+}
+.peopleSurface section[aria-labelledby="workforce-organization-heading"] [role="search"][aria-label="Filter authorized organization records"] input::placeholder {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  opacity: 1 !important;
+  font-weight: 400 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+.peopleSurface section[aria-labelledby="workforce-organization-heading"] [role="search"][aria-label="Filter authorized organization records"] :is(input, select, button):focus-visible {
+  outline: 3px solid #1d4ed8 !important;
+  outline-offset: 2px;
+}
+.peopleSurface section[aria-labelledby="workforce-organization-heading"] [role="search"][aria-label="Filter authorized organization records"] button:disabled {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  background: #f8fafc !important;
+  opacity: 1 !important;
+  cursor: not-allowed;
+}
+
+/* Selection contrast is explicit too: the browser or a legacy ::selection
+   rule must not render pale gold lettering over a light selection highlight. */
+.peopleSurface section[aria-labelledby="workforce-organization-heading"] [role="search"][aria-label="Filter authorized organization records"] ::selection {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #173c70 !important;
+}
+/* HR11: Hiring is a light workspace. Legacy .hrKpis and People typography
+   apply gold/-webkit-text-fill-color to metrics even with inline dark colors.
+   Scope explicit neutral foregrounds to the actual live Hiring source section. */
+.peopleSurface section[aria-labelledby="people-hiring-heading"] > div:nth-child(2) > div > span {
+  color: #334e6e !important;
+  -webkit-text-fill-color: #334e6e !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"] > div:nth-child(2) > div > strong {
+  color: #102744 !important;
+  -webkit-text-fill-color: #102744 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"] > div:nth-child(2) > div > small {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"] ::selection {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #173c70 !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"] :is(button, input, select, textarea):focus-visible {
+  outline: 3px solid #1d4ed8 !important;
+  outline-offset: 2px;
+}
+
 /* ARTIFACT: client/src/components/hr/HrDashboard.module.css
- * VERSION: v2.8.0-HR06-HIRING-READABLE-INTERACTION
+ * VERSION: v2.10.0-HR11-LIGHT-HIRING-CONTRAST
  * AUTHORITY BOUNDARY: Presentation only; source authorization remains exclusively Python EOS-owned.
  * TENANT POSTURE: No employee or tenant state in CSS; exact tenant boundary unchanged.
  * FAIL-CLOSED POSTURE: Source unavailability, denial and verified results remain distinct.
@@ -2417,7 +2506,7 @@
 
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.8.0-HR06-HIRING-READABLE-INTERACTION
+VERSION: v2.10.0-HR11-LIGHT-HIRING-CONTRAST
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
