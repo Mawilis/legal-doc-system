@@ -1,10 +1,11 @@
 # TITLE: WILSY OS HR16 Founder Corporate Evidence Certification
-# VERSION: v1.0.1-FOUNDER-BOUNDED-PYTHON-TEST-RUNNER
+# VERSION: v1.1.0-FOUNDER-CIPC-AND-APPOINTMENT-LINK-CERT
 # AUTHORITY: Source tests only; IAM and corporate verification are never granted by CI.
 # EPITOME: Certify Founder-only exact-tenant private CIPC document custody and client.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/founder-corporate-evidence.yml
 # COLLABORATION / OWNERSHIP: Corporate evidence router, authorization role/policy, Owner People, tests.
 # CERTIFICATION / UPDATE DATE: 2026-11-29
+# CHANGELOG: v1.1.0-FOUNDER-CIPC-AND-APPOINTMENT-LINK-CERT certifies the independent reviewer command/UI and approved source-bound Senior Architect position-headcount link on exact-head synthetic Python and client tests.
 # CHANGELOG: v1.0.1-FOUNDER-BOUNDED-PYTHON-TEST-RUNNER isolates the narrow HTTP synthetic tests from irrelevant third-party pytest plugins and caps execution to 120 seconds with verbose per-test progress.
 # CHANGELOG: v1.0.0-FOUNDER-CIPC-HTTP-AND-CLIENT-CERT requires exact-head backend regressions, client tests, and production build without live certificates or AWS credentials.
 # COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
@@ -18,13 +19,20 @@ on:
   pull_request:
     paths:
       - "tools/eos/api/founder_corporate_evidence_router.py"
+      - "tools/eos/api/founder_appointment_link_router.py"
+      - "tools/eos/auth/permission_namespace.py"
       - "tools/eos/api/server.py"
       - "tools/eos/auth/roles.py"
       - "tools/eos/auth/tenant_authority_policy.py"
       - "client/src/components/workspaces/FounderEmploymentReadiness.jsx"
+      - "client/src/components/workspaces/FounderCorporateEvidenceReview.jsx"
+      - "client/src/App.jsx"
+      - "client/src/components/hr/HrDashboard.jsx"
       - "client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx"
       - "client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js"
       - "tests/unit/test_hr16_founder_corporate_evidence_http.py"
+      - "tests/unit/test_hr16_founder_appointment_link_http.py"
+      - "client/src/__tests__/components/hr16CorporateReviewAuthority.test.js"
       - ".github/workflows/founder-corporate-evidence.yml"
   workflow_dispatch:
 
@@ -47,12 +55,15 @@ jobs:
       - name: Compile exact source and tests
         run: |
           python -m py_compile tools/eos/api/founder_corporate_evidence_router.py
+          python -m py_compile tools/eos/api/founder_appointment_link_router.py
+          python -m py_compile tools/eos/auth/permission_namespace.py
           python -m py_compile tools/eos/api/server.py
           python -m py_compile tools/eos/auth/roles.py
           python -m py_compile tools/eos/auth/tenant_authority_policy.py
           python -m py_compile tests/unit/test_hr16_founder_corporate_evidence_http.py
+          python -m py_compile tests/unit/test_hr16_founder_appointment_link_http.py
       - name: Exercise synthetic PDF KMS custody and negative cases
-        run: timeout 120s env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -vv -s tests/unit/test_hr16_founder_corporate_evidence_http.py
+        run: timeout 180s env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -vv -s tests/unit/test_hr16_founder_corporate_evidence_http.py tests/unit/test_hr16_founder_appointment_link_http.py
 
   corporate-evidence-client:
     name: Founder Headquarters contract and production build
@@ -70,12 +81,12 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci --include=dev --no-audit --no-fund --progress=false
       - name: Verify Founder appointment and custody surface
-        run: npx vitest run src/__tests__/components/hr16FounderEmploymentReadiness.test.js --maxWorkers=1
+        run: npx vitest run src/__tests__/components/hr16FounderEmploymentReadiness.test.js src/__tests__/components/hr16CorporateReviewAuthority.test.js --maxWorkers=1
       - name: Build production client
         run: npm run build
 
 # ARTIFACT: .github/workflows/founder-corporate-evidence.yml
-# VERSION: v1.0.1-FOUNDER-BOUNDED-PYTHON-TEST-RUNNER
+# VERSION: v1.1.0-FOUNDER-CIPC-AND-APPOINTMENT-LINK-CERT
 # AUTHORITY BOUNDARY: CI does not grant identity, directorship, employment or storage access.
 # TENANT POSTURE: Synthetic foreign-tenant denials and canonical source checks.
 # FAIL-CLOSED POSTURE: Any compile, test or build failure blocks certification.
