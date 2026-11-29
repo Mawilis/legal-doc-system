@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v2.3.1-HR13-ROLE-FIRST-TEST-REPAIR
+ * VERSION: v2.3.2-HR13-EMPLOYMENT-LABEL-CERT
  * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
  * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
  *          denied source entry and adverse server provenance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v2.3.2-HR13-EMPLOYMENT-LABEL-CERT validates human-readable fixed term label emitted by expanded employment category catalogue instead of obsolete hyphenated wording.
  * CHANGELOG: v2.3.1-HR13-ROLE-FIRST-TEST-REPAIR updates the context-suggestion test to enter role and department explicitly before the workplace, preserving the no-assumed-role guarantee.
  * CHANGELOG: v2.3.0-HR13-ENTERPRISE-INPUT-CERT checks unassumed role/department, non-HR job references, seven employment types, location suggestions, user-entered global sites, and contextual justification; retains EOS tenant and maker-checker assertions.
  * CHANGELOG: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS targets source-denied command feedback by its actual text instead of assuming there can be only one accessible status region in the composer's independent live source context.
@@ -189,7 +190,7 @@ describe('First HR leadership headcount EOS command', () => {
     expect(choice).toHaveLength(3);
     expect(choice[0].body).toContain('Regional Compliance Officer');
     expect(choice[0].body).toContain('COMPLIANCE');
-    expect(choice[0].body).toContain('fixed-term');
+    expect(choice[0].body).toContain('fixed term');
     expect(choice[0].body).toContain('Cape Town');
     expect(screen.getByRole('textbox',{name:'Business justification'})).toHaveValue('');
     expect(api.post).not.toHaveBeenCalled();
@@ -343,7 +344,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.3.1-HR13-ROLE-FIRST-TEST-REPAIR
+ * VERSION: v2.3.2-HR13-EMPLOYMENT-LABEL-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
