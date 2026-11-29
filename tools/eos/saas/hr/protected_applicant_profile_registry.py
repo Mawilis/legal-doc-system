@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected applicant profile custody registry.
-VERSION: v1.1.0-CRYPTOGRAPHIC-BINDING-CERT
+VERSION: v1.2.0-REQUISITION-BOUND-PII-CUSTODY
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Store encrypted applicant identity/contact records with exact-tenant
          transaction and immutable non-PII command evidence.
@@ -8,6 +8,7 @@ COLLABORATION / OWNERSHIP: Python EOS hiring lifecycle router owns authenticatio
     authorization, approved-headcount admission and command transaction.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.2.0-REQUISITION-BOUND-PII-CUSTODY — Binds encrypted applicant profiles, event replays and cryptographic scope to the exact approved requisition; cross-requisition candidates fail closed.
   v1.1.0-CRYPTOGRAPHIC-BINDING-CERT — Requires KMS decrypt and canonical payload validation before binding a profile to a candidate; hashes tenant/profile identifiers in KMS context to avoid exposing raw scope metadata in CloudTrail.
   v1.0.0-ENCRYPTED-APPLICANT-CUSTODY — Introduces KMS-encrypted applicant profile
   custody and exact-tenant, event-backed idempotent creation and binding reads.
@@ -37,7 +38,7 @@ from bson.binary import Binary
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.1.0-CRYPTOGRAPHIC-BINDING-CERT"
+VERSION = "v1.2.0-REQUISITION-BOUND-PII-CUSTODY"
 PROFILE_COLLECTION = "wilsy_hr_protected_applicant_profiles"
 PROFILE_EVENT_COLLECTION = "wilsy_hr_protected_applicant_profile_events"
 SCHEMA = "wilsy.hr.applicant_profile.v1"
@@ -110,11 +111,12 @@ def _reference(value: object) -> str:
     return value
 
 
-def _context(tenant_id: str, profile_reference: str) -> dict[str, str]:
+def _context(tenant_id: str, profile_reference: str, requisition_id: str) -> dict[str, str]:
     """Bind KMS operations cryptographically to tenant, profile and schema."""
     return {
         "tenant_scope_sha3_512": sha3_512(tenant_id.encode("utf-8")).hexdigest(),
         "profile_scope_sha3_512": sha3_512(profile_reference.encode("utf-8")).hexdigest(),
+        "requisition_scope_sha3_512": sha3_512(requisition_id.encode("utf-8")).hexdigest(),
         "schema": SCHEMA,
     }
 
@@ -158,12 +160,12 @@ class ProtectedApplicantProfileRegistry:
         except PyMongoError as error:
             raise ApplicantProfileError("APPLICANT_PROFILE_INDEX_UNAVAILABLE") from error
 
-    def _encrypt(self, *, tenant_id: str, profile_reference: str, plaintext: bytes) -> bytes:
+    def _encrypt(self, *, tenant_id: str, profile_reference: str, requisition_id: str, plaintext: bytes) -> bytes:
         """Encrypt applicant data through configured AWS KMS with scope-bound context."""
         try:
             response = self._kms.encrypt(
                 KeyId=self._key_id, Plaintext=plaintext,
-                EncryptionContext=_context(tenant_id, profile_reference),
+                EncryptionContext=_context(tenant_id, profile_reference, requisition_id),
             )
             result = response.get("CiphertextBlob")
             if not isinstance(result, bytes) or not result:
@@ -179,10 +181,11 @@ class ProtectedApplicantProfileRegistry:
             raise ApplicantProfileError("APPLICANT_PROFILE_CIPHERTEXT_INVALID")
         if row.get("schema") != SCHEMA:
             raise ApplicantProfileError("APPLICANT_PROFILE_SCHEMA_INVALID")
+        requisition = _scope(row.get("requisition_id"), "APPLICANT_PROFILE_REQUISITION_INVALID")
         try:
             response = self._kms.decrypt(
                 CiphertextBlob=bytes(blob),
-                EncryptionContext=_context(tenant_id, profile_reference),
+                EncryptionContext=_context(tenant_id, profile_reference, requisition),
             )
             plaintext = response.get("Plaintext")
             if not isinstance(plaintext, bytes) or not plaintext:
@@ -192,7 +195,7 @@ class ProtectedApplicantProfileRegistry:
             raise ApplicantProfileError("APPLICANT_PROFILE_DECRYPTION_UNAVAILABLE") from error
 
     def create_profile(
-        self, *, tenant_id: str, actor_principal_id: str, idempotency_key: str,
+        self, *, tenant_id: str, requisition_id: str, actor_principal_id: str, idempotency_key: str,
         fields: dict[str, str], session: object,
     ) -> str:
         """Persist encrypted identity and one non-PII creation event atomically.
@@ -203,6 +206,7 @@ class ProtectedApplicantProfileRegistry:
         reads and writes use the caller's transaction.
         """
         tenant = _scope(tenant_id, "APPLICANT_PROFILE_TENANT_INVALID")
+        requisition = _scope(requisition_id, "APPLICANT_PROFILE_REQUISITION_INVALID")
         actor = _scope(actor_principal_id, "APPLICANT_PROFILE_ACTOR_INVALID")
         key = _scope(idempotency_key, "APPLICANT_PROFILE_IDEMPOTENCY_INVALID")
         tx = _transaction(session)
@@ -213,12 +217,13 @@ class ProtectedApplicantProfileRegistry:
             )
             if prior is not None:
                 ref = _reference(prior.get("profile_reference"))
-                if prior.get("actor_principal_id") != actor or prior.get("action") != "APPLICANT_PROFILE_CREATED":
+                if (prior.get("actor_principal_id") != actor or prior.get("action") != "APPLICANT_PROFILE_CREATED"
+                    or prior.get("requisition_id") != requisition):
                     raise ApplicantProfileConflict("APPLICANT_PROFILE_DIVERGENT_REPLAY")
                 row = self._profiles.find_one(
                     {"tenant_id": tenant, "profile_reference": ref}, session=tx,
                 )
-                if row is None:
+                if row is None or row.get("requisition_id") != requisition:
                     raise ApplicantProfileError("APPLICANT_PROFILE_EVENT_INCONSISTENT")
                 prior_bytes = self._decrypt(tenant_id=tenant, profile_reference=ref, row=row)
                 if not hmac.compare_digest(prior_bytes, plaintext):
@@ -227,16 +232,17 @@ class ProtectedApplicantProfileRegistry:
 
             ref = REFERENCE_PREFIX + secrets.token_hex(16)
             ciphertext = self._encrypt(
-                tenant_id=tenant, profile_reference=ref, plaintext=plaintext,
+                tenant_id=tenant, profile_reference=ref, requisition_id=requisition, plaintext=plaintext,
             )
             now = datetime.now(timezone.utc)
             self._profiles.insert_one({
-                "tenant_id": tenant, "profile_reference": ref, "schema": SCHEMA,
-                "ciphertext": Binary(ciphertext), "kms_key_id": self._key_id,
+                "tenant_id": tenant, "profile_reference": ref, "requisition_id": requisition,
+                "schema": SCHEMA, "ciphertext": Binary(ciphertext), "kms_key_id": self._key_id,
                 "created_by_principal_id": actor, "created_at": now,
             }, session=tx)
             self._events.insert_one({
-                "tenant_id": tenant, "profile_reference": ref, "action": "APPLICANT_PROFILE_CREATED",
+                "tenant_id": tenant, "profile_reference": ref, "requisition_id": requisition,
+                "action": "APPLICANT_PROFILE_CREATED",
                 "actor_principal_id": actor, "idempotency_key": key,
                 "created_at": now, "schema": SCHEMA,
             }, session=tx)
@@ -248,7 +254,7 @@ class ProtectedApplicantProfileRegistry:
         except PyMongoError as error:
             raise ApplicantProfileError("APPLICANT_PROFILE_WRITE_UNAVAILABLE") from error
 
-    def verify_reference(self, *, tenant_id: str, profile_reference: str, session: object) -> None:
+    def verify_reference(self, *, tenant_id: str, requisition_id: str, profile_reference: str, session: object) -> None:
         """Validate durable, encrypted, exact-tenant profile custody before binding.
 
         This is an existence-and-structure check, not legal-identity proof.
@@ -257,6 +263,7 @@ class ProtectedApplicantProfileRegistry:
         """
         tenant = _scope(tenant_id, "APPLICANT_PROFILE_TENANT_INVALID")
         ref = _reference(profile_reference)
+        requisition = _scope(requisition_id, "APPLICANT_PROFILE_REQUISITION_INVALID")
         tx = _transaction(session)
         try:
             row = self._profiles.find_one(
@@ -264,7 +271,7 @@ class ProtectedApplicantProfileRegistry:
             )
         except PyMongoError as error:
             raise ApplicantProfileError("APPLICANT_PROFILE_READ_UNAVAILABLE") from error
-        if row is None:
+        if row is None or row.get("requisition_id") != requisition:
             raise ApplicantProfileNotFound("APPLICANT_PROFILE_NOT_FOUND")
         if (
             row.get("schema") != SCHEMA or
@@ -323,7 +330,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/protected_applicant_profile_registry.py
-# VERSION: v1.1.0-CRYPTOGRAPHIC-BINDING-CERT
+# VERSION: v1.2.0-REQUISITION-BOUND-PII-CUSTODY
 # AUTHORITY BOUNDARY: Caller-owned EOS IAM and transaction; registry never grants access.
 # TENANT POSTURE: Exact-tenant idempotent writes, reads, KMS context and binding checks.
 # FAIL-CLOSED POSTURE: Missing KMS, malformed ciphertext, diverging replays or absent custody reject.
