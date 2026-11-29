@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.7.0-HR14-CANONICAL-HEADCOUNT-ROUTES
+ * VERSION: v20.7.1-HR14-PEOPLE-REFRESH-ROUTE-ADMISSION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,6 +24,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
+ * CHANGELOG: v20.7.1-HR14-PEOPLE-REFRESH-ROUTE-ADMISSION admits the existing exact People URLs through the authenticated refresh guard and gives HR capacity a canonical /people/overview entry without changing EOS authorization.
  * CHANGELOG: v20.7.0-HR14-CANONICAL-HEADCOUNT-ROUTES adds authenticated /people/headcount and /people/headcount/new routes with the same capacity/tenant authority as Workforce; no bypass or legacy route.
  * CHANGELOG: v20.4.23-VISIBLE-HR-SWITCH-CONFIRMATION opens the global account menu to display the existing confirmation when an authorized Owner People capacity intent is received; no session action happens until confirmation.
  * CHANGELOG: v20.4.22-GOVERNED-HR-SWITCH-INTENT directs Owner People capacity-change requests into the existing global confirmation and EOS MFA-backed reauthentication, never immediate logout on a child-workspace click.
@@ -328,7 +329,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
   // The brand action returns to the HOME of the server-selected capacity.
   // No client-side role mutation, logout, or cross-capacity navigation.
   const currentHomeRoute = isHrCapacity
-    ? '/headquarters?section=hr-workspace'
+    ? '/people/overview'
     : currentCapacity === 'tenant_owner' ? '/headquarters' : '/';
   const institutionalTitle = sessionUser?.institutionalDesignation === 'Founder'
     && sessionUser?.tenantId === 'WILSYTENANT-4CD2FZ4O'
@@ -937,7 +938,7 @@ const SovereignRouter = () => {
     // Versioned legal acceptance is server-derived; the gate owns its own
     // status read and remains reachable at the compatibility /covenant path.
     if (location.pathname === '/covenant') return null;
-    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals'].includes(location.pathname) ? null : '/';
+    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
   }, [
     location.pathname,
     isAuthenticated,
@@ -1018,6 +1019,13 @@ const SovereignRouter = () => {
           ? <ErrorBoundary><FounderOrganizationApprovals /></ErrorBoundary>
           : <Navigate to="/headquarters" replace />
       } />
+      <Route path="/people/overview" element={
+        isAuthenticated && user && !systemServicesSession
+          ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
+            ? <Navigate to="/headquarters?section=hr-workspace" replace />
+            : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+          : <Navigate to="/" replace />
+      } />
       <Route path="/people/headcount/*" element={
         isAuthenticated && user && !systemServicesSession
           ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
@@ -1038,7 +1046,11 @@ const SovereignRouter = () => {
           : <Navigate to="/" replace />
       } />
       <Route path="/signature" element={<Navigate to="/covenant" replace />} />
-      <Route path="/" element={isAuthenticated && user ? <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary> : <Navigate to={unauthenticatedEntryPath} replace />} />
+      <Route path="/" element={isAuthenticated && user ? (
+        ['tenant_hr_director', 'tenant_hr_manager'].includes(user.businessRole || user.role)
+          ? <Navigate to="/people/overview" replace />
+          : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+      ) : <Navigate to={unauthenticatedEntryPath} replace />} />
       {/* Explicit /dashboard route for soft navigation */}
       <Route path="/dashboard" element={
         isAuthenticated && user ? <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary> : <Navigate to={unauthenticatedEntryPath} replace />
