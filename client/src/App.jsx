@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.4.23-VISIBLE-HR-SWITCH-CONFIRMATION
+ * VERSION: v20.7.0-HR14-CANONICAL-HEADCOUNT-ROUTES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,6 +24,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
+ * CHANGELOG: v20.7.0-HR14-CANONICAL-HEADCOUNT-ROUTES adds authenticated /people/headcount and /people/headcount/new routes with the same capacity/tenant authority as Workforce; no bypass or legacy route.
  * CHANGELOG: v20.4.23-VISIBLE-HR-SWITCH-CONFIRMATION opens the global account menu to display the existing confirmation when an authorized Owner People capacity intent is received; no session action happens until confirmation.
  * CHANGELOG: v20.4.22-GOVERNED-HR-SWITCH-INTENT directs Owner People capacity-change requests into the existing global confirmation and EOS MFA-backed reauthentication, never immediate logout on a child-workspace click.
  * CHANGELOG: v20.4.21-OWNER-PEOPLE-ROUTE-RECONCILIATION routes canonical Owner direct /people/workforce links to the Owner-admitted People governance section, preserving HR capacity routes and EOS IAM.
@@ -1016,6 +1017,13 @@ const SovereignRouter = () => {
           && user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
           ? <ErrorBoundary><FounderOrganizationApprovals /></ErrorBoundary>
           : <Navigate to="/headquarters" replace />
+      } />
+      <Route path="/people/headcount/*" element={
+        isAuthenticated && user && !systemServicesSession
+          ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
+            ? <Navigate to="/headquarters?section=hr-workspace" replace />
+            : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+          : <Navigate to="/" replace />
       } />
       <Route path="/people/workforce/*" element={
         isAuthenticated && user && !systemServicesSession
