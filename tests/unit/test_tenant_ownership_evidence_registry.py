@@ -103,6 +103,81 @@ def test_caller_shaped_evidence_cannot_be_appended() -> None:
     assert history.reads == history.writes == current.reads == current.writes == 0
 
 
+
+def test_verified_historyless_recovery_can_establish_first_revision_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Only independently verified GOVERNED_RECOVERY can seed an ownerless ledger."""
+    from tools.eos.auth import tenant_ownership_evidence_registry as module
+    from tools.eos.auth.tenant_ownership_verifier import TenantOwnershipOperation
+
+    class Event:
+        tenant_id = "tenant-a"
+        legal_entity_reference = "entity-a"
+        principal_id = "principal-a"
+        operation = TenantOwnershipOperation.GOVERNED_RECOVERY
+        command_id = "independent-recovery-1"
+        revision = 1
+        evidence_id = "verified-evidence-1"
+        recovery_independent_of_current_owner = True
+
+        def to_document(self) -> dict[str, object]:
+            return {
+                "tenant_id": self.tenant_id,
+                "command_id": self.command_id,
+                "revision": self.revision,
+            }
+
+    monkeypatch.setattr(module, "_event", lambda *args, **kwargs: Event())
+    registry, history, current = _registry()
+    evidence = SimpleNamespace(request=SimpleNamespace(tenant_id="tenant-a"))
+    result = registry.append(
+        evidence=evidence,  # type: ignore[arg-type]
+        command_id="independent-recovery-1", expected_revision=0, session=_Session(),
+    )
+    assert result.operation is TenantOwnershipOperation.GOVERNED_RECOVERY
+    assert history.writes == current.writes == 1
+
+
+def test_historyless_recovery_rejects_existing_unpointed_history(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An orphaned prior event is not silently replaced by forged genesis."""
+    from tools.eos.auth import tenant_ownership_evidence_registry as module
+    from tools.eos.auth.tenant_ownership_verifier import TenantOwnershipOperation
+    from tools.eos.auth.tenant_ownership_evidence_registry import (
+        TenantOwnershipEvidenceConflictError,
+    )
+
+    class Event:
+        tenant_id = "tenant-a"
+        legal_entity_reference = "entity-a"
+        principal_id = "principal-a"
+        operation = TenantOwnershipOperation.GOVERNED_RECOVERY
+        command_id = "independent-recovery-2"
+        revision = 1
+        evidence_id = "verified-evidence-2"
+        recovery_independent_of_current_owner = True
+
+    monkeypatch.setattr(module, "_event", lambda *args, **kwargs: Event())
+    registry, history, current = _registry()
+    calls = 0
+
+    def find_one(query: dict[str, object], **kwargs: object) -> object | None:
+        nonlocal calls
+        calls += 1
+        # Replay check is empty; historical check finds the orphaned record.
+        return None if calls == 1 else {"revision": 1}
+
+    monkeypatch.setattr(history, "find_one", find_one)
+    with pytest.raises(TenantOwnershipEvidenceConflictError, match="INITIAL_OWNERSHIP_HISTORY_ALREADY_EXISTS"):
+        registry.append(
+            evidence=SimpleNamespace(request=SimpleNamespace(tenant_id="tenant-a")),  # type: ignore[arg-type]
+            command_id="independent-recovery-2", expected_revision=0, session=_Session(),
+        )
+    assert history.writes == current.writes == 0
+
+
 def test_public_positive_evidence_constructor_remains_unavailable() -> None:
     with pytest.raises(TenantOwnershipVerificationError) as raised:
         VerifiedTenantOwnershipEvidence()
