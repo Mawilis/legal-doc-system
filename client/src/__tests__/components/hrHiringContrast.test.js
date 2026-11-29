@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.1.0-HR08-PROTECTED-APPLICANT-INTAKE
+ * VERSION: v1.2.0-REQUISITION-BOUND-INTAKE-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.2.0-REQUISITION-BOUND-INTAKE-CERT requires selected approved requisition to accompany protected PII creation.
  * CHANGELOG: v1.1.0-HR08-PROTECTED-APPLICANT-INTAKE asserts actual protected contact fields, profile custody command, server-issued candidate intake, approved requisition gate and no manual IDs while retaining contrast checks.
  * CHANGELOG: v1.0.2-HR06-EXACT-JSX-HIRING-LABEL requires the actual JSX icon and accessible Hiring context label, preserving contrast ratios and source-backed admission checks.
  * CHANGELOG: v1.0.1-HR06-EXACT-HIRING-UX-ASSERTIONS binds protected identity limitations to exact existing UI copy without claiming a server-issued candidate ID service exists.
@@ -67,6 +68,7 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('Email address *');
     expect(dashboard).toContain('Phone (optional)');
     expect(dashboard).toContain('hrService.createHiringApplicantProfile(');
+    expect(dashboard).toContain('{ ...profileFields, requisition_id: payload.requisition_id }');
     expect(dashboard).toContain('hrService.intakeHiringCandidate(');
     expect(dashboard).toContain('candidate_profile_reference: profileReceipt.profile_reference');
     expect(dashboard).toContain('aggregateId = acknowledgement?.candidate_id');
@@ -80,7 +82,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.1.0-HR08-PROTECTED-APPLICANT-INTAKE
+ * VERSION: v1.2.0-REQUISITION-BOUND-INTAKE-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
