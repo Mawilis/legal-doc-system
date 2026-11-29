@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.13.0-GOVERNED-ONBOARDING-TRANSPORT
+ * VERSION: v1.13.1-STRICT-ONBOARDING-GATES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,6 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
+ *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
  *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
  *   v1.12.0-EXACT-SCORECARD-READBACK adds direct immutable scorecard proof and bounded read envelopes with accurate total/hasMore metadata.
  *   v1.11.0-INTERVIEW-SCORECARD-TRANSPORT — Adds source-authorized interview rubric record/read commands with stable no-retry keys and exact-tenant bounded readback.
@@ -777,8 +778,14 @@ export const getHiringOnboardingPreparation = async (offerId, tenantId) => {
   if (!plan || plan.tenant_id!==scope || plan.offer_id!==offerId
     || plan.status!=='PREPARATION_ONLY' || plan.admission_ready!==false
     || !/^[a-f0-9]{128}$/.test(plan.fingerprint||'')
-    || !Number.isSafeInteger(plan.revision)
-    || Object.values(plan.admission_gates||{}).some(value=>value!=='BLOCKED')) {
+    || !Number.isSafeInteger(plan.revision) || plan.revision<1
+    || !/^ONB-[A-F0-9]{32}$/.test(plan.plan_id||'')
+    || !plan.admission_gates || typeof plan.admission_gates!=='object'
+    || Object.keys(plan.admission_gates).length!==3
+    || ['CANDIDATE_IDENTITY_PROOF','SIGNED_OFFER_ACCEPTANCE','EMPLOYEE_ADMISSION_AUTHORITY'].some(gate=>plan.admission_gates[gate]!=='BLOCKED')
+    || !plan.tasks || typeof plan.tasks!=='object'
+    || Object.keys(plan.tasks).length!==3
+    || ['WORKPLACE_READINESS','EQUIPMENT_READINESS','ORIENTATION_SCHEDULED'].some(task=>!['PENDING','CONFIRMED'].includes(plan.tasks[task]))) {
     throw createHrTransportError('HR_ONBOARDING_SOURCE_CONTRACT_INVALID',502);
   }
   return plan;
@@ -1216,7 +1223,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.13.0-GOVERNED-ONBOARDING-TRANSPORT
+ * VERSION: v1.13.1-STRICT-ONBOARDING-GATES
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
