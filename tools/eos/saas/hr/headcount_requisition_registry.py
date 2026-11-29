@@ -1,11 +1,12 @@
 """TITLE: WILSY OS transactional headcount requisition registry.
-VERSION: v1.1.0-M03-BOUNDED-HEADCOUNT-PAGINATION
+VERSION: v1.2.0-FOUNDER-DECISION-EVENT-BASIS
 AUTHORITY: WILSY OS Core Governance; Python Kennel EOS.
 EPITOME: Persists source-owned headcount requisitions and immutable lifecycle
          events with caller-owned transactions and exact-tenant paged views.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/headcount_requisition_registry.py
 COLLABORATION / OWNERSHIP: Canonical HR headcount router and its domain state machine.
 CERTIFICATION / UPDATE DATE: 2026-11-27.
+CHANGELOG: v1.2.0-FOUNDER-DECISION-EVENT-BASIS records the exact authorized Founder compensating basis on the immutable transactional decision event while preserving ordinary event schemas and snapshot fingerprints.
 CHANGELOG: v1.1.0-M03-BOUNDED-HEADCOUNT-PAGINATION adds bounded source-owned Overview list and
            snapshot-consistent total with precise tenant and session scope.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -315,7 +316,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/headcount_requisition_registry.py
-# VERSION: v1.1.0-M03-BOUNDED-HEADCOUNT-PAGINATION
+# VERSION: v1.2.0-FOUNDER-DECISION-EVENT-BASIS
 # AUTHORITY BOUNDARY: Caller-owned transaction, no IAM or employee admission authority.
 # TENANT POSTURE: All current, historical and overview records bound to exact tenant.
 # FAIL-CLOSED POSTURE: Invalid session, paging, source or persistence fails closed.
