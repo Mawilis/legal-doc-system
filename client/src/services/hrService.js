@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.9.0-CANDIDATE-EVIDENCE-CUSTODY-TRANSPORT
+ * VERSION: v1.10.0-PROTECTED-APPLICANT-INTAKE-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/hrService.js
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
- * CERTIFICATION / UPDATE DATE: 2026-11-12
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
+ *   v1.10.0-PROTECTED-APPLICANT-INTAKE-TRANSPORT — Adds explicit, no-retry transport for encrypted applicant custody and server-issued candidate intake without assigning source identity client-side.
  *   v1.9.0-CANDIDATE-EVIDENCE-CUSTODY-TRANSPORT — Adds authenticated raw-binary candidate-evidence upload and exact-version integrity-read adapters; callers must verify upload receipts by source readback.
  *   v1.8.0-EOS-HIRING-COMMAND-TRANSPORT — Adds exact-tenant, caller-idempotent adapters for existing EOS candidate and offer lifecycle commands without automatic mutation retries.
  *   v1.7.0-CANONICAL-HIRING-PAGE-READS — Adds read-only adapters for the canonical Python EOS candidate and offer pages.
@@ -520,6 +521,30 @@ const postHiringCommand = async (
  * @returns {Promise<Object>} EOS acknowledgement requiring tenant-scoped durable readback.
  * @throws {Error} On scope, key, network, EOS authorization or source failure.
  */
+/**
+ * @description Submit applicant contact fields exclusively to the KMS-backed EOS
+ * profile-custody route, which returns only an opaque source reference.
+ * @param {Object} data - Legal given/family names and contact channels.
+ * @param {string} tenantId - Exact authenticated tenant scope.
+ * @param {string} idempotencyKey - Stable per-profile creation command key.
+ * @returns {Promise<Object>} Opaque protected-profile reference, not proof of identity.
+ * @throws {Error} Any authorization, KMS, network or custody failure.
+ */
+export const createHiringApplicantProfile = (data, tenantId, idempotencyKey) =>
+  postHiringCommand('/hr/hiring/profiles', data, tenantId, idempotencyKey);
+
+/**
+ * @description Create a candidate with an ID issued by Python EOS rather than
+ * caller-generated identity; requires a durable encrypted profile reference.
+ * @param {Object} data - Approved requisition, protected profile reference and source.
+ * @param {string} tenantId - Exact authenticated tenant.
+ * @param {string} idempotencyKey - Stable candidate command key.
+ * @returns {Promise<Object>} Candidate lifecycle acknowledgement requiring readback.
+ * @throws {Error} Any source denial or unavailable authoritative custody.
+ */
+export const intakeHiringCandidate = (data, tenantId, idempotencyKey) =>
+  postHiringCommand('/hr/hiring/candidates/intake', data, tenantId, idempotencyKey);
+
 export const createHiringCandidate = (data, tenantId, idempotencyKey) =>
   postHiringCommand('/hr/hiring/candidates', data, tenantId, idempotencyKey);
 
@@ -1037,6 +1062,8 @@ export default {
   getRecruitmentCandidates,
   getHiringCandidates,
   getHiringOffers,
+  createHiringApplicantProfile,
+  intakeHiringCandidate,
   createHiringCandidate,
   transitionHiringCandidate,
   uploadHiringCandidateEvidence,
@@ -1074,7 +1101,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.9.0-CANDIDATE-EVIDENCE-CUSTODY-TRANSPORT
+ * VERSION: v1.10.0-PROTECTED-APPLICANT-INTAKE-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
