@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.0.1-CIPC-MULTIPART-FORM-CONTRACT
+VERSION: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK independently reads back the exact private S3 object, verifies KMS identity, metadata, length and SHA-512 bytes before committing custodied truth; failed readback remains an incomplete intent.
 CHANGELOG: v1.0.1-CIPC-MULTIPART-FORM-CONTRACT accepts the declared document kind and date as bounded multipart fields alongside the private PDF upload, enabling exact authenticated browser commands without query-string exposure.
 CHANGELOG: v1.0.0-CORPORATE-CIPC-KMS-CUSTODY adds exact-principal Founder-only bounded PDF
          upload, idempotent KMS object custody, durable PENDING_VERIFICATION evidence
@@ -242,6 +243,28 @@ async def register_corporate_evidence(
             ServerSideEncryption="aws:kms", SSEKMSKeyId=key_id,
             Metadata={"sha512": digest, "evidence-id": row["evidence_id"]},
         )
+        # A write acknowledgement is not proof of durable encrypted bytes.
+        # Read back the exact private object with the same KMS authority and
+        # compare its content, metadata, encryption and length before majority
+        # Mongo state can advance to CUSTODIED_PENDING_VERIFICATION.
+        verified = storage.get_object(Bucket=bucket, Key=row["object_key"])
+        body = verified.get("Body")
+        try:
+            returned = body.read(MAX_PDF_BYTES + 1) if body is not None else b""
+        finally:
+            if body is not None:
+                body.close()
+        if (
+            verified.get("ServerSideEncryption") != "aws:kms"
+            or verified.get("SSEKMSKeyId") != key_id
+            or verified.get("ContentLength") != len(pdf)
+            or verified.get("ContentType") != "application/pdf"
+            or verified.get("Metadata", {}).get("sha512") != digest
+            or verified.get("Metadata", {}).get("evidence-id") != row["evidence_id"]
+            or len(returned) != len(pdf)
+            or hashlib.sha512(returned).hexdigest() != digest
+        ):
+            raise HTTPException(503, "CORPORATE_EVIDENCE_PROVIDER_READBACK_INVALID")
     except (BotoCoreError, ClientError, OSError) as exc:
         raise HTTPException(503, "CORPORATE_EVIDENCE_PRIVATE_STORAGE_UNAVAILABLE") from exc
     finally:
@@ -277,7 +300,7 @@ async def register_corporate_evidence(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.0.1-CIPC-MULTIPART-FORM-CONTRACT
+# VERSION: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
