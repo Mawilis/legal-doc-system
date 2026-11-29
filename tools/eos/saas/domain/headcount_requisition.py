@@ -1,5 +1,8 @@
 """Governed WILSY workforce headcount requisition domain.
 
+VERSION: v1.1.0-WILSY-FOUNDER-COMPENSATING-HEADCOUNT-DECISION
+CHANGELOG: v1.1.0 preserves legacy independent approval fingerprints, while recognizing an explicit immutable canonical-WILSY compensating basis for same-principal decisions. EOS owner authorization and acknowledgment remain router-owned.
+
 This domain models headcount approval only. It does not create candidates,
 offers, employee records, global principals, tenant memberships, capacities,
 IAM grants, payroll commitments, or financial execution.
@@ -17,6 +20,9 @@ from typing import Final
 
 
 VERSION: Final[str] = "v1.0.0-HR-HEADCOUNT-REQUISITION"
+# The aggregate schema is unchanged: only compensating approvals carry a basis field.
+FOUNDER_DECISION_BASIS: Final[str] = "WILSY_CANONICAL_OWNER_HEADCOUNT_COMPENSATING_REVIEW_V1"
+WILSY_COMPANY_TENANT_ID: Final[str] = "WILSYTENANT-4CD2FZ4O"
 SCHEMA: Final[str] = "wilsy.hr.headcount_requisition.v1"
 _HEX_512 = re.compile(r"^[0-9a-f]{128}$")
 
@@ -67,6 +73,7 @@ class HeadcountApproval:
     decision: RequisitionDecision | str
     reason: str
     decided_at: datetime
+    decision_basis: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "decision_id", _required("decision_id", self.decision_id))
@@ -78,6 +85,8 @@ class HeadcountApproval:
             raise RequisitionError("REQUISITION_DECISION_INVALID") from error
         object.__setattr__(self, "decision", decision)
         object.__setattr__(self, "decided_at", _timestamp(self.decided_at))
+        if self.decision_basis is not None and self.decision_basis != FOUNDER_DECISION_BASIS:
+            raise RequisitionError("REQUISITION_DECISION_BASIS_INVALID")
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,8 +138,17 @@ class HeadcountRequisition:
                 raise RequisitionError("REQUISITION_SUBMISSION_EVIDENCE_REQUIRED")
             if self.approval is None:
                 raise RequisitionError("REQUISITION_DECISION_EVIDENCE_REQUIRED")
-            if self.approval.actor_principal_id in {self.requested_by_principal_id, self.submitted_by_principal_id}:
+            self_decision = self.approval.actor_principal_id in {
+                self.requested_by_principal_id, self.submitted_by_principal_id,
+            }
+            if self_decision and not (
+                self.tenant_id == WILSY_COMPANY_TENANT_ID
+                and self.approval.decision_basis == FOUNDER_DECISION_BASIS
+                and len(self.approval.reason) >= 20
+            ):
                 raise RequisitionError("REQUISITION_MAKER_CHECKER_VIOLATION")
+            if not self_decision and self.approval.decision_basis is not None:
+                raise RequisitionError("REQUISITION_FOUNDER_BASIS_NOT_APPLICABLE")
             expected = RequisitionDecision.APPROVE if status is RequisitionStatus.APPROVED else RequisitionDecision.REJECT
             if self.approval.decision is not expected:
                 raise RequisitionError("REQUISITION_DECISION_STATUS_MISMATCH")
@@ -149,6 +167,8 @@ class HeadcountRequisition:
             "reason": self.approval.reason,
             "decided_at": self.approval.decided_at.isoformat(),
         }
+        if self.approval and self.approval.decision_basis is not None:
+            approval["decision_basis"] = self.approval.decision_basis
         return {
             "tenant_id": self.tenant_id, "requisition_id": self.requisition_id,
             "department_id": self.department_id, "position_title": self.position_title,
@@ -182,9 +202,11 @@ class HeadcountRequisition:
         values = dict(payload)
         approval_data = values.pop("approval")
         if approval_data is not None:
-            if not isinstance(approval_data, dict) or set(approval_data) != {
+            if not isinstance(approval_data, dict) or set(approval_data) not in ({
                 "decision_id", "actor_principal_id", "decision", "reason", "decided_at"
-            }:
+            }, {
+                "decision_id", "actor_principal_id", "decision", "reason", "decided_at", "decision_basis"
+            }):
                 raise RequisitionError("REQUISITION_APPROVAL_SCHEMA_INVALID")
             approval_values = dict(approval_data)
             approval_values["decided_at"] = _parse_timestamp(approval_values["decided_at"])
@@ -217,8 +239,17 @@ class HeadcountRequisition:
         self._expect_revision(expected_revision)
         if self.status is not RequisitionStatus.SUBMITTED:
             raise RequisitionError("REQUISITION_ONLY_SUBMITTED_CAN_BE_DECIDED")
-        if approval.actor_principal_id in {self.requested_by_principal_id, self.submitted_by_principal_id}:
+        self_decision = approval.actor_principal_id in {
+            self.requested_by_principal_id, self.submitted_by_principal_id,
+        }
+        if self_decision and not (
+            self.tenant_id == WILSY_COMPANY_TENANT_ID
+            and approval.decision_basis == FOUNDER_DECISION_BASIS
+            and len(approval.reason) >= 20
+        ):
             raise RequisitionError("REQUISITION_MAKER_CHECKER_VIOLATION")
+        if not self_decision and approval.decision_basis is not None:
+            raise RequisitionError("REQUISITION_FOUNDER_BASIS_NOT_APPLICABLE")
         status = RequisitionStatus.APPROVED if approval.decision is RequisitionDecision.APPROVE else RequisitionStatus.REJECTED
         return HeadcountRequisition(
             tenant_id=self.tenant_id, requisition_id=self.requisition_id,
@@ -236,4 +267,5 @@ class HeadcountRequisition:
 
 
 __all__ = ["VERSION", "SCHEMA", "HeadcountApproval", "HeadcountRequisition",
-           "RequisitionDecision", "RequisitionError", "RequisitionStatus"]
+           "RequisitionDecision", "RequisitionError", "RequisitionStatus",
+    "FOUNDER_DECISION_BASIS", "WILSY_COMPANY_TENANT_ID"]
