@@ -1,11 +1,12 @@
 """TITLE: WILSY OS HR16 Founder Corporate Evidence HTTP Certificate
-VERSION: v1.0.0-FOUNDER-CIPC-EVIDENCE-HTTP-CERT
+VERSION: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST
 AUTHORITY: Python EOS synthetic dependency-overridden boundary regression.
 EPITOME: Prove exact Owner/Founder admission, no false director verification,
          private KMS custody, idempotency and transaction-backed immutable receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_corporate_evidence_http.py
 COLLABORATION / OWNERSHIP: founder_corporate_evidence_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST checks bounded reads under a synthetic low size limit instead of a resource-intensive 8 MiB multipart request; failure semantics remain identical.
 CHANGELOG: v1.0.0-FOUNDER-CIPC-EVIDENCE-HTTP-CERT checks scoped corporate custody and denies mistaken employment/director authority.
 COMPLIANCE: AGENTS.md, POPIA section 19, GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic PDF only, no actual identity or certificate.
@@ -149,7 +150,7 @@ def test_wrong_scope_identity_or_inactive_founder_denied(monkeypatch,tenant,role
 @pytest.mark.parametrize("file_content",[
     b"not a PDF",
     b"%PDF-1.7\n" + b"x"*200,
-    b"%PDF-1.7\n" + b"x"*(subject.MAX_PDF_BYTES+1)+b"%%EOF",
+
 ])
 def test_malformed_or_oversized_pdf_does_not_reach_private_storage(monkeypatch,file_content):
     """Reject bad PDF before provider, Mongo or identity evidence mutation."""
@@ -157,6 +158,16 @@ def test_malformed_or_oversized_pdf_does_not_reach_private_storage(monkeypatch,f
     result=send(client,data=file_content)
     assert result.status_code==422
     assert records.rows==[] and events.rows==[] and stored==[]
+
+
+def test_bound_is_enforced_before_storage_with_small_simulated_limit(monkeypatch):
+    """A reduced synthetic limit certifies bounded reads without uploading 8 MiB to CI."""
+    client, records, events, stored = harness(monkeypatch)
+    monkeypatch.setattr(subject, "MAX_PDF_BYTES", 128)
+    document = b"%PDF-1.7\\n" + b"x" * 180 + b"%%EOF"
+    result = send(client, data=document)
+    assert result.status_code == 422
+    assert records.rows == [] and events.rows == [] and stored == []
 
 
 def test_storage_failure_never_claims_custodied(monkeypatch):
@@ -173,7 +184,7 @@ def test_storage_failure_never_claims_custodied(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_corporate_evidence_http.py
-# VERSION: v1.0.0-FOUNDER-CIPC-EVIDENCE-HTTP-CERT
+# VERSION: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST
 # AUTHORITY BOUNDARY: Synthetic IAM only, never certificate attestation.
 # TENANT POSTURE: Foreign tenants and principal mismatch denied.
 # FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.
