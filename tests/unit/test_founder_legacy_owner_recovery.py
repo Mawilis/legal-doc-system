@@ -5,7 +5,7 @@ VERSION: v1.0.0-FOUNDER-HISTORYLESS-RECOVERY-CERT
 AUTHORITY: Isolated mocked repository and transaction tests; no IAM mutation.
 EPITOME: Verify no unverified principal, missing transaction, wrong tenant or
 invalid principal can create canonical TENANT_OWNER.
-ABSOLUTE CANONICAL PATH: tests/unit/test_founder_legacy_owner_recovery.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_founder_legacy_owner_recovery.py
 COLLABORATION / OWNERSHIP: WILSY Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-11-29
 CHANGELOG: v1.0.0-FOUNDER-HISTORYLESS-RECOVERY-CERT tests active-tenant,
