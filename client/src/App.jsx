@@ -853,6 +853,7 @@ const SovereignRouter = () => {
     authStage,
     loading: authLoading,
     logout,
+    sessionGeneration,
     updateSovereignIdentity,
   } = useAuth();
   // ✅ Use the new useTenants hook instead of useTenantContext
@@ -1043,7 +1044,7 @@ const SovereignRouter = () => {
           && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
           && (user.businessRole || user.role) === 'tenant_hr_director'
           ? <ErrorBoundary><FounderCorporateEvidenceReview
-              principalId={user.id} sessionGeneration={auth.sessionGeneration}/></ErrorBoundary>
+              principalId={user.id} sessionGeneration={sessionGeneration}/></ErrorBoundary>
           : <Navigate to="/people/overview" replace />
       } />
       <Route path="/people/offers" element={
