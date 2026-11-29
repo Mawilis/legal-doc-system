@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS immutable candidate interview scorecard registry.
-VERSION: v1.1.0-MONGO-TIMESTAMP-FINGERPRINT
+VERSION: v1.2.0-BOUNDED-SCORECARD-PAGES
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Persist rubric-bound numeric interview assessments against an existing
          exact-tenant candidate with immutable event evidence and safe readback.
@@ -9,6 +9,7 @@ COLLABORATION / OWNERSHIP: Hiring lifecycle router admits authorized actors,
     MongoDB transaction; this registry owns scorecard persistence only.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.2.0-BOUNDED-SCORECARD-PAGES — Adds deterministic tenant-first paginated reads and direct immutable scorecard lookup to prevent page-local results masquerading as complete history.
   v1.1.0-MONGO-TIMESTAMP-FINGERPRINT — Normalizes event time to MongoDB millisecond storage precision before fingerprinting so durable readback remains cryptographically consistent.
   v1.0.0-HR09-IMMUTABLE-SCORECARDS — Adds non-narrative rubric scores, source
   revision binding, exact-tenant immutable events and replay reconciliation.
@@ -36,7 +37,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.1.0-MONGO-TIMESTAMP-FINGERPRINT"
+VERSION = "v1.2.0-BOUNDED-SCORECARD-PAGES"
 COLLECTION = "wilsy_hr_interview_scorecards"
 EVENT_COLLECTION = "wilsy_hr_interview_scorecard_events"
 SCHEMA = "wilsy.hr.interview_scorecard.v1"
@@ -237,21 +238,50 @@ class InterviewScorecardRegistry:
         _validate_scores(row["scores"])
         return {**row, "created_at": created.isoformat()}
 
-    def list_candidate(
-        self, *, tenant_id: str, candidate_id: str, session: object,
-    ) -> list[dict[str, object]]:
-        """Return bounded immutable assessments under exact tenant and candidate."""
+    def get(
+        self, *, tenant_id: str, candidate_id: str, scorecard_id: str,
+        session: object,
+    ) -> dict[str, object]:
+        """Verify one immutable scorecard by exact tenant, candidate and ID."""
         tx = _tx(session)
         tenant = _scope(tenant_id, "INTERVIEW_TENANT_INVALID")
         candidate = _scope(candidate_id, "INTERVIEW_CANDIDATE_INVALID")
+        identifier = _scope(scorecard_id, "INTERVIEW_SCORECARD_ID_INVALID")
+        if _SCORECARD_ID.fullmatch(identifier) is None:
+            raise InterviewScorecardError("INTERVIEW_SCORECARD_ID_INVALID")
         try:
-            rows = list(self._records.find(
-                {"tenant_id": tenant, "candidate_id": candidate},
-                projection={"_id": False}, session=tx,
-            ).sort([("created_at", ASCENDING), ("scorecard_id", ASCENDING)]).limit(100))
+            row = self._records.find_one(
+                {"tenant_id": tenant, "candidate_id": candidate, "scorecard_id": identifier},
+                session=tx,
+            )
         except PyMongoError as error:
             raise InterviewScorecardError("INTERVIEW_READ_UNAVAILABLE") from error
-        return [self._verify(row) for row in rows]
+        if row is None:
+            raise InterviewScorecardNotFound("INTERVIEW_SCORECARD_NOT_FOUND")
+        row.pop("_id", None)
+        return self._verify(row)
+
+    def list_candidate(
+        self, *, tenant_id: str, candidate_id: str, limit: int, offset: int,
+        session: object,
+    ) -> tuple[list[dict[str, object]], int]:
+        """Return snapshot-consistent bounded pages and authoritative total."""
+        tx = _tx(session)
+        tenant = _scope(tenant_id, "INTERVIEW_TENANT_INVALID")
+        candidate = _scope(candidate_id, "INTERVIEW_CANDIDATE_INVALID")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise InterviewScorecardError("INTERVIEW_PAGE_LIMIT_INVALID")
+        if type(offset) is not int or not 0 <= offset <= 1_000_000:
+            raise InterviewScorecardError("INTERVIEW_PAGE_OFFSET_INVALID")
+        scope = {"tenant_id": tenant, "candidate_id": candidate}
+        try:
+            total = self._records.count_documents(scope, session=tx)
+            rows = list(self._records.find(
+                scope, projection={"_id": False}, session=tx,
+            ).sort([("created_at", ASCENDING), ("scorecard_id", ASCENDING)]).skip(offset).limit(limit))
+        except PyMongoError as error:
+            raise InterviewScorecardError("INTERVIEW_READ_UNAVAILABLE") from error
+        return [self._verify(row) for row in rows], total
 
 
 __all__ = [
@@ -261,7 +291,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_scorecard_registry.py
-# VERSION: v1.1.0-MONGO-TIMESTAMP-FINGERPRINT
+# VERSION: v1.2.0-BOUNDED-SCORECARD-PAGES
 # AUTHORITY BOUNDARY: Router authenticates actor, verifies candidate stage and evidence.
 # TENANT POSTURE: Tenant-first immutable registry, event and idempotency predicates.
 # FAIL-CLOSED POSTURE: Missing scope, evidence, payload integrity, and replays reject.
