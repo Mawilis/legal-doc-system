@@ -1,5 +1,5 @@
 """TITLE: WILSY HR09 interview scorecard real MongoDB transactions.
-VERSION: v1.0.0-HR09-REPLICA-SET-CONTRACT
+VERSION: v1.1.0-HR09-PAGED-REPLICA-SET-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Certifies immutable rubric evidence, source replay, unique reviewer
          constraint, exact tenant isolation and persisted snapshot integrity.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Python EOS hiring CI with disposable Mongo replica set.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.1.0-HR09-PAGED-REPLICA-SET-CONTRACT verifies exact read and authoritative pagination after skip in real MongoDB.
   v1.0.0-HR09-REPLICA-SET-CONTRACT — Tests source commit/readback and conflict
   handling using majority writes and snapshot transactions against real Mongo.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -78,13 +79,21 @@ def test_interview_rubric_persists_immutably_and_replays_in_real_mongo():
         assert first == replay
         readback = tx(lambda session: registry.list_candidate(
             tenant_id=payload["tenant_id"], candidate_id=payload["candidate_id"],
-            session=session,
+            limit=50, offset=0, session=session,
         ))
-        assert readback == [first]
+        assert readback == ([first], 1)
+        assert tx(lambda session: registry.get(
+            tenant_id=payload["tenant_id"], candidate_id=payload["candidate_id"],
+            scorecard_id=first["scorecard_id"], session=session,
+        )) == first
+        assert tx(lambda session: registry.list_candidate(
+            tenant_id=payload["tenant_id"], candidate_id=payload["candidate_id"],
+            limit=50, offset=1, session=session,
+        )) == ([], 1)
         assert tx(lambda session: registry.list_candidate(
             tenant_id="tenant-hr09-other", candidate_id=payload["candidate_id"],
-            session=session,
-        )) == []
+            limit=50, offset=0, session=session,
+        )) == ([], 0)
         assert records.count_documents({"tenant_id": payload["tenant_id"]}) == 1
         assert events.count_documents({"tenant_id": payload["tenant_id"]}) == 1
         with pytest.raises(InterviewScorecardConflict) as error:
@@ -106,7 +115,7 @@ def test_interview_rubric_persists_immutably_and_replays_in_real_mongo():
 
 
 # ARTIFACT: tests/integration/test_interview_scorecard_registry_real_mongo.py
-# VERSION: v1.0.0-HR09-REPLICA-SET-CONTRACT
+# VERSION: v1.1.0-HR09-PAGED-REPLICA-SET-CONTRACT
 # AUTHORITY BOUNDARY: Isolated persistence certificate only; HR IAM unchanged.
 # TENANT POSTURE: Disposable exact-tenant scoped snapshot transactions.
 # FAIL-CLOSED POSTURE: Divergent and duplicate scorer commands must reject.
