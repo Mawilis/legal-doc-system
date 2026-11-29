@@ -807,7 +807,9 @@ export function HeadcountIndependentDecision({
         const domainCode = typeof detail === 'string' ? detail
           : (detail && typeof detail === 'object' && !Array.isArray(detail)
             ? detail.code || detail.error_code : null);
-        const message = domainCode === 'HEADCOUNT_FOUNDER_DECISION_NOT_AUTHORIZED'
+        const message = domainCode === 'HEADCOUNT_DECISION_DRAFT_INSTRUCTIONS_UNRESOLVED'
+          ? 'The reason still contains unfinished drafting instructions. Replace the bracketed prompts with your own documented facts; no decision was recorded.'
+          : domainCode === 'HEADCOUNT_FOUNDER_DECISION_NOT_AUTHORIZED'
           ? 'This session is not authorized to use the WILSY Founder headcount control. Sign in as canonical Owner with a separately assigned headcount decision permission; no decision was recorded.'
           : domainCode === 'HEADCOUNT_FOUNDER_DECISION_REASON_REQUIRED'
             ? 'Founder compensating review requires a reason of at least 20 characters and an explicit acknowledgement. No decision was recorded.'
