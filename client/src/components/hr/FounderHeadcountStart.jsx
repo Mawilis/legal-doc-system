@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW
+ * VERSION: v3.4.1-FOUNDER-BASIS-READBACK
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.4.1-FOUNDER-BASIS-READBACK verifies the exact EOS compensating decision basis before reporting the Founder approval as accepted; normal independent decisions retain their existing readback contract.
  * CHANGELOG: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW adds explicit canonical Owner self-decision acknowledgement and 20-character substantive reason before sending a distinct EOS decision body, while preserving separate HR Director review and server-only authorization.
  * CHANGELOG: v3.3.1-MAKER-CHECKER-DENIAL-CLARITY translates the exact EOS requisition maker-checker domain denial into safe, actionable reviewer guidance; HTTP 422 alone is not incorrectly interpreted as maker-checker and no authority is widened.
  * CHANGELOG: v3.3.0-ROLE-AWARE-DECISION-CONTRAST enforces readable decision-dialog labels against inherited gold rules and provides explicitly selected, editable role-aware decision reasons derived only from the verified requisition fields. No approval facts or authority inferred.
@@ -774,7 +775,9 @@ export function HeadcountIndependentDecision({
       const data = response?.data;
       const expectedStatus = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
       if (data?.tenant_id !== requestedTenant || data?.requisition_id !== requisition.id
-          || data?.status !== expectedStatus) throw new Error('HEADCOUNT_DECISION_UNVERIFIED');
+          || data?.status !== expectedStatus
+          || (compensatingReview && data?.approval?.decision_basis !== 'WILSY_CANONICAL_OWNER_HEADCOUNT_COMPENSATING_REVIEW_V1'))
+        throw new Error('HEADCOUNT_DECISION_UNVERIFIED');
       setState({ kind: 'ACCEPTED', text: expectedStatus === 'APPROVED'
         ? 'EOS accepted the approval. Revalidating the request list…'
         : 'EOS recorded the rejection. Revalidating the request list…' });
@@ -960,7 +963,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW
+ * VERSION: v3.4.1-FOUNDER-BASIS-READBACK
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
