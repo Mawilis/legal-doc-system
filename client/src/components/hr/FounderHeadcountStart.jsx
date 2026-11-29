@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.4.1-FOUNDER-BASIS-READBACK
+ * VERSION: v3.4.2-DECISION-SENTENCE-CASE
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.4.2-DECISION-SENTENCE-CASE restores calm sentence-case typography to the decision dialog, removes inherited tracking/uppercase at its scoped boundary and shortens explicit Founder acknowledgement without altering the EOS decision payload or legal audit consent.
  * CHANGELOG: v3.4.1-FOUNDER-BASIS-READBACK verifies the exact EOS compensating decision basis before reporting the Founder approval as accepted; normal independent decisions retain their existing readback contract.
  * CHANGELOG: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW adds explicit canonical Owner self-decision acknowledgement and 20-character substantive reason before sending a distinct EOS decision body, while preserving separate HR Director review and server-only authorization.
  * CHANGELOG: v3.3.1-MAKER-CHECKER-DENIAL-CLARITY translates the exact EOS requisition maker-checker domain denial into safe, actionable reviewer guidance; HTTP 422 alone is not incorrectly interpreted as maker-checker and no authority is widened.
@@ -850,13 +851,13 @@ export function HeadcountIndependentDecision({
     {open && createPortal(
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 px-3 py-4 sm:px-6"
         data-testid="headcount-decision-backdrop">
-        <style>{`.wilsyDecisionDialog, .wilsyDecisionDialog h2, .wilsyDecisionDialog h3, .wilsyDecisionDialog label, .wilsyDecisionDialog legend, .wilsyDecisionDialog p, .wilsyDecisionDialog dt, .wilsyDecisionDialog dd {color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;} .wilsyDecisionDialog textarea{color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;background:#fff !important;} .wilsyDecisionDialog textarea::placeholder{color:#475569 !important;-webkit-text-fill-color:#475569 !important;} .wilsyDecisionDialog .wilsyDecisionConfirm,.wilsyDecisionDialog .wilsyDecisionStatus{color:#fff !important;-webkit-text-fill-color:#fff !important;} .wilsyDecisionDialog .wilsyDecisionStatus{background:#b45309 !important;} .wilsyDecisionDialog button{color:#1e3a8a !important;-webkit-text-fill-color:#1e3a8a !important;} .wilsyDecisionDialog .wilsyDecisionConfirm{color:#fff !important;-webkit-text-fill-color:#fff !important;}`}</style>
+        <style>{`.wilsyDecisionDialog, .wilsyDecisionDialog h2, .wilsyDecisionDialog h3, .wilsyDecisionDialog label, .wilsyDecisionDialog legend, .wilsyDecisionDialog p, .wilsyDecisionDialog dt, .wilsyDecisionDialog dd {color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;text-transform:none !important;letter-spacing:normal !important;font-variant:normal !important;} .wilsyDecisionDialog button, .wilsyDecisionDialog button span, .wilsyDecisionDialog textarea, .wilsyDecisionDialog fieldset {text-transform:none !important;letter-spacing:normal !important;font-variant:normal !important;} .wilsyDecisionDialog label, .wilsyDecisionDialog legend {font-size:14px;line-height:1.55;}  .wilsyDecisionDialog textarea{color:#0f172a !important;-webkit-text-fill-color:#0f172a !important;background:#fff !important;} .wilsyDecisionDialog textarea::placeholder{color:#475569 !important;-webkit-text-fill-color:#475569 !important;} .wilsyDecisionDialog .wilsyDecisionConfirm,.wilsyDecisionDialog .wilsyDecisionStatus{color:#fff !important;-webkit-text-fill-color:#fff !important;} .wilsyDecisionDialog .wilsyDecisionStatus{background:#b45309 !important;} .wilsyDecisionDialog button{color:#1e3a8a !important;-webkit-text-fill-color:#1e3a8a !important;} .wilsyDecisionDialog .wilsyDecisionConfirm{color:#fff !important;-webkit-text-fill-color:#fff !important;}`}</style>
         <section role="dialog" aria-modal="true" aria-labelledby={dialogHeadingId}
           aria-describedby={dialogHelpId} tabIndex={-1} ref={dialogRef}
           className="wilsyDecisionDialog flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900 shadow-2xl focus:outline-none">
           <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-600">People · Headcount decision</p>
+              <p className="text-xs font-semibold text-slate-600">People · Headcount decision</p>
               <h2 id={dialogHeadingId} className="mt-1 text-xl font-bold leading-snug text-slate-950">Review requisition</h2>
               <p className="mt-1 text-sm text-slate-600">{requisition.id}</p>
             </div>
@@ -868,7 +869,7 @@ export function HeadcountIndependentDecision({
           </header>
           <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Submitted requisition</p>
+              <p className="text-xs font-semibold text-slate-600">Submitted requisition</p>
               <h3 className="mt-1 text-lg font-bold text-slate-950">{requisition.title || 'Position not verified'}</h3>
               <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="font-semibold text-slate-600">Department</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.department || 'Unavailable'}</dd></div>
@@ -920,10 +921,10 @@ export function HeadcountIndependentDecision({
                 <input type="checkbox" checked={founderAcknowledged} disabled={state.kind==='PENDING'}
                   onChange={event=>{setFounderAcknowledged(event.target.checked);keyRef.current=null;setState({kind:'IDLE',text:''});}}
                   className="mt-1 h-4 w-4 shrink-0 accent-blue-800" />
-                I acknowledge that this is an auditable WILSY founding Owner compensating decision, not independent maker-checker review. My decision, reason and identity will be recorded by Python EOS.
+                I understand that I created this requisition and am making a Founder decision rather than an independent review. EOS will record my identity, decision and reason for audit.
               </label>}
               <label className="block text-sm font-bold text-slate-900" htmlFor="wilsy-headcount-decision-reason">
-                {decision === 'APPROVE' ? 'Approval reason' : 'Rejection reason'} <span aria-hidden="true">*</span>
+                {decision === 'APPROVE' ? 'Reason for approval' : 'Reason for rejection'} <span aria-hidden="true">*</span>
               </label>
               <textarea id="wilsy-headcount-decision-reason" required minLength={1} maxLength={2000}
                 rows={4} value={reason} disabled={state.kind === 'PENDING'}
@@ -932,7 +933,7 @@ export function HeadcountIndependentDecision({
                 placeholder={decision === 'APPROVE' ? 'State the business rationale and what has been verified.' : 'Explain the concern and what must change before resubmission.'}
                 className="mt-[-12px] block min-h-28 w-full resize-y rounded-lg border border-slate-400 bg-white p-3 text-base font-medium text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-800 disabled:opacity-60"/>
               <p id="wilsy-headcount-decision-reason-help" className="mt-[-12px] text-xs text-slate-600">
-                Required · {compensatingReview?'Founder minimum 20 characters · ':''}Up to 2,000 characters · {reason.length.toLocaleString()} entered. This reason becomes part of the EOS decision record.
+                {compensatingReview?'At least 20 characters · ':''}{reason.length.toLocaleString()}/2,000 characters. Your reason will be recorded with the decision.
               </p>
               {state.kind !== 'IDLE' && <p role={state.kind === 'ERROR' ? 'alert' : 'status'}
                 className={'rounded-lg border p-3 text-sm font-semibold leading-6 ' + (state.kind === 'ERROR'
@@ -963,7 +964,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.4.1-FOUNDER-BASIS-READBACK
+ * VERSION: v3.4.2-DECISION-SENTENCE-CASE
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
