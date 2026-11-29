@@ -1,7 +1,18 @@
-"""Governed WILSY workforce headcount requisition domain.
-
-VERSION: v1.1.0-WILSY-FOUNDER-COMPENSATING-HEADCOUNT-DECISION
-CHANGELOG: v1.1.0 preserves legacy independent approval fingerprints, while recognizing an explicit immutable canonical-WILSY compensating basis for same-principal decisions. EOS owner authorization and acknowledgment remain router-owned.
+"""TITLE: WILSY OS Governed Headcount Requisition Aggregate
+VERSION: v1.1.1-FOUNDER-HEADCOUNT-SOVEREIGN-ARTIFACT
+AUTHORITY: WILSY OS Python EOS domain; authorization remains in tenant IAM/router.
+EPITOME: Frozen revisioned aggregate with immutable fingerprint and distinct audited Founder compensating basis.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/headcount_requisition.py
+COLLABORATION / OWNERSHIP: Canonical EOS headcount HTTP commands and majority transactional registry.
+CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.1.1-FOUNDER-HEADCOUNT-SOVEREIGN-ARTIFACT adds the required sovereign module metadata and end seal without altering the existing Founder decision implementation.
+CHANGELOG: v1.1.0-WILSY-FOUNDER-COMPENSATING-HEADCOUNT-DECISION preserves legacy independent approval fingerprints, while recognizing an explicit immutable canonical-WILSY compensating basis for same-principal decisions. EOS owner authorization and acknowledgment remain router-owned.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Domain contains no credentials, candidate PII or mutation of identity authority.
+TENANT BOUNDARY: Founder compensating basis is valid only for exact WILSY company aggregate.
+AUTHORITY BOUNDARY: Domain does not grant IAM, Founder designation or business capacity; server verifies all three before transitions.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, offers, employee creation, payment or execution.
+PERSISTED SCHEMA VERSION: v1.0.0-HR-HEADCOUNT-REQUISITION (held stable for legacy fingerprints).
 
 This domain models headcount approval only. It does not create candidates,
 offers, employee records, global principals, tenant memberships, capacities,
@@ -269,3 +280,11 @@ class HeadcountRequisition:
 __all__ = ["VERSION", "SCHEMA", "HeadcountApproval", "HeadcountRequisition",
            "RequisitionDecision", "RequisitionError", "RequisitionStatus",
     "FOUNDER_DECISION_BASIS", "WILSY_COMPANY_TENANT_ID"]
+
+# ARTIFACT: tools/eos/saas/domain/headcount_requisition.py
+# VERSION: v1.1.1-FOUNDER-HEADCOUNT-SOVEREIGN-ARTIFACT
+# AUTHORITY BOUNDARY: Domain validation only; EOS authorized IAM and Founder verification required.
+# TENANT POSTURE: Canonical WILSY Founder self-decision basis only, customer tenants retain independent checker.
+# FAIL-CLOSED POSTURE: Unknown basis, invalid evidence and self-approval outside canonical Founder contract denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
