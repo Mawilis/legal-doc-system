@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE
+VERSION: v1.8.0-ENCRYPTED-PROFILE-BINDING
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.8.0-ENCRYPTED-PROFILE-BINDING — Adds KMS-encrypted applicant profile creation and exact-tenant profile custody verification to both candidate create routes; offer acceptance remains disabled.
   v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE — Adds a distinct authorized candidate intake route with server-issued opaque identity, exact-tenant approved-requisition checks, existing protected profile-reference contract, and transactionally reconciled idempotency replay. Does not claim to store PII or perform identity proofing.
   v1.6.0-SAFE-MY-WORK-PROJECTION — Adds an internal, source-owned, minimal
   action projection for Unified My Work. Candidate, offer-term, compensation,
@@ -20,7 +21,7 @@ CHANGELOG:
   v1.1.0-TENANT-SCOPED-HIRING-READ-PAGES — Adds bounded candidate and offer list reads using existing exact-tenant read capabilities and snapshot transactions.
   v1.0.0 — Establishes authenticated tenant-scoped candidate and offer lifecycle commands.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
-SECURITY / PRIVACY POSTURE: Request tenant comes from authenticated EOS context; candidate transition evidence is exact-tenant and digest-bound; institutional signatory enrollment alone is not candidate identity proof.
+SECURITY / PRIVACY POSTURE: Applicant names/contact details are encrypted by KMS in separate custody; candidate create binds only verified exact-tenant profile references. Candidate evidence is digest-bound; institutional signing is not identity proof.
 TENANT BOUNDARY: Every lifecycle read and command uses the exact authenticated tenant; platform-employer pairs are selected only for canonical WILSY.
 AUTHORITY BOUNDARY: Customer HR routes require active exact-tenant HR entitlement plus tenant IAM and applicable workforce currentness. Canonical WILSY employer routes use separately assigned platform-employer permissions through the same EOS resolver. Candidate transitions require exact evidence custody; offer acceptance remains disabled until a governed candidate identity source binds the signer to the candidate.
 FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, execution, or settlement authority is granted.
@@ -86,6 +87,11 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistry,
     HeadcountRequisitionRegistryError,
 )
+from tools.eos.saas.hr.protected_applicant_profile_registry import (
+    PROFILE_COLLECTION, PROFILE_EVENT_COLLECTION,
+    ProtectedApplicantProfileRegistry,
+    ApplicantProfileError, ApplicantProfileConflict, ApplicantProfileNotFound,
+)
 from tools.eos.saas.hr.hiring_lifecycle_registry import (
     CANDIDATE_COLLECTION, OFFER_COLLECTION, EVENT_COLLECTION,
     MAX_PAGE_LIMIT, MAX_PAGE_OFFSET, HiringLifecycleRegistry,
@@ -93,7 +99,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE"
+VERSION = "v1.8.0-ENCRYPTED-PROFILE-BINDING"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -156,6 +162,15 @@ class CandidateCreate(StrictModel):
     requisition_id: str = Field(min_length=1, max_length=180)
     candidate_profile_reference: str = Field(min_length=1, max_length=240)
     source: str = Field(min_length=1, max_length=120)
+
+
+class ApplicantProfileCreate(StrictModel):
+    """PII intake with KMS encryption, returning only an opaque reference."""
+
+    legal_given_name: str = Field(min_length=1, max_length=240)
+    legal_family_name: str = Field(min_length=1, max_length=240)
+    contact_email: str = Field(min_length=3, max_length=254)
+    contact_phone: str | None = Field(default=None, max_length=240)
 
 
 class CandidateIntake(StrictModel):
@@ -409,6 +424,80 @@ def _project_my_work(
     return _transaction(read)
 
 
+def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
+    """Bind exact-tenant KMS-backed custody; never fall back to plaintext."""
+    key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
+    region = os.environ.get("AWS_REGION", "").strip()
+    if not key_id or not region:
+        raise HTTPException(status_code=503, detail="APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED")
+    try:
+        kms = boto3.client("kms", region_name=region)
+        profiles = database.get_collection(
+            PROFILE_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
+            read_concern=ReadConcern("majority"),
+        )
+        events = database.get_collection(
+            PROFILE_EVENT_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
+            read_concern=ReadConcern("majority"),
+        )
+        ProtectedApplicantProfileRegistry.ensure_indexes(profiles, events)
+        return ProtectedApplicantProfileRegistry(
+            profiles, events, kms_client=kms, kms_key_id=key_id,
+        )
+    except ApplicantProfileError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="APPLICANT_PROFILE_DEPENDENCY_UNAVAILABLE") from error
+
+
+def _verify_profile(
+    custody: ProtectedApplicantProfileRegistry, *,
+    tenant_id: str, profile_reference: str, session: Any,
+) -> None:
+    """Reject a missing, invalid or cross-tenant profile before candidate writes."""
+    try:
+        custody.verify_reference(
+            tenant_id=tenant_id, profile_reference=profile_reference, session=session,
+        )
+    except ApplicantProfileNotFound as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except ApplicantProfileError as error:
+        status = 422 if error.code == "APPLICANT_PROFILE_REFERENCE_INVALID" else 503
+        raise HTTPException(status_code=status, detail=error.code) from error
+
+
+@router.post("/profiles", status_code=201)
+async def create_applicant_profile(
+    body: ApplicantProfileCreate,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_CREATE),
+):
+    """Create encrypted applicant custody; no identity proof, candidate, IAM or employment."""
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    custody = _profile_registry(database)
+    fields = body.model_dump(exclude_none=True)
+
+    def command(_hiring: HiringLifecycleRegistry, tx: Any) -> str:
+        try:
+            return custody.create_profile(
+                tenant_id=context.tenant_id, actor_principal_id=context.identity.identity_id,
+                idempotency_key=idempotency_key, fields=fields, session=tx,
+            )
+        except ApplicantProfileConflict as error:
+            raise HTTPException(status_code=409, detail=error.code) from error
+        except ApplicantProfileError as error:
+            status = 422 if error.code in {
+                "APPLICANT_PROFILE_FIELDS_INVALID", "APPLICANT_PROFILE_EMAIL_INVALID",
+                "APPLICANT_PROFILE_TOO_LARGE",
+            } else 503
+            raise HTTPException(status_code=status, detail=error.code) from error
+
+    ref = _transaction(command)
+    return {"profile_reference": ref, "custody_state": "ENCRYPTED"}
+
+
 @router.post("/candidates", status_code=201)
 async def create_candidate(
     body: CandidateCreate,
@@ -439,6 +528,7 @@ async def create_candidate(
     except HeadcountRequisitionRegistryError as error:
         raise HTTPException(status_code=503, detail=error.code) from error
     headcount_registry = HeadcountRequisitionRegistry(headcount_current, headcount_events)
+    custody = _profile_registry(database)
     now = datetime.now(timezone.utc)
     value = CandidateApplication(
         tenant_id=context.tenant_id, candidate_id=body.candidate_id,
@@ -465,6 +555,10 @@ async def create_candidate(
                 status_code=409,
                 detail="HIRING_APPROVED_REQUISITION_REQUIRED",
             )
+        _verify_profile(
+            custody, tenant_id=context.tenant_id,
+            profile_reference=body.candidate_profile_reference, session=tx,
+        )
         return registry.create_candidate(
             value, actor_principal_id=context.identity.identity_id,
             occurred_at=now, session=tx, idempotency_key=idempotency_key,
@@ -506,6 +600,7 @@ async def intake_candidate(
     except HeadcountRequisitionRegistryError as error:
         raise HTTPException(status_code=503, detail=error.code) from error
     headcount = HeadcountRequisitionRegistry(current, events)
+    custody = _profile_registry(db)
     actor_id = context.identity.identity_id
     tenant_id = context.tenant_id
 
@@ -521,6 +616,10 @@ async def intake_candidate(
         if requisition.status is not RequisitionStatus.APPROVED:
             raise HTTPException(status_code=409, detail="HIRING_APPROVED_REQUISITION_REQUIRED")
 
+        _verify_profile(
+            custody, tenant_id=tenant_id,
+            profile_reference=body.candidate_profile_reference, session=tx,
+        )
         prior = db[EVENT_COLLECTION].find_one(
             {"tenant_id": tenant_id, "idempotency_key": idempotency_key},
             session=tx,
@@ -947,9 +1046,9 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE
+# VERSION: v1.8.0-ENCRYPTED-PROFILE-BINDING
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
-# FAIL-CLOSED POSTURE: Candidate intake requires approved headcount and an existing protected profile reference; does not ingest PII or establish identity proof. Candidate transitions require digest-bound custody; offer acceptance remains disabled pending identity binding.
+# FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no payment or settlement route is exposed.
 # END OF WILSY OS SOVEREIGN ARTIFACT
