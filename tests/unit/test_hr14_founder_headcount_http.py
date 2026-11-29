@@ -1,10 +1,11 @@
 """TITLE: WILSY OS HR14 Founder headcount decision HTTP governance.
-VERSION: v1.2.0-OWNER-HEADCOUNT-READ-DENIAL-CERT
+VERSION: v1.2.1-INCOMPLETE-REASON-DENIAL-CERT
 AUTHORITY: Python EOS strict decision HTTP contract tests.
 EPITOME: Validate canonical Owner context, explicit acknowledgement and no foreign tenant override.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr14_founder_headcount_http.py
 COLLABORATION / OWNERSHIP: headcount_requisition_router, tenant_authorization_http.
 CERTIFICATION / UPDATE DATE: 2026-11-29
+CHANGELOG: v1.2.1-INCOMPLETE-REASON-DENIAL-CERT rejects unreplaced instructional brackets before EOS transactions, including non-Founder decisions.
 CHANGELOG: v1.2.0-OWNER-HEADCOUNT-READ-DENIAL-CERT asserts a non-Founder Owner is denied read access despite a synthetic headcount read IAM grant.
 CHANGELOG: v1.1.0 certifies unique active durable Founder designation inside the transaction and preserves independent IAM checks.
 CHANGELOG: v1.0.0 pins authenticated compensating body, Owner capacity, explicit reason and domain self-decision denial; all admission dependencies remain independently required in production.
@@ -123,6 +124,18 @@ def test_founder_reason_minimum_enforced_before_transaction(monkeypatch):
     assert state["persisted"] is None
 
 
+@pytest.mark.parametrize("ack,reason", [
+    (True, "Documented people operations requirement. [State the evidence personally verified before approval.]"),
+    (False, "Decision deferred because [identify the exact missing supporting evidence]."),
+])
+def test_unfinished_reason_instructions_rejected_before_any_transaction(monkeypatch, ack, reason):
+    test_client, state = client(monkeypatch)
+    response = post(test_client, payload(ack=ack, reason=reason))
+    assert response.status_code == 422
+    assert response.json()["detail"] == "HEADCOUNT_DECISION_DRAFT_INSTRUCTIONS_UNRESOLVED"
+    assert state["persisted"] is None
+
+
 def test_durable_founder_identity_requires_exact_unique_active_designation(monkeypatch):
     """Authoritative institutional designation denies duplicate, inactive and nonfounder subjects."""
     class Cursor:
@@ -170,7 +183,7 @@ def test_owner_headcount_read_denies_without_durable_founder_designation(monkeyp
 
 
 # ARTIFACT: tests/unit/test_hr14_founder_headcount_http.py
-# VERSION: v1.2.0-OWNER-HEADCOUNT-READ-DENIAL-CERT
+# VERSION: v1.2.1-INCOMPLETE-REASON-DENIAL-CERT
 # AUTHORITY BOUNDARY: Synthetic dependency overrides never issue a real tenant permission.
 # TENANT POSTURE: Cross-tenant acknowledgement denied.
 # FAIL-CLOSED POSTURE: No-ack, wrong role and weak reason denied before mutation.
