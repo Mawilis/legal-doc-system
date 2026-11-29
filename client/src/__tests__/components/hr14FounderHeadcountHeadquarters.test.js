@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.2.0-FOUNDER-DECISION-SENTENCE-CASE-CERT
+ * VERSION: v1.3.0-HEADCOUNT-DECISION-HISTORY-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.3.0 ensures terminal approved/rejected decisions remain visible with source-verified reason, decision reference, time and basis, without changing pending actions.
  * CHANGELOG: v1.2.0 verifies calm sentence-case text, a concise human-readable Founder acknowledgement, and retained minimum-length/affirmative EOS gates.
  * CHANGELOG: v1.1.0 checks scoped high contrast on the Founder queue heading, record data, amber status and review button under inherited OS chrome styles without changing real EOS authorization.
  * CHANGELOG: v1.0.0 certifies Headquarter's sidebar/card, persisted section route, dedicated Owner source, maker acknowledgement and no access bypass.
@@ -26,6 +27,20 @@ const app=src('App.jsx');
 const decisions=src('components/hr/FounderHeadcountStart.jsx');
 
 describe('HR14 Founder headcount discoverability and authority',()=>{
+  it('preserves completed decision records with verified EOS reason, date and basis',()=>{
+    expect(owner).toContain('Decision history');
+    expect(owner).toContain("item.status==='APPROVED'||item.status==='REJECTED'");
+    expect(owner).toContain('decision_evidence.decision_id');
+    expect(owner).toContain('decision_evidence.decided_at');
+    expect(owner).toContain('decision_evidence.reason');
+    expect(owner).toContain('Founder compensating review');
+    expect(owner).toContain('Independent review');
+    expect(owner).toContain('fh-decision-approved');
+    expect(owner).toContain('fh-decision-rejected');
+    expect(owner).toContain("item.decision_evidence === null");
+    expect(owner).toContain("item.decision_evidence.decision === (item.status==='APPROVED'?'APPROVE':'REJECT')");
+  });
+
   it('keeps Founder decision labels sentence case without disabling acknowledgement',()=>{
     expect(decisions).toContain('text-transform:none !important;letter-spacing:normal !important');
     expect(decisions).toContain('Reason for approval');
@@ -76,7 +91,7 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
 });
 
 // ARTIFACT: client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
-// VERSION: v1.2.0-FOUNDER-DECISION-SENTENCE-CASE-CERT
+// VERSION: v1.3.0-HEADCOUNT-DECISION-HISTORY-CERT
 // AUTHORITY BOUNDARY: Static source checks only, server IAM required.
 // TENANT POSTURE: Canonical Founder Owner only.
 // FAIL-CLOSED POSTURE: No fallback to unverified records or legacy Owner self-approval.
