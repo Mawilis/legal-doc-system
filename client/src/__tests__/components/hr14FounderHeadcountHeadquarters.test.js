@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.3.0-HEADCOUNT-DECISION-HISTORY-CERT
+ * VERSION: v1.4.0-LEGACY-EOS-DECISION-READBACK-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.4.0 verifies narrow legacy EOS terminal evidence recovery with cross-matched ID, status, revision, department and fingerprint and fail-closed mismatch reporting.
  * CHANGELOG: v1.3.0 ensures terminal approved/rejected decisions remain visible with source-verified reason, decision reference, time and basis, without changing pending actions.
  * CHANGELOG: v1.2.0 verifies calm sentence-case text, a concise human-readable Founder acknowledgement, and retained minimum-length/affirmative EOS gates.
  * CHANGELOG: v1.1.0 checks scoped high contrast on the Founder queue heading, record data, amber status and review button under inherited OS chrome styles without changing real EOS authorization.
@@ -27,6 +28,18 @@ const app=src('App.jsx');
 const decisions=src('components/hr/FounderHeadcountStart.jsx');
 
 describe('HR14 Founder headcount discoverability and authority',()=>{
+  it('recovers terminal evidence from a compatible authenticated legacy EOS register',()=>{
+    expect(owner).toContain('hydrateHeadcountDecisionEvidence');
+    expect(owner).toContain("api.get('/hr/headcount-requisitions',{");
+    expect(owner).toContain("record.revision!==item.revision");
+    expect(owner).toContain("record.status!==item.status");
+    expect(owner).toContain("record.department_id!==item.department_id");
+    expect(owner).toContain("record.fingerprint");
+    expect(owner).toContain("HEADCOUNT_DECISION_SOURCE_MISMATCH");
+    expect(owner).toContain("if(!verified(authoritative,offset))");
+    expect(owner).toContain("item.decision_evidence===undefined");
+  });
+
   it('preserves completed decision records with verified EOS reason, date and basis',()=>{
     expect(owner).toContain('Decision history');
     expect(owner).toContain("item.status==='APPROVED'||item.status==='REJECTED'");
@@ -91,7 +104,7 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
 });
 
 // ARTIFACT: client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
-// VERSION: v1.3.0-HEADCOUNT-DECISION-HISTORY-CERT
+// VERSION: v1.4.0-LEGACY-EOS-DECISION-READBACK-CERT
 // AUTHORITY BOUNDARY: Static source checks only, server IAM required.
 // TENANT POSTURE: Canonical Founder Owner only.
 // FAIL-CLOSED POSTURE: No fallback to unverified records or legacy Owner self-approval.
