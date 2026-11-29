@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS
+ * VERSION: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK adds exact-tenant verified approved staffing-link readback and an explicit Founder acknowledgement command only for unique approved Senior Architect position and requisition, without granting identity or employment.
  * CHANGELOG: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS surfaces independent CIPC documentary reviewer attestation as a distinct restricted evidence state without inventing principal identity verification, current corporate authority or employment admission.
  * CHANGELOG: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY provides explicit safe PDF size/type guidance at selection instead of silently ignoring invalid document submissions.
  * CHANGELOG: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS requires a single approved Senior Architect position and matching department before showing candidate headcount context; a title match never claims an approved position-to-requisition link or recruitment authority.
@@ -74,6 +75,12 @@ export default function FounderEmploymentReadiness({
   scopeRef.current=scope;
   const seq=useRef(0);
   const evidenceSeq=useRef(0);
+  const linkSeq=useRef(0);
+  const [links,setLinks]=useState({scope:null,status:'PENDING',items:[],message:''});
+  const [linkAcknowledged,setLinkAcknowledged]=useState(false);
+  const [linkReason,setLinkReason]=useState('');
+  const [linkKey,setLinkKey]=useState('');
+  const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
   const [evidence,setEvidence]=useState({scope:null,status:'PENDING',items:[],message:''});
   const [documentKind,setDocumentKind]=useState('CIPC_COR14_3');
   const [documentDate,setDocumentDate]=useState('');
@@ -176,8 +183,44 @@ export default function FounderEmploymentReadiness({
     }
   };
 
+  const refreshLinks=useCallback(async()=>{
+    const request=++linkSeq.current,requested=scope;
+    if(!admitted){setLinks({scope:requested,status:'DENIED',items:[],message:'Current Owner session required.'});return;}
+    setLinks({scope:requested,status:'PENDING',items:[],message:''});
+    try{
+      const result=await api.get('/hr/founder/appointment-links',{headers:{'X-Tenant-ID':TENANT}});
+      if(request!==linkSeq.current||scopeRef.current!==requested)return;
+      const data=result?.data;
+      const verified=data?.schema==='WILSY-FOUNDER-APPOINTMENT-LINKS/V1'
+        && data.tenant_id===TENANT && data.employee_admitted===false
+        && Array.isArray(data.items) && Number.isSafeInteger(data.count)
+        && data.count===data.items.length && data.count<=50
+        && data.items.every(item=>typeof item?.position_id==='string'
+          && /^REQ-[A-F0-9]{24}$/.test(item.requisition_id||'')
+          && ['CURRENT_LINK','SOURCE_CHANGED'].includes(item.state)
+          && Number.isSafeInteger(item.position_revision)
+          && Number.isSafeInteger(item.requisition_revision)
+          && item.employee_admitted===false && item.identity_granted===false
+          && item.basis==='WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1');
+      if(!verified)throw Error('FOUNDER_LINK_READBACK_INVALID');
+      setLinks({scope:requested,status:'VERIFIED',items:data.items,message:''});
+    }catch(error){
+      if(request!==linkSeq.current||scopeRef.current!==requested)return;
+      const code=error?.response?.status;
+      setLinks({scope:requested,status:code===403?'DENIED':'UNAVAILABLE',items:[],
+        message:code===403?'EOS did not authorize the separate Organization and Headcount source reads.'
+          :'The current approved position-to-headcount link register was not verified.'});
+    }
+  },[admitted,scope]);
+  useEffect(()=>{void refreshLinks();return()=>{linkSeq.current+=1;}},[refreshLinks]);
+  useEffect(()=>{
+    setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+    setLinkSubmit({status:'IDLE',message:''});
+  },[scope]);
+
   const current=read.scope===scope?read:{status:'PENDING',items:[],total:0,hasMore:false,message:''};
   const currentEvidence=evidence.scope===scope?evidence:{status:'PENDING',items:[],message:''};
+  const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
   if(!admitted)return null;
   const positions=organizationVerified && Array.isArray(organizationRecords)
     ?organizationRecords.filter(item=>item.kind==='POSITION'
@@ -189,6 +232,54 @@ export default function FounderEmploymentReadiness({
   const positionState=!organizationVerified?'Unverified'
     :positions.length>1?'Multiple positions need review'
     :positions.length===1?'Approved position found':'Position not approved';
+  const verifiedLink=currentLinks.status==='VERIFIED'
+    ?currentLinks.items.find(item=>item.state==='CURRENT_LINK'
+      && positions.length===1 && item.position_id===positions[0].record_id
+      && matching.some(req=>req.requisition_id===item.requisition_id
+        && req.revision===item.requisition_revision)
+      && item.position_revision===positions[0].revision)
+    :null;
+  const mayLink=positions.length===1 && matching.length===1
+    && !current.hasMore && current.status==='VERIFIED'
+    && currentLinks.status==='VERIFIED' && !verifiedLink
+    && currentLinks.items.length===0;
+  const submitLink=async event=>{
+    event.preventDefault();
+    if(!mayLink||!linkAcknowledged||linkReason.trim().length<30
+      ||linkSubmit.status==='PENDING')return;
+    const requested=scope,position=positions[0],req=matching[0];
+    const key=linkKey||crypto.randomUUID();
+    if(!linkKey)setLinkKey(key);
+    setLinkSubmit({status:'PENDING',message:'Linking the existing approved EOS sources…'});
+    try{
+      const response=await api.post('/hr/founder/appointment-links',{
+        position_id:position.record_id,requisition_id:req.requisition_id,
+        expected_position_revision:position.revision,expected_requisition_revision:req.revision,
+        founder_acknowledged:true,reason:linkReason.trim(),
+      },{headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':key}});
+      if(scopeRef.current!==requested)return;
+      const data=response?.data;
+      if(data?.schema!=='WILSY-FOUNDER-APPOINTMENT-LINK/V1'
+        ||data?.tenant_id!==TENANT ||data?.record?.state!=='CURRENT_LINK'
+        ||data?.record?.employee_admitted!==false
+        ||data?.record?.position_id!==position.record_id
+        ||data?.record?.requisition_id!==req.requisition_id
+        ||data?.record?.basis!=='WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1')
+        throw Error('FOUNDER_LINK_COMMAND_UNVERIFIED');
+      await refreshLinks();
+      if(scopeRef.current!==requested)return;
+      setLinkSubmit({status:'SAVED',message:'Approved position and requisition linked in EOS. No employee or IAM record was created.'});
+      setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      setLinkSubmit({status:'FAILED',message:error?.response?.status===409
+        ?'An approved source changed or the command conflicted. Refresh current sources before retrying.'
+        :error?.response?.status===403
+        ?'Current Owner authority is not admitted for both Organization and Headcount decisions.'
+        :'EOS has not verified a persisted approved staffing link. Do not treat this as completed.'});
+    }
+  };
+
   const requisitionState=current.status!=='VERIFIED'?'Unverified'
     :positions.length!==1?'Position not uniquely verified'
     :matching.length?'Title and department match · linkage unverified'
@@ -239,11 +330,45 @@ export default function FounderEmploymentReadiness({
         <span className="founderEmployment__status founderEmployment__status--pending">{requisitionState}</span>
       </div>
       <div className="founderEmployment__item">
+        <div><h3>Approved position-to-headcount link</h3>
+          <p>{verifiedLink
+            ?'Current EOS binding '+verifiedLink.link_id+' · approved position and headcount revisions matched.'
+            :currentLinks.status==='VERIFIED'&&currentLinks.items.length>0
+              ?'Existing binding requires new source verification; it cannot be reused automatically.'
+              :currentLinks.message||'Source-owned linkage is separate from a matching title and department.'}</p></div>
+        <span className={'founderEmployment__status '+(verifiedLink?'founderEmployment__status--ready':'founderEmployment__status--pending')}>
+          {verifiedLink?'Current source link':currentLinks.status==='PENDING'?'Verifying':'Not linked'}
+        </span>
+      </div>
+      <div className="founderEmployment__item">
         <div><h3>Employment admission</h3>
           <p>Accepted offer, independent corporate/employment authorization, identity binding and employee registration are not yet certified. Candidate intake is not employment.</p></div>
         <span className="founderEmployment__status founderEmployment__status--pending">Not employed by this workflow</span>
       </div>
     </div>
+    {mayLink && <form className="founderEmployment__evidence" onSubmit={submitLink}
+      aria-label="Link approved Senior Architect position to requisition">
+      <h3>Link approved Senior Architect staffing records</h3>
+      <p className="ownerPeople__meta">EOS independently checks the position, department, approved requisition and exact revisions. This does not create a candidate, employment, salary or access rights.</p>
+      <label style={{display:'grid',gap:6,fontSize:13,fontWeight:700}}>Reason for this staffing link
+        <textarea required minLength={30} maxLength={2000} rows={3}
+          value={linkReason} onChange={event=>setLinkReason(event.target.value)}
+          style={{minHeight:84,border:'1px solid #a0b5d2',borderRadius:8,
+            background:'#fff',color:'#193854',padding:11}}/>
+      </label>
+      <label style={{display:'flex',gap:9,alignItems:'flex-start',fontSize:12}}>
+        <input type="checkbox" required checked={linkAcknowledged}
+          onChange={event=>setLinkAcknowledged(event.target.checked)}
+          style={{width:18,height:18,flex:'none',accentColor:'#174578'}}/>
+        I acknowledge this is an auditable Founder compensating staffing decision, not employment admission or an independent checker decision.
+      </label>
+      <button type="submit" className="founderEmployment__button"
+        disabled={!linkAcknowledged||linkReason.trim().length<30||linkSubmit.status==='PENDING'}>
+        {linkSubmit.status==='PENDING'?'Recording approved link…':'Link approved records'}
+      </button>
+    </form>}
+    {linkSubmit.status!=='IDLE'&&<p role={linkSubmit.status==='FAILED'?'alert':'status'}
+      className="founderEmployment__notice">{linkSubmit.message}</p>}
     <section className="founderEmployment__evidence" aria-label="CIPC corporate document custody">
       <div className="founderEmployment__heading">
         <div><h3>Corporate evidence</h3>
@@ -315,7 +440,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS
+// VERSION: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
