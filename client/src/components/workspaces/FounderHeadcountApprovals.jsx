@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Canonical Founder Headcount Decisions
- * VERSION: v1.1.1-FOUNDER-QUEUE-ACTION-CONTRAST
+ * VERSION: v1.2.0-SOURCE-OWNED-DECISION-HISTORY
  * AUTHORITY: Python EOS headcount-requisition read and decision IAM exclusively.
  * EPITOME: Source-verified exact-tenant Founder Owner queue for compensating decisions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.2.0 shows approved and rejected requisitions with EOS-projected decision reference, timestamp, reason and basis after refresh, retaining pagination and verified-only display; terminal evidence is strict-validated before use.
  * CHANGELOG: v1.1.1 secures the nested EOS review action against inherited gold button text while preserving modal behavior and focus visibility.
  * CHANGELOG: v1.1.0 scopes high-contrast light-surface colors and webkit text fills against inherited Headquarters gold selectors, replaces cramped text with structured requisition fields, and preserves EOS verified read/decision gating.
  * CHANGELOG: v1.0.1 distinguishes canonical Founder designation failure, separately assigned Owner IAM denial and stale EOS route, while withholding unverified records.
@@ -61,6 +62,11 @@ const FOUNDER_HEADCOUNT_STYLES = `
 .founderHeadcount .fh-button:hover {background:#eaf2fe !important;border-color:#315b96;}
 .founderHeadcount .fh-button:focus-visible {outline:3px solid #2563eb;outline-offset:3px;}
 .founderHeadcount .fh-button:disabled {opacity:.65;cursor:not-allowed;background:#f3f5f8 !important;color:#52627a !important;-webkit-text-fill-color:#52627a !important;}
+.founderHeadcount .fh-decision-approved {background:#047857 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1px solid #047857;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:normal;}
+.founderHeadcount .fh-decision-rejected {background:#b91c1c !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1px solid #b91c1c;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:normal;}
+.founderHeadcount .fh-evidence {border-top:1px solid #d5dfeb;margin-top:12px;padding-top:12px;display:grid;gap:9px;}
+.founderHeadcount .fh-evidence-reason {border:1px solid #d5dfeb;background:#f8fafc;border-radius:8px;padding:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;}
+.founderHeadcount .fh-decision-approved::selection, .founderHeadcount .fh-decision-rejected::selection {background:#34465b;color:#fff;}
 .founderHeadcount .fh-status {display:inline-flex;align-items:center;border:1px solid #9a3c06;border-radius:6px;background:#b45309 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:.03em;}
 .founderHeadcount .fh-founder-note {margin:12px 0 0;font-size:12px;font-weight:650;line-height:1.55;}
 .founderHeadcount .fh-pagination {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:5px;}
@@ -85,7 +91,20 @@ const verified = (value,offset) => value?.schema==='WILSY-HEADCOUNT-OVERVIEW/V1'
     && Number.isSafeInteger(item.revision) && item.revision>=1
     && Number.isSafeInteger(item.headcount) && item.headcount>=1
     && typeof item.current_principal_is_maker==='boolean'
-    && ['DRAFT','SUBMITTED','APPROVED','REJECTED'].includes(item.status));
+    && ['DRAFT','SUBMITTED','APPROVED','REJECTED'].includes(item.status)
+    && (['APPROVED','REJECTED'].includes(item.status)
+      ? item.decision_evidence !== null
+        && typeof item.decision_evidence==='object'
+        && typeof item.decision_evidence.decision_id==='string'
+        && item.decision_evidence.decision_id.length>0
+        && item.decision_evidence.decision === (item.status==='APPROVED'?'APPROVE':'REJECT')
+        && typeof item.decision_evidence.reason==='string'
+        && item.decision_evidence.reason.trim().length>0
+        && typeof item.decision_evidence.decided_at==='string'
+        && Number.isFinite(Date.parse(item.decision_evidence.decided_at))
+        && (item.decision_evidence.decision_basis === null
+          || item.decision_evidence.decision_basis === 'WILSY_CANONICAL_OWNER_HEADCOUNT_COMPENSATING_REVIEW_V1')
+      : item.decision_evidence === null));
 
 export default function FounderHeadcountApprovals(){
   const auth=useAuth()||{};
@@ -132,6 +151,7 @@ export default function FounderHeadcountApprovals(){
   },[allowed,scope,offset]);
   useEffect(()=>{load();},[load]);
   const submitted=useMemo(()=>state.items.filter(item=>item.status==='SUBMITTED'),[state.items]);
+  const decided=useMemo(()=>state.items.filter(item=>item.status==='APPROVED'||item.status==='REJECTED'),[state.items]);
   if(!allowed)return <main className="p-6 text-slate-900" role="alert">Canonical WILSY Owner session required. No requisition data was disclosed.</main>;
   return <main className="founderHeadcount min-h-[65vh] p-4 sm:p-7" data-testid="founder-headcount-decisions">
     <style>{FOUNDER_HEADCOUNT_STYLES}</style>
@@ -161,7 +181,7 @@ export default function FounderHeadcountApprovals(){
           :'EOS did not verify the headcount register. No requisitions have been represented as empty. Diagnostic: '+state.error}</p>}
         {state.status==='VERIFIED'&&<div className="fh-panel-body">
           <p className="fh-muted text-sm">{submitted.length} awaiting a decision on this page · {state.total} total requisitions</p>
-          {submitted.length===0&&<p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">No submitted requisitions on this page. Other pages may contain additional requests.</p>}
+          {submitted.length===0&&<p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">No requisitions awaiting a decision on this page. Recorded decisions are listed below.</p>}
           {submitted.map(item=><article key={item.requisition_id} className="fh-request">
             <div className="min-w-0">
                 <div className="fh-request-heading"><h3 className="fh-request-title">{item.position_title}</h3><span className="fh-status">SUBMITTED</span></div>
@@ -174,6 +194,50 @@ export default function FounderHeadcountApprovals(){
                   headcount:item.headcount,revision:item.revision,status:item.status,current_principal_is_maker:item.current_principal_is_maker}}
                 onDecided={load}/></div>
           </article>)}
+          <section aria-label="Decision history" className="fh-evidence">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="fh-panel-heading">Decision history</h2>
+              <p className="fh-muted text-sm">{decided.length} decided requisition(s) on this verified page</p>
+            </div>
+            {decided.length===0&&<p className="fh-muted text-sm">No recorded approvals or rejections on this page.</p>}
+            {decided.map(item=><article key={item.requisition_id} className="fh-request">
+              <div className="min-w-0">
+                <div className="fh-request-heading">
+                  <h3 className="fh-request-title">{item.position_title}</h3>
+                  <span className={item.status==='APPROVED'?'fh-decision-approved':'fh-decision-rejected'}>
+                    {item.status==='APPROVED'?'Approved':'Rejected'}
+                  </span>
+                </div>
+                <p className="fh-reference fh-muted">{item.requisition_id}</p>
+                <dl className="fh-fields">
+                  <div className="fh-field"><dt>Department</dt><dd>{item.department_id}</dd></div>
+                  <div className="fh-field"><dt>Work location</dt><dd>{item.work_location}</dd></div>
+                  <div className="fh-field"><dt>Requested seats</dt><dd>{item.headcount}</dd></div>
+                </dl>
+                <div className="fh-evidence">
+                  <dl className="fh-fields">
+                    <div className="fh-field">
+                      <dt>Decision recorded</dt>
+                      <dd><time dateTime={item.decision_evidence.decided_at}>
+                        {new Date(item.decision_evidence.decided_at).toLocaleString()}
+                      </time></dd>
+                    </div>
+                    <div className="fh-field"><dt>Decision reference</dt><dd>{item.decision_evidence.decision_id}</dd></div>
+                    <div className="fh-field">
+                      <dt>Decision basis</dt>
+                      <dd>{item.decision_evidence.decision_basis==='WILSY_CANONICAL_OWNER_HEADCOUNT_COMPENSATING_REVIEW_V1'
+                        ? 'Founder compensating review'
+                        : 'Independent review'}</dd>
+                    </div>
+                  </dl>
+                  <div>
+                    <p className="fh-muted text-xs font-bold">Recorded decision reason</p>
+                    <p className="fh-evidence-reason">{item.decision_evidence.reason}</p>
+                  </div>
+                </div>
+              </div>
+            </article>)}
+          </section>
           <div className="fh-pagination">
             <button type="button" disabled={offset===0} onClick={()=>setOffset(v=>Math.max(0,v-PAGE_SIZE))}
               className="fh-button">Previous</button>
@@ -188,7 +252,7 @@ export default function FounderHeadcountApprovals(){
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderHeadcountApprovals.jsx
-// VERSION: v1.1.1-FOUNDER-QUEUE-ACTION-CONTRAST
+// VERSION: v1.2.0-SOURCE-OWNED-DECISION-HISTORY
 // AUTHORITY BOUNDARY: EOS-assigned Owner headcount read and decision IAM; no grant.
 // TENANT POSTURE: Canonical WILSY only, session scoped.
 // FAIL-CLOSED POSTURE: Unverified reads and command outcomes are never treated as successes.
