@@ -174,7 +174,7 @@ import {
   suggestDepartmentDraftCode,
 } from './organizationDepartmentCatalog.js';
 import {
-  getPositionReferenceSuggestions, getProductPositionReferenceTitles,
+  getPositionReferenceSuggestions, getExactPositionReferenceMatch, getProductPositionReferenceTitles,
   WILSY_PRODUCT_POSITION_REFERENCES, suggestPositionDraftCode,
   POSITION_REFERENCE_VERSION,
 } from './organizationPositionCatalog.js';
@@ -5582,7 +5582,36 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         <label>
                           <span>Search job title references</span>
                           <input type="search" value={positionCatalogSearch}
-                            onChange={event=>{setPositionCatalogSearch(event.target.value);setPositionCatalogSelection('');}}
+                            onChange={event=>{
+                              const query=event.target.value;
+                              const exact=getExactPositionReferenceMatch(query,[
+                                ...getProductPositionReferenceTitles(positionProductReference),
+                                ...(positionProductReference==='ALL'?ROLE_OPTIONS:[]),
+                              ]);
+                              setPositionCatalogSearch(query);
+                              setPositionCatalogSelection(exact?.title||'');
+                              if(!exact)return;
+                              setOrganizationForm(previous=>{
+                                // A reference lookup must not overwrite user-authored draft values.
+                                const autoName=(!previous.name.trim() ||
+                                  previous.name===positionCatalogSelection || previous.name===exact.title) &&
+                                  !organizationDraftUsageRef.current?.modifiedFields.has('name');
+                                if(!autoName)return previous;
+                                const priorCode=positionCatalogSelection
+                                  ? suggestPositionDraftCode(positionCatalogSelection,workforceStructure.items):'';
+                                const autoCode=!previous.record_id || previous.record_id===priorCode;
+                                return {...previous,name:exact.title,
+                                  record_id:autoCode
+                                    ? suggestPositionDraftCode(exact.title,workforceStructure.items)
+                                    : previous.record_id,
+                                  effective_from:previous.effective_from||(()=>{
+                                    const now=new Date();
+                                    return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),
+                                      String(now.getDate()).padStart(2,'0')].join('-');
+                                  })(),
+                                };
+                              });
+                            }}
                             placeholder="Search CEO, CFO, HR Director, Architect, Mechanic…"
                             aria-label="Search job title references"/>
                         </label>
@@ -5611,6 +5640,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               <option value={item.title} key={item.title}>{item.title}{item.classification==='CORPORATE_OFFICE_REFERENCE'?' · corporate office':''}</option>)}
                           </select>
                         </label>
+                        {positionCatalogSelection && organizationForm.name===positionCatalogSelection &&
+                          <p role="status" className={styles.organizationCatalogNotice}>Exact title matched and selected. Review the proposed position fields before saving the draft.</p>}
                         {positionCatalogSearch.trim() && !getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).length &&
                           <div role="status" className={styles.organizationCatalogNotice}>
                             <p>No matching reference title in this catalogue. You can use your searched title as a draft; EOS independently validates the position when you save it.</p>
