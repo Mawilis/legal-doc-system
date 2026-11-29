@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v1.6.0-SAFE-MY-WORK-PROJECTION
+VERSION: v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hiring_lifecycle_router.py
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
-CERTIFICATION / UPDATE DATE: 2026-11-15.
+CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE — Adds a distinct authorized candidate intake route with server-issued opaque identity, exact-tenant approved-requisition checks, existing protected profile-reference contract, and transactionally reconciled idempotency replay. Does not claim to store PII or perform identity proofing.
   v1.6.0-SAFE-MY-WORK-PROJECTION — Adds an internal, source-owned, minimal
   action projection for Unified My Work. Candidate, offer-term, compensation,
   identity and evidence data remain inside this owner; every action command
@@ -28,6 +29,7 @@ TRANSACTION BOUNDARY: MongoDB snapshot transactions own persisted lifecycle chan
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from uuid import uuid4
 import base64
 import hashlib
 import hmac
@@ -91,7 +93,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v1.6.0-SAFE-MY-WORK-PROJECTION"
+VERSION = "v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -151,6 +153,19 @@ class CandidateCreate(StrictModel):
     """Canonical candidate creation input; tenant and actor come from EOS context."""
 
     candidate_id: str = Field(min_length=1, max_length=180)
+    requisition_id: str = Field(min_length=1, max_length=180)
+    candidate_profile_reference: str = Field(min_length=1, max_length=240)
+    source: str = Field(min_length=1, max_length=120)
+
+
+class CandidateIntake(StrictModel):
+    """Create a candidate using only an existing protected profile reference.
+
+    The server issues the candidate identifier. This input has no plain-text
+    name, contact, identity-document or applicant-PII fields. The reference
+    must already exist in a separately authorized protected profile service.
+    """
+
     requisition_id: str = Field(min_length=1, max_length=180)
     candidate_profile_reference: str = Field(min_length=1, max_length=240)
     source: str = Field(min_length=1, max_length=120)
@@ -453,6 +468,90 @@ async def create_candidate(
         return registry.create_candidate(
             value, actor_principal_id=context.identity.identity_id,
             occurred_at=now, session=tx, idempotency_key=idempotency_key,
+        )
+
+    return _transaction(command).to_dict()
+
+
+@router.post("/candidates/intake", status_code=201)
+async def intake_candidate(
+    body: CandidateIntake,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_CREATE),
+):
+    """Issue an opaque candidate ID without asking a browser to choose it.
+
+    Only existing protected profile references are accepted, never name/email
+    PII. The same exact-tenant, authorized-requisition transaction and
+    immutable candidate-event registry remain authoritative. Replays recover
+    the stored candidate by event key and compare the requested source
+    semantics and actor before returning it. This is not a protected applicant
+    profile creation endpoint and does not grant employment or IAM authority.
+    """
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    current = db.get_collection(
+        HEADCOUNT_COLLECTION,
+        write_concern=WriteConcern(w="majority", j=True),
+        read_concern=ReadConcern("majority"),
+    )
+    events = db.get_collection(
+        HEADCOUNT_EVENT_COLLECTION,
+        write_concern=WriteConcern(w="majority", j=True),
+        read_concern=ReadConcern("majority"),
+    )
+    try:
+        HeadcountRequisitionRegistry.ensure_indexes(current, events)
+    except HeadcountRequisitionRegistryError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+    headcount = HeadcountRequisitionRegistry(current, events)
+    actor_id = context.identity.identity_id
+    tenant_id = context.tenant_id
+
+    def command(registry: HiringLifecycleRegistry, tx: Any) -> CandidateApplication:
+        try:
+            requisition = headcount.get(
+                tenant_id=tenant_id, requisition_id=body.requisition_id, session=tx,
+            )
+        except HeadcountRequisitionNotFound as error:
+            raise HTTPException(
+                status_code=409, detail="HIRING_APPROVED_REQUISITION_REQUIRED",
+            ) from error
+        if requisition.status is not RequisitionStatus.APPROVED:
+            raise HTTPException(status_code=409, detail="HIRING_APPROVED_REQUISITION_REQUIRED")
+
+        prior = db[EVENT_COLLECTION].find_one(
+            {"tenant_id": tenant_id, "idempotency_key": idempotency_key},
+            session=tx,
+        )
+        if prior is not None:
+            snapshot = prior.get("snapshot")
+            if not isinstance(snapshot, dict) or (
+                prior.get("aggregate_type") != "CANDIDATE"
+                or prior.get("action") != "CANDIDATE_CREATED"
+                or prior.get("actor_principal_id") != actor_id
+                or snapshot.get("requisition_id") != body.requisition_id
+                or snapshot.get("candidate_profile_reference") != body.candidate_profile_reference
+                or snapshot.get("source") != body.source
+                or snapshot.get("tenant_id") != tenant_id
+            ):
+                raise HTTPException(status_code=409, detail="HIRING_DIVERGENT_CREATE_REPLAY")
+            return CandidateApplication.from_dict(snapshot)
+
+        value = CandidateApplication(
+            tenant_id=tenant_id,
+            candidate_id=f"CND-{uuid4().hex.upper()}",
+            requisition_id=body.requisition_id,
+            candidate_profile_reference=body.candidate_profile_reference,
+            source=body.source,
+            created_by_principal_id=actor_id,
+            created_at=datetime.now(timezone.utc),
+        )
+        return registry.create_candidate(
+            value, actor_principal_id=actor_id,
+            occurred_at=value.created_at, session=tx,
+            idempotency_key=idempotency_key,
         )
 
     return _transaction(command).to_dict()
@@ -848,9 +947,9 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v1.6.0-SAFE-MY-WORK-PROJECTION
+# VERSION: v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
-# FAIL-CLOSED POSTURE: Candidate transitions require same-tenant digest-bound custody; offer acceptance returns CANDIDATE_IDENTITY_BINDING_UNAVAILABLE before database or PKI work until identity proofing is governed.
+# FAIL-CLOSED POSTURE: Candidate intake requires approved headcount and an existing protected profile reference; does not ingest PII or establish identity proof. Candidate transitions require digest-bound custody; offer acceptance remains disabled pending identity binding.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no payment or settlement route is exposed.
 # END OF WILSY OS SOVEREIGN ARTIFACT
