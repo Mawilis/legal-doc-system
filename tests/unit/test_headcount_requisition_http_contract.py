@@ -1,5 +1,5 @@
 """TITLE: WILSY headcount HTTP authority contract certification.
-VERSION: v1.4.0-FOUNDER-MAKER-PROJECTION-CERT
+VERSION: v1.5.0-DECISION-EVIDENCE-OVERVIEW-CERT
 AUTHORITY: Repository-owned regression certificate for Python EOS route composition.
 EPITOME: Pins mounted route shape, customer HR and exact-WILSY employer IAM pairs,
          least-privilege grants, and the independent headcount maker/checker split.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Wilsy Core Engineering; certifies headcount_requisition_router.py and existing shared authorization composition.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
 CHANGELOG:
+  v1.5.0-DECISION-EVIDENCE-OVERVIEW-CERT pins null decision evidence on submitted source records while preserving redaction of requester identities and private business justification.
   v1.4.0-FOUNDER-MAKER-PROJECTION-CERT supplies authenticated principal identity to the overview dependency fixture and verifies the server-origin maker flag without exposing principal IDs.
   v1.4.0-FOUNDER-MAKER-PROJECTION-CERT — Proves the bounded Overview serializes the actual
   enum-backed source status, not a synthetic status-string fallback.
@@ -152,6 +153,7 @@ def test_paged_overview_is_independently_authorized_and_excludes_private_fields(
                 headcount=2,
                 status=subject.RequisitionStatus.SUBMITTED,
                 revision=3,
+                approval=None,
                 business_justification="PRIVATE-BUSINESS-REASON",
                 requested_by_principal_id="PRIVATE-PRINCIPAL",
                 submitted_by_principal_id="PRIVATE-PRINCIPAL",
@@ -171,6 +173,7 @@ def test_paged_overview_is_independently_authorized_and_excludes_private_fields(
     assert body["hasMore"] is True
     assert body["items"][0]["status"] == "SUBMITTED"
     assert body["items"][0]["current_principal_is_maker"] is False
+    assert body["items"][0]["decision_evidence"] is None
     assert observed == {"tenant_id": "TENANT-A", "limit": 5, "offset": 10}
     assert "PRIVATE-BUSINESS-REASON" not in response.text
     assert "PRIVATE-PRINCIPAL" not in response.text
@@ -194,7 +197,7 @@ def test_headcount_overview_denies_before_transaction(
 
 
 # ARTIFACT: test_headcount_requisition_http_contract.py
-# VERSION: v1.4.0-FOUNDER-MAKER-PROJECTION-CERT
+# VERSION: v1.5.0-DECISION-EVIDENCE-OVERVIEW-CERT
 # AUTHORITY BOUNDARY: Regression evidence for existing EOS permission metadata, static grants, exact route pairs, and mounted surface only; it grants no runtime authority.
 # TENANT POSTURE: Customer permissions are tenant-scoped; platform-employer pairs are canonical-WILSY-only through the shared authorization adapter.
 # FAIL-CLOSED POSTURE: Route wiring, role-grant, binding, or scope-contract drift fails this certificate.
