@@ -1,10 +1,11 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.5.2-HR11-ORGANIZATION-CONTRAST-CERT
+# VERSION: v1.6.0-HR12-HEADCOUNT-COMPOSER-CERT
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-11-29
+# CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CERT certifies first-headcount contextual draft selection and contrast alongside existing EOS transaction tests.
 # CHANGELOG: v1.5.2-HR11-ORGANIZATION-CONTRAST-CERT watches Organization registry styling so readable labels/placeholders are CI-protected.
 # CHANGELOG: v1.5.1-HR11-MOUNTED-ONBOARDING-CERT separates test-file trigger declarations and actually invokes both mounted and static Vitest suites.
 # CHANGELOG: v1.5.0-HR11-MOUNTED-ONBOARDING-CERT runs mounted React source and admission-blocking tests in the hiring exact-head certificate.
@@ -26,6 +27,8 @@ on:
     paths:
       - "tools/eos/api/hiring_lifecycle_router.py"
       - "client/src/components/hr/HrDashboard.jsx"
+      - "client/src/components/hr/FounderHeadcountStart.jsx"
+      - "client/src/__tests__/components/FounderHeadcountStart.test.jsx"
       - "client/src/components/hr/HrDashboard.module.css"
       - "client/src/components/hr/HrOnboardingPreparationWorkspace.jsx"
       - "client/src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx"
@@ -130,13 +133,13 @@ jobs:
       - name: Install locked HR client dependencies
         run: npm --prefix client ci --include=dev --no-audit --no-fund --progress=false
       - name: Verify HR applicant intake labels, source guards and contrast
-        run: cd client && npx vitest run --config vitest.config.js --maxWorkers=1 src/__tests__/components/hrHiringContrast.test.js src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx
+        run: cd client && npx vitest run --config vitest.config.js --maxWorkers=1 src/__tests__/components/hrHiringContrast.test.js src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx src/__tests__/components/FounderHeadcountStart.test.jsx
       - name: Stop MongoDB replica-set container
         if: always()
         run: docker rm --force hiring-mongo || true
 
 # ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
-# VERSION: v1.5.2-HR11-ORGANIZATION-CONTRAST-CERT
+# VERSION: v1.6.0-HR12-HEADCOUNT-COMPOSER-CERT
 # AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
 # TENANT POSTURE: Synthetic exact-tenant cases; no production data.
 # FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.
