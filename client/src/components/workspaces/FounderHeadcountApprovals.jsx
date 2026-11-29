@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Canonical Founder Headcount Decisions
- * VERSION: v1.3.1-HISTORY-FIRST-ZERO-PENDING
+ * VERSION: v1.3.2-INDEPENDENT-DECISION-READBACK
  * AUTHORITY: Python EOS headcount-requisition read and decision IAM exclusively.
  * EPITOME: Source-verified exact-tenant Founder Owner queue for compensating decisions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderHeadcountApprovals.jsx
  * COLLABORATION / OWNERSHIP: Owner global authenticated chrome, HrDashboard independent decision component and EOS registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.3.2-INDEPENDENT-DECISION-READBACK adds explicit read-only comparison of displayed terminal decision evidence against a separately fetched persisted EOS requisition and fails closed on mismatch. Existing records are never rewritten.
  * CHANGELOG: v1.3.1-HISTORY-FIRST-ZERO-PENDING removes the redundant zero-pending notice and presents verified decision history directly beneath a compact source-owned status summary, preserving pending review, evidence, pagination and EOS authority.
  * CHANGELOG: v1.3.0-COMPACT-EXPANDABLE-DECISION-HISTORY renders compact, accessible source-backed decision rows with on-demand detailed evidence; one entry expanded at a time, reset across tenant/session/page changes, and no static audit cards by default.
  * CHANGELOG: v1.2.1 uses an additional authenticated, exact-tenant full-record read only when the older EOS overview omits terminal decision evidence; matches source ID/revision/status and retains fail-closed evidence validation without exposing principal IDs.
@@ -184,6 +185,8 @@ export default function FounderHeadcountApprovals(){
   const [state,setState]=useState({status:'PENDING',items:[],total:0,hasMore:false,error:''});
   const [offset,setOffset]=useState(0);
   const [expandedDecisionId,setExpandedDecisionId]=useState(null);
+  const [evidenceCheck,setEvidenceCheck]=useState({id:null,status:'IDLE',message:''});
+  const evidenceSerial=useRef(0);
   const load=useCallback(async()=>{
     const requestedScope=scope;
     if(!allowed){setState({status:'DENIED',items:[],total:0,hasMore:false,error:'OWNER_SESSION_REQUIRED'});return;}
@@ -236,7 +239,38 @@ export default function FounderHeadcountApprovals(){
   // A selected record must always belong to the current verified employer page.
   const visibleExpandedId=state.status==='VERIFIED' && decided.some(item=>item.requisition_id===expandedDecisionId)
     ? expandedDecisionId : null;
-  useEffect(()=>{setExpandedDecisionId(null);},[scope,offset]);
+  useEffect(()=>{evidenceSerial.current+=1;setEvidenceCheck({id:null,status:'IDLE',message:''});setExpandedDecisionId(null);},[scope,offset]);
+  const verifyPersistedDecision=async item=>{
+    if(state.status!=='VERIFIED' || evidenceCheck.status==='PENDING')return;
+    const sequence=++evidenceSerial.current;
+    const requestedScope=scopeRef.current;
+    const requestedOffset=offset;
+    setEvidenceCheck({id:item.requisition_id,status:'PENDING',message:'Checking the persisted EOS requisition…'});
+    try{
+      const response=await api.get('/hr/headcount-requisitions',{headers:{'X-Tenant-ID':TENANT}});
+      if(sequence!==evidenceSerial.current || requestedScope!==scopeRef.current || requestedOffset!==offset)return;
+      const register=response?.data;
+      if(register?.schema!=='WILSY-HEADCOUNT-REQUISITIONS/V1' ||
+        register?.tenant_id!==TENANT || !Array.isArray(register.items))throw new Error('REGISTER_UNVERIFIED');
+      const matches=register.items.filter(record=>record?.requisition_id===item.requisition_id);
+      if(matches.length!==1)throw new Error('RECORD_UNVERIFIED');
+      const record=matches[0], approval=record.approval, evidence=item.decision_evidence;
+      if(record.tenant_id!==TENANT || record.status!==item.status ||
+        record.revision!==item.revision || record.position_title!==item.position_title ||
+        record.department_id!==item.department_id || record.work_location!==item.work_location ||
+        record.headcount!==item.headcount || typeof record.fingerprint!=='string' ||
+        !/^[a-f0-9]{128}$/i.test(record.fingerprint) || !approval ||
+        approval.decision_id!==evidence.decision_id || approval.decision!==evidence.decision ||
+        approval.reason!==evidence.reason || approval.decided_at!==evidence.decided_at ||
+        (approval.decision_basis??null)!==(evidence.decision_basis??null))
+        throw new Error('DECISION_EVIDENCE_MISMATCH');
+      setEvidenceCheck({id:item.requisition_id,status:'VERIFIED',message:'Persisted EOS record matches this decision reference, revision, reason, timestamp and basis.'});
+    }catch(error){
+      if(sequence!==evidenceSerial.current || requestedScope!==scopeRef.current || requestedOffset!==offset)return;
+      setEvidenceCheck({id:item.requisition_id,status:'FAILED',
+        message:'Independent EOS readback could not verify this decision. No record was changed.'});
+    }
+  };
   if(!allowed)return <main className="p-6 text-slate-900" role="alert">Canonical WILSY Owner session required. No requisition data was disclosed.</main>;
   return <main className="founderHeadcount min-h-[65vh] p-4 sm:p-7" data-testid="founder-headcount-decisions">
     <style>{FOUNDER_HEADCOUNT_STYLES}</style>
@@ -332,6 +366,12 @@ export default function FounderHeadcountApprovals(){
                     <p className="fh-muted text-xs font-bold">Recorded decision reason</p>
                     <p className="fh-evidence-reason">{item.decision_evidence.reason}</p>
                   </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" className="fh-button" disabled={evidenceCheck.status==='PENDING'}
+                      onClick={()=>void verifyPersistedDecision(item)}>Verify against saved EOS record</button>
+                    {evidenceCheck.id===item.requisition_id && evidenceCheck.status!=='IDLE' &&
+                      <p role={evidenceCheck.status==='FAILED'?'alert':'status'} className="fh-muted text-sm">{evidenceCheck.message}</p>}
+                  </div>
                 </div>}
               </article>;
             })}
@@ -350,7 +390,7 @@ export default function FounderHeadcountApprovals(){
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderHeadcountApprovals.jsx
-// VERSION: v1.3.1-HISTORY-FIRST-ZERO-PENDING
+// VERSION: v1.3.2-INDEPENDENT-DECISION-READBACK
 // AUTHORITY BOUNDARY: EOS-assigned Owner headcount read and decision IAM; no grant.
 // TENANT POSTURE: Canonical WILSY only, session scoped.
 // FAIL-CLOSED POSTURE: Unverified reads and command outcomes are never treated as successes.
