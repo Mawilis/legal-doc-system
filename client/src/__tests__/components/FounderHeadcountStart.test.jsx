@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR14 Headcount Request Source and Navigation Certification
- * VERSION: v3.1.0-HR16-AUTHENTICATED-HEADCOUNT-TESTS
+ * VERSION: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test task-first request, verified department picker, user-selected
  *          context help, protected drafts and two-command approval submission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: EOS organization source, HR create and submit.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v3.1.0-HR16-AUTHENTICATED-HEADCOUNT-TESTS replaces retired
+ * CHANGELOG: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET replaces retired
  *    draft-only, HR-prefilled assumptions with exact-tenant org choices,
  *    bounded seats, canonical URL, human copy, and two-phase EOS readback.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -46,8 +46,15 @@ const open=async()=>{
   fireEvent.click(screen.getByRole('button',{name:'Request headcount'}));
   await screen.findByRole('option',{name:'Executive Leadership'});
 };
+const selectRoleCategory=()=>{
+  const choices=screen.getByRole('combobox',{name:'Role category'});
+  const category=Array.from(choices.options).find(option=>option.value);
+  expect(category).toBeDefined();
+  fireEvent.change(choices,{target:{value:category.value}});
+};
 const fill=async()=>{
   await open();
+  selectRoleCategory();
   fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'HR Director'}});
   fireEvent.change(screen.getByRole('combobox',{name:'Department'}),{target:{value:'DEP-EXECUTIVE'}});
   fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Johannesburg, Gauteng, South Africa'}});
@@ -56,7 +63,8 @@ const fill=async()=>{
 };
 beforeEach(()=>{
   window.history.replaceState({},'', '/people/headcount');
-  vi.clearAllMocks();
+  api.get.mockReset();
+  api.post.mockReset();
   let replayNonce=0;
   vi.stubGlobal('crypto',{getRandomValues:array=>{array.fill(++replayNonce);return array;}});
   api.get.mockResolvedValue({data:ORGANIZATION});
@@ -87,6 +95,7 @@ describe('HR14 task-first requisition',()=>{
   it('selects approved position and its department without inventing company data',async()=>{
     render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
     await open();
+    selectRoleCategory();
     fireEvent.change(screen.getByRole('combobox',{name:'Approved position'}),{target:{value:'POS-FOUNDER'}});
     expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('Founder & Chief Executive Officer');
     expect(screen.getByRole('combobox',{name:'Department'})).toHaveValue('DEP-EXECUTIVE');
@@ -274,7 +283,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v3.1.0-HR16-AUTHENTICATED-HEADCOUNT-TESTS
+ * VERSION: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
