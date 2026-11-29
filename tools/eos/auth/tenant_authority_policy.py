@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.71.0-FOUNDER-CORPORATE-EVIDENCE-ELIGIBILITY
+VERSION: v1.36.0-CORPORATE-REVIEW-ELIGIBILITY
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -18,6 +18,7 @@ exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-17
+CHANGELOG: v1.36.0-CORPORATE-REVIEW-ELIGIBILITY makes corporate evidence independent review eligible only under the separately authorized HR Director business capacity, without permitting the Founder Owner to self-certify or relaxing tenant admission.
 CHANGELOG: v1.71.0-FOUNDER-CORPORATE-EVIDENCE-ELIGIBILITY introduces two independent, exact-WILSY Owner corporate evidence permissions; eligibility does not grant possession, company verification, employee admission or any customer right.
 CHANGELOG: v1.70.0-WILSY-OWNER-HEADCOUNT-ELIGIBILITY makes canonical Owner eligible for separately assigned platform employer headcount read and decision IAM. No automatic grant; other tenant permissions remain unchanged.
 CHANGELOG: v1.69.1-ORGANIZATION-READ-ELIGIBILITY separates HR Manager/Director organization-register read from ordinary employee-directory access; exact company fencing and current authorization remain mandatory.
@@ -1346,6 +1347,7 @@ PLATFORM_EMPLOYER_OPERATIONS = (
     "platform_employer_employee_admission_create",
     "platform_employer_corporate_evidence_read",
     "platform_employer_corporate_evidence_upload",
+    "platform_employer_corporate_evidence_review",
 )
 OPERATIONS = frozenset((*OPERATIONS, *PLATFORM_EMPLOYER_OPERATIONS))
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
@@ -1374,6 +1376,8 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
         "platform_employer:corporate_evidence:read",
     "platform_employer_corporate_evidence_upload":
         "platform_employer:corporate_evidence:upload",
+    "platform_employer_corporate_evidence_review":
+        "platform_employer:corporate_evidence:review",
 })
 _pfe_eligibility = dict(ELIGIBILITY)
 _pfe_role_operations = {
@@ -1405,6 +1409,7 @@ _pfe_role_operations = {
         "platform_employer_hiring_offer_read",
         "platform_employer_hiring_offer_decide",
         "platform_employer_employee_admission_create",
+        "platform_employer_corporate_evidence_review",
     ),
     "tenant_owner": (
         # Only canonical-WILSY platform-employer read/decision eligibility;
@@ -1486,7 +1491,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.71.0-FOUNDER-CORPORATE-EVIDENCE-ELIGIBILITY
+# VERSION: v1.36.0-CORPORATE-REVIEW-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
