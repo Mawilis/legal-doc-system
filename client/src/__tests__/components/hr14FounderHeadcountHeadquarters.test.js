@@ -6,7 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.0 verifies collapsed source-backed decision rows, explicit expand/collapse interaction, accessible state and guarded details after source and capacity changes.
+ * CHANGELOG: v1.5.0-COMPACT-DECISION-DISCLOSURE-CERT verifies collapsed source-backed decision rows, explicit expand/collapse interaction, accessible state and guarded details after source and capacity changes.
  * CHANGELOG: v1.4.0 verifies narrow legacy EOS terminal evidence recovery with cross-matched ID, status, revision, department and fingerprint and fail-closed mismatch reporting.
  * CHANGELOG: v1.3.0 ensures terminal approved/rejected decisions remain visible with source-verified reason, decision reference, time and basis, without changing pending actions.
  * CHANGELOG: v1.2.0 verifies calm sentence-case text, a concise human-readable Founder acknowledgement, and retained minimum-length/affirmative EOS gates.
