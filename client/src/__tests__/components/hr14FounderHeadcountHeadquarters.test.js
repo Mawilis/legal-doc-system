@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR14 canonical Founder headcount Headquarters navigation certificate
- * VERSION: v1.5.4-TERMINAL-VERIFICATION-CERT
+ * VERSION: v1.5.5-FOUNDER-HEADQUARTERS-STATUS-CERT
  * AUTHORITY: UI routing and EOS-source regression assertions, no IAM grant.
  * EPITOME: Owner discovers Founder headcount in Headquarters without old 403-prone legacy list.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr14FounderHeadcountHeadquarters.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, protected app and Founder Headcount approvals.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.5.5-FOUNDER-HEADQUARTERS-STATUS-CERT protects exact-tenant full-register Founder KPI, zero state, unavailable state, and authorized route.
  * CHANGELOG: v1.5.4-TERMINAL-VERIFICATION-CERT protects green disabled verified state, duplicate-call prevention, per-record scope, refresh invalidation and stale readback locking.
  * CHANGELOG: v1.5.3-INDEPENDENT-EOS-READBACK-CERT verifies explicit persisted EOS comparison, refresh invalidation and unaltered historical reason notice.
  * CHANGELOG: v1.5.2-MAKER-ACKNOWLEDGEMENT-ASSERTION-CERT replaces a retired UI copy assertion with exact current maker status and actual Founder acknowledgement command guards, without granting authority.
@@ -136,12 +137,28 @@ describe('HR14 Founder headcount discoverability and authority',()=>{
   it('makes the decision surface available directly inside Headquarters',()=>{
     expect(headquarters).toContain('Founder headcount decisions');
     expect(headquarters).toContain('Founder headcount');
-    expect(headquarters).toContain('Review requests');
+    expect(headquarters).not.toContain("platformOwnerWorkspace ? 'Review requests'");
+    expect(headquarters).toContain('No decisions pending');
+    expect(headquarters).toContain('awaiting decision');
     expect(headquarters).toContain("navigateSection('hiring')");
     expect(headquarters).toContain("section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner'");
     expect(headquarters).toContain('<FounderHeadcountApprovals embedded');
     expect(headquarters).toContain("'hiring', 'operations'");
     expect(headquarters).toContain("section !== 'hiring' || (platformOwnerWorkspace && operatingCapacity === 'tenant_owner')");
+  });
+  it('uses a full-register, exact-tenant EOS summary for Founder Headquarters instead of a page count',()=>{
+    expect(headquarters).toContain("api.get('/hr/headcount-requisitions/status-summary'");
+    expect(headquarters).toContain("payload?.schema !== 'WILSY-HEADCOUNT-STATUS-SUMMARY/V1'");
+    expect(headquarters).toContain("payload?.source !== 'EOS_HEADCOUNT_REQUISITIONS'");
+    expect(headquarters).toContain('payload?.tenant_id !== workTenantId');
+    expect(headquarters).toContain('payload.total !== payload.draft + payload.submitted + payload.approved + payload.rejected');
+    expect(headquarters).toContain("section !== 'overview' || showMyWork || !platformOwnerWorkspace");
+    expect(headquarters).toContain("founderHeadcountSummaryScope === workScope");
+    expect(headquarters).toContain('currentFounderHeadcountSummary.submitted > 0');
+    expect(headquarters).toContain('No headcount requests yet');
+    expect(headquarters).toContain('Status unavailable');
+    expect(headquarters).toContain('View history');
+    expect(headquarters).toContain('controller.abort()');
   });
   it('routes Owner headcount into source owned queue, never into a different capacity',()=>{
     expect(app).toContain('<Route path="/people/headcount/*"');
