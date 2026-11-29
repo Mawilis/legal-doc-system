@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY
+ * VERSION: v2.38.4-HR14-HIRING-OFFERS-ROUTE-CONTINUITY
+ * CHANGELOG: v2.38.4-HR14-HIRING-OFFERS-ROUTE-CONTINUITY keeps Hiring and Offers selected in the address bar, browser history and direct-load refresh, using the existing governed EOS source reads.
  * CHANGELOG: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY reports source-specific failures and bounded codes rather than carrying unrelated Overview errors into Hiring.
  * CHANGELOG: v2.38.2-HR14-ROUTER-OWNED-PEOPLE-NAVIGATION delegates canonical Overview, Workforce, Organization and Headcount paths to React Router; URL updates and selected People lanes stay synchronized without direct history writes.
  * CHANGELOG: v2.38.1-HR14-LIST-HEADING-CONTINUITY preserves the recognized Headcount & roles list heading while the child editor independently presents Request headcount; fixes existing People Overview contracts.
@@ -2437,7 +2438,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   tenantScopeKeyRef.current = tenantScopeKey;
   const previousTenantScopeKeyRef = useRef(tenantScopeKey);
   const user = authUser || {};
-  const [activeTab, setActiveTab] = useState(() => window.location.pathname.startsWith('/people/workforce') ? 'employees' : window.location.pathname.startsWith('/people/headcount') ? 'jobOpenings' : 'overview');
+  const [activeTab, setActiveTab] = useState(() => window.location.pathname.startsWith('/people/workforce') ? 'employees' : window.location.pathname.startsWith('/people/headcount') ? 'jobOpenings' : window.location.pathname === '/people/hiring' ? 'candidates' : window.location.pathname === '/people/offers' ? 'offers' : 'overview');
   const [morePeopleModulesOpen, setMorePeopleModulesOpen] = useState(false);
   const [peopleQueueFilter, setPeopleQueueFilter] = useState('all');
   const [peopleVerificationHelpOpen, setPeopleVerificationHelpOpen] = useState(false);
@@ -3428,6 +3429,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         setOrganizationFocusedRecordId(null);
       } else if (path === '/people/headcount' || path === '/people/headcount/new') {
         setActiveTab('jobOpenings');
+      } else if (path === '/people/hiring') {
+        setActiveTab('candidates');
+      } else if (path === '/people/offers') {
+        setActiveTab('offers');
       } else if (path === '/people/overview') {
         setActiveTab('overview');
       }
@@ -3448,6 +3453,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     if (tabId === 'employees') openWorkforceSubview(workforceView);
     else if (tabId === 'jobOpenings') {
       if (location.pathname !== '/people/headcount') navigate('/people/headcount');
+    } else if (tabId === 'candidates' && location.pathname !== '/people/hiring') {
+      navigate('/people/hiring');
+    } else if (tabId === 'offers' && location.pathname !== '/people/offers') {
+      navigate('/people/offers');
     } else if (tabId === 'overview' && location.pathname !== '/people/overview') {
       navigate('/people/overview');
     }
@@ -6497,7 +6506,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY
+ * VERSION: v2.38.4-HR14-HIRING-OFFERS-ROUTE-CONTINUITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
