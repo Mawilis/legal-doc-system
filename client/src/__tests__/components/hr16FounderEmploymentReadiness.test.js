@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.2.0-EXACT-POSITION-LINKAGE-CERT
+ * VERSION: v1.3.0-APPROVED-STAFFING-LINK-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.3.0-APPROVED-STAFFING-LINK-CERT verifies a live dual-authorized link source and explicit Founder-controlled exact-revision staffing command without creating employment.
  * CHANGELOG: v1.2.0-EXACT-POSITION-LINKAGE-CERT rejects role title-only headcount linkage and ambiguous approved positions, preserving exact employer and approval state.
  * CHANGELOG: v1.1.1-CIPC-RECEIPT-COPY-CERT aligns the expected source-verified evidence status with the current UI copy without altering the assertion's security semantics.
  * CHANGELOG: v1.1.0-CIPC-EVIDENCE-SAFE-WORKFLOW-CERT asserts protected CIPC EOS read/upload, pending verification and explicit no-current-director claims.
@@ -23,6 +24,21 @@ const source=path=>readFileSync(resolve(process.cwd(),'src',path),'utf8');
 const owner=source('components/workspaces/OwnerPeopleGovernanceWorkspace.jsx');
 const readiness=source('components/workspaces/FounderEmploymentReadiness.jsx');
 describe('Founder appointment readiness is never automatic employment',()=>{
+  it('requires approved source binding and explicit Founder responsibility before staffing link',()=>{
+    expect(readiness).toContain("api.get('/hr/founder/appointment-links'");
+    expect(readiness).toContain("api.post('/hr/founder/appointment-links'");
+    expect(readiness).toContain('WILSY-FOUNDER-APPOINTMENT-LINKS/V1');
+    expect(readiness).toContain('WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1');
+    expect(readiness).toContain("positions.length===1 && matching.length===1");
+    expect(readiness).toContain('currentLinks.items.length===0');
+    expect(readiness).toContain("founder_acknowledged:true");
+    expect(readiness).toContain("expected_position_revision:position.revision");
+    expect(readiness).toContain("expected_requisition_revision:req.revision");
+    expect(readiness).toContain("data?.record?.employee_admitted!==false");
+    expect(readiness).toContain('Founder compensating staffing decision');
+    expect(readiness).toContain('setLinkKey(key)');
+  });
+
   it('uses exact authenticated Founder employer context and existing EOS reads',()=>{
     expect(readiness).toContain("const TENANT='WILSYTENANT-4CD2FZ4O'");
     expect(readiness).toContain("operatingCapacity==='tenant_owner'");
@@ -62,7 +78,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.2.0-EXACT-POSITION-LINKAGE-CERT
+// VERSION: v1.3.0-APPROVED-STAFFING-LINK-CERT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
