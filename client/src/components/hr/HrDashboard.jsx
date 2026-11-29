@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER
+ * VERSION: v2.38.0-HR14-CANONICAL-HEADCOUNT-NAVIGATION
+ * CHANGELOG: v2.38.0-HR14-CANONICAL-HEADCOUNT-NAVIGATION synchronizes authenticated Headcount list/request URLs with the selected People lane and browser history, preserving the running EOS source and capacity navigation.
  * CHANGELOG: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER places compliance and privacy posture in the initial bounded sovereign header scanned by repository integrity.
  * CHANGELOG: v2.37.1-SOVEREIGN-HEADCOUNT-CONTEXT restores the mandatory sovereign security/privacy posture header for exact-head repository integrity without touching runtime behavior.
  * CHANGELOG: v2.37.0-HEADCOUNT-SOURCE-CONTEXT passes only authenticated, source-verified current requisition page evidence to the headcount composer for overlap review; no additional EOS calls, IAM or admission changes.
@@ -2430,7 +2431,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   tenantScopeKeyRef.current = tenantScopeKey;
   const previousTenantScopeKeyRef = useRef(tenantScopeKey);
   const user = authUser || {};
-  const [activeTab, setActiveTab] = useState(() => window.location.pathname.startsWith('/people/workforce') ? 'employees' : 'overview');
+  const [activeTab, setActiveTab] = useState(() => window.location.pathname.startsWith('/people/workforce') ? 'employees' : window.location.pathname.startsWith('/people/headcount') ? 'jobOpenings' : 'overview');
   const [morePeopleModulesOpen, setMorePeopleModulesOpen] = useState(false);
   const [peopleQueueFilter, setPeopleQueueFilter] = useState('all');
   const [peopleVerificationHelpOpen, setPeopleVerificationHelpOpen] = useState(false);
@@ -3421,6 +3422,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         setActiveTab('employees');
         setWorkforceView('directory');
         setOrganizationFocusedRecordId(null);
+      } else if (path === '/people/headcount' || path === '/people/headcount/new') {
+        setActiveTab('jobOpenings');
       }
     };
     window.addEventListener('popstate', syncPeopleRoute);
@@ -3438,7 +3441,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     }
     setActiveTab(tabId);
     if (tabId === 'employees') openWorkforceSubview(workforceView);
-    else if (window.location.pathname.startsWith('/people/workforce')) window.history.replaceState(window.history.state, '', '/');
+    else if (tabId === 'jobOpenings') {
+      if (window.location.pathname !== '/people/headcount') {
+        window.history.pushState(window.history.state, '', '/people/headcount');
+      }
+    } else if (window.location.pathname.startsWith('/people/workforce')
+      || window.location.pathname.startsWith('/people/headcount')) {
+      window.history.replaceState(window.history.state, '', '/');
+    }
     setMorePeopleModulesOpen(false);
     pushFeedback({ tone: 'ready', title: `${tabId === 'overview' ? 'People overview' : getTabConfig(tabId).label} opened`, detail: 'Workspace process changed.' });
   };
@@ -5859,7 +5869,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <div>
                 <p className="text-xs font-semibold text-slate-600">People operations</p>
                 <h2 id="people-current-heading" className="mt-1 text-lg font-bold !text-[#142b49]">
-                  {peopleModules.find(module => module.id === activeTab)?.title || 'People'}
+                  {activeTab === 'jobOpenings'
+                    ? 'Headcount requests'
+                    : peopleModules.find(module => module.id === activeTab)?.title || 'People'}
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">
                   {isSourceConnected ? 'Current records for this employer' : 'This service is not yet available in People.'}
@@ -5881,6 +5893,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             {activeTab === 'jobOpenings' && <div className="border-t border-slate-200 px-4 py-3">
               <FounderHeadcountStart
                 tenantId={tenantId}
+                onRouteChange={nextPath => {
+                  if (nextPath !== '/people/headcount' && nextPath !== '/people/headcount/new') return;
+                  if (window.location.pathname !== nextPath)
+                    window.history.pushState(window.history.state, '', nextPath);
+                }}
                 admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
                 verifiedRequisitions={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)
                   ? {tenantId, records:shownDataset.items, total:shownDataset.total,
