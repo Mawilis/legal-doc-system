@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT
+ * VERSION: v2.1.0-HR12-STALE-SUGGESTION-CERT
  * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
  * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
  *          denied source entry and adverse server provenance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
+ * CHANGELOG: v2.1.0-HR12-STALE-SUGGESTION-CERT exercises fail-closed stale draft context when title/location changes, explicit review before EOS transmission and accepted-form reset.
  * CHANGELOG: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT verifies visible context-specific business case suggestions, explicit insertion only, user edits, non-HR roles and exact EOS draft payload; existing independent maker/checker tests remain intact.
  * CHANGELOG: v1.2.0-INDEPENDENT-REVIEW-DECISION-CERT verifies authorized and rejected independent-review commands with source-only maker/checker enforcement and exact tenant boundaries.
  * CHANGELOG: v1.1.0-FIRST-LEADERSHIP-SUBMIT-CERT certifies exact-tenant revision-safe draft submission, independent review messaging and denial.
@@ -81,6 +82,25 @@ describe('First HR leadership headcount EOS command', () => {
     fireEvent.change(field,{target:{value:'The hiring manager confirms the budget and documented coverage gap.'}});
     expect(field).toHaveValue('The hiring manager confirms the budget and documented coverage gap.');
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('blocks stale context-derived justification until the operator reviews it', async()=>{
+    api.post.mockResolvedValueOnce({data:SOURCE});
+    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
+    fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
+    fireEvent.change(screen.getByRole('textbox',{name:'Work location'}),{target:{value:'Johannesburg'}});
+    fireEvent.click(screen.getAllByRole('button',{name:'Use this draft'})[0]);
+    const field=screen.getByRole('textbox',{name:'Business justification'});
+    expect(field.value).toContain('Johannesburg');
+    fireEvent.change(screen.getByRole('textbox',{name:'Work location'}),{target:{value:'Cape Town'}});
+    expect(screen.getByRole('alert')).toHaveTextContent('Role context changed');
+    fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button',{name:'Use this draft'})[0]);
+    expect(field.value).toContain('Cape Town');
+    fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(1));
+    expect(api.post.mock.calls[0][1].business_justification).toContain('Cape Town');
   });
 
   it('supports enterprise roles beyond the four previous hardcoded HR choices',()=>{
@@ -252,7 +272,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT
+ * VERSION: v2.1.0-HR12-STALE-SUGGESTION-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
