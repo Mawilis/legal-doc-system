@@ -5,7 +5,7 @@ EPITOME: Validate canonical Owner context, explicit acknowledgement and no forei
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr14_founder_headcount_http.py
 COLLABORATION / OWNERSHIP: headcount_requisition_router, tenant_authorization_http.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.2.0 asserts a non-Founder Owner is denied read access despite a synthetic headcount read IAM grant.
+CHANGELOG: v1.2.0-OWNER-HEADCOUNT-READ-DENIAL-CERT asserts a non-Founder Owner is denied read access despite a synthetic headcount read IAM grant.
 CHANGELOG: v1.1.0 certifies unique active durable Founder designation inside the transaction and preserves independent IAM checks.
 CHANGELOG: v1.0.0 pins authenticated compensating body, Owner capacity, explicit reason and domain self-decision denial; all admission dependencies remain independently required in production.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
