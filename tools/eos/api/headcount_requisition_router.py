@@ -247,6 +247,9 @@ async def read_headcount_overview(
         "offset": offset,
         "hasMore": offset + len(records) < total,
         "items": [{
+            "current_principal_is_maker": context.identity.identity_id in {
+                value.requested_by_principal_id, value.submitted_by_principal_id,
+            },
             "requisition_id": value.requisition_id,
             "position_title": value.position_title,
             "department_id": value.department_id,
@@ -367,7 +370,9 @@ async def decide_headcount_requisition(
     request_fingerprint = _request_fingerprint(
         tenant_id=context.tenant_id, requisition_id=requisition_id,
         actor_principal_id=context.identity.identity_id, action=body.decision,
-        idempotency_key=idempotency_key, payload=body.model_dump(),
+        idempotency_key=idempotency_key,
+        payload=body.model_dump(exclude={"founder_override_acknowledged"})
+        if not body.founder_override_acknowledged else body.model_dump(),
     )
     def decide(registry: HeadcountRequisitionRegistry, session: Any):
         replay = registry.replay_transition(
