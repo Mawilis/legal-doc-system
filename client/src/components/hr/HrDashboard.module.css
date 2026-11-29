@@ -3,12 +3,13 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.9.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST
- * Changelog:      v2.9.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST makes Organization search labels, inputs and select controls contrast-safe on white surfaces.
+ * Version:        v2.9.1-HR11-ORGANIZATION-SELECTION-CONTRAST
+ * Changelog:      v2.9.1-HR11-ORGANIZATION-SELECTION-CONTRAST makes Organization search labels, inputs and select controls contrast-safe on white surfaces.
  * Authority:      Wilsy OS Core Governance
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
+ * Change log: 2026-11-29 v2.9.1-HR11-ORGANIZATION-SELECTION-CONTRAST prevents gold text on light highlighted selections within Organization registry controls.
  * Change log: 2026-11-29 v2.9.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST removes inherited gold from Organization registry labels and input placeholder on white, with explicit browser text-fill and visible focus states; no EOS changes.
  * Change log: 2026-11-29 v2.8.0-HR06-HIRING-READABLE-INTERACTION corrects dark/gold legacy modal label inheritance on the white Hiring command surface, with readable inputs, contrast-safe body copy, responsive fields and accessible focus/disabled controls; zero EOS permission or source changes.
  * Change log: 2026-11-28 v2.7.0-M03-HR03-BUSINESS-CONTEXT-READABILITY enforces readable dark navy headings, metrics and source text inside Workforce Organization, keeps one-line action label and icon, and protects footer clearance in responsive workspaces; no IAM or business authority changes.
@@ -2117,8 +2118,15 @@
   cursor: not-allowed;
 }
 
+/* Selection contrast is explicit too: the browser or a legacy ::selection
+   rule must not render pale gold lettering over a light selection highlight. */
+.peopleSurface section[aria-labelledby="workforce-organization-heading"] [role="search"][aria-label="Filter authorized organization records"] ::selection {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #173c70 !important;
+}
 /* ARTIFACT: client/src/components/hr/HrDashboard.module.css
- * VERSION: v2.8.0-HR06-HIRING-READABLE-INTERACTION
+ * VERSION: v2.9.1-HR11-ORGANIZATION-SELECTION-CONTRAST
  * AUTHORITY BOUNDARY: Presentation only; source authorization remains exclusively Python EOS-owned.
  * TENANT POSTURE: No employee or tenant state in CSS; exact tenant boundary unchanged.
  * FAIL-CLOSED POSTURE: Source unavailability, denial and verified results remain distinct.
@@ -2463,7 +2471,7 @@
 
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.9.0-HR11-ORGANIZATION-NEUTRAL-CONTRAST
+VERSION: v2.9.1-HR11-ORGANIZATION-SELECTION-CONTRAST
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
