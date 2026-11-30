@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 cryptographically governed candidate offer response command.
-VERSION: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY
+VERSION: v1.0.2-CANONICAL-READ-BEFORE-REVIEW
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify independent candidate identity, original offer custody, signer proof and exact source before recording offer acceptance or decline.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_candidate_response_command.py
 COLLABORATION / OWNERSHIP: Canonical HiringLifecycleRegistry, offer_candidate_portal_review, tenant-scoped approved signer trust and candidate evidence custody.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY verifies active candidate review before durable replay, so revoked or expired invitations cannot reuse a historical decision.\nHISTORICAL CHANGELOG: v1.0.0-SIGNED-CANDIDATE-RESPONSE-TRANSACTION adds transactional signed accept/decline command with replay and no admission.
+CHANGELOG: v1.0.2-CANONICAL-READ-BEFORE-REVIEW loads exact canonical offer before validating verified candidate review; preserves mandatory review before any replay.\nHISTORICAL CHANGELOG: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY verifies active review before replay, preventing revoked invitation reuse.\nHISTORICAL CHANGELOG: v1.0.0-SIGNED-CANDIDATE-RESPONSE-TRANSACTION adds transactional signed accept/decline command with replay and no admission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No bearer tokens or identity artifacts persisted in lifecycle event; Ed25519 proof is verified over canonical response evidence.
 TENANT BOUNDARY: Candidate, principal, offer revision/fingerprint, protected PDF, invitation, signer approval and source transaction must all match exactly.
@@ -171,6 +171,7 @@ def apply_verified_candidate_response(
     except (KeyError, TypeError, ValueError, binascii.Error, InvalidSignature) as exc:
         raise CandidateOfferResponseError("HR18_RESPONSE_SIGNER_SIGNATURE_INVALID") from exc
 
+    current = registry.get_offer(tenant_id=source.tenant_id, offer_id=source.offer_id, session=session)
     review = authorize_candidate_offer_review(
         source=source, invitation_registry=invitation_registry,
         invitation_token=invitation_token,
@@ -183,7 +184,6 @@ def apply_verified_candidate_response(
     if not review["review_admitted"] or review["candidate_id"] != current.candidate_id:
         raise CandidateOfferResponseError("HR18_RESPONSE_REVIEW_DENIED")
 
-    current = registry.get_offer(tenant_id=source.tenant_id, offer_id=source.offer_id, session=session)
     action = "OFFER_ACCEPTED" if response.decision == "ACCEPT" else "OFFER_DECLINED"
     digest = _fingerprint(response)
     # Durable replay may return the exact snapshot but never a freshly inferred
@@ -231,7 +231,7 @@ def apply_verified_candidate_response(
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_candidate_response_command.py
-# VERSION: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY
+# VERSION: v1.0.2-CANONICAL-READ-BEFORE-REVIEW
 # AUTHORITY BOUNDARY: No API route, issuer trust enrollment, signer authority or employee/IAM grant is created.
 # TENANT POSTURE: Exact candidate principal, offer, revision, signed evidence and tenant transaction required.
 # FAIL-CLOSED POSTURE: Wrong source, replay conflict, missing signer, expired offer or candidate session denies transition.
