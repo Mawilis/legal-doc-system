@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION
- * CHANGELOG: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION locks offer preparation to a selected candidate and approved source-matched requisition, suggests an immutable command reference, retains globally configurable terms, and prevents manual source-ID substitution.
+ * VERSION: v2.41.2-OFFERS-THREE-SOURCE-READ-OWNERSHIP
+ * CHANGELOG: v2.41.2-OFFERS-THREE-SOURCE-READ-OWNERSHIP reads offers, selected candidates and approved requisitions on direct Offers navigation, without treating an unread source as verified or fetching unrelated People modules.\n * HISTORICAL CHANGELOG: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION locks offer preparation to a selected candidate and approved source-matched requisition, suggests an immutable command reference, retains globally configurable terms, and prevents manual source-ID substitution.
  * HISTORICAL CHANGELOG: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH replaces the generic Offers empty table with source-backed offer readiness, selected candidate actions, exact current-page provenance, accessible semantic stages and a task-first prepare-offer path while keeping approval, document, signing and employment admission separate.
  * HISTORICAL CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
  * CHANGELOG: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE renders the current verified candidate page as restrained role-first application rows with distinct lifecycle-stage colours, exact source identifiers and appropriate next command; no decrypted applicant PII, invented status or new authority.
@@ -3090,6 +3090,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             fetchTabData('candidates', pageStates.candidates, searchTerm),
             fetchTabData('jobOpenings', pageStates.jobOpenings, ''),
           ]
+        : activeTab === 'offers'
+          ? [
+              fetchTabData('offers', pageStates.offers, ''),
+              fetchTabData('candidates', pageStates.candidates, ''),
+              fetchTabData('jobOpenings', pageStates.jobOpenings, ''),
+            ]
         : sourceTab ? [fetchTabData(sourceTab, pageStates[sourceTab], searchTerm)] : [];
     // An authenticated exact-scope shell is not an authorized source result.
     // Render immediately with PENDING per-source states while independent EOS
@@ -3100,10 +3106,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       setDataScopeKey(requestedScopeKey);
       setLoading(false);
     }
-    // Hiring separately reads exact-tenant candidates and approved headcount
-    // because candidate creation cannot proceed without an admitted requisition.
-    // All other non-Overview lanes read only their owning source; typing in
-    // Workforce does not refetch unrelated HR summaries.
+    // Hiring reads candidates and approved headcount for authorized intake.
+    // Offers reads its canonical offers, selected candidates and headcount,
+    // because preparation requires all three independently authorized sources.
+    // Other non-Overview lanes still fetch only their own source.
     const outcomes = await Promise.all(reads);
     if (tenantScopeKeyRef.current !== requestedScopeKey) return;
     if (outcomes.some((outcome) => outcome.status === HR_READ_STATE.AUTHENTICATION_REQUIRED)) {
@@ -6874,7 +6880,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION
+ * VERSION: v2.41.2-OFFERS-THREE-SOURCE-READ-OWNERSHIP
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
