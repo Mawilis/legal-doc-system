@@ -1,5 +1,5 @@
 # TITLE: WILSY OS HR18 post-dispatch rescission real MongoDB certification
-# VERSION: v1.0.0-RESCISSION-EXACT-HEAD-CI
+# VERSION: v1.1.0-RESCISSION-HTTP-AND-MONGO-CI
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Fail-closed exact-head proof of canonical rescission, authenticated route import and transaction-backed negative cases.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr18-post-dispatch-rescission-certification.yml
@@ -19,6 +19,7 @@ on:
       - 'tools/eos/api/offer_post_dispatch_rescission_router.py'
       - 'tools/eos/saas/hr/offer_post_dispatch_rescission.py'
       - 'tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py'
+      - 'tests/unit/test_hr18_offer_post_dispatch_rescission_http.py'
       - '.github/workflows/hr18-post-dispatch-rescission-certification.yml'
   workflow_dispatch:
 
@@ -52,16 +53,16 @@ jobs:
         run: python -m pip install -r requirements.txt pytest==9.1.1
       - name: Compile exact Stage 9 service and route
         run: |
-          python -m py_compile tools/eos/saas/hr/offer_post_dispatch_rescission.py tools/eos/api/offer_post_dispatch_rescission_router.py tools/eos/api/hiring_lifecycle_router.py tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py
+          python -m py_compile tools/eos/saas/hr/offer_post_dispatch_rescission.py tools/eos/api/offer_post_dispatch_rescission_router.py tools/eos/api/hiring_lifecycle_router.py tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py tests/unit/test_hr18_offer_post_dispatch_rescission_http.py
       - name: Certify real MongoDB transaction and negatives
         run: |
-          python -m pytest -q tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py
+          python -m pytest -q tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py tests/unit/test_hr18_offer_post_dispatch_rescission_http.py
       - name: Remove isolated MongoDB
         if: always()
         run: docker rm --force hr18-rescission-mongo || true
 
 # ARTIFACT: .github/workflows/hr18-post-dispatch-rescission-certification.yml
-# VERSION: v1.0.0-RESCISSION-EXACT-HEAD-CI
+# VERSION: v1.1.0-RESCISSION-HTTP-AND-MONGO-CI
 # AUTHORITY BOUNDARY: Source and synthetic real-Mongo checks do not activate a legal notice or grant IAM.
 # TENANT POSTURE: Disposable test tenants only; no customer data accessed.
 # FAIL-CLOSED POSTURE: Any compile, service, route, audit or negative transaction failure blocks this gate.
