@@ -1,5 +1,5 @@
 # TITLE: WILSY OS HR18 post-dispatch rescission real MongoDB certification
-# VERSION: v1.1.0-RESCISSION-HTTP-AND-MONGO-CI
+# VERSION: v1.1.1-RESCISSION-WORKFLOW-GOVERNANCE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Fail-closed exact-head proof of canonical rescission, authenticated route import and transaction-backed negative cases.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr18-post-dispatch-rescission-certification.yml
@@ -7,7 +7,9 @@
 # CERTIFICATION / UPDATE DATE: 2026-11-30
 # CHANGELOG: v1.0.0-RESCISSION-EXACT-HEAD-CI includes new Stage 9 service and negative real-Mongo tests in draft PR certification.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No secrets, candidate data or provider credentials; synthetic isolated transaction tests only.
 # TENANT BOUNDARY: Disposable Mongo replica set, synthetic tenants and no production data.
+# FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, financial execution or settlement.
 # AUTHORITY BOUNDARY: No IAM grants, real sender, candidate identity or release deployment.
 
 name: WILSY HR18 Governed Post-Dispatch Rescission Certification
@@ -62,7 +64,7 @@ jobs:
         run: docker rm --force hr18-rescission-mongo || true
 
 # ARTIFACT: .github/workflows/hr18-post-dispatch-rescission-certification.yml
-# VERSION: v1.1.0-RESCISSION-HTTP-AND-MONGO-CI
+# VERSION: v1.1.1-RESCISSION-WORKFLOW-GOVERNANCE
 # AUTHORITY BOUNDARY: Source and synthetic real-Mongo checks do not activate a legal notice or grant IAM.
 # TENANT POSTURE: Disposable test tenants only; no customer data accessed.
 # FAIL-CLOSED POSTURE: Any compile, service, route, audit or negative transaction failure blocks this gate.
