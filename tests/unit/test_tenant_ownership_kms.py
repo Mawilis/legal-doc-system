@@ -200,4 +200,3 @@ def test_recovery_key_cannot_impersonate_the_issuer():
 # FAIL-CLOSED POSTURE: No root, wrong purpose/key, uncertainty and corrupt signature deny.
 # FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
-

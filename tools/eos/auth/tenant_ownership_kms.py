@@ -334,4 +334,3 @@ __all__ = ["VERSION", "OwnershipKMSError", "OwnershipKMSConfiguration", "Ownersh
 # FAIL-CLOSED POSTURE: Missing root/config, wrong purpose/key, revocation and AWS uncertainty deny.
 # FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
-

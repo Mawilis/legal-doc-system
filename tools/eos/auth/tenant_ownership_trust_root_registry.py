@@ -9,14 +9,16 @@ injected independent governance adapter; deployments without one remain closed.
 All writes require the caller's active Mongo transaction.
 """
 # TITLE: WILSY EOS Governed Tenant Ownership Trust Root Registry
-# VERSION: v1.3.0-WILSY-SOLO-FOUNDER-RECOVERY-ENROLLMENT
+# VERSION: v1.3.1-READ-ONLY-RUNTIME-CURRENTNESS
 # AUTHORITY: Independent governance verifier and audited trust-root lifecycle
 # EPITOME: Enroll/rotate/revoke issuer and recovery roots; bounded one-human
 # canonical WILSY Founder recovery with mandatory external verification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_ownership_trust_root_registry.py
 # COLLABORATION / OWNERSHIP: WILSY Core Engineering
-# CERTIFICATION / UPDATE DATE: 2026-11-29
-# CHANGELOG: v1.3.0-WILSY-SOLO-FOUNDER-RECOVERY-ENROLLMENT narrows exceptional recovery quorum to the
+# CERTIFICATION / UPDATE DATE: 2026-11-30
+# CHANGELOG: v1.3.1-READ-ONLY-RUNTIME-CURRENTNESS permits explicitly read-only
+# runtime composition without an enrollment verifier; every write remains denied.
+# HISTORICAL CHANGELOG: v1.3.0-WILSY-SOLO-FOUNDER-RECOVERY-ENROLLMENT narrows exceptional recovery quorum to the
 # exact uploaded Founder mandate fingerprint and separate issuer only; external
 # independent verifier, transaction and replay denial remain mandatory.
 # COMPLIANCE: POPIA section 19, GDPR article 32, ISO 27001.
@@ -34,7 +36,7 @@ from typing import Any, Final, Protocol
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION: Final[str] = "v1.3.0-WILSY-SOLO-FOUNDER-RECOVERY-ENROLLMENT"
+VERSION: Final[str] = "v1.3.1-READ-ONLY-RUNTIME-CURRENTNESS"
 COLLECTION: Final[str] = "tenant_ownership_governed_trust_roots"
 EVENTS: Final[str] = "tenant_ownership_trust_root_events"
 ROOT_SCOPE: Final[str] = "TENANT_OWNERSHIP_ISSUER"
@@ -55,6 +57,7 @@ class TrustRootTransactionRequired(TrustRootError):
 
 @dataclass(frozen=True, slots=True)
 class TrustRootEnrollmentRequest:
+    """Exact enrollment coordinates; unverified input, never key custody or governance proof."""
     trust_root_reference: str
     fingerprint: str
     jurisdiction: str
@@ -82,12 +85,14 @@ class VerifiedTrustRootEnrollment:
 
 
 class TrustRootEnrollmentVerifier(Protocol):
+    """Independent governance verification only; caller owns enrollment and transaction."""
     def verify(self, request: TrustRootEnrollmentRequest) -> VerifiedTrustRootEnrollment:
         """Validate authority, independent approvers, signatures and currentness."""
         ...
 
 @dataclass(frozen=True, slots=True)
 class TrustRootRevocationRequest:
+    """Exact immutable revocation proposal; no revocation truth until independently verified and committed."""
     trust_root_reference: str
     fingerprint: str
     key_id: str
@@ -102,6 +107,7 @@ class TrustRootRevocationRequest:
 
 @dataclass(frozen=True, slots=True)
 class TrustRootRevocationProof:
+    """Independent revocation provenance bound to one exact request; no transaction ownership."""
     request: TrustRootRevocationRequest
     verified_at: datetime
     governance_verifier_id: str
@@ -110,6 +116,7 @@ class TrustRootRevocationProof:
 
 
 class TrustRootRevocationVerifier(Protocol):
+    """Independent revocation verification only; caller owns mutation and transaction."""
     def verify(self, request: TrustRootRevocationRequest) -> TrustRootRevocationProof:
         """Verify independently authorized revocation outside the Mongo transaction."""
         ...
@@ -128,6 +135,7 @@ class PreparedTrustRootRevocation:
 
 @dataclass(frozen=True, slots=True)
 class TrustRootRecord:
+    """Persisted purpose-scoped public authority metadata; contains no private keys or financial authority."""
     trust_root_reference: str
     fingerprint: str
     jurisdiction: str
@@ -177,18 +185,23 @@ class GovernedTrustRootRegistry:
     def __init__(
         self,
         database: Any,
-        verifier: TrustRootEnrollmentVerifier,
+        verifier: TrustRootEnrollmentVerifier | None,
         *,
+        read_only: bool = False,
         revocation_verifier: TrustRootRevocationVerifier | None = None,
     ) -> None:
-        if database is None or verifier is None:
+        if database is None or (verifier is None and read_only is not True):
             raise TrustRootError("TRUST_ROOT_DEPENDENCIES_REQUIRED")
         self._roots = database[COLLECTION]
         self._events = database[EVENTS]
         self._verifier = verifier
+        self._read_only = read_only
         self._revocation_verifier = revocation_verifier
 
     def ensure_indexes(self) -> None:
+        """Provision unique indexes only from a write-capable deployment command."""
+        if self._read_only:
+            raise TrustRootError("TRUST_ROOT_READ_ONLY_RUNTIME")
         self._roots.create_index(
             [("trust_root_reference", ASCENDING), ("revision", ASCENDING)],
             unique=True, name="tenant_ownership_trust_root_revision_unique",
@@ -205,6 +218,9 @@ class GovernedTrustRootRegistry:
         )
 
     def enroll(self, request: TrustRootEnrollmentRequest, *, session: Any) -> TrustRootRecord:
+        """Enroll independently verified roots in the caller transaction; never from read-only runtime."""
+        if self._read_only or self._verifier is None:
+            raise TrustRootError("TRUST_ROOT_ENROLLMENT_VERIFIER_UNAVAILABLE")
         _active(session)
         if type(request) is not TrustRootEnrollmentRequest:
             raise TrustRootError("TRUST_ROOT_ENROLLMENT_REQUEST_REQUIRED")
@@ -305,6 +321,7 @@ class GovernedTrustRootRegistry:
             raise TrustRootError("TRUST_ROOT_PERSISTENCE_FAILED") from error
 
     def current(self, trust_root_reference: str, *, at: datetime, session: Any) -> TrustRootRecord | None:
+        """Read exact enrolled validity/revocation in the caller transaction; grants no authority."""
         _active(session)
         ref = _token("trust_root_reference", trust_root_reference)
         instant = _instant("evaluation_instant", at)
@@ -359,6 +376,9 @@ class GovernedTrustRootRegistry:
             raise TrustRootError("TRUST_ROOT_PERSISTED_RECORD_INVALID") from error
 
     def prepare_revocation(self, request: TrustRootRevocationRequest) -> PreparedTrustRootRevocation:
+        """Verify independent revocation before the caller transaction; read-only runtime denies."""
+        if self._read_only:
+            raise TrustRootError("TRUST_ROOT_READ_ONLY_RUNTIME")
         """Verify institutional revocation before opening the persistence transaction."""
         if self._revocation_verifier is None:
             raise TrustRootError("TRUST_ROOT_REVOCATION_AUTHORITY_UNAVAILABLE")
@@ -407,6 +427,9 @@ class GovernedTrustRootRegistry:
         return prepared
 
     def revoke(self, prepared: PreparedTrustRootRevocation, *, session: Any) -> None:
+        """Append independently authorized revocation in the caller transaction; never delete history."""
+        if self._read_only:
+            raise TrustRootError("TRUST_ROOT_READ_ONLY_RUNTIME")
         """Append a verified, revision-specific revocation inside caller transaction."""
         _active(session)
         if type(prepared) is not PreparedTrustRootRevocation:
@@ -469,7 +492,7 @@ __all__ = [
 ]
 
 # ARTIFACT: WILSY EOS Governed Tenant Ownership Trust Root Registry
-# VERSION: v1.3.0-WILSY-SOLO-FOUNDER-RECOVERY-ENROLLMENT
+# VERSION: v1.3.1-READ-ONLY-RUNTIME-CURRENTNESS
 # AUTHORITY BOUNDARY: Independent verifier always required; no self-root grants.
 # TENANT POSTURE: Only fixed WILSY Founder mandate may use one-human recovery.
 # FAIL-CLOSED POSTURE: All other quorum, issuer, validity and replay guards retained.

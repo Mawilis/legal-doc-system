@@ -1,14 +1,16 @@
 """Governed trust-root certification, including canonical solo-Founder recovery.
 
 TITLE: WILSY EOS Owner Trust Root Registry Certification
-VERSION: v1.1.0-SOLO-FOUNDER-GOVERNANCE-CERTIFICATION
+VERSION: v1.2.0-READ-ONLY-RUNTIME-CERTIFICATION
 AUTHORITY: Isolated trust-root registry test only; no production IAM access.
 EPITOME: Verify exact pinned one-human recovery while all other root scopes
 retain two-person quorum, external verification and non-self-issued roots.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_ownership_trust_root_registry.py
 COLLABORATION / OWNERSHIP: WILSY Core Engineering
-CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.1.0-SOLO-FOUNDER-GOVERNANCE-CERTIFICATION asserts precise Founder
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.2.0-READ-ONLY-RUNTIME-CERTIFICATION adds explicit read-only
+runtime construction and denies every enrollment/index/revocation write.
+HISTORICAL CHANGELOG: v1.1.0-SOLO-FOUNDER-GOVERNANCE-CERTIFICATION asserts precise Founder
 mandate exception, mismatched mandate denial, issuer exclusion, verifier denial.
 COMPLIANCE: POPIA section 19, GDPR article 32, ISO 27001.
 SECURITY / PRIVACY POSTURE: Fixture records only, no live credentials.
@@ -241,8 +243,24 @@ def test_solo_founder_requires_genuine_governance_verifier_receipt() -> None:
     assert not db["tenant_ownership_governed_trust_roots"].rows
 
 
+def test_read_only_runtime_requires_explicit_mode_and_cannot_enroll_or_provision() -> None:
+    """Runtime may inspect real roots while no enrollment verifier exists."""
+    with pytest.raises(TrustRootError, match="DEPENDENCIES_REQUIRED"):
+        GovernedTrustRootRegistry(Database(), None)
+    registry = GovernedTrustRootRegistry(Database(), None, read_only=True)
+    assert registry.current("root-1", at=datetime.now(timezone.utc), session=Session()) is None
+    with pytest.raises(TrustRootError, match="READ_ONLY_RUNTIME"):
+        registry.ensure_indexes()
+    with pytest.raises(TrustRootError, match="ENROLLMENT_VERIFIER_UNAVAILABLE"):
+        registry.enroll(request(), session=Session())
+    with pytest.raises(TrustRootError, match="READ_ONLY_RUNTIME"):
+        registry.prepare_revocation(None)  # type: ignore[arg-type]
+    with pytest.raises(TrustRootError, match="READ_ONLY_RUNTIME"):
+        registry.revoke(None, session=Session())  # type: ignore[arg-type]
+
+
 # ARTIFACT: WILSY EOS Owner Trust Root Registry Certification
-# VERSION: v1.1.0-SOLO-FOUNDER-GOVERNANCE-CERTIFICATION
+# VERSION: v1.2.0-READ-ONLY-RUNTIME-CERTIFICATION
 # AUTHORITY BOUNDARY: Fakes never substitute for deployed governance verification.
 # TENANT POSTURE: Exact canonical WILSY mandate only.
 # FAIL-CLOSED POSTURE: Other roots deny one-human enrollment.
