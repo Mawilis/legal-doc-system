@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.19.2-HR18-EXPLICIT-SOURCE-RETRY-CERT
+ * VERSION: v1.19.3-HR18-DIALOG-SCOPED-HEADING-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,7 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.19.2-HR18-EXPLICIT-SOURCE-RETRY-CERT retains a scope-preserving user-initiated offers read retry contract while certifying real picker state.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-OFFER-HEADING-DIALOG-CERT verifies the existing independently labeled Python EOS command dialog and the new Prepare employment offer heading, without weakening command authorization.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-TASK-FIRST-CANDIDATE-PICKER-CERT certifies visible fail-closed offer creation, selection from EOS-verified candidate/approved requisition, and no unsolicited draft mutation.\n * HISTORICAL CHANGELOG: v1.18.2-HR18-OFFER-ROW-PRESENTATION-ASSERTION asserts the full displayed offer-reference label while retaining exact EOS identity verification and compensation non-disclosure.
+ * CHANGELOG: v1.19.3-HR18-DIALOG-SCOPED-HEADING-CERT validates the guided form heading within the actual EOS hiring command dialog while preserving the separate page-level offer creation heading.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-EXPLICIT-SOURCE-RETRY-CERT retains a scope-preserving user-initiated offers read retry contract while certifying real picker state.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-OFFER-HEADING-DIALOG-CERT verifies the existing independently labeled Python EOS command dialog and the new Prepare employment offer heading, without weakening command authorization.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-TASK-FIRST-CANDIDATE-PICKER-CERT certifies visible fail-closed offer creation, selection from EOS-verified candidate/approved requisition, and no unsolicited draft mutation.\n * HISTORICAL CHANGELOG: v1.18.2-HR18-OFFER-ROW-PRESENTATION-ASSERTION asserts the full displayed offer-reference label while retaining exact EOS identity verification and compensation non-disclosure.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies mounted protected-profile creation followed by server-issued candidate intake and exact-source fingerprint readback, preserving stable distinct idempotency keys and rejection of legacy write transport.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK mounts the current canonical HR dashboard under MemoryRouter, retaining real navigation hooks and all race, 401, source-readback, and PII-denial regression assertions.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies application-prefixed immutable candidate IDs, the role-first Hiring display and source-bound task-first protected intake labels without introducing manual identities, source mutation, or bypasses.
@@ -506,7 +506,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
     expect(prepare).toBeEnabled();
     fireEvent.click(prepare);
     expect(await screen.findByRole('dialog', {name:'Python EOS hiring command'})).toBeInTheDocument();
-    expect(screen.getByRole('heading',{name:'Prepare employment offer'})).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog',{name:'Python EOS hiring command'})).getByRole('heading',{name:'Prepare employment offer'})).toBeInTheDocument();
     expect(mockState.offerCreate).not.toHaveBeenCalled();
   });
 
@@ -834,7 +834,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.19.2-HR18-EXPLICIT-SOURCE-RETRY-CERT
+ * VERSION: v1.19.3-HR18-DIALOG-SCOPED-HEADING-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.
