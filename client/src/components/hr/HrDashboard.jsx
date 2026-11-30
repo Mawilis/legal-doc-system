@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH
- * CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes EOS denied, authentication-required, source-unavailable and pending offer read states before presenting any preparation action, and prevents the misleading retry CTA on a 403.
+ * VERSION: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS
+ * CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes exact-requisition, approved offer-position title, work location and employment type search through canonical EOS filters without invented department, manager or recruiter labels.\n * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
  * HISTORICAL CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY guards maker decisions against exact principal and preparer readback.
  * HISTORICAL CHANGELOG: v2.47.2-OFFER-TERMS-SOURCE-BINDING reads actual EOS nested offer terms and independent decision evidence.
  * HISTORICAL CHANGELOG: v2.47.1-HR18-OFFER-SEARCH-PRIMARY moves exact server search into the live offer register.
@@ -2518,7 +2518,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [workforceSearchDraft, setWorkforceSearchDraft] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [offerFilterDraft,setOfferFilterDraft]=useState({kind:'offer_id',identity:'',status:'',sort:'newest'});
-  const [offerFilters,setOfferFilters]=useState({status:'',offer_id:'',candidate_id:'',sort:'newest'});
+  const [offerFilters,setOfferFilters]=useState({status:'',offer_id:'',candidate_id:'',requisition_id:'',position_title:'',work_location:'',employment_type:'',sort:'newest'});
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showProfilePanel, setShowProfilePanel] = useState(false);
@@ -6219,17 +6219,21 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       className={'min-h-9 rounded-lg border px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 '+(offerFilters.status===status?'border-[#173c70] bg-[#173c70] text-white':'border-[#b8cbe0] bg-white text-[#173c70] hover:bg-blue-50')}>{label}</button>)}
                   </div>
                 </div>
-                {(offersPageVerified && (datasets.offers.total>0 || Boolean(offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id))) && <div className="border-b border-slate-200 px-3 pb-3" aria-label="Offer search and sorting">
+                {(offersPageVerified && (datasets.offers.total>0 || Boolean(offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id||offerFilters.requisition_id||offerFilters.position_title||offerFilters.work_location||offerFilters.employment_type))) && <div className="border-b border-slate-200 px-3 pb-3" aria-label="Offer search and sorting">
               <form className="mt-3 flex flex-wrap items-end gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
                 aria-label="Search and filter authorized offers"
                 onSubmit={event=>{
                   event.preventDefault();
                   const identity=offerFilterDraft.identity.trim();
-                  if(identity.length>180)return;
+                  if(identity.length>(['position_title','work_location'].includes(offerFilterDraft.kind)?240:180))return;
                   setOfferFilters({
                     status:offerFilterDraft.status,
                     offer_id:offerFilterDraft.kind==='offer_id'?identity:'',
                     candidate_id:offerFilterDraft.kind==='candidate_id'?identity:'',
+                    requisition_id:offerFilterDraft.kind==='requisition_id'?identity:'',
+                    position_title:offerFilterDraft.kind==='position_title'?identity:'',
+                    work_location:offerFilterDraft.kind==='work_location'?identity:'',
+                    employment_type:offerFilterDraft.kind==='employment_type'?identity:'',
                     sort:offerFilterDraft.sort,
                   });
                   setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
@@ -6239,11 +6243,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <select value={offerFilterDraft.kind} onChange={event=>setOfferFilterDraft(previous=>({...previous,kind:event.target.value}))}
                     className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
                     <option value="offer_id">Offer ID</option><option value="candidate_id">Candidate ID</option>
+                    <option value="requisition_id">Requisition</option><option value="position_title">Position title</option>
+                    <option value="work_location">Work location</option><option value="employment_type">Employment type</option>
                   </select>
                 </label>
                 <label className="grid min-w-[150px] flex-1 gap-1 text-[11px] font-bold text-slate-800">
                   Exact reference
-                  <input value={offerFilterDraft.identity} maxLength={180} placeholder="Search authorized ID"
+                  <input value={offerFilterDraft.identity} maxLength={240} placeholder="Exact authorized reference or offer terms"
                     onChange={event=>setOfferFilterDraft(previous=>({...previous,identity:event.target.value}))}
                     className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900"/>
                 </label>
@@ -6265,7 +6271,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <button type="submit" className="min-h-9 rounded-md bg-blue-900 px-3 text-xs font-bold text-white hover:bg-blue-800">Apply filters</button>
                 <button type="button" onClick={()=>{
                   setOfferFilterDraft({kind:'offer_id',identity:'',status:'',sort:'newest'});
-                  setOfferFilters({status:'',offer_id:'',candidate_id:'',sort:'newest'});
+                  setOfferFilters({status:'',offer_id:'',candidate_id:'',requisition_id:'',position_title:'',work_location:'',employment_type:'',sort:'newest'});
                   setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
                 }} className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900">Reset</button>
               </form>
@@ -6339,11 +6345,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </div>
                   : offersPageVerified
                     ? <div className="px-4 py-7 text-center" data-testid="offers-register-empty">
-                        <p className="text-sm font-bold text-[#102a43]">{offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id?'No offers match these filters':'No offers have been prepared yet'}</p>
-                        <p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-[#425a73]">{offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id?'Clear the active filters to return to the authorized offers register.':'Select an eligible candidate in Hiring to start the governed offer process.'}</p>
-                        {offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id
+                        <p className="text-sm font-bold text-[#102a43]">{offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id||offerFilters.requisition_id||offerFilters.position_title||offerFilters.work_location||offerFilters.employment_type?'No offers match these filters':'No offers have been prepared yet'}</p>
+                        <p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-[#425a73]">{offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id||offerFilters.requisition_id||offerFilters.position_title||offerFilters.work_location||offerFilters.employment_type?'Clear the active filters to return to the authorized offers register.':'Select an eligible candidate in Hiring to start the governed offer process.'}</p>
+                        {offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id||offerFilters.requisition_id||offerFilters.position_title||offerFilters.work_location||offerFilters.employment_type
                           ? <button type="button" onClick={()=>{
-                              setOfferFilters({status:'',offer_id:'',candidate_id:'',sort:'newest'});
+                              setOfferFilters({status:'',offer_id:'',candidate_id:'',requisition_id:'',position_title:'',work_location:'',employment_type:'',sort:'newest'});
                               setOfferFilterDraft({kind:'offer_id',identity:'',status:'',sort:'newest'});
                               setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
                             }} className="mt-3 min-h-10 rounded-lg border border-[#b8cbe0] px-4 text-xs font-bold text-[#173c70] hover:bg-blue-50">Clear filters</button>
@@ -7174,7 +7180,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH
+ * VERSION: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
