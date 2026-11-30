@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 candidate-only authenticated HTTP review real MongoDB journey.
-VERSION: v1.0.0-EXACT-HTTP-SOURCE-READBACK-CERT
+VERSION: v1.0.1-CANONICAL-SOURCE-DIAGNOSTICS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify synthetic candidate session, current offer, signed PDF custody, independent issuer proof and invitation through the mounted FastAPI review route.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py
 COLLABORATION / OWNERSHIP: Mounted HR18 candidate portal, canonical candidate/offer registry, evidence custody, candidate enrollment, issuer trust and invitation registry.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-EXACT-HTTP-SOURCE-READBACK-CERT verifies one complete synthetic source-to-HTTP review metadata journey and cross-tenant, revoked-token and wrong-principal denial.
+CHANGELOG: v1.0.1-CANONICAL-SOURCE-DIAGNOSTICS separately asserts exact source verification inside the real Mongo transaction before the HTTP projection.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-HTTP-SOURCE-READBACK-CERT covers synthetic HTTP positive, cross-tenant and revoked-document denial.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Ephemeral Ed25519 issuer proof, synthetic BSON documents, no real user identities, DNS, SES or signed PDF storage.
 TENANT BOUNDARY: All source reads share a real replica-set transaction and exact tenant, candidate, principal, offer revision and document digest.
@@ -175,6 +175,13 @@ def post(test_client, source, token, tenant=None):
 
 def test_synthetic_authorized_candidate_reads_signed_custody_only(browser):
     test_client, client, db, source, token, app = browser
+    with client.start_session() as session:
+        source_truth = session.with_transaction(lambda tx: portal._admit_review(
+            db=db, tenant_id=source.tenant_id, offer_id=source.offer_id,
+            identity=identity(source.authenticated_candidate_principal_id, source.tenant_id),
+            token=token, now=NOW, session=tx,
+        ))
+    assert source_truth["review_admitted"] is True
     response = post(test_client, source, token)
     assert response.status_code == 200, response.text
     result = response.json()
@@ -218,7 +225,7 @@ def test_revoked_invitation_and_stale_document_source_denied(browser):
 
 
 # ARTIFACT: tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py
-# VERSION: v1.0.0-EXACT-HTTP-SOURCE-READBACK-CERT
+# VERSION: v1.0.1-CANONICAL-SOURCE-DIAGNOSTICS
 # AUTHORITY BOUNDARY: Synthetic trust-seeded MongoDB TestClient is not admitted live signer or candidate identity authority.
 # TENANT POSTURE: Real transaction, exact offer, protected PDF, issuer trust, principal, revision and invitation all required.
 # FAIL-CLOSED POSTURE: Revoked token, changed digest, foreign principal and tenant deny review.
