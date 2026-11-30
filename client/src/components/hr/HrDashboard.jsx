@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.42.2-OFFERS-STATUS-INK-CONTRAST
- * CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
+ * VERSION: v2.43.0-TRUTHFUL-DISPATCH-STATUS
+ * CHANGELOG: v2.43.0-TRUTHFUL-DISPATCH-STATUS distinguishes dispatch queued, provider accepted, recipient delivered and failure from exact EOS receipt, keeping former SENT state from implying candidate delivery.
+ * HISTORICAL CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
  * HISTORICAL CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
  * HISTORICAL CHANGELOG: v2.42.0-COMPACT-CONTRAST-OFFER-ACTIONS replaces oversized Offers stack with compact explicit verified-source chips, strong-contrast KPI numbers, source-based ghost states and four wired stage actions respecting EOS states.
  * HISTORICAL CHANGELOG: v2.41.2-OFFERS-THREE-SOURCE-READ-OWNERSHIP reads offers, selected candidates and approved requisitions on direct Offers navigation, without treating an unread source as verified or fetching unrelated People modules.\n * HISTORICAL CHANGELOG: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION locks offer preparation to a selected candidate and approved source-matched requisition, suggests an immutable command reference, retains globally configurable terms, and prevents manual source-ID substitution.
@@ -4538,10 +4539,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         lineHeight: '18px', whiteSpace: 'nowrap',
       };
     };
+    // A persisted OFFER_SENT means dispatch was authorized; only an admitted
+    // provider event can establish recipient delivery. Never treat SENT as received.
+    const deliveryLabel = item.delivery_state==='DELIVERED'?'Recipient delivery confirmed'
+      :item.delivery_state==='PROVIDER_ACCEPTED'?'Provider accepted · awaiting delivery'
+      :item.delivery_state==='DEAD_LETTER'?'Delivery failed · attention required'
+      :item.delivery_state==='RETRY_DUE'?'Delivery retry scheduled'
+      :item.delivery_state==='IN_FLIGHT'?'Dispatch attempt in progress'
+      :item.delivery_state==='PENDING_DISPATCH'?'Dispatch queued · not delivered'
+      :'Delivery not independently proven';
     const rows = {
       employees: [item.name, item.email, item.department || 'Unassigned', item.position || 'Staff', item.status || 'ACTIVE'],
       candidates: [item.candidate_id, item.requisition_id, item.stage, item.source, item.revision],
-      offers: [item.offer_id, item.candidate_id, item.requisition_id, item.status, item.revision],
+      offers: [item.offer_id, item.candidate_id, item.requisition_id, item.status==='SENT'?deliveryLabel:item.status, item.revision],
       jobOpenings: [item.title || 'Position unavailable', item.department || 'Department unavailable', item.location || 'Location unavailable', item.headcount ?? 'Not verified', item.status ?? 'Not verified'],
       payroll: [item.employeeName || item.name, item.period || 'Current', `${formatMoney(item.grossPay)} gross`, `${formatMoney(item.employeeTax || item.statutoryDeductions || 0)} tax`, item.status || item.payrollGateStatus || 'READY'],
       benefits: [item.name, item.coverage || 'Coverage pending', formatMoney(item.cost), item.status || 'ACTIVE', item.type || 'Benefit'],
@@ -6142,7 +6152,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   ['Draft',offerStageCount('DRAFT'),'neutral'],
                   ['Awaiting decision',offerStageCount('SUBMITTED'),'caution'],
                   ['Approved',offerStageCount('APPROVED'),'success'],
-                  ['Sent or accepted',offerVisibleRows.filter(item=>['SENT','ACCEPTED'].includes(item.status)).length,'active'],
+                  ['Dispatch / delivery',offerVisibleRows.filter(item=>['SENT','ACCEPTED'].includes(item.status)).length,'active'],
                 ].map(([label,count,tone])=><div key={label}
                   className={'min-h-[60px] rounded-md border px-3 py-2 '+(tone==='success'?'border-emerald-300 bg-emerald-50':tone==='caution'?'border-amber-300 bg-amber-50':tone==='active'?'border-blue-300 bg-blue-50':'border-slate-200 bg-slate-50')}>
                   <div className="flex items-center justify-between gap-2">
@@ -6152,7 +6162,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {offersPageVerified&&count===0&&<span className="block text-[11px]" style={{color:'#475569',WebkitTextFillColor:'#475569'}}>No authorized offers yet</span>}
                 </div>)}
               </div>
-              <p className="mt-1.5 text-[11px] font-medium text-slate-600">Offer counts reflect this authorized EOS page only.</p>
+              <p className="mt-1.5 text-[11px] font-medium text-slate-600">Offer counts reflect this authorized EOS page only. Dispatch intent is not proof of recipient delivery.</p>
+              {offersPageVerified&&offerVisibleRows.some(item=>item.status==='SENT')&&
+                <p role="status" className="mt-1 text-xs font-semibold text-slate-700">
+                  {offerVisibleRows.filter(item=>item.delivery_state==='DELIVERED').length} delivered ·
+                  {' '}{offerVisibleRows.filter(item=>['PENDING_DISPATCH','IN_FLIGHT','RETRY_DUE','PROVIDER_ACCEPTED'].includes(item.delivery_state)).length} pending dispatch/delivery ·
+                  {' '}{offerVisibleRows.filter(item=>['DEAD_LETTER','BOUNCED','COMPLAINED','DELIVERY_UNPROVEN_LEGACY'].includes(item.delivery_state)).length} requiring attention.
+                </p>}
               <div className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-3" aria-label="Next offer action">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -6206,8 +6222,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   disabled={!offersPageVerified||!offerVisibleRows.some(item=>item.status==='APPROVED')}
                   onClick={()=>{const approved=offerVisibleRows.find(item=>item.status==='APPROVED');if(approved)beginHiringCommand('offerSend',approved);}}
                   className="min-h-10 rounded-md border border-blue-300 bg-blue-50 px-2 py-2 text-xs font-bold text-blue-900 disabled:cursor-not-allowed disabled:opacity-65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                  title="Opens the EOS send command for an approved offer; no offer is sent automatically">
-                  3 · Send approved offer {offerStageCount('APPROVED')>0?'→':'· Locked'}
+                  title="Queues an approved offer for delivery; actual receipt requires independently admitted provider confirmation">
+                  3 · Queue approved offer {offerStageCount('APPROVED')>0?'→':'· Locked'}
                 </button>
                 <button type="button" onClick={()=>changeTab('onboarding')}
                   className="min-h-10 rounded-md border border-slate-300 bg-slate-50 px-2 py-2 text-xs font-bold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
@@ -6930,7 +6946,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.42.2-OFFERS-STATUS-INK-CONTRAST
+ * VERSION: v2.43.0-TRUTHFUL-DISPATCH-STATUS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
