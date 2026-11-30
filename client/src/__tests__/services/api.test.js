@@ -767,7 +767,7 @@ describe('api.js – Sovereign HTTP Client', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/services/api.test.js
- * VERSION: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT
+ * VERSION: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT
  * AUTHORITY BOUNDARY: Tests only, never creates browser authorization.
  * TENANT POSTURE: Synthetic credentials and endpoint identities.
  * FAIL-CLOSED POSTURE: Actual EOS errors remain errors; no invented success.
