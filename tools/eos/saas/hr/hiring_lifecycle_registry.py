@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS tenant-scoped hiring lifecycle registry.
-VERSION: v1.2.0-OFFERS-SERVER-FILTERED-QUEUE
+VERSION: v1.3.0-OFFER-EXACT-TERMS-FACETS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persists candidate and employment-offer lifecycle evidence and serves
          deterministic, tenant-scoped read pages from those same canonical records.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring and candidate-evidence routers.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
 CHANGELOG:
-  v1.2.0-OFFERS-SERVER-FILTERED-QUEUE — Adds exact-tenant indexed offer status/identity filters and newest/oldest/expiry ordering on a consistent MongoDB transaction snapshot.
+  v1.3.0-OFFER-EXACT-TERMS-FACETS — Adds source-exact requisition, position, location and employment type server filters; no inferred organizational claims or applicant PII.\n  HISTORICAL v1.2.0-OFFERS-SERVER-FILTERED-QUEUE — Adds exact status/identity filters and stable expiry sorting.
   HISTORICAL v1.1.0-TENANT-SCOPED-HIRING-PAGES — Adds bounded caller-transaction candidate and offer pages over existing collections with stable indexed ordering and strict hydration.
   v1.0.0 — Establishes caller-transaction candidate and offer lifecycle persistence.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -27,7 +27,7 @@ from tools.eos.saas.domain.hiring_lifecycle import (
     CandidateApplication, EmploymentOffer, HiringLifecycleError, OfferStatus,
 )
 
-VERSION = "v1.2.0-OFFERS-SERVER-FILTERED-QUEUE"
+VERSION = "v1.3.0-OFFER-EXACT-TERMS-FACETS"
 CANDIDATE_COLLECTION = "wilsy_hr_candidate_applications"
 OFFER_COLLECTION = "wilsy_hr_employment_offers"
 EVENT_COLLECTION = "wilsy_hr_hiring_lifecycle_events"
@@ -259,6 +259,8 @@ class HiringLifecycleRegistry:
     def list_offers(self, *, tenant_id: str, limit: int, offset: int,
                     session: object, status: str | None = None,
                     offer_id: str | None = None, candidate_id: str | None = None,
+                    requisition_id: str | None = None, position_title: str | None = None,
+                    work_location: str | None = None, employment_type: str | None = None,
                     sort: str = "newest") -> tuple[list[EmploymentOffer], int]:
         """Return canonical exact-tenant filtered offers with a real page total.
 
@@ -277,6 +279,18 @@ class HiringLifecycleRegistry:
                 if not isinstance(value, str) or not 1 <= len(value) <= 180:
                     raise HiringLifecycleRegistryError("HIRING_OFFER_ID_FILTER_INVALID")
                 filters[name] = _scope(value, "HIRING_OFFER_ID_FILTER_INVALID")
+        # Only exact persisted business fields, never regex or unapproved
+        # department/manager joins. Canonical tenant remains non-overridable.
+        for key, value, length in (
+            ("requisition_id", requisition_id, 180),
+            ("terms.position_title", position_title, 240),
+            ("terms.work_location", work_location, 240),
+            ("terms.employment_type", employment_type, 120),
+        ):
+            if value is not None:
+                if not isinstance(value, str) or not 1 <= len(value) <= length or value != value.strip():
+                    raise HiringLifecycleRegistryError("HIRING_OFFER_FACET_INVALID")
+                filters[key] = value
         if sort not in {"newest", "oldest", "expiry_soon"}:
             raise HiringLifecycleRegistryError("HIRING_OFFER_SORT_INVALID")
         return self._list(
@@ -300,7 +314,9 @@ class HiringLifecycleRegistry:
         tx = _tx(session)
         query = {"tenant_id": tenant}
         if filters:
-            if not set(filters).issubset({"status", "offer_id", "candidate_id"}):
+            if not set(filters).issubset({"status", "offer_id", "candidate_id", "requisition_id",
+                                          "terms.position_title", "terms.work_location",
+                                          "terms.employment_type"}):
                 raise HiringLifecycleRegistryError("HIRING_LIST_FILTER_INVALID")
             query.update(filters)
         if sort == "newest":
@@ -463,7 +479,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/hiring_lifecycle_registry.py
-# VERSION: v1.2.0-OFFERS-SERVER-FILTERED-QUEUE
+# VERSION: v1.3.0-OFFER-EXACT-TERMS-FACETS
 # AUTHORITY BOUNDARY: Tenant-scoped lifecycle persistence only; caller authorizes.
 # TENANT POSTURE: Exact tenant query and caller-owned transaction on every page.
 # FAIL-CLOSED POSTURE: Invalid scope, page bounds, database reads, and records reject.
