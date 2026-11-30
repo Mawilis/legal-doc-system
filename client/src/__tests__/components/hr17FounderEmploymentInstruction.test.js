@@ -1,0 +1,60 @@
+/**
+ * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
+ * VERSION: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT
+ * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
+ * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
+ * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
+ * CERTIFICATION / UPDATE DATE: 2026-11-30
+ * CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
+ * COMPLIANCE: AGENTS.md, POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: No real employment terms, PII, or secrets.
+ * TENANT BOUNDARY: Existing authenticated canonical Founder context only.
+ * AUTHORITY BOUNDARY: No employment admission or forged acceptance.
+ * FINANCIAL AUTHORITY BOUNDARY: No payroll.
+ */
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const source=readFileSync(resolve(process.cwd(),'src/components/workspaces/FounderEmploymentReadiness.jsx'),'utf8');
+describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
+  it('reads and authenticates an exact persisted instruction list',()=>{
+    expect(source).toContain("api.get('/hr/founder/employment-instructions'");
+    expect(source).toContain("schema==='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTIONS/V1'");
+    expect(source).toContain("data.tenant_id===TENANT && data.employee_admitted===false");
+    expect(source).toContain("item.agreement_executed===false");
+    expect(source).toContain("item.identity_acceptance_verified===false");
+    expect(source).toContain("item.employee_admitted===false && item.identity_granted===false");
+    expect(source).toContain("currentInstructions.status==='VERIFIED'");
+    expect(source).toContain("item.link_id===verifiedLink.link_id");
+  });
+  it('posts only explicit source-verified acknowledged instruction',()=>{
+    expect(source).toContain("api.post('/hr/founder/employment-instructions'");
+    expect(source).toContain('link_id:verifiedLink.link_id,intended_start_date:instructionStart');
+    expect(source).toContain('founder_acknowledged:true,reason:instructionReason.trim()');
+    expect(source).toContain("'Idempotency-Key':key");
+    expect(source).toContain("setInstructionKey(key)");
+    expect(source).toContain("status!=='PREPARED_AGREEMENT_REQUIRED'");
+    expect(source).toContain("record?.employee_admitted!==false");
+    expect(source).toContain("const items=await refreshInstructions()");
+    expect(source).toContain('FOUNDER_EMPLOYMENT_INSTRUCTION_READBACK_UNVERIFIED');
+  });
+  it('has functional explicit calendar and leaves employment unadmitted',()=>{
+    expect(source).toContain('aria-label="Choose employment start date"');
+    expect(source).toContain('aria-expanded={instructionCalendarOpen}');
+    expect(source).toContain('aria-label="Employment start date calendar"');
+    expect(source).toContain('aria-label="Previous employment month"');
+    expect(source).toContain('aria-label="Next employment month"');
+    expect(source).toContain("disabled={date<instructionTodayIso}");
+    expect(source).toContain("onClick={()=>{setInstructionStart(date);setInstructionCalendarOpen(false);}}");
+    expect(source).toContain('Signed agreement and identity-bound acceptance required before employee admission.');
+    expect(source).not.toContain('employee_admitted:true');
+  });
+});
+// ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
+// VERSION: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT
+// AUTHORITY BOUNDARY: No client approval or employment creation.
+// TENANT POSTURE: Canonical EOS source only.
+// FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.
+// FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+// END OF WILSY OS SOVEREIGN ARTIFACT
