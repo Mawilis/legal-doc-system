@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT
+VERSION: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
+CHANGELOG: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT commits immutable image custody event in same Mongo transaction as status change.
+HISTORICAL CHANGELOG: v1.5.0-CIPC-ENTERPRISE-ENQUIRY-CUSTODY adds independently pending screenshot custody for current CIPC enterprise enquiry, without self-verification.\nHISTORICAL CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
 HISTORICAL CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
 CHANGELOG: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE exposes a bounded, redacted independently authorized current-disclosure review queue while rejecting the Founder's own principal across capacity switches.
 CHANGELOG: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW adds independently authorized, maker-checker-separated, time-bounded CIPC disclosure review with immutable event evidence; review is not yet current identity proof or employment admission.
@@ -635,8 +636,213 @@ def independently_review_current_disclosure(
             "current_director_verified":False}
 
 
+
+# Source observation and legal verification remain different states. This route
+# preserves the original CIPC enterprise-enquiry image; it cannot certify a
+# director, beneficial owner, employment relationship, or IAM assignment.
+ENQUIRY_COLLECTION = "founder_cipc_enterprise_enquiry_observations"
+_ENQUIRY_MAX_BYTES = 8 * 1024 * 1024
+
+
+def _enquiry_public(row: dict[str, Any]) -> dict[str, Any]:
+    """Return the bounded source receipt without PII, object key, or file bytes."""
+    return {
+        "schema": "WILSY-CIPC-ENTERPRISE-ENQUIRY-EVIDENCE/V1",
+        "tenant_id": TENANT,
+        "evidence_id": row["evidence_id"],
+        "document_kind": "CIPC_ENTERPRISE_ENQUIRY_SCREENSHOT",
+        "enterprise_registration_number": "2024/617944/07",
+        "source_classification": "CIPC_ENTERPRISE_ENQUIRY_SUBMITTED_BY_FOUNDER",
+        "source_assertions_independently_verified": False,
+        "observation_date": row["observation_date"],
+        "source_evidence_id": row["source_evidence_id"],
+        "status": row["status"],
+        "current_director_verified": False,
+        "independent_review_recorded": False,
+        "employment_admitted": False,
+    }
+
+
+@router.get("/enterprise-enquiry-observations")
+def read_enterprise_enquiry_observations(
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, Any]:
+    """Read current Founder's tenant-scoped observed-source custody receipts.
+
+    Requires exact read admission and active Founder designation. No reviewer
+    identity, S3 key, image content, private address, or identity number leaks.
+    """
+    client, _, _, founders = _source()
+    db = get_database()
+    if db is None:
+        raise HTTPException(503, "CORPORATE_EVIDENCE_SOURCE_UNAVAILABLE")
+    observations = db.get_collection(
+        ENQUIRY_COLLECTION, read_concern=ReadConcern("majority"),
+        write_concern=WriteConcern(w="majority", j=True),
+    )
+    def read(session):
+        actor = _founder(context, founders, session)
+        rows = list(observations.find(
+            {"tenant_id": TENANT, "principal_id": actor},
+            {"_id": 0}, session=session,
+        ).sort([("registered_at", -1), ("evidence_id", 1)]).limit(51))
+        if len(rows) > 50:
+            raise HTTPException(503, "CIPC_ENQUIRY_PAGE_LIMIT_EXCEEDED")
+        return rows
+    rows = _transaction(client, read)
+    return {
+        "schema": "WILSY-CIPC-ENTERPRISE-ENQUIRY-EVIDENCE/V1",
+        "tenant_id": TENANT,
+        "items": [_enquiry_public(row) for row in rows],
+    }
+
+
+@router.post("/enterprise-enquiry-observations", status_code=201)
+async def register_enterprise_enquiry_observation(
+    observation_date: date = Form(...),
+    file: UploadFile = File(...),
+    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=16, max_length=120),
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, Any]:
+    """Register the original CIPC enterprise-enquiry screenshot as unverified source evidence.
+
+    Only a PNG/JPEG of bounded size is accepted. The current Founder must pass
+    exact tenant Owner IAM; deterministic replay, private SSE-KMS exact-byte
+    readback, and majority Mongo persistence precede custody acknowledgement.
+    An observed ACTIVE director is never a verified appointment or employment.
+    """
+    if observation_date > datetime.now(timezone.utc).date():
+        raise HTTPException(422, "CIPC_ENQUIRY_OBSERVATION_DATE_FUTURE")
+    payload = await file.read(_ENQUIRY_MAX_BYTES + 1)
+    await file.close()
+    is_png = payload.startswith(bytes.fromhex("89504e470d0a1a0a"))
+    is_jpeg = (payload.startswith(bytes.fromhex("ffd8ff"))
+               and payload.endswith(bytes.fromhex("ffd9")))
+    if not (100 <= len(payload) <= _ENQUIRY_MAX_BYTES) or not (
+        (is_png and file.content_type == "image/png")
+        or (is_jpeg and file.content_type == "image/jpeg")
+    ):
+        raise HTTPException(422, "CIPC_ENQUIRY_IMAGE_INVALID")
+    content_type = "image/png" if is_png else "image/jpeg"
+    suffix = "png" if is_png else "jpg"
+    digest = hashlib.sha512(payload).hexdigest()
+    replay = hashlib.sha512((TENANT + "|" + idempotency_key.strip()).encode()).hexdigest()
+    client, corporate_records, events, founders = _source()
+    db = get_database()
+    if db is None:
+        raise HTTPException(503, "CORPORATE_EVIDENCE_SOURCE_UNAVAILABLE")
+    observations = db.get_collection(
+        ENQUIRY_COLLECTION, read_concern=ReadConcern("majority"),
+        write_concern=WriteConcern(w="majority", j=True),
+    )
+    try:
+        observations.create_index(
+            [("tenant_id", 1), ("principal_id", 1), ("idempotency_digest", 1)],
+            unique=True,
+        )
+        observations.create_index([("tenant_id", 1), ("evidence_id", 1)], unique=True)
+        events.create_index([("tenant_id", 1), ("evidence_id", 1), ("event_type", 1)], unique=True)
+    except Exception as exc:
+        raise HTTPException(503, "CIPC_ENQUIRY_INDEX_UNAVAILABLE") from exc
+    now = datetime.now(timezone.utc)
+    def begin(session):
+        actor = _founder(context, founders, session)
+        certificate = corporate_records.find_one(
+            {"tenant_id": TENANT, "principal_id": actor,
+             "document_kind": "CIPC_COR14_3",
+             "status": {"$in": ["CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED"]}},
+            {"_id": 0, "evidence_id": 1},
+            sort=[("registered_at", -1)], session=session,
+        )
+        if certificate is None:
+            raise HTTPException(409, "CIPC_ENQUIRY_REQUIRES_CUSTODIED_COR143")
+        existing = observations.find_one(
+            {"tenant_id": TENANT, "principal_id": actor, "idempotency_digest": replay},
+            session=session,
+        )
+        if existing:
+            if (existing["sha512"] != digest
+                or existing["observation_date"] != observation_date.isoformat()
+                or existing["content_type"] != content_type):
+                raise HTTPException(409, "CIPC_ENQUIRY_REPLAY_CONFLICT")
+            return existing
+        evidence_id = "CEN-" + uuid4().hex.upper()
+        row = {
+            "tenant_id": TENANT, "principal_id": actor,
+            "evidence_id": evidence_id, "idempotency_digest": replay,
+            "sha512": digest, "observation_date": observation_date.isoformat(),
+            "source_evidence_id": certificate["evidence_id"],
+            "content_type": content_type, "status": "UPLOAD_PENDING",
+            "object_key": f"corporate-evidence/{TENANT}/enterprise-enquiry/{evidence_id}.{suffix}",
+            "registered_at": now,
+        }
+        observations.insert_one(row, session=session)
+        return row
+    row = _transaction(client, begin)
+    if row["status"] == "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION":
+        return {"record": _enquiry_public(row), "replayed": True}
+    if row["status"] != "UPLOAD_PENDING":
+        raise HTTPException(409, "CIPC_ENQUIRY_STATE_CONFLICT")
+    storage, bucket, key_id = _s3()
+    try:
+        storage.put_object(
+            Bucket=bucket, Key=row["object_key"], Body=payload,
+            ContentType=content_type, ServerSideEncryption="aws:kms",
+            SSEKMSKeyId=key_id,
+            Metadata={"sha512": digest, "evidence-id": row["evidence_id"]},
+        )
+        verified = storage.get_object(Bucket=bucket, Key=row["object_key"])
+        body = verified.get("Body")
+        try:
+            returned = body.read(_ENQUIRY_MAX_BYTES + 1) if body is not None else b""
+        finally:
+            if body is not None:
+                body.close()
+        if (verified.get("ServerSideEncryption") != "aws:kms"
+            or verified.get("SSEKMSKeyId") != key_id
+            or verified.get("ContentLength") != len(payload)
+            or verified.get("ContentType") != content_type
+            or verified.get("Metadata", {}).get("sha512") != digest
+            or verified.get("Metadata", {}).get("evidence-id") != row["evidence_id"]
+            or hashlib.sha512(returned).hexdigest() != digest):
+            raise HTTPException(503, "CIPC_ENQUIRY_PROVIDER_READBACK_INVALID")
+    except (BotoCoreError, ClientError, OSError) as exc:
+        raise HTTPException(503, "CIPC_ENQUIRY_PRIVATE_STORAGE_UNAVAILABLE") from exc
+    finally:
+        del payload
+    def commit(session):
+        actor = _founder(context, founders, session)
+        current = observations.find_one(
+            {"tenant_id": TENANT, "principal_id": actor,
+             "evidence_id": row["evidence_id"]}, session=session,
+        )
+        if current is None or current["sha512"] != digest:
+            raise HTTPException(409, "CIPC_ENQUIRY_CUSTODY_CONFLICT")
+        if current["status"] == "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION":
+            return current, True
+        updated = observations.update_one(
+            {"tenant_id": TENANT, "principal_id": actor,
+             "evidence_id": row["evidence_id"], "status": "UPLOAD_PENDING",
+             "sha512": digest},
+            {"$set": {"status": "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION"}},
+            session=session,
+        )
+        if updated.modified_count != 1:
+            raise HTTPException(409, "CIPC_ENQUIRY_REVISION_CONFLICT")
+        events.insert_one({
+            "tenant_id": TENANT, "evidence_id": row["evidence_id"],
+            "event_type": "CIPC_ENQUIRY_CUSTODIED_PENDING_INDEPENDENT_VERIFICATION",
+            "principal_id": actor, "sha512": digest,
+            "source_evidence_id": current["source_evidence_id"],
+            "occurred_at": datetime.now(timezone.utc),
+        }, session=session)
+        return {**current, "status": "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION"}, False
+    saved, replayed = _transaction(client, commit)
+    return {"record": _enquiry_public(saved), "replayed": replayed}
+
+
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT
+# VERSION: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.

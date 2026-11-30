@@ -1,14 +1,15 @@
 """Issue HR16: Exact historical CoR14.3 reuse, without manual file selection.
 
 TITLE: WILSY Founder Existing CoR14.3 Import Certification
-VERSION: v1.0.0-EXISTING-COR143-IMPORT-CERT
+VERSION: v1.1.0-ENTERPRISE-ENQUIRY-INTAKE-CERT
 AUTHORITY: Signed-in Founder source custody only; synthetic test HTTP context.
 EPITOME: Verify pre-existing source fingerprint, no path substitution,
 same protected KMS/S3 upload semantics and refusal of changed bytes.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_founder_corporate_existing_cor143_import.py
 COLLABORATION / OWNERSHIP: HR16 EOS Source and Protected Evidence Security
 CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.0.0-EXISTING-COR143-IMPORT-CERT checks source and HTTP admission.
+CHANGELOG: v1.1.0-ENTERPRISE-ENQUIRY-INTAKE-CERT adds invalid payload, future-date and non-attestation tests.
+HISTORICAL CHANGELOG: v1.0.0-EXISTING-COR143-IMPORT-CERT checks source and HTTP admission.
 COMPLIANCE: POPIA section 19; GDPR article 32; ISO 27001.
 SECURITY / PRIVACY POSTURE: No private document content in test logs.
 TENANT BOUNDARY: Canonical Founder only, no arbitrary document path accepted.
@@ -81,8 +82,79 @@ def test_authenticated_import_reuses_existing_protected_endpoint(monkeypatch) ->
     assert calls[0]["idempotency_key"].startswith("wilsy-founder-existing-cor143-")
 
 
+
+def test_enquiry_public_projection_does_not_attest_director() -> None:
+    """A Founder-supplied screenshot never becomes independent CIPC truth."""
+    result = subject._enquiry_public({
+        "evidence_id": "CEN-" + "A" * 32,
+        "observation_date": "2026-11-30",
+        "source_evidence_id": "CEV-" + "B" * 32,
+        "status": "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION",
+    })
+    assert result["document_kind"] == "CIPC_ENTERPRISE_ENQUIRY_SCREENSHOT"
+    assert result["source_assertions_independently_verified"] is False
+    assert result["current_director_verified"] is False
+    assert result["independent_review_recorded"] is False
+    assert result["employment_admitted"] is False
+    assert "observed_director_status" not in result
+    assert "principal_id" not in result
+    assert "object_key" not in result
+
+
+def test_enquiry_rejects_invalid_payload_before_ledger_or_s3(monkeypatch) -> None:
+    """Reject spoofed image bytes before any evidence-store interaction."""
+    from io import BytesIO
+    from starlette.datastructures import Headers
+    from fastapi import UploadFile
+    from fastapi import HTTPException
+
+    def forbidden():
+        raise AssertionError("storage must not be reached for invalid image")
+    monkeypatch.setattr(subject, "_source", forbidden)
+    upload = UploadFile(
+        file=BytesIO(b"NOT-A-PNG" + b"X" * 200),
+        filename="enquiry.png",
+        headers=Headers({"content-type": "image/png"}),
+    )
+    owner = SimpleNamespace(identity=object(), tenant_id=subject.TENANT)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(subject.register_enterprise_enquiry_observation(
+            observation_date=date(2026, 11, 30), file=upload,
+            idempotency_key="enterprise-enquiry-test-20261130", context=owner,
+        ))
+    assert error.value.status_code == 422
+    assert error.value.detail == "CIPC_ENQUIRY_IMAGE_INVALID"
+
+
+def test_enquiry_rejects_future_observation_before_storage(monkeypatch) -> None:
+    """Observation cannot be backfilled with a future asserted CIPC date."""
+    from datetime import timedelta
+    from io import BytesIO
+    from starlette.datastructures import Headers
+    from fastapi import UploadFile
+    from fastapi import HTTPException
+
+    def forbidden():
+        raise AssertionError("storage must not be reached for future observation")
+    monkeypatch.setattr(subject, "_source", forbidden)
+    upload = UploadFile(
+        file=BytesIO(bytes.fromhex("89504e470d0a1a0a") + b"X" * 200),
+        filename="enquiry.png",
+        headers=Headers({"content-type": "image/png"}),
+    )
+    owner = SimpleNamespace(identity=object(), tenant_id=subject.TENANT)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(subject.register_enterprise_enquiry_observation(
+            observation_date=date.today() + timedelta(days=1),
+            file=upload, idempotency_key="enterprise-enquiry-future-test",
+            context=owner,
+        ))
+    assert error.value.status_code == 422
+    assert error.value.detail == "CIPC_ENQUIRY_OBSERVATION_DATE_FUTURE"
+
+
 # ARTIFACT: tests/unit/test_founder_corporate_existing_cor143_import.py
-# VERSION: v1.0.0-EXISTING-COR143-IMPORT-CERT
+# VERSION: v1.1.0-ENTERPRISE-ENQUIRY-INTAKE-CERT
 # AUTHORITY BOUNDARY: No self-certified CIPC director status or employee admission.
 # TENANT POSTURE: Exact existing CoR14.3 source, no dynamic file paths.
 # FAIL-CLOSED POSTURE: Source substitution and missing source deny before custody.
