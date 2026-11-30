@@ -23,7 +23,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from hashlib import sha256
 import json
 import re
 from typing import Final, Mapping
@@ -169,6 +168,8 @@ class SignedCompanyAppointmentStore:
             or any(not isinstance(i, str) or not i or i not in self._pins or i in self._revoked for i in ids)
         ):
             raise CompanyAppointmentStoreError("COMPANY_OFFICER_INDEPENDENCE_DENIED")
+        if self._pins[ids[0]] == self._pins[ids[1]] or claim.anchor.public_key_raw in (self._pins[ids[0]], self._pins[ids[1]]):
+            raise CompanyAppointmentStoreError("COMPANY_KEY_CUSTODY_NOT_INDEPENDENT")
         for item in signatures:
             key = self._pins[item.officer_id]
             if (
