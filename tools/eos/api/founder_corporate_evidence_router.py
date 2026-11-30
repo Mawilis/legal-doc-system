@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT
+VERSION: v1.8.0-ISOLATED-CIPC-STORAGE-IDENTITY
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT supports CoR14.1A in KMS private custody, pins original PDF by digest and distinguishes documented initial appointment from unverified current standing.
+CHANGELOG: v1.8.0-ISOLATED-CIPC-STORAGE-IDENTITY supports an opt-in, exact-ARN-verified distinct AWS profile for KMS/S3 corporate evidence custody without changing Global Principal MFA credentials.\nHISTORICAL CHANGELOG: v1.7.0 supported CoR14.1A in KMS private custody, pinned the original PDF by digest and distinguished documented initial appointment from unverified current standing.
 HISTORICAL CHANGELOG: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS reconciles stored CoR14.3, current disclosure and CIPC enquiry observation into a privacy-preserving official-verification next-step state without manufacturing directorship or identity.\nHISTORICAL CHANGELOG: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT commits immutable image custody event in same Mongo transaction as status change.
 HISTORICAL CHANGELOG: v1.5.0-CIPC-ENTERPRISE-ENQUIRY-CUSTODY adds independently pending screenshot custody for current CIPC enterprise enquiry, without self-verification.\nHISTORICAL CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
 HISTORICAL CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
@@ -214,6 +214,29 @@ def _s3():
         r"arn:aws:kms:[a-z0-9-]+:\d{12}:key/[A-Za-z0-9-]{12,}", key_id
     ) or region != "af-south-1":
         raise HTTPException(503, "CORPORATE_EVIDENCE_KMS_CUSTODY_UNCONFIGURED")
+    # A named corporate-evidence credential profile is isolated from the MFA
+    # AWS_PROFILE used by the local EOS launcher. Never export assumed credentials.
+    # The expected ARN must be the exact IAM role, not a session or user ARN.
+    evidence_profile = os.getenv("WILSY_FOUNDER_CIPC_EVIDENCE_AWS_PROFILE", "").strip()
+    expected_role = os.getenv("WILSY_FOUNDER_CIPC_EVIDENCE_ROLE_ARN", "").strip()
+    if bool(evidence_profile) != bool(expected_role):
+        raise HTTPException(503, "CORPORATE_EVIDENCE_STORAGE_IDENTITY_UNCONFIGURED")
+    if evidence_profile:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{1,63}", evidence_profile) or not re.fullmatch(
+            r"arn:aws:iam::121014832643:role/[A-Za-z0-9+=,.@_/-]+", expected_role
+        ):
+            raise HTTPException(503, "CORPORATE_EVIDENCE_STORAGE_IDENTITY_INVALID")
+        try:
+            evidence_session = boto3.Session(profile_name=evidence_profile, region_name=region)
+            identity = evidence_session.client("sts").get_caller_identity()
+            caller = str(identity.get("Arn", ""))
+            role_name = expected_role.split(":role/", 1)[1]
+            expected_session_prefix = f"arn:aws:sts::121014832643:assumed-role/{role_name}/"
+            if identity.get("Account") != "121014832643" or not caller.startswith(expected_session_prefix):
+                raise HTTPException(503, "CORPORATE_EVIDENCE_STORAGE_IDENTITY_MISMATCH")
+            return evidence_session.client("s3"), bucket, key_id
+        except (BotoCoreError, ClientError, OSError) as exc:
+            raise HTTPException(503, "CORPORATE_EVIDENCE_STORAGE_IDENTITY_UNAVAILABLE") from exc
     return boto3.client("s3", region_name=region), bucket, key_id
 
 
@@ -946,7 +969,7 @@ async def register_enterprise_enquiry_observation(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT
+# VERSION: v1.8.0-ISOLATED-CIPC-STORAGE-IDENTITY
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
