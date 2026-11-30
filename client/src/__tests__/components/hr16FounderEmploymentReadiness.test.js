@@ -113,7 +113,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("item.original_director_appointment_documented===true");
     expect(readiness).toContain('Original CIPC Director appointment documented');
     expect(readiness).toContain('Current Director standing pending');
-    expect(readiness).toContain('CURRENT_DIRECTOR_STANDING_CONFIRMATION_REQUIRED');
+    expect(readiness).toContain("value.status==='INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED'");
     expect(readiness).toContain('Register recovered initial Director notice (CoR14.1A)');
     expect(readiness).toContain('setDocumentDate(\'2024-10-30\')');
     expect(readiness).toContain("form.append('document_kind',documentKind)");
