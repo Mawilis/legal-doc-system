@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.16.0-HR18-GOVERNED-BATCH-PREVIEW
+ * VERSION: v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
- *   v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
+ *   v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION keeps canonical offers GET recovery independent of unrelated legacy HR transport outages, retaining exact tenant, HTTP denial and strict page validation.\n *   HISTORICAL v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
  *   HISTORICAL v1.15.0-HR18-OFFERS-SOURCE-FACETS exposes source-only offer facets.\n *   HISTORICAL v1.14.0-HR18-OFFERS-QUERY-FILTERS supports status, offer/candidate identity and sorting.\n *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
  *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
  *   v1.12.0-EXACT-SCORECARD-READBACK adds direct immutable scorecard proof and bounded read envelopes with accurate total/hasMore metadata.
@@ -52,6 +52,14 @@ import {
  */
 const hrCircuit = createCircuitBreaker({
   name: 'hr-api',
+  failureThreshold: 2,
+  coolDownMs: 60_000
+});
+
+// Offer reads must not inherit an unrelated HR legacy endpoint outage.
+// This circuit never alters the authenticated EOS decision or source-contract gate.
+const offerReadCircuit = createCircuitBreaker({
+  name: 'hr-hiring-offers-read',
   failureThreshold: 2,
   coolDownMs: 60_000
 });
@@ -175,7 +183,8 @@ const softLogError = async (error, context, tenantId, failureEvent) => {
  */
 const getResource = async (endpoint, tenantId, params = {}, successEvent, failureEvent) => {
   const scopedTenantId = requireTenantScope(tenantId);
-  if (!hrCircuit.allow()) {
+  const sourceCircuit = endpoint === '/hr/hiring/offers' ? offerReadCircuit : hrCircuit;
+  if (!sourceCircuit.allow()) {
     const error = createHrTransportError('HR_API_CIRCUIT_OPEN', 503);
     await softLogError(error, `get${endpoint}`, scopedTenantId, failureEvent);
     throw error;
@@ -231,7 +240,7 @@ const getResource = async (endpoint, tenantId, params = {}, successEvent, failur
       throw createHrTransportError('HR_SOURCE_RESPONSE_INVALID', 502);
     }
 
-    hrCircuit.success();
+    sourceCircuit.success();
     await emitTelemetry(scopedTenantId, successEvent, 'SUCCESS', `get${endpoint}`, {
       count: items.length,
       total,
@@ -245,12 +254,12 @@ const getResource = async (endpoint, tenantId, params = {}, successEvent, failur
     const reason = status ? `HTTP_${status}` : 'NETWORK_OR_SOURCE_FAILURE';
 
     if ([404, 502, 503].includes(status) || !status) {
-      hrCircuit.trip(60_000, reason);
+      sourceCircuit.trip(60_000, reason);
     } else if (status === 401 || status === 403) {
       // Authentication denial is not a transport outage; leave the circuit usable.
-      hrCircuit.success();
+      sourceCircuit.success();
     } else {
-      hrCircuit.failure(reason);
+      sourceCircuit.failure(reason);
     }
 
     await softLogError(error, `get${endpoint}`, scopedTenantId, failureEvent);
@@ -1201,14 +1210,14 @@ export const deleteTimeOffRequest = (id, tenantId) =>
  * @institutional A transport circuit reset grants no HR or tenant authority.
  * @returns {void} Completion of the local breaker reset.
  */
-export const resetHrCircuit = () => hrCircuit.reset();
+export const resetHrCircuit = () => { hrCircuit.reset(); offerReadCircuit.reset(); };
 /**
  * @description Returns the module-local transport circuit snapshot.
  * @collaboration Local client diagnostics and focused tests.
  * @institutional Circuit posture is operational metadata, not source or authorization truth.
  * @returns {Object} Current breaker snapshot.
  */
-export const getHrCircuitState = () => hrCircuit.snapshot();
+export const getHrCircuitState = () => ({ ...hrCircuit.snapshot(), offersRead: offerReadCircuit.snapshot() });
 
 export default {
   getEmployees,
@@ -1265,7 +1274,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.16.0-HR18-GOVERNED-BATCH-PREVIEW
+ * VERSION: v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
