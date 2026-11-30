@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.42.0-COMPACT-CONTRAST-OFFER-ACTIONS
- * CHANGELOG: v2.42.0-COMPACT-CONTRAST-OFFER-ACTIONS replaces oversized Offers stack with compact explicit verified-source chips, strong-contrast KPI numbers, source-based ghost states and four wired stage actions respecting EOS states.
+ * VERSION: v2.42.1-OFFERS-ONBOARDING-NAV
+ * CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
+ * HISTORICAL CHANGELOG: v2.42.0-COMPACT-CONTRAST-OFFER-ACTIONS replaces oversized Offers stack with compact explicit verified-source chips, strong-contrast KPI numbers, source-based ghost states and four wired stage actions respecting EOS states.
  * HISTORICAL CHANGELOG: v2.41.2-OFFERS-THREE-SOURCE-READ-OWNERSHIP reads offers, selected candidates and approved requisitions on direct Offers navigation, without treating an unread source as verified or fetching unrelated People modules.\n * HISTORICAL CHANGELOG: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION locks offer preparation to a selected candidate and approved source-matched requisition, suggests an immutable command reference, retains globally configurable terms, and prevents manual source-ID substitution.
  * HISTORICAL CHANGELOG: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH replaces the generic Offers empty table with source-backed offer readiness, selected candidate actions, exact current-page provenance, accessible semantic stages and a task-first prepare-offer path while keeping approval, document, signing and employment admission separate.
  * HISTORICAL CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
@@ -3448,6 +3449,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         setActiveTab('candidates');
       } else if (path === '/people/offers') {
         setActiveTab('offers');
+      } else if (path === '/people/onboarding') {
+        setActiveTab('onboarding');
       } else if (path === '/people/overview') {
         setActiveTab('overview');
       }
@@ -3472,6 +3475,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       navigate('/people/hiring');
     } else if (tabId === 'offers' && location.pathname !== '/people/offers') {
       navigate('/people/offers');
+    } else if (tabId === 'onboarding' && location.pathname !== '/people/onboarding') {
+      navigate('/people/onboarding');
     } else if (tabId === 'overview' && location.pathname !== '/people/overview') {
       navigate('/people/overview');
     }
@@ -6922,7 +6927,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.42.0-COMPACT-CONTRAST-OFFER-ACTIONS
+ * VERSION: v2.42.1-OFFERS-ONBOARDING-NAV
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
