@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT
+ * VERSION: v1.20.3-HR18-SOURCE-RETRY-AND-NO-INFERENCE-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT binds source-authorization denial to exact displayed EOS copy while keeping denied creation disabled.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-CURRENT-SELECTOR-AUTHORITY-CERT asserts actual guarded selected-candidate command and the current EOS-denial/verified-page UI copy, without loosening source or maker-checker checks.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT certifies the primary candidate picker remains locked until independent authoritative offers, candidate and approved requisition reads; preserves source paging, denial and maker-checker assertions.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
+ * CHANGELOG: v1.20.3-HR18-SOURCE-RETRY-AND-NO-INFERENCE-CERT certifies explicit user-requested source retry and the actual fail-closed source-readiness explanation, not retired static copy.\n * HISTORICAL CHANGELOG: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT binds source-authorization denial to exact displayed EOS copy while keeping denied creation disabled.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-CURRENT-SELECTOR-AUTHORITY-CERT asserts actual guarded selected-candidate command and the current EOS-denial/verified-page UI copy, without loosening source or maker-checker checks.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT certifies the primary candidate picker remains locked until independent authoritative offers, candidate and approved requisition reads; preserves source paging, denial and maker-checker assertions.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
  * HISTORICAL CHANGELOG: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT certifies ten-stage source truth and distinct verification semantics.\n * HISTORICAL CHANGELOG: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST certifies source filters across EOS transport.\n * HISTORICAL CHANGELOG: v1.17.0-HR18-EXACT-BUSINESS-FACETS-CERT certifies supported real offer facets.\n * HISTORICAL CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT distinguishes denial, authentication and unavailable source.
  * HISTORICAL CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT rejects same-person offer approval UI.
  * HISTORICAL CHANGELOG: v1.15.1-HR18-CANONICAL-OFFER-TERMS-CERT reads nested EOS offer.terms.
@@ -96,7 +96,7 @@ describe('HR18 Offers final action-first layout acceptance',()=>{
     const inner=dashboard.slice(offers,dashboard.indexOf('data-testid="offer-next-task"',offers));
     expect(outer).toContain('id="people-current-heading"');
     expect(outer).toContain("activeTab==='offers' && <div");
-    expect(outer).toContain("onClick={()=>loadDashboard()}");
+    expect(outer).toContain("hrService.retryHiringOffersSource();void loadDashboard();");
     expect(outer).toContain("onClick={()=>changeTab('candidates')}");
     expect(inner).not.toContain('<h3');
     expect(inner).not.toContain('People · Offers</p>');
@@ -139,7 +139,7 @@ describe('HR18 offer authority truth in operating surface',()=>{
     expect(dashboard).toContain('Sign in required');
     expect(dashboard).toContain('Offer source unavailable');
     expect(dashboard).toContain('Offer read denied by EOS.');
-    expect(dashboard).toContain('Existing records and permissions have not been inferred.');
+    expect(dashboard).toContain('Offer creation is locked until offers, candidates and approved requisitions are verified.');
     expect(dashboard).toContain('Offer records denied by EOS');
     expect(dashboard).toContain('disabled={!offerCreationReady||!offerCreationSelection||!offerCreationRole');
     expect(dashboard).toContain('datasetReadStates.offers?.status===HR_READ_STATE.ACCESS_DENIED');
@@ -545,7 +545,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT
+ * VERSION: v1.20.3-HR18-SOURCE-RETRY-AND-NO-INFERENCE-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
