@@ -1,15 +1,16 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT
+ * VERSION: v1.10.1-OFFERS-ACTION-ROUTE-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
+ * CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
+ * HISTORICAL CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
  * HISTORICAL CHANGELOG: v1.9.1-OFFERS-GUIDED-COMPOSER-CERT verifies independent three-source read, immutable selected candidate/requisition, generated draft reference and source-gated offer commands.\n * HISTORICAL CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -38,6 +39,7 @@ import {resolve} from 'node:path';
 const css=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.module.css'),'utf8');
 const headcount=readFileSync(resolve(process.cwd(),'src/components/hr/FounderHeadcountStart.jsx'),'utf8');
 const dashboard=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
+const app=readFileSync(resolve(process.cwd(),'src/App.jsx'),'utf8');
 
 const rgb=hex=>[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16)/255)
   .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4);
@@ -69,6 +71,12 @@ describe('HR Offers governed task-first workbench',()=>{
     expect(dashboard).toContain("beginHiringCommand('offerDecision',submitted)");
     expect(dashboard).toContain("beginHiringCommand('offerSend',approved)");
     expect(dashboard).toContain("onClick={()=>changeTab('onboarding')}");
+    expect(dashboard).toContain("tabId === 'onboarding' && location.pathname !== '/people/onboarding'");
+    expect(dashboard).toContain("navigate('/people/onboarding')");
+    expect(dashboard).toContain("path === '/people/onboarding'");
+    expect(app).toContain('<Route path="/people/onboarding"');
+    expect(app).toContain("'/people/onboarding'");
+
     expect(dashboard).toContain("offerVisibleRows.some(item=>item.status==='SUBMITTED')");
     expect(dashboard).toContain("offerVisibleRows.some(item=>item.status==='APPROVED')");
     expect(dashboard).toContain('No draft can be created from unverified data.');
@@ -259,7 +267,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT
+ * VERSION: v1.10.1-OFFERS-ACTION-ROUTE-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
