@@ -1,14 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT
+ * VERSION: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
+ * CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -48,6 +48,39 @@ const ratio=(foreground,background)=>{
   const a=luminosity(foreground),b=luminosity(background);
   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
 };
+
+describe('HR Offers governed task-first workbench',()=>{
+  it('replaces the generic empty-state for Offers without inventing offers',()=>{
+    expect(dashboard).toContain('data-testid="offer-workbench"');
+    expect(dashboard).toContain("activeTab!=='offers'");
+    expect(dashboard).toContain("No employment offers have been recorded for this employer.");
+    expect(dashboard).toContain("offersPageVerified?count:'—'");
+    expect(dashboard).toContain('Counts apply only to the currently authorized offer page');
+    expect(dashboard).toContain('More candidate, role or offer records exist on other authorized pages.');
+  });
+  it('admits preparation only from selected candidates linked to approved roles on exact verified pages',()=>{
+    expect(dashboard).toContain('const offerCandidatesPageVerified=isVerifiedReadState(datasetReadStates.candidates)');
+    expect(dashboard).toContain('const offerRolesPageVerified=isVerifiedReadState(datasetReadStates.jobOpenings)');
+    expect(dashboard).toContain("item.stage==='SELECTED'");
+    expect(dashboard).toContain('role.id===candidate.requisition_id');
+    expect(dashboard).toContain('const beginVerifiedOffer=candidate=>');
+    expect(dashboard).toContain("beginHiringCommand('offerCreate',candidate)");
+    expect(dashboard).toContain('No eligible selected candidate on the current verified pages.');
+    expect(dashboard).toContain("changeTab('candidates')");
+  });
+  it('keeps offer approval, sending, onboarding, and employment admission distinct',()=>{
+    expect(dashboard).toContain('Offer workbench');
+    expect(dashboard).toContain('2 · Approve offer');
+    expect(dashboard).toContain('3 · Send and receive response');
+    expect(dashboard).toContain('4 · Separate onboarding / admission');
+    expect(dashboard).toContain("'offerSubmit'");
+    expect(dashboard).toContain("'offerDecision'");
+    expect(dashboard).toContain("'offerSend'");
+    expect(dashboard).toContain('text-emerald-900');
+    expect(dashboard).toContain('text-amber-950');
+    expect(dashboard).not.toContain('candidate.stage = \'HIRED\'');
+  });
+});
 
 describe('HR06 readable governed Hiring',()=>{
   it('meets WCAG AA normal-text contrast for light dialog labels, help, placeholders and inputs',()=>{
@@ -182,7 +215,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT
+ * VERSION: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
