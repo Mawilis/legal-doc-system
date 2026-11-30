@@ -5,7 +5,7 @@ EPITOME: Certify terminal transport, portal revocation, audited canonical rescis
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py
 COLLABORATION / OWNERSHIP: offer_post_dispatch_rescission, HiringLifecycleRegistry, OfferDeliveryOutbox, OfferPortalInvitationRegistry.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-RESCISSION-EXACT-AUDIT-BOUNDARY binds the actual rescission audit collection and verifies divergent idempotency using explicit conflict types.\nHISTORICAL CHANGELOG: v1.0.0-RESCISSION-ATOMIC-REAL-MONGO covers atomic success, replay, negative transport, mismatch, foreign scope, audit and candidate-invitation custody.
+CHANGELOG: v1.0.2-RESCISSION-SESSION-OWNERSHIP-CERT verifies post-denial canonical source readback under an actual MongoDB session.\nHISTORICAL CHANGELOG: v1.0.1-RESCISSION-EXACT-AUDIT-BOUNDARY binds the actual rescission audit collection and verifies divergent idempotency using explicit conflict types.\nHISTORICAL CHANGELOG: v1.0.0-RESCISSION-ATOMIC-REAL-MONGO covers atomic success, replay, negative transport, mismatch, foreign scope, audit and candidate-invitation custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic provider events and disposable tenant data only; no real candidate contacted.
 TENANT BOUNDARY: Exact-tenant source, outbox, invitation, replay and audits share one real MongoDB transaction.
