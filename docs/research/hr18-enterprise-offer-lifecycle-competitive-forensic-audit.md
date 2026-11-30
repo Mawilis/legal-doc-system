@@ -1,9 +1,9 @@
 # WILSY OS HR18 — Forensic Enterprise Offer Lifecycle and Competitive Capability Audit
 
-**Evidence version:** v1.1.0-PRIMARY-SOURCE-IMPLEMENTATION-READBACK  
+**Evidence version:** v1.2.0-STAGE9-PREDISPATCH-EXCEPTION-READBACK  
 **Authority:** WILSY OS Core Governance · Product architecture / HR18 release-gates  
 **Evidence date:** 2026-11-30  
-**Audit revision:** v1.1.0 · Adds exact-head synthetic implementation readback; competitor documentation remains separately attributed.
+**Audit revision:** v1.2.0 · Adds exact-head real Mongo pre-dispatch withdrawal reason/event/IAM certification; does not claim completed exception lifecycle.
 **Source governance:** `AGENTS.md`, exact-head production source, official competitor documentation.  
 **Source limitations:** Public vendor documentation describes product capabilities, often configurable by edition, tenant and release; it does **not** demonstrate that every advertised capability is enabled in a specific customer tenant. User-provided Oracle Fusion Recruiting 22A screenshot is an older UI reference, not a claim about Oracle's current default layout. Neither screenshots nor frontend builds establish production transactions.
 
@@ -19,7 +19,7 @@
 | Candidate portal, current version, expiration | Candidate accept/decline, access conditions; configurable expiry response [O1][O7] | Candidate My Offers can show versions, only newest acceptable [S5]; online offer distinct from eSignature [S6] | Candidate Home and configurable offer stages [W2] | `candidate_offer_portal_router.py` candidate-only metadata and POST-body invitation guarded encrypted S3 signed-PDF download, repeated current issuer/session admission | **Synthetic route certified**, no live candidate login/independent identity provider admission or deployed external storage proof |
 | Genuine e-signature and response evidence | Candidate can e-sign offer [O1] | Separate DocuSign integration option [S7]; ordinary online offers do **not** intrinsically furnish e-signature [S6] | Workday e-signature or signing partner configurable [W2] | `offer_candidate_signing_custody.py` + `offer_candidate_response_orchestration.py` use signed proof and actual artifact SHA3-512 | **Synthetic certified**; real signer, key custody and candidate binding not admitted |
 | Acceptance, decline, idempotent readback | Candidate accept/decline, redraft, withdraw [O1][O4] | Accept/decline online [S5][S8] | Offer decision process [W1] | `offer_candidate_response_command.py`, real Mongo tests verify signed ACCEPT/DECLINE, replay denial | **Private service tested**, public acceptance endpoint intentionally fails closed |
-| Revision, resend, withdraw, expiration | Redraft/withdraw/reextend privileges [O4][O6]; expiry restrictions configurable [O7] | Candidate can only accept latest displayed offer version [S5] | Configurable process paths and rework [W1] | Canonical offer revision and expiry; some statuses modeled | **Not feature parity**; full auditable revision/redraft/withdraw/resend lifecycle and negative browser cases remain |
+| Revision, resend, withdraw, expiration | Redraft/withdraw/reextend privileges [O4][O6]; expiry restrictions configurable [O7] | Candidate can only accept latest displayed offer version [S5] | Configurable process paths and rework [W1] | Pre-dispatch approved-offer withdrawal now has its own IAM-guarded EOS route, strict reason, revision, tenant and SHA3-512 event/audit readback; outbox/invitation presence denies withdrawal | **Pre-dispatch synthetic certified**; post-dispatch rescission, amendments, resend/expiry reconciliation, independent IAM granting and real browser journey **not certified** |
 | Governed batch processing | Oracle batch recruiting actions use scheduled processes [O8]; 26C bulk requisition actions [O9], **not proof** unrestricted bulk offer approval | Configurable high-volume recruiting, but no blanket claim of offer-batch approval from cited pages | Consolidated approval workbooks ease high volume [W1][W3], **not unrestricted bulk sends** | `offer_bulk_preflight.py` + IAM-separated `offer_bulk_preflight_router.py` provide **read-only**, 25-item max, revision-bound, tenant-scoped deterministic preflight; no mutations | **Preflight synthetic-certified**; actual governed per-offer bulk execution, idempotent partial-failure ledger and browser UI **missing** |
 | Organizational segmentation / advanced filters | Configurable list filters and role privileges [O2][O10] | Candidate/requisition contexts [S1] | Routing by manager hierarchy and organization [W1] | Authorized EOS offer reads now support exact requisition, position-title, work-location and employment-type source filters | **Partial source facets certified**; department, business unit and hiring manager/recruiter require separately authorized organization registry join |
 | Acceptance → onboarding / employee | Recruiting process stages, HR move [O1] | Position Management/Onboarding integration scenarios [S9] | Employment Agreement and downstream onboarding flows [W3] | `offer acceptance` deliberately does **not** admit an employee; separate Founder/employee admission | **Correct separation**, governed employment agreement + admission + proof/persistence/browser certification outstanding |
@@ -104,6 +104,20 @@
 
 **Unmet live release requirements:** `wilsyos.co.za` remains unregistered; no verified SES sender/private event consumer, external signed candidate identity enrollment/signing-provider keys, real candidate acceptance, batch execution outcome ledger, approved organization-role join or authenticated two-tenant human/browser evidence. PR #474 must remain draft.
 
+## 3B. Stage 9 approved pre-dispatch withdrawal — exact-head evidence
+
+**Source-certified SHA:** `03e0ebe9b2aed68bf4b787f9ff9c6ce06fa84c12` on the isolated HR18 draft branch.
+
+**Independent EOS exception boundary:**
+- `tools/eos/saas/hr/offer_pre_dispatch_withdrawal.py` v1.0.1: only an `APPROVED` source offer with independent approval, exact expected revision, no `sent_at`, no delivery outbox of any state and no candidate invitation of any revision may become `WITHDRAWN`. Actor, reason and source revision determine an immutable SHA3-512 command fingerprint; a caller-owned Mongo transaction persists both canonical offer/event and an exact-tenant reason audit. Same-key replay requires matching stored event **and** reason audit.
+- `tools/eos/api/offer_pre_dispatch_withdrawal_router.py` v1.0.1: `POST /hr/hiring/offers/{offer_id}/withdraw` requires the **new separate** EOS `hr:hiring_offer:withdraw` (or independently granted platform employer equivalent) capacity. Absence of permission remains **403**; a successful request is not a proof of provider cancellation, candidate employment or IAM assignment. Input may only provide expected revision and a documented reason, plus idempotency request header. Unauthorized tenant/principal injection is denied.
+- `tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py` v1.0.2: verifies real Mongo committed canonical `WITHDRAWN` and reason audit; exact replay with UTC BSON timestamp normalization; foreign-tenant absence, stale revision, divergent reason/key, duplicate withdrawal, undispatched-only and portal invitation denial.
+- `tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py` v1.0.0: synthetic HTTP verifies dedicated IAM dependency, forbidden tenant/principal/delivery-state body injection, missing reason, bad revision and provider-intent conflict. The synthetic dependency override is **not** a real permission grant.
+
+**Exact-head certification:** [HR18 Foundation #46505801544](https://github.com/Mawilis/legal-doc-system/actions/runs/46505801544) — **SUCCESS, 166 tests passed**, 4 existing warnings; [Offers frontend #46505801751](https://github.com/Mawilis/legal-doc-system/actions/runs/46505801751) and [Repository Integrity #46505801642](https://github.com/Mawilis/legal-doc-system/actions/runs/46505801642) both **SUCCESS**; infrastructure-template validation also succeeded.
+
+**Scope and negative truth:** This is **one** Stage 9 command, not the whole exception lifecycle. Sent/provider-accepted/delivered offers cannot use it; a separate rescission protocol must coordinate the outbox, confirmed recipient delivery, candidate portal and legal/identity evidence. Redrafting terms must use new approved revisions, preserve prior custody and safely revoke previous invitations; resending must never blindly retry an uncertain provider outcome. Expiration requires a guarded expiry command, outbox reconciliation and invitation revocation. The withdraw permission is not assumed to exist in IAM until independently admitted. No live HR18 browser acceptance has been obtained.
+
 ## 4. Release gates and evidence definitions
 
 | Gate | Verification | Acceptance criterion |
@@ -131,7 +145,7 @@
 
 ---
 **ARTIFACT:** docs/research/hr18-enterprise-offer-lifecycle-competitive-forensic-audit.md  
-**VERSION:** v1.1.0-PRIMARY-SOURCE-IMPLEMENTATION-READBACK  
+**VERSION:** v1.2.0-STAGE9-PREDISPATCH-EXCEPTION-READBACK  
 **AUTHORITY BOUNDARY:** Research and readiness mapping cannot issue institutional approvals, candidate credentials or employment offers.  
 **TENANT POSTURE:** No actual tenant PII or customer candidate records used.  
 **FAIL-CLOSED POSTURE:** Gaps stay open until real independently authorized evidence.  
