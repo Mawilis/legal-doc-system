@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.8.1-HR17-VALID-DATE-SUBMISSION
+ * VERSION: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -55,6 +55,15 @@ const css=`
 .founderEmployment__notice{padding:12px;background:#f6f9fd;border:1px solid #cbd9e9;border-radius:8px;font-size:12px;line-height:1.6}
 .founderEmployment__evidence{display:grid;gap:12px;padding:15px;border:1px solid #d2deeb;border-radius:10px}
 .founderEmployment__evidence h3{font-size:15px;font-weight:800}
+.founderEmployment__instructionWorkspace{border:1px solid #d2deeb;border-radius:10px;min-width:0}
+.founderEmployment__instructionSummary{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 15px}
+.founderEmployment__instructionSummaryText{display:grid;gap:4px;min-width:0}
+.founderEmployment__instructionSummaryText h3{font-size:15px;font-weight:800;margin:0}
+.founderEmployment__instructionSummaryActions{display:flex;gap:8px;flex-wrap:wrap}
+.founderEmployment__instructionDetails{display:grid;gap:12px;padding:14px 15px;border-top:1px solid #d2deeb}
+.founderEmployment__instructionInlineStatus,.founderEmployment__instructionInlineError{font-size:12px;line-height:1.5;padding:0 15px 12px;margin:0}
+.founderEmployment__instructionInlineError{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important}
+
 .founderEmployment__upload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .founderEmployment__upload label{display:grid;gap:5px;font-size:12px;font-weight:700}
 .founderEmployment__upload input,.founderEmployment__upload select{background:#fff;border:1px solid #a0b5d2;padding:10px;border-radius:8px;min-height:43px;color:#193854;-webkit-text-fill-color:#193854}
@@ -151,6 +160,7 @@ export default function FounderEmploymentReadiness({
   const [linkKey,setLinkKey]=useState('');
   const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
   const [instructions,setInstructions]=useState({scope:null,status:'PENDING',items:[]});
+  const [instructionExpanded,setInstructionExpanded]=useState(false);
   const [instructionStart,setInstructionStart]=useState('');
   const [instructionCalendarOpen,setInstructionCalendarOpen]=useState(false);
   const [instructionMonth,setInstructionMonth]=useState(()=>{
@@ -356,7 +366,7 @@ export default function FounderEmploymentReadiness({
   },[scope,admitted]);
   useEffect(()=>{void refreshInstructions();return()=>{instructionSeq.current+=1;}},[refreshInstructions]);
   useEffect(()=>{
-    setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
+    setInstructionExpanded(false);setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
     setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
   },[scope]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
@@ -856,11 +866,37 @@ export default function FounderEmploymentReadiness({
         role={upload.status==='FAILED'?'alert':'status'}>{upload.message}</p>}
     </section>
     </details>
-    {verifiedLink&&<section className="founderEmployment__evidence" aria-label="Senior Architect employment agreement instruction">
-      <div className="founderEmployment__heading">
-        <h3>Senior Architect employment agreement</h3>
-        <button type="button" className="founderEmployment__button" onClick={refreshInstructions}>Refresh instruction</button>
+    {verifiedLink&&<section className="founderEmployment__instructionWorkspace" aria-label="Senior Architect employment agreement instruction">
+      <div className="founderEmployment__instructionSummary">
+        <div className="founderEmployment__instructionSummaryText">
+          <h3>Senior Architect employment agreement</h3>
+          <span className="founderEmployment__instructionHelp">
+            {existingInstruction
+              ?existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':'Agreement preparation requested'
+              :instructionSubmit.status==='PENDING'?'Processing your agreement instruction…'
+              :instructionSubmit.status==='FAILED'?'Action requires attention'
+              :currentInstructions.status==='PENDING'?'Checking EOS records…'
+              :currentInstructions.status==='VERIFIED'?'Ready to request agreement preparation':'EOS source unavailable'}
+          </span>
+        </div>
+        <div className="founderEmployment__instructionSummaryActions">
+          <button type="button" className="founderEmployment__button"
+            aria-expanded={instructionExpanded} aria-controls="founderEmploymentInstructionDetails"
+            onClick={()=>setInstructionExpanded(open=>!open)}
+            disabled={instructionSubmit.status==='PENDING'}>
+            {instructionExpanded?'Close agreement task':existingInstruction?'View instruction':'Prepare agreement'}
+          </button>
+          {instructionExpanded&&<button type="button" className="founderEmployment__button"
+            onClick={refreshInstructions}>Refresh</button>}
+        </div>
       </div>
+      {instructionSubmit.status==='PENDING'&&<p role="status" aria-live="polite" className="founderEmployment__instructionInlineStatus">
+        {instructionSubmit.message}
+      </p>}
+      {instructionSubmit.status==='FAILED'&&!instructionExpanded&&<p role="alert" className="founderEmployment__instructionInlineError">
+        {instructionSubmit.message}
+      </p>}
+      {instructionExpanded&&<div id="founderEmploymentInstructionDetails" className="founderEmployment__instructionDetails">
       {currentInstructions.status==='VERIFIED'&&existingInstruction
         ?<div className="founderEmployment__notice" role="status">
           <strong>{existingInstruction.status==='SOURCE_CHANGED'?'Staffing source changed':'Agreement preparation requested'}</strong>
@@ -951,6 +987,7 @@ export default function FounderEmploymentReadiness({
           </p>}
       {instructionSubmit.status==='SAVED'&&<p className="founderEmployment__notice"
         role="status">{instructionSubmit.message}</p>}
+      </div>}
     </section>}
     <div className="founderEmployment__actions">
       {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
@@ -966,7 +1003,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.8.1-HR17-VALID-DATE-SUBMISSION
+// VERSION: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
