@@ -1506,7 +1506,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT
+// VERSION: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
