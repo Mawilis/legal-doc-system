@@ -278,6 +278,8 @@ def test_amend_start_date_preserves_identity_and_appends_audit(monkeypatch):
     assert audit.status_code == 200, audit.text
     assert audit.json()["revision"] == 2
     assert audit.json()["event_type"] == "FOUNDER_EMPLOYMENT_START_DATE_CHANGED_R2"
+    assert len(audit.json()["history"]) == 2
+    assert [step["revision"] for step in audit.json()["history"]] == [1, 2]
     assert audit.json()["event_persisted"] is True
     assert audit.json()["employee_admitted"] is False
 
@@ -362,6 +364,21 @@ def test_legacy_revision_one_instruction_can_be_amended(monkeypatch):
     assert result.status_code == 200, result.text
     assert result.json()["record"]["revision"] == 2
     assert len(events.rows) == 2
+
+
+def test_audit_history_fails_closed_when_intermediate_event_missing(monkeypatch):
+    client, _, _, _, _, events = harness(monkeypatch)
+    record = post(client).json()["record"]
+    endpoint = "/api/hr/founder/employment-instructions/" + record["instruction_id"]
+    for revision, days in ((1, 42), (2, 43)):
+        assert client.patch(endpoint + "/start-date", json={
+            "expected_revision": revision,
+            "new_start_date": (date.today()+timedelta(days=days)).isoformat(),
+            "founder_acknowledged": True,
+        }).status_code == 200
+    assert len(client.get(endpoint + "/audit").json()["history"]) == 3
+    events.rows[:] = [e for e in events.rows if e.get("revision") != 2]
+    assert client.get(endpoint + "/audit").status_code == 409
 
 
 def test_lifecycle_requires_founder_acknowledgement_and_valid_revision(monkeypatch):
