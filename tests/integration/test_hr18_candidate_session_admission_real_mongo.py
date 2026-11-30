@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 candidate-only session admission real MongoDB certification.
-VERSION: v1.0.0-CANDIDATE-ENROLLMENT-MONGO-CERT
+VERSION: v1.1.0-CANDIDATE-CAPACITY-NEGATIVE-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify exact authenticated principal, independent enrollment approval, tenant isolation, expiry and revocation without real candidate identities.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_candidate_session_admission_real_mongo.py
 COLLABORATION / OWNERSHIP: Canonical authentication projection and protected candidate enrollment registry.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-CANDIDATE-ENROLLMENT-MONGO-CERT verifies synthetic approved candidate admission and wrong-person, wrong-tenant, self-approval, revocation and expiry denials.
+CHANGELOG: v1.1.0-CANDIDATE-CAPACITY-NEGATIVE-CERT verifies separate candidate global capacity, workspace and current revisions, rejecting Owner or HR sessions even when same principal is enrolled.\nHISTORICAL CHANGELOG: v1.0.0-CANDIDATE-ENROLLMENT-MONGO-CERT covers tenant, principal, source, expiry, maker-checker and revocation denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic candidate and principal IDs; no emails, tokens, passports or biometric records.
 TENANT BOUNDARY: Exact tenant, candidate, authenticated principal and opaque subject binding in indexed Mongo read.
@@ -69,6 +69,8 @@ def identity(principal=PRINCIPAL, status=PrincipalStatus.ACTIVE,
         identity_id=principal, tenant_id=TENANT,
         auth_method="GLOBAL_SESSION", status=status,
         session_reference=session_reference, principal_scope="GLOBAL",
+        roles=["CANDIDATE"], workspace_id="CANDIDATE_PORTAL",
+        membership_revision=1, capacity_revision=1,
     )
 
 
@@ -129,8 +131,26 @@ def test_revocation_and_maker_checker_not_bypassed(enrollment):
         admitted(client, service)
 
 
+
+
+def test_owner_or_hr_capacity_cannot_reuse_candidate_enrollment(enrollment):
+    client, service = enrollment
+    for role, workspace in (
+        ("TENANT_OWNER", "HEADQUARTERS"),
+        ("HR_DIRECTOR", "PEOPLE"),
+        ("HR_MANAGER", "PEOPLE"),
+    ):
+        ordinary = identity().model_copy(update={"roles": [role], "workspace_id": workspace})
+        with client.start_session() as session:
+            with pytest.raises(CandidatePortalSessionError, match="AUTHENTICATED_SESSION_REQUIRED"):
+                session.with_transaction(lambda tx: service.authorize(
+                    identity=ordinary, tenant_id=TENANT,
+                    candidate_id=CANDIDATE, expected_subject_binding_sha3_512=SUBJECT,
+                    now=NOW, session=tx,
+                ))
+
 # ARTIFACT: tests/integration/test_hr18_candidate_session_admission_real_mongo.py
-# VERSION: v1.0.0-CANDIDATE-ENROLLMENT-MONGO-CERT
+# VERSION: v1.1.0-CANDIDATE-CAPACITY-NEGATIVE-CERT
 # AUTHORITY BOUNDARY: A generated SovereignIdentity projection is not a live authenticated EOS principal.
 # TENANT POSTURE: No tenant or principal existence leakage on mismatched enrollment.
 # FAIL-CLOSED POSTURE: Revoked, expired, self-approved, suspended or absent sessions deny.
