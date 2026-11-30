@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.13.1-STRICT-ONBOARDING-GATES
+ * VERSION: v3.17.0-HR18-OFFERS-QUERY-FILTERS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
- *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
+ *   v3.17.0-HR18-OFFERS-QUERY-FILTERS rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
  *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
  *   v1.12.0-EXACT-SCORECARD-READBACK adds direct immutable scorecard proof and bounded read envelopes with accurate total/hasMore metadata.
  *   v1.11.0-INTERVIEW-SCORECARD-TRANSPORT — Adds source-authorized interview rubric record/read commands with stable no-retry keys and exact-tenant bounded readback.
@@ -459,7 +459,13 @@ export const getHiringOffers = (tenantId, params = {}) =>
   getResource(
     '/hr/hiring/offers',
     tenantId,
-    { limit: params.limit, offset: params.offset },
+    {
+      limit: params.limit, offset: params.offset,
+      ...(params.status ? {status:params.status} : {}),
+      ...(params.offer_id ? {offer_id:params.offer_id} : {}),
+      ...(params.candidate_id ? {candidate_id:params.candidate_id} : {}),
+      sort:params.sort || 'newest',
+    },
     TEL_EVENTS.HR.HYDRATION_SUCCESS,
     TEL_EVENTS.HR.HYDRATION_FRACTURE
   );
@@ -1223,7 +1229,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.13.1-STRICT-ONBOARDING-GATES
+ * VERSION: v3.17.0-HR18-OFFERS-QUERY-FILTERS
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
