@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 protected SES SQS receipt consumer certification.
-VERSION: v1.0.0-HR18-QUEUE-ACK-CERT
+VERSION: v1.0.1-HR18-FAKE-COLLECTION-FIX
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify exact-role authorization, queue admission, transactional receipt and no-ack failure handling without AWS side effects.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_ses_queue_consumer.py
 COLLABORATION / OWNERSHIP: offer_ses_queue_consumer.py and existing authenticated provider-event verifier.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-HR18-QUEUE-ACK-CERT adds deterministic role, correlation, malformed payload, no-message and post-commit acknowledgment assertions.
+CHANGELOG: v1.0.1-HR18-FAKE-COLLECTION-FIX repairs fake database collection lookup so receipt assertions reach the transactional verifier; all original denial assertions retained.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic event identifiers and fake AWS clients; no candidate identity or email traffic.
 TENANT BOUNDARY: Fake resolver uses one exact synthetic tenant and offer.
@@ -14,6 +14,7 @@ FINANCIAL AUTHORITY BOUNDARY: None.
 """
 
 from datetime import datetime, timezone
+from collections import defaultdict
 import json
 from types import SimpleNamespace
 
@@ -83,7 +84,7 @@ def subject(body=None, permitted=True, resolver=None):
     client = Client()
     sqs = Sqs(body)
     service = module.OfferSesQueueConsumer(
-        mongo_client=client, database={"unused": object()},
+        mongo_client=client, database=defaultdict(object),
         sqs_client=sqs, sts_client=Sts(permitted),
         queue_url=URL, expected_role_arn=ROLE,
         expected_region="af-south-1",
@@ -154,7 +155,7 @@ def test_ack_only_after_transactional_verification(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr18_offer_ses_queue_consumer.py
-# VERSION: v1.0.0-HR18-QUEUE-ACK-CERT
+# VERSION: v1.0.1-HR18-FAKE-COLLECTION-FIX
 # AUTHORITY BOUNDARY: Synthetic unit tests never assert live IAM or SES trust.
 # TENANT POSTURE: Protected correlation and transaction are mandatory.
 # FAIL-CLOSED POSTURE: Failed admission is never acknowledged as delivered.
