@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.15.0-HR18-OFFERS-SOURCE-FACETS
+ * VERSION: v1.16.0-HR18-GOVERNED-BATCH-PREVIEW
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,8 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
- *   v1.15.0-HR18-OFFERS-SOURCE-FACETS forwards canonical exact requisition, position title, work location and employment type to the independently authorized EOS offer query; no local joins or client-side presence inference.\n *   HISTORICAL v1.14.0-HR18-OFFERS-QUERY-FILTERS supports status, offer/candidate identity and sorting.\n *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
+ *   v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
+ *   HISTORICAL v1.15.0-HR18-OFFERS-SOURCE-FACETS exposes source-only offer facets.\n *   HISTORICAL v1.14.0-HR18-OFFERS-QUERY-FILTERS supports status, offer/candidate identity and sorting.\n *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
  *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
  *   v1.12.0-EXACT-SCORECARD-READBACK adds direct immutable scorecard proof and bounded read envelopes with accurate total/hasMore metadata.
  *   v1.11.0-INTERVIEW-SCORECARD-TRANSPORT — Adds source-authorized interview rubric record/read commands with stable no-retry keys and exact-tenant bounded readback.
@@ -455,7 +456,37 @@ export const getHiringCandidates = (tenantId, params = {}) =>
  * @returns {Promise<Object>} Strictly validated source page, including verified empty pages.
  * @throws {Error} On missing scope, EOS denial, unavailable source, open circuit, or malformed response.
  */
-export const getHiringOffers = (tenantId, params = {}) =>
+export /**
+ * @description Preview only a governed bundle of up to 25 current EOS offer revisions.
+ * @collaboration HR18 Offers workbench and separately IAM-protected EOS preflight router.
+ * @institutional A preflight snapshot is never a bulk approval, send command,
+ * signing instruction or employment admission. Transport returns explicit
+ * execution_authorized=false without claiming an executable permission grant.
+ * @param {'SUBMIT'|'DECIDE'|'QUEUE_DISPATCH'} operation - Independently guarded action.
+ * @param {Array<{offer_id:string,expected_revision:number}>} offers - Current exact source rows.
+ * @param {string} tenantId - Exact authenticated HR tenant.
+ * @returns {Promise<Object>} Non-executable EOS snapshot evidence.
+ * @throws {Error} For invalid references, denied IAM, stale snapshot or source outage.
+ */
+const previewHiringOfferBatch = (operation, offers, tenantId) => {
+  const route = {
+    SUBMIT: 'submit', DECIDE: 'decision', QUEUE_DISPATCH: 'dispatch',
+  }[operation];
+  if (!route || !Array.isArray(offers) || offers.length < 1 || offers.length > 25
+    || offers.some(row=>!row || typeof row.offer_id!=='string'
+      || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,179}$/.test(row.offer_id)
+      || !Number.isSafeInteger(row.expected_revision) || row.expected_revision < 1)
+    || new Set(offers.map(row=>row.offer_id)).size !== offers.length) {
+    throw createHrTransportError('HR18_BULK_PREFLIGHT_REQUEST_INVALID', 400);
+  }
+  return postResource(
+    `/hr/hiring/offers/bulk/${route}/preflight`,
+    {offers:offers.map(row=>({offer_id:row.offer_id,expected_revision:row.expected_revision}))},
+    tenantId, TEL_EVENTS.HR.HYDRATION_SUCCESS, TEL_EVENTS.HR.ACTION_FRACTURE,
+  );
+};
+
+const getHiringOffers = (tenantId, params = {}) =>
   getResource(
     '/hr/hiring/offers',
     tenantId,
@@ -1188,6 +1219,7 @@ export default {
   getRecruitmentCandidates,
   getHiringCandidates,
   getHiringOffers,
+  previewHiringOfferBatch,
   createHiringApplicantProfile,
   intakeHiringCandidate,
   createHiringCandidate,
@@ -1233,7 +1265,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.15.0-HR18-OFFERS-SOURCE-FACETS
+ * VERSION: v1.16.0-HR18-GOVERNED-BATCH-PREVIEW
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
