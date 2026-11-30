@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 candidate signing custody and response real-Mongo certification.
-VERSION: v1.0.0-SIGNING-CUSTODY-TRANSACTION-CERT
+VERSION: v1.0.1-BOTH-SIGNED-DECISIONS-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify independently approved signer, protected response bytes, exact tenant and signed accept/decline persisted EOS event.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_candidate_signing_custody_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 signing custody, canonical offer registry, signed candidate response command and real replica-set CI.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-SIGNING-CUSTODY-TRANSACTION-CERT uses ephemeral Ed25519 provider identities and synthetic immutable artifacts to certify verified custody, tamper denial, two-tenant reads and transactional offer decisions.
+CHANGELOG: v1.0.1-BOTH-SIGNED-DECISIONS-CERT certifies independently signed ACCEPT and DECLINE responses against protected artifact digest and canonical persisted EOS transitions.\nHISTORICAL CHANGELOG: v1.0.0-SIGNING-CUSTODY-TRANSACTION-CERT established signer trust, tenant and object digest checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECT Act.
 SECURITY / PRIVACY POSTURE: Ephemeral keys; no production emails, identity records, external signing provider or candidate signatures.
 TENANT BOUNDARY: Exact tenant, offer revision, candidate principal, signer source and protected response artifact digest.
@@ -22,6 +22,7 @@ import os
 import runpy
 
 from pymongo import MongoClient
+from cryptography.hazmat.primitives import serialization
 import pytest
 
 from tools.eos.saas.hr.offer_candidate_signing_custody import (
@@ -52,7 +53,10 @@ def custody():
     synthetic, _, source, response, signer, _ = HELPERS["case"]()
     response = replace(response, signature_evidence_sha3_512=DIGEST)
     signature = base64.b64encode(signer.sign(response.signed_payload())).decode()
-    key = signer.public_key().public_bytes_raw()
+    key = signer.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
     trust = {
         "tenant_id": source.tenant_id,
         "issuer_id": response.signer_issuer_id, "key_id": response.signer_key_id,
@@ -111,14 +115,14 @@ def custody():
         records=current, signer_trust=approved, read_protected_bytes=read_bytes,
     )
     try:
-        yield client, database, source, registry, resolver, artifact
+        yield client, database, source, registry, resolver, artifact, signer
     finally:
         client.drop_database(database.name)
         client.close()
 
 
 def read(custody, source_override=None, *, principal=None, reference=REFERENCE, now=NOW):
-    client, database, source, registry, resolver, artifact = custody
+    client, database, source, registry, resolver, artifact, signer = custody
     with client.start_session() as session:
         return session.with_transaction(lambda tx: resolver.resolve(
             source=source_override or source,
@@ -132,23 +136,25 @@ def read(custody, source_override=None, *, principal=None, reference=REFERENCE, 
 def test_signed_provider_custody_certifies_canonical_transaction(custody, monkeypatch, decision):
     client, database, source, registry, resolver, artifact = custody
     record = database[CandidateSigningCustodyResolver.RECORD_COLLECTION]
-    record.update_one(
-        {"tenant_id": source.tenant_id, "offer_id": source.offer_id},
-        {"$set": {"signed_response.decision": decision}},
-    )
-    # A changed decision must also be signed by the provider; reissue an
-    # independent synthetic signing claim rather than modifying the trust key.
     if decision == "DECLINE":
-        synthetic, _, _, _, signer, _ = HELPERS["case"]("DECLINE")
-        response = replace(_, signature_evidence_sha3_512=DIGEST) if False else None
-        # This branch uses a separately signed fixture in the dedicated unit
-        # response tests; the custody test here checks the immutable verification.
-        with pytest.raises(CandidateSigningCustodyError, match="SIGNATURE_INVALID"):
-            read(custody)
-        return
+        row = record.find_one({
+            "tenant_id": source.tenant_id, "offer_id": source.offer_id,
+        })
+        original = dict(row["signed_response"])
+        original["signed_at"] = NOW - timedelta(minutes=1)
+        from tools.eos.saas.hr.offer_candidate_response_command import SignedCandidateResponse
+        independent = SignedCandidateResponse(**{**original, "decision": "DECLINE"})
+        new_signature = base64.b64encode(signer.sign(independent.signed_payload())).decode()
+        record.update_one(
+            {"tenant_id": source.tenant_id, "offer_id": source.offer_id},
+            {"$set": {
+                "signed_response.decision": "DECLINE",
+                "response_signature_base64": new_signature,
+            }},
+        )
     evidence = read(custody)
     assert evidence.artifact_sha3_512 == DIGEST
-    assert evidence.response.decision == "ACCEPT"
+    assert evidence.response.decision == decision
     monkeypatch.setattr(response_module, "authorize_candidate_offer_review",
         lambda **kwargs: {"review_admitted": True, "candidate_id": source.candidate_id})
     invitations = OfferPortalInvitationRegistry(
@@ -168,15 +174,16 @@ def test_signed_provider_custody_certifies_canonical_transaction(custody, monkey
             idempotency_key="synthetic-signer-custody-response-0001",
             now=NOW, session=tx,
         ))
-    assert changed.status.value == "ACCEPTED"
+    assert changed.status.value == ("ACCEPTED" if decision == "ACCEPT" else "DECLINED")
     stored = database[OFFER_COLLECTION].find_one({
         "tenant_id": source.tenant_id, "offer_id": source.offer_id,
     })
-    assert stored["status"] == "ACCEPTED"
-    assert stored["acceptance"]["evidence_fingerprint"] == DIGEST
+    assert stored["status"] == ("ACCEPTED" if decision == "ACCEPT" else "DECLINED")
+    payload = stored["acceptance"] if decision == "ACCEPT" else stored["decline_evidence"]
+    assert payload["evidence_fingerprint"] == DIGEST
     assert database[EVENT_COLLECTION].count_documents({
         "tenant_id": source.tenant_id, "aggregate_id": source.offer_id,
-        "action": "OFFER_ACCEPTED",
+        "action": "OFFER_ACCEPTED" if decision == "ACCEPT" else "OFFER_DECLINED",
     }) == 1
 
 
@@ -226,7 +233,7 @@ def test_missing_immutable_object_cannot_certify(custody):
 
 
 # ARTIFACT: tests/integration/test_hr18_candidate_signing_custody_real_mongo.py
-# VERSION: v1.0.0-SIGNING-CUSTODY-TRANSACTION-CERT
+# VERSION: v1.0.1-BOTH-SIGNED-DECISIONS-CERT
 # AUTHORITY BOUNDARY: Synthetic keys and artifact bytes do not represent an admitted external signer or real candidate.
 # TENANT POSTURE: Foreign tenant and candidate principal denied; response source and immutable bytes exact-match.
 # FAIL-CLOSED POSTURE: Tampered/revoked/missing evidence or expired/self-approved trust never admits signing.
