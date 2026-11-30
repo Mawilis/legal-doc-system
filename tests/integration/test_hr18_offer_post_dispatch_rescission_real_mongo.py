@@ -1,5 +1,5 @@
 """TITLE: WILSY HR18 post-dispatch rescission real-Mongo certification.
-VERSION: v1.0.1-RESCISSION-EXACT-AUDIT-BOUNDARY
+VERSION: v1.0.2-RESCISSION-SESSION-OWNERSHIP-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify terminal transport, portal revocation, audited canonical rescission, exact replay and fail-closed denial over transactional MongoDB.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py
@@ -194,7 +194,8 @@ def test_rescission_denied_on_unreconciled_provider_outcome(dbscope, outcome):
                               {"$set": {"state": outcome}})
     with pytest.raises(OfferRescissionError, match="HR18_RESCIND_TRANSPORT_NOT_RECONCILED"):
         execute(dbscope)
-    assert registry.get_offer(tenant_id=TENANT, offer_id=OFFER, session=None).status is OfferStatus.SENT
+    with client.start_session() as session:
+        assert registry.get_offer(tenant_id=TENANT, offer_id=OFFER, session=session).status is OfferStatus.SENT
     assert invitations.current.find_one({"tenant_id": TENANT})["revoked_at"] is None
     assert audit.count_documents({"tenant_id": TENANT}) == 0
 
@@ -222,7 +223,7 @@ def test_rescission_rejects_delivery_or_portal_source_mismatch(dbscope):
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py
-# VERSION: v1.0.1-RESCISSION-EXACT-AUDIT-BOUNDARY
+# VERSION: v1.0.2-RESCISSION-SESSION-OWNERSHIP-CERT
 # AUTHORITY BOUNDARY: Synthetic tests do not grant legal notice, IAM, employment or provider recall.
 # TENANT POSTURE: Independent disposable replica-set database and exact-tenant transactional calls.
 # FAIL-CLOSED POSTURE: Stale, divergent, uncertain, unreceipted or foreign requests never commit rescission.
