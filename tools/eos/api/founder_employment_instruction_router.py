@@ -1,5 +1,5 @@
 """TITLE: WILSY OS — Founder Senior Architect Employment Instruction
-VERSION: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION
+VERSION: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL
 AUTHORITY: Existing exact Owner Organization + Headcount EOS decisions.
 EPITOME: Persist a source-bound instruction to prepare an employment agreement,
 without claiming contract execution, employee admission, or additional IAM.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder appointment links, future independent
 employment agreement acceptance and HR employee-admission authorities.
 CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
+CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
 instruction and audit, exact-source checks, idempotency and safe readback.
 COMPLIANCE: AGENTS.md, POPIA section 19, GDPR article 32.
 SECURITY / PRIVACY POSTURE: No names, identity numbers, compensation,
@@ -36,7 +36,7 @@ from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.0.0-HR17-EMPLOYMENT-INSTRUCTION"
+VERSION = "v1.1.0-SOURCE-BOUND-REASON-PROPOSAL"
 TENANT = link_source.TENANT
 INSTRUCTIONS = "founder_senior_architect_employment_instructions"
 EVENTS = "founder_senior_architect_employment_instruction_events"
@@ -118,6 +118,55 @@ def _run(client, fn):
         raise HTTPException(409, "FOUNDER_EMPLOYMENT_CONCURRENT_INSTRUCTION") from exc
     except Exception as exc:
         raise HTTPException(503, "FOUNDER_EMPLOYMENT_TRANSACTION_UNAVAILABLE") from exc
+
+
+def _reason_proposal(link: dict) -> str:
+    """Compose only canonical verified facts, never an employment decision."""
+    return (
+        "Request preparation of a Senior Architect employment agreement for "
+        "the approved position " + link["position_id"] +
+        " (revision " + str(link["position_revision"]) + "), "
+        "supported by approved headcount requisition " + link["requisition_id"] +
+        " (revision " + str(link["requisition_revision"]) + ") "
+        "and the current governed Founder staffing link " + link["link_id"] + ". "
+        "The agreement must undergo separate authorized execution and "
+        "identity-bound acceptance before any employee admission. "
+        "This instruction does not verify directorship or grant IAM."
+    )
+
+
+@router.get("/reason-proposal")
+def propose_instruction_reason(
+    link_id: str,
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_READ),
+):
+    """Suggest, never submit, a reason after current EOS source verification."""
+    if not __import__("re").fullmatch(r"FAL-[A-F0-9]{32}", link_id):
+        raise HTTPException(422, "FOUNDER_EMPLOYMENT_LINK_ID_INVALID")
+    actor = link_source._scope(organization, headcount)
+    client, positions, requisitions, links, _, _ = _sources()
+
+    def read(session):
+        _require_canonical_founder_designation(principal_id=actor, session=session)
+        return _current_link(actor=actor, link_id=link_id, positions=positions,
+                             requisitions=requisitions, links=links, session=session)
+
+    verified = _run(client, read)
+    return {
+        "schema": "WILSY-FOUNDER-EMPLOYMENT-REASON-PROPOSAL/V1",
+        "tenant_id": TENANT,
+        "link_id": verified["link_id"],
+        "position_id": verified["position_id"],
+        "requisition_id": verified["requisition_id"],
+        "position_revision": verified["position_revision"],
+        "requisition_revision": verified["requisition_revision"],
+        "reason": _reason_proposal(verified),
+        "provenance": "EOS_VERIFIED_POSITION_HEADCOUNT_AND_STAFFING_LINK",
+        "generated_by": "SOURCE_BOUND_RULES",
+        "requires_human_review": True,
+        "employment_admitted": False,
+    }
 
 
 @router.post("", status_code=201)
@@ -220,7 +269,7 @@ def list_instructions(
 
 
 # ARTIFACT: tools/eos/api/founder_employment_instruction_router.py
-# VERSION: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION
+# VERSION: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL
 # AUTHORITY BOUNDARY: Dual exact Owner authorizations; no employee authority.
 # TENANT POSTURE: Canonical Founder employer only.
 # FAIL-CLOSED POSTURE: Source revision drift, replay conflicts deny.
