@@ -1,0 +1,121 @@
+# WILSY OS HR18 — Forensic Enterprise Offer Lifecycle and Competitive Capability Audit
+
+**Evidence version:** v1.0.0-PRIMARY-SOURCE-ORACLE-SAP-WORKDAY  
+**Authority:** WILSY OS Core Governance · Product architecture / HR18 release-gates  
+**Evidence date:** 2026-11-30  
+**Source governance:** `AGENTS.md`, exact-head production source, official competitor documentation.  
+**Source limitations:** Public vendor documentation describes product capabilities, often configurable by edition, tenant and release; it does **not** demonstrate that every advertised capability is enabled in a specific customer tenant. User-provided Oracle Fusion Recruiting 22A screenshot is an older UI reference, not a claim about Oracle's current default layout. Neither screenshots nor frontend builds establish production transactions.
+
+## 1. Verifiable forensic competitor comparison
+
+| Capability | Oracle Fusion Cloud Recruiting — documented | SAP SuccessFactors Recruiting — documented | Workday Recruiting — documented | WILSY HR18 checked source | Gap / release disposition |
+|---|---|---|---|---|---|
+| Authorized offer register and record actions | 26D Manage Job Offers list supports multiple columns and row actions [O2] | Offers are attached to candidate applications and recruiting flows [S1] | Offer tasks in My Tasks / Recruiting subprocesses [W1][W2] | `client/src/components/hr/HrDashboard.jsx` v2.48.0 includes EOS offer register, record filters, server pagination, per-offer submit/decide/queue | **Source-coded; frontend certified**, not production-browser/tenant certified |
+| Offer preparation, terms, approved requisition | Create Job Offer records assignment/salary; user roles decide access [O3][O4] | Offer details can be composed and submitted for approval [S1][S2] | Compensation and offer initiation tasks [W1] | `hiring_lifecycle_router.py` + `hiring_lifecycle_registry.py`, `OfferTerms` in `tools/eos/saas/domain/hiring_lifecycle.py` | **Backend exists**, browser workflow pending positive persisted readback |
+| Internal approval/maker-checker | Job offers submitted for approval with role privileges and rejection [O1][O4][O5] | Offer Approval process [S1][S3] | Configurable hiring manager/executive/compensation approval [W1][W2] | Canonical `SUBMITTED` / `APPROVED` / `REJECTED`; EOS permission-scoped commands | **Source-coded**, independent principal negative and maker-checker browser acceptance pending |
+| Document rendering, policy terms and protected custody | Offer letters selected before approval in some configured flows [O3] | Offer letter templates and generated documents [S4] | Generate Document step produces terms PDF and supports signing [W1] | `offer_document_renderer.py`, candidate evidence registry, protected review source | **Synthetic test-coded**, live approved legal policy and signer-bound custody not admitted |
+| Delivery and independent recipient receipt | Extend / resend action; extend state [O1][O6] | Offer letter sending, online offer notifications [S4][S5] | E-sign / external candidate steps [W1][W2] | SES dispatch outbox, worker, signed event ingestion; `SENT` ≠ `DELIVERED` | **Synthetic certified**, SES verified domain, sender IAM, private event consumer and recipient delivery needed |
+| Candidate portal, current version, expiration | Candidate accept/decline, access conditions; configurable expiry response [O1][O7] | Candidate My Offers can show versions, only newest acceptable [S5]; online offer distinct from eSignature [S6] | Candidate Home and configurable offer stages [W2] | `candidate_offer_portal_router.py` read-only metadata, session enrollment, issuer attestation | **Protected source code**, no live candidate login/independent identity provider admission |
+| Genuine e-signature and response evidence | Candidate can e-sign offer [O1] | Separate DocuSign integration option [S7]; ordinary online offers do **not** intrinsically furnish e-signature [S6] | Workday e-signature or signing partner configurable [W2] | `offer_candidate_signing_custody.py` + `offer_candidate_response_orchestration.py` use signed proof and actual artifact SHA3-512 | **Synthetic certified**; real signer, key custody and candidate binding not admitted |
+| Acceptance, decline, idempotent readback | Candidate accept/decline, redraft, withdraw [O1][O4] | Accept/decline online [S5][S8] | Offer decision process [W1] | `offer_candidate_response_command.py`, real Mongo tests verify signed ACCEPT/DECLINE, replay denial | **Private service tested**, public acceptance endpoint intentionally fails closed |
+| Revision, resend, withdraw, expiration | Redraft/withdraw/reextend privileges [O4][O6]; expiry restrictions configurable [O7] | Candidate can only accept latest displayed offer version [S5] | Configurable process paths and rework [W1] | Canonical offer revision and expiry; some statuses modeled | **Not feature parity**; full auditable revision/redraft/withdraw/resend lifecycle and negative browser cases remain |
+| Governed batch processing | Oracle batch recruiting actions use scheduled processes [O8]; 26C bulk requisition actions [O9], **not proof** unrestricted bulk offer approval | Configurable high-volume recruiting, but no blanket claim of offer-batch approval from cited pages | Consolidated approval workbooks ease high volume [W1][W3], **not unrestricted bulk sends** | Existing offer commands are single-record; no admitted bulk offer endpoint | **Missing**. Implement bounded exact-tenant preflight, then separate governed per-offer command processing, idempotent partial-failure ledger; never bypass maker-checker |
+| Organizational segmentation / advanced filters | Configurable list filters and role privileges [O2][O10] | Candidate/requisition contexts [S1] | Routing by manager hierarchy and organization [W1] | Exact offer/candidate, status and sort; approved job-openings source separate | **Missing** authorized server-side department, business unit, location, hiring manager/recruiter facets; cannot infer these from UI client data |
+| Acceptance → onboarding / employee | Recruiting process stages, HR move [O1] | Position Management/Onboarding integration scenarios [S9] | Employment Agreement and downstream onboarding flows [W3] | `offer acceptance` deliberately does **not** admit an employee; separate Founder/employee admission | **Correct separation**, governed employment agreement + admission + proof/persistence/browser certification outstanding |
+
+### 1.1 Primary-source evidence register
+
+**Oracle**  
+[O1] [Job Offer Life Cycle](https://docs.oracle.com/en/cloud/saas/talent-management/faush/job-offer-life-cycle.html) — offer created, submitted, extended, accepted/declined, including e-signature or recorded response.  
+[O2] [26D Recruiting list sticky headers and row actions](https://docs.oracle.com/en/cloud/saas/readiness/hcm/26d/recr-26d/26D-recruiting-wn-f52460.htm) — Manage Job Offers record rows and actions.  
+[O3] [Create a Job Offer](https://docs.oracle.com/en/cloud/saas/talent-management/faush/create-a-job-offer.html) — assignment, salary and offer letter requirements depending on configuration.  
+[O4] [Job Offer Actions and Privileges](https://docs.oracle.com/en/cloud/saas/talent-management/faush/job-offer-actions-and-privileges.html) — create, approval, extend, redraft, withdraw and specific role boundaries.  
+[O5] [Approve a Job Offer](https://docs.oracle.com/en/cloud/saas/talent-management/faush/approve-a-job-offer.html) — approval and rejection routing.  
+[O6] [Oracle Job Offers REST](https://docs.oracle.com/en/cloud/saas/human-resources/farws/op-recruitinguijoboffers-get.html) — source-defined actions including extend/resend.  
+[O7] [Offer expiration controls](https://docs.oracle.com/en/cloud/saas/readiness/hcm/25b/recr-25b/25B-recruiting-wn-f37436.htm).  
+[O8] [Scheduled Recruiting Processes](https://docs.oracle.com/en/cloud/saas/talent-management/farqa/which-scheduled-processes-are-used-in-recruiting.html) — Perform Batch Recruiting Actions is documented, but do not extrapolate unrestricted offer mass approvals.  
+[O9] [26C Bulk Job Requisition Actions](https://docs.oracle.com/en/cloud/saas/readiness/hcm/26c/recr-26c/26C-recruiting-wn-f47368.htm) — requisition list scope only.  
+[O10] [Recruiting Roles](https://docs.oracle.com/en/cloud/saas/talent-management/faimh/recruiting-roles.html).
+
+**SAP**  
+[S1] [Job Offers in SAP SuccessFactors](https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/ed931c23d881430a948e706e20c0156d.html) — offer details, internal approval, letter/contract and candidate decision.  
+[S2] [Prepare Offer Details and Trigger Offer Approval](https://help.sap.com/docs/successfactors-recruiting/recruiting-with-integration-to-position-management-and-onboarding-test-script/prepare-offer-details-and-trigger-offer-approval?version=2411).  
+[S3] [Enable Offer Approvals](https://help.sap.com/docs/successfactors-recruiting/setting-up-and-maintaining-sap-successfactors-recruiting/enabling-offer-approvals).  
+[S4] [Job Offer Letters](https://help.sap.com/docs/successfactors-recruiting/setting-up-and-maintaining-sap-successfactors-recruiting/job-offer-letters) — letter templates and candidate response channels.  
+[S5] [Applicant Experience for Online Offers](https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/d35e5407aadb4caaa431c90bb1878fde.html) — newest-offer-version constraint.  
+[S6] [Configure Online Offers](https://help.sap.com/docs/successfactors-recruiting/setting-up-and-maintaining-sap-successfactors-recruiting/configuring-online-offers-in-manage-recruiting-settings) — online offer alone does not entail e-signature.  
+[S7] [Configure Online Offers with eSignature](https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/02072fc9d7254084aff3c04ef305dc57.html) — separately enabled DocuSign integration.  
+[S8] [Accept Online Offer](https://help.sap.com/docs/successfactors-recruiting/recruiting-in-sap-successfactors-test-script/accept-online-offer).  
+[S9] [Offer acceptance with Position Management and Employee Central](https://help.sap.com/docs/successfactors-recruiting/recruiting-with-integration-to-position-management-and-employee-central-test-script/accept-online-offer?locale=en-US&state=PRODUCTION&version=2405).
+
+**Workday**  
+[W1] [Offer Business Process Guidelines](https://doc.workday.com/admin-guide/en-us/manage-workday/business-processes/business-processes-guidelines/offer-business-process-guidelines.html) — compensation, approval, generated documents, e-signature and consolidation.  
+[W2] [Recruiting Subprocesses](https://doc.workday.com/workday-education/en-us/course-manuals/recruiting-for-administrators/recruiting-subprocesses.html?toc=8) — offer and candidate stage, recruitment tasks and e-signature partners.  
+[W3] [Setup Considerations: Offers](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/offers/gxl1589210137955.html) — consolidated offer workbooks and subsequent agreement steps.  
+[W4] [Set Up Recruiting Workflow](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/recruiting-setup/san1412355600558.html).
+
+## 2. WILSY operating lifecycle — institutionally required, not all implemented
+
+1. **Demand and authority:** EOS approved department/position, exact headcount slot, requisition, capacity and tenant membership. No offer for unapproved staffing intent.
+2. **Candidate record and evidence:** protected applicant identity/custody, consent, independent scorecards, verified selected stage, controlled candidate-to-requisition binding.
+3. **Offer draft:** exact approved position and legal jurisdiction, compensation band/policy, start date, work arrangement, expiry, company/employee identities and controlled version. Financial amount is employment terms only, never a payment or payroll instruction.
+4. **Internal decision:** submit -> an independent EOS maker-checker approve/reject with mandatory reason and persisted decision; Founder compensating path only if independently governed, never automatic Owner fallback.
+5. **Document:** legal-template approval/version, employer signature, encrypted immutable document, SHA3-512, controlled preview, legal obligations and evidence association.
+6. **Delivery:** create transactional SEND intent, queue, dedicated worker, provider acceptance, private authenticated receipt, delivered state, bounce, complaint, retry and dead-letter. `SENT` is NOT `DELIVERED`.
+7. **Candidate account:** independent candidate identity trust, enrollment, active authenticated session, exact tenant/principal/candidate/offer/version, invitation revocation/expiry and latest signed document.
+8. **Candidate decision:** independent signing provider, protected immutable artifact and proof, signed ACCEPT/DECLINE, transactionally persisted decision, replay and stale-revision denial; no unauthenticated public acceptance.
+9. **Exceptions:** amend/redraft, change of terms, rejection, rescind/withdraw, resubmit, resend after provider error, expiration, complaint and portal revocation; all decisions event-sourced and role/tenant-scoped.
+10. **Post-acceptance:** separately approved employment agreement and signed evidence, authorized onboarding and employee admission, HR/owner IAM decisions independently governed. **Acceptance is never employee creation**.
+11. **Operations:** server-side bounded search, role/department/location facets from authorized organization registry, individualized action queues, documented outcome counts, audit trail, automation only after independent governance.
+12. **Enterprise resilience:** cross-tenant isolation, exact-head real-Mongo transactions, replay, outbox faults, compromised signer/revocation, two-tenant browser journeys, WCAG 2.2 AA, high-volume pagination, privacy retention and disaster recovery.
+
+### Canonical state truth
+
+`Selected → Draft → Submitted → Approved/Rejected → Signed document custody → Dispatch queued → Provider accepted → Recipient delivered → Candidate accepted/declined → Separate employment agreement/admission`. Exceptions may branch at each permitted transition; this is a **conceptual operating graph**, not a claim that EOS has implemented all arrows or that statuses carry the same names. `PROVIDER_ACCEPTED` is not delivery, `ACCEPTED` is not `EMPLOYED`, and `APPROVED` is not employer or employee signature.
+
+## 3. Source-to-service connection matrix
+
+| Function | Source of truth | Current consumer | Risk / negative gate |
+|---|---|---|---|
+| Candidate and offer revisions | `hiring_lifecycle_registry.py` + `hiring_lifecycle.py` | `hiring_lifecycle_router.py`, `hrService.js`, `HrDashboard.jsx` | Source read only by tenant-authorized principal; no fabricated candidate |
+| Approved job requirements | EOS requisition and headcount registry | Hiring screen / offer create | No independent approved staffing => do not create |
+| Signing custody | `offer_candidate_signing_custody.py` | `offer_candidate_response_orchestration.py` | No signer issuer/approval or immutable bytes => deny |
+| Candidate enrollment | `offer_candidate_session_admission.py` | `candidate_offer_portal_router.py`, private response orchestration | HR or Owner capacity cannot masquerade as candidate |
+| Outbox and SES evidence | `offer_delivery_outbox.py`, `offer_dispatch_worker.py`, `offer_ses_event_ingestion.py` | Offer status projection | Queued/provider accepted != delivered |
+| Browser offer register | `HrDashboard.jsx`, `hrService.js` | Exact authorized EOS offer list | No raw PII or invented organizational labels |
+| New bulk-processing boundary | **To be admitted** | Server-only preflight and separately authorized per-offer command | Never directly batch-write offers or skip maker-checker |
+| Organization facet indexes | Approved EOS organization registry | Future server-side authorized filter API | Never trust client-supplied business-unit/department labels |
+
+## 4. Release gates and evidence definitions
+
+| Gate | Verification | Acceptance criterion |
+|---|---|---|
+| G01 | Existing exact-head CI, server + client + repository integrity | Green checks on same SHA, no skipped fixture or compile-only tests |
+| G02 | Live multi-tenant offer browser | Two independent tenant principals; no foreign candidate/offer leakage; route/refresh and responsive UI |
+| G03 | Source-authorized organization facets | Exact server-side filters with approved department/position/manager sources; no mislabeled PII |
+| G04 | Governed bulk offers | Bounded server-backed request, preview snapshot, independent capacity, per-record expected revision and idempotency, all outcomes reported, replay and partial failure tested |
+| G05 | Approved legal templates/custody | Real approved legal policy and jurisdiction; protected PDF readback with verified digest |
+| G06 | SES transport | Registered **`wilsyos.co.za`** when funded, verified DKIM, admitted SES sender/worker/receipt queue and private authenticated delivery event |
+| G07 | Candidate identity and signature | Live issuer approval, distinct current candidate principal, signed immutable response evidence, replay, revocation and expiry denials |
+| G08 | Separate employee admission | EOS accepts only independent employment agreement / admission authority; never from offer state |
+| G09 | Accessibility/continuity | WCAG 2.2 AA contrast, keyboard navigation, 320px reflow, focus, route persistence, unified footer |
+| G10 | Governance rollout | PR reviewed and merged only after all required production gates, rollback/backup and operator evidence |
+
+**Business/domain constraint:** `wilsy.co.za` belongs to Wilsy corporate business, not the SaaS sender identity. `wilsyos.co.za` is the intended SaaS domain and unregistered due to funds. Synthetic development must never assert domain proof, send real candidate email or buy/deploy infrastructure.
+
+## 5. Evidentiary verdict
+
+- **Verified by primary source** means official vendor documents explicitly describe a feature, not a cross-vendor capability score or screenshot alone.
+- **Present in WILSY code** means source inspected, not proof that the deployed environment admits it.
+- **Synthetic CI certified** means tests passed for described inputs and infrastructure, never external provider activation.
+- **Live browser / production certified** requires operator-observed exact tenant/session, persisted EOS readback and release-gate evidence; currently **NOT CERTIFIED**.
+- The **full lifecycle is not yet complete**. Closing this gap requires further governed backend work, not a visual claim of parity.
+
+---
+**ARTIFACT:** docs/research/hr18-enterprise-offer-lifecycle-competitive-forensic-audit.md  
+**VERSION:** v1.0.0-PRIMARY-SOURCE-ORACLE-SAP-WORKDAY  
+**AUTHORITY BOUNDARY:** Research and readiness mapping cannot issue institutional approvals, candidate credentials or employment offers.  
+**TENANT POSTURE:** No actual tenant PII or customer candidate records used.  
+**FAIL-CLOSED POSTURE:** Gaps stay open until real independently authorized evidence.  
+**FINANCIAL EXECUTION AUTHORITY:** None.  
+**END OF WILSY OS SOVEREIGN ARTIFACT**
