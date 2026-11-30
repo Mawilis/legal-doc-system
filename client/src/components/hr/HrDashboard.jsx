@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE
- * CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
+ * VERSION: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT
+ * CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
  * HISTORICAL CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects mismatched source offer IDs, revisions and non-executable receipt.
  * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
@@ -2512,6 +2512,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     setPositionCatalogSearch('');
     setPositionCatalogSelection('');
     setPositionProductReference('ALL');
+    setOfferCreationCandidateId('');
   }, [tenantScopeKey]);
 
   const workforceOrganizationSequenceRef = useRef(0);
@@ -3642,7 +3643,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         offer_id: kind==='offerCreate'&&typeof globalThis.crypto?.randomUUID==='function'
           ?'OFR-'+globalThis.crypto.randomUUID().replaceAll('-','').toUpperCase():'',
         candidate_id: item?.candidate_id || '', requisition_id: item?.requisition_id || '',
-        position_title: linkedOfferRole?.title || '', employment_type: '', work_location: '', currency: 'ZAR',
+        position_title: linkedOfferRole?.title || '', employment_type: '', work_location: linkedOfferRole?.location || '', currency: 'ZAR',
         gross_compensation_minor: '', pay_frequency: 'MONTHLY', start_date: '', expires_at: '',
       },
       offerSubmit: { expected_revision: item?.revision || 0 },
@@ -5355,8 +5356,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             </div>
           )}
           {activeTab !== 'overview' && <React.Fragment>
-          {(!isSourceConnected || shownState?.status === HR_READ_STATE.ACCESS_DENIED
-            || shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE)
+          {(activeTab!=='offers' && (!isSourceConnected || shownState?.status === HR_READ_STATE.ACCESS_DENIED
+            || shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE))
             && <div data-tone={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'denied' : 'unavailable'}
               role={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'alert' : 'status'}
               className={styles.peopleNotice + ' mb-4 rounded-lg border px-4 py-3 text-sm '
@@ -6232,6 +6233,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <p className="text-xs font-semibold text-amber-950">{datasetReadStates.offers?.status===HR_READ_STATE.ACCESS_DENIED?'Offer read denied by EOS.'
                         :datasetReadStates.offers?.status===HR_READ_STATE.AUTHENTICATION_REQUIRED?'Sign in to verify offers.'
                         :'Offer creation is locked until offers, candidates and approved requisitions are verified.'}</p>
+                      {datasetReadStates.offers?.errorCode&&<span className="text-[11px] font-bold text-amber-950">EOS: {datasetReadStates.offers.errorCode}</span>}
                       {![HR_READ_STATE.ACCESS_DENIED,HR_READ_STATE.AUTHENTICATION_REQUIRED].includes(datasetReadStates.offers?.status)&&
                         <button type="button" onClick={()=>loadDashboard()} disabled={isRefreshing}
                           className="min-h-9 rounded-lg border border-amber-700 bg-white px-3 text-xs font-bold text-amber-950 disabled:opacity-50">{isRefreshing?'Checking…':'Retry sources'}</button>}
@@ -7336,7 +7338,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE
+ * VERSION: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
