@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW
+VERSION: v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,8 +7,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts separately authenticated candidate-only offer review metadata route with independent enrollment, signed custody and issuer proof; preserves disabled acceptance and all HR IAM boundaries.
-  v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Preserves the V1 unfiltered offer page response shape while emitting explicit sort/filter metadata only for actual filtered requests.
+  v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts three strictly separate EOS-authorized, read-only bulk preflight routes (submit/decision/dispatch). None performs mutations or grants batch approval.
+  HISTORICAL v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts candidate-only protected offer review, retaining disabled acceptance.
+  v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Preserves the V1 unfiltered offer page response shape while emitting explicit sort/filter metadata only for actual filtered requests.
   HISTORICAL v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS — Adds authorized server-side status, exact offer/candidate identity filters and expiry-aware sorting to consistent offer pages.
   HISTORICAL v2.4.1-TENANT-OFFER-DELIVERY-READBACK — Joins exact-tenant dispatch status into canonical paginated and detail reads so UI cannot infer delivery from SENT.
   HISTORICAL v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
@@ -57,6 +58,7 @@ from pymongo.write_concern import WriteConcern
 
 from tools.eos.api.tenant_authorization_http import RequireTenantAuthorization, TenantAuthorizationContext
 from tools.eos.api.candidate_offer_portal_router import router as candidate_offer_portal_router
+from tools.eos.api.offer_bulk_preflight_router import router as offer_bulk_preflight_router
 from tools.eos.kernel.db import get_client, get_database
 from tools.eos.saas.domain.hiring_lifecycle import (
     CandidateApplication, CandidateStage, CandidateStageEvidence,
@@ -129,7 +131,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW"
+VERSION = "v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1607,12 +1609,14 @@ async def accept_offer(
 # Candidate-only sessions use independent enrollment and cryptographic offer custody,
 # never the human HR/Owner offer-accept permission namespace.
 router.include_router(candidate_offer_portal_router)
+# Independent HR operation permissions are enforced by the mounted router.
+router.include_router(offer_bulk_preflight_router)
 
 __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW
+# VERSION: v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
