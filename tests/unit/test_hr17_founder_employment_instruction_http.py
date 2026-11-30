@@ -1,12 +1,12 @@
 """TITLE: WILSY HR17 Founder Employment Instruction HTTP Certification
-VERSION: v1.2.0-HR17-POST-AUDIT-CERT
+VERSION: v1.3.0-HR17-INSTRUCTION-LIFECYCLE-CERT
 AUTHORITY: Synthetic exact tenant/IAM harness; no employee or agreement truth.
 EPITOME: Verify audited instruction persistence, source drift, maker authority,
 idempotency, no employee admission and readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr17_founder_employment_instruction_http.py
 COLLABORATION / OWNERSHIP: Founder employment instruction EOS router.
 CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.2.0-HR17-POST-AUDIT-CERT certifies exact decision preflight, execution-correlation event and event readback including tamper denial.\nHISTORICAL CHANGELOG: v1.1.0-HR17-REASON-PROPOSAL-CERT tests real source-bound proposal, invalid and revision-drift denials without state mutation.\nHISTORICAL CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
+CHANGELOG: v1.3.0-HR17-INSTRUCTION-LIFECYCLE-CERT covers revisioned dates, soft cancellation, immutable events, stale/racing commands and legacy records.\nHISTORICAL CHANGELOG: v1.2.0-HR17-POST-AUDIT-CERT certifies exact decision preflight, execution-correlation event and event readback including tamper denial.\nHISTORICAL CHANGELOG: v1.1.0-HR17-REASON-PROPOSAL-CERT tests real source-bound proposal, invalid and revision-drift denials without state mutation.\nHISTORICAL CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
 COMPLIANCE: AGENTS.md, POPIA section 19.
 SECURITY / PRIVACY POSTURE: No real PII or contracts.
 TENANT BOUNDARY: Exact WILSY synthetic Founder only.
@@ -52,6 +52,20 @@ class Rows:
             def limit(self, n): self.items = self.items[:n]; return self
             def __iter__(self): return iter(self.items)
         return Cursor(rows)
+    def update_one(self, query, update, *, session):
+        def matches(row):
+            for key, value in query.items():
+                if isinstance(value, dict) and "$exists" in value:
+                    if (key in row) != value["$exists"]:
+                        return False
+                elif row.get(key) != value:
+                    return False
+            return True
+        row = next((item for item in self.rows if matches(item)), None)
+        if row is None:
+            return SimpleNamespace(modified_count=0)
+        row.update(update["$set"])
+        return SimpleNamespace(modified_count=1)
     def create_index(self, *args, **kwargs): return None
 
 
@@ -234,6 +248,120 @@ def test_readback_marks_changed_source_as_not_ready(monkeypatch):
     assert len(instructions.rows) == 1
 
 
+def test_amend_start_date_preserves_identity_and_appends_audit(monkeypatch):
+    client, _, _, _, instructions, events = harness(monkeypatch)
+    original = post(client).json()["record"]
+    changed = (date.today() + timedelta(days=44)).isoformat()
+    endpoint = "/api/hr/founder/employment-instructions/" + original["instruction_id"]
+    amendment = client.patch(endpoint + "/start-date", json={
+        "expected_revision": 1, "new_start_date": changed,
+        "founder_acknowledged": True,
+    })
+    assert amendment.status_code == 200, amendment.text
+    current = amendment.json()["record"]
+    assert current["revision"] == 2
+    assert current["instruction_id"] == original["instruction_id"]
+    assert current["execution_id"] == original["execution_id"]
+    assert current["intended_start_date"] == changed
+    assert current["employee_admitted"] is False
+    assert len(instructions.rows) == 1
+    assert len(events.rows) == 2
+    assert events.rows[0]["event_type"] == "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED"
+    assert events.rows[1]["event_type"] == "FOUNDER_EMPLOYMENT_START_DATE_CHANGED_R2"
+    assert events.rows[1]["previous_revision"] == 1
+    assert "from " + original["intended_start_date"] + " to " + changed in events.rows[1]["reason"]
+    read = client.get("/api/hr/founder/employment-instructions")
+    assert read.status_code == 200
+    assert read.json()["items"][0]["revision"] == 2
+    assert read.json()["items"][0]["intended_start_date"] == changed
+    audit = client.get(endpoint + "/audit")
+    assert audit.status_code == 200, audit.text
+    assert audit.json()["revision"] == 2
+    assert audit.json()["event_type"] == "FOUNDER_EMPLOYMENT_START_DATE_CHANGED_R2"
+    assert audit.json()["event_persisted"] is True
+    assert audit.json()["employee_admitted"] is False
+
+
+def test_stale_duplicate_and_past_date_amendment_rejected(monkeypatch):
+    client, _, _, _, _, events = harness(monkeypatch)
+    original = post(client).json()["record"]
+    endpoint = "/api/hr/founder/employment-instructions/" + original["instruction_id"]
+    changed = (date.today() + timedelta(days=45)).isoformat()
+    payload = {"expected_revision": 1, "new_start_date": changed,
+               "founder_acknowledged": True}
+    assert client.patch(endpoint + "/start-date", json=payload).status_code == 200
+    assert client.patch(endpoint + "/start-date", json=payload).status_code == 409
+    assert client.patch(endpoint + "/start-date", json={**payload, "expected_revision": 2}).status_code == 409
+    assert client.patch(endpoint + "/start-date", json={
+        **payload, "expected_revision": 2, "new_start_date": "2020-01-01"
+    }).status_code == 422
+    assert client.patch(endpoint + "/start-date", json={
+        **payload, "expected_revision": 2, "timestamp": "2026-01-01"
+    }).status_code == 422
+    assert len(events.rows) == 2
+
+
+def test_cancel_is_soft_delete_and_cannot_be_repeated(monkeypatch):
+    client, _, _, _, instructions, events = harness(monkeypatch)
+    original = post(client).json()["record"]
+    endpoint = "/api/hr/founder/employment-instructions/" + original["instruction_id"]
+    cancellation = client.post(endpoint + "/cancel", json={
+        "expected_revision": 1, "founder_acknowledged": True,
+    })
+    assert cancellation.status_code == 200, cancellation.text
+    assert cancellation.json()["record"]["status"] == "CANCELLED"
+    assert cancellation.json()["record"]["revision"] == 2
+    assert cancellation.json()["record"]["employee_admitted"] is False
+    assert len(instructions.rows) == 1 and len(events.rows) == 2
+    assert client.post(endpoint + "/cancel", json={
+        "expected_revision": 2, "founder_acknowledged": True,
+    }).status_code == 409
+    assert client.patch(endpoint + "/start-date", json={
+        "expected_revision": 2, "new_start_date": (date.today()+timedelta(days=60)).isoformat(),
+        "founder_acknowledged": True,
+    }).status_code == 409
+    read = client.get("/api/hr/founder/employment-instructions")
+    assert read.status_code == 200
+    assert read.json()["items"][0]["status"] == "CANCELLED"
+    audit = client.get(endpoint + "/audit")
+    assert audit.status_code == 200
+    assert audit.json()["event_type"] == "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED"
+
+
+def test_legacy_revision_one_instruction_can_be_amended(monkeypatch):
+    client, _, _, _, instructions, events = harness(monkeypatch)
+    original = post(client).json()["record"]
+    instructions.rows[0].pop("revision")
+    instructions.rows[0].pop("updated_at", None)
+    instructions.rows[0].pop("last_event_type")
+    changed = (date.today()+timedelta(days=60)).isoformat()
+    result = client.patch(
+        "/api/hr/founder/employment-instructions/"+original["instruction_id"]+"/start-date",
+        json={"expected_revision": 1, "new_start_date": changed,
+              "founder_acknowledged": True},
+    )
+    assert result.status_code == 200, result.text
+    assert result.json()["record"]["revision"] == 2
+    assert len(events.rows) == 2
+
+
+def test_lifecycle_requires_founder_acknowledgement_and_valid_revision(monkeypatch):
+    client, _, _, _, _, events = harness(monkeypatch)
+    original = post(client).json()["record"]
+    endpoint = "/api/hr/founder/employment-instructions/" + original["instruction_id"]
+    assert client.patch(endpoint + "/start-date", json={
+        "expected_revision": 1, "new_start_date": (date.today()+timedelta(days=60)).isoformat(),
+        "founder_acknowledged": False,
+    }).status_code == 422
+    assert client.post(endpoint + "/cancel", json={
+        "expected_revision": 1, "founder_acknowledged": False,
+    }).status_code == 422
+    assert client.post(endpoint + "/cancel", json={
+        "expected_revision": 0, "founder_acknowledged": True,
+    }).status_code == 422
+    assert len(events.rows) == 1
+
+
 def test_no_acknowledgement_or_past_start_date(monkeypatch):
     client, _, _, _, instructions, _ = harness(monkeypatch)
     assert post(client, body(founder_acknowledged=False)).status_code == 422
@@ -242,7 +370,7 @@ def test_no_acknowledgement_or_past_start_date(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr17_founder_employment_instruction_http.py
-# VERSION: v1.2.0-HR17-POST-AUDIT-CERT
+# VERSION: v1.3.0-HR17-INSTRUCTION-LIFECYCLE-CERT
 # AUTHORITY BOUNDARY: Exact Founder auth, no employment or IAM granted.
 # TENANT POSTURE: Canonical tenant only.
 # FAIL-CLOSED POSTURE: Stale sources, replay conflicts and missing consent deny.
