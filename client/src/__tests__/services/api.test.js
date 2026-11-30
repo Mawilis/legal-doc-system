@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Institutional HTTP Transport Regression Certificate
- * VERSION: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT
+ * VERSION: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Existing HTTP contracts and critical post-MFA bootstrap requests
  *          cannot be misclassified as degraded dashboard source reads.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: api.js transport, server-owned EOS session truth.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
  * CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
- * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
+ * CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
  * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT asserts that
  *            authenticated Projects, My Work, attention and CRM cannot
  *            leave the browser without an EOS-verified transport tenant;
@@ -254,6 +254,33 @@ describe('api.js – Sovereign HTTP Client', () => {
       expect(sealed.headers['X-Tenant-ID']).toBe('WILSYTENANT-4CD2FZ4O');
       expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
       expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
+    });
+  });
+
+  describe('HR17 employment-instruction strict EOS command body', () => {
+    it('preserves the exact HR17 four-field JSON with forensic metadata only in headers', async () => {
+      localStorageMock.setItem('wilsy_auth_token', 'synthetic-session-bearer');
+      setActiveTenantTransportId('WILSYTENANT-4CD2FZ4O');
+      const body = {
+        link_id: 'FAL-' + 'A'.repeat(32),
+        intended_start_date: '2026-11-30',
+        founder_acknowledged: true,
+        reason: 'Prepare the existing approved Senior Architect employment agreement using source-bound staffing authority.',
+      };
+      const sealed = await requestInterceptorCapture.fulfilled({
+        url: '/hr/founder/employment-instructions',
+        method: 'post',
+        data: { ...body },
+        headers: { 'Idempotency-Key': 'synthetic-employment-instruction-key-12345' },
+      });
+      expect(sealed.data).toEqual(body);
+      expect(Object.keys(sealed.data).sort()).toEqual(Object.keys(body).sort());
+      expect(sealed.data).not.toHaveProperty('timestamp');
+      expect(sealed.headers['Idempotency-Key']).toBe('synthetic-employment-instruction-key-12345');
+      expect(sealed.headers['X-Tenant-ID']).toBe('WILSYTENANT-4CD2FZ4O');
+      expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
+      expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
+      expect(sealed.headers['x-trace-id']).toEqual(expect.any(String));
     });
   });
 
