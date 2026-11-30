@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.47.2-OFFER-TERMS-SOURCE-BINDING
- * CHANGELOG: v2.47.2-OFFER-TERMS-SOURCE-BINDING renders actual EOS offer.terms fields for position, location, employment type, proposed start and expiry rather than a non-existent top-level title.
+ * VERSION: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY
+ * CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY recognizes both EOS supplied maker flag and exact authenticated principal/offer preparer identity when preventing the same person from opening the independent approval action.
+ * HISTORICAL CHANGELOG: v2.47.2-OFFER-TERMS-SOURCE-BINDING reads actual EOS nested offer terms and independent decision evidence.
  * HISTORICAL CHANGELOG: v2.47.1-HR18-OFFER-SEARCH-PRIMARY moves exact server search into the live offer register.
  * HISTORICAL CHANGELOG: v2.47.0-HR18-ENTERPRISE-OFFER-REGISTER replaces decorative status panels with source-backed offer list, exact record details and guarded actions.
  * HISTORICAL CHANGELOG: v2.46.0-HR18-ONE-HEADING-ADVANCED-TOOLS collapses advanced controls and removes duplicate heading.
@@ -6253,7 +6254,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       {offerVisibleRows.map(item=>{
                         const action=item.status==='DRAFT'?'offerSubmit':item.status==='SUBMITTED'?'offerDecision':item.status==='APPROVED'?'offerSend':null;
                         const actionLabel=item.status==='DRAFT'?'Submit for approval':item.status==='SUBMITTED'?'Review decision':'Queue approved offer';
-                        const makerReview=item.status==='SUBMITTED'&&item.current_principal_is_maker===true;
+                        const makerReview=item.status==='SUBMITTED'&&(item.current_principal_is_maker===true || (typeof principalId==='string'&&item.prepared_by_principal_id===principalId));
                         const statusColor=['APPROVED','ACCEPTED'].includes(item.status)?'#065f46'
                           :['SUBMITTED','EXPIRED'].includes(item.status)?'#92400e'
                           :['REJECTED','DECLINED','WITHDRAWN'].includes(item.status)?'#991b1b':'#173c70';
@@ -7152,7 +7153,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.47.2-OFFER-TERMS-SOURCE-BINDING
+ * VERSION: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
