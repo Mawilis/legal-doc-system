@@ -1,13 +1,14 @@
 """TITLE: WILSY OS HR16 Founder Corporate Evidence HTTP Certificate
-VERSION: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT
+VERSION: v1.5.0-FOUNDER-SOURCE-DECLARATION-CERT
 AUTHORITY: Python EOS synthetic dependency-overridden boundary regression.
 EPITOME: Prove exact Owner/Founder admission, no false director verification,
          private KMS custody, idempotency and transaction-backed immutable receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_corporate_evidence_http.py
 COLLABORATION / OWNERSHIP: founder_corporate_evidence_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT proves only exact protected CoR14.1A source fingerprint and original issue date document initial appointment, never current office or IAM.\nHISTORICAL CHANGELOG: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT verifies source-specific director readiness, never promoting custody or enquiry to identity evidence.\nHISTORICAL CHANGELOG: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT adds read-only exact-tenant IAM assignment and current permission decision tests without tenant switching or granting access.
-CHANGELOG: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT verifies CIPC certificate, enquiry screenshot, independently reviewed current disclosure remain separated and never create false director/identity authority.\nHISTORICAL CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
+CHANGELOG: v1.5.0-FOUNDER-SOURCE-DECLARATION-CERT certifies Owner source-bound declaration, idempotency, immutable event, and no independent director or IAM grant.
+HISTORICAL CHANGELOG: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT proves only exact protected CoR14.1A source fingerprint and original issue date document initial appointment, never current office or IAM.\nHISTORICAL CHANGELOG: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT verifies source-specific director readiness, never promoting custody or enquiry to identity evidence.\nHISTORICAL CHANGELOG: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT adds read-only exact-tenant IAM assignment and current permission decision tests without tenant switching or granting access.
+CHANGELOG: v1.5.0-FOUNDER-SOURCE-DECLARATION-CERT verifies CIPC certificate, enquiry screenshot, independently reviewed current disclosure remain separated and never create false director/identity authority.\nHISTORICAL CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
 CHANGELOG: v1.1.0-PRIVATE-S3-READBACK-CERT confirms complete encrypted S3 readback before a custodied receipt and denies corrupt private object content, including after successful PUT.
 CHANGELOG: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST checks bounded reads under a synthetic low size limit instead of a resource-intensive 8 MiB multipart request; failure semantics remain identical.
 CHANGELOG: v1.0.0-FOUNDER-CIPC-EVIDENCE-HTTP-CERT checks scoped corporate custody and denies mistaken employment/director authority.
@@ -36,7 +37,10 @@ class Rows:
     def __init__(self):
         self.rows = []
     def find_one(self, query, *, session):
-        return next((row for row in self.rows if all(row.get(k) == v for k, v in query.items())), None)
+        return next((row for row in self.rows if all(
+            (k not in row) == (not v["$exists"])
+            if isinstance(v, dict) and set(v) == {"$exists"}
+            else row.get(k) == v for k, v in query.items())), None)
     def insert_one(self, row, *, session):
         self.rows.append(row.copy())
         return SimpleNamespace(inserted_id="synthetic")
@@ -469,8 +473,93 @@ def test_founder_self_access_inspection_denies_foreign_or_ineligible_context(
         )
     assert exc.value.status_code==403
 
+
+
+def test_solo_founder_declaration_is_source_bound_idempotent_and_not_independent(monkeypatch):
+    """Owner can attest to protected recent CIPC source without inventing a checker."""
+    from datetime import datetime, timezone
+    client, records, events, _ = harness(monkeypatch)
+    monkeypatch.setattr(subject, "get_database", lambda: SimpleNamespace(
+        get_collection=lambda name, **kwargs: Rows(),
+    ))
+    evidence_id = "CEV-" + "D" * 32
+    records.rows.append({
+        "tenant_id": TENANT, "principal_id": "founder-id",
+        "evidence_id": evidence_id, "document_kind": "CIPC_CURRENT_DISCLOSURE",
+        "claimed_document_date": datetime.now(timezone.utc).date().isoformat(),
+        "sha512": "a" * 128, "status": "CUSTODIED_PENDING_VERIFICATION",
+        "registered_at": datetime.now(timezone.utc),
+    })
+    payload = {
+        "observed_current_director": True,
+        "acknowledged_personal_declaration": True,
+        "statement": "I inspected the retained official current CIPC disclosure and confirm it identifies me as the currently listed company director.",
+        "expected_record_status": "CUSTODIED_PENDING_VERIFICATION",
+    }
+    uri = f"/api/hr/founder/corporate-evidence/{evidence_id}/founder-declaration"
+    headers = {"Idempotency-Key": "founder-director-declaration-2026-11-30"}
+    result = client.post(uri, json=payload, headers=headers)
+    assert result.status_code == 201, result.text
+    body = result.json()
+    assert body["record"]["founder_declaration_recorded"] is True
+    assert body["record"]["status"] == "CUSTODIED_PENDING_VERIFICATION"
+    assert body["current_director_verified"] is False
+    assert body["independent_identity_bound"] is False
+    assert body["employee_admitted"] is False and body["grants_permissions"] is False
+    assert len(events.rows) == 1
+    assert events.rows[0]["event_type"] == "FOUNDER_DIRECTOR_SOURCE_DECLARATION_RECORDED"
+    assert events.rows[0]["principal_id"] == "founder-id"
+    assert events.rows[0]["independent_cipc_confirmation"] is False
+    assert events.rows[0]["source_sha512"] == "a" * 128
+    listed = client.get("/api/hr/founder/corporate-evidence")
+    assert listed.status_code == 200
+    assert listed.json()["items"][0]["founder_declaration_recorded"] is True
+    state = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert state.status_code == 200
+    assert state.json()["status"] == "FOUNDER_DIRECTOR_DECLARATION_RECORDED"
+    assert state.json()["founder_declaration_recorded"] is True
+    assert state.json()["current_director_verified"] is False
+    replay = client.post(uri, json=payload, headers=headers)
+    assert replay.status_code == 201 and replay.json()["replayed"] is True
+    assert len(events.rows) == 1
+    conflict = client.post(uri, json={**payload, "statement": payload["statement"] + " Verified."}, headers=headers)
+    assert conflict.status_code == 409
+    assert len(events.rows) == 1
+
+
+def test_founder_declaration_requires_current_held_official_source_and_exact_owner(monkeypatch):
+    """Attestation never upgrades an absent/stale source or a different role."""
+    from datetime import datetime, timezone
+    client, records, _, _ = harness(monkeypatch)
+    evidence_id = "CEV-" + "E" * 32
+    path = f"/api/hr/founder/corporate-evidence/{evidence_id}/founder-declaration"
+    payload = {
+        "observed_current_director": True,
+        "acknowledged_personal_declaration": True,
+        "statement": "I inspected the current official register directly and confirm the exact director information it contains.",
+        "expected_record_status": "CUSTODIED_PENDING_VERIFICATION",
+    }
+    headers = {"Idempotency-Key": "founder-director-declaration-test-key"}
+    assert client.post(path, json=payload, headers=headers).status_code == 404
+    records.rows.append({
+        "tenant_id": TENANT, "principal_id": "founder-id",
+        "evidence_id": evidence_id, "document_kind": "CIPC_COR14_1A",
+        "claimed_document_date": datetime.now(timezone.utc).date().isoformat(),
+        "sha512": "b" * 128, "status": "CUSTODIED_PENDING_VERIFICATION",
+        "registered_at": datetime.now(timezone.utc),
+    })
+    assert client.post(path, json=payload, headers=headers).status_code == 409
+    records.rows[0]["document_kind"] = "CIPC_CURRENT_DISCLOSURE"
+    records.rows[0]["claimed_document_date"] = "2024-10-30"
+    assert client.post(path, json=payload, headers=headers).status_code == 409
+    records.rows[0]["claimed_document_date"] = datetime.now(timezone.utc).date().isoformat()
+    assert client.post(path, json={**payload, "acknowledged_personal_declaration": False}, headers=headers).status_code == 422
+    other, other_rows, _, _ = harness(monkeypatch, role="tenant_hr_director")
+    other_rows.rows.append(records.rows[0].copy())
+    assert other.post(path, json=payload, headers=headers).status_code == 403
+
 # ARTIFACT: tests/unit/test_hr16_founder_corporate_evidence_http.py
-# VERSION: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT
+# VERSION: v1.5.0-FOUNDER-SOURCE-DECLARATION-CERT
 # AUTHORITY BOUNDARY: Synthetic IAM only, never certificate attestation.
 # TENANT POSTURE: Foreign tenants and principal mismatch denied.
 # FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.

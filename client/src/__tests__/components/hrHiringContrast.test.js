@@ -1,14 +1,16 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT
+ * VERSION: v1.10.1-OFFERS-ACTION-ROUTE-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
+ * HISTORICAL CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
+ * HISTORICAL CHANGELOG: v1.9.1-OFFERS-GUIDED-COMPOSER-CERT verifies independent three-source read, immutable selected candidate/requisition, generated draft reference and source-gated offer commands.\n * HISTORICAL CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
+ * CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -37,6 +39,7 @@ import {resolve} from 'node:path';
 const css=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.module.css'),'utf8');
 const headcount=readFileSync(resolve(process.cwd(),'src/components/hr/FounderHeadcountStart.jsx'),'utf8');
 const dashboard=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
+const app=readFileSync(resolve(process.cwd(),'src/App.jsx'),'utf8');
 
 const rgb=hex=>[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16)/255)
   .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4);
@@ -48,6 +51,88 @@ const ratio=(foreground,background)=>{
   const a=luminosity(foreground),b=luminosity(background);
   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
 };
+
+describe('HR Offers governed task-first workbench',()=>{
+  it('shows compact verified sources and readable source-backed ghost KPI counts',()=>{
+    expect(dashboard).toContain('aria-label="Source readiness"');
+    expect(dashboard).toContain("['Candidate selection',datasetReadStates.candidates]");
+    expect(dashboard).toContain("['Approved requisitions',datasetReadStates.jobOpenings]");
+    expect(dashboard).toContain("ready?'Verified'");
+    expect(dashboard).toContain('state?.verifiedAt');
+    expect(dashboard).toContain("color:'#102a43',WebkitTextFillColor:'#102a43'");
+    expect(dashboard).toContain("offersPageVerified?count:'—'");
+    expect(dashboard).toContain('No authorized offers yet');
+    expect(dashboard).toContain('min-h-[60px]');
+    expect(dashboard).toContain('grid grid-cols-2 gap-2 lg:grid-cols-4');
+  });
+  it('binds every process step to existing navigation or a guarded EOS command',()=>{
+    expect(dashboard).toContain('aria-label="Offer workflow actions"');
+    expect(dashboard).toContain("onClick={()=>changeTab('candidates')}");
+    expect(dashboard).toContain("beginHiringCommand('offerDecision',submitted)");
+    expect(dashboard).toContain("beginHiringCommand('offerSend',approved)");
+    expect(dashboard).toContain("onClick={()=>changeTab('onboarding')}");
+    expect(dashboard).toContain("tabId === 'onboarding' && location.pathname !== '/people/onboarding'");
+    expect(dashboard).toContain("navigate('/people/onboarding')");
+    expect(dashboard).toContain("path === '/people/onboarding'");
+    expect(app).toContain('<Route path="/people/onboarding"');
+    expect(app).toContain("'/people/onboarding'");
+
+    expect(dashboard).toContain("offerVisibleRows.some(item=>item.status==='SUBMITTED')");
+    expect(dashboard).toContain("offerVisibleRows.some(item=>item.status==='APPROVED')");
+    expect(dashboard).toContain('No draft can be created from unverified data.');
+  });
+
+  it('loads all three offer-readiness sources when navigating directly to Offers',()=>{
+    expect(dashboard).toContain("activeTab === 'offers'");
+    expect(dashboard).toContain("fetchTabData('offers', pageStates.offers, '')");
+    expect(dashboard).toContain("fetchTabData('candidates', pageStates.candidates, '')");
+    expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
+    expect(dashboard).toContain("const offersPageVerified=isVerifiedReadState(datasetReadStates.offers)");
+  });
+  it('provides guided offer references and forbids editing source candidate or requisition identities',()=>{
+    expect(dashboard).toContain("item.stage!=='SELECTED'");
+    expect(dashboard).toContain("role.status==='APPROVED'");
+    expect(dashboard).toContain("!datasets.candidates.items.some(candidate=>candidate.candidate_id===item.candidate_id");
+    expect(dashboard).toContain("'OFR-'+globalThis.crypto.randomUUID().replaceAll('-','').toUpperCase()");
+    expect(dashboard).toContain("!/^OFR-[A-F0-9]{32}$/.test(payload.offer_id)");
+    expect(dashboard).toContain("item.candidate_id!==payload.candidate_id");
+    expect(dashboard).toContain("role.title===payload.position_title");
+    expect(dashboard).toContain('<input readOnly required maxLength={180} value={hiringForm.candidate_id ||');
+    expect(dashboard).toContain('<input readOnly required maxLength={180} value={hiringForm.requisition_id ||');
+    expect(dashboard).toContain('<input readOnly required maxLength={180} value={hiringForm.position_title ||');
+  });
+
+  it('replaces the generic empty-state for Offers without inventing offers',()=>{
+    expect(dashboard).toContain('data-testid="offer-workbench"');
+    expect(dashboard).toContain("activeTab!=='offers'");
+    expect(dashboard).toContain("No employment offers have been recorded for this employer.");
+    expect(dashboard).toContain("offersPageVerified?count:'—'");
+    expect(dashboard).toContain('Offer counts reflect this authorized EOS page only.');
+    expect(dashboard).toContain('Additional records exist on other authorized pages; this is not a tenant-wide eligibility count.');
+  });
+  it('admits preparation only from selected candidates linked to approved roles on exact verified pages',()=>{
+    expect(dashboard).toContain('const offerCandidatesPageVerified=isVerifiedReadState(datasetReadStates.candidates)');
+    expect(dashboard).toContain('const offerRolesPageVerified=isVerifiedReadState(datasetReadStates.jobOpenings)');
+    expect(dashboard).toContain("item.stage==='SELECTED'");
+    expect(dashboard).toContain('role.id===candidate.requisition_id');
+    expect(dashboard).toContain('const beginVerifiedOffer=candidate=>');
+    expect(dashboard).toContain("beginHiringCommand('offerCreate',candidate)");
+    expect(dashboard).toContain('No eligible selected candidate on the current verified pages.');
+    expect(dashboard).toContain("changeTab('candidates')");
+  });
+  it('keeps offer approval, sending, onboarding, and employment admission distinct',()=>{
+    expect(dashboard).toContain('Offer workbench');
+    expect(dashboard).toContain('2 · Review decision');
+    expect(dashboard).toContain('3 · Send approved offer');
+    expect(dashboard).toContain('4 · Onboarding workspace');
+    expect(dashboard).toContain("'offerSubmit'");
+    expect(dashboard).toContain("'offerDecision'");
+    expect(dashboard).toContain("'offerSend'");
+    expect(dashboard).toContain('text-emerald-900');
+    expect(dashboard).toContain('text-amber-950');
+    expect(dashboard).not.toContain('candidate.stage = \'HIRED\'');
+  });
+});
 
 describe('HR06 readable governed Hiring',()=>{
   it('meets WCAG AA normal-text contrast for light dialog labels, help, placeholders and inputs',()=>{
@@ -182,7 +267,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT
+ * VERSION: v1.10.1-OFFERS-ACTION-ROUTE-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.

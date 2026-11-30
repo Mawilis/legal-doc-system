@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT
+VERSION: v1.9.0-FOUNDER-SOURCE-DECLARATION
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT supports CoR14.1A in KMS private custody, pins original PDF by digest and distinguishes documented initial appointment from unverified current standing.
+CHANGELOG: v1.9.0-FOUNDER-SOURCE-DECLARATION introduces attributable source-backed solo Founder declaration in a majority transaction without independent CIPC claims.
+HISTORICAL CHANGELOG: v1.8.0-ISOLATED-CIPC-STORAGE-IDENTITY supports an opt-in, exact-ARN-verified distinct AWS profile for KMS/S3 corporate evidence custody without changing Global Principal MFA credentials.\nHISTORICAL CHANGELOG: v1.7.0 supported CoR14.1A in KMS private custody, pinned the original PDF by digest and distinguished documented initial appointment from unverified current standing.
 HISTORICAL CHANGELOG: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS reconciles stored CoR14.3, current disclosure and CIPC enquiry observation into a privacy-preserving official-verification next-step state without manufacturing directorship or identity.\nHISTORICAL CHANGELOG: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT commits immutable image custody event in same Mongo transaction as status change.
 HISTORICAL CHANGELOG: v1.5.0-CIPC-ENTERPRISE-ENQUIRY-CUSTODY adds independently pending screenshot custody for current CIPC enterprise enquiry, without self-verification.\nHISTORICAL CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
 HISTORICAL CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
@@ -120,6 +121,15 @@ class IndependentDisclosureReview(BaseModel):
     expected_record_status: Literal["CUSTODIED_PENDING_VERIFICATION"]
 
 
+class FounderDirectorDeclaration(BaseModel):
+    """Bounded personal declaration from an authenticated Founder holding recent CIPC evidence."""
+    model_config = ConfigDict(extra="forbid")
+    observed_current_director: bool
+    acknowledged_personal_declaration: bool
+    statement: str = Field(min_length=50, max_length=2000)
+    expected_record_status: Literal["CUSTODIED_PENDING_VERIFICATION"]
+
+
 class CorporateEvidencePublic(BaseModel):
     """Redacted, own-principal evidence receipt; not current CIPC verification."""
 
@@ -132,6 +142,8 @@ class CorporateEvidencePublic(BaseModel):
     linked_to_existing_principal: bool = True
     current_director_verified: bool = False
     independent_review_recorded: bool = False
+    founder_declaration_recorded: bool = False
+    founder_declaration_at: datetime | None = None
     original_director_appointment_documented: bool = False
 
 
@@ -196,6 +208,8 @@ def _public(row: dict[str, Any]) -> dict[str, Any]:
         status=row["status"],
         registered_at=row["registered_at"],
         independent_review_recorded=row["status"]=="INDEPENDENT_REVIEW_RECORDED",
+        founder_declaration_recorded=bool(row.get("founder_declaration_fingerprint")),
+        founder_declaration_at=row.get("founder_declaration_at"),
         original_director_appointment_documented=(
             row.get("document_kind") == "CIPC_COR14_1A"
             and row.get("sha512") == _ORIGINAL_COR141A_SHA512
@@ -214,6 +228,29 @@ def _s3():
         r"arn:aws:kms:[a-z0-9-]+:\d{12}:key/[A-Za-z0-9-]{12,}", key_id
     ) or region != "af-south-1":
         raise HTTPException(503, "CORPORATE_EVIDENCE_KMS_CUSTODY_UNCONFIGURED")
+    # A named corporate-evidence credential profile is isolated from the MFA
+    # AWS_PROFILE used by the local EOS launcher. Never export assumed credentials.
+    # The expected ARN must be the exact IAM role, not a session or user ARN.
+    evidence_profile = os.getenv("WILSY_FOUNDER_CIPC_EVIDENCE_AWS_PROFILE", "").strip()
+    expected_role = os.getenv("WILSY_FOUNDER_CIPC_EVIDENCE_ROLE_ARN", "").strip()
+    if bool(evidence_profile) != bool(expected_role):
+        raise HTTPException(503, "CORPORATE_EVIDENCE_STORAGE_IDENTITY_UNCONFIGURED")
+    if evidence_profile:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{1,63}", evidence_profile) or not re.fullmatch(
+            r"arn:aws:iam::121014832643:role/[A-Za-z0-9+=,.@_/-]+", expected_role
+        ):
+            raise HTTPException(503, "CORPORATE_EVIDENCE_STORAGE_IDENTITY_INVALID")
+        try:
+            evidence_session = boto3.Session(profile_name=evidence_profile, region_name=region)
+            identity = evidence_session.client("sts").get_caller_identity()
+            caller = str(identity.get("Arn", ""))
+            role_name = expected_role.split(":role/", 1)[1]
+            expected_session_prefix = f"arn:aws:sts::121014832643:assumed-role/{role_name}/"
+            if identity.get("Account") != "121014832643" or not caller.startswith(expected_session_prefix):
+                raise HTTPException(503, "CORPORATE_EVIDENCE_STORAGE_IDENTITY_MISMATCH")
+            return evidence_session.client("s3"), bucket, key_id
+        except (BotoCoreError, ClientError, OSError) as exc:
+            raise HTTPException(503, "CORPORATE_EVIDENCE_STORAGE_IDENTITY_UNAVAILABLE") from exc
     return boto3.client("s3", region_name=region), bucket, key_id
 
 
@@ -356,6 +393,10 @@ def read_director_verification_readiness(
     rows, images = _transaction(client, reconcile)
     current = next((row for row in rows if row.get("document_kind") == "CIPC_CURRENT_DISCLOSURE"
                     and row.get("status") == "INDEPENDENT_REVIEW_RECORDED"), None)
+    founder_declared = next((row for row in rows
+        if row.get("document_kind") == "CIPC_CURRENT_DISCLOSURE"
+        and row.get("status") == "CUSTODIED_PENDING_VERIFICATION"
+        and row.get("founder_declaration_fingerprint")), None)
     held = next((row for row in rows if row.get("document_kind") == "CIPC_CURRENT_DISCLOSURE"
                  and row.get("status") == "CUSTODIED_PENDING_VERIFICATION"), None)
     certificate = next((row for row in rows if row.get("document_kind") == "CIPC_COR14_3"
@@ -373,6 +414,9 @@ def read_director_verification_readiness(
     if current:
         state, step = ("DOCUMENTARY_REVIEW_RECORDED_IDENTITY_UNVERIFIED",
                        "INDEPENDENT_IDENTITY_BINDING_REQUIRED")
+    elif founder_declared:
+        state, step = ("FOUNDER_DIRECTOR_DECLARATION_RECORDED",
+                       "FOUNDER_DECLARATION_RECORDED_NO_INDEPENDENT_CIPC_CONFIRMATION")
     elif held:
         state, step = ("CURRENT_DISCLOSURE_AWAITING_INDEPENDENT_REVIEW",
                        "INDEPENDENT_OFFICIAL_CIPC_REVIEW_REQUIRED")
@@ -399,7 +443,8 @@ def read_director_verification_readiness(
         "initial_director_appointment_evidence_id": (
             initial_appointment.get("evidence_id") if initial_appointment else None
         ),
-        "current_disclosure_evidence_id": (current or held or {}).get("evidence_id"),
+        "current_disclosure_evidence_id": (current or founder_declared or held or {}).get("evidence_id"),
+        "founder_declaration_recorded": bool(founder_declared),
         "enquiry_observation_evidence_id": observation.get("evidence_id") if observation else None,
         "current_director_verified": False,
         "independent_identity_bound": False,
@@ -638,6 +683,95 @@ def list_independent_disclosure_reviews(
                 "claimed_document_date":row["claimed_document_date"],
                 "registered_at":row["registered_at"].isoformat(),
             } for row in rows],"count":len(rows)}
+
+
+@router.post("/{evidence_id}/founder-declaration", status_code=201)
+def record_founder_current_director_declaration(
+    evidence_id: str,
+    body: FounderDirectorDeclaration,
+    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=16, max_length=120),
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, Any]:
+    """Record source-linked sole Founder declaration, never independent CIPC confirmation.
+
+    Exact Owner corporate evidence permission and Founder designation are checked
+    under EOS tenant authorization. Source SHA512, actor, idempotency key and
+    declaration bind one immutable majority-transaction event. No independent
+    checker, external source response, identity binding, employee or IAM is minted.
+    """
+    if not re.fullmatch(r"CEV-[A-F0-9]{32}", evidence_id):
+        raise HTTPException(422, "CORPORATE_EVIDENCE_ID_INVALID")
+    if not (body.observed_current_director and body.acknowledged_personal_declaration):
+        raise HTTPException(422, "FOUNDER_DIRECTOR_DECLARATION_ACKNOWLEDGEMENT_REQUIRED")
+    if len(body.statement.strip()) < 50:
+        raise HTTPException(422, "FOUNDER_DIRECTOR_DECLARATION_STATEMENT_REQUIRED")
+    client, records, events, founders = _source()
+    def decide(session):
+        actor = _founder(context, founders, session)
+        row = records.find_one(
+            {"tenant_id": TENANT, "principal_id": actor, "evidence_id": evidence_id},
+            session=session,
+        )
+        if row is None:
+            raise HTTPException(404, "CORPORATE_EVIDENCE_NOT_FOUND")
+        if row.get("document_kind") != "CIPC_CURRENT_DISCLOSURE" or row.get("status") != "CUSTODIED_PENDING_VERIFICATION":
+            raise HTTPException(409, "FOUNDER_DECLARATION_CURRENT_CUSTODY_REQUIRED")
+        try:
+            source_date = date.fromisoformat(row["claimed_document_date"])
+        except (KeyError, ValueError, TypeError) as exc:
+            raise HTTPException(409, "FOUNDER_DECLARATION_DOCUMENT_DATE_INVALID") from exc
+        age = (datetime.now(timezone.utc).date()-source_date).days
+        if age < 0 or age > 30:
+            raise HTTPException(409, "FOUNDER_DECLARATION_DISCLOSURE_STALE")
+        source_digest = row.get("sha512")
+        if not isinstance(source_digest, str) or not re.fullmatch(r"[a-f0-9]{128}", source_digest):
+            raise HTTPException(409, "FOUNDER_DECLARATION_EVIDENCE_DIGEST_INVALID")
+        fingerprint = hashlib.sha3_512(
+            (TENANT+"|"+actor+"|"+evidence_id+"|"+source_digest+"|"+
+             idempotency_key.strip()+"|"+body.model_dump_json()).encode("utf-8")
+        ).hexdigest()
+        existing = row.get("founder_declaration_fingerprint")
+        if existing:
+            if existing != fingerprint:
+                raise HTTPException(409, "FOUNDER_DECLARATION_REPLAY_CONFLICT")
+            return row, True
+        now = datetime.now(timezone.utc)
+        updated = records.update_one(
+            {"tenant_id": TENANT, "principal_id": actor, "evidence_id": evidence_id,
+             "status": "CUSTODIED_PENDING_VERIFICATION",
+             "founder_declaration_fingerprint": {"$exists": False}},
+            {"$set": {
+                "founder_declaration_fingerprint": fingerprint,
+                "founder_declaration_at": now,
+                "founder_declaration_statement": body.statement.strip(),
+                "founder_declaration_source_sha512": source_digest,
+                "founder_declaration_principal_id": actor,
+                "founder_declaration_basis": "FOUNDER_OFFICIAL_CIPC_DISCLOSURE_PERSONAL_ATTESTATION_V1",
+            }}, session=session,
+        )
+        if updated.modified_count != 1:
+            raise HTTPException(409, "FOUNDER_DECLARATION_CONCURRENT_CONFLICT")
+        events.insert_one({
+            "tenant_id": TENANT, "evidence_id": evidence_id,
+            "event_type": "FOUNDER_DIRECTOR_SOURCE_DECLARATION_RECORDED",
+            "principal_id": actor, "source_sha512": source_digest,
+            "fingerprint": fingerprint, "occurred_at": now,
+            "source_kind": "CIPC_CURRENT_DISCLOSURE",
+            "independent_cipc_confirmation": False,
+            "grants_permissions": False, "employee_admitted": False,
+        }, session=session)
+        return {**row, "founder_declaration_fingerprint": fingerprint,
+                "founder_declaration_at": now}, False
+    saved, replayed = _transaction(client, decide)
+    return {
+        "schema": "WILSY-FOUNDER-CORPORATE-EVIDENCE/V1",
+        "tenant_id": TENANT, "source": "EOS_PRIVATE_CORPORATE_EVIDENCE",
+        "record": _public(saved), "replayed": replayed,
+        "founder_director_declared": True,
+        "current_director_verified": False,
+        "independent_identity_bound": False,
+        "employee_admitted": False, "grants_permissions": False,
+    }
 
 
 @router.post("/{evidence_id}/independent-review")
@@ -946,7 +1080,7 @@ async def register_enterprise_enquiry_observation(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT
+# VERSION: v1.9.0-FOUNDER-SOURCE-DECLARATION
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.

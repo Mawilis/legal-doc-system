@@ -1,14 +1,14 @@
 /**
  * TITLE: WILSY OS Institutional HTTP Transport Regression Certificate
- * VERSION: v1.10.0-HR17-LIFECYCLE-STRICT-BODIES-CERT
+ * VERSION: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Existing HTTP contracts and critical post-MFA bootstrap requests
  *          cannot be misclassified as degraded dashboard source reads.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/api.test.js
  * COLLABORATION / OWNERSHIP: api.js transport, server-owned EOS session truth.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
- * CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
- * CHANGELOG: v1.10.0-HR17-LIFECYCLE-STRICT-BODIES-CERT exercises Axios interceptors for patch and cancel strict schemas, preserving forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
+ * CHANGELOG: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT certifies that current CIPC Founder declaration JSON rejects injected forensic timestamp while headers and idempotency remain intact.\n * HISTORICAL CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
+ * CHANGELOG: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT exercises Axios interceptors for patch and cancel strict schemas, preserving forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
  * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT asserts that
  *            authenticated Projects, My Work, attention and CRM cannot
  *            leave the browser without an EOS-verified transport tenant;
@@ -229,6 +229,43 @@ describe('api.js – Sovereign HTTP Client', () => {
   // ──────────────────────────────────────────────────────────────────────────
   // Strict legal-acceptance transport contract
   // ──────────────────────────────────────────────────────────────────────────
+
+  describe('HR16 sole-Founder declaration strict EOS command body', () => {
+    it('preserves exact Pydantic fields and keeps transport evidence out of the body', async () => {
+      localStorageMock.setItem('wilsy_auth_token', 'synthetic-session-bearer');
+      setActiveTenantTransportId('WILSYTENANT-4CD2FZ4O');
+      const body = {
+        observed_current_director: true,
+        acknowledged_personal_declaration: true,
+        statement: 'I personally compared the held current official CIPC disclosure against the company and its named director details.',
+        expected_record_status: 'CUSTODIED_PENDING_VERIFICATION',
+      };
+      const sealed = await requestInterceptorCapture.fulfilled({
+        url: '/hr/founder/corporate-evidence/CEV-' + 'A'.repeat(32) + '/founder-declaration',
+        method: 'post',
+        data: { ...body },
+        headers: { 'Idempotency-Key': 'founder-declaration-retry-key-2026' },
+      });
+      expect(sealed.data).toEqual(body);
+      expect(sealed.data).not.toHaveProperty('timestamp');
+      expect(sealed.headers['Idempotency-Key']).toBe('founder-declaration-retry-key-2026');
+      expect(sealed.headers['X-Tenant-ID']).toBe('WILSYTENANT-4CD2FZ4O');
+      expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
+      expect(sealed.headers['x-cryptographic-nonce']).toEqual(expect.any(String));
+      expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
+    });
+    it('does not disable timestamp behavior for unrelated commands', async () => {
+      localStorageMock.setItem('wilsy_auth_token', 'synthetic-session-bearer');
+      setActiveTenantTransportId('WILSYTENANT-4CD2FZ4O');
+      const sealed = await requestInterceptorCapture.fulfilled({
+        url: '/nonexistent-audited-json-command',
+        method: 'post',
+        data: { example: 'synthetic' },
+        headers: {},
+      });
+      expect(sealed.data).toHaveProperty('timestamp');
+    });
+  });
 
   describe('Founder appointment-link strict EOS command body', () => {
     it('never injects transport timestamp into the link JSON while preserving forensic and idempotency headers', async () => {
@@ -786,7 +823,7 @@ describe('api.js – Sovereign HTTP Client', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/services/api.test.js
- * VERSION: v1.10.0-HR17-LIFECYCLE-STRICT-BODIES-CERT
+ * VERSION: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT
  * AUTHORITY BOUNDARY: Tests only, never creates browser authorization.
  * TENANT POSTURE: Synthetic credentials and endpoint identities.
  * FAIL-CLOSED POSTURE: Actual EOS errors remain errors; no invented success.
