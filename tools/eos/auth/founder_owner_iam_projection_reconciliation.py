@@ -258,11 +258,32 @@ def reconcile_founder_iam_projection(
     return receipt
 
 
+def read_founder_iam_projection(
+    *, database: Any, authenticated: TenantAuthorizationContext,
+) -> FounderIAMProjectionReceipt | None:
+    """Authenticated snapshot readback; does not issue grants or replay writes."""
+    FounderOwnerRecoveryTransaction.validate_actor(authenticated)
+    if (
+        database is None or getattr(database, "name", None) != "wilsy"
+        or not callable(getattr(getattr(database, "client", None), "start_session", None))
+    ):
+        raise FounderIAMProjectionError("CANONICAL_TRANSACTIONAL_DATABASE_REQUIRED")
+    with database.client.start_session() as session:
+        with session.start_transaction(
+            read_concern=ReadConcern("snapshot"),
+            write_concern=WriteConcern(w="majority", j=True),
+            read_preference=ReadPreference.PRIMARY,
+        ):
+            _require_prior_owner_authority(database, authenticated, session)
+            return _readback(database, session=session)
+
+
 __all__ = [
     "VERSION", "AUDIT_COLLECTION", "COMMAND_ID",
     "RESOLUTION_SHA256", "RESOLUTION_CERT_SHA256",
     "GOVERNANCE_CERT_SHA256", "FounderIAMProjectionError",
     "FounderIAMProjectionReceipt", "reconcile_founder_iam_projection",
+    "read_founder_iam_projection",
 ]
 
 # ARTIFACT: tools/eos/auth/founder_owner_iam_projection_reconciliation.py
