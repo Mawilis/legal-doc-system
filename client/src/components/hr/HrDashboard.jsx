@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH
- * CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH gives each authorized offer an accessible ten-stage source-truth lifecycle inspector, truthful next-action guidance and complete status tabs, preserving existing EOS guarded commands without inferring signature, receipt, identity, hiring or IAM.
+ * VERSION: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD
+ * CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD moves full lifecycle disclosure below each offer row to avoid squeezing details into the action column; exposes an existing onboarding navigation action only after source-backed offer acceptance.
+ * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
  * HISTORICAL CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes canonical source-backed terms and requisition filters.\n * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
  * HISTORICAL CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY guards maker decisions against exact principal and preparer readback.
  * HISTORICAL CHANGELOG: v2.47.2-OFFER-TERMS-SOURCE-BINDING reads actual EOS nested offer terms and independent decision evidence.
@@ -6354,11 +6355,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 onClick={()=>beginHiringCommand(action,item)}
                                 title={makerReview?'The maker cannot approve their own offer. An independent authorized principal must decide.':actionLabel}
                                 className="min-h-10 rounded-lg bg-[#173c70] px-3 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-55">{actionLabel}</button>}
-                              <details className="group relative">
-                                <summary className="flex min-h-10 cursor-pointer items-center rounded-lg border border-[#b8cbe0] bg-white px-3 text-xs font-bold text-[#173c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                            </div>
+                          </div>
+                          <details className="group mt-3 w-full rounded-lg border border-[#b8cbe0] bg-[#f8fafc]">
+                                <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-xs font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                                   Lifecycle and evidence <span className="ml-1 group-open:hidden" aria-hidden="true">▾</span><span className="ml-1 hidden group-open:inline" aria-hidden="true">▴</span>
                                 </summary>
-                                <dl className="mt-2 grid min-w-0 gap-2 rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-xs lg:min-w-[280px]">
+                                <dl className="mx-3 mt-2 grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-white p-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
                                   <div><dt className="font-bold text-[#425a73]">Candidate reference</dt><dd className="break-all text-[#102a43]">{item.candidate_id}</dd></div>
                                   <div><dt className="font-bold text-[#425a73]">Requisition</dt><dd className="break-all text-[#102a43]">{item.requisition_id}</dd></div>
                                   <div><dt className="font-bold text-[#425a73]">Offer status</dt><dd className="font-semibold text-[#102a43]">{item.status.replaceAll('_',' ')}</dd></div>
@@ -6371,7 +6374,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                   {item.status==='SENT'&&<div><dt className="font-bold text-[#425a73]">Delivery evidence</dt><dd className="font-semibold text-[#102a43]">{deliveryText}</dd></div>}
                                   {makerReview&&<p className="font-semibold text-amber-950">Independent approval required: current principal submitted this offer.</p>}
                                 </dl>
-                                <div className="mt-3 max-w-[680px] rounded-lg border border-[#c8d7e8] bg-white p-3" data-testid="offer-lifecycle-evidence" aria-label="Ten-stage employment offer lifecycle">
+                                <div className="mx-3 mb-3 mt-3 rounded-lg border border-[#c8d7e8] bg-white p-3" data-testid="offer-lifecycle-evidence" aria-label="Ten-stage employment offer lifecycle">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <h5 className="text-sm font-bold text-[#102a43]">Governed offer lifecycle</h5>
                                     <span className="text-xs font-semibold text-[#425a73]">10 evidence gates</span>
@@ -6397,10 +6400,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                     <p className="mt-1 text-xs font-semibold leading-5 text-[#102a43]">{nextInstruction}</p>
                                   </div>
                                   {closedState&&<p className="mt-2 text-xs text-[#425a73]">This offer is in a terminal state. Its evidence is retained; it does not authorize a new offer, signature or employment.</p>}
+                                  {state==='ACCEPTED'&&<button type="button" onClick={()=>changeTab('onboarding')}
+                                    className="mt-3 min-h-10 rounded-lg border border-[#b8cbe0] bg-white px-4 text-xs font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                                    Open governed onboarding workspace
+                                  </button>}
                                 </div>
                               </details>
-                            </div>
-                          </div>
                         </article>;
                       })}
                     </div>
@@ -7241,7 +7246,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH
+ * VERSION: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
