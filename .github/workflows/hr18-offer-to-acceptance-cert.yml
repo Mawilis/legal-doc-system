@@ -1,11 +1,11 @@
 # TITLE: WILSY HR18 Offer Delivery Evidence Certification
-# VERSION: v1.6.0-HR18-SES-EVENT-CERT
+# VERSION: v1.7.0-HR18-EXACT-HEAD-GATES
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Exact-head code integrity and real MongoDB offer dispatch outbox tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr18-offer-to-acceptance-cert.yml
 # COLLABORATION / OWNERSHIP: CI for verified offer-dispatch foundation.
 # CERTIFICATION / UPDATE DATE: 2026-11-30
-# CHANGELOG: v1.6.0-HR18-SES-EVENT-CERT certifies assumed-role SES event receipts against exact tenant/provider identity and replay without browser-supplied delivery status.\n# HISTORICAL CHANGELOG: v1.5.0-HR18-WORKER-AUTHORITY-CERT certifies exact dedicated assumed-role admission, real-Mongo worker claim and SES receipt, and quarantine of uncertain outcomes.\n# HISTORICAL CHANGELOG: v1.4.0-HR18-SES-ADAPTER-CERT adds mocked no-PII SES provider submission, verified portal/source guards and ambiguous timeout negatives.\n# HISTORICAL CHANGELOG: v1.3.0-HR18-CANDIDATE-IDENTITY-CERT adds signed, tenant/offer/subject-bound candidate identity evidence tests without enabling acceptance before verified trust.
+# CHANGELOG: v1.7.0-HR18-EXACT-HEAD-GATES includes the governed release-gates runbook so every PR head certifies the exact code and published constraints.\n# HISTORICAL CHANGELOG: v1.6.0-HR18-SES-EVENT-CERT certifies assumed-role SES event receipts against exact tenant/provider identity and replay without browser-supplied delivery status.\n# HISTORICAL CHANGELOG: v1.5.0-HR18-WORKER-AUTHORITY-CERT certifies exact dedicated assumed-role admission, real-Mongo worker claim and SES receipt, and quarantine of uncertain outcomes.\n# HISTORICAL CHANGELOG: v1.4.0-HR18-SES-ADAPTER-CERT adds mocked no-PII SES provider submission, verified portal/source guards and ambiguous timeout negatives.\n# HISTORICAL CHANGELOG: v1.3.0-HR18-CANDIDATE-IDENTITY-CERT adds signed, tenant/offer/subject-bound candidate identity evidence tests without enabling acceptance before verified trust.
 # HISTORICAL CHANGELOG: v1.2.0-HR18-SERVER-WORKQUEUE-CERT additionally exercises canonical tenant-scoped offer list filters/sorts and real cross-tenant page totals.
 # HISTORICAL CHANGELOG: v1.1.0-HR18-DOCUMENT-AND-DELIVERY-CERT compiles the jurisdiction-aware unsigned PDF renderer and certifies real transactional delivery plus explicit statutory particulars.
 # HISTORICAL CHANGELOG: v1.0.0-HR18-TRANSACTIONAL-OUTBOX-CERT compiles EOS registry/router and verifies atomic real-Mongo dispatch, replay, isolation, claim and actual receipt separation.
@@ -35,6 +35,7 @@ on:
       - tests/unit/test_hr18_candidate_identity_attestation.py
       - tests/unit/test_hr18_offer_ses_dispatch_adapter.py
       - .github/workflows/hr18-offer-to-acceptance-cert.yml
+      - docs/runbooks/hr18-offer-to-acceptance-release-gates.md
   pull_request:
     paths:
       - tools/eos/api/hiring_lifecycle_router.py
@@ -52,6 +53,7 @@ on:
       - tests/unit/test_hr18_candidate_identity_attestation.py
       - tests/unit/test_hr18_offer_ses_dispatch_adapter.py
       - .github/workflows/hr18-offer-to-acceptance-cert.yml
+      - docs/runbooks/hr18-offer-to-acceptance-release-gates.md
 permissions:
   contents: read
 jobs:
@@ -96,7 +98,7 @@ jobs:
         run: docker rm --force hr18-mongo || true
 
 # ARTIFACT: .github/workflows/hr18-offer-to-acceptance-cert.yml
-# VERSION: v1.6.0-HR18-SES-EVENT-CERT
+# VERSION: v1.7.0-HR18-EXACT-HEAD-GATES
 # AUTHORITY BOUNDARY: CI only, synthetic records; EOS owns IAM and provider admission.
 # TENANT POSTURE: Real replica-set certification uses two distinct synthetic tenants.
 # FAIL-CLOSED POSTURE: Any failed source compile, atomicity, replay or provider receipt test fails the job.
