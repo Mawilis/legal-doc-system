@@ -236,7 +236,7 @@ Resources:
           - Sid: ExactEosS3DataKeyAndReadback
             Effect: Allow
             Principal:
-              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${EosRuntimeRoleName}'
+              AWS: !GetAtt FounderCipcEvidenceRole.Arn
             Action:
               - kms:GenerateDataKey
               - kms:Decrypt
@@ -319,7 +319,7 @@ Resources:
     Properties:
       PolicyName: wilsy-founder-cipc-evidence-object-custody
       Roles:
-        - !Ref EosRuntimeRoleName
+        - !Ref FounderCipcEvidenceRole
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
