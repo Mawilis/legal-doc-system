@@ -8,7 +8,8 @@ same protected KMS/S3 upload semantics and refusal of changed bytes.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_founder_corporate_existing_cor143_import.py
 COLLABORATION / OWNERSHIP: HR16 EOS Source and Protected Evidence Security
 CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.1.0-ENTERPRISE-ENQUIRY-INTAKE-CERT adds invalid payload, future-date and non-attestation tests.\nHISTORICAL CHANGELOG: v1.0.0-EXISTING-COR143-IMPORT-CERT checks source and HTTP admission.
+CHANGELOG: v1.1.0-ENTERPRISE-ENQUIRY-INTAKE-CERT adds invalid payload, future-date and non-attestation tests.
+HISTORICAL CHANGELOG: v1.0.0-EXISTING-COR143-IMPORT-CERT checks source and HTTP admission.
 COMPLIANCE: POPIA section 19; GDPR article 32; ISO 27001.
 SECURITY / PRIVACY POSTURE: No private document content in test logs.
 TENANT BOUNDARY: Canonical Founder only, no arbitrary document path accepted.
@@ -153,7 +154,7 @@ def test_enquiry_rejects_future_observation_before_storage(monkeypatch) -> None:
 
 
 # ARTIFACT: tests/unit/test_founder_corporate_existing_cor143_import.py
-# VERSION: v1.0.0-EXISTING-COR143-IMPORT-CERT
+# VERSION: v1.1.0-ENTERPRISE-ENQUIRY-INTAKE-CERT
 # AUTHORITY BOUNDARY: No self-certified CIPC director status or employee admission.
 # TENANT POSTURE: Exact existing CoR14.3 source, no dynamic file paths.
 # FAIL-CLOSED POSTURE: Source substitution and missing source deny before custody.
