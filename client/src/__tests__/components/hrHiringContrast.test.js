@@ -1,16 +1,17 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.10.1-OFFERS-ACTION-ROUTE-CERT
+ * VERSION: v1.11.0-OFFERS-DELIVERY-TRUTH-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
+ * CHANGELOG: v1.11.0-OFFERS-DELIVERY-TRUTH-CERT prevents SENT lifecycle from being rendered as recipient delivery without exact-tenant admitted receipt.
+ * HISTORICAL CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
  * HISTORICAL CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
  * HISTORICAL CHANGELOG: v1.9.1-OFFERS-GUIDED-COMPOSER-CERT verifies independent three-source read, immutable selected candidate/requisition, generated draft reference and source-gated offer commands.\n * HISTORICAL CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.11.0-OFFERS-DELIVERY-TRUTH-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -53,6 +54,20 @@ const ratio=(foreground,background)=>{
 };
 
 describe('HR Offers governed task-first workbench',()=>{
+  it('separates authorized dispatch intent, provider acceptance and recipient delivery',()=>{
+    expect(dashboard).toContain("item.delivery_state==='DELIVERED'?'Recipient delivery confirmed'");
+    expect(dashboard).toContain("item.delivery_state==='PROVIDER_ACCEPTED'?'Provider accepted · awaiting delivery'");
+    expect(dashboard).toContain("item.delivery_state==='PENDING_DISPATCH'?'Dispatch queued · not delivered'");
+    expect(dashboard).toContain("item.delivery_state==='DEAD_LETTER'?'Delivery failed · attention required'");
+    expect(dashboard).toContain("item.delivery_state==='DELIVERY_UNPROVEN_LEGACY'");
+    expect(dashboard).toContain("'Dispatch / delivery'");
+    expect(dashboard).toContain("item.delivery_state==='DELIVERED').length");
+    expect(dashboard).toContain("3 · Queue approved offer");
+    expect(dashboard).toContain('Dispatch intent is not proof of recipient delivery.');
+    expect(dashboard).not.toContain("3 · Send approved offer");
+    expect(dashboard).not.toContain("'Sent or accepted'");
+  });
+
   it('shows compact verified sources and readable source-backed ghost KPI counts',()=>{
     expect(dashboard).toContain('aria-label="Source readiness"');
     expect(dashboard).toContain("['Candidate selection',datasetReadStates.candidates]");
@@ -267,7 +282,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.10.1-OFFERS-ACTION-ROUTE-CERT
+ * VERSION: v1.11.0-OFFERS-DELIVERY-TRUTH-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
