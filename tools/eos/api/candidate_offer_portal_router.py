@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 authenticated candidate offer-review HTTP boundary.
-VERSION: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API
+VERSION: v1.1.0-UNIFORM-TENANT-DENIAL
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Connect EOS current candidate identity to exact signed-offer custody and cryptographically verified invitation review, with no acceptance or public PDF access.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_offer_portal_router.py
 COLLABORATION / OWNERSHIP: Canonical EOS authenticated identity, candidate session enrollment, hiring source, protected evidence custody and independent issuer trust.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API adds candidate-only governed source-bound HTTP review metadata command; does not mount public acceptance.
+CHANGELOG: v1.1.0-UNIFORM-TENANT-DENIAL prevents offer/source/issuer existence disclosure by returning one external 403 for denied or absent candidate-governed evidence.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API mounts authenticated candidate-only protected review metadata.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: POST token body not logged, no bearer token or protected evidence bytes returned, uniform response denials.
 TENANT BOUNDARY: Exact authenticated principal enrollment, tenant, candidate, current offer revision, approved signed PDF custody and issuer attestation required in one snapshot.
@@ -71,7 +71,7 @@ def _source_record(db: Any, *, tenant_id: str, offer_id: str,
         session=session,
     )
     if not isinstance(row, Mapping):
-        raise HTTPException(status_code=503, detail="HR18_CANDIDATE_REVIEW_SOURCE_UNAVAILABLE")
+        raise HTTPException(status_code=403, detail="HR18_CANDIDATE_REVIEW_NOT_ADMITTED")
     return row
 
 
@@ -132,7 +132,7 @@ def _admit_review(*, db: Any, tenant_id: str, offer_id: str,
         session=session,
     )
     if not isinstance(claim_row, Mapping) or not isinstance(claim_row.get("claim"), Mapping):
-        raise HTTPException(status_code=503, detail="HR18_CANDIDATE_IDENTITY_SOURCE_UNAVAILABLE")
+        raise HTTPException(status_code=403, detail="HR18_CANDIDATE_REVIEW_NOT_ADMITTED")
     identity_claim = claim_row["claim"]
     issuer_trust = db["hr_offer_candidate_identity_issuer_trust"].find_one(
         {"tenant_id": tenant_id, "issuer_id": identity_claim.get("issuer_id"),
@@ -141,7 +141,7 @@ def _admit_review(*, db: Any, tenant_id: str, offer_id: str,
         session=session,
     )
     if not isinstance(issuer_trust, Mapping):
-        raise HTTPException(status_code=503, detail="HR18_CANDIDATE_ISSUER_TRUST_UNAVAILABLE")
+        raise HTTPException(status_code=403, detail="HR18_CANDIDATE_REVIEW_NOT_ADMITTED")
     review = authorize_candidate_offer_review(
         source=VerifiedCandidateReviewSource(
             tenant_id=tenant_id, offer_id=offer_id, offer_revision=offer.revision,
@@ -215,7 +215,7 @@ def review_candidate_offer(
 
 
 # ARTIFACT: tools/eos/api/candidate_offer_portal_router.py
-# VERSION: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API
+# VERSION: v1.1.0-UNIFORM-TENANT-DENIAL
 # AUTHORITY BOUNDARY: EOS authenticates session, governed records approve candidate enrollment and issuer; no automatic offer acceptance.
 # TENANT POSTURE: All reads are exact tenant, candidate, principal, offer revision and signed document source.
 # FAIL-CLOSED POSTURE: Missing source/issuer, wrong tenant/session, unsigned PDF or expired invitation denies metadata and never streams bytes.
