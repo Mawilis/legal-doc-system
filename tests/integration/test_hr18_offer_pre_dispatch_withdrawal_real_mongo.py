@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 approved pre-dispatch offer withdrawal real-Mongo certification.
-VERSION: v1.0.0-HR18-WITHDRAWAL-TRANSACTION-CERT
+VERSION: v1.0.1-EXACT-FOREIGN-AND-REPLAY-TEST
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify exact-tenant immutable approved-offer withdrawal, audit reason, replay, concurrency and fail-closed outbox/portal checks using a real Mongo replica-set.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py
 COLLABORATION / OWNERSHIP: HiringLifecycleRegistry, OfferDeliveryOutbox, OfferPortalInvitationRegistry and offer_pre_dispatch_withdrawal.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-HR18-WITHDRAWAL-TRANSACTION-CERT validates approved-only persisted withdrawal with SHA3 audit, non-mutating denial after provider queue/invitation, independent checker evidence, foreign tenant, stale revision and divergent idempotency.
+CHANGELOG: v1.0.1-EXACT-FOREIGN-AND-REPLAY-TEST tightens exception expectations for foreign tenant absence, invalid source and divergent replay without broad exception swallowing.\nHISTORICAL CHANGELOG: v1.0.0-HR18-WITHDRAWAL-TRANSACTION-CERT introduced real Mongo reason and outbox/invitation denial.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic offer IDs, principals and data only; disposable Mongo database; no provider or candidate contact.
 TENANT BOUNDARY: Exact tenant for all offer/outbox/invitation/ledger reads and writes; no foreign source fallback.
@@ -24,7 +24,7 @@ from tools.eos.saas.domain.hiring_lifecycle import (
 )
 from tools.eos.saas.hr.hiring_lifecycle_registry import (
     CANDIDATE_COLLECTION, OFFER_COLLECTION, EVENT_COLLECTION,
-    HiringLifecycleRegistry,
+    HiringLifecycleRegistry, HiringLifecycleNotFound, HiringLifecycleRegistryConflict,
 )
 from tools.eos.saas.hr.offer_delivery_outbox import OfferDeliveryOutbox
 from tools.eos.saas.hr.offer_candidate_portal_invitation import OfferPortalInvitationRegistry
@@ -161,14 +161,14 @@ def test_exact_replay_returns_same_receipt_without_mutation(store):
 
 @pytest.mark.parametrize("overrides,expected", [
     ({"revision": 2}, "SOURCE_STALE"),
-    ({"tenant": OTHER}, "HIRING_CANDIDATE_NOT_FOUND"),
+    ({"tenant": OTHER}, "HIRING_OFFER_NOT_FOUND"),
     ({"reason": "  "}, "REASON_REQUIRED"),
     ({"reason": REASON+" altered", "key": KEY}, "DIVERGENT_COMMAND_REPLAY"),
 ])
 def test_stale_foreign_invalid_reason_and_divergent_replay_fail_closed(store, overrides, expected):
     if "DIVERGENT" in expected:
         invoke(store)
-    with pytest.raises((OfferWithdrawalError, Exception), match=expected):
+    with pytest.raises((OfferWithdrawalError, HiringLifecycleNotFound, HiringLifecycleRegistryConflict), match=expected):
         invoke(store, **overrides)
     if "DIVERGENT" not in expected:
         assert store[5].count_documents({}) == 0
@@ -209,7 +209,7 @@ def test_previous_state_cannot_reapply_different_withdrawal(store):
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py
-# VERSION: v1.0.0-HR18-WITHDRAWAL-TRANSACTION-CERT
+# VERSION: v1.0.1-EXACT-FOREIGN-AND-REPLAY-TEST
 # AUTHORITY BOUNDARY: Synthetic inner service, not a live permission grant or issuer/reconciliation provider.
 # TENANT POSTURE: Exact tenant offer, portal, outbox and reason audit in one transaction.
 # FAIL-CLOSED POSTURE: Missing or stale source, forged reason, divergent key and delivered/invited candidates block changes.
