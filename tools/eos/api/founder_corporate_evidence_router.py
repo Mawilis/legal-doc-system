@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT
+VERSION: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT commits immutable image custody event in same Mongo transaction as status change.
+CHANGELOG: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS reconciles stored CoR14.3, current disclosure and CIPC enquiry observation into a privacy-preserving official-verification next-step state without manufacturing directorship or identity.\nHISTORICAL CHANGELOG: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT commits immutable image custody event in same Mongo transaction as status change.
 HISTORICAL CHANGELOG: v1.5.0-CIPC-ENTERPRISE-ENQUIRY-CUSTODY adds independently pending screenshot custody for current CIPC enterprise enquiry, without self-verification.\nHISTORICAL CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
 HISTORICAL CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
 CHANGELOG: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE exposes a bounded, redacted independently authorized current-disclosure review queue while rejecting the Founder's own principal across capacity switches.
@@ -302,6 +302,76 @@ def read_corporate_evidence(context: TenantAuthorizationContext = Depends(_READ)
     return {"schema": "WILSY-FOUNDER-CORPORATE-EVIDENCE/V1",
             "tenant_id": TENANT, "source": "EOS_PRIVATE_CORPORATE_EVIDENCE",
             "current_director_verified": False, "items": [_public(row) for row in entries]}
+
+
+@router.get("/director-verification-readiness")
+def read_director_verification_readiness(
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, Any]:
+    """Reconcile protected CIPC sources without inventing official director confirmation.
+
+    Registration, current disclosure custody, independent document review and
+    the self-supplied CIPC enquiry screenshot are separate states. This view is
+    diagnostic: none is an independently identity-bound government assertion.
+    """
+    client, records, _, founders = _source()
+    db = get_database()
+    if db is None:
+        raise HTTPException(503, "CORPORATE_EVIDENCE_SOURCE_UNAVAILABLE")
+    observations = db.get_collection(
+        ENQUIRY_COLLECTION, read_concern=ReadConcern("majority"),
+        write_concern=WriteConcern(w="majority", j=True),
+    )
+    def reconcile(session):
+        actor = _founder(context, founders, session)
+        rows = list(records.find(
+            {"tenant_id": TENANT, "principal_id": actor},
+            {"_id": 0}, session=session,
+        ).sort([("registered_at", -1), ("evidence_id", 1)]).limit(51))
+        images = list(observations.find(
+            {"tenant_id": TENANT, "principal_id": actor},
+            {"_id": 0}, session=session,
+        ).sort([("registered_at", -1), ("evidence_id", 1)]).limit(51))
+        if len(rows) > 50 or len(images) > 50:
+            raise HTTPException(503, "CORPORATE_EVIDENCE_PAGE_LIMIT_EXCEEDED")
+        return rows, images
+
+    rows, images = _transaction(client, reconcile)
+    current = next((row for row in rows if row.get("document_kind") == "CIPC_CURRENT_DISCLOSURE"
+                    and row.get("status") == "INDEPENDENT_REVIEW_RECORDED"), None)
+    held = next((row for row in rows if row.get("document_kind") == "CIPC_CURRENT_DISCLOSURE"
+                 and row.get("status") == "CUSTODIED_PENDING_VERIFICATION"), None)
+    certificate = next((row for row in rows if row.get("document_kind") == "CIPC_COR14_3"
+                        and row.get("status") in
+                        ("CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED")), None)
+    observation = next((row for row in images if row.get("status") ==
+                        "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION"), None)
+    if current:
+        state, step = ("DOCUMENTARY_REVIEW_RECORDED_IDENTITY_UNVERIFIED",
+                       "INDEPENDENT_IDENTITY_BINDING_REQUIRED")
+    elif held:
+        state, step = ("CURRENT_DISCLOSURE_AWAITING_INDEPENDENT_REVIEW",
+                       "INDEPENDENT_OFFICIAL_CIPC_REVIEW_REQUIRED")
+    elif observation:
+        state, step = ("CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED",
+                       "OFFICIAL_CURRENT_DISCLOSURE_REQUIRED")
+    elif certificate:
+        state, step = ("REGISTRATION_CERTIFICATE_HELD",
+                       "OFFICIAL_CURRENT_DISCLOSURE_REQUIRED")
+    else:
+        state, step = ("NO_VERIFIED_CIPC_CUSTODY", "REGISTER_OFFICIAL_CIPC_EVIDENCE")
+    return {
+        "schema": "WILSY-FOUNDER-DIRECTOR-VERIFICATION-READINESS/V1",
+        "tenant_id": TENANT,
+        "status": state, "next_step": step,
+        "certificate_evidence_id": certificate.get("evidence_id") if certificate else None,
+        "current_disclosure_evidence_id": (current or held or {}).get("evidence_id"),
+        "enquiry_observation_evidence_id": observation.get("evidence_id") if observation else None,
+        "current_director_verified": False,
+        "independent_identity_bound": False,
+        "employee_admitted": False,
+        "grants_permissions": False,
+    }
 
 
 @router.post("", status_code=201)
@@ -842,7 +912,7 @@ async def register_enterprise_enquiry_observation(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT
+# VERSION: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
