@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.8.0-POST-AUDIT-CORRELATION
+ * VERSION: v1.8.1-HR17-VALID-DATE-SUBMISSION
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -77,6 +77,12 @@ const css=`
 .founderEmployment__instructionActions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .founderEmployment__instructionForm .founderEmployment__instructionActions button{min-width:220px;align-self:auto}
 .founderEmployment__instructionHelp{font-size:12px;color:#49617c!important;-webkit-text-fill-color:#49617c!important}
+.founderEmployment__instructionProgress{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:13px;line-height:1.45;font-weight:650;color:#153b67!important;-webkit-text-fill-color:#153b67!important}
+.founderEmployment__instructionProgress[role="alert"]{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important}
+.founderEmployment__busy{display:inline-block;width:15px;height:15px;border:2px solid #aac1df;border-top-color:#174578;border-radius:50%;animation:founderEmploymentBusy .8s linear infinite;flex:none}
+@keyframes founderEmploymentBusy{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.founderEmployment__busy{animation:none;border-top-color:#174578}}
+
 @media(max-width:760px){.founderEmployment__instructionForm{grid-template-columns:minmax(0,1fr)}.founderEmployment__instructionForm .founderEmployment__dateRow{flex-wrap:wrap}.founderEmployment__instructionActions button{width:100%}}
 
 .founderEmployment__datePicker{display:grid;gap:7px;min-width:0}
@@ -437,10 +443,17 @@ export default function FounderEmploymentReadiness({
     event.preventDefault();
     if(!verifiedLink||currentInstructions.status!=='VERIFIED'||existingInstruction
       ||instructionSubmit.status==='PENDING'||!instructionAcknowledged
-      ||reasonProposal.status!=='READY'||instructionReason.trim().length<30||!/^\\d{4}-\\d{2}-\\d{2}$/.test(instructionStart))return;
+      ||reasonProposal.status!=='READY'||instructionReason.trim().length<30)return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(instructionStart)){
+      setInstructionSubmit({status:'FAILED',message:'Invalid employment start date format. Choose a date using the calendar.'});
+      return;
+    }
     const dateValue=new Date(instructionStart+'T00:00:00Z');
     if(Number.isNaN(dateValue.getTime())||dateValue.toISOString().slice(0,10)!==instructionStart
-      ||instructionStart<[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,'0'),String(new Date().getDate()).padStart(2,'0')].join('-'))return;
+      ||instructionStart<[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,'0'),String(new Date().getDate()).padStart(2,'0')].join('-')){
+      setInstructionSubmit({status:'FAILED',message:'The selected start date is invalid or in the past. Choose a valid date.'});
+      return;
+    }
     const requested=scope;
     const key=instructionKey||crypto.randomUUID();
     if(!instructionKey)setInstructionKey(key);
@@ -923,6 +936,12 @@ export default function FounderEmploymentReadiness({
                 {instructionSubmit.status==='PENDING'?'Recording…':'Request employment agreement'}
               </button>
               <span className="founderEmployment__instructionHelp">A signed agreement and identity-bound acceptance remain separate steps.</span>
+              {(instructionSubmit.status==='PENDING'||instructionSubmit.status==='FAILED')&&
+                <span className="founderEmployment__instructionProgress"
+                  role={instructionSubmit.status==='FAILED'?'alert':'status'} aria-live="polite">
+                  {instructionSubmit.status==='PENDING'&&<span className="founderEmployment__busy" aria-hidden="true"/>}
+                  {instructionSubmit.message}
+                </span>}
             </div>
           </form>
           :<p className="founderEmployment__notice" role="alert">
@@ -930,8 +949,8 @@ export default function FounderEmploymentReadiness({
               :currentInstructions.status==='DENIED'?'Your current EOS authority does not admit this instruction.'
               :'Employment instruction source unavailable. No command was issued.'}
           </p>}
-      {instructionSubmit.status!=='IDLE'&&<p className="founderEmployment__notice"
-        role={instructionSubmit.status==='FAILED'?'alert':'status'}>{instructionSubmit.message}</p>}
+      {instructionSubmit.status==='SAVED'&&<p className="founderEmployment__notice"
+        role="status">{instructionSubmit.message}</p>}
     </section>}
     <div className="founderEmployment__actions">
       {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
@@ -947,7 +966,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.8.0-POST-AUDIT-CORRELATION
+// VERSION: v1.8.1-HR17-VALID-DATE-SUBMISSION
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
