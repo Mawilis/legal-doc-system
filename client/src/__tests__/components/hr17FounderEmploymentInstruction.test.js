@@ -153,6 +153,13 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain("role={lifecycleResult.status==='FAILED'?'alert':'status'}");
     expect(source).toContain("aria-label=\"Revised start date calendar\"");
     expect(source).toContain("['PREPARED_AGREEMENT_REQUIRED','SOURCE_CHANGED','CANCELLED']");
+    expect(source).toContain("const [lifecycleHistory,setLifecycleHistory]=useState({status:'IDLE',items:[]})");
+    expect(source).toContain("const loadLifecycleHistory=async()=>");
+    expect(source).toContain("data.history.length===revision");
+    expect(source).toContain("data.history.every((item,index)=>item.revision===index+1");
+    expect(source).toContain("Verify change history");
+    expect(source).toContain('aria-label="Verified instruction changes"');
+
   });
   it('has functional explicit calendar and leaves employment unadmitted',()=>{
     expect(source).toContain('aria-label="Choose employment start date"');
