@@ -328,6 +328,25 @@ def test_cancel_is_soft_delete_and_cannot_be_repeated(monkeypatch):
     assert audit.json()["event_type"] == "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED"
 
 
+def test_cancel_stale_source_but_never_amend_it(monkeypatch):
+    client, positions, _, _, _, events = harness(monkeypatch)
+    original = post(client).json()["record"]
+    positions.rows[0]["revision"] += 1
+    endpoint = "/api/hr/founder/employment-instructions/" + original["instruction_id"]
+    denied = client.patch(endpoint + "/start-date", json={
+        "expected_revision": 1, "new_start_date": (date.today()+timedelta(days=40)).isoformat(),
+        "founder_acknowledged": True,
+    })
+    assert denied.status_code == 409
+    cancelled = client.post(endpoint + "/cancel", json={
+        "expected_revision": 1, "founder_acknowledged": True,
+    })
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["record"]["status"] == "CANCELLED"
+    assert events.rows[-1]["event_type"] == "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED"
+    assert client.get(endpoint + "/audit").json()["event_persisted"] is True
+
+
 def test_legacy_revision_one_instruction_can_be_amended(monkeypatch):
     client, _, _, _, instructions, events = harness(monkeypatch)
     original = post(client).json()["record"]
