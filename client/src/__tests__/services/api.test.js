@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Institutional HTTP Transport Regression Certificate
- * VERSION: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT
+ * VERSION: v1.10.0-HR17-LIFECYCLE-STRICT-BODIES-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Existing HTTP contracts and critical post-MFA bootstrap requests
  *          cannot be misclassified as degraded dashboard source reads.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: api.js transport, server-owned EOS session truth.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
  * CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
- * CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
+ * CHANGELOG: v1.10.0-HR17-LIFECYCLE-STRICT-BODIES-CERT exercises Axios interceptors for patch and cancel strict schemas, preserving forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
  * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT asserts that
  *            authenticated Projects, My Work, attention and CRM cannot
  *            leave the browser without an EOS-verified transport tenant;
@@ -281,6 +281,25 @@ describe('api.js – Sovereign HTTP Client', () => {
       expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
       expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
       expect(sealed.headers['x-trace-id']).toEqual(expect.any(String));
+    });
+  });
+
+  describe('HR17 governed lifecycle strict command bodies', () => {
+    it.each([
+      ['patch', 'start-date', {expected_revision:1,new_start_date:'2030-01-09',founder_acknowledged:true}],
+      ['post', 'cancel', {expected_revision:1,founder_acknowledged:true}],
+    ])('preserves exact %s /%s payload and forensic headers', async(method,action,body)=>{
+      localStorageMock.setItem('wilsy_auth_token', 'synthetic-session-bearer');
+      setActiveTenantTransportId('WILSYTENANT-4CD2FZ4O');
+      const sealed = await requestInterceptorCapture.fulfilled({
+        url:'/hr/founder/employment-instructions/FEI-'+'A'.repeat(32)+'/'+action,
+        method,data:{...body},headers:{},
+      });
+      expect(sealed.data).toEqual(body);
+      expect(sealed.data).not.toHaveProperty('timestamp');
+      expect(sealed.headers['X-Tenant-ID']).toBe('WILSYTENANT-4CD2FZ4O');
+      expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
+      expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
     });
   });
 
@@ -767,7 +786,7 @@ describe('api.js – Sovereign HTTP Client', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/services/api.test.js
- * VERSION: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT
+ * VERSION: v1.10.0-HR17-LIFECYCLE-STRICT-BODIES-CERT
  * AUTHORITY BOUNDARY: Tests only, never creates browser authorization.
  * TENANT POSTURE: Synthetic credentials and endpoint identities.
  * FAIL-CLOSED POSTURE: Actual EOS errors remain errors; no invented success.

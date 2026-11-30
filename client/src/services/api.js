@@ -6,7 +6,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * WILSY OS — INSTITUTIONAL HTTP CLIENT
  * TITLE: Wilsy OS Diplomatic Bridge and Institutional HTTP Client
- * VERSION: v74.25.0-HR17-EMPLOYMENT-STRICT-BODY
+ * VERSION: v74.26.0-HR17-LIFECYCLE-STRICT-BODIES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Provides the governed browser HTTP transport seam while preserving
  *          server-owned authentication, recovery, tenant, credential, and
@@ -16,7 +16,7 @@
  *                            Python EOS owns auth/recovery business truth and
  *                            server contracts; external HTTP is transport only.
  * CERTIFICATION / UPDATE DATE: 2026-11-25
- * CHANGELOG: v74.25.0-HR17-EMPLOYMENT-STRICT-BODY preserves the exact HR17 agreement-instruction POST JSON; `timestamp` remains a forensic transport header, preventing strict EOS body.timestamp 422 without weakening Pydantic or IAM.
+ * CHANGELOG: v74.26.0-HR17-LIFECYCLE-STRICT-BODIES preserves the exact HR17 agreement-instruction POST JSON; `timestamp` remains a forensic transport header, preventing strict EOS body.timestamp 422 without weakening Pydantic or IAM.
  * HISTORICAL CHANGELOG: v74.24.0-FOUNDER-APPOINTMENT-STRICT-BODY keeps the Founder staffing-link POST body byte-field canonical; forensic timestamp remains in headers, never strict EOS request JSON.
  * CHANGELOG: v74.23.0-HR-HEADCOUNT-STRICT-COMMAND-BODIES preserves exact Python EOS headcount requisition create, submit and decision JSON bodies. Forensic timestamp, nonce, trace and SHA3 request seal remain in dedicated headers, without changing session, IAM or tenant authority.
  * CHANGELOG: v74.22.0-HR-ORGANIZATION-STRICT-COMMAND-BODIES preserves exact HR Organization structure and assignment command payloads; forensic timestamp remains a transport header and no EOS IAM or validation contract changes.
@@ -565,6 +565,9 @@ api.interceptors.request.use(
         // caller payload and carry forensic time solely in signed headers.
         || (/^\/hr\/founder\/employment-instructions\/?$/i.test(config.url)
           && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
+        // Governed lifecycle commands also use exact strict Pydantic schemas.
+        || (/^\/hr\/founder\/employment-instructions\/FEI-[A-F0-9]{32}\/(start-date|cancel)\/?$/i.test(config.url)
+          && ['POST', 'PATCH'].includes((config.method || '').toUpperCase()))
         || /^\/wilsy-ai\/reasoning$/i.test(config.url)
         || /^\/wilsy-ai\/history\/session-[a-f0-9-]{36}$/i.test(config.url)
         || /^\/tenant-modules\/(?:operations|intelligence)\/workspace\/work-items(?:\/[^/]+\/complete)?$/i.test(config.url)
@@ -912,7 +915,7 @@ export {
 
 /**
  * ARTIFACT: client/src/services/api.js
- * VERSION: v74.25.0-HR17-EMPLOYMENT-STRICT-BODY
+ * VERSION: v74.26.0-HR17-LIFECYCLE-STRICT-BODIES
  * AUTHORITY BOUNDARY: browser HTTP transport and transport evidence only
  * TENANT POSTURE: client tenant values remain selectors/projections; server truth is sovereign
  * FAIL-CLOSED POSTURE: strict public recovery/reset bodies are never mutated by forensic metadata
