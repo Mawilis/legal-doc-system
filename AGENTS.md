@@ -3,6 +3,7 @@
 TITLE: WILSY OS Sovereign Codex Governance Contract
 EPITOME: Institutional source, authority, lifecycle, semantic status and certification mandate for the whole repository.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/AGENTS.md
+COLLABORATION / OWNERSHIP: WILSY OS sovereign repository governance; applies to all business modules and delivery agents.
 CERTIFICATION / UPDATE DATE: 2026-11-30
 CHANGELOG: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION mandates source-backed accessible state colors, independent mixed truth, compact interaction and exact-head UI tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
