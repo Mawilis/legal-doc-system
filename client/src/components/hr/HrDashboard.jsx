@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.42.1-OFFERS-ONBOARDING-NAV
- * CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
+ * VERSION: v2.42.2-OFFERS-STATUS-INK-CONTRAST
+ * CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
+ * HISTORICAL CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
  * HISTORICAL CHANGELOG: v2.42.0-COMPACT-CONTRAST-OFFER-ACTIONS replaces oversized Offers stack with compact explicit verified-source chips, strong-contrast KPI numbers, source-based ghost states and four wired stage actions respecting EOS states.
  * HISTORICAL CHANGELOG: v2.41.2-OFFERS-THREE-SOURCE-READ-OWNERSHIP reads offers, selected candidates and approved requisitions on direct Offers navigation, without treating an unread source as verified or fetching unrelated People modules.\n * HISTORICAL CHANGELOG: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION locks offer preparation to a selected candidate and approved source-matched requisition, suggests an immutable command reference, retains globally configurable terms, and prevents manual source-ID substitution.
  * HISTORICAL CHANGELOG: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH replaces the generic Offers empty table with source-backed offer readiness, selected candidate actions, exact current-page provenance, accessible semantic stages and a task-first prepare-offer path while keeping approval, document, signing and employment admission separate.
@@ -6128,7 +6129,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <strong className="block text-xs text-slate-900" style={{color:'#102a43',WebkitTextFillColor:'#102a43'}}>{title}</strong>
                       <span className="block text-[11px] text-slate-700" style={{color:'#334155',WebkitTextFillColor:'#334155'}}>{checkTime?'Checked '+checkTime:'Current authorized source'}</span>
                     </div>
-                    <span className={'rounded-md border px-2 py-1 text-[11px] font-bold '+(ready?'border-emerald-500 bg-white text-emerald-900':denied?'border-red-400 bg-white text-red-900':'border-amber-500 bg-white text-amber-950')}>{label}</span>
+                    <span className={'rounded-md border px-2 py-1 text-[11px] font-bold '+(ready?'border-emerald-500 bg-white text-emerald-900':denied?'border-red-400 bg-white text-red-900':'border-amber-500 bg-white text-amber-950')}
+                      style={{color:ready?'#065f46':denied?'#991b1b':'#78350f',
+                        WebkitTextFillColor:ready?'#065f46':denied?'#991b1b':'#78350f'}}>{label}</span>
                   </div>;
                 })}
               </div>
@@ -6927,7 +6930,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.42.1-OFFERS-ONBOARDING-NAV
+ * VERSION: v2.42.2-OFFERS-STATUS-INK-CONTRAST
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
