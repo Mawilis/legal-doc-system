@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.47.0-HR18-ENTERPRISE-OFFER-REGISTER
- * CHANGELOG: v2.47.0-HR18-ENTERPRISE-OFFER-REGISTER replaces static offers readiness presentation with an EOS-derived offer register, per-record lifecycle/receipt evidence, native expandable record details, server-backed status filters, paged navigation, guarded individual actions and truthful verified empty state; no bulk or IAM bypass.
+ * VERSION: v2.47.1-HR18-OFFER-SEARCH-PRIMARY
+ * CHANGELOG: v2.47.1-HR18-OFFER-SEARCH-PRIMARY moves canonical server-side offer search and sort into the record register when there are records or active filters, while keeping governance/source diagnostics in the advanced section.
+ * HISTORICAL CHANGELOG: v2.47.0-HR18-ENTERPRISE-OFFER-REGISTER replaces decorative status panels with source-backed offer list, exact record details and guarded actions.
  * HISTORICAL CHANGELOG: v2.46.0-HR18-ONE-HEADING-ADVANCED-TOOLS collapses advanced controls and removes duplicate heading.
  * HISTORICAL CHANGELOG: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT preserves verified candidate empty-state explanation.
  * HISTORICAL CHANGELOG: v2.43.0-TRUTHFUL-DISPATCH-STATUS distinguishes dispatch queued, provider accepted, recipient delivered and failure from exact EOS receipt, keeping former SENT state from implying candidate delivery.
@@ -6195,6 +6196,57 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       className={'min-h-9 rounded-lg border px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 '+(offerFilters.status===status?'border-[#173c70] bg-[#173c70] text-white':'border-[#b8cbe0] bg-white text-[#173c70] hover:bg-blue-50')}>{label}</button>)}
                   </div>
                 </div>
+                {(offersPageVerified && (datasets.offers.total>0 || Boolean(offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id))) && <div className="border-b border-slate-200 px-3 pb-3" aria-label="Offer search and sorting">
+              <form className="mt-3 flex flex-wrap items-end gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
+                aria-label="Search and filter authorized offers"
+                onSubmit={event=>{
+                  event.preventDefault();
+                  const identity=offerFilterDraft.identity.trim();
+                  if(identity.length>180)return;
+                  setOfferFilters({
+                    status:offerFilterDraft.status,
+                    offer_id:offerFilterDraft.kind==='offer_id'?identity:'',
+                    candidate_id:offerFilterDraft.kind==='candidate_id'?identity:'',
+                    sort:offerFilterDraft.sort,
+                  });
+                  setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
+                }}>
+                <label className="grid min-w-[116px] gap-1 text-[11px] font-bold text-slate-800">
+                  Search by
+                  <select value={offerFilterDraft.kind} onChange={event=>setOfferFilterDraft(previous=>({...previous,kind:event.target.value}))}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
+                    <option value="offer_id">Offer ID</option><option value="candidate_id">Candidate ID</option>
+                  </select>
+                </label>
+                <label className="grid min-w-[150px] flex-1 gap-1 text-[11px] font-bold text-slate-800">
+                  Exact reference
+                  <input value={offerFilterDraft.identity} maxLength={180} placeholder="Search authorized ID"
+                    onChange={event=>setOfferFilterDraft(previous=>({...previous,identity:event.target.value}))}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900"/>
+                </label>
+                <label className="grid min-w-[125px] gap-1 text-[11px] font-bold text-slate-800">
+                  Status
+                  <select value={offerFilterDraft.status} onChange={event=>setOfferFilterDraft(previous=>({...previous,status:event.target.value}))}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
+                    <option value="">All statuses</option>
+                    {['DRAFT','SUBMITTED','APPROVED','REJECTED','SENT','ACCEPTED','DECLINED','WITHDRAWN','EXPIRED'].map(x=><option key={x} value={x}>{x.replaceAll('_',' ')}</option>)}
+                  </select>
+                </label>
+                <label className="grid min-w-[125px] gap-1 text-[11px] font-bold text-slate-800">
+                  Order
+                  <select value={offerFilterDraft.sort} onChange={event=>setOfferFilterDraft(previous=>({...previous,sort:event.target.value}))}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
+                    <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="expiry_soon">Expiry soon</option>
+                  </select>
+                </label>
+                <button type="submit" className="min-h-9 rounded-md bg-blue-900 px-3 text-xs font-bold text-white hover:bg-blue-800">Apply filters</button>
+                <button type="button" onClick={()=>{
+                  setOfferFilterDraft({kind:'offer_id',identity:'',status:'',sort:'newest'});
+                  setOfferFilters({status:'',offer_id:'',candidate_id:'',sort:'newest'});
+                  setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
+                }} className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900">Reset</button>
+              </form>
+                </div>}
                 {offersPageVerified&&offerVisibleRows.length>0
                   ? <div className="divide-y divide-slate-200" role="list" aria-label="Offer records">
                       {offerVisibleRows.map(item=>{
@@ -6290,10 +6342,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </p>}
               <details key={tenantScopeKey+'-offers-advanced'} className="group mt-3 rounded-lg border border-slate-200 bg-white" data-testid="offer-tools-disclosure">
                 <summary className="cursor-pointer rounded-lg px-3 py-3 text-sm font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
-                  Advanced tools <span className="font-normal text-slate-600 group-open:hidden">· Show filters and source evidence</span><span className="hidden font-normal text-slate-600 group-open:inline">· Hide details</span>
+                  Advanced tools <span className="font-normal text-slate-600 group-open:hidden">· Show source evidence and workflow</span><span className="hidden font-normal text-slate-600 group-open:inline">· Hide details</span>
                 </summary>
                 <div className="border-t border-slate-200 px-3 pb-3 pt-1">
-                  <p className="mt-2 text-xs text-[#425a73]">Filters apply to authorized EOS pages. Source checks show persisted verification, not new permission grants.</p>
+                  <p className="mt-2 text-xs text-[#425a73]">Source checks show persisted verification, not new permission grants. Search and sorting use authorized EOS pages only.</p>
                   {offersPageVerified && (activeDataset.offset>0 || activeDataset.hasMore) && <div className="mt-2 flex flex-wrap items-center gap-2" aria-label="Offer pages">
                     <button type="button" disabled={isRefreshing||activeDataset.offset===0} onClick={()=>updatePageOffset(false)}
                       className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-bold text-blue-900 disabled:opacity-50">Previous page</button>
@@ -6301,55 +6353,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <button type="button" disabled={isRefreshing||!activeDataset.hasMore} onClick={()=>updatePageOffset(true)}
                       className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-bold text-blue-900 disabled:opacity-50">Next page</button>
                   </div>}
-              <form className="mt-3 flex flex-wrap items-end gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
-                aria-label="Search and filter authorized offers"
-                onSubmit={event=>{
-                  event.preventDefault();
-                  const identity=offerFilterDraft.identity.trim();
-                  if(identity.length>180)return;
-                  setOfferFilters({
-                    status:offerFilterDraft.status,
-                    offer_id:offerFilterDraft.kind==='offer_id'?identity:'',
-                    candidate_id:offerFilterDraft.kind==='candidate_id'?identity:'',
-                    sort:offerFilterDraft.sort,
-                  });
-                  setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
-                }}>
-                <label className="grid min-w-[116px] gap-1 text-[11px] font-bold text-slate-800">
-                  Search by
-                  <select value={offerFilterDraft.kind} onChange={event=>setOfferFilterDraft(previous=>({...previous,kind:event.target.value}))}
-                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
-                    <option value="offer_id">Offer ID</option><option value="candidate_id">Candidate ID</option>
-                  </select>
-                </label>
-                <label className="grid min-w-[150px] flex-1 gap-1 text-[11px] font-bold text-slate-800">
-                  Exact reference
-                  <input value={offerFilterDraft.identity} maxLength={180} placeholder="Search authorized ID"
-                    onChange={event=>setOfferFilterDraft(previous=>({...previous,identity:event.target.value}))}
-                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900"/>
-                </label>
-                <label className="grid min-w-[125px] gap-1 text-[11px] font-bold text-slate-800">
-                  Status
-                  <select value={offerFilterDraft.status} onChange={event=>setOfferFilterDraft(previous=>({...previous,status:event.target.value}))}
-                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
-                    <option value="">All statuses</option>
-                    {['DRAFT','SUBMITTED','APPROVED','REJECTED','SENT','ACCEPTED','DECLINED','WITHDRAWN','EXPIRED'].map(x=><option key={x} value={x}>{x.replaceAll('_',' ')}</option>)}
-                  </select>
-                </label>
-                <label className="grid min-w-[125px] gap-1 text-[11px] font-bold text-slate-800">
-                  Order
-                  <select value={offerFilterDraft.sort} onChange={event=>setOfferFilterDraft(previous=>({...previous,sort:event.target.value}))}
-                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
-                    <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="expiry_soon">Expiry soon</option>
-                  </select>
-                </label>
-                <button type="submit" className="min-h-9 rounded-md bg-blue-900 px-3 text-xs font-bold text-white hover:bg-blue-800">Apply filters</button>
-                <button type="button" onClick={()=>{
-                  setOfferFilterDraft({kind:'offer_id',identity:'',status:'',sort:'newest'});
-                  setOfferFilters({status:'',offer_id:'',candidate_id:'',sort:'newest'});
-                  setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
-                }} className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900">Reset</button>
-              </form>
+
               {offersPageVerified&&<p role="status" className="mt-1 text-[11px] font-medium text-slate-700">
                 {datasets.offers.total} matching authorized {datasets.offers.total===1?'offer':'offers'} across all EOS pages · {offerVisibleRows.length} on this page.
               </p>}
@@ -7142,7 +7146,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.47.0-HR18-ENTERPRISE-OFFER-REGISTER
+ * VERSION: v2.47.1-HR18-OFFER-SEARCH-PRIMARY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
