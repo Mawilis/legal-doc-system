@@ -43,4 +43,8 @@ jobs:
         run: npm run build
 # ARTIFACT: owner-people-compact-structure-certification.yml
 # VERSION: v1.0.0-OWNER-PEOPLE-ON-DEMAND-STRUCTURE-CERT
+# AUTHORITY BOUNDARY: UI regression does not grant Owner or HR privileges.
+# TENANT POSTURE: Actual tenant-scoped EOS source admission remains authoritative.
+# FAIL-CLOSED POSTURE: Unverified and denied sources are never displayed as verified.
+# FINANCIAL EXECUTION AUTHORITY: EOS only; no payroll or payment writes.
 # END OF WILSY OS SOVEREIGN ARTIFACT
