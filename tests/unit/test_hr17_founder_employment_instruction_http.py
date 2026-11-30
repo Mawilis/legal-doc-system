@@ -62,7 +62,7 @@ def harness(monkeypatch, tenant=TENANT, role="tenant_owner", actor=ACTOR):
                               decision=SimpleNamespace(business_role=role))
     for dependency in (subject.link_source._ORG_DECIDE, subject.link_source._HC_DECIDE,
                        subject.link_source._ORG_READ, subject.link_source._HC_READ):
-        app.dependency_overrides[dependency] = lambda source=context: source
+        app.dependency_overrides[dependency] = lambda: context
     positions, requisitions, links = Rows([POSITION]), Rows([REQUISITION]), Rows([LINK])
     instructions, events = Rows(), Rows()
     monkeypatch.setattr(subject, "_sources", lambda: (
