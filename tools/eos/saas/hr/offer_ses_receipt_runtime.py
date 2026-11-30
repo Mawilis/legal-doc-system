@@ -1,13 +1,13 @@
 """TITLE: WILSY EOS HR18 ECS private SES delivery-receipt worker entrypoint.
-VERSION: v1.0.1-REDACTED-STRUCTURED-FAILURE
+VERSION: v1.1.0-KERNEL-OWNED-RECEIPT-MONGO
 AUTHORITY: Wilsy OS Core Governance.
-EPITOME: Assemble exact-role AWS SQS and transactional EOS MongoDB SES receipt processing without exposing a web endpoint.
+EPITOME: Assemble exact-role AWS SQS and kernel-owned transactional EOS MongoDB SES receipt processing without exposing a web endpoint.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_ses_receipt_runtime.py
 COLLABORATION / OWNERSHIP: Private SES SQS queue, ECS task role, EOS outbox and exact provider receipt verifier.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-REDACTED-STRUCTURED-FAILURE emits only stable redacted failure codes, while preserving required configuration and bounded execution.\nHISTORICAL CHANGELOG: v1.0.0-BOUNDED-RECEIPT-RUNTIME adds strict one-shot task assembly.
+CHANGELOG: v1.1.0-KERNEL-OWNED-RECEIPT-MONGO routes SES receipt database ownership through the canonical EOS kernel, requiring exact URI/database match and refusing independent MongoClient construction.\nHISTORICAL CHANGELOG: v1.0.1-REDACTED-STRUCTURED-FAILURE emits only stable redacted failure codes.\nHISTORICAL CHANGELOG: v1.0.0-BOUNDED-RECEIPT-RUNTIME adds strict one-shot task assembly.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
-SECURITY / PRIVACY POSTURE: Mongo URI must be injected through protected task secret; no raw event, recipient or credential logging.
+SECURITY / PRIVACY POSTURE: Canonical MONGODB_URI must be injected through protected task secret; no raw event, recipient or credential logging.
 TENANT BOUNDARY: Every receipt resolves canonical opaque route and is reverified inside a majority Mongo transaction.
 AUTHORITY BOUNDARY: Only ECS assumed task-role credentials; no Owner/HR/browser token fallback.
 FINANCIAL AUTHORITY BOUNDARY: No finance functions or payments.
@@ -22,8 +22,7 @@ import sys
 from typing import Mapping
 
 import boto3
-from pymongo import MongoClient
-
+from tools.eos.kernel import db as kernel_db
 from tools.eos.saas.hr.offer_ses_queue_consumer import OfferSesQueueConsumer
 
 
@@ -56,7 +55,7 @@ def run_receipts(*, environ: Mapping[str, str] | None = None) -> dict[str, int]:
     region = _require_config(env, "WILSY_HR18_AWS_REGION", 40)
     expected_role = _require_config(env, "WILSY_HR18_RECEIPT_ROLE_ARN", 240)
     queue_url = _require_config(env, "WILSY_HR18_RECEIPT_QUEUE_URL", 600)
-    mongo_uri = _require_config(env, "WILSY_HR18_MONGODB_URI", 2048)
+    mongo_uri = _require_config(env, "MONGODB_URI", 2048)
     database_name = _require_config(env, "WILSY_HR18_MONGODB_DATABASE", 100)
     count_raw = _require_config(env, "WILSY_HR18_RECEIPT_BATCH_LIMIT", 2)
     if not re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]", region):
@@ -67,15 +66,25 @@ def run_receipts(*, environ: Mapping[str, str] | None = None) -> dict[str, int]:
         raise OfferSesReceiptRuntimeError("OFFER_RECEIPT_RUNTIME_BATCH_LIMIT_INVALID")
     if not mongo_uri.startswith(("mongodb+srv://", "mongodb://")):
         raise OfferSesReceiptRuntimeError("OFFER_RECEIPT_RUNTIME_MONGO_URI_INVALID")
-    # Production authorization and transport restrictions MUST be enforced by
-    # deployment policy. A Mongo URI is not an IAM grant or tenant principal.
-    client = MongoClient(mongo_uri, serverSelectionTimeoutMS=7000, retryWrites=True)
+    # The kernel alone creates, validates and owns MongoDB clients. A dedicated
+    # ECS task must inject MONGODB_URI; private receipt configuration cannot
+    # substitute a second database authority or silently select another DB.
+    if kernel_db.resolve_mongo_uri() != mongo_uri:
+        raise OfferSesReceiptRuntimeError("OFFER_RECEIPT_RUNTIME_CANONICAL_URI_MISMATCH")
+    connected, _ = kernel_db.connect_db()
+    if not connected:
+        raise OfferSesReceiptRuntimeError("OFFER_RECEIPT_RUNTIME_CANONICAL_DATABASE_UNAVAILABLE")
     try:
-        client.admin.command("ping")
+        client = kernel_db.get_client()
+        database = kernel_db.get_database()
+        if (client is None or database is None
+            or database.name != database_name
+            or getattr(database, "client", None) is not client):
+            raise OfferSesReceiptRuntimeError("OFFER_RECEIPT_RUNTIME_DATABASE_OWNERSHIP_MISMATCH")
         session = boto3.Session(region_name=region)
         worker = OfferSesQueueConsumer(
             mongo_client=client,
-            database=client[database_name],
+            database=database,
             sqs_client=session.client("sqs"),
             sts_client=session.client("sts"),
             queue_url=queue_url,
@@ -93,7 +102,7 @@ def run_receipts(*, environ: Mapping[str, str] | None = None) -> dict[str, int]:
                 delivered += 1
         return {"receipts_processed": processed, "delivered_receipts": delivered}
     finally:
-        client.close()
+        kernel_db.disconnect_db()
 
 
 def main() -> int:
@@ -115,7 +124,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_ses_receipt_runtime.py
-# VERSION: v1.0.1-REDACTED-STRUCTURED-FAILURE
+# VERSION: v1.1.0-KERNEL-OWNED-RECEIPT-MONGO
 # AUTHORITY BOUNDARY: Dedicated AWS task role, no human identity fallback.
 # TENANT POSTURE: Exact opaque EOS mapping and provider receipt transaction required.
 # FAIL-CLOSED POSTURE: Missing secrets, role admission or delivery verification aborts the worker.
