@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 candidate signing custody and response real-Mongo certification.
-VERSION: v1.0.2-SIGNER-FIXTURE-SCOPE
+VERSION: v1.1.0-COMPOSED-CANDIDATE-CUSTODY-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify independently approved signer, protected response bytes, exact tenant and signed accept/decline persisted EOS event.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_candidate_signing_custody_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 signing custody, canonical offer registry, signed candidate response command and real replica-set CI.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.2-SIGNER-FIXTURE-SCOPE ensures every test receives its actual ephemeral signing fixture, so independently signed decline proof is exercised.\nHISTORICAL CHANGELOG: v1.0.1-BOTH-SIGNED-DECISIONS-CERT certifies both signed response decisions.\nHISTORICAL CHANGELOG: v1.0.0-SIGNING-CUSTODY-TRANSACTION-CERT established signer trust, tenant and object digest checks.
+CHANGELOG: v1.1.0-COMPOSED-CANDIDATE-CUSTODY-CERT verifies the candidate-capacity enrollment and protected signer artifact in the SAME real Mongo transaction as canonical offer accept/decline and event persistence.\nHISTORICAL CHANGELOG: v1.0.2-SIGNER-FIXTURE-SCOPE fixes ephemeral signer fixture scope.\nHISTORICAL CHANGELOG: v1.0.1-BOTH-SIGNED-DECISIONS-CERT certifies both signed response decisions.\nHISTORICAL CHANGELOG: v1.0.0-SIGNING-CUSTODY-TRANSACTION-CERT established signer trust, tenant and object digest checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECT Act.
 SECURITY / PRIVACY POSTURE: Ephemeral keys; no production emails, identity records, external signing provider or candidate signatures.
 TENANT BOUNDARY: Exact tenant, offer revision, candidate principal, signer source and protected response artifact digest.
@@ -28,7 +28,10 @@ import pytest
 from tools.eos.saas.hr.offer_candidate_signing_custody import (
     CandidateSigningCustodyError, CandidateSigningCustodyResolver,
 )
-from tools.eos.saas.hr.offer_candidate_response_command import apply_verified_candidate_response
+from tools.eos.saas.hr.offer_candidate_response_orchestration import apply_custodied_candidate_response
+from tools.eos.saas.hr.offer_candidate_session_admission import CandidatePortalSessionAdmission, CandidatePortalSessionError
+from tools.eos.auth.identity import SovereignIdentity
+from tools.eos.auth.principal_status import PrincipalStatus
 from tools.eos.saas.hr.hiring_lifecycle_registry import (
     CANDIDATE_COLLECTION, OFFER_COLLECTION, EVENT_COLLECTION, HiringLifecycleRegistry,
 )
@@ -91,6 +94,20 @@ def custody():
     )
     current.insert_one(record)
     approved.insert_one(trust)
+    enrollments = database[CandidatePortalSessionAdmission.COLLECTION]
+    CandidatePortalSessionAdmission.ensure_indexes(enrollments)
+    enrollments.insert_one({
+        "tenant_id": source.tenant_id, "candidate_id": source.candidate_id,
+        "principal_id": source.authenticated_candidate_principal_id,
+        "role": "CANDIDATE", "state": "ACTIVE", "approval_state": "APPROVED",
+        "enrolled_by_principal_id": "PRINCIPAL-ENROLLMENT-MAKER",
+        "approved_by_principal_id": "PRINCIPAL-ENROLLMENT-CHECKER",
+        "enrollment_evidence_sha3_512": "c" * 128,
+        "subject_binding_sha3_512": source.subject_binding_sha3_512,
+        "valid_from": NOW - timedelta(days=2),
+        "valid_until": NOW + timedelta(days=2),
+        "revoked_at": None,
+    })
     HiringLifecycleRegistry.ensure_indexes(
         database[CANDIDATE_COLLECTION], database[OFFER_COLLECTION],
         database[EVENT_COLLECTION],
@@ -119,6 +136,19 @@ def custody():
     finally:
         client.drop_database(database.name)
         client.close()
+
+
+def candidate_identity(source, *, role="CANDIDATE", workspace="CANDIDATE_PORTAL"):
+    """Synthetic authenticated EOS current projection, not a JWT or credential."""
+    return SovereignIdentity(
+        identity_id=source.authenticated_candidate_principal_id,
+        tenant_id=source.tenant_id,
+        auth_method="JWT", status=PrincipalStatus.ACTIVE,
+        session_reference="synthetic-current-candidate-session",
+        roles=[role], workspace_id=workspace,
+        principal_scope="GLOBAL",
+        membership_revision=1, capacity_revision=1,
+    )
 
 
 def read(custody, source_override=None, *, principal=None, reference=REFERENCE, now=NOW):
@@ -161,16 +191,19 @@ def test_signed_provider_custody_certifies_canonical_transaction(custody, monkey
         database[OfferPortalInvitationRegistry.COLLECTION],
     )
     with client.start_session() as session:
-        changed = session.with_transaction(lambda tx: apply_verified_candidate_response(
-            registry=registry, invitation_registry=invitations,
+        changed = session.with_transaction(lambda tx: apply_custodied_candidate_response(
+            identity=candidate_identity(source),
             source=source,
-            authenticated_session_principal_id=source.authenticated_candidate_principal_id,
+            enrollment=CandidatePortalSessionAdmission(
+                database[CandidatePortalSessionAdmission.COLLECTION],
+            ),
+            signer_custody=resolver,
+            registry=registry, invitation_registry=invitations,
             invitation_token="SYNTHETIC-NO-AUTH-TOKEN-000000001",
-            identity_attestation={}, identity_signature_base64="",
+            signing_evidence_reference=REFERENCE,
+            independent_identity_attestation={},
+            independent_identity_signature_base64="",
             approved_identity_issuer_trust={},
-            response=evidence.response,
-            response_signature_base64=evidence.response_signature_base64,
-            approved_signer_trust=evidence.approved_signer_trust,
             idempotency_key="synthetic-signer-custody-response-0001",
             now=NOW, session=tx,
         ))
@@ -232,8 +265,40 @@ def test_missing_immutable_object_cannot_certify(custody):
         read(custody)
 
 
+
+
+def test_owner_capacity_is_denied_even_with_valid_signer_and_enrollment(custody, monkeypatch):
+    client, database, source, registry, resolver, artifact, signer = custody
+    monkeypatch.setattr(response_module, "authorize_candidate_offer_review",
+        lambda **kwargs: {"review_admitted": True, "candidate_id": source.candidate_id})
+    with client.start_session() as session:
+        with pytest.raises(CandidatePortalSessionError, match="AUTHENTICATED_SESSION_REQUIRED"):
+            session.with_transaction(lambda tx: apply_custodied_candidate_response(
+                identity=candidate_identity(source, role="TENANT_OWNER", workspace="HEADQUARTERS"),
+                source=source,
+                enrollment=CandidatePortalSessionAdmission(
+                    database[CandidatePortalSessionAdmission.COLLECTION],
+                ),
+                signer_custody=resolver,
+                registry=registry,
+                invitation_registry=OfferPortalInvitationRegistry(
+                    database[OfferPortalInvitationRegistry.COLLECTION],
+                ),
+                invitation_token="SYNTHETIC-NO-AUTH-TOKEN-000000001",
+                signing_evidence_reference=REFERENCE,
+                independent_identity_attestation={},
+                independent_identity_signature_base64="",
+                approved_identity_issuer_trust={},
+                idempotency_key="synthetic-owner-impersonation-denied",
+                now=NOW, session=tx,
+            ))
+    assert database[EVENT_COLLECTION].count_documents({
+        "tenant_id": source.tenant_id, "aggregate_id": source.offer_id,
+        "action": "OFFER_ACCEPTED",
+    }) == 0
+
 # ARTIFACT: tests/integration/test_hr18_candidate_signing_custody_real_mongo.py
-# VERSION: v1.0.2-SIGNER-FIXTURE-SCOPE
+# VERSION: v1.1.0-COMPOSED-CANDIDATE-CUSTODY-CERT
 # AUTHORITY BOUNDARY: Synthetic keys and artifact bytes do not represent an admitted external signer or real candidate.
 # TENANT POSTURE: Foreign tenant and candidate principal denied; response source and immutable bytes exact-match.
 # FAIL-CLOSED POSTURE: Tampered/revoked/missing evidence or expired/self-approved trust never admits signing.
