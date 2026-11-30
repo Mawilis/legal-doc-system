@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: founder_corporate_evidence_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
 CHANGELOG: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT adds read-only exact-tenant IAM assignment and current permission decision tests without tenant switching or granting access.
-CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
+CHANGELOG: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT verifies CIPC certificate, enquiry screenshot, independently reviewed current disclosure remain separated and never create false director/identity authority.\nHISTORICAL CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
 CHANGELOG: v1.1.0-PRIVATE-S3-READBACK-CERT confirms complete encrypted S3 readback before a custodied receipt and denies corrupt private object content, including after successful PUT.
 CHANGELOG: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST checks bounded reads under a synthetic low size limit instead of a resource-intensive 8 MiB multipart request; failure semantics remain identical.
 CHANGELOG: v1.0.0-FOUNDER-CIPC-EVIDENCE-HTTP-CERT checks scoped corporate custody and denies mistaken employment/director authority.
@@ -115,6 +115,59 @@ def send(client, key="candidate-free-cipc-test-key-12345", data=PDF):
         headers={"Idempotency-Key":key},
         data={"document_kind":"CIPC_COR14_3","claimed_document_date":"2024-10-02"},
         files={"file":("synthetic.pdf",data,"application/pdf")})
+
+
+def test_director_readiness_never_promotes_custody_or_self_supplied_enquiry(monkeypatch):
+    client, records, events, _ = harness(monkeypatch)
+    observations = Rows()
+    monkeypatch.setattr(subject, "get_database", lambda: SimpleNamespace(
+        get_collection=lambda name, **kwargs: observations,
+    ))
+    first = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert first.status_code == 200, first.text
+    assert first.json()["status"] == "NO_VERIFIED_CIPC_CUSTODY"
+    assert first.json()["next_step"] == "REGISTER_OFFICIAL_CIPC_EVIDENCE"
+    assert send(client).status_code == 201
+    certificate = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert certificate.status_code == 200
+    assert certificate.json()["status"] == "REGISTRATION_CERTIFICATE_HELD"
+    observations.rows.append({
+        "tenant_id": TENANT, "principal_id": "founder-id",
+        "evidence_id": "CEN-" + "B" * 32,
+        "status": "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION",
+        "registered_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc),
+    })
+    enquiry = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert enquiry.status_code == 200
+    assert enquiry.json()["status"] == "CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED"
+    assert enquiry.json()["next_step"] == "OFFICIAL_CURRENT_DISCLOSURE_REQUIRED"
+    assert enquiry.json()["current_director_verified"] is False
+    assert enquiry.json()["independent_identity_bound"] is False
+    assert enquiry.json()["employee_admitted"] is False
+    assert enquiry.json()["grants_permissions"] is False
+
+
+def test_current_disclosure_readiness_requires_independent_review_and_identity(monkeypatch):
+    client, records, events, _ = harness(monkeypatch)
+    monkeypatch.setattr(subject, "get_database", lambda: SimpleNamespace(
+        get_collection=lambda name, **kwargs: Rows(),
+    ))
+    from datetime import datetime, timezone
+    records.rows.append({
+        "tenant_id": TENANT, "principal_id": "founder-id",
+        "evidence_id": "CEV-" + "C" * 32, "document_kind": "CIPC_CURRENT_DISCLOSURE",
+        "status": "CUSTODIED_PENDING_VERIFICATION",
+        "registered_at": datetime.now(timezone.utc),
+    })
+    pending = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert pending.status_code == 200
+    assert pending.json()["status"] == "CURRENT_DISCLOSURE_AWAITING_INDEPENDENT_REVIEW"
+    records.rows[0]["status"] = "INDEPENDENT_REVIEW_RECORDED"
+    reviewed = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert reviewed.status_code == 200
+    assert reviewed.json()["status"] == "DOCUMENTARY_REVIEW_RECORDED_IDENTITY_UNVERIFIED"
+    assert reviewed.json()["next_step"] == "INDEPENDENT_IDENTITY_BINDING_REQUIRED"
+    assert reviewed.json()["current_director_verified"] is False
 
 
 def test_independent_current_cipc_review_records_only_review_not_employment(monkeypatch):
@@ -293,7 +346,7 @@ def test_storage_failure_never_claims_custodied(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_corporate_evidence_http.py
-# VERSION: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT
+# VERSION: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT
 # AUTHORITY BOUNDARY: Synthetic IAM only, never certificate attestation.
 # TENANT POSTURE: Foreign tenants and principal mismatch denied.
 # FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.
