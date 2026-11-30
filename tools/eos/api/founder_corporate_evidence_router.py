@@ -75,6 +75,7 @@ _ORIGINAL_COR141A_SHA512 = (
     "16d1f78d78525c851e21bf616fe33d2ce7ee9269a820a4584afab63f486"
     "c362eaf330b053e18a14496caa5d892661762055897a8ab5192b2b19703bedc960c40"
 )
+_ORIGINAL_COR141A_ISSUE_DATE = date(2024, 10, 30)
 _ORIGINAL_COR141A_APPOINTMENT_DATE = date(2024, 10, 2)
 router = APIRouter(prefix="/api/hr/founder/corporate-evidence", tags=["Founder corporate evidence"])
 _READ = RequireTenantAuthorization(
@@ -198,7 +199,7 @@ def _public(row: dict[str, Any]) -> dict[str, Any]:
         original_director_appointment_documented=(
             row.get("document_kind") == "CIPC_COR14_1A"
             and row.get("sha512") == _ORIGINAL_COR141A_SHA512
-            and row.get("claimed_document_date") == _ORIGINAL_COR141A_APPOINTMENT_DATE.isoformat()
+            and row.get("claimed_document_date") == _ORIGINAL_COR141A_ISSUE_DATE.isoformat()
             and row.get("status") in ("CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED")
         ),
     ).model_dump(mode="json")
@@ -364,7 +365,7 @@ def read_director_verification_readiness(
         row for row in rows
         if row.get("document_kind") == "CIPC_COR14_1A"
         and row.get("sha512") == _ORIGINAL_COR141A_SHA512
-        and row.get("claimed_document_date") == _ORIGINAL_COR141A_APPOINTMENT_DATE.isoformat()
+        and row.get("claimed_document_date") == _ORIGINAL_COR141A_ISSUE_DATE.isoformat()
         and row.get("status") in ("CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED")
     ), None)
     observation = next((row for row in images if row.get("status") ==
