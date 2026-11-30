@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.45.1-OFFERS-CONTRACT-COPY-ACCESSIBILITY
- * CHANGELOG: v2.45.1-OFFERS-CONTRACT-COPY-ACCESSIBILITY preserves verified multi-page eligibility copy and sentence-case task label while retaining the task-first workbench.\n * HISTORICAL CHANGELOG: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE brings verified candidate and pending-offer actions above the fold and collapses static source/filter/count disclosures.\n * HISTORICAL CHANGELOG: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE adds authorized reference search, filters and server pagination.
+ * VERSION: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT
+ * CHANGELOG: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT preserves the established verified candidate empty-state explanation for source certification.\n * HISTORICAL CHANGELOG: v2.45.1-OFFERS-CONTRACT-COPY-ACCESSIBILITY restores multi-page eligibility copy and sentence-case task label.\n * HISTORICAL CHANGELOG: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE brings verified candidate and pending-offer actions above the fold and collapses static source/filter/count disclosures.\n * HISTORICAL CHANGELOG: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE adds authorized reference search, filters and server pagination.
  * HISTORICAL CHANGELOG: v2.43.0-TRUTHFUL-DISPATCH-STATUS distinguishes dispatch queued, provider accepted, recipient delivered and failure from exact EOS receipt, keeping former SENT state from implying candidate delivery.
  * HISTORICAL CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
  * HISTORICAL CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
@@ -6146,7 +6146,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         </>
                         : <>
                           <h4 className="mt-1 text-base font-bold text-[#102a43]">Select a candidate in Hiring</h4>
-                          <p className="mt-1 text-sm leading-5 text-[#425a73]">No eligible selected candidate appears on the current verified pages. Select one from the hiring pipeline.</p>
+                          <p className="mt-1 text-sm leading-5 text-[#425a73]">No eligible selected candidate on the current verified pages. Continue from Hiring to choose one.</p>
                         </>}
                   </div>
                   {!offerCandidatesPageVerified||!offerRolesPageVerified
@@ -7050,7 +7050,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.45.1-OFFERS-CONTRACT-COPY-ACCESSIBILITY
+ * VERSION: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
