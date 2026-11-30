@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD
- * CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD moves full lifecycle disclosure below each offer row to avoid squeezing details into the action column; exposes an existing onboarding navigation action only after source-backed offer acceptance.
+ * VERSION: v2.51.0-HR18-GOVERNED-BATCH-UX
+ * CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX adds keyboard-accessible exact-revision multi-selection and strictly read-only independently authorized batch preflight; never sends an unadmitted bulk decision, dispatch or employee admission.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
  * HISTORICAL CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes canonical source-backed terms and requisition filters.\n * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
  * HISTORICAL CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY guards maker decisions against exact principal and preparer readback.
@@ -2521,6 +2521,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [offerFilterDraft,setOfferFilterDraft]=useState({kind:'offer_id',identity:'',status:'',sort:'newest'});
   const [offerFilters,setOfferFilters]=useState({status:'',offer_id:'',candidate_id:'',requisition_id:'',position_title:'',work_location:'',employment_type:'',sort:'newest'});
+  const [offerBatchSelection,setOfferBatchSelection]=useState({scope:'',status:'',rows:{}});
+  const [offerBatchPreview,setOfferBatchPreview]=useState({scope:'',state:'IDLE',snapshot:null,message:''});
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showProfilePanel, setShowProfilePanel] = useState(false);
@@ -4990,6 +4992,47 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const offerPendingCandidates=offerSelectedCandidates.filter(candidate=>
     !offerReadyCandidates.some(ready=>ready.candidate_id===candidate.candidate_id));
   const offerVisibleRows=offersPageVerified?datasets.offers.items:[];
+  const selectedOfferBatch=offersPageVerified&&offerBatchSelection.scope===tenantScopeKey
+    ?offerVisibleRows.filter(row=>offerBatchSelection.rows[row.offer_id]===row.revision
+      &&row.status===offerBatchSelection.status):[];
+  const selectedBatchAction=offerBatchSelection.status==='DRAFT'?'SUBMIT'
+    :offerBatchSelection.status==='SUBMITTED'?'DECIDE'
+    :offerBatchSelection.status==='APPROVED'?'QUEUE_DISPATCH':null;
+  const previewAuthorizedOfferBatch=async()=>{
+    if(!tenantScopeKey||!tenantId||!offersPageVerified
+      ||!selectedBatchAction||selectedOfferBatch.length<1||selectedOfferBatch.length>25
+      ||selectedOfferBatch.some(row=>row.status!==offerBatchSelection.status
+        ||row.status==='SUBMITTED'&&(row.current_principal_is_maker===true
+          ||row.prepared_by_principal_id===principalId)))return;
+    const currentScope=tenantScopeKey;
+    setOfferBatchPreview({scope:currentScope,state:'PENDING',snapshot:null,message:''});
+    try{
+      const snapshot=await hrService.previewHiringOfferBatch(
+        selectedBatchAction,selectedOfferBatch.map(row=>({
+          offer_id:row.offer_id,expected_revision:row.revision,
+        })),tenantId,
+      );
+      if(tenantScopeKeyRef.current!==currentScope)return;
+      if(snapshot?.execution_authorized!==false||snapshot?.mutations_committed!==0
+        ||snapshot?.offer_count!==selectedOfferBatch.length
+        ||typeof snapshot?.snapshot_sha3_512!=='string'
+        ||!/^[a-f0-9]{128}$/.test(snapshot.snapshot_sha3_512)){
+        setOfferBatchPreview({scope:currentScope,state:'ERROR',snapshot:null,
+          message:'EOS returned an invalid non-executable preflight response. No batch command was issued.'});
+        return;
+      }
+      setOfferBatchPreview({scope:currentScope,state:'VERIFIED',snapshot,message:''});
+    }catch(error){
+      if(tenantScopeKeyRef.current!==currentScope)return;
+      const code=error?.response?.status??error?.status;
+      setOfferBatchPreview({scope:currentScope,state:'ERROR',snapshot:null,
+        message:code===403?'EOS denied this operation for the current capacity.'
+          :code===409?'At least one offer changed. Refresh authorized records and select again.'
+          :code===401?'The session must be authenticated before preflight.'
+          :'Preflight unavailable or invalid. No batch action was executed.'});
+    }
+  };
+
   const offerStageCount=stage=>offerVisibleRows.filter(offer=>offer.status===stage).length;
   const offerListHasMore=Boolean(datasets.offers.hasMore||datasets.candidates.hasMore||datasets.jobOpenings.hasMore);
   const beginVerifiedOffer=candidate=>{
@@ -6279,6 +6322,26 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 }} className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900">Reset</button>
               </form>
                 </div>}
+                {offersPageVerified&&selectedOfferBatch.length>0&&<aside className="mx-3 mt-3 rounded-lg border border-[#b8cbe0] bg-[#eff6ff] p-3" aria-label="Governed offer batch preflight" data-testid="offer-bulk-preflight">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-[#102a43]">{selectedOfferBatch.length} selected · {offerBatchSelection.status.replaceAll('_',' ')}</p>
+                      <p className="mt-1 text-xs text-[#425a73]">Read-only source preflight. Does not submit, approve, dispatch or sign offers.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={()=>{setOfferBatchSelection({scope:tenantScopeKey,status:'',rows:{}});setOfferBatchPreview({scope:tenantScopeKey,state:'IDLE',snapshot:null,message:''});}}
+                        className="min-h-10 rounded-lg border border-[#b8cbe0] bg-white px-3 text-xs font-bold text-[#173c70] hover:bg-blue-50">Clear selection</button>
+                      <button type="button" disabled={offerBatchPreview.state==='PENDING'||!selectedBatchAction}
+                        onClick={previewAuthorizedOfferBatch}
+                        className="min-h-10 rounded-lg bg-[#173c70] px-4 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50">Verify selected revisions</button>
+                    </div>
+                  </div>
+                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.state==='PENDING'&&<p role="status" className="mt-2 text-xs font-semibold text-[#425a73]">EOS is checking each selected offer and permission…</p>}
+                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.state==='ERROR'&&<p role="alert" className="mt-2 text-xs font-semibold text-[#991b1b]">{offerBatchPreview.message}</p>}
+                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.state==='VERIFIED'&&<p role="status" className="mt-2 text-xs font-semibold text-[#065f46]">
+                    Preflight snapshot verified · {offerBatchPreview.snapshot.offer_count} offers · execution not authorized · no mutations. This does not constitute a bulk action.
+                  </p>}
+                </aside>}
                 {offersPageVerified&&offerVisibleRows.length>0
                   ? <div className="divide-y divide-slate-200" role="list" aria-label="Offer records">
                       {offerVisibleRows.map(item=>{
@@ -6334,12 +6397,29 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           :'Delivery not independently proven';
                         return <article key={item.offer_id} role="listitem" className="px-4 py-3 transition-colors hover:bg-[#f7faff]">
                           <div className="grid items-center gap-3 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_auto]">
-                            <div className="min-w-0">
+                            <div className="flex min-w-0 items-start gap-3">
+                              {['DRAFT','SUBMITTED','APPROVED'].includes(state)&&<input type="checkbox"
+                                aria-label={`Select offer ${item.offer_id} for read-only batch verification`}
+                                disabled={state==='SUBMITTED'&&makerReview||!Number.isSafeInteger(item.revision)||item.revision<1}
+                                checked={offerBatchSelection.scope===tenantScopeKey&&offerBatchSelection.rows[item.offer_id]===item.revision}
+                                onChange={event=>{
+                                  const checked=event.target.checked;
+                                  setOfferBatchSelection(previous=>{
+                                    const previousRows=previous.scope===tenantScopeKey&&previous.status===state?{...previous.rows}:{};
+                                    if(checked)previousRows[item.offer_id]=item.revision;
+                                    else delete previousRows[item.offer_id];
+                                    return {scope:tenantScopeKey,status:state,rows:previousRows};
+                                  });
+                                  setOfferBatchPreview({scope:tenantScopeKey,state:'IDLE',snapshot:null,message:''});
+                                }}
+                                className="mt-1 h-4 w-4 shrink-0 accent-[#173c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"/>}
+                              <div className="min-w-0">
                               <p className="text-sm font-bold text-[#102a43]">
                                 {typeof item.terms?.position_title==='string'&&item.terms.position_title.trim()?item.terms.position_title:'Employment offer'}
                               </p>
                               <p className="mt-1 break-all text-xs font-medium text-[#425a73]">Offer {item.offer_id}</p>
                               <p className="mt-1 break-all text-xs text-[#526982]">Candidate {item.candidate_id} · Requisition {item.requisition_id}</p>
+                              </div>
                             </div>
                             <div className="flex flex-col items-start gap-1.5">
                               <span className="rounded-md border px-2.5 py-1 text-xs font-bold"
@@ -7246,7 +7326,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD
+ * VERSION: v2.51.0-HR18-GOVERNED-BATCH-UX
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
