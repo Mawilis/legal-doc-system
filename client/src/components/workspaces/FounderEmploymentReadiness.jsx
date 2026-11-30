@@ -1145,8 +1145,9 @@ export default function FounderEmploymentReadiness({
               {!uploaded&&<span className="founderEmployment__status founderEmployment__status--ready">
                 Encrypted custody verified
               </span>}
-              <span className={'founderEmployment__status '+(reviewRecorded||held||uploaded?'founderEmployment__status--attention':'founderEmployment__status--pending')}>
+              <span className={'founderEmployment__status '+(item.founder_declaration_recorded?'founderEmployment__status--ready':reviewRecorded||held||uploaded?'founderEmployment__status--attention':'founderEmployment__status--pending')}>
                 {uploaded?'Upload incomplete · Retained attempt'
+                  :item.founder_declaration_recorded?'Founder declaration recorded'
                   :item.document_kind==='CIPC_COR14_1A'&&item.original_director_appointment_documented
                     ?'Original appointment documented'
                   :reviewRecorded?'Independent review recorded · Identity not yet bound'
