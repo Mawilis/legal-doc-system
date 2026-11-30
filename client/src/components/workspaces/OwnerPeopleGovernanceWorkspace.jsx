@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Owner People Governance Workspace
- * VERSION: v1.8.0-COMPACT-STRUCTURE-ON-DEMAND
+ * VERSION: v1.9.0-SEMANTIC-OPERATING-STATUS
  * AUTHORITY: Python EOS Organization read / approval source; no HR capacity inference.
  * EPITOME: The canonical company Owner can operate on admitted Organization
  *   records without being directed to employee/hiring HR screens that require
@@ -8,7 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, Global Principal and EOS Organization registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.8.0-COMPACT-STRUCTURE-ON-DEMAND makes verified organization records searchable on demand in a compact expansion and removes redundant Owner/HR permission prose from the UI; enforcement remains in EOS.\n * HISTORICAL CHANGELOG: v1.7.0-FOUNDER-EMPLOYMENT-READINESS integrates source-verified Founder identity/headcount and existing approved Organization position readiness without conflating corporate office, candidate intake or employment admission.
+ * CHANGELOG: v1.9.0-SEMANTIC-OPERATING-STATUS introduces source-driven green verification, amber actionable states and red denial, replacing boxed approval and structure summaries with compact operating rows.\n * HISTORICAL CHANGELOG: v1.8.0-COMPACT-STRUCTURE-ON-DEMAND makes verified organization records searchable on demand in a compact expansion and removes redundant Owner/HR permission prose from the UI; enforcement remains in EOS.\n * HISTORICAL CHANGELOG: v1.7.0-FOUNDER-EMPLOYMENT-READINESS integrates source-verified Founder identity/headcount and existing approved Organization position readiness without conflating corporate office, candidate intake or employment admission.
  * CHANGELOG: v1.6.0-FOUNDER-HEADCOUNT-HQ-HANDOFF exposes the governed Founder headcount decision workflow from Owner People governance through Headquarters' canonical section route without combining HR capacities or broadening tenant IAM.
  * CHANGELOG: v1.5.0-OWNER-SCOPE-CURRENTNESS-FAIL-CLOSED prevents last-session Organization/approval rows from crossing an in-place tenant, principal or selected-capacity change; each read is tagged with its exact authenticated scope and stale responses are rejected.
  * CHANGELOG: v1.4.0-TENANT-SCOPED-OWNER-PEOPLE-GOVERNANCE removes the Founder-only client-side tenant assumption so authenticated paying-tenant Owner reads use their exact tenant ID and independently fail closed through EOS; Founder-only capacity-switch UI is not offered to other tenants.
@@ -59,6 +59,30 @@ const css=`
 .ownerPeople__search:focus-visible {outline:3px solid #2865b2;outline-offset:2px}
 .ownerPeople__toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ownerPeople__boundary {border-top:1px solid #d4e0ef;padding-top:10px;font-size:12px}
+
+/* Semantic EOS state, not keyword coloring: verified/approved=green,
+   submitted/action-needed=amber, denied/failed=red, loading=neutral. */
+.ownerPeople__verified{color:#126346!important;-webkit-text-fill-color:#126346!important;font-weight:700}
+.ownerPeople__verified strong{color:#126346!important;-webkit-text-fill-color:#126346!important}
+.ownerPeople__attention{color:#945200!important;-webkit-text-fill-color:#945200!important;font-weight:700}
+.ownerPeople__attention strong{color:#945200!important;-webkit-text-fill-color:#945200!important}
+.ownerPeople__failure{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important;font-weight:700}
+.ownerPeople__failure strong{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important}
+.ownerPeople__muted{color:#4c6178!important;-webkit-text-fill-color:#4c6178!important}
+.ownerPeople__verifiedLine{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px;line-height:1.5}
+.ownerPeople__verifiedMark{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:0 0 18px;border-radius:50%;background:#d9efe4;color:#126346;font-size:12px;font-weight:850}
+.ownerPeople__workSection{display:grid;gap:11px;padding:13px 0;border-top:1px solid #cfdae7;min-width:0}
+.ownerPeople__workSection>.ownerPeople__head{gap:12px}
+.ownerPeople__workSection .ownerPeople__row{padding:12px 0}
+.ownerPeople__workSection .ownerPeople__button{min-height:39px}
+.ownerPeople__workTitle{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ownerPeople__workTitle h2{font-size:16px}
+.ownerPeople__status[data-status="APPROVED"]{background:#e3f4ea;color:#126346!important;-webkit-text-fill-color:#126346!important}
+.ownerPeople__status[data-status="SUBMITTED"]{background:#fff1d6;color:#8a5100!important;-webkit-text-fill-color:#8a5100!important}
+.ownerPeople__status[data-status="REJECTED"],.ownerPeople__status[data-status="RETIRED"]{background:#fde7e7;color:#922a34!important;-webkit-text-fill-color:#922a34!important}
+.ownerPeople__status[data-status="DRAFT"]{background:#eaf1fb;color:#244869!important;-webkit-text-fill-color:#244869!important}
+@media(max-width:700px){.ownerPeople__workSection>.ownerPeople__head{align-items:flex-start}.ownerPeople__workSection .ownerPeople__button{min-height:42px}}
+
 `;
 
 export default function OwnerPeopleGovernanceWorkspace({
@@ -175,10 +199,11 @@ export default function OwnerPeopleGovernanceWorkspace({
         sessionScope={sessionScope} organizationVerified={currentSource.status==='VERIFIED'}
         organizationRecords={rows} onEnterHrCapacity={onEnterHrCapacity}
         onOpenHeadcount={()=>navigate('/headquarters?section=hiring')}/>}
-      <section className="ownerPeople__panel" aria-label="Owner pending organization approval work">
+      <section className="ownerPeople__workSection" aria-label="Owner pending organization approval work">
         <div className="ownerPeople__head">
-          <div><h2>Organization decisions requiring action</h2>
-            <p className="ownerPeople__meta">Independently admitted requests from the Python EOS approval graph; decisions remain in their owning service.</p></div>
+          <div className="ownerPeople__workTitle"><h2>Organization decisions</h2>
+            {currentApprovals.status==='VERIFIED'&&currentApprovals.items.length>0&&
+              <span className="ownerPeople__attention" role="status">{currentApprovals.items.length} awaiting review</span>}</div>
           <button type="button" className="ownerPeople__button" disabled={!permitted||currentApprovals.status==='PENDING'} onClick={()=>void refreshApprovals()}>Refresh decisions</button>
         </div>
         {currentApprovals.status==='VERIFIED' ? (currentApprovals.items.length ? (
@@ -189,15 +214,22 @@ export default function OwnerPeopleGovernanceWorkspace({
                 onClick={()=>navigate('/headquarters/organization-approvals?approval='+encodeURIComponent(item.approval_id))}>Review decision</button>
             </div>)}
           </div>
-        ) : <p className="ownerPeople__meta" style={{marginTop:12}}>EOS verified no pending requests in the admitted Owner approval graph.</p>)
-          : <p role={currentApprovals.status==='PENDING'?'status':'alert'} className="ownerPeople__meta" style={{marginTop:12}}>
+        ) : <p className="ownerPeople__verifiedLine" role="status">
+          <span className="ownerPeople__verifiedMark" aria-hidden="true">✓</span>
+          <span className="ownerPeople__verified">No pending decisions</span>
+          <span className="ownerPeople__muted">· Confirmed by EOS</span>
+        </p>)
+          : <p role={currentApprovals.status==='PENDING'?'status':'alert'} className={currentApprovals.status==='PENDING'?'ownerPeople__muted':'ownerPeople__failure'}>
             {currentApprovals.status==='PENDING'?'Verifying current approval authority and pending requests…':currentApprovals.message}</p>}
       </section>
-      {currentSource.status==='VERIFIED'&&<section className="ownerPeople__structure" aria-label="Source-verified organization structure">
+      {currentSource.status==='VERIFIED'&&<section className="ownerPeople__workSection" aria-label="Source-verified organization structure">
         <div className="ownerPeople__head">
-          <div>
+          <div className="ownerPeople__workTitle">
             <h2>Company departments and positions</h2>
-            <span className="ownerPeople__meta">{rows.length} EOS-verified records</span>
+            <span className="ownerPeople__verifiedLine" role="status">
+              <span className="ownerPeople__verifiedMark" aria-hidden="true">✓</span>
+              <span className="ownerPeople__verified">{rows.length} EOS-verified records</span>
+            </span>
           </div>
           <button type="button" className="ownerPeople__button"
             aria-expanded={structureExpanded} aria-controls="ownerPeopleOrganizationRecords"
@@ -212,12 +244,12 @@ export default function OwnerPeopleGovernanceWorkspace({
               onChange={event=>setStructureQuery(event.target.value)}
               placeholder="Name, kind, status or ID" aria-label="Search authorized organization records"/>
           </label>}
-          {rows.length===0&&<p className="ownerPeople__meta">No Organization records exist in the authorized source.</p>}
+          {rows.length===0&&<p className="ownerPeople__verifiedLine" role="status"><span className="ownerPeople__muted">No Organization records in the authorized EOS source.</span></p>}
           {rows.length>0&&visibleRows.length===0&&<p role="status" className="ownerPeople__meta">No verified Organization records match this search.</p>}
           {visibleRows.map(row=><div className="ownerPeople__row" key={row.kind+':'+row.record_id}>
             <div><strong>{row.name}</strong><p className="ownerPeople__meta">{row.kind==='DEPARTMENT'?'Department':'Position'} · {row.record_id} · Revision {row.revision}</p></div>
             <div className="ownerPeople__actions">
-              <span className="ownerPeople__status">{row.status}</span>
+              <span className="ownerPeople__status" data-status={row.status}>{row.status}</span>
               {row.status==='SUBMITTED'&&<button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals')}>Review decision</button>}
             </div>
           </div>)}
@@ -229,7 +261,7 @@ export default function OwnerPeopleGovernanceWorkspace({
 
 /*
  * ARTIFACT: client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
- * VERSION: v1.8.0-COMPACT-STRUCTURE-ON-DEMAND
+ * VERSION: v1.9.0-SEMANTIC-OPERATING-STATUS
  * AUTHORITY BOUNDARY: Reads are admitted by EOS, no implied employee access.
  * TENANT POSTURE: Exact current canonical company only.
  * FAIL-CLOSED POSTURE: Denied or unavailable does not become verified zero.

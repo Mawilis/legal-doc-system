@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Owner People Governance Mounted Runtime Certificate
- * VERSION: v1.6.0-ON-DEMAND-STRUCTURE-CERT
+ * VERSION: v1.7.0-SEMANTIC-STATUS-CERT
  * AUTHORITY: WILSY OS frontend regression certification
  * EPITOME: Mount Owner People governance against EOS-shaped authorized and denied responses.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Headquarters and Python EOS Organization read.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.6.0-ON-DEMAND-STRUCTURE-CERT checks hidden records and scope-aware expansion.
+ * CHANGELOG: v1.7.0-SEMANTIC-STATUS-CERT verifies green EOS-confirmed states, amber pending work and red denial in live rendered DOM while maintaining expandable records.\n * HISTORICAL CHANGELOG: v1.6.0-ON-DEMAND-STRUCTURE-CERT checks hidden records and scope-aware expansion.
  * HISTORICAL CHANGELOG: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT certifies prior-tenant data clears immediately when the same mounted Owner governance surface changes authenticated tenant while new EOS requests are pending.
  * CHANGELOG: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT makes source mocks path-specific beside Founder readiness reads and targets the exact search status, without changing verification assertions.
  * CHANGELOG: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT proves Owner People requests remain bound to an independently selected paying tenant, EOS denials never become verified empty, Founder-only capacity switching is not rendered to paying tenants, and invalid session scopes make no request.
@@ -59,7 +59,9 @@ describe('Owner People EOS source',()=>{
     expect(screen.queryByText('Employee records, hiring offers, headcount and payroll remain independent EOS sources.')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Browse records'}));
     expect(await screen.findByText('Infrastructure & Operations')).toBeInTheDocument();
-    expect(screen.getByText('APPROVED')).toBeInTheDocument();
+    expect(screen.getByText('APPROVED')).toHaveAttribute('data-status','APPROVED');
+    expect(screen.getByText('1 EOS-verified records')).toHaveClass('ownerPeople__verified');
+    expect(await screen.findByText('No pending decisions')).toHaveClass('ownerPeople__verified');
     expect(screen.getByText(/1 EOS-verified records/)).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith('/hr/workforce/structure',{
       headers:{'X-Tenant-ID':props.tenantId},
@@ -85,6 +87,8 @@ describe('Owner People EOS source',()=>{
     mount();
     expect(await screen.findByText('Operations department proposal')).toBeInTheDocument();
     expect(screen.getByRole('list',{name:'Verified pending organization decisions'})).toBeInTheDocument();
+    expect(screen.getByText('1 awaiting review')).toHaveClass('ownerPeople__attention');
+    expect(screen.queryByText('No pending decisions')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button',{name:'Review decision'})).toHaveLength(1);
     expect(mocks.post).not.toHaveBeenCalled();
   });
@@ -102,6 +106,7 @@ describe('Owner People EOS source',()=>{
     expect(screen.queryByRole('searchbox',{name:'Search authorized organization records'})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Browse records'}));
     expect(await screen.findByText('Finance Controller')).toBeInTheDocument();
+    expect(screen.getByText('SUBMITTED')).toHaveAttribute('data-status','SUBMITTED');
     expect(screen.getByRole('button',{name:'Open My Work'})).toBeEnabled();
     expect(screen.getByRole('button',{name:'Enter authorized HR capacity'})).toBeEnabled();
     expect(screen.getByText('Engineering')).toBeInTheDocument();
@@ -121,7 +126,7 @@ describe('Owner People EOS source',()=>{
           source:'EOS_HR_ORGANIZATION_REGISTRY',tenant_id:props.tenantId,
           items:[],count:0}}));
     mount();
-    expect(await screen.findByText(/EOS has not authorized approval work/)).toBeInTheDocument();
+    expect(await screen.findByText(/EOS has not authorized approval work/)).toHaveClass('ownerPeople__failure');
     expect(screen.queryByText(/EOS verified no pending requests/)).not.toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
   });
@@ -193,7 +198,7 @@ describe('Owner People EOS source',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
- * VERSION: v1.6.0-ON-DEMAND-STRUCTURE-CERT
+ * VERSION: v1.7.0-SEMANTIC-STATUS-CERT
  * AUTHORITY BOUNDARY: Rendering cannot grant HR operations.
  * TENANT POSTURE: Exact source authorization is mandatory.
  * FAIL-CLOSED POSTURE: 403 is denied, never a verified empty state.
