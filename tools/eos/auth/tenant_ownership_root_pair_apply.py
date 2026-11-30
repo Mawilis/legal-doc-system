@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Final, Mapping
+from typing import Any, Final, Mapping, cast
 
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
@@ -172,7 +172,7 @@ def apply_verified_root_pair(
             if current_sessions.is_session_current(
                 principal_id=identity.identity_id,
                 tenant_id=SOLO_FOUNDER_TENANT,
-                session_reference=identity.session_reference,
+                session_reference=cast(str, identity.session_reference),
                 session=session,
                 expected_business_role="tenant_owner",
                 expected_workspace_id="WILSY_HEADQUARTERS",
