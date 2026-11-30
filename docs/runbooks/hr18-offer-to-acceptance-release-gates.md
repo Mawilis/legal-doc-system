@@ -1,11 +1,11 @@
 # WILSY OS HR18 — Offer-to-Acceptance release gates
 
-**Version:** v1.0.0-HR18-GOVERNED-RELEASE-GATES
+**Version:** v1.1.0-HR18-PLATFORM-DOMAIN-SEPARATION
 **Canonical path:** `docs/runbooks/hr18-offer-to-acceptance-release-gates.md`
 **Authority:** WILSY OS / Kennel EOS.
 **Date:** 2026-11-30.
 **Tenant rule:** Headquarters and every paying tenant remain separately authorized, source-verified and audited.
-**Change:** First HR18 evidence map and fail-closed production gate; no automatic employment admission.
+**Change:** Explicitly separate corporate and platform domains, forbid sender fallback, and preserve offline synthetic HR18 certification without domain procurement.
 
 ## Status: development foundation, not a production release
 
@@ -23,6 +23,18 @@ The HR18 branch introduces source-owned delivery and document components but **d
 | Candidate accept / decline | Existing `POST /offers/{offer_id}/accept` | **Currently 503, fail closed.** Do not enable until genuine candidate principal and signature/consent source is verified end-to-end and negative authorization tests pass |
 | Employer and candidate access | EOS IAM, tenant entitlement, source registries | Headquarters + at least one distinct paying tenant, two principals and wrong-tenant/capacity/revision/session denial tests |
 | Accessible browser process | `client/src/components/hr/HrDashboard.jsx` | WCAG 2.2 AA rendered contrast, keyboard focus, 200%-400% zoom, screen-reader labels and mobile/desktop acceptance |
+
+## Authoritative domain and procurement boundary (Founder directive, 2026-11-30)
+
+| Domain | Institutional purpose | Current authorization |
+|---|---|---|
+| `wilsy.co.za` | Wilsy (Pty) Ltd business/corporate correspondence | Existing corporate domain; **not** WILSY OS platform sending authority |
+| `wilsyos.co.za` | Intended WILSY OS SaaS platform, including eventual tenant-service notices | **Unregistered** due to funding constraints; no DNS control, SES verification, or sender rights may be presumed |
+| `example.test` and equivalent reserved synthetic names | CI and isolated engineering test evidence only | No real DNS, mailbox, outbound message, production portal or identity verification |
+
+SES identity `wilsy.co.za` was registered in the AWS account solely as a pending verification challenge before this domain distinction was confirmed. It remains **unverified**, must not receive WILSY OS DKIM/DNS changes or be used for platform HR18 dispatch without separate corporate-source authorization. The registration itself is not proof of ownership or sending permission.
+
+Platform configuration must require an explicitly verified identity and an independently admitted tenant sender policy. **Never fall back** from missing `wilsyos.co.za` to `wilsy.co.za`, a guessed employee mailbox, a demo domain, or a default provider identity. Domain registration and live DNS control are externally gated and **not prerequisites** for developing transactional outbox, private SES event handling, protected candidate review, cryptographic identity verification or synthetic certification. No runtime may claim `LIVE_VERIFIED` for an unregistered or unverified platform domain.
 
 ## Shipping sequence
 
@@ -54,7 +66,7 @@ The HR18 branch introduces source-owned delivery and document components but **d
 
 <!--
 ARTIFACT: docs/runbooks/hr18-offer-to-acceptance-release-gates.md
-VERSION: v1.0.0-HR18-GOVERNED-RELEASE-GATES
+VERSION: v1.1.0-HR18-PLATFORM-DOMAIN-SEPARATION
 AUTHORITY BOUNDARY: Test and deployment gates only; EOS owns permissions and execution.
 TENANT POSTURE: Every source and outcome stays exact-tenant.
 FAIL-CLOSED POSTURE: No delivery or employment claim without evidence.
