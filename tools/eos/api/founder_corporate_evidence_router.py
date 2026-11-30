@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.5.0-CIPC-ENTERPRISE-ENQUIRY-CUSTODY
+VERSION: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.5.0-CIPC-ENTERPRISE-ENQUIRY-CUSTODY adds independently pending screenshot custody for current CIPC enterprise enquiry, without self-verification.\nHISTORICAL CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
+CHANGELOG: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT commits immutable image custody event in same Mongo transaction as status change.\nHISTORICAL CHANGELOG: v1.5.0-CIPC-ENTERPRISE-ENQUIRY-CUSTODY adds independently pending screenshot custody for current CIPC enterprise enquiry, without self-verification.\nHISTORICAL CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
 HISTORICAL CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
 CHANGELOG: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE exposes a bounded, redacted independently authorized current-disclosure review queue while rejecting the Founder's own principal across capacity switches.
 CHANGELOG: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW adds independently authorized, maker-checker-separated, time-bounded CIPC disclosure review with immutable event evidence; review is not yet current identity proof or employment admission.
@@ -726,7 +726,7 @@ async def register_enterprise_enquiry_observation(
     suffix = "png" if is_png else "jpg"
     digest = hashlib.sha512(payload).hexdigest()
     replay = hashlib.sha512((TENANT + "|" + idempotency_key.strip()).encode()).hexdigest()
-    client, corporate_records, _, founders = _source()
+    client, corporate_records, events, founders = _source()
     db = get_database()
     if db is None:
         raise HTTPException(503, "CORPORATE_EVIDENCE_SOURCE_UNAVAILABLE")
@@ -740,6 +740,7 @@ async def register_enterprise_enquiry_observation(
             unique=True,
         )
         observations.create_index([("tenant_id", 1), ("evidence_id", 1)], unique=True)
+        events.create_index([("tenant_id", 1), ("evidence_id", 1), ("event_type", 1)], unique=True)
     except Exception as exc:
         raise HTTPException(503, "CIPC_ENQUIRY_INDEX_UNAVAILABLE") from exc
     now = datetime.now(timezone.utc)
@@ -827,6 +828,13 @@ async def register_enterprise_enquiry_observation(
         )
         if updated.modified_count != 1:
             raise HTTPException(409, "CIPC_ENQUIRY_REVISION_CONFLICT")
+        events.insert_one({
+            "tenant_id": TENANT, "evidence_id": row["evidence_id"],
+            "event_type": "CIPC_ENQUIRY_CUSTODIED_PENDING_INDEPENDENT_VERIFICATION",
+            "principal_id": actor, "sha512": digest,
+            "source_evidence_id": current["source_evidence_id"],
+            "occurred_at": datetime.now(timezone.utc),
+        }, session=session)
         return {**current, "status": "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION"}, False
     saved, replayed = _transaction(client, commit)
     return {"record": _enquiry_public(saved), "replayed": replayed}
