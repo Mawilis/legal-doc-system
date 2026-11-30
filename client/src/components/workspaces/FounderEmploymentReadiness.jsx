@@ -1055,32 +1055,9 @@ export default function FounderEmploymentReadiness({
         })}
         </div>
         
-        {false&&currentDirectorReadiness.status==='VERIFIED'&&
-          <p className="founderEmployment__custodyNote" role="status">
-            <span className="founderEmployment__statusAttention">Director verification · </span>
-            <span className="founderEmployment__statusAttention">
-              {currentDirectorReadiness.value.next_step==='INDEPENDENT_IDENTITY_BINDING_REQUIRED'
-                ?'Independent documentary review recorded; identity binding still required'
-                :currentDirectorReadiness.value.next_step==='INDEPENDENT_OFFICIAL_CIPC_REVIEW_REQUIRED'
-                ?'Current CIPC disclosure held; a separately authorized reviewer must verify the official source'
-                :currentDirectorReadiness.value.status==='CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED'
-                ?'CIPC enquiry image held as supporting evidence; official current disclosure still required'
-                :currentDirectorReadiness.value.status==='INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED'
-                ?'Original CIPC Director appointment documented; current standing still requires confirmation'
-                :currentDirectorReadiness.value.next_step==='OFFICIAL_CURRENT_DISCLOSURE_REQUIRED'
-                ?'Current official CIPC disclosure required to establish director standing'
-                :'Official CIPC evidence required'}
-            </span>
-          </p>}
         {currentDirectorReadiness.status==='UNAVAILABLE'&&<p role="status" className="founderEmployment__statusAttention">
           Director verification check unavailable. Existing certificate custody remains unchanged.
         </p>}
-        {false&&currentDirectorReadiness.status==='VERIFIED'&&currentDirectorReadiness.value.initial_director_appointment_documented&&
-          <p className="founderEmployment__custodyNote" role="status">
-            <span className="founderEmployment__statusSuccess">Original CIPC Director appointment documented</span>
-            <span className="founderEmployment__statusInfo"> · Appointed {currentDirectorReadiness.value.initial_director_appointment_date}</span>
-            <span className="founderEmployment__statusAttention"> · Current Director standing pending</span>
-          </p>}
         {custodiedCor143&&!originalDirectorNotice&&!addingDisclosure&&<button type="button" className="founderEmployment__button"
           onClick={()=>{setAddingDisclosure(true);setDocumentKind('CIPC_COR14_1A');setDocumentDate('2024-10-30');setDateCalendarOpen(false);setDocumentFile(null);setDocumentKey('');}}>
           Register recovered initial Director notice (CoR14.1A)
