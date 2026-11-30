@@ -80,6 +80,11 @@ const css=`
 .founderEmployment__receiptAudit{border-top:1px solid #dce5ef;padding-top:9px;max-width:100%}
 .founderEmployment__receiptAudit summary{font-size:12px;font-weight:700;color:#174578!important;-webkit-text-fill-color:#174578!important;cursor:pointer;width:max-content;max-width:100%}
 .founderEmployment__receiptAudit summary:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+
+.founderEmployment__receiptHistoryButton{display:inline-flex;align-items:center;border:0;padding:5px 0;margin-top:7px;background:transparent;color:#174578!important;-webkit-text-fill-color:#174578!important;font-size:12px;font-weight:700;cursor:pointer}
+.founderEmployment__receiptHistoryButton:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.founderEmployment__receiptHistory{margin:4px 0;padding-left:20px;font-size:12px;line-height:1.6;color:#263e58}
+
 .founderEmployment__receiptAudit dl{display:grid;gap:8px;margin:12px 0 0;font-size:12px}
 .founderEmployment__receiptAudit dl>div{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:12px;align-items:baseline}
 .founderEmployment__receiptAudit dt{font-weight:700;color:#536782}
@@ -191,6 +196,7 @@ export default function FounderEmploymentReadiness({
   const [lifecycleCalendarOpen,setLifecycleCalendarOpen]=useState(false);
   const [lifecycleAcknowledged,setLifecycleAcknowledged]=useState(false);
   const [lifecycleResult,setLifecycleResult]=useState({status:'IDLE',message:''});
+  const [lifecycleHistory,setLifecycleHistory]=useState({status:'IDLE',items:[]});
   const [instructionStart,setInstructionStart]=useState('');
   const [instructionCalendarOpen,setInstructionCalendarOpen]=useState(false);
   const [instructionMonth,setInstructionMonth]=useState(()=>{
@@ -397,7 +403,7 @@ export default function FounderEmploymentReadiness({
   },[scope,admitted]);
   useEffect(()=>{void refreshInstructions();return()=>{instructionSeq.current+=1;}},[refreshInstructions]);
   useEffect(()=>{
-    setInstructionExpanded(false);setLifecycleMode('NONE');setLifecycleStart('');setLifecycleCalendarOpen(false);setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
+    setInstructionExpanded(false);setLifecycleMode('NONE');setLifecycleStart('');setLifecycleCalendarOpen(false);setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});setLifecycleHistory({status:'IDLE',items:[]});setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
     setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
   },[scope]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
@@ -481,6 +487,33 @@ export default function FounderEmploymentReadiness({
       && (record.revision===undefined||data.current_status===record.status)
       && data.event_persisted===true && data.instruction_persisted===true
       && data.employee_admitted===false;
+  };
+  const loadLifecycleHistory=async()=>{
+    if(!existingInstruction||lifecycleHistory.status==='PENDING')return;
+    const requested=scope;
+    setLifecycleHistory({status:'PENDING',items:[]});
+    try{
+      const response=await api.get(
+        '/hr/founder/employment-instructions/'+existingInstruction.instruction_id+'/audit',
+        {headers:{'X-Tenant-ID':TENANT}});
+      if(scopeRef.current!==requested)return;
+      const data=response?.data;
+      const revision=existingInstruction.revision??1;
+      const valid=data?.schema==='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION-AUDIT/V1'
+        && data.tenant_id===TENANT&&data.instruction_id===existingInstruction.instruction_id
+        && data.execution_id===existingInstruction.execution_id
+        && data.event_persisted===true&&data.instruction_persisted===true
+        && data.employee_admitted===false&&data.revision===revision
+        && Array.isArray(data.history)&&data.history.length===revision
+        && data.history.every((item,index)=>item.revision===index+1
+          && typeof item.event_type==='string'&&typeof item.occurred_at==='string')
+        && data.history[revision-1]?.event_type===existingInstruction.last_event_type;
+      if(!valid)throw Error('FOUNDER_EMPLOYMENT_AUDIT_CHAIN_INVALID');
+      setLifecycleHistory({status:'VERIFIED',items:data.history});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      setLifecycleHistory({status:'FAILED',items:[]});
+    }
   };
   const submitLifecycle=async action=>{
     if(!existingInstruction||lifecycleResult.status==='PENDING'||!lifecycleAcknowledged
@@ -1087,8 +1120,25 @@ export default function FounderEmploymentReadiness({
               <div><dt>Execution reference</dt><dd>{existingInstruction.execution_id||'Not returned by EOS'}</dd></div>
               <div><dt>Instruction state</dt><dd>{existingInstruction.status}</dd></div>
               <div><dt>Source</dt><dd>Authenticated EOS persisted readback</dd></div>
+              <div><dt>Revision</dt><dd>{existingInstruction.revision??1}</dd></div>
               {(instructionSubmit.status==='SAVED'||lifecycleResult.status==='SAVED')&&<div><dt>Audit verification</dt><dd className="founderEmployment__receiptSuccess">Persisted instruction and immutable audit confirmed</dd></div>}
             </dl>
+            <button className="founderEmployment__receiptHistoryButton" type="button"
+              onClick={()=>void loadLifecycleHistory()} disabled={lifecycleHistory.status==='PENDING'}>
+              {lifecycleHistory.status==='PENDING'?'Checking history…':'Verify change history'}
+            </button>
+            {lifecycleHistory.status==='FAILED'&&<p role="alert" className="founderEmployment__receiptAttentionText">
+              EOS audit history could not be verified.
+            </p>}
+            {lifecycleHistory.status==='VERIFIED'&&<ol className="founderEmployment__receiptHistory" aria-label="Verified instruction changes">
+              {lifecycleHistory.items.map(item=><li key={item.revision}>
+                <strong>Revision {item.revision}</strong> ·
+                {item.event_type==='FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED'?' Preparation requested'
+                 :item.event_type==='FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED'?' Preparation cancelled'
+                 :' Start date changed'}
+                <span> · {item.occurred_at.slice(0,10)}</span>
+              </li>)}
+            </ol>}
           </details>
         </div>
         :currentInstructions.status==='VERIFIED'
