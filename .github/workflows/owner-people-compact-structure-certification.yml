@@ -5,12 +5,12 @@
 # ABSOLUTE CANONICAL PATH: .github/workflows/owner-people-compact-structure-certification.yml
 # COLLABORATION / OWNERSHIP: Owner People Governance UI.
 # CERTIFICATION / UPDATE DATE: 2026-11-30
-# CHANGELOG: v1.0.0-OWNER-PEOPLE-ON-DEMAND-STRUCTURE-CERT.
+# CHANGELOG: v1.0.0-OWNER-PEOPLE-ON-DEMAND-STRUCTURE-CERT certifies source-scoped compact record UX, search and production build.
 # COMPLIANCE: AGENTS.md, POPIA sec 19.
 # SECURITY / PRIVACY POSTURE: Synthetic tests; no tenant data.
 # TENANT BOUNDARY: Existing API auth/capacity checks unchanged.
 # AUTHORITY BOUNDARY: No IAM change or permission synthesis.
-# FINANCIAL AUTHORITY: No financial commands.
+# FINANCIAL AUTHORITY BOUNDARY: No financial commands.
 name: WILSY Owner People Compact Structure Certification
 on:
   pull_request:
