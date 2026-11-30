@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 exact-tenant employment offer work queue certification.
-VERSION: v1.1.0-HR18-OFFER-SOURCE-FACET-CERT
+VERSION: v1.1.1-HR18-IMMUTABLE-FIXTURE-DIGEST
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Real replica-set verification of canonical filtered paging, sorting, status and tenant identity.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_workqueue_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 source queue and policy-routed offer work.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.1.0-HR18-OFFER-SOURCE-FACET-CERT verifies real-Mongo server exact requisition, position, location and employment type filters, combining tenant guards with no accidental regex/foreign data disclosure.\nHISTORICAL CHANGELOG: v1.0.0-HR18-FILTERED-OFFER-QUEUE-CERT certifies status, identity and expiry sort.
+CHANGELOG: v1.1.1-HR18-IMMUTABLE-FIXTURE-DIGEST recalculates synthetic offer fingerprint when test source terms change, preserving sovereign integrity enforcement.\nHISTORICAL CHANGELOG: v1.1.0-HR18-OFFER-SOURCE-FACET-CERT checks exact source facets and tenant isolation.\nHISTORICAL CHANGELOG: v1.0.0-HR18-FILTERED-OFFER-QUEUE-CERT certifies status, identity and expiry sort.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic identities/terms only, no applicant contact data.
 TENANT BOUNDARY: Every query remains inside the caller's exact tenant.
@@ -66,7 +66,7 @@ def test_offers_filtered_page_and_tenant_scope_remain_source_atomic():
 
         item1 = _offer(alpha, "OFR-A-01", 0, 30, "CAN-SYNTH-01")
         item2_base = _offer(alpha, "OFR-A-02", 2, 10, "CAN-SYNTH-02")
-        item2 = replace(item2_base, requisition_id="REQ-TEST-OPS",
+        item2 = replace(item2_base, fingerprint="", requisition_id="REQ-TEST-OPS",
                         terms=replace(item2_base.terms, position_title="Synthetic Operations Lead",
                                       work_location="Remote synthetic", employment_type="FIXED_TERM"))
         item3 = _offer(alpha, "OFR-A-03", 1, 20, "CAN-SYNTH-01")
@@ -122,7 +122,7 @@ def test_offers_filtered_page_and_tenant_scope_remain_source_atomic():
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_workqueue_real_mongo.py
-# VERSION: v1.1.0-HR18-OFFER-SOURCE-FACET-CERT
+# VERSION: v1.1.1-HR18-IMMUTABLE-FIXTURE-DIGEST
 # AUTHORITY BOUNDARY: Synthetic registry test; EOS route still independently requires offer-read IAM.
 # TENANT POSTURE: Queries, counts and sort always preserve the caller tenant.
 # FAIL-CLOSED POSTURE: Invalid statuses and sort modes cannot bypass admission.
