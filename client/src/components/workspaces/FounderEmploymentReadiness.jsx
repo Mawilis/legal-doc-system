@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE
+ * VERSION: v1.9.1-SEMANTIC-STATE-STATUS-CERT
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.9.1-SEMANTIC-STATE-STATUS-CERT distinguishes encrypted custody success, separate director verification pending, date passed, future date and agreement action required with compact semantic status styling.\n * HISTORICAL CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -47,7 +47,15 @@ const css=`
 .founderEmployment__item p{font-size:12px;line-height:1.5;margin:0;color:#49617c!important;-webkit-text-fill-color:#49617c!important}
 .founderEmployment__status{border:1px solid #a3b6cf;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:800;background:#edf2f8}
 .founderEmployment__status--ready{border-color:#137655;background:#e7f8f0;color:#086343!important;-webkit-text-fill-color:#086343!important}
-.founderEmployment__status--pending{border-color:#b3a17f;background:#f5f1e8}
+.founderEmployment__status--pending{border-color:#b3a17f;background:#f5f1e8;color:#805200!important;-webkit-text-fill-color:#805200!important}
+.founderEmployment__status--attention{border-color:#c38c34;background:#fff2d8;color:#805200!important;-webkit-text-fill-color:#805200!important}
+.founderEmployment__statusSuccess{color:#126346!important;-webkit-text-fill-color:#126346!important;font-weight:750}
+.founderEmployment__statusAttention{color:#805200!important;-webkit-text-fill-color:#805200!important;font-weight:750}
+.founderEmployment__statusInfo{color:#254b72!important;-webkit-text-fill-color:#254b72!important;font-weight:650}
+.founderEmployment__statusNeutral{color:#4b6078!important;-webkit-text-fill-color:#4b6078!important}
+.founderEmployment__custodyStates{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px}
+.founderEmployment__custodyNote{margin:0;line-height:1.5;font-size:12px;border-top:1px solid #dce5ef;padding-top:9px}
+@media(max-width:650px){.founderEmployment__custodyStates{justify-content:flex-start}}
 .founderEmployment__actions{display:flex;gap:9px;flex-wrap:wrap}
 .founderEmployment__button{padding:9px 13px;min-height:42px;border:1px solid #9db2d1;border-radius:8px;background:#fff;color:#153c75!important;-webkit-text-fill-color:#153c75!important;font-size:13px;font-weight:750;cursor:pointer}
 .founderEmployment__button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
@@ -907,18 +915,31 @@ export default function FounderEmploymentReadiness({
       </div>
       {currentEvidence.status==='VERIFIED'?<>
         {currentEvidence.items.length===0&&<p className="ownerPeople__meta">No corporate evidence registered under this principal.</p>}
-        {currentEvidence.items.map(item=><div key={item.evidence_id} className="founderEmployment__item">
-          <div><strong>{item.document_kind==='CIPC_COR14_3'?'CIPC registration certificate':'CIPC disclosure'}</strong>
-            <p>{item.evidence_id} · Document dated {item.claimed_document_date}</p></div>
-          <span className="founderEmployment__status founderEmployment__status--pending">
-            {item.status==='UPLOAD_PENDING'?'Upload incomplete'
-              :item.status==='INDEPENDENT_REVIEW_RECORDED'?'Independent review recorded · identity unverified'
-              :'Held · awaiting verification'}
-          </span>
-        </div>)}
-        {custodiedCor143&&<p className="founderEmployment__notice" role="status">
-          Registration certificate already in encrypted EOS custody. Original issue date: <strong>{custodiedCor143.claimed_document_date}</strong>.
-          No further certificate upload or date entry is needed. Current director verification remains separate.
+        {currentEvidence.items.map(item=>{
+          const reviewRecorded=item.status==='INDEPENDENT_REVIEW_RECORDED';
+          const held=item.status==='CUSTODIED_PENDING_VERIFICATION';
+          const uploaded=item.status==='UPLOAD_PENDING';
+          return <div key={item.evidence_id} className="founderEmployment__item">
+            <div><strong>{item.document_kind==='CIPC_COR14_3'?'CIPC registration certificate':'CIPC disclosure'}</strong>
+              <p className="founderEmployment__receiptMeta">{item.evidence_id} ·
+                <span className="founderEmployment__statusInfo"> Document dated {item.claimed_document_date}</span>
+              </p></div>
+            <div className="founderEmployment__custodyStates" role="group" aria-label="Document custody and verification status">
+              {!uploaded&&<span className="founderEmployment__status founderEmployment__status--ready">
+                Encrypted custody verified
+              </span>}
+              <span className={'founderEmployment__status '+(reviewRecorded||held?'founderEmployment__status--attention':'founderEmployment__status--pending')}>
+                {uploaded?'Upload incomplete'
+                  :reviewRecorded?'Review recorded · Director unverified'
+                  :'Director verification pending'}
+              </span>
+            </div>
+          </div>;
+        })}
+        {custodiedCor143&&<p className="founderEmployment__custodyNote" role="status">
+          <span className="founderEmployment__statusSuccess">Registration certificate securely held</span>
+          <span className="founderEmployment__statusInfo"> · Issued {custodiedCor143.claimed_document_date}</span>
+          <span className="founderEmployment__statusAttention"> · Current director verification outstanding</span>
         </p>}
         {custodiedCor143&&!addingDisclosure&&<button type="button" className="founderEmployment__button"
           onClick={()=>{setAddingDisclosure(true);setDocumentKind('CIPC_CURRENT_DISCLOSURE');setDocumentDate('');setDateCalendarOpen(false);}}>
@@ -1030,7 +1051,7 @@ export default function FounderEmploymentReadiness({
               <strong className={existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'?'founderEmployment__receiptAttentionText':'founderEmployment__receiptSuccess'}>
                 {existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Staffing source changed':'Preparation instruction recorded'}
               </strong>
-              <p className="founderEmployment__receiptMeta">Intended start: {existingInstruction.intended_start_date}</p>
+              <p className="founderEmployment__receiptMeta">Intended start: <span className={existingInstruction.status==='CANCELLED'?'founderEmployment__statusNeutral':existingInstruction.intended_start_date<instructionTodayIso?'founderEmployment__statusAttention':'founderEmployment__statusInfo'}>{existingInstruction.intended_start_date}</span>{existingInstruction.status!=='CANCELLED'&&existingInstruction.intended_start_date<instructionTodayIso&&<span className="founderEmployment__statusAttention"> · Date passed</span>}</p>
             </div>
           </div>
           {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&<div className="founderEmployment__lifecycle">
@@ -1111,7 +1132,9 @@ export default function FounderEmploymentReadiness({
             </p>}
           </div>}
           {existingInstruction.status!=='CANCELLED'&&<p className="founderEmployment__receiptNext">
-            <strong>Next:</strong> Signed agreement and identity-bound acceptance required before employee admission.
+            <strong className="founderEmployment__statusAttention">Next · Action required:</strong>
+            <span className="founderEmployment__statusAttention"> Signed agreement and identity-bound acceptance</span>
+            <span className="founderEmployment__statusNeutral"> before employee admission.</span>
           </p>}
           <details className="founderEmployment__receiptAudit">
             <summary>View EOS instruction and audit evidence</summary>
@@ -1242,7 +1265,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE
+// VERSION: v1.9.1-SEMANTIC-STATE-STATUS-CERT
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
