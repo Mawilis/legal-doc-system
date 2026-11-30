@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS privacy-preserving SES employment-offer notice adapter.
-VERSION: v1.0.0-SES-SOURCE-BOUND-OFFER-NOTICE
+VERSION: v1.0.1-STRICT-SECURE-PORTAL-URL
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Submit one source-bound, consent-verified secure-portal offer notice to SES without claiming recipient delivery.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_ses_dispatch_adapter.py
 COLLABORATION / OWNERSHIP: Independently authorized HR delivery worker, canonical outbox, protected profile, signed document custody and verified candidate portal.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-SES-SOURCE-BOUND-OFFER-NOTICE prevents compensation and offer PDF leaking into email, validates a verified same-tenant outbox claim and a secure invitation token, and returns only a provider-acceptance receipt.
+CHANGELOG: v1.0.1-STRICT-SECURE-PORTAL-URL rejects malformed secure portal ports with a bounded domain error before SES call.\nHISTORICAL CHANGELOG: v1.0.0-SES-SOURCE-BOUND-OFFER-NOTICE prevents compensation and offer PDF leaking into email, validates a verified same-tenant outbox claim and a secure invitation token, and returns only a provider-acceptance receipt.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; AWS SES message-event semantics.
 SECURITY / PRIVACY POSTURE: No employment terms or candidate identity documents sent by email; portal must be live and protected; no automatic retry after ambiguous provider outcome.
 TENANT BOUNDARY: Verified contact, candidate, offer, document and dispatch intent must match the exact tenant.
@@ -134,8 +134,12 @@ def submit_offer_notice_to_ses(
         raise OfferSesDispatchError("OFFER_SES_PORTAL_NOT_VERIFIED")
     url = urlsplit(_text(source.secure_portal_url, "PORTAL_URL", 2048))
     expected_host = _text(source.secure_portal_hostname, "PORTAL_HOST", 255).lower()
+    try:
+        supplied_port = url.port
+    except ValueError as exc:
+        raise OfferSesDispatchError("OFFER_SES_PORTAL_ORIGIN_INVALID") from exc
     if (url.scheme != "https" or url.hostname != expected_host or
-        url.port not in (None, 443) or url.username or url.password or url.fragment or
+        supplied_port not in (None, 443) or url.username or url.password or url.fragment or
         not url.path.startswith("/offers/")):
         raise OfferSesDispatchError("OFFER_SES_PORTAL_ORIGIN_INVALID")
     tokens = parse_qs(url.query, strict_parsing=True)
@@ -184,7 +188,7 @@ def submit_offer_notice_to_ses(
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_ses_dispatch_adapter.py
-# VERSION: v1.0.0-SES-SOURCE-BOUND-OFFER-NOTICE
+# VERSION: v1.0.1-STRICT-SECURE-PORTAL-URL
 # AUTHORITY BOUNDARY: Caller validates EOS sender/recipient evidence and manages transaction; adapter only invokes SES.
 # TENANT POSTURE: Exact tenant, offer, candidate and revision are tied to one claimed outbox intent.
 # FAIL-CLOSED POSTURE: No signed custody, verified recipient, secure portal or SES config means no provider call; SES acceptance never means delivery.
