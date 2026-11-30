@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 pre-dispatch approved offer withdrawal command.
-VERSION: v1.0.0-APPROVED-OFFER-WITHDRAWAL-GOVERNANCE
+VERSION: v1.0.1-HR18-BSON-UTC-REPLAY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Atomically withdraw only an independently approved, undispatched offer, with exact revision and durable reason/actor evidence, never revoke after provider handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_pre_dispatch_withdrawal.py
 COLLABORATION / OWNERSHIP: Authenticated EOS offer exception API, HiringLifecycleRegistry, OfferDeliveryOutbox, OfferPortalInvitationRegistry, immutable offer event chain and withdrawal reason audit.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-APPROVED-OFFER-WITHDRAWAL-GOVERNANCE implements pre-dispatch-only withdrawal with caller-owned transaction, source replay proof, verified absence of outbox/invitations, revision and reason custody.
+CHANGELOG: v1.0.1-HR18-BSON-UTC-REPLAY normalizes Mongo UTC BSON replay timestamps and denies malformed audit clocks; forbids a suspicious pre-sent source before withdrawal.\nHISTORICAL CHANGELOG: v1.0.0-APPROVED-OFFER-WITHDRAWAL-GOVERNANCE implements reason-bound pre-dispatch withdrawal.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC2 CC7.2.
 SECURITY / PRIVACY POSTURE: No candidate contact or PII; approved reason stored only inside protected tenant-scoped audit collection, never provider output.
 TENANT BOUNDARY: Every canonical offer, invitation, outbox and audit record remains exact-tenant scoped; absence in another tenant is not disclosed.
@@ -135,17 +135,28 @@ def withdraw_approved_undispatched_offer(
                 or not hmac.compare_digest(str(audit.get("command_sha3_512", "")), digest)
             ):
                 raise OfferWithdrawalError("HR18_WITHDRAW_REPLAY_EVIDENCE_INVALID")
+            audit_when = audit.get("occurred_at")
+            if not isinstance(audit_when, datetime):
+                raise OfferWithdrawalError("HR18_WITHDRAW_REPLAY_CLOCK_INVALID")
+            # MongoDB stores BSON Date as UTC and PyMongo decodes it as naive
+            # UTC unless tz_aware is configured. Preserve its actual instant;
+            # never manufacture the original issue time.
+            replay_utc = (audit_when.replace(tzinfo=timezone.utc)
+                          if audit_when.tzinfo is None
+                          else audit_when.astimezone(timezone.utc))
             return replay, OfferWithdrawalReceipt(
                 tenant_id=tenant_id, offer_id=offer_id,
                 actor_principal_id=actor_principal_id,
                 source_revision=expected_revision,
                 withdrawn_revision=replay.revision,
-                command_sha3_512=digest, occurred_at=audit["occurred_at"],
+                command_sha3_512=digest, occurred_at=replay_utc,
             )
 
         current = registry.get_offer(tenant_id=tenant_id, offer_id=offer_id, session=session)
         if current.revision != expected_revision:
             raise OfferWithdrawalError("HR18_WITHDRAW_SOURCE_STALE")
+        if current.sent_at is not None or current.acceptance is not None or current.decline_evidence is not None:
+            raise OfferWithdrawalError("HR18_WITHDRAW_SOURCE_ALREADY_EXPOSED")
         if current.status is not OfferStatus.APPROVED or current.decision is None or not current.decision.approved:
             raise OfferWithdrawalError("HR18_WITHDRAW_STATE_NOT_ADMITTED")
         if current.decision.actor_principal_id == current.prepared_by_principal_id:
@@ -196,7 +207,7 @@ def withdraw_approved_undispatched_offer(
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_pre_dispatch_withdrawal.py
-# VERSION: v1.0.0-APPROVED-OFFER-WITHDRAWAL-GOVERNANCE
+# VERSION: v1.0.1-HR18-BSON-UTC-REPLAY
 # AUTHORITY BOUNDARY: Dedicated EOS withdraw IAM required; service cannot create a grant or withdraw after delivery or invitation.
 # TENANT POSTURE: Canonical offer, outbox, portal and audit all use exact tenant and caller-owned Mongo session.
 # FAIL-CLOSED POSTURE: Any dispatch or invitation, stale revision, missing reason/audit or replay drift rejects transaction.
