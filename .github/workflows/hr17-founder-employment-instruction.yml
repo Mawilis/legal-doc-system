@@ -1,11 +1,12 @@
 # TITLE: WILSY HR17 Founder Employment Instruction Certification
-# VERSION: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CERT
+# VERSION: v1.1.0-HR17-STRICT-TRANSPORT-CERT
 # AUTHORITY: Exact-head synthetic HTTP certification, no live employee creation.
 # EPITOME: Verify source-approved Founder preparation transaction and audit.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr17-founder-employment-instruction.yml
 # COLLABORATION / OWNERSHIP: HR17 router and Founder People workspace.
 # CERTIFICATION / UPDATE DATE: 2026-11-30
-# CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CERT adds HTTP and source checks.
+# CHANGELOG: v1.1.0-HR17-STRICT-TRANSPORT-CERT includes transport source changes and actual Axios interceptor contract regression in HR17 exact-head CI.
+# HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CERT adds HTTP and source checks.
 # COMPLIANCE: AGENTS.md; POPIA section 19.
 # SECURITY / PRIVACY POSTURE: Synthetic data only, no secrets.
 # TENANT BOUNDARY: Canonical tenant and wrong-tenant denial.
@@ -21,6 +22,8 @@ on:
       - "tools/eos/api/server.py"
       - "tests/unit/test_hr17_founder_employment_instruction_http.py"
       - "client/src/components/workspaces/FounderEmploymentReadiness.jsx"
+      - "client/src/services/api.js"
+      - "client/src/__tests__/services/api.test.js"
       - "client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js"
       - ".github/workflows/hr17-founder-employment-instruction.yml"
   workflow_dispatch:
@@ -62,11 +65,11 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci --include=dev --no-audit --no-fund --progress=false
-      - run: npx vitest run src/__tests__/components/hr16FounderEmploymentReadiness.test.js src/__tests__/components/hr17FounderEmploymentInstruction.test.js --maxWorkers=1
+      - run: npx vitest run src/__tests__/services/api.test.js src/__tests__/components/hr16FounderEmploymentReadiness.test.js src/__tests__/components/hr17FounderEmploymentInstruction.test.js --maxWorkers=1
       - run: npm run build
 
 # ARTIFACT: .github/workflows/hr17-founder-employment-instruction.yml
-# VERSION: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CERT
+# VERSION: v1.1.0-HR17-STRICT-TRANSPORT-CERT
 # AUTHORITY BOUNDARY: Tests never grant employee status or identity.
 # TENANT POSTURE: Current exact WILSY source-bound Founder only.
 # FAIL-CLOSED POSTURE: Any compile or test failure blocks merge.
