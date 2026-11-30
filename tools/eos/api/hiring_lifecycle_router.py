@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT
+VERSION: v2.8.0-CANONICAL-OFFER-FACET-FILTERS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,9 +7,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts three strictly separate EOS-authorized, read-only bulk preflight routes (submit/decision/dispatch). None performs mutations or grants batch approval.
+  v2.8.0-CANONICAL-OFFER-FACET-FILTERS — Adds independently authorized exact source requisition, position, location and employment type list filters; no arbitrary organization joins or raw candidate PII.\n  HISTORICAL v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts IAM-separate read-only batch preview.
   HISTORICAL v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts candidate-only protected offer review, retaining disabled acceptance.
-  v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Preserves the V1 unfiltered offer page response shape while emitting explicit sort/filter metadata only for actual filtered requests.
+  v2.8.0-CANONICAL-OFFER-FACET-FILTERS — Preserves the V1 unfiltered offer page response shape while emitting explicit sort/filter metadata only for actual filtered requests.
   HISTORICAL v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS — Adds authorized server-side status, exact offer/candidate identity filters and expiry-aware sorting to consistent offer pages.
   HISTORICAL v2.4.1-TENANT-OFFER-DELIVERY-READBACK — Joins exact-tenant dispatch status into canonical paginated and detail reads so UI cannot infer delivery from SENT.
   HISTORICAL v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
@@ -131,7 +131,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT"
+VERSION = "v2.8.0-CANONICAL-OFFER-FACET-FILTERS"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1025,6 +1025,10 @@ async def list_offers(
     status: OfferStatus | None = Query(default=None),
     offer_id: str | None = Query(default=None, min_length=1, max_length=180),
     candidate_id: str | None = Query(default=None, min_length=1, max_length=180),
+    requisition_id: str | None = Query(default=None, min_length=1, max_length=180),
+    position_title: str | None = Query(default=None, min_length=1, max_length=240),
+    work_location: str | None = Query(default=None, min_length=1, max_length=240),
+    employment_type: str | None = Query(default=None, min_length=1, max_length=120),
     sort: Literal["newest", "oldest", "expiry_soon"] = Query(default="newest"),
     context: TenantAuthorizationContext = Depends(_OFFER_READ),
 ):
@@ -1037,7 +1041,10 @@ async def list_offers(
         items, total = registry.list_offers(
             tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
             status=status.value if status is not None else None,
-            offer_id=offer_id, candidate_id=candidate_id, sort=sort,
+            offer_id=offer_id, candidate_id=candidate_id,
+            requisition_id=requisition_id, position_title=position_title,
+            work_location=work_location, employment_type=employment_type,
+            sort=sort,
         )
         outbox = OfferDeliveryOutbox(
             database[OfferDeliveryOutbox.COLLECTION],
@@ -1068,10 +1075,16 @@ async def list_offers(
     }
     # The unfiltered canonical response retains its certified V1 envelope;
     # explicit query metadata is added only for non-default server filters.
-    if status is not None or offer_id is not None or candidate_id is not None or sort != "newest":
+    if (status is not None or offer_id is not None or candidate_id is not None
+        or requisition_id is not None or position_title is not None
+        or work_location is not None or employment_type is not None or sort != "newest"):
         page["sort"] = sort
         page["filters"] = {"status": status.value if status is not None else None,
-                           "offer_id": offer_id, "candidate_id": candidate_id}
+                           "offer_id": offer_id, "candidate_id": candidate_id,
+                           "requisition_id": requisition_id,
+                           "position_title": position_title,
+                           "work_location": work_location,
+                           "employment_type": employment_type}
     return page
 
 
@@ -1616,7 +1629,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT
+# VERSION: v2.8.0-CANONICAL-OFFER-FACET-FILTERS
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
