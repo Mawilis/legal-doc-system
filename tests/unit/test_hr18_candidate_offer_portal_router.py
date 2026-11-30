@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 authenticated candidate offer review HTTP boundary certification.
-VERSION: v1.0.1-SELECTED-CANDIDATE-CAPACITY
+VERSION: v1.0.2-UNIFORM-EXISTENCE-DENIAL
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify mounted candidate-only HTTPS-compatible POST review contract, independent authentication and no acceptance side effect.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_candidate_offer_portal_router.py
 COLLABORATION / OWNERSHIP: Hiring lifecycle router, candidate portal auth dependency and authenticated EOS principal context.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-SELECTED-CANDIDATE-CAPACITY models the dedicated selected candidate workspace and revisions required by EOS global-session currentness.\nHISTORICAL CHANGELOG: v1.0.0-CANDIDATE-ONLY-HTTP-REVIEW-CERT covers authentication and route mounting.
+CHANGELOG: v1.0.2-UNIFORM-EXISTENCE-DENIAL certifies missing protected source uses uniform 403 and does not disclose tenant offer existence.\nHISTORICAL CHANGELOG: v1.0.1-SELECTED-CANDIDATE-CAPACITY models selected candidate workspace and currentness revisions.\nHISTORICAL CHANGELOG: v1.0.0-CANDIDATE-ONLY-HTTP-REVIEW-CERT covers authentication and route mounting.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No actual JWT, emails, domain, candidate PII or signed document bytes.
 TENANT BOUNDARY: Route requires tenant ID but protected source separately validates exact enrollment and issuer proof.
@@ -116,12 +116,12 @@ def test_missing_tenant_or_short_bearer_is_rejected(web):
 
 def test_missing_governed_source_never_claims_review(web, monkeypatch):
     def unavailable(**kwargs):
-        raise HTTPException(503, detail="HR18_CANDIDATE_REVIEW_SOURCE_UNAVAILABLE")
+        raise HTTPException(403, detail="HR18_CANDIDATE_REVIEW_NOT_ADMITTED")
     monkeypatch.setattr(portal, "_admit_review", unavailable)
     response = web.post(PATH, headers={"X-Tenant-ID": TENANT},
                         json={"invitation_token": TOKEN})
-    assert response.status_code == 503
-    assert response.json()["detail"] == "HR18_CANDIDATE_REVIEW_SOURCE_UNAVAILABLE"
+    assert response.status_code == 403
+    assert response.json()["detail"] == "HR18_CANDIDATE_REVIEW_NOT_ADMITTED"
 
 
 def test_no_current_authenticated_session_denies_before_source(web, monkeypatch):
@@ -138,7 +138,7 @@ def test_no_current_authenticated_session_denies_before_source(web, monkeypatch)
 
 
 # ARTIFACT: tests/unit/test_hr18_candidate_offer_portal_router.py
-# VERSION: v1.0.1-SELECTED-CANDIDATE-CAPACITY
+# VERSION: v1.0.2-UNIFORM-EXISTENCE-DENIAL
 # AUTHORITY BOUNDARY: API tests override JWT authentication only in synthetic TestClient.
 # TENANT POSTURE: Exact source checks remain mandatory in production helper.
 # FAIL-CLOSED POSTURE: Missing authenticated session, source evidence or malformed body denies.
