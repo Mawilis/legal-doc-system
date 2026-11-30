@@ -1,11 +1,12 @@
 """TITLE: WILSY EOS employment-offer delivery outbox and receipt registry.
-VERSION: v1.1.0-NO-AMBIGUOUS-RESEND
+VERSION: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Tenant-bound, source-revision-bound durable offer dispatch intent and independent delivery receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_delivery_outbox.py
 COLLABORATION / OWNERSHIP: Authenticated hiring lifecycle router; only an independently admitted delivery worker may claim and deliver intents.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.1.0-NO-AMBIGUOUS-RESEND forbids automatic retries of expired in-flight deliveries, records reconciliation-required outcomes and admits retry only after proof of no provider side effect.\nHISTORICAL CHANGELOG: v1.0.1-OFFER-LEASE-RECOVERY permits bounded recovery of expired leases and rejects provider message-ID mismatch.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-OUTBOX-FOUNDATION introduces MongoDB transactional dispatch intents, leases, backoff, dead-letter and receipt separation, with no invented provider acceptance or delivery.
+CHANGELOG: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE immediately quarantines provider-ambiguous SDK outcomes in an exact-tenant transaction, preventing accidental duplicate offers.
+HISTORICAL CHANGELOG: v1.1.0-NO-AMBIGUOUS-RESEND forbids automatic retries of expired in-flight deliveries, records reconciliation-required outcomes and admits retry only after proof of no provider side effect.\nHISTORICAL CHANGELOG: v1.0.1-OFFER-LEASE-RECOVERY permits bounded recovery of expired leases and rejects provider message-ID mismatch.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-OUTBOX-FOUNDATION introduces MongoDB transactional dispatch intents, leases, backoff, dead-letter and receipt separation, with no invented provider acceptance or delivery.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; AWS SES delivery-event contract.
 SECURITY / PRIVACY POSTURE: No candidate PII, email addresses or offer compensation in outbox or events; fail closed on revision drift.
 TENANT BOUNDARY: Every lookup, update and unique index is scoped by authenticated tenant.
@@ -217,6 +218,39 @@ class OfferDeliveryOutbox:
                     kind=outcome, when=now, data={"provider_message_id": provider_message_id}, session=session)
         return updated
 
+    def mark_provider_outcome_uncertain(self, *, tenant_id: str, offer_id: str,
+                                        worker_id: str, now: datetime,
+                                        session: Any) -> dict[str, Any]:
+        """Quarantine an ambiguous provider failure without re-sending.
+
+        For SDK exceptions after an attempted call, external acceptance may
+        have occurred. The authorized worker records a reconciliation request
+        rather than scheduling another send. No recipient delivery is claimed.
+        """
+        tenant_id = self._ident(tenant_id, "TENANT")
+        offer_id = self._ident(offer_id, "OFFER")
+        worker_id = self._ident(worker_id, "WORKER")
+        now = self._clock(now)
+        result = self.current.find_one_and_update(
+            {"tenant_id": tenant_id, "offer_id": offer_id,
+             "state": "IN_FLIGHT", "worker_id": worker_id},
+            {"$set": {"state": "DELIVERY_UNCERTAIN",
+                      "last_failure_code": "PROVIDER_ACCEPTANCE_UNKNOWN",
+                      "next_attempt_at": None, "reconciliation_required_at": now},
+             "$unset": {"worker_id": "", "lease_expires_at": ""}},
+            return_document=ReturnDocument.AFTER, session=session,
+        )
+        if result is None:
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_CLAIM_INVALID")
+        self._event(tenant_id=tenant_id, offer_id=offer_id,
+                    event_id=self._fingerprint({"tenant": tenant_id, "offer": offer_id,
+                                                 "attempt": result["attempts"],
+                                                 "outcome": "PROVIDER_UNKNOWN"})[:32],
+                    kind="PROVIDER_OUTCOME_UNCERTAIN_RECONCILIATION_REQUIRED", when=now,
+                    data={"attempts": result["attempts"], "recipient_delivered": False},
+                    session=session)
+        return result
+
     def mark_expired_lease_uncertain(self, *, tenant_id: str, offer_id: str,
                                      now: datetime, session: Any) -> dict[str, Any] | None:
         """Stop automatic resend after ambiguous worker loss.
@@ -289,7 +323,7 @@ class OfferDeliveryOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_delivery_outbox.py
-# VERSION: v1.1.0-NO-AMBIGUOUS-RESEND
+# VERSION: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE
 # AUTHORITY BOUNDARY: Caller owns EOS IAM, provider webhook admission and MongoDB transaction.
 # TENANT POSTURE: Every current/event read and mutation uses exact tenant and offer.
 # FAIL-CLOSED POSTURE: Outbox intent is not provider acceptance; provider acceptance is not recipient delivery.
