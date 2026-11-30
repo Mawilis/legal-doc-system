@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.5.3-SOURCE-BACKED-CIPC-DATE
+ * VERSION: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -59,6 +59,19 @@ const css=`
 .founderEmployment__upload label{display:grid;gap:5px;font-size:12px;font-weight:700}
 .founderEmployment__upload input,.founderEmployment__upload select{background:#fff;border:1px solid #a0b5d2;padding:10px;border-radius:8px;min-height:43px;color:#193854;-webkit-text-fill-color:#193854}
 .founderEmployment__upload button{align-self:end}
+.founderEmployment__datePicker{display:grid;gap:7px;min-width:0}
+.founderEmployment__dateRow{display:flex;gap:7px;min-width:0}
+.founderEmployment__dateRow input{flex:1;min-width:0;cursor:pointer}
+.founderEmployment__dateRow button,.founderEmployment__calendar button{min-height:42px;border:1px solid #a0b5d2;border-radius:7px;background:#fff;color:#173b6e!important;-webkit-text-fill-color:#173b6e!important;font-size:13px;font-weight:700;cursor:pointer;padding:8px}
+.founderEmployment__calendar{border:1px solid #9db2d1;border-radius:9px;background:#fff;padding:12px;max-width:360px;box-shadow:0 6px 20px #173b6e1b;display:grid;gap:9px}
+.founderEmployment__calendarNav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.founderEmployment__calendarNav strong{font-size:13px;text-align:center}
+.founderEmployment__calendarGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.founderEmployment__calendarGrid span{text-align:center;font-size:11px;font-weight:700;color:#4a617d!important;-webkit-text-fill-color:#4a617d!important;line-height:32px}
+.founderEmployment__calendarGrid button{padding:0;min-height:35px}
+.founderEmployment__calendarGrid button[aria-pressed="true"]{background:#174578;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.founderEmployment__calendar button:disabled{opacity:.4;cursor:not-allowed}
+.founderEmployment__calendar button:focus-visible,.founderEmployment__dateRow button:focus-visible,.founderEmployment__dateRow input:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 .founderEmployment__pulse{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(230px,1fr);gap:16px;padding:15px;border:1px solid #cbd9e9;border-radius:10px;background:#f7fafd}
 .founderEmployment__pulseMain,.founderEmployment__pulseSide{min-width:0;display:grid;gap:8px;align-content:start}
 .founderEmployment__eyebrow{font-size:11px;font-weight:800;text-transform:uppercase!important;letter-spacing:.04em!important;color:#415a77!important}
@@ -113,6 +126,11 @@ export default function FounderEmploymentReadiness({
   const [evidence,setEvidence]=useState({scope:null,status:'PENDING',items:[],message:''});
   const [documentKind,setDocumentKind]=useState('CIPC_COR14_3');
   const [addingDisclosure,setAddingDisclosure]=useState(false);
+  const [dateCalendarOpen,setDateCalendarOpen]=useState(false);
+  const [dateCalendarMonth,setDateCalendarMonth]=useState(()=>{
+    const today=new Date();
+    return new Date(Date.UTC(today.getFullYear(),today.getMonth(),1)).toISOString().slice(0,7);
+  });
   const [documentDate,setDocumentDate]=useState('');
   const [documentFile,setDocumentFile]=useState(null);
   const [documentKey,setDocumentKey]=useState('');
@@ -174,7 +192,7 @@ export default function FounderEmploymentReadiness({
     }
   },[admitted,scope]);
   useEffect(()=>{void refreshEvidence();return()=>{evidenceSeq.current+=1;}},[refreshEvidence]);
-  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setAddingDisclosure(false);setUpload({status:'IDLE',message:''});},[scope]);
+  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setAddingDisclosure(false);setDateCalendarOpen(false);setUpload({status:'IDLE',message:''});},[scope]);
   const submitEvidence=async event=>{
     event.preventDefault();
     const currentScope=scope;
@@ -259,6 +277,15 @@ export default function FounderEmploymentReadiness({
       && ['CUSTODIED_PENDING_VERIFICATION','INDEPENDENT_REVIEW_RECORDED'].includes(item.status))
     :null;
   const uploadDocumentKind=custodiedCor143?'CIPC_CURRENT_DISCLOSURE':documentKind;
+  const [calendarYear,calendarMonthNumber]=dateCalendarMonth.split('-').map(Number);
+  const firstWeekday=new Date(Date.UTC(calendarYear,calendarMonthNumber-1,1)).getUTCDay();
+  const daysInCalendarMonth=new Date(Date.UTC(calendarYear,calendarMonthNumber,0)).getUTCDate();
+  const todayLocal=new Date();
+  const latestDate=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
+  const shiftCalendarMonth=delta=>{
+    const next=new Date(Date.UTC(calendarYear,calendarMonthNumber-1+delta,1));
+    setDateCalendarMonth(next.toISOString().slice(0,7));
+  };
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
   if(!admitted)return null;
   const positions=organizationVerified && Array.isArray(organizationRecords)
@@ -515,19 +542,49 @@ export default function FounderEmploymentReadiness({
           No further certificate upload or date entry is needed. Current director verification remains separate.
         </p>}
         {custodiedCor143&&!addingDisclosure&&<button type="button" className="founderEmployment__button"
-          onClick={()=>{setAddingDisclosure(true);setDocumentKind('CIPC_CURRENT_DISCLOSURE');setDocumentDate('');}}>
+          onClick={()=>{setAddingDisclosure(true);setDocumentKind('CIPC_CURRENT_DISCLOSURE');setDocumentDate('');setDateCalendarOpen(false);}}>
           Register a new current CIPC disclosure
         </button>}
         {(!custodiedCor143||addingDisclosure)&&<form className="founderEmployment__upload" onSubmit={submitEvidence}>
           <label>Document type
-            <select value={uploadDocumentKind} onChange={event=>{setDocumentKind(event.target.value);setDocumentDate('');setDocumentFile(null);setDocumentKey('');}}>
+            <select value={uploadDocumentKind} onChange={event=>{setDocumentKind(event.target.value);setDocumentDate('');setDateCalendarOpen(false);setDocumentFile(null);setDocumentKey('');}}>
               <option value="CIPC_COR14_3" disabled={Boolean(custodiedCor143)}>CIPC registration certificate (CoR14.3){custodiedCor143?' · already held':''}</option>
               <option value="CIPC_CURRENT_DISCLOSURE">Current CIPC company disclosure</option>
             </select>
           </label>
           <label>{custodiedCor143?'New disclosure issue date':'Document issue date'}
-            <input type="date" required value={documentDate} max={new Date().toISOString().slice(0,10)}
-              onChange={event=>setDocumentDate(event.target.value)}/>
+            <span className="founderEmployment__datePicker">
+              <span className="founderEmployment__dateRow">
+                <input type="text" readOnly required value={documentDate}
+                  aria-label="Selected CIPC document issue date" placeholder="Select issue date"
+                  onClick={()=>setDateCalendarOpen(true)}/>
+                <button type="button" aria-label="Open issue date calendar"
+                  aria-expanded={dateCalendarOpen} onClick={()=>setDateCalendarOpen(open=>!open)}>
+                  {dateCalendarOpen?'Close calendar':'Choose date'}
+                </button>
+              </span>
+              {dateCalendarOpen&&<span className="founderEmployment__calendar" role="group" aria-label="CIPC document issue date calendar">
+                <span className="founderEmployment__calendarNav">
+                  <button type="button" aria-label="Previous month" onClick={()=>shiftCalendarMonth(-1)}>‹</button>
+                  <strong>{new Date(Date.UTC(calendarYear,calendarMonthNumber-1,1)).toLocaleString('en-ZA',{month:'long',year:'numeric',timeZone:'UTC'})}</strong>
+                  <button type="button" aria-label="Next month" disabled={dateCalendarMonth>=latestDate.slice(0,7)}
+                    onClick={()=>shiftCalendarMonth(1)}>›</button>
+                </span>
+                <span className="founderEmployment__calendarGrid">
+                  {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day}>{day}</span>)}
+                  {Array.from({length:firstWeekday},(_,index)=><span key={'blank-'+index} aria-hidden="true"/>)}
+                  {Array.from({length:daysInCalendarMonth},(_,index)=>{
+                    const day=index+1;
+                    const date=[calendarYear,String(calendarMonthNumber).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
+                    return <button key={date} type="button" disabled={date>latestDate}
+                      aria-label={'Select '+date} aria-pressed={documentDate===date}
+                      onClick={()=>{setDocumentDate(date);setDateCalendarOpen(false);}}>
+                      {day}
+                    </button>;
+                  })}
+                </span>
+              </span>}
+            </span>
           </label>
           <label>Private PDF (8 MB maximum)
             <input type="file" accept="application/pdf,.pdf" required
@@ -572,7 +629,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.5.3-SOURCE-BACKED-CIPC-DATE
+// VERSION: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.

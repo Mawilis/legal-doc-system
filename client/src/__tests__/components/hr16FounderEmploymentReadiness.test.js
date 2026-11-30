@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT
+ * VERSION: v1.5.1-ISSUE-DATE-CALENDAR-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
+ * CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
+ * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
  * CHANGELOG: v1.4.0-TASK-FIRST-READINESS-CERT certifies source-backed next action, completed staffing counters, collapsible audit details and preserved Owner/evidence boundary.
@@ -144,6 +145,21 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Register encrypted document');
     expect(readiness).not.toContain('2024/617944/07');
   });
+  it('opens a usable issue-date calendar without depending on native browser picker UI',()=>{
+    expect(readiness).toContain('aria-label="Open issue date calendar"');
+    expect(readiness).toContain('aria-expanded={dateCalendarOpen}');
+    expect(readiness).toContain('aria-label="CIPC document issue date calendar"');
+    expect(readiness).toContain('aria-label="Previous month"');
+    expect(readiness).toContain('aria-label="Next month"');
+    expect(readiness).toContain("dateCalendarMonth>=latestDate.slice(0,7)");
+    expect(readiness).toContain("disabled={date>latestDate}");
+    expect(readiness).toContain("onClick={()=>{setDocumentDate(date);setDateCalendarOpen(false);}}");
+    expect(readiness).toContain('type="text" readOnly required value={documentDate}');
+    expect(readiness).not.toContain('type="date"');
+    expect(readiness).toContain("custodiedCor143&&!addingDisclosure");
+    expect(readiness).toContain('Original issue date: <strong>{custodiedCor143.claimed_document_date}</strong>');
+    expect(readiness).toContain("hasExistingCertificate?'CIPC_CURRENT_DISCLOSURE':documentKind");
+  });
   it('mounts in existing Owner People governance without changing privileges',()=>{
     expect(owner).toContain('FounderEmploymentReadiness');
     expect(owner).toContain('organizationVerified={currentSource.status===\'VERIFIED\'}');
@@ -153,7 +169,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.3.1-READBACK-CERTAINTY-CERT
+// VERSION: v1.5.1-ISSUE-DATE-CALENDAR-CERT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
