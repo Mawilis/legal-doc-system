@@ -5,7 +5,7 @@ EPITOME: Verify signed synthetic accept/decline event, revision, replay and tena
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_candidate_response_real_mongo.py
 COLLABORATION / OWNERSHIP: Canonical HiringLifecycleRegistry and HR18 signed candidate response command.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.2-MODULE-SCOPED-EVENT-CONTRACT validates exact-tenant persisted responses and idempotent replay under an actual Mongo replica set.
+CHANGELOG: v1.0.2-MODULE-SCOPED-EVENT-CONTRACT exports the canonical event collection constant into module scope so transactional readback assertions execute.\nHISTORICAL CHANGELOG: v1.0.1-EXACT-COLLECTION-READBACK corrects canonical test collection and fixture import.\nHISTORICAL CHANGELOG: v1.0.0-RESPONSE-MONGO-READBACK-CERT validates signed synthetic responses, replay and exact-tenant isolation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Ephemeral synthetic issuer keys and candidate records; no real communications, identity or employment.
 TENANT BOUNDARY: Independent canonical tenant scope, revision and event idempotency.
