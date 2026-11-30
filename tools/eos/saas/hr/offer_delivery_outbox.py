@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS employment-offer delivery outbox and receipt registry.
-VERSION: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE
+VERSION: v1.3.0-IMMUTABLE-SES-ROUTE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Tenant-bound, source-revision-bound durable offer dispatch intent and independent delivery receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_delivery_outbox.py
 COLLABORATION / OWNERSHIP: Authenticated hiring lifecycle router; only an independently admitted delivery worker may claim and deliver intents.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE immediately quarantines provider-ambiguous SDK outcomes in an exact-tenant transaction, preventing accidental duplicate offers.
+CHANGELOG: v1.3.0-IMMUTABLE-SES-ROUTE adds exact opaque receipt routing key persisted with dispatch intent and indexed for unambiguous authenticated SES event routing.\nHISTORICAL CHANGELOG: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE immediately quarantines provider-ambiguous SDK outcomes in an exact-tenant transaction, preventing accidental duplicate offers.
 HISTORICAL CHANGELOG: v1.1.0-NO-AMBIGUOUS-RESEND forbids automatic retries of expired in-flight deliveries, records reconciliation-required outcomes and admits retry only after proof of no provider side effect.\nHISTORICAL CHANGELOG: v1.0.1-OFFER-LEASE-RECOVERY permits bounded recovery of expired leases and rejects provider message-ID mismatch.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-OUTBOX-FOUNDATION introduces MongoDB transactional dispatch intents, leases, backoff, dead-letter and receipt separation, with no invented provider acceptance or delivery.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; AWS SES delivery-event contract.
 SECURITY / PRIVACY POSTURE: No candidate PII, email addresses or offer compensation in outbox or events; fail closed on revision drift.
@@ -56,6 +56,9 @@ class OfferDeliveryOutbox:
         current.create_index([("tenant_id", ASCENDING), ("offer_id", ASCENDING)], unique=True, name="offer_delivery_unique")
         current.create_index([("state", ASCENDING), ("next_attempt_at", ASCENDING), ("lease_expires_at", ASCENDING)], name="offer_delivery_claim")
         current.create_index([("tenant_id", ASCENDING), ("provider_message_id", ASCENDING)], sparse=True, name="offer_delivery_provider_reference")
+        current.create_index([("receipt_correlation", ASCENDING)], unique=True,
+                             partialFilterExpression={"receipt_correlation": {"$type": "string"}},
+                             name="offer_delivery_opaque_receipt_route")
         events.create_index([("tenant_id", ASCENDING), ("offer_id", ASCENDING), ("event_id", ASCENDING)], unique=True, name="offer_delivery_event_unique")
 
     @staticmethod
@@ -113,6 +116,9 @@ class OfferDeliveryOutbox:
             return existing
         record = {
             **source, "intent_fingerprint": fingerprint,
+            "receipt_correlation": hashlib.sha3_256(
+                (tenant_id + "|" + offer_id + "|" + str(source_revision)).encode()
+            ).hexdigest()[:32],
             "state": "PENDING_DISPATCH", "attempts": 0, "max_attempts": self.MAX_ATTEMPTS,
             "created_at": now, "next_attempt_at": now,
             "lease_expires_at": None, "provider_message_id": None,
@@ -127,6 +133,54 @@ class OfferDeliveryOutbox:
                     when=now, data={"source_revision": source_revision, "source_fingerprint": source_fingerprint,
                                     "provider_accepted": False, "recipient_delivered": False}, session=session)
         return record
+
+    def resolve_authenticated_receipt_route(self, *, event: Any, session: Any) -> tuple[str, str]:
+        """Resolve a private provider receipt by two immutable opaque routing keys.
+
+        This method is restricted to the dedicated SES receipt consumer. It
+        performs a single indexed, non-enumerating routing lookup by the
+        provider message ID AND original 128-bit correlation tag. It does not
+        treat a matching tag as authentication: the caller MUST then run the
+        exact-role/account/region/tenant verification and write receipt within
+        its own EOS transaction. Legacy records with no routing key fail closed.
+        Never expose the routing lookup or tenant existence to an HTTP caller.
+        """
+        if not isinstance(event, dict) or event.get("source") != "aws.ses":
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_EVENT_INVALID")
+        detail = event.get("detail")
+        if not isinstance(detail, dict) or not isinstance(detail.get("mail"), dict):
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_EVENT_INVALID")
+        mail = detail["mail"]
+        message_id = mail.get("messageId")
+        tags = mail.get("tags")
+        if not isinstance(message_id, str) or not 4 <= len(message_id) <= 255:
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_MESSAGE_INVALID")
+        if not isinstance(tags, dict):
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_TAG_INVALID")
+        values = tags.get("offer-correlation")
+        if not isinstance(values, list) or len(values) != 1:
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_TAG_INVALID")
+        correlation = values[0]
+        if not isinstance(correlation, str) or not re.fullmatch(r"[0-9a-f]{32}", correlation):
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_TAG_INVALID")
+        record = self.current.find_one({
+            "receipt_correlation": correlation,
+            "provider_message_id": message_id,
+            "state": {"$in": ["PROVIDER_ACCEPTED", "DELIVERED", "BOUNCED", "COMPLAINED"]},
+        }, session=session)
+        if not isinstance(record, dict):
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_NOT_FOUND")
+        tenant_id = self._ident(record.get("tenant_id"), "TENANT")
+        offer_id = self._ident(record.get("offer_id"), "OFFER")
+        revision = record.get("source_revision")
+        if type(revision) is not int or revision < 1:
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_SOURCE_INVALID")
+        expected = hashlib.sha3_256(
+            (tenant_id + "|" + offer_id + "|" + str(revision)).encode()
+        ).hexdigest()[:32]
+        if expected != correlation:
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_ROUTE_SOURCE_INVALID")
+        return tenant_id, offer_id
 
     def read(self, *, tenant_id: str, offer_id: str, session: Any) -> dict[str, Any] | None:
         """Read only the exact-tenant delivery state; never expose candidate contact details."""
@@ -323,7 +377,7 @@ class OfferDeliveryOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_delivery_outbox.py
-# VERSION: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE
+# VERSION: v1.3.0-IMMUTABLE-SES-ROUTE
 # AUTHORITY BOUNDARY: Caller owns EOS IAM, provider webhook admission and MongoDB transaction.
 # TENANT POSTURE: Every current/event read and mutation uses exact tenant and offer.
 # FAIL-CLOSED POSTURE: Outbox intent is not provider acceptance; provider acceptance is not recipient delivery.
