@@ -366,9 +366,11 @@ def _mutate_instruction(*, instruction_id, expected_revision, actor, action,
             raise HTTPException(409, "FOUNDER_EMPLOYMENT_REVISION_CONFLICT")
         if row.get("status", "PREPARED_AGREEMENT_REQUIRED") != "PREPARED_AGREEMENT_REQUIRED":
             raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_NOT_EDITABLE")
-        _current_link(actor=actor, link_id=row["link_id"], positions=positions,
-                      requisitions=requisitions, links=links, session=session)
+        # A stale staffing source blocks new dates, but must not trap an
+        # authorized Owner in an un-cancellable preparation instruction.
         if action == "START_DATE_CHANGED":
+            _current_link(actor=actor, link_id=row["link_id"], positions=positions,
+                          requisitions=requisitions, links=links, session=session)
             new_date = proposed_date.isoformat()
             if row["intended_start_date"] == new_date:
                 raise HTTPException(409, "FOUNDER_EMPLOYMENT_START_DATE_UNCHANGED")
