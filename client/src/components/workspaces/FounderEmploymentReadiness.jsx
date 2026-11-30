@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC
+ * VERSION: v1.5.3-SOURCE-BACKED-CIPC-DATE
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
+ * CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
  * CHANGELOG: v1.4.1-STAFFING-LINK-READBACK-CERTAINTY requires an exact readback before claiming a saved link, reconciles interrupted responses without duplicating commands and reports safe EOS domain errors for remediation.\n * CHANGELOG: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK adds exact-tenant verified approved staffing-link readback and an explicit Founder acknowledgement command only for unique approved Senior Architect position and requisition, without granting identity or employment.
@@ -110,7 +111,7 @@ export default function FounderEmploymentReadiness({
   const [linkKey,setLinkKey]=useState('');
   const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
   const [evidence,setEvidence]=useState({scope:null,status:'PENDING',items:[],message:''});
-  const [documentKind,setDocumentKind]=useState('CIPC_COR14_3');
+  const [documentKind,setDocumentKind]=useState('CIPC_CURRENT_DISCLOSURE');
   const [documentDate,setDocumentDate]=useState('');
   const [documentFile,setDocumentFile]=useState(null);
   const [documentKey,setDocumentKey]=useState('');
@@ -250,6 +251,11 @@ export default function FounderEmploymentReadiness({
 
   const current=read.scope===scope?read:{status:'PENDING',items:[],total:0,hasMore:false,message:''};
   const currentEvidence=evidence.scope===scope?evidence:{status:'PENDING',items:[],message:''};
+  const custodiedCor143=currentEvidence.status==='VERIFIED'
+    ?currentEvidence.items.find(item=>item.document_kind==='CIPC_COR14_3'
+      && ['CUSTODIED_PENDING_VERIFICATION','INDEPENDENT_REVIEW_RECORDED'].includes(item.status))
+    :null;
+  const uploadDocumentKind=custodiedCor143?'CIPC_CURRENT_DISCLOSURE':documentKind;
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
   if(!admitted)return null;
   const positions=organizationVerified && Array.isArray(organizationRecords)
@@ -501,14 +507,18 @@ export default function FounderEmploymentReadiness({
               :'Held · awaiting verification'}
           </span>
         </div>)}
+        {custodiedCor143&&<p className="founderEmployment__notice" role="status">
+          Registration certificate already in encrypted EOS custody. Original issue date: <strong>{custodiedCor143.claimed_document_date}</strong>.
+          No further certificate upload or date entry is needed. Current director verification remains separate.
+        </p>}
         <form className="founderEmployment__upload" onSubmit={submitEvidence}>
           <label>Document type
-            <select value={documentKind} onChange={event=>setDocumentKind(event.target.value)}>
-              <option value="CIPC_COR14_3">CIPC registration certificate (CoR14.3)</option>
+            <select value={uploadDocumentKind} onChange={event=>{setDocumentKind(event.target.value);setDocumentDate('');setDocumentFile(null);setDocumentKey('');}}>
+              <option value="CIPC_COR14_3" disabled={Boolean(custodiedCor143)}>CIPC registration certificate (CoR14.3){custodiedCor143?' · already held':''}</option>
               <option value="CIPC_CURRENT_DISCLOSURE">Current CIPC company disclosure</option>
             </select>
           </label>
-          <label>Document issue date
+          <label>{custodiedCor143?'New disclosure issue date':'Document issue date'}
             <input type="date" required value={documentDate} max={new Date().toISOString().slice(0,10)}
               onChange={event=>setDocumentDate(event.target.value)}/>
           </label>
@@ -554,7 +564,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC
+// VERSION: v1.5.3-SOURCE-BACKED-CIPC-DATE
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
