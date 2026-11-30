@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS candidate-to-offer identity attestation verifier.
-VERSION: v1.0.0-EXTERNAL-IDENTITY-PROOF-TRUST
+VERSION: v1.0.1-EXACT-SOURCE-SUBJECT-BINDING
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Cryptographically verify a candidate identity attestation against an independently approved exact-tenant trust record and offer source.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_candidate_identity_attestation.py
 COLLABORATION / OWNERSHIP: Candidate acceptance gateway after EOS IAM, protected profile read and source-document custody.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-EXTERNAL-IDENTITY-PROOF-TRUST requires exact offer/source-document fingerprint, current trusted issuer Ed25519 signature, candidate principal binding, freshness and real identity-proof method.
+CHANGELOG: v1.0.1-EXACT-SOURCE-SUBJECT-BINDING additionally requires exact match against a separately retrieved protected identity source binding, not merely an issuer-supplied subject hash.\nHISTORICAL CHANGELOG: v1.0.0-EXTERNAL-IDENTITY-PROOF-TRUST requires exact offer/source-document fingerprint, current trusted issuer Ed25519 signature, candidate principal binding, freshness and real identity-proof method.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECT Act jurisdictional signing assessment.
 SECURITY / PRIVACY POSTURE: No plaintext identity-number or ID image; do not accept an email or self-assertion as identity proof.
 TENANT BOUNDARY: Attestation, trust key, authenticated candidate and offer share one tenant.
@@ -99,7 +99,8 @@ def verify_candidate_identity_attestation(
     tenant_id: str, offer_id: str, offer_revision: int,
     offer_fingerprint: str, candidate_id: str,
     candidate_profile_reference: str, candidate_authenticated_principal_id: str,
-    document_sha3_512: str, now: datetime,
+    document_sha3_512: str, expected_subject_binding_sha3_512: str,
+    now: datetime,
 ) -> dict[str, str]:
     """Verify a third-party/trusted-source claim without granting reviewer access.
 
@@ -159,6 +160,9 @@ def verify_candidate_identity_attestation(
         or expires > valid_until):
         raise CandidateIdentityAttestationError("HR_IDENTITY_PROOF_EXPIRED_OR_UNTRUSTED")
     subject = _hex(attestation["subject_binding_sha3_512"], "SUBJECT_BINDING")
+    expected_subject_binding_sha3_512 = _hex(expected_subject_binding_sha3_512, "SOURCE_SUBJECT_BINDING")
+    if subject != expected_subject_binding_sha3_512:
+        raise CandidateIdentityAttestationError("HR_IDENTITY_SUBJECT_SOURCE_MISMATCH")
     # The attestation must be signed by the independently approved issuer.
     # The hash identifies a source-held identity binding, NOT a plain ID number.
     key = _b64(trust["public_key_base64"], "TRUST_PUBLIC_KEY", 32)
@@ -186,7 +190,7 @@ def verify_candidate_identity_attestation(
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_candidate_identity_attestation.py
-# VERSION: v1.0.0-EXTERNAL-IDENTITY-PROOF-TRUST
+# VERSION: v1.0.1-EXACT-SOURCE-SUBJECT-BINDING
 # AUTHORITY BOUNDARY: Pure signature validator only; EOS retains all trust approvals and acceptance authorization.
 # TENANT POSTURE: Issuer, candidate, offer, document, trust key and principal share one tenant.
 # FAIL-CLOSED POSTURE: Email or self-attestation is not candidate identity; no auto-acceptance or employee grant.
