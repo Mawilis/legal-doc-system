@@ -139,7 +139,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("item.department_id===positions[0].department_id");
     expect(readiness).toContain('Title and department match · linkage unverified');
     expect(readiness).toContain('Open authorized HR workspace');
-    expect(readiness).toContain('protected evidence service');
+    expect(readiness).toContain('Registration certificate already in encrypted EOS custody.');
     expect(readiness).toContain("api.get('/hr/founder/corporate-evidence'");
     expect(readiness).toContain("api.post('/hr/founder/corporate-evidence'");
     expect(readiness).toContain("data.current_director_verified===false");
