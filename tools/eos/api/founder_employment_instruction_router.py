@@ -1,0 +1,228 @@
+"""TITLE: WILSY OS — Founder Senior Architect Employment Instruction
+VERSION: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION
+AUTHORITY: Existing exact Owner Organization + Headcount EOS decisions.
+EPITOME: Persist a source-bound instruction to prepare an employment agreement,
+without claiming contract execution, employee admission, or additional IAM.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/founder_employment_instruction_router.py
+COLLABORATION / OWNERSHIP: Founder appointment links, future independent
+employment agreement acceptance and HR employee-admission authorities.
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
+instruction and audit, exact-source checks, idempotency and safe readback.
+COMPLIANCE: AGENTS.md, POPIA section 19, GDPR article 32.
+SECURITY / PRIVACY POSTURE: No names, identity numbers, compensation,
+banking details, contract bytes or employee credentials.
+TENANT BOUNDARY: Exact WILSY authenticated Owner only.
+AUTHORITY BOUNDARY: Preparatory transaction, never a signed contract or
+current directorship verification and never a workforce employee.
+FINANCIAL AUTHORITY BOUNDARY: No compensation or payment execution.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+from hashlib import sha3_512
+import json
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from pymongo.errors import DuplicateKeyError
+from pymongo.read_concern import ReadConcern
+from pymongo.read_preferences import ReadPreference
+from pymongo.write_concern import WriteConcern
+
+from tools.eos.api import founder_appointment_link_router as link_source
+from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
+from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
+from tools.eos.kernel.db import get_client, get_database
+
+VERSION = "v1.0.0-HR17-EMPLOYMENT-INSTRUCTION"
+TENANT = link_source.TENANT
+INSTRUCTIONS = "founder_senior_architect_employment_instructions"
+EVENTS = "founder_senior_architect_employment_instruction_events"
+router = APIRouter(prefix="/api/hr/founder/employment-instructions",
+                   tags=["Founder employment instructions"])
+
+
+class InstructionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    link_id: str = Field(pattern=r"^FAL-[A-F0-9]{32}$")
+    intended_start_date: date
+    founder_acknowledged: bool
+    reason: str = Field(min_length=30, max_length=2000)
+
+
+def _sources():
+    client, positions, requisitions, links, _ = link_source._database()
+    db = get_database()
+    if db is None or client is None:
+        raise HTTPException(503, "FOUNDER_EMPLOYMENT_SOURCE_UNAVAILABLE")
+    def collection(name):
+        return db.get_collection(name, read_concern=ReadConcern("majority"),
+                                 write_concern=WriteConcern(w="majority", j=True))
+    return client, positions, requisitions, links, collection(INSTRUCTIONS), collection(EVENTS)
+
+
+def _indexes(instructions, events):
+    instructions.create_index([("tenant_id", 1), ("link_id", 1)], unique=True)
+    instructions.create_index([("tenant_id", 1), ("principal_id", 1), ("command_key_hash", 1)], unique=True)
+    events.create_index([("tenant_id", 1), ("instruction_id", 1), ("event_type", 1)], unique=True)
+
+
+def _current_link(*, actor, link_id, positions, requisitions, links, session):
+    link = links.find_one({"tenant_id": TENANT, "principal_id": actor, "link_id": link_id}, session=session)
+    if not link:
+        raise HTTPException(404, "FOUNDER_EMPLOYMENT_STAFFING_LINK_NOT_FOUND")
+    pos = positions.find_one({"tenant_id": TENANT, "record_id": link["position_id"],
+                              "kind": "POSITION"}, session=session)
+    req = requisitions.find_one({"tenant_id": TENANT,
+                                 "requisition_id": link["requisition_id"]}, session=session)
+    source = link_source.FounderPositionLinkRequest(
+        position_id=link["position_id"], requisition_id=link["requisition_id"],
+        expected_position_revision=link["position_revision"],
+        expected_requisition_revision=link["requisition_revision"],
+        founder_acknowledged=True,
+        reason="Verifying exact prior Founder staffing link before employment instruction.",
+    )
+    link_source._source_link(position=pos, requisition=req, body=source)
+    return link
+
+
+def _public(row, state="PREPARED_AGREEMENT_REQUIRED"):
+    return {
+        "instruction_id": row["instruction_id"],
+        "link_id": row["link_id"],
+        "position_id": row["position_id"],
+        "requisition_id": row["requisition_id"],
+        "intended_start_date": row["intended_start_date"],
+        "status": state,
+        "agreement_executed": False,
+        "identity_acceptance_verified": False,
+        "employee_admitted": False,
+        "identity_granted": False,
+        "created_at": row["created_at"].isoformat(),
+    }
+
+
+def _run(client, fn):
+    try:
+        with client.start_session() as session:
+            return session.with_transaction(
+                fn, read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+    except HTTPException:
+        raise
+    except DuplicateKeyError as exc:
+        raise HTTPException(409, "FOUNDER_EMPLOYMENT_CONCURRENT_INSTRUCTION") from exc
+    except Exception as exc:
+        raise HTTPException(503, "FOUNDER_EMPLOYMENT_TRANSACTION_UNAVAILABLE") from exc
+
+
+@router.post("", status_code=201)
+def prepare_instruction(
+    body: InstructionRequest,
+    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=16, max_length=120),
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_DECIDE),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_DECIDE),
+):
+    actor = link_source._scope(organization, headcount)
+    if body.founder_acknowledged is not True:
+        raise HTTPException(422, "FOUNDER_EMPLOYMENT_ACKNOWLEDGEMENT_REQUIRED")
+    if body.intended_start_date < datetime.now(timezone.utc).date():
+        raise HTTPException(422, "FOUNDER_EMPLOYMENT_START_DATE_PAST")
+    command_key_hash = sha3_512(idempotency_key.encode()).hexdigest()
+    command_fingerprint = sha3_512(json.dumps(
+        {"tenant": TENANT, "principal": actor, "key": idempotency_key,
+         "body": body.model_dump(mode="json")}, sort_keys=True,
+        separators=(",", ":")).encode()).hexdigest()
+    client, positions, requisitions, links, instructions, events = _sources()
+    try:
+        _indexes(instructions, events)
+    except Exception as exc:
+        raise HTTPException(503, "FOUNDER_EMPLOYMENT_INDEX_UNAVAILABLE") from exc
+
+    def persist(session):
+        _require_canonical_founder_designation(principal_id=actor, session=session)
+        link = _current_link(actor=actor, link_id=body.link_id, positions=positions,
+                             requisitions=requisitions, links=links, session=session)
+        existing = instructions.find_one(
+            {"tenant_id": TENANT, "principal_id": actor, "command_key_hash": command_key_hash},
+            session=session)
+        if existing:
+            if existing["command_fingerprint"] != command_fingerprint:
+                raise HTTPException(409, "FOUNDER_EMPLOYMENT_IDEMPOTENCY_CONFLICT")
+            return existing, True
+        if instructions.find_one({"tenant_id": TENANT, "link_id": body.link_id}, session=session):
+            raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_ALREADY_EXISTS")
+        now = datetime.now(timezone.utc)
+        row = {
+            "tenant_id": TENANT, "principal_id": actor,
+            "instruction_id": "FEI-" + uuid4().hex.upper(),
+            "link_id": link["link_id"], "position_id": link["position_id"],
+            "requisition_id": link["requisition_id"],
+            "position_revision": link["position_revision"],
+            "requisition_revision": link["requisition_revision"],
+            "intended_start_date": body.intended_start_date.isoformat(),
+            "status": "PREPARED_AGREEMENT_REQUIRED", "command_key_hash": command_key_hash,
+            "command_fingerprint": command_fingerprint,
+            "reason": body.reason, "created_at": now,
+        }
+        instructions.insert_one(row, session=session)
+        events.insert_one({
+            "tenant_id": TENANT, "instruction_id": row["instruction_id"],
+            "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+            "actor_principal_id": actor, "link_id": body.link_id,
+            "command_fingerprint": command_fingerprint, "occurred_at": now,
+        }, session=session)
+        return row, False
+
+    row, replayed = _run(client, persist)
+    return {"schema": "WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION/V1", "tenant_id": TENANT,
+            "record": _public(row), "replayed": replayed}
+
+
+@router.get("")
+def list_instructions(
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_READ),
+):
+    actor = link_source._scope(organization, headcount)
+    client, positions, requisitions, links, instructions, _ = _sources()
+
+    def read(session):
+        _require_canonical_founder_designation(principal_id=actor, session=session)
+        rows = list(instructions.find(
+            {"tenant_id": TENANT, "principal_id": actor},
+            {"_id": 0}, session=session,
+        ).sort([("created_at", -1), ("instruction_id", 1)]).limit(51))
+        if len(rows) > 50:
+            raise HTTPException(503, "FOUNDER_EMPLOYMENT_INSTRUCTION_PAGE_LIMIT")
+        projected = []
+        for row in rows:
+            try:
+                _current_link(actor=actor, link_id=row["link_id"],
+                              positions=positions, requisitions=requisitions,
+                              links=links, session=session)
+                state = "PREPARED_AGREEMENT_REQUIRED"
+            except HTTPException as error:
+                if error.status_code not in (404, 409):
+                    raise
+                state = "SOURCE_CHANGED"
+            projected.append(_public(row, state))
+        return projected
+
+    items = _run(client, read)
+    return {"schema": "WILSY-FOUNDER-EMPLOYMENT-INSTRUCTIONS/V1",
+            "tenant_id": TENANT, "count": len(items), "items": items,
+            "employee_admitted": False}
+
+
+# ARTIFACT: tools/eos/api/founder_employment_instruction_router.py
+# VERSION: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION
+# AUTHORITY BOUNDARY: Dual exact Owner authorizations; no employee authority.
+# TENANT POSTURE: Canonical Founder employer only.
+# FAIL-CLOSED POSTURE: Source revision drift, replay conflicts deny.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
