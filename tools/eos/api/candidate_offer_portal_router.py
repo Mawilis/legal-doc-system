@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 authenticated candidate offer-review HTTP boundary.
-VERSION: v1.1.1-BSON-TRUST-UTC-BOUNDARY
+VERSION: v1.1.2-STABLE-BSON-DATETIME-TYPE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Connect EOS current candidate identity to exact signed-offer custody and cryptographically verified invitation review, with no acceptance or public PDF access.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_offer_portal_router.py
 COLLABORATION / OWNERSHIP: Canonical EOS authenticated identity, candidate session enrollment, hiring source, protected evidence custody and independent issuer trust.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.1.1-BSON-TRUST-UTC-BOUNDARY restores explicit UTC to trusted MongoDB BSON issuer approval timestamps before strict cryptographic identity validation.\nHISTORICAL CHANGELOG: v1.1.0-UNIFORM-TENANT-DENIAL denies source/issuer/tenant absence uniformly.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API mounts authenticated candidate-only protected review metadata.
+CHANGELOG: v1.1.2-STABLE-BSON-DATETIME-TYPE isolates BSON datetime type checks from the deterministic request-clock injection, allowing strict issuer trust UTC restoration.\nHISTORICAL CHANGELOG: v1.1.1-BSON-TRUST-UTC-BOUNDARY restores UTC for MongoDB issuer-trust timestamps.\nHISTORICAL CHANGELOG: v1.1.0-UNIFORM-TENANT-DENIAL denies source/issuer/tenant absence uniformly.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API mounts authenticated candidate-only protected review metadata.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: POST token body not logged, no bearer token or protected evidence bytes returned, uniform response denials.
 TENANT BOUNDARY: Exact authenticated principal enrollment, tenant, candidate, current offer revision, approved signed PDF custody and issuer attestation required in one snapshot.
@@ -15,7 +15,7 @@ FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, employment admission, IAM gra
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, datetime as BsonDateTime, timezone
 from typing import Any, Mapping
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -149,7 +149,7 @@ def _admit_review(*, db: Any, tenant_id: str, offer_id: str,
     trusted_issuer = dict(issuer_trust)
     for timestamp_field in ("approved_at", "valid_from", "valid_until"):
         value = trusted_issuer.get(timestamp_field)
-        if isinstance(value, datetime) and value.tzinfo is None:
+        if isinstance(value, BsonDateTime) and value.tzinfo is None:
             trusted_issuer[timestamp_field] = value.replace(tzinfo=timezone.utc)
     review = authorize_candidate_offer_review(
         source=VerifiedCandidateReviewSource(
@@ -224,7 +224,7 @@ def review_candidate_offer(
 
 
 # ARTIFACT: tools/eos/api/candidate_offer_portal_router.py
-# VERSION: v1.1.1-BSON-TRUST-UTC-BOUNDARY
+# VERSION: v1.1.2-STABLE-BSON-DATETIME-TYPE
 # AUTHORITY BOUNDARY: EOS authenticates session, governed records approve candidate enrollment and issuer; no automatic offer acceptance.
 # TENANT POSTURE: All reads are exact tenant, candidate, principal, offer revision and signed document source.
 # FAIL-CLOSED POSTURE: Missing source/issuer, wrong tenant/session, unsigned PDF or expired invitation denies metadata and never streams bytes.
