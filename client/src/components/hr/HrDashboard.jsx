@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.51.0-HR18-GOVERNED-BATCH-UX
- * CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX adds keyboard-accessible exact-revision multi-selection and strictly read-only independently authorized batch preflight; never sends an unadmitted bulk decision, dispatch or employee admission.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
+ * VERSION: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT
+ * CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects preflight receipts that do not exactly match every selected offer ID, revision, operation or non-execution state; retains mobile-accessible horizontal status facets.
+ * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
  * HISTORICAL CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes canonical source-backed terms and requisition filters.\n * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
  * HISTORICAL CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY guards maker decisions against exact principal and preparer readback.
@@ -5013,8 +5014,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         })),tenantId,
       );
       if(tenantScopeKeyRef.current!==currentScope)return;
+      const selectedSorted=[...selectedOfferBatch].sort((a,b)=>a.offer_id.localeCompare(b.offer_id));
       if(snapshot?.execution_authorized!==false||snapshot?.mutations_committed!==0
-        ||snapshot?.offer_count!==selectedOfferBatch.length
+        ||snapshot?.operation!==selectedBatchAction||snapshot?.offer_count!==selectedSorted.length
+        ||!Array.isArray(snapshot?.offer_ids)||!Array.isArray(snapshot?.expected_revisions)
+        ||snapshot.offer_ids.length!==selectedSorted.length
+        ||snapshot.expected_revisions.length!==selectedSorted.length
+        ||selectedSorted.some((row,index)=>snapshot.offer_ids[index]!==row.offer_id
+          ||snapshot.expected_revisions[index]!==row.revision)
+        ||snapshot?.candidate_accepted!==false||snapshot?.employee_admitted!==false
         ||typeof snapshot?.snapshot_sha3_512!=='string'
         ||!/^[a-f0-9]{128}$/.test(snapshot.snapshot_sha3_512)){
         setOfferBatchPreview({scope:currentScope,state:'ERROR',snapshot:null,
@@ -6252,7 +6260,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           :'Verifying authorized offer records…'}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2" aria-label="Offer status filters">
+                  <div className="flex max-w-full items-center gap-2 overflow-x-auto whitespace-nowrap pb-1" aria-label="Offer status filters">
                     {[
                       ['All',''],['To prepare','DRAFT'],['To approve','SUBMITTED'],['Approved','APPROVED'],['Dispatched','SENT'],['Accepted','ACCEPTED'],['Declined','DECLINED'],['Rejected','REJECTED'],['Withdrawn','WITHDRAWN'],['Expired','EXPIRED'],
                     ].map(([label,status])=><button key={label} type="button"
@@ -6262,7 +6270,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         setOfferFilterDraft(previous=>({...previous,status}));
                         setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
                       }}
-                      className={'min-h-9 rounded-lg border px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 '+(offerFilters.status===status?'border-[#173c70] bg-[#173c70] text-white':'border-[#b8cbe0] bg-white text-[#173c70] hover:bg-blue-50')}>{label}</button>)}
+                      className={'min-h-9 shrink-0 rounded-lg border px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 '+(offerFilters.status===status?'border-[#173c70] bg-[#173c70] text-white':'border-[#b8cbe0] bg-white text-[#173c70] hover:bg-blue-50')}>{label}</button>)}
                   </div>
                 </div>
                 {(offersPageVerified && (datasets.offers.total>0 || Boolean(offerFilters.status||offerFilters.offer_id||offerFilters.candidate_id||offerFilters.requisition_id||offerFilters.position_title||offerFilters.work_location||offerFilters.employment_type))) && <div className="border-b border-slate-200 px-3 pb-3" aria-label="Offer search and sorting">
@@ -7326,7 +7334,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.51.0-HR18-GOVERNED-BATCH-UX
+ * VERSION: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
