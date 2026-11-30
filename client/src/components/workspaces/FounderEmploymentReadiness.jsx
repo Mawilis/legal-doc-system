@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT
+ * VERSION: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -72,6 +72,11 @@ const css=`
 .founderEmployment__receiptAttentionText{color:#885100!important;-webkit-text-fill-color:#885100!important;font-weight:750}
 .founderEmployment__receiptMeta{font-size:12px;color:#486079!important;-webkit-text-fill-color:#486079!important}
 .founderEmployment__receiptNext{margin:0!important;font-size:12px;line-height:1.5;color:#263e58!important;-webkit-text-fill-color:#263e58!important}
+.founderEmployment__lifecycle{display:grid;gap:10px;min-width:0}
+.founderEmployment__lifecycleActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.founderEmployment__lifecycleEditor{display:grid;gap:9px;max-width:470px;min-width:0}
+.founderEmployment__lifecycleEditor .founderEmployment__dateRow input{min-width:0;width:100%;box-sizing:border-box;border:1px solid #a0b5d2;border-radius:8px;padding:10px}
+.founderEmployment__lifecycleEditor .founderEmployment__calendar{width:min(100%,340px)}
 .founderEmployment__receiptAudit{border-top:1px solid #dce5ef;padding-top:9px;max-width:100%}
 .founderEmployment__receiptAudit summary{font-size:12px;font-weight:700;color:#174578!important;-webkit-text-fill-color:#174578!important;cursor:pointer;width:max-content;max-width:100%}
 .founderEmployment__receiptAudit summary:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
@@ -181,6 +186,11 @@ export default function FounderEmploymentReadiness({
   const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
   const [instructions,setInstructions]=useState({scope:null,status:'PENDING',items:[]});
   const [instructionExpanded,setInstructionExpanded]=useState(false);
+  const [lifecycleMode,setLifecycleMode]=useState('NONE');
+  const [lifecycleStart,setLifecycleStart]=useState('');
+  const [lifecycleCalendarOpen,setLifecycleCalendarOpen]=useState(false);
+  const [lifecycleAcknowledged,setLifecycleAcknowledged]=useState(false);
+  const [lifecycleResult,setLifecycleResult]=useState({status:'IDLE',message:''});
   const [instructionStart,setInstructionStart]=useState('');
   const [instructionCalendarOpen,setInstructionCalendarOpen]=useState(false);
   const [instructionMonth,setInstructionMonth]=useState(()=>{
@@ -372,7 +382,8 @@ export default function FounderEmploymentReadiness({
         && Array.isArray(data.items) && data.count===data.items.length
         && data.items.every(item=>/^FEI-[A-F0-9]{32}$/.test(item.instruction_id)
           && /^FAL-[A-F0-9]{32}$/.test(item.link_id)
-          && ['PREPARED_AGREEMENT_REQUIRED','SOURCE_CHANGED'].includes(item.status)
+          && ['PREPARED_AGREEMENT_REQUIRED','SOURCE_CHANGED','CANCELLED'].includes(item.status)
+          && (item.revision===undefined||(Number.isSafeInteger(item.revision)&&item.revision>=1))
           && item.agreement_executed===false
           && item.identity_acceptance_verified===false
           && item.employee_admitted===false && item.identity_granted===false);
@@ -386,7 +397,7 @@ export default function FounderEmploymentReadiness({
   },[scope,admitted]);
   useEffect(()=>{void refreshInstructions();return()=>{instructionSeq.current+=1;}},[refreshInstructions]);
   useEffect(()=>{
-    setInstructionExpanded(false);setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
+    setInstructionExpanded(false);setLifecycleMode('NONE');setLifecycleStart('');setLifecycleCalendarOpen(false);setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
     setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
   },[scope]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
@@ -465,9 +476,67 @@ export default function FounderEmploymentReadiness({
       && data.execution_id===record.execution_id
       && /^EXEC-[A-F0-9]{32}$/.test(data.execution_id||'')
       && data.link_id===record.link_id
-      && data.event_type==='FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED'
+      && data.event_type===(record.last_event_type??'FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED')
+      && (record.revision===undefined||data.revision===record.revision)
+      && (record.revision===undefined||data.current_status===record.status)
       && data.event_persisted===true && data.instruction_persisted===true
       && data.employee_admitted===false;
+  };
+  const submitLifecycle=async action=>{
+    if(!existingInstruction||lifecycleResult.status==='PENDING'||!lifecycleAcknowledged
+      ||existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'
+      ||currentInstructions.status!=='VERIFIED')return;
+    if(action==='RESCHEDULE'&&(!/^\\d{4}-\\d{2}-\\d{2}$/.test(lifecycleStart)
+      ||lifecycleStart<instructionTodayIso
+      ||lifecycleStart===existingInstruction.intended_start_date)){
+      setLifecycleResult({status:'FAILED',message:'Choose a different valid future or current date.'});
+      return;
+    }
+    const requested=scope;
+    const revision=existingInstruction.revision??1;
+    setLifecycleResult({status:'PENDING',message:action==='RESCHEDULE'?'Updating the intended start date…':'Cancelling agreement preparation…'});
+    try{
+      const endpoint='/hr/founder/employment-instructions/'+existingInstruction.instruction_id;
+      const response=action==='RESCHEDULE'
+        ?await api.patch(endpoint+'/start-date',{
+          expected_revision:revision,new_start_date:lifecycleStart,founder_acknowledged:true,
+        },{headers:{'X-Tenant-ID':TENANT}})
+        :await api.post(endpoint+'/cancel',{
+          expected_revision:revision,founder_acknowledged:true,
+        },{headers:{'X-Tenant-ID':TENANT}});
+      if(scopeRef.current!==requested)return;
+      const record=response?.data?.record;
+      const status=action==='RESCHEDULE'?'PREPARED_AGREEMENT_REQUIRED':'CANCELLED';
+      if(response?.status!==200||response?.data?.schema!=='WILSY-FOUNDER-EMPLOYMENT-LIFECYCLE/V1'
+        ||response.data.tenant_id!==TENANT||response.data.employee_admitted!==false
+        ||record?.instruction_id!==existingInstruction.instruction_id
+        ||record?.revision!==revision+1||record?.status!==status
+        ||record?.execution_id!==existingInstruction.execution_id
+        ||(action==='RESCHEDULE'&&record.intended_start_date!==lifecycleStart))
+        throw Error('FOUNDER_EMPLOYMENT_LIFECYCLE_RECEIPT_UNVERIFIED');
+      const items=await refreshInstructions();
+      if(scopeRef.current!==requested)return;
+      const stored=items?.find(item=>item.instruction_id===record.instruction_id
+        && item.revision===record.revision
+        && item.status===status
+        && item.intended_start_date===record.intended_start_date);
+      if(!stored)throw Error('FOUNDER_EMPLOYMENT_LIFECYCLE_READBACK_UNVERIFIED');
+      if(!await verifyInstructionAudit(stored))
+        throw Error('FOUNDER_EMPLOYMENT_LIFECYCLE_AUDIT_UNVERIFIED');
+      if(scopeRef.current!==requested)return;
+      setLifecycleResult({status:'SAVED',message:action==='RESCHEDULE'
+        ?'New start date saved and audited.':'Preparation cancelled. The historical instruction remains in EOS custody.'});
+      setLifecycleMode('NONE');setLifecycleAcknowledged(false);setLifecycleCalendarOpen(false);
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      const code=error?.response?.data?.detail??error?.response?.data?.error_code??error?.message??'UNKNOWN';
+      const safe=typeof code==='string'?code.replace(/[^A-Za-z0-9_.:-]/g,'_').slice(0,90):'REQUEST_VALIDATION_FAILED';
+      // A mutation may have committed despite a lost response. Never retry here.
+      await refreshInstructions();
+      setLifecycleResult({status:'FAILED',message:
+        'Instruction change needs verification · HTTP '+(error?.response?.status??'unconfirmed')+
+        ' · '+safe+'. No automatic repeat command.'});
+    }
   };
   const submitInstruction=async event=>{
     event.preventDefault();
@@ -892,7 +961,7 @@ export default function FounderEmploymentReadiness({
           <h3>Senior Architect employment agreement</h3>
           <span className="founderEmployment__instructionHelp">
             {existingInstruction
-              ?existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Recorded · Audit verified':'Preparation instruction recorded'
+              ?existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Recorded · Audit verified':'Preparation instruction recorded'
               :instructionSubmit.status==='PENDING'?'Processing your agreement instruction…'
               :instructionSubmit.status==='FAILED'?'Action requires attention'
               :currentInstructions.status==='PENDING'?'Checking EOS records…'
@@ -921,19 +990,96 @@ export default function FounderEmploymentReadiness({
         ?<div className="founderEmployment__instructionReceipt" role="group"
           aria-label="Employment preparation instruction receipt">
           <div className="founderEmployment__receiptHeadline">
-            <span className={existingInstruction.status==='SOURCE_CHANGED'?'founderEmployment__receiptAttention':'founderEmployment__receiptCheck'} aria-hidden="true">
-              {existingInstruction.status==='SOURCE_CHANGED'?'!':'✓'}
+            <span className={existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'?'founderEmployment__receiptAttention':'founderEmployment__receiptCheck'} aria-hidden="true">
+              {existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'?'!':'✓'}
             </span>
             <div>
-              <strong className={existingInstruction.status==='SOURCE_CHANGED'?'founderEmployment__receiptAttentionText':'founderEmployment__receiptSuccess'}>
-                {existingInstruction.status==='SOURCE_CHANGED'?'Staffing source changed':'Preparation instruction recorded'}
+              <strong className={existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'?'founderEmployment__receiptAttentionText':'founderEmployment__receiptSuccess'}>
+                {existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Staffing source changed':'Preparation instruction recorded'}
               </strong>
               <p className="founderEmployment__receiptMeta">Intended start: {existingInstruction.intended_start_date}</p>
             </div>
           </div>
-          <p className="founderEmployment__receiptNext">
+          {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&<div className="founderEmployment__lifecycle">
+            {existingInstruction.intended_start_date<instructionTodayIso&&
+              <p role="status" className="founderEmployment__receiptAttentionText">The intended start date has passed. Choose a new date before proceeding.</p>}
+            <div className="founderEmployment__lifecycleActions">
+              <button type="button" className="founderEmployment__button"
+                onClick={()=>{setLifecycleMode('RESCHEDULE');setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});}}>
+                Change start date
+              </button>
+              <button type="button" className="founderEmployment__button"
+                onClick={()=>{setLifecycleMode('CANCEL');setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});}}>
+                Cancel preparation
+              </button>
+            </div>
+            {lifecycleMode==='RESCHEDULE'&&<div className="founderEmployment__lifecycleEditor">
+              <strong>Choose a revised start date</strong>
+              <div className="founderEmployment__dateRow">
+                <input type="text" readOnly value={lifecycleStart} placeholder="Select new start date"
+                  aria-label="Revised employment start date" onClick={()=>setLifecycleCalendarOpen(true)}/>
+                <button type="button" className="founderEmployment__button"
+                  onClick={()=>setLifecycleCalendarOpen(open=>!open)}>
+                  {lifecycleCalendarOpen?'Close calendar':'Choose date'}
+                </button>
+              </div>
+              {lifecycleCalendarOpen&&<div className="founderEmployment__calendar" role="group"
+                aria-label="Revised start date calendar">
+                <div className="founderEmployment__calendarNav">
+                  <button type="button" disabled={instructionMonth<=instructionTodayIso.slice(0,7)}
+                    onClick={()=>shiftInstructionMonth(-1)} aria-label="Previous revised date month">‹</button>
+                  <strong>{instructionMonthStart.toLocaleString('en-ZA',{month:'long',year:'numeric',timeZone:'UTC'})}</strong>
+                  <button type="button" onClick={()=>shiftInstructionMonth(1)} aria-label="Next revised date month">›</button>
+                </div>
+                <div className="founderEmployment__calendarGrid">
+                  {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day}>{day}</span>)}
+                  {Array.from({length:instructionFirstDay},(_,index)=><span key={'revision-blank-'+index} aria-hidden="true"/>)}
+                  {Array.from({length:instructionMonthDays},(_,index)=>{
+                    const day=index+1;
+                    const date=[instructionYear,String(instructionMonthNumber).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
+                    return <button type="button" key={date}
+                      disabled={date<instructionTodayIso||date===existingInstruction.intended_start_date}
+                      aria-label={'Select revised start '+date}
+                      aria-pressed={lifecycleStart===date}
+                      onClick={()=>{setLifecycleStart(date);setLifecycleCalendarOpen(false);}}>{day}</button>;
+                  })}
+                </div>
+              </div>}
+              <p className="founderEmployment__instructionHelp">
+                EOS records the original and revised date in an immutable amendment event.
+              </p>
+            </div>}
+            {lifecycleMode==='CANCEL'&&<p className="founderEmployment__instructionHelp">
+              Cancel this unfinished preparation? The original instruction and audit history will be retained.
+            </p>}
+            {lifecycleMode!=='NONE'&&<div className="founderEmployment__lifecycleEditor">
+              <label className="founderEmployment__instructionAck">
+                <input type="checkbox" checked={lifecycleAcknowledged}
+                  onChange={event=>setLifecycleAcknowledged(event.target.checked)}/>
+                <span>I confirm this {lifecycleMode==='CANCEL'?'cancellation':'start-date amendment'}.</span>
+              </label>
+              <div className="founderEmployment__lifecycleActions">
+                <button type="button" className="founderEmployment__button"
+                  disabled={!lifecycleAcknowledged||lifecycleResult.status==='PENDING'
+                    ||(lifecycleMode==='RESCHEDULE'&&(!lifecycleStart||lifecycleStart===existingInstruction.intended_start_date))}
+                  onClick={()=>void submitLifecycle(lifecycleMode)}>
+                  {lifecycleResult.status==='PENDING'?'Saving…':lifecycleMode==='CANCEL'?'Confirm cancellation':'Save new date'}
+                </button>
+                <button type="button" className="founderEmployment__button"
+                  disabled={lifecycleResult.status==='PENDING'} onClick={()=>{setLifecycleMode('NONE');setLifecycleAcknowledged(false);}}>
+                  Keep current instruction
+                </button>
+              </div>
+            </div>}
+            {lifecycleResult.status!=='IDLE'&&<p
+              role={lifecycleResult.status==='FAILED'?'alert':'status'} aria-live="polite"
+              className={lifecycleResult.status==='SAVED'?'founderEmployment__receiptSuccess':'founderEmployment__instructionHelp'}>
+              {lifecycleResult.message}
+            </p>}
+          </div>}
+          {existingInstruction.status!=='CANCELLED'&&<p className="founderEmployment__receiptNext">
             <strong>Next:</strong> Signed agreement and identity-bound acceptance required before employee admission.
-          </p>
+          </p>}
           <details className="founderEmployment__receiptAudit">
             <summary>View EOS instruction and audit evidence</summary>
             <dl>
@@ -941,7 +1087,7 @@ export default function FounderEmploymentReadiness({
               <div><dt>Execution reference</dt><dd>{existingInstruction.execution_id||'Not returned by EOS'}</dd></div>
               <div><dt>Instruction state</dt><dd>{existingInstruction.status}</dd></div>
               <div><dt>Source</dt><dd>Authenticated EOS persisted readback</dd></div>
-              {instructionSubmit.status==='SAVED'&&<div><dt>Audit verification</dt><dd className="founderEmployment__receiptSuccess">HTTP 201 instruction · HTTP 200 readback · Immutable audit confirmed</dd></div>}
+              {(instructionSubmit.status==='SAVED'||lifecycleResult.status==='SAVED')&&<div><dt>Audit verification</dt><dd className="founderEmployment__receiptSuccess">Persisted instruction and immutable audit confirmed</dd></div>}
             </dl>
           </details>
         </div>
@@ -1046,7 +1192,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT
+// VERSION: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
