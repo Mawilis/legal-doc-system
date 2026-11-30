@@ -1,5 +1,5 @@
 """TITLE: WILSY OS — Founder Senior Architect Employment Instruction
-VERSION: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL
+VERSION: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT
 AUTHORITY: Existing exact Owner Organization + Headcount EOS decisions.
 EPITOME: Persist a source-bound instruction to prepare an employment agreement,
 without claiming contract execution, employee admission, or additional IAM.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder appointment links, future independent
 employment agreement acceptance and HR employee-admission authorities.
 CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
+CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
 instruction and audit, exact-source checks, idempotency and safe readback.
 COMPLIANCE: AGENTS.md, POPIA section 19, GDPR article 32.
 SECURITY / PRIVACY POSTURE: No names, identity numbers, compensation,
@@ -36,7 +36,7 @@ from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.1.0-SOURCE-BOUND-REASON-PROPOSAL"
+VERSION = "v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT"
 TENANT = link_source.TENANT
 INSTRUCTIONS = "founder_senior_architect_employment_instructions"
 EVENTS = "founder_senior_architect_employment_instruction_events"
@@ -91,6 +91,7 @@ def _current_link(*, actor, link_id, positions, requisitions, links, session):
 def _public(row, state="PREPARED_AGREEMENT_REQUIRED"):
     return {
         "instruction_id": row["instruction_id"],
+        "execution_id": row.get("execution_id"),
         "link_id": row["link_id"],
         "position_id": row["position_id"],
         "requisition_id": row["requisition_id"],
@@ -169,6 +170,40 @@ def propose_instruction_reason(
     }
 
 
+@router.get("/submission-preflight")
+def inspect_submission_admission(
+    link_id: str,
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_DECIDE),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_DECIDE),
+):
+    """Admit exactly the same two decision capacities as POST, without mutation.
+
+    This is not an authorization token; the POST repeats all checks at execution.
+    """
+    if not __import__("re").fullmatch(r"FAL-[A-F0-9]{32}", link_id):
+        raise HTTPException(422, "FOUNDER_EMPLOYMENT_LINK_ID_INVALID")
+    actor = link_source._scope(organization, headcount)
+    client, positions, requisitions, links, _, _ = _sources()
+
+    def inspect(session):
+        _require_canonical_founder_designation(principal_id=actor, session=session)
+        return _current_link(actor=actor, link_id=link_id,
+                             positions=positions, requisitions=requisitions,
+                             links=links, session=session)
+
+    linked = _run(client, inspect)
+    return {
+        "schema": "WILSY-FOUNDER-EMPLOYMENT-SUBMISSION-PREFLIGHT/V1",
+        "tenant_id": TENANT, "link_id": linked["link_id"],
+        "position_revision": linked["position_revision"],
+        "requisition_revision": linked["requisition_revision"],
+        "decision_authorizations_admitted": True,
+        "current_staffing_sources": True,
+        "instruction_committed": False,
+        "employee_admitted": False,
+    }
+
+
 @router.post("", status_code=201)
 def prepare_instruction(
     body: InstructionRequest,
@@ -209,6 +244,7 @@ def prepare_instruction(
         row = {
             "tenant_id": TENANT, "principal_id": actor,
             "instruction_id": "FEI-" + uuid4().hex.upper(),
+            "execution_id": "EXEC-" + uuid4().hex.upper(),
             "link_id": link["link_id"], "position_id": link["position_id"],
             "requisition_id": link["requisition_id"],
             "position_revision": link["position_revision"],
@@ -223,6 +259,7 @@ def prepare_instruction(
             "tenant_id": TENANT, "instruction_id": row["instruction_id"],
             "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
             "actor_principal_id": actor, "link_id": body.link_id,
+            "execution_id": row["execution_id"],
             "command_fingerprint": command_fingerprint, "occurred_at": now,
         }, session=session)
         return row, False
@@ -230,6 +267,50 @@ def prepare_instruction(
     row, replayed = _run(client, persist)
     return {"schema": "WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION/V1", "tenant_id": TENANT,
             "record": _public(row), "replayed": replayed}
+
+
+@router.get("/{instruction_id}/audit")
+def read_instruction_audit(
+    instruction_id: str,
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_READ),
+):
+    """Verify immutable instruction event in the same tenant/principal scope."""
+    if not __import__("re").fullmatch(r"FEI-[A-F0-9]{32}", instruction_id):
+        raise HTTPException(422, "FOUNDER_EMPLOYMENT_INSTRUCTION_ID_INVALID")
+    actor = link_source._scope(organization, headcount)
+    client, _, _, _, instructions, events = _sources()
+
+    def verify(session):
+        _require_canonical_founder_designation(principal_id=actor, session=session)
+        row = instructions.find_one(
+            {"tenant_id": TENANT, "principal_id": actor,
+             "instruction_id": instruction_id}, session=session)
+        if not row:
+            raise HTTPException(404, "FOUNDER_EMPLOYMENT_INSTRUCTION_NOT_FOUND")
+        event = events.find_one({
+            "tenant_id": TENANT, "instruction_id": instruction_id,
+            "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+            "actor_principal_id": actor,
+            "link_id": row["link_id"],
+            "command_fingerprint": row["command_fingerprint"],
+        }, session=session)
+        if event is None or event.get("execution_id") != row.get("execution_id"):
+            raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+        return row, event
+
+    record, event = _run(client, verify)
+    return {
+        "schema": "WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION-AUDIT/V1",
+        "tenant_id": TENANT,
+        "instruction_id": instruction_id,
+        "execution_id": record.get("execution_id"),
+        "link_id": record["link_id"],
+        "event_type": event["event_type"],
+        "event_persisted": True,
+        "instruction_persisted": True,
+        "employee_admitted": False,
+    }
 
 
 @router.get("")
@@ -269,7 +350,7 @@ def list_instructions(
 
 
 # ARTIFACT: tools/eos/api/founder_employment_instruction_router.py
-# VERSION: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL
+# VERSION: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT
 # AUTHORITY BOUNDARY: Dual exact Owner authorizations; no employee authority.
 # TENANT POSTURE: Canonical Founder employer only.
 # FAIL-CLOSED POSTURE: Source revision drift, replay conflicts deny.
