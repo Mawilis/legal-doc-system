@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # TITLE: WILSY EOS Local-Development Global Principal MFA Launcher
-# VERSION: v1.3.0-CANONICAL-DOTENV-DATABASE-SELECTION
+# VERSION: v1.4.0-CIPC-STORAGE-RUNTIME-ADMISSION
 # AUTHORITY: Local-development runtime startup only; no production authority.
 # EPITOME: Resolve MONGODB_URI through the canonical EOS kernel precedence (process environment first, nonproduction repository dotenv second), validate the selected target, then verify the dedicated local-development AWS identity and KMS round trip before starting Python EOS.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-eos-local-mfa.sh
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS owns authentication, database connection and application runtime.
 # CERTIFICATION OR UPDATE DATE: 2026-11-16
 # CHANGELOG:
-#   v1.3.0-CANONICAL-DOTENV-DATABASE-SELECTION restores the established
+#   v1.4.0-CIPC-STORAGE-RUNTIME-ADMISSION binds the deployed custody bucket,
+#   KMS key and dedicated assume-role profile before starting EOS, checking
+#   the actual Python router session independently of the MFA runtime role.
+#   v1.4.0-CIPC-STORAGE-RUNTIME-ADMISSION restores the established
 #   launcher workflow by using the canonical EOS kernel resolver, preserving
 #   process-environment precedence and nonproduction dotenv selection without
 #   exposing the selected URI. Existing target validation and AWS/KMS gates
@@ -184,11 +187,68 @@ case "$CALLER_ARN" in
 esac
 
 echo "EOS_LOCAL_MFA_AWS_IDENTITY=VERIFIED"
+# Bind the isolated corporate-evidence role to this EOS process, even when
+# the launcher was started from a different terminal or login environment.
+# The existing MFA AWS_PROFILE is retained and never gains S3 custody rights.
+EVIDENCE_STACK="wilsy-founder-cipc-evidence-custody"
+EVIDENCE_PROFILE="wilsy-eos-cipc-custody"
+evidence_output() {
+  aws cloudformation describe-stacks \
+    --stack-name "$EVIDENCE_STACK" \
+    --query "Stacks[0].Outputs[?OutputKey==\`$1\`].OutputValue | [0]" \
+    --output text --region "$AWS_REGION" --profile "$AWS_ADMIN_PROFILE"
+}
+if ! EVIDENCE_ROLE_ARN="$(evidence_output EvidenceRuntimeRoleArn)" ||
+   ! EVIDENCE_BUCKET="$(evidence_output EvidenceBucket)" ||
+   ! EVIDENCE_KMS_KEY_ARN="$(evidence_output EvidenceKmsKeyArn)"; then
+  echo "EOS_LOCAL_MFA_CONFIG_ERROR=CIPC_CUSTODY_STACK_OUTPUTS_UNAVAILABLE" >&2
+  exit 2
+fi
+case "$EVIDENCE_ROLE_ARN" in
+  arn:aws:iam::121014832643:role/*) ;;
+  *) echo "EOS_LOCAL_MFA_CONFIG_ERROR=CIPC_EVIDENCE_ROLE_INVALID" >&2; exit 2 ;;
+esac
+case "$EVIDENCE_KMS_KEY_ARN" in
+  arn:aws:kms:af-south-1:121014832643:key/*) ;;
+  *) echo "EOS_LOCAL_MFA_CONFIG_ERROR=CIPC_EVIDENCE_KMS_KEY_INVALID" >&2; exit 2 ;;
+esac
+case "$EVIDENCE_BUCKET" in
+  *[!a-z0-9.-]*|"None"|"") echo "EOS_LOCAL_MFA_CONFIG_ERROR=CIPC_EVIDENCE_BUCKET_INVALID" >&2; exit 2 ;;
+esac
+EXPECTED_EVIDENCE_ROLE_NAME="${EVIDENCE_ROLE_ARN##*/}"
+if ! EVIDENCE_CALLER_ARN="$(aws sts get-caller-identity \
+    --profile "$EVIDENCE_PROFILE" --region "$AWS_REGION" --query Arn --output text)"; then
+  echo "EOS_LOCAL_MFA_CONFIG_ERROR=CIPC_EVIDENCE_ROLE_UNAVAILABLE" >&2
+  exit 2
+fi
+case "$EVIDENCE_CALLER_ARN" in
+  "arn:aws:sts::121014832643:assumed-role/$EXPECTED_EVIDENCE_ROLE_NAME/"*) ;;
+  *) echo "EOS_LOCAL_MFA_CONFIG_ERROR=CIPC_EVIDENCE_ROLE_MISMATCH" >&2; exit 2 ;;
+esac
+export WILSY_FOUNDER_CIPC_EVIDENCE_AWS_PROFILE="$EVIDENCE_PROFILE"
+export WILSY_FOUNDER_CIPC_EVIDENCE_ROLE_ARN="$EVIDENCE_ROLE_ARN"
+export WILSY_FOUNDER_CIPC_EVIDENCE_BUCKET="$EVIDENCE_BUCKET"
+export WILSY_FOUNDER_CIPC_EVIDENCE_KMS_KEY_ARN="$EVIDENCE_KMS_KEY_ARN"
+
+# Verify boto3 sees the dedicated role in this exact child process without
+# attempting to register a CIPC document or touching MongoDB.
+if ! "$PYTHON" - <<'PY'
+from tools.eos.api.founder_corporate_evidence_router import _s3
+client, bucket, kms_key = _s3()
+assert client.meta.region_name == "af-south-1"
+assert bucket and kms_key
+PY
+then
+  echo "EOS_LOCAL_MFA_CONFIG_ERROR=CIPC_EVIDENCE_PYTHON_SESSION_UNAVAILABLE" >&2
+  exit 2
+fi
+echo "EOS_LOCAL_CIPC_STORAGE_IDENTITY=VERIFIED"
+
 "$PYTHON" -m tools.eos.auth.global_principal_mfa_kms_probe
 exec "$PYTHON" -m uvicorn tools.eos.api.server:app --host "$HOST" --port "$PORT"
 
 # ARTIFACT: scripts/start-eos-local-mfa.sh
-# VERSION: v1.3.0-CANONICAL-DOTENV-DATABASE-SELECTION
+# VERSION: v1.4.0-CIPC-STORAGE-RUNTIME-ADMISSION
 # AUTHORITY BOUNDARY: Local-development KMS identity verification and Python EOS startup only; MONGODB_URI remains the sole database connection authority and is selected through the canonical kernel resolver.
 # TENANT POSTURE: No tenant, membership, factor or session state is created by the launcher.
 # FAIL-CLOSED POSTURE: Missing or unverifiable canonical database target and failed local AWS identity/KMS validation prevent API startup.
