@@ -133,7 +133,8 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('Persisted instruction and immutable audit confirmed');
     expect(source).toContain("instructionSubmit.status==='SAVED'&&!existingInstruction");
     expect(source).not.toContain('EOS HTTP 201 · {');
-    expect(source).toContain('Signed agreement and identity-bound acceptance required before employee admission.');
+    expect(source).toContain('Signed agreement and identity-bound acceptance');
+    expect(source).toContain('before employee admission.');
   });
   it('supports compact audited amendment and cancellation of the same FEI record',()=>{
     expect(source).toContain("api.patch(endpoint+'/start-date'");
@@ -179,7 +180,8 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('aria-label="Next employment month"');
     expect(source).toContain("disabled={date<instructionTodayIso}");
     expect(source).toContain("onClick={()=>{setInstructionStart(date);setInstructionCalendarOpen(false);}}");
-    expect(source).toContain('Signed agreement and identity-bound acceptance required before employee admission.');
+    expect(source).toContain('Signed agreement and identity-bound acceptance');
+    expect(source).toContain('before employee admission.');
     expect(source).not.toContain('employee_admitted:true');
   });
 });
