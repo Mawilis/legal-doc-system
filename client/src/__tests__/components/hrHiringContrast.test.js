@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST
+ * VERSION: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST imports the actual HR service source file for explicit facet forwarding contract checks.\n * HISTORICAL CHANGELOG: v1.17.0-HR18-EXACT-BUSINESS-FACETS-CERT certifies supported real offer facets.\n * HISTORICAL CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT distinguishes denial, authentication and unavailable source.
+ * CHANGELOG: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT enforces complete offer lifecycle visibility, full canonical status facets, distinct reference/pending/verified evidence and no fictitious candidate signing/employment admission.\n * HISTORICAL CHANGELOG: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST certifies source filters across EOS transport.\n * HISTORICAL CHANGELOG: v1.17.0-HR18-EXACT-BUSINESS-FACETS-CERT certifies supported real offer facets.\n * HISTORICAL CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT distinguishes denial, authentication and unavailable source.
  * HISTORICAL CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT rejects same-person offer approval UI.
  * HISTORICAL CHANGELOG: v1.15.1-HR18-CANONICAL-OFFER-TERMS-CERT reads nested EOS offer.terms.
  * HISTORICAL CHANGELOG: v1.15.0-HR18-ENTERPRISE-OFFER-REGISTER-CERT certifies record list, status filters, server search and guarded actions.
@@ -20,7 +20,7 @@
  * HISTORICAL CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
  * HISTORICAL CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
  * HISTORICAL CHANGELOG: v1.9.1-OFFERS-GUIDED-COMPOSER-CERT verifies independent three-source read, immutable selected candidate/requisition, generated draft reference and source-gated offer commands.\n * HISTORICAL CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -146,6 +146,53 @@ describe('HR18 offer authority truth in operating surface',()=>{
   });
 });
 
+describe('HR18 Fortune 500 source-truth lifecycle UX',()=>{
+  it('makes all ten offer gates available as a source-gated inspector for each real offer',()=>{
+    expect(dashboard).toContain('data-testid="offer-lifecycle-evidence"');
+    expect(dashboard).toContain('aria-label="Ten-stage employment offer lifecycle"');
+    expect(dashboard).toContain('Governed offer lifecycle');
+    const gates=[
+      'Authorized opening','Candidate selection','Offer preparation',
+      'Independent approval','Legal document custody','Dispatch and delivery',
+      'Candidate identity and document review','Signed response',
+      'Revisions and exceptions','Employment and IAM admission',
+    ];
+    for(const gate of gates)expect(dashboard).toContain("name:'"+gate+"'");
+    expect(dashboard).toContain('offerJourney.map((stage,index)=>');
+    expect(dashboard).toContain('Linked only');
+    expect(dashboard).toContain('Evidence required');
+    expect(dashboard).toContain('10 evidence gates');
+    expect(dashboard).toContain('Only source-proven stages appear verified.');
+    expect(dashboard).not.toContain('All evidence verified');
+  });
+
+  it('requires independently evidenced approval, delivery and candidate response rather than status-only inference',()=>{
+    expect(dashboard).toContain("const approvedEvidence=item.decision?.approved===true");
+    expect(dashboard).toContain("const recipientDelivery=item.delivery_state==='DELIVERED'&&item.recipient_delivered===true");
+    expect(dashboard).toContain("const acceptedEvidence=state==='ACCEPTED'&&Boolean(item.acceptance)");
+    expect(dashboard).toContain("const declinedEvidence=state==='DECLINED'&&Boolean(item.decline_evidence)");
+    expect(dashboard).toContain("A signed PDF and approved legal version require separate protected evidence readback");
+    expect(dashboard).toContain('An independent authorized agreement and admission are required');
+    expect(dashboard).toContain('it does not authorize a new offer, signature or employment');
+    expect(dashboard).toContain('Next authorized action');
+    expect(dashboard).toContain('const makerReview=item.status');
+    expect(dashboard).toContain('onClick={()=>beginHiringCommand(action,item)}');
+    expect(dashboard).not.toContain('offerBatchApprove(');
+    expect(dashboard).not.toContain('autoAdmitEmployee(');
+  });
+
+  it('exposes the full source-approved status vocabulary without gold-on-white status badges',()=>{
+    for(const state of ['DRAFT','SUBMITTED','APPROVED','REJECTED','SENT','ACCEPTED','DECLINED','WITHDRAWN','EXPIRED']){
+      expect(dashboard).toContain(",'"+state+"']");
+    }
+    expect(dashboard).toContain("stage.truth==='verified'?'#065f46'");
+    expect(dashboard).toContain("stage.truth==='blocked'?'#991b1b'");
+    expect(dashboard).toContain("stage.truth==='pending'?'#92400e'");
+    expect(dashboard).toContain('WebkitTextFillColor:stageColor');
+    expect(dashboard).toContain('group-open:inline');
+  });
+});
+
 describe('HR18 enterprise offers register data and authority',()=>{
   it('builds actual offer rows only from verified EOS data and never invents examples',()=>{
     expect(dashboard).toContain('const offerVisibleRows=offersPageVerified?datasets.offers.items:[]');
@@ -168,7 +215,7 @@ describe('HR18 enterprise offers register data and authority',()=>{
 
   it('exposes EOS-scoped status facets and the exact server search on the offer register',()=>{
     expect(dashboard).toContain('aria-label="Offer status filters"');
-    expect(dashboard).toContain("['All',''],['Awaiting decision','SUBMITTED'],['Approved','APPROVED'],['Draft','DRAFT']");
+    expect(dashboard).toContain("['All',''],['To prepare','DRAFT'],['To approve','SUBMITTED'],['Approved','APPROVED'],['Dispatched','SENT'],['Accepted','ACCEPTED'],['Declined','DECLINED'],['Rejected','REJECTED'],['Withdrawn','WITHDRAWN'],['Expired','EXPIRED']");
     expect(dashboard).toContain('aria-pressed={offerFilters.status===status}');
     expect(dashboard).toContain('setOfferFilters(previous=>({...previous,status}))');
     expect(dashboard).toContain('aria-label="Offer search and sorting"');
@@ -451,7 +498,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST
+ * VERSION: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
