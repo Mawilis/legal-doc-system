@@ -1,11 +1,12 @@
 """TITLE: WILSY EOS protected offer dispatch worker composition.
-VERSION: v1.0.1-PYMONGO-CLIENT-ADMISSION
+VERSION: v1.0.2-BSON-UTC-LEASE-READBACK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit one dedicated AWS role, claim a tenant-bound delivery intent, check protected source, call SES once, and persist provider result.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_dispatch_worker.py
 COLLABORATION / OWNERSHIP: Dedicated worker scheduler, EOS protected applicant source loader, signed candidate offer custody and live portal verifier.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-PYMONGO-CLIENT-ADMISSION admits PyMongo 4.x clients by explicit None check without unsafe truthiness or bypassing worker identity.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-ROLE-OFFER-DISPATCH-WORKER enforces exact IAM role assumption, transactionally durable outbox claims, pre-provider source validation and no auto-retry of uncertain SES side effects.
+CHANGELOG: v1.0.2-BSON-UTC-LEASE-READBACK restores UTC at the trusted MongoDB lease readback before strict provider clock verification, preserving fail-closed external inputs.
+HISTORICAL CHANGELOG: v1.0.1-PYMONGO-CLIENT-ADMISSION admits PyMongo 4.x clients by explicit None check without unsafe truthiness or bypassing worker identity.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-ROLE-OFFER-DISPATCH-WORKER enforces exact IAM role assumption, transactionally durable outbox claims, pre-provider source validation and no auto-retry of uncertain SES side effects.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; AWS SES.
 SECURITY / PRIVACY POSTURE: Does not log recipient PII or token; source loader must verify live portal, contact consent and signed exact-version offer custody.
 TENANT BOUNDARY: Every claim/read/receipt uses exact supplied tenant and offer.
@@ -120,6 +121,12 @@ class OfferDispatchWorker:
             return {"tenant_id": tenant_id, "offer_id": offer_id,
                     "state": "NOT_DUE_OR_NOT_AUTHORIZED", "provider_accepted": False,
                     "recipient_delivered": False}
+        # PyMongo's default BSON decoding returns naive UTC datetimes. Restore
+        # explicit UTC only at this trusted MongoDB read boundary. The SES
+        # adapter still rejects any other naive/unknown caller-supplied clock.
+        lease = claim.get("lease_expires_at")
+        if isinstance(lease, datetime) and lease.tzinfo is None:
+            claim = {**claim, "lease_expires_at": lease.replace(tzinfo=timezone.utc)}
         try:
             source = self._tx(lambda session: self.source_resolver(
                 tenant_id=tenant_id, offer_id=offer_id, claim=claim, session=session,
@@ -178,7 +185,7 @@ class OfferDispatchWorker:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_dispatch_worker.py
-# VERSION: v1.0.1-PYMONGO-CLIENT-ADMISSION
+# VERSION: v1.0.2-BSON-UTC-LEASE-READBACK
 # AUTHORITY BOUNDARY: Independent exact IAM assumed-role admission; no browser route.
 # TENANT POSTURE: Worker claims and receipts restricted by exact tenant and offer.
 # FAIL-CLOSED POSTURE: No verified portal/contact/document means no SES call; ambiguous outcome quarantined.
