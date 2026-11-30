@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 post-dispatch rescission real-Mongo certification.
-VERSION: v1.0.0-RESCISSION-ATOMIC-REAL-MONGO
+VERSION: v1.0.1-RESCISSION-EXACT-AUDIT-BOUNDARY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify terminal transport, portal revocation, audited canonical rescission, exact replay and fail-closed denial over transactional MongoDB.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py
 COLLABORATION / OWNERSHIP: offer_post_dispatch_rescission, HiringLifecycleRegistry, OfferDeliveryOutbox, OfferPortalInvitationRegistry.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-RESCISSION-ATOMIC-REAL-MONGO covers atomic success, replay, negative transport, mismatch, foreign scope, audit and candidate-invitation custody.
+CHANGELOG: v1.0.1-RESCISSION-EXACT-AUDIT-BOUNDARY binds the actual rescission audit collection and verifies divergent idempotency using explicit conflict types.\nHISTORICAL CHANGELOG: v1.0.0-RESCISSION-ATOMIC-REAL-MONGO covers atomic success, replay, negative transport, mismatch, foreign scope, audit and candidate-invitation custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic provider events and disposable tenant data only; no real candidate contacted.
 TENANT BOUNDARY: Exact-tenant source, outbox, invitation, replay and audits share one real MongoDB transaction.
@@ -24,7 +24,7 @@ from tools.eos.saas.domain.hiring_lifecycle import (
 )
 from tools.eos.saas.hr.hiring_lifecycle_registry import (
     CANDIDATE_COLLECTION, OFFER_COLLECTION, EVENT_COLLECTION,
-    HiringLifecycleNotFound, HiringLifecycleRegistry,
+    HiringLifecycleNotFound, HiringLifecycleRegistry, HiringLifecycleRegistryConflict,
 )
 from tools.eos.saas.hr.offer_delivery_outbox import OfferDeliveryOutbox
 from tools.eos.saas.hr.offer_candidate_portal_invitation import OfferPortalInvitationRegistry
@@ -62,7 +62,7 @@ def dbscope():
     OfferDeliveryOutbox.ensure_indexes(outbox.current, outbox.events)
     invitations = OfferPortalInvitationRegistry(db[OfferPortalInvitationRegistry.COLLECTION])
     OfferPortalInvitationRegistry.ensure_indexes(invitations.current)
-    audit = db["hr18_offer_expiration_audit"]
+    audit = db[AUDIT_COLLECTION]
     ensure_offer_rescission_indexes(audit)
     offer = EmploymentOffer(
         tenant_id=TENANT, offer_id=OFFER,
@@ -180,7 +180,7 @@ def test_rescission_exact_replay_but_not_divergent_reason(dbscope):
     assert second.revision == first.revision == 5
     assert repeated.command_sha3_512 == receipt.command_sha3_512
     assert dbscope[-1].count_documents({"tenant_id": TENANT}) == 1
-    with pytest.raises((OfferRescissionError, Exception)):
+    with pytest.raises((OfferRescissionError, HiringLifecycleRegistryConflict)):
         execute(dbscope, reason="Different rescission authorization")
 
 
@@ -222,7 +222,7 @@ def test_rescission_rejects_delivery_or_portal_source_mismatch(dbscope):
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_post_dispatch_rescission_real_mongo.py
-# VERSION: v1.0.0-RESCISSION-ATOMIC-REAL-MONGO
+# VERSION: v1.0.1-RESCISSION-EXACT-AUDIT-BOUNDARY
 # AUTHORITY BOUNDARY: Synthetic tests do not grant legal notice, IAM, employment or provider recall.
 # TENANT POSTURE: Independent disposable replica-set database and exact-tenant transactional calls.
 # FAIL-CLOSED POSTURE: Stale, divergent, uncertain, unreceipted or foreign requests never commit rescission.
