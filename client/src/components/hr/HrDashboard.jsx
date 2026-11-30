@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT
- * CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects preflight receipts that do not exactly match every selected offer ID, revision, operation or non-execution state; retains mobile-accessible horizontal status facets.
+ * VERSION: v2.51.2-HR18-SELECTION-REPLAY-GUARD
+ * CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
+ * HISTORICAL CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects mismatched source offer IDs, revisions and non-executable receipt.
  * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
  * HISTORICAL CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes canonical source-backed terms and requisition filters.\n * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
@@ -4999,6 +5000,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const selectedBatchAction=offerBatchSelection.status==='DRAFT'?'SUBMIT'
     :offerBatchSelection.status==='SUBMITTED'?'DECIDE'
     :offerBatchSelection.status==='APPROVED'?'QUEUE_DISPATCH':null;
+  const currentBatchSelectionSignature=selectedBatchAction+':'+selectedOfferBatch
+    .map(row=>row.offer_id+':'+row.revision).sort().join('|');
   const previewAuthorizedOfferBatch=async()=>{
     if(!tenantScopeKey||!tenantId||!offersPageVerified
       ||!selectedBatchAction||selectedOfferBatch.length<1||selectedOfferBatch.length>25
@@ -5006,7 +5009,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         ||row.status==='SUBMITTED'&&(row.current_principal_is_maker===true
           ||row.prepared_by_principal_id===principalId)))return;
     const currentScope=tenantScopeKey;
-    setOfferBatchPreview({scope:currentScope,state:'PENDING',snapshot:null,message:''});
+    const currentSelectionSignature=currentBatchSelectionSignature;
+    setOfferBatchPreview({scope:currentScope,signature:currentSelectionSignature,state:'PENDING',snapshot:null,message:''});
     try{
       const snapshot=await hrService.previewHiringOfferBatch(
         selectedBatchAction,selectedOfferBatch.map(row=>({
@@ -5025,11 +5029,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         ||snapshot?.candidate_accepted!==false||snapshot?.employee_admitted!==false
         ||typeof snapshot?.snapshot_sha3_512!=='string'
         ||!/^[a-f0-9]{128}$/.test(snapshot.snapshot_sha3_512)){
-        setOfferBatchPreview({scope:currentScope,state:'ERROR',snapshot:null,
+        setOfferBatchPreview({scope:currentScope,signature:currentSelectionSignature,state:'ERROR',snapshot:null,
           message:'EOS returned an invalid non-executable preflight response. No batch command was issued.'});
         return;
       }
-      setOfferBatchPreview({scope:currentScope,state:'VERIFIED',snapshot,message:''});
+      setOfferBatchPreview({scope:currentScope,signature:currentSelectionSignature,state:'VERIFIED',snapshot,message:''});
     }catch(error){
       if(tenantScopeKeyRef.current!==currentScope)return;
       const code=error?.response?.status??error?.status;
@@ -6344,9 +6348,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         className="min-h-10 rounded-lg bg-[#173c70] px-4 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50">Verify selected revisions</button>
                     </div>
                   </div>
-                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.state==='PENDING'&&<p role="status" className="mt-2 text-xs font-semibold text-[#425a73]">EOS is checking each selected offer and permission…</p>}
-                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.state==='ERROR'&&<p role="alert" className="mt-2 text-xs font-semibold text-[#991b1b]">{offerBatchPreview.message}</p>}
-                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.state==='VERIFIED'&&<p role="status" className="mt-2 text-xs font-semibold text-[#065f46]">
+                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.signature===currentBatchSelectionSignature&&offerBatchPreview.state==='PENDING'&&<p role="status" className="mt-2 text-xs font-semibold text-[#425a73]">EOS is checking each selected offer and permission…</p>}
+                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.signature===currentBatchSelectionSignature&&offerBatchPreview.state==='ERROR'&&<p role="alert" className="mt-2 text-xs font-semibold text-[#991b1b]">{offerBatchPreview.message}</p>}
+                  {offerBatchPreview.scope===tenantScopeKey&&offerBatchPreview.signature===currentBatchSelectionSignature&&offerBatchPreview.state==='VERIFIED'&&<p role="status" className="mt-2 text-xs font-semibold text-[#065f46]">
                     Preflight snapshot verified · {offerBatchPreview.snapshot.offer_count} offers · execution not authorized · no mutations. This does not constitute a bulk action.
                   </p>}
                 </aside>}
@@ -7334,7 +7338,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT
+ * VERSION: v2.51.2-HR18-SELECTION-REPLAY-GUARD
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
