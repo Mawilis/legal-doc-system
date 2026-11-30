@@ -7,7 +7,7 @@ EPITOME: First-party delegated governance passes only with fresh real custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_ownership_first_party_authority.py
 COLLABORATION / OWNERSHIP: EOS security.
 CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.0.0 certifies read-only company appointment gates.
+CHANGELOG: v1.0.0-FIRST-PARTY-GOVERNANCE-CERT certifies read-only company appointment gates.
 COMPLIANCE: POPIA section 19; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Deterministic synthetic public key only.
 TENANT BOUNDARY: Canonical WILSY case.
