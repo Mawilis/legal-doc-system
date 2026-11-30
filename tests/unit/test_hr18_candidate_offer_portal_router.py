@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 authenticated candidate offer review HTTP boundary certification.
-VERSION: v1.0.0-CANDIDATE-ONLY-HTTP-REVIEW-CERT
+VERSION: v1.0.1-SELECTED-CANDIDATE-CAPACITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify mounted candidate-only HTTPS-compatible POST review contract, independent authentication and no acceptance side effect.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_candidate_offer_portal_router.py
 COLLABORATION / OWNERSHIP: Hiring lifecycle router, candidate portal auth dependency and authenticated EOS principal context.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-CANDIDATE-ONLY-HTTP-REVIEW-CERT proves route mounting, authenticated-principal delivery, body-only token, missing-database and denied-source handling with synthetic input.
+CHANGELOG: v1.0.1-SELECTED-CANDIDATE-CAPACITY models the dedicated selected candidate workspace and revisions required by EOS global-session currentness.\nHISTORICAL CHANGELOG: v1.0.0-CANDIDATE-ONLY-HTTP-REVIEW-CERT covers authentication and route mounting.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No actual JWT, emails, domain, candidate PII or signed document bytes.
 TENANT BOUNDARY: Route requires tenant ID but protected source separately validates exact enrollment and issuer proof.
@@ -39,7 +39,8 @@ def current_identity():
         tenant_id=TENANT, auth_method="GLOBAL_SESSION",
         status=PrincipalStatus.ACTIVE,
         session_reference="synthetic-auth-session",
-        principal_scope="GLOBAL",
+        principal_scope="GLOBAL", roles=["CANDIDATE"],
+        workspace_id="CANDIDATE_PORTAL", membership_revision=1, capacity_revision=1,
     )
 
 
@@ -137,7 +138,7 @@ def test_no_current_authenticated_session_denies_before_source(web, monkeypatch)
 
 
 # ARTIFACT: tests/unit/test_hr18_candidate_offer_portal_router.py
-# VERSION: v1.0.0-CANDIDATE-ONLY-HTTP-REVIEW-CERT
+# VERSION: v1.0.1-SELECTED-CANDIDATE-CAPACITY
 # AUTHORITY BOUNDARY: API tests override JWT authentication only in synthetic TestClient.
 # TENANT POSTURE: Exact source checks remain mandatory in production helper.
 # FAIL-CLOSED POSTURE: Missing authenticated session, source evidence or malformed body denies.
