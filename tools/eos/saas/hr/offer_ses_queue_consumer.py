@@ -1,11 +1,12 @@
 """TITLE: WILSY EOS HR18 private SQS provider receipt consumer.
-VERSION: v1.1.0-HR18-CANONICAL-ROUTE
+VERSION: v1.1.1-RESTORE-EXECUTABLE-RESOLVER
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit private SES EventBridge receipts into exact-tenant transactional EOS custody without browser assertions.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_ses_queue_consumer.py
 COLLABORATION / OWNERSHIP: SES configuration-set EventBridge rule, private SQS, offer delivery outbox, protected correlation resolver.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.1.0-HR18-CANONICAL-ROUTE wires canonical indexed outbox receipt route when no separately admitted resolver is injected; role and source verification remain mandatory.\nHISTORICAL CHANGELOG: v1.0.0-HR18-PRIVATE-RECEIPT-CONSUMER adds role-isolated queue consumer and commit-before-ack semantics.
+CHANGELOG: v1.1.1-RESTORE-EXECUTABLE-RESOLVER repairs a literal escaped-newline comment that had swallowed resolver assignment, restoring real default/injected source admission.\nHISTORICAL CHANGELOG: v1.1.0-HR18-CANONICAL-ROUTE wires canonical indexed outbox receipt route when no separately admitted resolver is injected; role and source verification remain mandatory.
+HISTORICAL CHANGELOG: v1.0.0-HR18-PRIVATE-RECEIPT-CONSUMER adds role-isolated queue consumer and commit-before-ack semantics.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Do not log raw queue bodies or recipient PII; failed processing leaves message for bounded DLQ redrive.
 TENANT BOUNDARY: Protected correlation resolver returns exact tenant and offer; verifier checks SES account, region, source revision, provider ID and event replay.
@@ -72,7 +73,19 @@ class OfferSesQueueConsumer:
         self.queue_url = queue_url
         self.role_arn = expected_role_arn
         self.region = expected_region
-        # The canonical outbox route is indexed on the immutable 128-bit SES\n        # correlation and exact provider MessageId. Lookup alone never admits\n        # delivery; ingest_verified_ses_event rechecks source under transaction.\n        if resolve_protected_correlation is None:\n            route_store = OfferDeliveryOutbox(\n                database[OfferDeliveryOutbox.COLLECTION],\n                database[OfferDeliveryOutbox.EVENT_COLLECTION],\n            )\n            self.resolver = lambda *, event: route_store.resolve_authenticated_receipt_route(\n                event=event, session=None,\n            )\n        else:\n            self.resolver = resolve_protected_correlation
+        # The canonical outbox route is indexed on immutable SES
+        # correlation and exact provider MessageId. Lookup alone never admits
+        # delivery; ingest_verified_ses_event rechecks source under transaction.
+        if resolve_protected_correlation is None:
+            route_store = OfferDeliveryOutbox(
+                database[OfferDeliveryOutbox.COLLECTION],
+                database[OfferDeliveryOutbox.EVENT_COLLECTION],
+            )
+            self.resolver = lambda *, event: route_store.resolve_authenticated_receipt_route(
+                event=event, session=None,
+            )
+        else:
+            self.resolver = resolve_protected_correlation
 
     def _verify_role(self) -> None:
         """Require the exact configured receipt consumer role before queue access."""
@@ -156,7 +169,7 @@ class OfferSesQueueConsumer:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_ses_queue_consumer.py
-# VERSION: v1.1.0-HR18-CANONICAL-ROUTE
+# VERSION: v1.1.1-RESTORE-EXECUTABLE-RESOLVER
 # AUTHORITY BOUNDARY: Exact assumed IAM role plus independently protected EOS correlation.
 # TENANT POSTURE: One immutable tenant/offer/provider receipt, transactional and replay-safe.
 # FAIL-CLOSED POSTURE: No acknowledgment on verification failure, no browser delivery mutation.
