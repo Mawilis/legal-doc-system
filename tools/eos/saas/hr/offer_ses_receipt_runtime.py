@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 ECS private SES delivery-receipt worker entrypoint.
-VERSION: v1.0.0-BOUNDED-RECEIPT-RUNTIME
+VERSION: v1.0.1-REDACTED-STRUCTURED-FAILURE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Assemble exact-role AWS SQS and transactional EOS MongoDB SES receipt processing without exposing a web endpoint.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_ses_receipt_runtime.py
 COLLABORATION / OWNERSHIP: Private SES SQS queue, ECS task role, EOS outbox and exact provider receipt verifier.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-BOUNDED-RECEIPT-RUNTIME adds strictly configured one-shot ECS runtime assembly and bounded batch execution.
+CHANGELOG: v1.0.1-REDACTED-STRUCTURED-FAILURE emits only stable redacted failure codes, while preserving required configuration and bounded execution.\nHISTORICAL CHANGELOG: v1.0.0-BOUNDED-RECEIPT-RUNTIME adds strict one-shot task assembly.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Mongo URI must be injected through protected task secret; no raw event, recipient or credential logging.
 TENANT BOUNDARY: Every receipt resolves canonical opaque route and is reverified inside a majority Mongo transaction.
@@ -18,6 +18,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import os
 import re
+import sys
 from typing import Mapping
 
 import boto3
@@ -99,8 +100,12 @@ def main() -> int:
     """Return a nonzero exit status if protected runtime execution fails."""
     try:
         run_receipts()
+    except OfferSesReceiptRuntimeError as exc:
+        print(exc.code, file=sys.stderr)
+        return 1
     except Exception:
-        # ECS logging must never include private SES event or Mongo URI details.
+        # Never log raw SES payloads, candidate data, or a private Mongo URI.
+        print("OFFER_RECEIPT_RUNTIME_EXECUTION_DENIED", file=sys.stderr)
         return 1
     return 0
 
@@ -110,7 +115,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_ses_receipt_runtime.py
-# VERSION: v1.0.0-BOUNDED-RECEIPT-RUNTIME
+# VERSION: v1.0.1-REDACTED-STRUCTURED-FAILURE
 # AUTHORITY BOUNDARY: Dedicated AWS task role, no human identity fallback.
 # TENANT POSTURE: Exact opaque EOS mapping and provider receipt transaction required.
 # FAIL-CLOSED POSTURE: Missing secrets, role admission or delivery verification aborts the worker.
