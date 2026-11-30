@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Owner People Governance Mounted Runtime Certificate
- * VERSION: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT
+ * VERSION: v1.6.0-ON-DEMAND-STRUCTURE-CERT
  * AUTHORITY: WILSY OS frontend regression certification
  * EPITOME: Mount Owner People governance against EOS-shaped authorized and denied responses.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Headquarters and Python EOS Organization read.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT certifies prior-tenant data clears immediately when the same mounted Owner governance surface changes authenticated tenant while new EOS requests are pending.
+ * CHANGELOG: v1.6.0-ON-DEMAND-STRUCTURE-CERT checks that records/search stay hidden until expansion, and tenant transitions clear the expanded state.\n * HISTORICAL CHANGELOG: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT certifies prior-tenant data clears immediately when the same mounted Owner governance surface changes authenticated tenant while new EOS requests are pending.
  * CHANGELOG: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT makes source mocks path-specific beside Founder readiness reads and targets the exact search status, without changing verification assertions.
  * CHANGELOG: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT proves Owner People requests remain bound to an independently selected paying tenant, EOS denials never become verified empty, Founder-only capacity switching is not rendered to paying tenants, and invalid session scopes make no request.
  * CHANGELOG: v1.2.0-OWNER-PEOPLE-OPERATING-SEARCH-CERT verifies task-first navigation and exact, client-only searching of source-verified Organization records while preserving denied scope and no synthetic grants.
@@ -53,6 +53,10 @@ describe('Owner People EOS source',()=>{
             count:0,items:[]}})
         : Promise.reject({response:{status:403}}));
     mount();
+    expect(await screen.findByText(/1 EOS-verified records/)).toBeInTheDocument();
+    expect(screen.queryByText('Infrastructure & Operations')).not.toBeInTheDocument();
+    expect(screen.queryByText('Employee records, hiring offers, headcount and payroll remain independent EOS sources.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Browse records'}));
     expect(await screen.findByText('Infrastructure & Operations')).toBeInTheDocument();
     expect(screen.getByText('APPROVED')).toBeInTheDocument();
     expect(screen.getByText(/1 EOS-verified records/)).toBeInTheDocument();
@@ -92,6 +96,10 @@ describe('Owner People EOS source',()=>{
       : Promise.resolve({data:{schema:'WILSY-HR-APPROVAL-WORK-GRAPH/V1',
           source:'EOS_HR_APPROVAL_WORK_GRAPH',tenant_id:props.tenantId,count:0,items:[]}}));
     mount();
+    expect(await screen.findByText(/2 EOS-verified records/)).toBeInTheDocument();
+    expect(screen.queryByText('Finance Controller')).not.toBeInTheDocument();
+    expect(screen.queryByRole('searchbox',{name:'Search authorized organization records'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Browse records'}));
     expect(await screen.findByText('Finance Controller')).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Open My Work'})).toBeEnabled();
     expect(screen.getByRole('button',{name:'Enter authorized HR capacity'})).toBeEnabled();
@@ -146,6 +154,8 @@ describe('Owner People EOS source',()=>{
     });
     const view=render(<MemoryRouter><OwnerPeopleGovernanceWorkspace {...props}
       tenantId={tenantA} sessionScope="session-A"/></MemoryRouter>);
+    expect(await screen.findByText(/1 EOS-verified records/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Browse records'}));
     expect(await screen.findByText('Tenant A confidential department')).toBeInTheDocument();
     view.rerender(<MemoryRouter><OwnerPeopleGovernanceWorkspace {...props}
       tenantId={tenantB} sessionScope="session-B"/></MemoryRouter>);
