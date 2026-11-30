@@ -40,6 +40,13 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution authority exists in this ar
 
 CHANGELOG:
     v1.5.0-FOUNDER-IAM-PROJECTION-RECONCILIATION
+        - Adds exact Founder Owner-capacity IAM projection reconciliation
+          and authenticated read-only audit readback for Issue #300.
+        - Requires current GLOBAL MFA session, one active exact institutional
+          Founder designation, tenant Owner capacity and ENTERPRISE_ADMIN.
+        - Separately pins already reviewed signed evidence; never claims
+          new ownership ledger, CIPC verification or employee admission.
+        - Preserves existing independent governed ownership recovery unchanged.
         - Mounts exact Founder-only governed recovery and read-only reconciliation.
         - Requires current GLOBAL MFA session plus separately verified signed evidence.
         - Returns 202 when commit/readback is uncertain; never blindly replays a command.
@@ -77,7 +84,7 @@ STRUCTURAL GOVERNANCE:
     Fail-closed.
 
 HISTORICAL CHANGELOG:
-    v1.5.0-FOUNDER-IAM-PROJECTION-RECONCILIATION
+    v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
         - Adds authenticated GET /api/tenants/{tenant_id}/ownership/readiness.
         - Reports the explicit unavailable-authority denial without Mongo access,
           ownership writes, genesis, transfer, recovery, or trust-root mutation.
