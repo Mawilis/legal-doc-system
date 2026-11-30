@@ -34,6 +34,7 @@ on:
       - "tools/eos/auth/tenant_ownership_company_appointment_store.py"
       - "tools/eos/auth/tenant_ownership_root_pair_apply.py"
       - "tools/eos/auth/tenant_ownership_officer_signing.py"
+      - "tools/eos/auth/founder_owner_iam_projection_reconciliation.py"
       - "tools/eos/auth/tenant_ownership_docusign_preflight.py"
       - "tools/eos/auth/tenant_ownership_signed_provider.py"
       - "tools/eos/auth/founder_owner_recovery_runtime.py"
@@ -43,37 +44,70 @@ on:
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_first_party_authority.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_signed_provider.py"
       - "tests/unit/test_founder_owner_recovery_http.py"
       - "tests/integration/test_founder_owner_recovery_runtime_real_mongo.py"
+      - "tests/integration/test_founder_owner_iam_projection_real_mongo.py"
       - "infra/aws/tenant-ownership-signing.yaml"
       - "tools/eos/auth/tenant_ownership_trust_root_registry.py"
       - "tools/eos/auth/tenant_ownership_provider_ports.py"
@@ -120,6 +154,7 @@ on:
       - "tools/eos/auth/tenant_ownership_company_appointment_store.py"
       - "tools/eos/auth/tenant_ownership_root_pair_apply.py"
       - "tools/eos/auth/tenant_ownership_officer_signing.py"
+      - "tools/eos/auth/founder_owner_iam_projection_reconciliation.py"
       - "tools/eos/auth/tenant_ownership_docusign_preflight.py"
       - "tools/eos/auth/tenant_ownership_signed_provider.py"
       - "tools/eos/auth/founder_owner_recovery_runtime.py"
@@ -129,37 +164,70 @@ on:
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_first_party_authority.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_officer_signing.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
+      - "tests/unit/test_founder_owner_iam_projection_http.py"
       - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_signed_provider.py"
       - "tests/unit/test_founder_owner_recovery_http.py"
       - "tests/integration/test_founder_owner_recovery_runtime_real_mongo.py"
+      - "tests/integration/test_founder_owner_iam_projection_real_mongo.py"
       - "infra/aws/tenant-ownership-signing.yaml"
       - "tools/eos/auth/tenant_ownership_trust_root_registry.py"
       - "tools/eos/auth/tenant_ownership_provider_ports.py"
@@ -240,6 +308,7 @@ jobs:
             tools/eos/auth/tenant_ownership_company_appointment_store.py \
             tools/eos/auth/tenant_ownership_root_pair_apply.py \
             tools/eos/auth/tenant_ownership_officer_signing.py \
+            tools/eos/auth/founder_owner_iam_projection_reconciliation.py \
             tools/eos/auth/tenant_ownership_docusign_preflight.py \
             tools/eos/auth/tenant_ownership_signed_provider.py \
             tools/eos/auth/founder_owner_recovery_runtime.py \
@@ -261,32 +330,64 @@ jobs:
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
@@ -325,6 +426,7 @@ jobs:
             tools/eos/auth/tenant_ownership_company_appointment_store.py \
             tools/eos/auth/tenant_ownership_root_pair_apply.py \
             tools/eos/auth/tenant_ownership_officer_signing.py \
+            tools/eos/auth/founder_owner_iam_projection_reconciliation.py \
             tools/eos/auth/tenant_ownership_docusign_preflight.py \
             tools/eos/auth/tenant_ownership_signed_provider.py \
             tools/eos/auth/founder_owner_recovery_runtime.py \
@@ -346,32 +448,64 @@ jobs:
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
@@ -408,32 +542,64 @@ jobs:
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_officer_signing.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
+            tests/unit/test_founder_owner_iam_projection_http.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
@@ -518,6 +684,7 @@ jobs:
             tests/integration/test_tenant_ownership_evidence_registry_real_mongo.py \
             tests/integration/test_tenant_ownership_governance_transfer_real_mongo.py \
             tests/integration/test_founder_owner_recovery_runtime_real_mongo.py \
+            tests/integration/test_founder_owner_iam_projection_real_mongo.py \
             tests/integration/test_tenant_ownership_recovery_replay_real_mongo.py \
             tests/integration/test_tenant_ownership_provider_composition_real_mongo.py \
             tests/integration/test_tenant_router_get_archive_real_mongo.py \
