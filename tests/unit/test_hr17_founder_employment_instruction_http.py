@@ -1,0 +1,166 @@
+"""TITLE: WILSY HR17 Founder Employment Instruction HTTP Certification
+VERSION: v1.0.0-HR17-INSTRUCTION-HTTP-CERT
+AUTHORITY: Synthetic exact tenant/IAM harness; no employee or agreement truth.
+EPITOME: Verify audited instruction persistence, source drift, maker authority,
+idempotency, no employee admission and readback.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr17_founder_employment_instruction_http.py
+COLLABORATION / OWNERSHIP: Founder employment instruction EOS router.
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
+COMPLIANCE: AGENTS.md, POPIA section 19.
+SECURITY / PRIVACY POSTURE: No real PII or contracts.
+TENANT BOUNDARY: Exact WILSY synthetic Founder only.
+AUTHORITY BOUNDARY: These tests never override real deployed IAM.
+FINANCIAL AUTHORITY BOUNDARY: No salary or payments.
+"""
+from __future__ import annotations
+from datetime import date, timedelta
+from types import SimpleNamespace
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+import pytest
+
+from tools.eos.api import founder_employment_instruction_router as subject
+
+TENANT = subject.TENANT
+ACTOR = "founder-principal"
+LINK_ID = "FAL-" + "A" * 32
+LINK = {"tenant_id": TENANT, "principal_id": ACTOR, "link_id": LINK_ID,
+        "position_id": "POS-SENIOR-ARCHITECT", "requisition_id": "REQ-" + "B" * 24,
+        "position_revision": 3, "requisition_revision": 4}
+POSITION = {"tenant_id": TENANT, "record_id": "POS-SENIOR-ARCHITECT", "kind": "POSITION",
+            "status": "APPROVED", "revision": 3, "name": "Senior Architect",
+            "department_id": "DEP-OPERATIONS", "capacity": 1, "effective_from": "2026-01-01"}
+REQUISITION = {"tenant_id": TENANT, "requisition_id": LINK["requisition_id"],
+               "status": "APPROVED", "revision": 4, "position_title": "Senior Architect",
+               "department_id": "DEP-OPERATIONS", "headcount": 1}
+
+
+class Rows:
+    def __init__(self, initial=()):
+        self.rows = [dict(row) for row in initial]
+    def find_one(self, query, *, session):
+        return next((r for r in self.rows if all(r.get(k) == v for k,v in query.items())), None)
+    def insert_one(self, record, *, session):
+        self.rows.append(dict(record))
+        return SimpleNamespace(inserted_id="synthetic")
+    def find(self, query, projection, *, session):
+        rows = [r for r in self.rows if all(r.get(k)==v for k,v in query.items())]
+        class Cursor:
+            def __init__(self, items): self.items = items
+            def sort(self, *args): return self
+            def limit(self, n): self.items = self.items[:n]; return self
+            def __iter__(self): return iter(self.items)
+        return Cursor(rows)
+    def create_index(self, *args, **kwargs): return None
+
+
+def harness(monkeypatch, tenant=TENANT, role="tenant_owner", actor=ACTOR):
+    app = FastAPI()
+    app.include_router(subject.router)
+    context = SimpleNamespace(tenant_id=tenant, identity=SimpleNamespace(identity_id=actor),
+                              decision=SimpleNamespace(business_role=role))
+    for dependency in (subject.link_source._ORG_DECIDE, subject.link_source._HC_DECIDE,
+                       subject.link_source._ORG_READ, subject.link_source._HC_READ):
+        app.dependency_overrides[dependency] = lambda source=context: source
+    positions, requisitions, links = Rows([POSITION]), Rows([REQUISITION]), Rows([LINK])
+    instructions, events = Rows(), Rows()
+    monkeypatch.setattr(subject, "_sources", lambda: (
+        object(), positions, requisitions, links, instructions, events))
+    monkeypatch.setattr(subject, "_run", lambda client, fn: fn("ACTIVE_TRANSACTION"))
+    monkeypatch.setattr(subject, "_require_canonical_founder_designation",
+                        lambda **kwargs: None)
+    return TestClient(app), positions, requisitions, links, instructions, events
+
+
+def body(**overrides):
+    payload = {"link_id": LINK_ID,
+               "intended_start_date": (date.today()+timedelta(days=21)).isoformat(),
+               "founder_acknowledged": True,
+               "reason": "Prepare the existing Senior Architect role for a separate signed agreement and identity-bound employment admission."}
+    return {**payload, **overrides}
+
+
+def post(client, payload=None, key="founder-senior-architect-employment-001"):
+    return client.post("/api/hr/founder/employment-instructions",
+                       json=payload if payload is not None else body(),
+                       headers={"Idempotency-Key": key})
+
+
+def test_persisted_instruction_readback_is_not_employee(monkeypatch):
+    client, _, _, _, instructions, events = harness(monkeypatch)
+    response = post(client)
+    assert response.status_code == 201, response.text
+    data = response.json()
+    assert data["record"]["status"] == "PREPARED_AGREEMENT_REQUIRED"
+    assert data["record"]["agreement_executed"] is False
+    assert data["record"]["identity_acceptance_verified"] is False
+    assert data["record"]["employee_admitted"] is False
+    assert data["record"]["identity_granted"] is False
+    assert len(instructions.rows) == 1
+    assert len(events.rows) == 1
+    assert events.rows[0]["event_type"] == "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED"
+    read = client.get("/api/hr/founder/employment-instructions")
+    assert read.status_code == 200, read.text
+    assert read.json()["count"] == 1
+    assert read.json()["items"][0]["instruction_id"] == data["record"]["instruction_id"]
+    assert read.json()["employee_admitted"] is False
+    assert "founder-principal" not in read.text
+    assert "reason" not in read.text
+
+
+def test_replay_is_idempotent_and_changed_payload_is_conflict(monkeypatch):
+    client, _, _, _, instructions, events = harness(monkeypatch)
+    assert post(client).status_code == 201
+    replay = post(client)
+    assert replay.status_code == 201
+    assert replay.json()["replayed"] is True
+    assert post(client, body(reason=body()["reason"]+" Changed.")).status_code == 409
+    assert len(instructions.rows) == len(events.rows) == 1
+
+
+@pytest.mark.parametrize("tenant,role,actor", [
+    ("OTHER-TENANT","tenant_owner",ACTOR),
+    (TENANT,"tenant_hr_director",ACTOR),
+    (TENANT,"tenant_owner",""),
+])
+def test_wrong_tenant_role_or_actor_denied(monkeypatch,tenant,role,actor):
+    client, _, _, _, instructions, events = harness(monkeypatch,tenant,role,actor)
+    assert post(client).status_code == 403
+    assert client.get("/api/hr/founder/employment-instructions").status_code == 403
+    assert not instructions.rows and not events.rows
+
+
+def test_source_revision_drift_denies_new_instruction(monkeypatch):
+    client, positions, _, _, instructions, events = harness(monkeypatch)
+    positions.rows[0]["revision"] += 1
+    response = post(client)
+    assert response.status_code == 409, response.text
+    assert not instructions.rows and not events.rows
+
+
+def test_readback_marks_changed_source_as_not_ready(monkeypatch):
+    client, _, requisitions, _, instructions, _ = harness(monkeypatch)
+    assert post(client).status_code == 201
+    requisitions.rows[0]["status"] = "REJECTED"
+    response = client.get("/api/hr/founder/employment-instructions")
+    assert response.status_code == 200
+    assert response.json()["items"][0]["status"] == "SOURCE_CHANGED"
+    assert response.json()["employee_admitted"] is False
+    assert len(instructions.rows) == 1
+
+
+def test_no_acknowledgement_or_past_start_date(monkeypatch):
+    client, _, _, _, instructions, _ = harness(monkeypatch)
+    assert post(client, body(founder_acknowledged=False)).status_code == 422
+    assert post(client, body(intended_start_date="2020-01-01")).status_code == 422
+    assert not instructions.rows
+
+
+# ARTIFACT: tests/unit/test_hr17_founder_employment_instruction_http.py
+# VERSION: v1.0.0-HR17-INSTRUCTION-HTTP-CERT
+# AUTHORITY BOUNDARY: Exact Founder auth, no employment or IAM granted.
+# TENANT POSTURE: Canonical tenant only.
+# FAIL-CLOSED POSTURE: Stale sources, replay conflicts and missing consent deny.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
