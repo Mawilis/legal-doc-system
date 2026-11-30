@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE
- * CHANGELOG: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE gives authorized HR exact-reference search, status filtering and expiry-aware sorting across canonical EOS pages, with source-backed matching totals and reset.
+ * VERSION: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE
+ * CHANGELOG: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE moves source-backed candidate preparation and pending offer actions above the fold; relegates verification, filters, static counts and navigation to accessible disclosures while preserving EOS handlers and evidence truth.\n * HISTORICAL CHANGELOG: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE adds authorized reference search, filters and server pagination.
  * HISTORICAL CHANGELOG: v2.43.0-TRUTHFUL-DISPATCH-STATUS distinguishes dispatch queued, provider accepted, recipient delivered and failure from exact EOS receipt, keeping former SENT state from implying candidate delivery.
  * HISTORICAL CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
  * HISTORICAL CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
@@ -6114,19 +6114,101 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   disabled={isRefreshing || !activeDataset.hasMore} onClick={() => updatePageOffset(true)}>Next</button>
               </div>}
             </div>
-            {activeTab==='offers' && <section className="border-b border-slate-200 px-4 py-3 sm:px-5" aria-label="Employment offer workbench" data-testid="offer-workbench">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            {activeTab==='offers' && <section className="border-b border-slate-200 bg-[#f8fafc] px-4 py-4 sm:px-5" aria-label="Employment offer workbench" data-testid="offer-workbench">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-slate-900">Offer workbench</h3>
-                  <p className="mt-0.5 text-xs text-slate-700">Source-verified readiness · Decisions stay with Python EOS.</p>
+                  <p className="text-[11px] font-bold tracking-wide text-slate-600">People · Offers</p>
+                  <h3 className="mt-1 text-lg font-bold text-[#102a43]">Offer workbench</h3>
+                  <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-700">Work from a selected candidate through approval and verified delivery. Every decision is saved by EOS.</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={()=>loadDashboard()} disabled={isRefreshing}
-                    className="min-h-9 rounded-lg border border-blue-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Retry source verification</button>
+                    className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50">
+                    {isRefreshing?'Checking sources…':'Refresh records'}
+                  </button>
                   <button type="button" onClick={()=>changeTab('candidates')}
-                    className="min-h-9 rounded-lg border border-blue-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Open hiring pipeline</button>
+                    className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Hiring pipeline</button>
                 </div>
               </div>
+              <section className="mt-4 rounded-xl border border-[#b8cbe0] bg-white p-4 shadow-sm" aria-label="Your next offer task" data-testid="offer-next-task">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold tracking-wide text-[#315a84]">NEXT ACTION</p>
+                    {!offerCandidatesPageVerified||!offerRolesPageVerified
+                      ? <>
+                        <h4 className="mt-1 text-base font-bold text-[#102a43]">Verify your hiring sources</h4>
+                        <p className="mt-1 text-sm leading-5 text-[#425a73]">Candidate selection and approved requisitions must be current before preparing an offer.</p>
+                      </>
+                      : offerReadyCandidates.length>0
+                        ? <>
+                          <h4 className="mt-1 text-base font-bold text-[#102a43]">Prepare an offer</h4>
+                          <p className="mt-1 text-sm text-[#425a73]">{offerReadyCandidates.length} selected candidate(s) match approved requisitions on these verified pages.</p>
+                        </>
+                        : <>
+                          <h4 className="mt-1 text-base font-bold text-[#102a43]">Select a candidate in Hiring</h4>
+                          <p className="mt-1 text-sm leading-5 text-[#425a73]">No eligible selected candidate appears on the current verified pages. Select one from the hiring pipeline.</p>
+                        </>}
+                  </div>
+                  {!offerCandidatesPageVerified||!offerRolesPageVerified
+                    ? <button type="button" onClick={()=>loadDashboard()} disabled={isRefreshing}
+                        className="min-h-11 rounded-lg bg-[#173c70] px-4 text-sm font-bold text-white hover:bg-[#102c55] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Verify sources</button>
+                    : offerReadyCandidates.length===0
+                      ? <button type="button" onClick={()=>changeTab('candidates')}
+                          className="min-h-11 rounded-lg bg-[#173c70] px-4 text-sm font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Open hiring pipeline <span aria-hidden="true">→</span></button>
+                      : null}
+                </div>
+                {offersPageVerified&&offerCandidatesPageVerified&&offerRolesPageVerified&&offerReadyCandidates.length>0&&
+                  <div className="mt-3 grid gap-2">
+                    {offerReadyCandidates.map(candidate=>{
+                      const role=hiringApprovedRoles.find(item=>item.id===candidate.requisition_id);
+                      return <div key={candidate.candidate_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#d8e3ee] bg-[#f8fafc] p-3">
+                        <div className="min-w-0">
+                          <strong className="block text-sm font-bold text-[#102a43]">{role?.title||'Approved position'}</strong>
+                          <span className="block break-all text-xs text-[#425a73]">Selected candidate · {candidate.candidate_id}</span>
+                        </div>
+                        <button type="button" disabled={hiringCommandState.status==='PENDING'} onClick={()=>beginVerifiedOffer(candidate)}
+                          className="min-h-10 rounded-lg bg-[#173c70] px-4 text-xs font-bold text-white hover:bg-[#102c55] disabled:opacity-50">Prepare offer</button>
+                      </div>;
+                    })}
+                  </div>}
+                {offerPendingCandidates.length>0&&<p role="status" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
+                  {offerPendingCandidates.length} selected candidate(s) have no matching approved requisition on this page. Review headcount before preparing their offers.
+                </p>}
+                {offerListHasMore&&<p className="mt-2 text-xs text-[#425a73]">Additional authorized pages exist. This is not a tenant-wide eligibility count.</p>}
+              </section>
+              {offersPageVerified&&offerVisibleRows.some(item=>['DRAFT','SUBMITTED','APPROVED'].includes(item.status))&&
+                <section className="mt-3 rounded-xl border border-slate-200 bg-white p-3" aria-label="Offers requiring work">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-sm font-bold text-[#102a43]">Requires your attention</h4>
+                    <span className="text-xs font-semibold text-[#425a73]">On this authorized page</span>
+                  </div>
+                  <div className="grid gap-2">
+                    {offerVisibleRows.filter(item=>['DRAFT','SUBMITTED','APPROVED'].includes(item.status)).map(item=>{
+                      const action=item.status==='DRAFT'?'offerSubmit':item.status==='SUBMITTED'?'offerDecision':'offerSend';
+                      const label=item.status==='DRAFT'?'Submit for approval':item.status==='SUBMITTED'?'Review independent decision':'Queue approved offer';
+                      const tone=item.status==='SUBMITTED'?'border-amber-300 bg-amber-50':'border-slate-200 bg-[#f8fafc]';
+                      return <div key={item.offer_id} className={'flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 '+tone}>
+                        <div className="min-w-0">
+                          <strong className="block break-all text-xs font-bold text-[#102a43]">Offer {item.offer_id}</strong>
+                          <span className="mt-1 block text-xs text-[#425a73]">{item.status==='SUBMITTED'?'Awaiting an authorized independent decision':item.status==='APPROVED'?'Approved — ready to queue, not delivered':'Draft — not yet submitted'}</span>
+                        </div>
+                        <button type="button" disabled={hiringCommandState.status==='PENDING'} onClick={()=>beginHiringCommand(action,item)}
+                          className="min-h-10 rounded-lg border border-[#a8c0db] bg-white px-3 text-xs font-bold text-[#173c70] hover:bg-blue-50 disabled:opacity-50">{label}</button>
+                      </div>;
+                    })}
+                  </div>
+                </section>}
+              {offersPageVerified&&offerVisibleRows.some(item=>item.status==='SENT')&&
+                <p role="status" className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-[#173c70]">
+                  Delivery: {offerVisibleRows.filter(item=>item.delivery_state==='DELIVERED').length} confirmed ·
+                  {' '}{offerVisibleRows.filter(item=>['PENDING_DISPATCH','IN_FLIGHT','RETRY_DUE','PROVIDER_ACCEPTED'].includes(item.delivery_state)).length} pending ·
+                  {' '}{offerVisibleRows.filter(item=>['DEAD_LETTER','BOUNCED','COMPLAINED','DELIVERY_UNPROVEN_LEGACY'].includes(item.delivery_state)).length} require attention.
+                  Queued or provider-accepted messages are not confirmed delivered.
+                </p>}
+              <details className="mt-3 rounded-lg border border-slate-200 bg-white" data-testid="offer-tools-disclosure">
+                <summary className="cursor-pointer rounded-lg px-3 py-3 text-sm font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Search, status counts and source checks <span className="font-normal text-slate-600">· expand</span></summary>
+                <div className="border-t border-slate-200 px-3 pb-3 pt-1">
+                  <p className="mt-2 text-xs text-[#425a73]">Filters apply to authorized EOS pages. Source checks show persisted verification, not new permission grants.</p>
               <form className="mt-3 flex flex-wrap items-end gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
                 aria-label="Search and filter authorized offers"
                 onSubmit={event=>{
@@ -6224,43 +6306,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {' '}{offerVisibleRows.filter(item=>['PENDING_DISPATCH','IN_FLIGHT','RETRY_DUE','PROVIDER_ACCEPTED'].includes(item.delivery_state)).length} pending dispatch/delivery ·
                   {' '}{offerVisibleRows.filter(item=>['DEAD_LETTER','BOUNCED','COMPLAINED','DELIVERY_UNPROVEN_LEGACY'].includes(item.delivery_state)).length} requiring attention.
                 </p>}
-              <div className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-3" aria-label="Next offer action">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <strong className="text-sm text-slate-900">Next action · {offerReadyCandidates.length?'Prepare an offer for a selected candidate':'Select a candidate'}</strong>
-                    <p className="mt-1 text-xs text-slate-700">
-                      {offerReadyCandidates.length
-                        ?offerReadyCandidates.length+' selected candidate(s) matched to approved requisitions on verified pages.'
-                        :offerCandidatesPageVerified&&offerRolesPageVerified
-                          ?'No eligible selected candidate on the current verified pages. Continue from Hiring.'
-                          :'Candidate selection and approved requisitions must both be verified before preparation.'}
-                    </p>
-                  </div>
-                  {offerReadyCandidates.length===0&&<button type="button" onClick={()=>changeTab('candidates')}
-                    className="min-h-10 rounded-lg bg-blue-900 px-4 text-xs font-bold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
-                    Select candidate from verified pipeline
-                  </button>}
-                </div>
-                {offersPageVerified&&offerCandidatesPageVerified&&offerRolesPageVerified&&offerReadyCandidates.length>0&&
-                  <div className="mt-2 grid gap-2">
-                    {offerReadyCandidates.map(candidate=>{
-                      const role=hiringApprovedRoles.find(item=>item.id===candidate.requisition_id);
-                      return <div key={candidate.candidate_id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
-                        <div className="min-w-0">
-                          <strong className="block text-xs text-slate-900">{role?.title||'Approved role'}</strong>
-                          <span className="block break-all text-[11px] text-slate-700">Candidate {candidate.candidate_id} · Requisition {candidate.requisition_id}</span>
-                        </div>
-                        <button type="button" disabled={hiringCommandState.status==='PENDING'}
-                          onClick={()=>beginVerifiedOffer(candidate)}
-                          className="min-h-9 rounded-md bg-blue-900 px-3 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-50">Prepare offer</button>
-                      </div>;
-                    })}
-                  </div>}
-                {offerPendingCandidates.length>0&&<p className="mt-2 text-xs font-semibold text-amber-950">
-                  {offerPendingCandidates.length} selected candidate(s) lack a matching approved requisition on this verified page. Review headcount.
-                </p>}
-                {offerListHasMore&&<p className="mt-1 text-xs text-slate-600">Additional records exist on other authorized pages; this is not a tenant-wide eligibility count.</p>}
-              </div>
+              <details className="mt-3 rounded-lg border border-slate-200 bg-[#f8fafc]">
+                <summary className="cursor-pointer px-3 py-2 text-xs font-bold text-[#173c70]">Workflow shortcuts</summary>
               <nav className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Offer workflow actions">
                 <button type="button" onClick={()=>changeTab('candidates')}
                   className="min-h-10 rounded-md border-2 border-blue-800 bg-blue-900 px-2 py-2 text-xs font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
@@ -6285,7 +6332,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   title="Navigate to the separate onboarding workspace; this does not admit an employee">
                   4 · Onboarding workspace <span aria-hidden="true">→</span>
                 </button>
-              </nav>
+              </nav>              </details>
+                </div>
+              </details>
             </section>}
                         {activeTab === 'jobOpenings' && <div className="border-t border-slate-200 px-4 py-3">
               <FounderHeadcountStart
@@ -7001,7 +7050,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE
+ * VERSION: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
