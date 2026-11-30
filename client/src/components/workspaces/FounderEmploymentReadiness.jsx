@@ -111,7 +111,7 @@ export default function FounderEmploymentReadiness({
   const [linkKey,setLinkKey]=useState('');
   const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
   const [evidence,setEvidence]=useState({scope:null,status:'PENDING',items:[],message:''});
-  const [documentKind,setDocumentKind]=useState('CIPC_CURRENT_DISCLOSURE');
+  const [documentKind,setDocumentKind]=useState('CIPC_COR14_3');
   const [documentDate,setDocumentDate]=useState('');
   const [documentFile,setDocumentFile]=useState(null);
   const [documentKey,setDocumentKey]=useState('');
@@ -184,7 +184,9 @@ export default function FounderEmploymentReadiness({
     try{
       const form=new FormData();
       form.append('file',documentFile);
-      form.append('document_kind',documentKind);
+      const hasExistingCertificate=evidence.items.some(item=>item.document_kind==='CIPC_COR14_3'
+        && ['CUSTODIED_PENDING_VERIFICATION','INDEPENDENT_REVIEW_RECORDED'].includes(item.status));
+      form.append('document_kind',hasExistingCertificate?'CIPC_CURRENT_DISCLOSURE':documentKind);
       form.append('claimed_document_date',documentDate);
       const response=await api.post('/hr/founder/corporate-evidence',form,{
         headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':documentKey},
@@ -557,8 +559,9 @@ export default function FounderEmploymentReadiness({
     <p className="founderEmployment__notice" role="status">
       This view checks source readiness; it does not create a person, claim current directorship,
       sign an offer, issue payroll or grant IAM. A role-name match alone is not a verified
-      position-to-headcount binding. The CIPC file supplied outside EOS must be registered in
-      a protected evidence service before a corporate appointment can be certified.
+      position-to-headcount binding. {custodiedCor143
+        ?'The CoR14.3 certificate is held in protected EOS custody; current-director verification remains outstanding.'
+        :'A CIPC source document must be registered in protected EOS custody before corporate appointment verification can proceed.'}
     </p>
   </section>;
 }
