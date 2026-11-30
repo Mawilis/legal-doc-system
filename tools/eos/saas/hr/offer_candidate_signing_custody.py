@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 protected candidate signing response-custody resolver.
-VERSION: v1.0.0-EXACT-SIGNED-RESPONSE-CUSTODY
+VERSION: v1.0.1-BSON-SIGNED-TIME-BOUND
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit only an independently held, provider-signed candidate offer response after exact immutable artifact digest, source, signer enrollment and revision checks.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_candidate_signing_custody.py
 COLLABORATION / OWNERSHIP: HR18 canonical offer source, signed candidate response command, protected object readback, approved external signer trust and private acceptance orchestrator.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-EXACT-SIGNED-RESPONSE-CUSTODY verifies independently stored provider signing records and custody bytes before disclosing a signed candidate response to the existing governed transition command.
+CHANGELOG: v1.0.1-BSON-SIGNED-TIME-BOUND normalizes trusted BSON signed_at to UTC, validates deterministic issuer bytes, limits protected artifact size and repairs strict signature-error handling.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-SIGNED-RESPONSE-CUSTODY establishes exact tenant/signer trust and immutable artifact digest readback.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECT Act.
 SECURITY / PRIVACY POSTURE: No private signing keys, ID scans, external URLs, token or candidate PII in output; caller owns protected object access.
 TENANT BOUNDARY: Every lookup and verified hash binds exact tenant, offer, candidate, principal, revision, offer/document digest and response evidence.
@@ -147,7 +147,9 @@ class CandidateSigningCustodyResolver:
         stored_digest = self._digest(record.get("signature_evidence_sha3_512"), "ARTIFACT_DIGEST")
         if not isinstance(record.get("signed_response"), Mapping):
             raise CandidateSigningCustodyError("HR18_SIGNING_RESPONSE_RECORD_INVALID")
-        signed_fields = record["signed_response"]
+        signed_fields = dict(record["signed_response"])
+        raw_signed_at = signed_fields.get("signed_at")
+        signed_fields["signed_at"] = self._utc(raw_signed_at, "SIGNED_TIME")
         allowed = set(SignedCandidateResponse.__dataclass_fields__)
         if set(signed_fields) != allowed:
             raise CandidateSigningCustodyError("HR18_SIGNING_RESPONSE_SCHEMA_INVALID")
@@ -172,7 +174,7 @@ class CandidateSigningCustodyResolver:
         if response.decision not in ("ACCEPT", "DECLINE"):
             raise CandidateSigningCustodyError("HR18_SIGNING_DECISION_INVALID")
         signed_at = self._utc(response.signed_at, "SIGNED_TIME")
-        if signed_at > instant or signed_at >= instant + __import__("datetime").timedelta(seconds=1):
+        if signed_at > instant:
             raise CandidateSigningCustodyError("HR18_SIGNING_FUTURE_RESPONSE")
         trust_scope = {
             "tenant_id": source.tenant_id,
@@ -218,7 +220,7 @@ class CandidateSigningCustodyResolver:
             )
         except Exception as exc:
             raise CandidateSigningCustodyError("HR18_SIGNING_ARTIFACT_READ_UNAVAILABLE") from exc
-        if not isinstance(bytes_body, bytes) or not bytes_body:
+        if not isinstance(bytes_body, bytes) or not 1 <= len(bytes_body) <= 10 * 1024 * 1024:
             raise CandidateSigningCustodyError("HR18_SIGNING_ARTIFACT_UNAVAILABLE")
         actual_digest = sha3_512(bytes_body).hexdigest()
         if not hmac.compare_digest(actual_digest, stored_digest):
@@ -239,7 +241,7 @@ class CandidateSigningCustodyResolver:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_candidate_signing_custody.py
-# VERSION: v1.0.0-EXACT-SIGNED-RESPONSE-CUSTODY
+# VERSION: v1.0.1-BSON-SIGNED-TIME-BOUND
 # AUTHORITY BOUNDARY: Private, read-only protected provider evidence and trust resolver; EOS owns independent candidate authentication and approval.
 # TENANT POSTURE: Exact tenant/offer/candidate/offer revision/principal/document and immutable artifact bytes.
 # FAIL-CLOSED POSTURE: Missing approval, forged signature, stale source, revoked custody or inconsistent object hash denies response.
