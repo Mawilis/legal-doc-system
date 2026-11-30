@@ -1,19 +1,20 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.12.0-SERVER-QUERY-AND-DELIVERY-CERT
+ * VERSION: v1.12.1-SOURCE-TRUTH-DISPATCH-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.12.0-SERVER-QUERY-AND-DELIVERY-CERT verifies canonical server-side offer identity/status/sort controls plus accurate page totals without weakening source readiness.
+ * CHANGELOG: v1.12.1-SOURCE-TRUTH-DISPATCH-CERT aligns prior step-three test with real queued-not-delivered offer semantics instead of falsely claiming sending.
+ * HISTORICAL CHANGELOG: v1.12.0-SERVER-QUERY-AND-DELIVERY-CERT verifies canonical server-side offer identity/status/sort controls plus accurate page totals without weakening source readiness.
  * HISTORICAL CHANGELOG: v1.11.1-OFFERS-UNPROVEN-READBACK-CERT asserts visible unproven fallback copy for legacy SENT offers rather than an internal enum expression.
  * HISTORICAL CHANGELOG: v1.11.0-OFFERS-DELIVERY-TRUTH-CERT prevents SENT lifecycle from being rendered as recipient delivery without exact-tenant admitted receipt.
  * HISTORICAL CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
  * HISTORICAL CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
  * HISTORICAL CHANGELOG: v1.9.1-OFFERS-GUIDED-COMPOSER-CERT verifies independent three-source read, immutable selected candidate/requisition, generated draft reference and source-gated offer commands.\n * HISTORICAL CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.12.0-SERVER-QUERY-AND-DELIVERY-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.12.1-SOURCE-TRUTH-DISPATCH-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -155,7 +156,7 @@ describe('HR Offers governed task-first workbench',()=>{
   it('keeps offer approval, sending, onboarding, and employment admission distinct',()=>{
     expect(dashboard).toContain('Offer workbench');
     expect(dashboard).toContain('2 · Review decision');
-    expect(dashboard).toContain('3 · Send approved offer');
+    expect(dashboard).toContain('3 · Queue approved offer');
     expect(dashboard).toContain('4 · Onboarding workspace');
     expect(dashboard).toContain("'offerSubmit'");
     expect(dashboard).toContain("'offerDecision'");
@@ -299,7 +300,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.12.0-SERVER-QUERY-AND-DELIVERY-CERT
+ * VERSION: v1.12.1-SOURCE-TRUTH-DISPATCH-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
