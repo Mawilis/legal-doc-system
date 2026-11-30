@@ -1,15 +1,15 @@
-"""TITLE: WILSY HR18 reconciled offer expiry independently authorized HTTP contract test.
-VERSION: v1.0.0-HR18-RESCISSION-HTTP-BOUNDARY-CERT
+"""TITLE: WILSY HR18 post-dispatch offer rescission independently authorized HTTP contract test.
+VERSION: v1.0.1-HR18-RESCISSION-CANONICAL-STATUS-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Reject forged tenant, principal, provider receipt, candidate and rescission facts before any authenticated post-dispatch command.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_post_dispatch_rescission_http.py
 COLLABORATION / OWNERSHIP: Mounted hiring_lifecycle_router, offer_post_dispatch_rescission_router and canonical EOS authority identity.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-HR18-RESCISSION-HTTP-BOUNDARY-CERT checks separate expiry IAM, strict body, denied caller, provider uncertainty mapping and non-recalled external receipt truth.
+CHANGELOG: v1.0.0-HR18-RESCISSION-HTTP-BOUNDARY-CERT checks separate rescission IAM, strict body, denied caller, provider uncertainty mapping and non-recalled external receipt truth.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No real candidate, IAM, SES receipt or legal provider; synthetic in-process transport only.
 TENANT BOUNDARY: Exact EOS session tenant is the sole source, never JSON or URL.
-AUTHORITY BOUNDARY: Test-level dependency overrides simulate proof but do not grant a live expiry operation.
+AUTHORITY BOUNDARY: Test-level dependency overrides simulate proof but do not grant a live rescission operation.
 FINANCIAL AUTHORITY BOUNDARY: No employee, payroll or payment admission.
 """
 from datetime import datetime, timezone
@@ -78,7 +78,7 @@ def http(monkeypatch):
         seen.append(kwargs)
         return (
             SimpleNamespace(
-                offer_id=OFFER, status=OfferStatus.RESCINDD, revision=5,
+                offer_id=OFFER, status=OfferStatus.WITHDRAWN, revision=5,
             ),
             OfferRescissionReceipt(
                 tenant_id=TENANT, offer_id=OFFER,
@@ -94,20 +94,20 @@ def http(monkeypatch):
 
 
 def post(client, *, body=None):
-    """Exact revision only, idempotency in protected HTTP header."""
+    """Exact revision and reason only, idempotency in protected HTTP header."""
     return client.post(
         PATH, json=BODY if body is None else body,
         headers={"Idempotency-Key": KEY},
     )
 
 
-def test_expiry_requires_independent_permission_and_returns_nonrecall_truth(http):
+def test_rescission_requires_independent_permission_and_returns_nonrecall_truth(http):
     client, app, monkeypatch, seen = http
     assert route._RESCIND.permission_id == "hr:hiring_offer:rescind"
     response = post(client)
     assert response.status_code == 200, response.text
     data = response.json()
-    assert data["status"] == "RESCINDD"
+    assert data["status"] == "WITHDRAWN"
     assert data["revision"] == 5
     assert data["portal_invitation_revoked"] is True
     assert data["recipient_delivery_recalled"] is False
@@ -161,7 +161,7 @@ def test_invalid_revision_fails_before_transition(http, body):
     assert not seen
 
 
-def test_uncertain_provider_outcome_returns_conflict_not_rescindd(http):
+def test_uncertain_provider_outcome_returns_conflict_not_rescinded(http):
     client, app, monkeypatch, seen = http
     def reject(**_):
         raise OfferRescissionError("HR18_RESCIND_TRANSPORT_NOT_RECONCILED")
@@ -172,8 +172,8 @@ def test_uncertain_provider_outcome_returns_conflict_not_rescindd(http):
 
 
 # ARTIFACT: tests/unit/test_hr18_offer_post_dispatch_rescission_http.py
-# VERSION: v1.0.0-HR18-RESCISSION-HTTP-BOUNDARY-CERT
-# AUTHORITY BOUNDARY: Synthetic dependency override cannot grant an expiry/receipt/identity permission in production.
+# VERSION: v1.0.1-HR18-RESCISSION-CANONICAL-STATUS-CERT
+# AUTHORITY BOUNDARY: Synthetic dependency override cannot grant a rescission/receipt/identity permission in production.
 # TENANT POSTURE: Current EOS identity only; no browser tenant override.
 # FAIL-CLOSED POSTURE: Unauthorized principal or uncertain provider outcome denies before any offer transition.
 # FINANCIAL EXECUTION AUTHORITY: None.
