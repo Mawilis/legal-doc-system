@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION
- * CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
+ * VERSION: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH
+ * CHANGELOG: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH replaces the generic Offers empty table with source-backed offer readiness, selected candidate actions, exact current-page provenance, accessible semantic stages and a task-first prepare-offer path while keeping approval, document, signing and employment admission separate.
+ * HISTORICAL CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
  * CHANGELOG: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE renders the current verified candidate page as restrained role-first application rows with distinct lifecycle-stage colours, exact source identifiers and appropriate next command; no decrypted applicant PII, invented status or new authority.
  * CHANGELOG: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE replaces compliance-heavy candidate intake with compact source-backed role context, readable application provenance and personal details, scoped light-surface contrast, and explicit existing approved-requisition validation. Preserves encrypted profile custody, EOS-issued candidate ID, current IAM, idempotent commands, and durable readback.
  * CHANGELOG: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS prevents a verified same-principal HR Director from attempting a decision that EOS will deny, while explaining the canonical Owner compensating pathway without granting authority.
@@ -4902,6 +4903,31 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const hiringApprovedRoles = hiringHasApprovedRequisition
     ? datasets.jobOpenings.items.filter(item=>item.status==='APPROVED'
       && typeof item.id==='string' && item.id.length>0) : [];
+  // Offers are selected-candidate work, never free-floating or synthetic employment.
+  // All counts and eligibility are explicitly scoped to verified EOS pages.
+  const offersPageVerified=isVerifiedReadState(datasetReadStates.offers)
+    && !datasetReadStates.offers.revalidating;
+  const offerCandidatesPageVerified=isVerifiedReadState(datasetReadStates.candidates)
+    && !datasetReadStates.candidates.revalidating;
+  const offerRolesPageVerified=isVerifiedReadState(datasetReadStates.jobOpenings)
+    && !datasetReadStates.jobOpenings.revalidating;
+  const offerSelectedCandidates=offerCandidatesPageVerified
+    ?datasets.candidates.items.filter(item=>item.stage==='SELECTED'
+      && typeof item.candidate_id==='string'&&item.candidate_id.length>0
+      && typeof item.requisition_id==='string'&&item.requisition_id.length>0):[];
+  const offerReadyCandidates=offerRolesPageVerified
+    ?offerSelectedCandidates.filter(candidate=>hiringApprovedRoles.some(role=>role.id===candidate.requisition_id)):[];
+  const offerPendingCandidates=offerSelectedCandidates.filter(candidate=>
+    !offerReadyCandidates.some(ready=>ready.candidate_id===candidate.candidate_id));
+  const offerVisibleRows=offersPageVerified?datasets.offers.items:[];
+  const offerStageCount=stage=>offerVisibleRows.filter(offer=>offer.status===stage).length;
+  const offerListHasMore=Boolean(datasets.offers.hasMore||datasets.candidates.hasMore||datasets.jobOpenings.hasMore);
+  const beginVerifiedOffer=candidate=>{
+    if(!offersPageVerified||!offerCandidatesPageVerified||!offerRolesPageVerified
+      ||!offerReadyCandidates.some(row=>row.candidate_id===candidate.candidate_id
+        &&row.requisition_id===candidate.requisition_id))return;
+    beginHiringCommand('offerCreate',candidate);
+  };
 
   return (
     <React.Fragment>
@@ -6010,7 +6036,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {peopleModules.find(module => module.id === activeTab)?.title || 'People'}
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">
-                  {isSourceConnected ? 'Current records for this employer' : 'This service is not yet available in People.'}
+                  {activeTab==='offers'?'Prepare, approve and track offers from verified selected applications.':isSourceConnected ? 'Current records for this employer' : 'This service is not yet available in People.'}
                 </p>
               </div>
               {isSourceConnected && <div className="flex flex-wrap items-center gap-2">
@@ -6026,6 +6052,78 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   disabled={isRefreshing || !activeDataset.hasMore} onClick={() => updatePageOffset(true)}>Next</button>
               </div>}
             </div>
+            {activeTab==='offers' && <div className="border-b border-slate-200 px-4 py-4 sm:px-5" aria-label="Employment offer workbench" data-testid="offer-workbench">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Offer workbench</h3>
+                  <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-700">
+                    Select a candidate approved for offer preparation. EOS controls the separate offer decision,
+                    document delivery, acceptance and later employment admission.
+                  </p>
+                </div>
+                <button type="button" onClick={()=>changeTab('candidates')}
+                  className="min-h-10 rounded-lg border border-blue-300 bg-white px-4 text-sm font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                  Open hiring pipeline
+                </button>
+              </div>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="Current authorized offer page">
+                {[
+                  ['Draft',offerStageCount('DRAFT'),'neutral'],
+                  ['Awaiting decision',offerStageCount('SUBMITTED'),'caution'],
+                  ['Approved',offerStageCount('APPROVED'),'success'],
+                  ['Sent or accepted',offerVisibleRows.filter(item=>['SENT','ACCEPTED'].includes(item.status)).length,'active'],
+                ].map(([label,count,tone])=><div key={label}
+                  className={'rounded-lg border px-3 py-3 '+(tone==='success'?'border-emerald-300 bg-emerald-50':tone==='caution'?'border-amber-300 bg-amber-50':tone==='active'?'border-blue-300 bg-blue-50':'border-slate-200 bg-slate-50')}>
+                  <span className="block text-xs font-semibold text-slate-700">{label}</span>
+                  <strong className="mt-1 block text-xl font-extrabold text-slate-950">{offersPageVerified?count:'—'}</strong>
+                </div>)}
+              </div>
+              <p className="mt-2 text-xs font-semibold text-slate-600">Counts apply only to the currently authorized offer page, not the whole employer.</p>
+              {offersPageVerified&&offerCandidatesPageVerified&&offerRolesPageVerified
+                ?<section className="mt-4 rounded-lg border border-slate-200 bg-white p-3" aria-label="Candidates eligible for offers">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-sm font-bold text-slate-900">Ready to prepare</h4>
+                    <span className={'rounded-md border px-2 py-1 text-xs font-bold '+(offerReadyCandidates.length?'border-emerald-300 bg-emerald-50 text-emerald-900':'border-amber-300 bg-amber-50 text-amber-900')}>
+                      {offerReadyCandidates.length} selected {offerReadyCandidates.length===1?'candidate':'candidates'} on verified pages
+                    </span>
+                  </div>
+                  {offerReadyCandidates.length? <div className="mt-3 grid gap-2">
+                    {offerReadyCandidates.map(candidate=>{
+                      const role=hiringApprovedRoles.find(item=>item.id===candidate.requisition_id);
+                      return <div key={candidate.candidate_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <div className="min-w-0">
+                          <strong className="block text-sm text-slate-950">{role?.title||'Approved role'}</strong>
+                          <span className="block break-all text-xs text-slate-600">Candidate {candidate.candidate_id} · Requisition {candidate.requisition_id}</span>
+                          <span className="mt-1 block text-xs font-semibold text-emerald-800">Selected · approved role matched</span>
+                        </div>
+                        <button type="button" disabled={hiringCommandState.status==='PENDING'}
+                          onClick={()=>beginVerifiedOffer(candidate)}
+                          className="min-h-10 rounded-lg bg-blue-900 px-4 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Prepare offer</button>
+                      </div>;
+                    })}
+                  </div>:<div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-sm font-medium text-amber-950">No eligible selected candidate on the current verified pages. A candidate must complete the governed hiring stages before offer preparation.</p>
+                    <button type="button" onClick={()=>changeTab('candidates')}
+                      className="min-h-9 rounded-lg border border-amber-600 bg-white px-3 text-sm font-bold text-amber-950">Review applications</button>
+                  </div>}
+                  {offerPendingCandidates.length>0&&<p className="mt-2 text-xs font-semibold text-amber-900">
+                    {offerPendingCandidates.length} selected {offerPendingCandidates.length===1?'candidate has':'candidates have'} no matching approved requisition on the verified role page. Review headcount before preparing an offer.
+                  </p>}
+                  {offerListHasMore&&<p className="mt-2 text-xs text-slate-600">More candidate, role or offer records exist on other authorized pages. This selection is not a tenant-wide eligibility claim.</p>}
+                </section>
+                :<div className="mt-4 rounded-lg border border-slate-300 bg-slate-50 p-3" role="status">
+                  <strong className="text-sm text-slate-900">Checking offer readiness</strong>
+                  <p className="mt-1 text-sm text-slate-700">Candidate selection and approved requisitions must both come from authorized EOS reads. No offer preparation is enabled until those sources are verified.</p>
+                  <button type="button" onClick={()=>loadDashboard()} disabled={isRefreshing}
+                    className="mt-2 min-h-9 rounded-lg border border-blue-300 bg-white px-3 text-sm font-bold text-blue-900 disabled:opacity-50">Retry source verification</button>
+                </div>}
+              <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-slate-700">
+                <span className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1">1 · Select candidate</span>
+                <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-amber-950">2 · Approve offer</span>
+                <span className="rounded-md border border-blue-300 bg-blue-50 px-2 py-1 text-blue-900">3 · Send and receive response</span>
+                <span className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1">4 · Separate onboarding / admission</span>
+              </div>
+            </div>}
             {activeTab === 'jobOpenings' && <div className="border-t border-slate-200 px-4 py-3">
               <FounderHeadcountStart
                 tenantId={tenantId}
@@ -6044,7 +6142,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             {isSourceConnected && shownState?.status === HR_READ_STATE.PENDING
               && <p role="status" className="p-5 text-sm text-slate-600">Verifying authorized People source…</p>}
             {isSourceConnected && shownState?.status === HR_READ_STATE.VERIFIED_EMPTY
+              && activeTab!=='offers'
               && <p role="status" className="p-5 text-sm text-slate-600">No records yet. Choose a relevant action to begin.</p>}
+            {activeTab==='offers'&&shownState?.status===HR_READ_STATE.VERIFIED_EMPTY
+              && <p role="status" className="border-t border-slate-200 px-4 py-3 text-sm text-slate-700">No employment offers have been recorded for this employer. Use an eligible selected candidate above to prepare the first draft. Nothing has been approved or sent.</p>}
             {isSourceConnected && isVerifiedReadState(shownState) && shownDataset.items.length > 0
               && <div className="overflow-x-auto" role="region" aria-label="Verified People records" tabIndex={0}>
                 <table className="w-full min-w-[680px] text-left text-sm">
@@ -6732,7 +6833,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION
+ * VERSION: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
