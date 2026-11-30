@@ -234,13 +234,13 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("founderDeclared?'Founder declaration recorded'");
     expect(readiness).not.toContain('Evidence held · verification pending');
     expect(readiness).toContain('Founder declaration required');
-    expect(readiness).toContain('Current CIPC directorship needs independent confirmation');
+    expect(readiness).toContain('Your current CIPC disclosure and personally authorized Founder declaration are recorded in EOS');
     expect(readiness).toContain('Senior Architect · Organization position');
     expect(readiness).toContain('Senior Architect · Headcount');
     expect(readiness).toContain('Employment admission');
     expect(readiness).toContain('Admission outstanding · Action required');
     expect(readiness).not.toContain('This view checks source readiness; it does not create a person');
-    expect(readiness).toContain('Current CIPC directorship needs independent confirmation');
+    expect(readiness).toContain('Your current CIPC disclosure and personally authorized Founder declaration are recorded in EOS');
     expect(readiness).toContain("positions.length===1");
     expect(readiness).toContain("item.department_id===positions[0].department_id");
     expect(readiness).toContain('Title and department match · linkage unverified');
