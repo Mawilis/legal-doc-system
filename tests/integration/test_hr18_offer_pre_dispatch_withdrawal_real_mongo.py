@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 approved pre-dispatch offer withdrawal real-Mongo certification.
-VERSION: v1.0.1-EXACT-FOREIGN-AND-REPLAY-TEST
+VERSION: v1.0.2-STRICT-REVISION-THEN-STATE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify exact-tenant immutable approved-offer withdrawal, audit reason, replay, concurrency and fail-closed outbox/portal checks using a real Mongo replica-set.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py
 COLLABORATION / OWNERSHIP: HiringLifecycleRegistry, OfferDeliveryOutbox, OfferPortalInvitationRegistry and offer_pre_dispatch_withdrawal.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-EXACT-FOREIGN-AND-REPLAY-TEST tightens exception expectations for foreign tenant absence, invalid source and divergent replay without broad exception swallowing.\nHISTORICAL CHANGELOG: v1.0.0-HR18-WITHDRAWAL-TRANSACTION-CERT introduced real Mongo reason and outbox/invitation denial.
+CHANGELOG: v1.0.2-STRICT-REVISION-THEN-STATE certifies stale source revision denial before terminal-state denial and verifies BSON replay UTC awareness.\nHISTORICAL CHANGELOG: v1.0.1-EXACT-FOREIGN-AND-REPLAY-TEST tightened exception classes.\nHISTORICAL CHANGELOG: v1.0.0-HR18-WITHDRAWAL-TRANSACTION-CERT introduced real Mongo reason and outbox/invitation denial.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic offer IDs, principals and data only; disposable Mongo database; no provider or candidate contact.
 TENANT BOUNDARY: Exact tenant for all offer/outbox/invitation/ledger reads and writes; no foreign source fallback.
@@ -155,6 +155,7 @@ def test_exact_replay_returns_same_receipt_without_mutation(store):
     assert again.fingerprint == first.fingerprint
     assert replay.command_sha3_512 == receipt.command_sha3_512
     assert replay.occurred_at == receipt.occurred_at
+    assert replay.occurred_at.tzinfo is not None
     assert store[1][EVENT_COLLECTION].count_documents({}) == before
     assert store[5].count_documents({"tenant_id": TENANT}) == 1
 
@@ -203,13 +204,15 @@ def test_no_withdrawal_after_any_candidate_invitation_even_if_revoked(store):
 
 def test_previous_state_cannot_reapply_different_withdrawal(store):
     invoke(store)
-    with pytest.raises(OfferWithdrawalError, match="STATE_NOT_ADMITTED"):
+    with pytest.raises(OfferWithdrawalError, match="SOURCE_STALE"):
         invoke(store, key="synthetic-different-withdrawal-001")
+    with pytest.raises(OfferWithdrawalError, match="STATE_NOT_ADMITTED"):
+        invoke(store, revision=4, key="synthetic-next-revision-withdrawal-001")
     assert store[5].count_documents({}) == 1
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py
-# VERSION: v1.0.1-EXACT-FOREIGN-AND-REPLAY-TEST
+# VERSION: v1.0.2-STRICT-REVISION-THEN-STATE
 # AUTHORITY BOUNDARY: Synthetic inner service, not a live permission grant or issuer/reconciliation provider.
 # TENANT POSTURE: Exact tenant offer, portal, outbox and reason audit in one transaction.
 # FAIL-CLOSED POSTURE: Missing or stale source, forged reason, divergent key and delivered/invited candidates block changes.
