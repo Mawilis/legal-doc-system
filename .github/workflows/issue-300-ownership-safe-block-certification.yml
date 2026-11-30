@@ -30,10 +30,13 @@ on:
       - "tools/eos/auth/founder_owner_recovery_transaction.py"
       - "tools/eos/auth/tenant_ownership_kms.py"
       - "tools/eos/auth/tenant_ownership_governance_signature.py"
+      - "tools/eos/auth/tenant_ownership_docusign_preflight.py"
       - "tools/eos/auth/tenant_ownership_signed_provider.py"
       - "tools/eos/auth/founder_owner_recovery_runtime.py"
       - "tests/unit/test_tenant_ownership_kms.py"
       - "tests/unit/test_tenant_ownership_governance_signature.py"
+      - "tests/unit/test_tenant_ownership_docusign_preflight.py"
+      - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_signed_provider.py"
       - "tests/unit/test_founder_owner_recovery_http.py"
       - "tests/integration/test_founder_owner_recovery_runtime_real_mongo.py"
@@ -79,10 +82,13 @@ on:
       - "tools/eos/auth/founder_owner_recovery_transaction.py"
       - "tools/eos/auth/tenant_ownership_kms.py"
       - "tools/eos/auth/tenant_ownership_governance_signature.py"
+      - "tools/eos/auth/tenant_ownership_docusign_preflight.py"
       - "tools/eos/auth/tenant_ownership_signed_provider.py"
       - "tools/eos/auth/founder_owner_recovery_runtime.py"
       - "tests/unit/test_tenant_ownership_kms.py"
       - "tests/unit/test_tenant_ownership_governance_signature.py"
+      - "tests/unit/test_tenant_ownership_docusign_preflight.py"
+      - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_signed_provider.py"
       - "tests/unit/test_founder_owner_recovery_http.py"
       - "tests/integration/test_founder_owner_recovery_runtime_real_mongo.py"
@@ -162,6 +168,7 @@ jobs:
             tools/eos/auth/founder_owner_recovery_transaction.py  \
             tools/eos/auth/tenant_ownership_kms.py \
             tools/eos/auth/tenant_ownership_governance_signature.py \
+            tools/eos/auth/tenant_ownership_docusign_preflight.py \
             tools/eos/auth/tenant_ownership_signed_provider.py \
             tools/eos/auth/founder_owner_recovery_runtime.py \
             tools/eos/auth/tenant_ownership_trust_root_registry.py  \
@@ -178,6 +185,8 @@ jobs:
             tests/unit/test_founder_owner_recovery_transaction.py  \
             tests/unit/test_tenant_ownership_kms.py \
             tests/unit/test_tenant_ownership_governance_signature.py \
+            tests/unit/test_tenant_ownership_docusign_preflight.py \
+            tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
             tests/unit/test_founder_owner_recovery_http.py \
             tests/unit/test_tenant_ownership_trust_root_registry.py  \
@@ -210,6 +219,7 @@ jobs:
             tools/eos/auth/founder_owner_recovery_transaction.py  \
             tools/eos/auth/tenant_ownership_kms.py \
             tools/eos/auth/tenant_ownership_governance_signature.py \
+            tools/eos/auth/tenant_ownership_docusign_preflight.py \
             tools/eos/auth/tenant_ownership_signed_provider.py \
             tools/eos/auth/founder_owner_recovery_runtime.py \
             tools/eos/auth/tenant_ownership_trust_root_registry.py  \
@@ -226,6 +236,8 @@ jobs:
             tests/unit/test_founder_owner_recovery_transaction.py  \
             tests/unit/test_tenant_ownership_kms.py \
             tests/unit/test_tenant_ownership_governance_signature.py \
+            tests/unit/test_tenant_ownership_docusign_preflight.py \
+            tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
             tests/unit/test_founder_owner_recovery_http.py \
             tests/unit/test_tenant_ownership_trust_root_registry.py  \
@@ -256,6 +268,8 @@ jobs:
             tests/unit/test_founder_owner_recovery_transaction.py \
             tests/unit/test_tenant_ownership_kms.py \
             tests/unit/test_tenant_ownership_governance_signature.py \
+            tests/unit/test_tenant_ownership_docusign_preflight.py \
+            tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
             tests/unit/test_founder_owner_recovery_http.py \
             tests/unit/test_tenant_ownership_trust_root_registry.py \
