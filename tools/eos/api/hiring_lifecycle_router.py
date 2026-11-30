@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.3.0-GOVERNED-ONBOARDING-PREPARATION
+VERSION: v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
+  v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
   v2.2.0-POLICY-ROUTED-OFFER-DECISIONS — Couples existing offer submit/decision to exact-tenant policy capacity work edges and immutable events in the same transaction, with limited legacy-source adoption and a capacity-scoped pending offer queue.
   v2.1.0-EXACT-SCORECARD-READBACK — Adds direct scorecard proof read and bounded paginated interview history with independent exact candidate authorization, avoiding false complete-history claims.
   v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
@@ -97,6 +97,9 @@ from tools.eos.saas.hr.onboarding_preparation_registry import (
     EVENT_COLLECTION as ONBOARDING_EVENT_COLLECTION,
     OnboardingPreparationRegistry, OnboardingPreparationError,
     OnboardingPreparationConflict, OnboardingPreparationNotFound,
+)
+from tools.eos.saas.hr.offer_delivery_outbox import (
+    OfferDeliveryOutbox, OfferDeliveryOutboxError,
 )
 from tools.eos.saas.hr.offer_approval_work_graph import (
     COLLECTION as OFFER_WORK_COLLECTION,
@@ -355,6 +358,8 @@ def _transaction(callback):
                 write_concern=WriteConcern(w="majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except OfferDeliveryOutboxError as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
     except HiringLifecycleNotFound as error:
         raise HTTPException(status_code=404, detail=error.code) from error
     except HiringLifecycleRegistryConflict as error:
@@ -1177,25 +1182,97 @@ async def decide_offer(
 @router.post("/offers/{offer_id}/send")
 async def send_offer(
     offer_id: str, expected_revision: int = Header(alias="Expected-Revision", ge=1),
-    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=16, max_length=160),
     context: TenantAuthorizationContext = Depends(_OFFER_SEND),
 ):
-    """Send only an independently approved offer at the expected revision."""
+    """Authorize offer dispatch and atomically queue intent, NOT recipient delivery.
+
+    The historical OFFER_SENT lifecycle means authorized handoff. No delivery
+    claim is made until separately authenticated provider delivery events
+    confirm the recipient. The outbox insert and canonical transition commit
+    in the SAME caller-owned MongoDB transaction.
+    """
     now = datetime.now(timezone.utc)
+    db = get_database()
+    if db is None:
+        raise HTTPException(503, "HIRING_DATABASE_UNAVAILABLE")
+    outbox = OfferDeliveryOutbox(
+        db[OfferDeliveryOutbox.COLLECTION], db[OfferDeliveryOutbox.EVENT_COLLECTION],
+    )
+    try:
+        OfferDeliveryOutbox.ensure_indexes(outbox.current, outbox.events)
+    except Exception as error:
+        raise HTTPException(503, "OFFER_DELIVERY_OUTBOX_INDEX_UNAVAILABLE") from error
+
     def command(registry, tx):
         command_hash = _command_fingerprint(tenant_id=context.tenant_id, actor_id=context.identity.identity_id, aggregate_id=offer_id, action="OFFER_SENT", payload={"expected_revision": expected_revision})
         replay = registry.get_transition_replay(tenant_id=context.tenant_id, aggregate_type="OFFER", aggregate_id=offer_id, action="OFFER_SENT", idempotency_key=idempotency_key, command_fingerprint=command_hash, session=tx)
         if replay is not None:
-            return replay
+            receipt = outbox.read(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+            if receipt is None:
+                raise HTTPException(409, "OFFER_DELIVERY_REPLAY_WITHOUT_INTENT")
+            return replay, receipt
         current = registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
         updated = current.send(actor_principal_id=context.identity.identity_id, sent_at=now, expected_revision=expected_revision)
-        return registry.transition_offer(
+        persisted = registry.transition_offer(
             current=current, updated=updated, actor_principal_id=context.identity.identity_id,
             action="OFFER_SENT", occurred_at=now, expected_revision=expected_revision, session=tx,
             idempotency_key=idempotency_key,
             command_fingerprint=command_hash,
         )
-    return _transaction(command).to_dict()
+        queued = outbox.enqueue(
+            tenant_id=context.tenant_id, offer_id=offer_id,
+            candidate_id=persisted.candidate_id,
+            source_revision=persisted.revision,
+            source_fingerprint=persisted.fingerprint,
+            actor_id=context.identity.identity_id,
+            idempotency_key=idempotency_key,
+            now=now, session=tx,
+        )
+        return persisted, queued
+
+    persisted, receipt = _transaction(command)
+    return {**persisted.to_dict(),
+            "delivery_state": receipt["state"],
+            "provider_accepted": receipt.get("provider_accepted_at") is not None,
+            "recipient_delivered": receipt.get("recipient_delivered_at") is not None,
+            "delivery_note": "OFFER_DISPATCH_QUEUED_NOT_DELIVERED"}
+
+
+@router.get("/offers/{offer_id}/delivery-status")
+async def read_offer_delivery_status(
+    offer_id: str,
+    context: TenantAuthorizationContext = Depends(_OFFER_READ),
+) -> dict[str, Any]:
+    """Read tenant-authorized offer dispatch status, never infer delivery.
+
+    No recipient address, compensation, raw provider payload, or another
+    tenant's offer identity is returned.
+    """
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "HIRING_DATABASE_UNAVAILABLE")
+
+    def query(registry, tx):
+        source = registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        outbox = OfferDeliveryOutbox(
+            database[OfferDeliveryOutbox.COLLECTION],
+            database[OfferDeliveryOutbox.EVENT_COLLECTION],
+        )
+        receipt = outbox.read(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        if receipt is None:
+            return {"state": "NOT_QUEUED", "source_revision": source.revision,
+                    "provider_accepted": False, "recipient_delivered": False}
+        if source.revision < receipt["source_revision"]:
+            raise HTTPException(409, "OFFER_DELIVERY_SOURCE_REVISION_CONFLICT")
+        return {"state": receipt["state"], "source_revision": receipt["source_revision"],
+                "attempts": receipt["attempts"], "next_attempt_at": receipt.get("next_attempt_at"),
+                "last_failure_code": receipt.get("last_failure_code"),
+                "provider_accepted": receipt.get("provider_accepted_at") is not None,
+                "recipient_delivered": receipt.get("recipient_delivered_at") is not None}
+    result = _transaction(query)
+    return {"schema": "WILSY-OFFER-DELIVERY-STATUS/V1",
+            "tenant_id": context.tenant_id, "offer_id": offer_id, **result}
 
 
 def _onboarding_registry(db: Any) -> OnboardingPreparationRegistry:
