@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 offer dispatch real MongoDB certification.
-VERSION: v1.0.1-BSON-UTC-READBACK-CERT
+VERSION: v1.1.0-DUPLICATE-SEND-PREVENTION-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies tenant-bound atomic outbox, idempotency, lease, provider receipt and dead-letter behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 release gate, disposable MongoDB replica-set.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-BSON-UTC-READBACK-CERT restores UTC to BSON-decoded next-attempt timestamps before submitting the next command.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-MONGO-CERT covers transaction rollback, isolation, provider acceptance versus delivery, duplicate receipt, lease and bounded retry.
+CHANGELOG: v1.1.0-DUPLICATE-SEND-PREVENTION-CERT guards uncertain in-flight SES outcomes against automatic resend; retries only proven pre-provider errors.\nHISTORICAL CHANGELOG: v1.0.1-BSON-UTC-READBACK-CERT restores UTC to BSON-decoded next-attempt timestamps before submitting the next command.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-MONGO-CERT covers transaction rollback, isolation, provider acceptance versus delivery, duplicate receipt, lease and bounded retry.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Only synthetic IDs and hashes; no actual candidate PII or communications.
 TENANT BOUNDARY: Two distinct tenants must remain isolated in every operation.
@@ -128,45 +128,65 @@ def test_tenant_isolation_and_provider_delivery_truth(source):
     assert registry.current.find_one({"tenant_id": OTHER, "offer_id": OFFER})["state"] == "PENDING_DISPATCH"
 
 
-def test_retry_dead_letter_and_expired_claim(source):
-    """Retries are bounded and a failed worker can be reclaimed only after lease expiry."""
+def test_expired_dispatch_lease_requires_reconciliation_not_duplicate_send(source):
+    """A worker timeout may follow a successful provider call; no auto re-claim."""
     client, _, registry = source
     tx(client, lambda session: enqueue(registry, session))
     claim = tx(client, lambda session: registry.claim(
         tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A", now=NOW, session=session))
     assert claim["attempts"] == 1
     assert tx(client, lambda session: registry.claim(
-        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-B", now=NOW+timedelta(seconds=10),
-        session=session)) is None
-    later = NOW + timedelta(minutes=4)
-    recovered = tx(client, lambda session: registry.claim(
-        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-B", now=later, session=session))
-    assert recovered["attempts"] == 2
-    assert recovered["worker_id"] == "WORKER-B"
-    for index in range(2, OfferDeliveryOutbox.MAX_ATTEMPTS + 1):
-        item = tx(client, lambda session: registry.retry_or_dead_letter(
-            tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-B" if index == 2 else "WORKER-A",
-            reason_code="PROVIDER_TEMPORARY_UNAVAILABLE",
-            now=later, session=session))
-        if index < OfferDeliveryOutbox.MAX_ATTEMPTS:
-            assert item["state"] == "RETRY_DUE"
-            # PyMongo's default BSON decoding produces naive UTC datetimes.
-            # Reattach UTC at the test boundary; production input remains strict.
-            later = item["next_attempt_at"].replace(tzinfo=timezone.utc)
-            claimed = tx(client, lambda session: registry.claim(
-                tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A", now=later, session=session))
-            assert claimed is not None
-        else:
-            assert item["state"] == "DEAD_LETTER"
-            assert item["next_attempt_at"] is None
-            assert tx(client, lambda session: registry.claim(
+        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-B",
+        now=NOW + timedelta(minutes=4), session=session)) is None
+    state = tx(client, lambda session: registry.mark_expired_lease_uncertain(
+        tenant_id=TENANT, offer_id=OFFER, now=NOW + timedelta(minutes=4), session=session))
+    assert state["state"] == "DELIVERY_UNCERTAIN"
+    assert state["last_failure_code"] == "PROVIDER_ACCEPTANCE_UNKNOWN"
+    assert state["recipient_delivered_at"] is None
+    assert tx(client, lambda session: registry.mark_expired_lease_uncertain(
+        tenant_id=TENANT, offer_id=OFFER, now=NOW + timedelta(minutes=5), session=session)) is None
+    assert tx(client, lambda session: registry.claim(
+        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-B",
+        now=NOW + timedelta(days=1), session=session)) is None
+    assert registry.events.count_documents({"kind": "DELIVERY_UNCERTAIN_RECONCILIATION_REQUIRED"}) == 1
+
+
+def test_pre_provider_failure_retry_dead_letter_and_ambiguity_guard(source):
+    """Only a verified failure before the SES call is retryable."""
+    client, _, registry = source
+    tx(client, lambda session: enqueue(registry, session))
+    time = NOW
+    for attempt in range(1, OfferDeliveryOutbox.MAX_ATTEMPTS + 1):
+        claim = tx(client, lambda session: registry.claim(
+            tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A",
+            now=time, session=session))
+        assert claim is not None and claim["attempts"] == attempt
+        with pytest.raises(OfferDeliveryOutboxError, match="RETRY_SIDE_EFFECT_UNCERTAIN"):
+            tx(client, lambda session: registry.retry_or_dead_letter(
                 tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A",
-                now=later+timedelta(days=1), session=session)) is None
+                reason_code="NETWORK_TIMEOUT_UNKNOWN",
+                failure_classification="UNPROVEN",
+                now=time, session=session))
+        next_state = tx(client, lambda session: registry.retry_or_dead_letter(
+            tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A",
+            reason_code="PROVIDER_NOT_CALLED",
+            failure_classification="BEFORE_PROVIDER_CALL",
+            now=time, session=session))
+        if attempt == OfferDeliveryOutbox.MAX_ATTEMPTS:
+            assert next_state["state"] == "DEAD_LETTER"
+            assert next_state["next_attempt_at"] is None
+        else:
+            assert next_state["state"] == "RETRY_DUE"
+            # PyMongo's default BSON datetime is naive UTC at the read boundary.
+            time = next_state["next_attempt_at"].replace(tzinfo=timezone.utc)
+    assert tx(client, lambda session: registry.claim(
+        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A",
+        now=time + timedelta(days=1), session=session)) is None
     assert registry.events.count_documents({"tenant_id": TENANT, "kind": "DEAD_LETTER"}) == 1
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
-# VERSION: v1.0.1-BSON-UTC-READBACK-CERT
+# VERSION: v1.1.0-DUPLICATE-SEND-PREVENTION-CERT
 # AUTHORITY BOUNDARY: Synthetic persistence only; authenticated IAM and transport admission are separate.
 # TENANT POSTURE: Real RS test enforces independent tenants and rollback semantics.
 # FAIL-CLOSED POSTURE: No provider success without provider receipt; no delivery without admitted provider event.
