@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 signed candidate response real MongoDB lifecycle certification.
-VERSION: v1.0.1-EXACT-COLLECTION-READBACK
+VERSION: v1.0.2-MODULE-SCOPED-EVENT-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify signed synthetic accept/decline event, revision, replay and tenant isolation in transactional canonical MongoDB.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_candidate_response_real_mongo.py
 COLLABORATION / OWNERSHIP: Canonical HiringLifecycleRegistry and HR18 signed candidate response command.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-EXACT-COLLECTION-READBACK validates exact-tenant persisted responses and idempotent replay under an actual Mongo replica set.
+CHANGELOG: v1.0.2-MODULE-SCOPED-EVENT-CONTRACT validates exact-tenant persisted responses and idempotent replay under an actual Mongo replica set.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Ephemeral synthetic issuer keys and candidate records; no real communications, identity or employment.
 TENANT BOUNDARY: Independent canonical tenant scope, revision and event idempotency.
@@ -22,7 +22,10 @@ import pytest
 from pymongo import MongoClient
 
 from tools.eos.saas.domain.hiring_lifecycle import OfferStatus
-from tools.eos.saas.hr.hiring_lifecycle_registry import HiringLifecycleRegistry, HiringLifecycleNotFound
+from tools.eos.saas.hr.hiring_lifecycle_registry import (
+    HiringLifecycleRegistry, HiringLifecycleNotFound,
+    CANDIDATE_COLLECTION, OFFER_COLLECTION, EVENT_COLLECTION,
+)
 from tools.eos.saas.hr.offer_candidate_portal_invitation import OfferPortalInvitationRegistry
 from tools.eos.saas.hr import offer_candidate_response_command as command
 case = runpy.run_path("tests/unit/test_hr18_offer_candidate_response_command.py")["case"]
@@ -39,9 +42,6 @@ def exact_store():
     client = MongoClient(URI, serverSelectionTimeoutMS=4000)
     db_name = "hr18_candidate_response_" + uuid4().hex[:18]
     db = client[db_name]
-    from tools.eos.saas.hr.hiring_lifecycle_registry import (
-        CANDIDATE_COLLECTION, OFFER_COLLECTION, EVENT_COLLECTION,
-    )
     HiringLifecycleRegistry.ensure_indexes(
         db[CANDIDATE_COLLECTION], db[OFFER_COLLECTION], db[EVENT_COLLECTION],
     )
@@ -117,7 +117,7 @@ def test_signed_candidate_outcome_persists_once_and_replays(exact_store, monkeyp
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_candidate_response_real_mongo.py
-# VERSION: v1.0.1-EXACT-COLLECTION-READBACK
+# VERSION: v1.0.2-MODULE-SCOPED-EVENT-CONTRACT
 # AUTHORITY BOUNDARY: Synthetic proof doubles do not confer live candidate IAM or actual signer custody.
 # TENANT POSTURE: Exact-tenant current offer and immutable events with transactional replay.
 # FAIL-CLOSED POSTURE: Foreign tenant cannot read decision; source revision and evidence remain immutable.
