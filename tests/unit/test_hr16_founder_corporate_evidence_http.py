@@ -473,13 +473,6 @@ def test_founder_self_access_inspection_denies_foreign_or_ineligible_context(
         )
     assert exc.value.status_code==403
 
-# ARTIFACT: tests/unit/test_hr16_founder_corporate_evidence_http.py
-# VERSION: v1.5.0-FOUNDER-SOURCE-DECLARATION-CERT
-# AUTHORITY BOUNDARY: Synthetic IAM only, never certificate attestation.
-# TENANT POSTURE: Foreign tenants and principal mismatch denied.
-# FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.
-# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
-# END OF WILSY OS SOVEREIGN ARTIFACT
 
 
 def test_solo_founder_declaration_is_source_bound_idempotent_and_not_independent(monkeypatch):
@@ -564,3 +557,11 @@ def test_founder_declaration_requires_current_held_official_source_and_exact_own
     other, other_rows, _, _ = harness(monkeypatch, role="tenant_hr_director")
     other_rows.rows.append(records.rows[0].copy())
     assert other.post(path, json=payload, headers=headers).status_code == 403
+
+# ARTIFACT: tests/unit/test_hr16_founder_corporate_evidence_http.py
+# VERSION: v1.5.0-FOUNDER-SOURCE-DECLARATION-CERT
+# AUTHORITY BOUNDARY: Synthetic IAM only, never certificate attestation.
+# TENANT POSTURE: Foreign tenants and principal mismatch denied.
+# FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
