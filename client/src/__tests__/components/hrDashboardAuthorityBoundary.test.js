@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Authority and Read-State Regression Certificate
- * VERSION: v1.10.0-FOUNDER-PEOPLE-TEST-CURRENTNESS
+ * VERSION: v1.11.0-HR-OFFERS-THREE-SOURCE-AUTHORITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Prevents dashboard consumers from presenting unavailable or stale HR
  *          sources as empty success and guards the exact session invalidation boundary.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Client HR dashboard and hrService contract maintainers.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
  * CHANGELOG:
- *   v1.10.0-FOUNDER-PEOPLE-TEST-CURRENTNESS asserts current source-authorized candidate creation and separately mounted Founder decision canvas without brittle obsolete presentation copy.
+ *   v1.11.0-HR-OFFERS-THREE-SOURCE-AUTHORITY certifies deliberate Offers three-source admission, verified candidate/requisition gating and unrelated People tab isolation.
+ *   HISTORICAL v1.10.0-FOUNDER-PEOPLE-TEST-CURRENTNESS asserts current source-authorized candidate creation and separately mounted Founder decision canvas without brittle obsolete presentation copy.
  *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR certifies Hiring independently reads candidates and source-admitted headcount for role-first creation, while other non-Overview functions retain their own isolated source and 401/session boundaries.
  *   v1.8.12-PEOPLE-FIRST-USE-AUTHORITY-CERT preserves verified-empty gating, headcount-first candidate admission, server-controlled candidate commands, and verified-only progressive navigation while retiring the obsolete EOS-voice presentation assertion.
  *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR tracks the compact, sentence-case People operating surface without changing IAM, source provenance, verified-empty semantics or full-page loading protections.
@@ -320,8 +321,17 @@ describe('HR dashboard authority and read-state boundary', () => {
     expect(dashboard).toContain('tenantScopeKeyRef.current === requestedScopeKey');
     expect(dashboard).toContain('invalidatedSessionScopeKeyRef.current !== requestedScopeKey');
     expect(dashboard.indexOf('setLoading(false);', dashboard.indexOf('const loadDashboard = useCallback'))).toBeLessThan(dashboard.indexOf('const outcomes = await Promise.all(reads)'));
-    expect(dashboard).toContain('Hiring separately reads exact-tenant candidates and approved headcount');
-    expect(dashboard).toContain('All other non-Overview lanes read only their owning source');
+    // Hiring and Offers are distinct, source-bounded multi-read lanes.
+    // Neither converts unadmitted candidate/requisition reads into verified data.
+    expect(dashboard).toContain('Hiring reads candidates and approved headcount for authorized intake.');
+    expect(dashboard).toContain('Offers reads its canonical offers, selected candidates and headcount,');
+    expect(dashboard).toContain("activeTab === 'offers'");
+    expect(dashboard).toContain("fetchTabData('offers', pageStates.offers, '')");
+    expect(dashboard).toContain("fetchTabData('candidates', pageStates.candidates, '')");
+    expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
+    expect(dashboard).toContain('Other non-Overview lanes still fetch only their own source.');
+    expect(dashboard).toContain('const offerCandidatesPageVerified=isVerifiedReadState(datasetReadStates.candidates)');
+    expect(dashboard).toContain('const offerRolesPageVerified=isVerifiedReadState(datasetReadStates.jobOpenings)');
     expect(dashboard).toContain("id: 'onboarding', title: 'Onboarding'");
     expect(dashboard).toContain("id: 'exit', title: 'Exit'");
   });
@@ -347,7 +357,7 @@ describe('HR dashboard authority and read-state boundary', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardAuthorityBoundary.test.js
- * VERSION: v1.10.0-FOUNDER-PEOPLE-TEST-CURRENTNESS
+ * VERSION: v1.11.0-HR-OFFERS-THREE-SOURCE-AUTHORITY
  * AUTHORITY BOUNDARY: Regression assertions only; Python EOS owns HR authorization and truth.
  * TENANT POSTURE: Checks exact principal, tenant and session scope without fixture credentials.
  * FAIL-CLOSED POSTURE: Prevents denied, unavailable, malformed and unauthenticated reads from becoming empty success.
