@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.5.5-COMPACT-SOURCE-READINESS
+ * VERSION: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -118,11 +118,18 @@ export default function FounderEmploymentReadiness({
   const seq=useRef(0);
   const evidenceSeq=useRef(0);
   const linkSeq=useRef(0);
+  const instructionSeq=useRef(0);
   const [links,setLinks]=useState({scope:null,status:'PENDING',items:[],message:''});
   const [linkAcknowledged,setLinkAcknowledged]=useState(false);
   const [linkReason,setLinkReason]=useState('');
   const [linkKey,setLinkKey]=useState('');
   const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
+  const [instructions,setInstructions]=useState({scope:null,status:'PENDING',items:[]});
+  const [instructionStart,setInstructionStart]=useState('');
+  const [instructionReason,setInstructionReason]=useState('');
+  const [instructionAcknowledged,setInstructionAcknowledged]=useState(false);
+  const [instructionKey,setInstructionKey]=useState('');
+  const [instructionSubmit,setInstructionSubmit]=useState({status:'IDLE',message:''});
   const [evidence,setEvidence]=useState({scope:null,status:'PENDING',items:[],message:''});
   const [documentKind,setDocumentKind]=useState('CIPC_COR14_3');
   const [addingDisclosure,setAddingDisclosure]=useState(false);
@@ -286,6 +293,40 @@ export default function FounderEmploymentReadiness({
     const next=new Date(Date.UTC(calendarYear,calendarMonthNumber-1+delta,1));
     setDateCalendarMonth(next.toISOString().slice(0,7));
   };
+  const refreshInstructions=useCallback(async()=>{
+    const request=++instructionSeq.current,requested=scope;
+    if(!admitted){
+      setInstructions({scope:requested,status:'DENIED',items:[]});
+      return;
+    }
+    setInstructions({scope:requested,status:'PENDING',items:[]});
+    try{
+      const response=await api.get('/hr/founder/employment-instructions',{headers:{'X-Tenant-ID':TENANT}});
+      if(request!==instructionSeq.current||scopeRef.current!==requested)return;
+      const data=response?.data;
+      const valid=data?.schema==='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTIONS/V1'
+        && data.tenant_id===TENANT && data.employee_admitted===false
+        && Number.isSafeInteger(data.count) && data.count>=0 && data.count<=50
+        && Array.isArray(data.items) && data.count===data.items.length
+        && data.items.every(item=>/^FEI-[A-F0-9]{32}$/.test(item.instruction_id)
+          && /^FAL-[A-F0-9]{32}$/.test(item.link_id)
+          && ['PREPARED_AGREEMENT_REQUIRED','SOURCE_CHANGED'].includes(item.status)
+          && item.agreement_executed===false
+          && item.identity_acceptance_verified===false
+          && item.employee_admitted===false && item.identity_granted===false);
+      if(!valid)throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_SOURCE_INVALID');
+      setInstructions({scope:requested,status:'VERIFIED',items:data.items});
+      return data.items;
+    }catch(error){
+      if(request!==instructionSeq.current||scopeRef.current!==requested)return;
+      setInstructions({scope:requested,status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[]});
+    }
+  },[scope,admitted]);
+  useEffect(()=>{void refreshInstructions();return()=>{instructionSeq.current+=1;}},[refreshInstructions]);
+  useEffect(()=>{
+    setInstructionStart('');setInstructionReason('');setInstructionAcknowledged(false);
+    setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
+  },[scope]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
   if(!admitted)return null;
   const positions=organizationVerified && Array.isArray(organizationRecords)
@@ -305,6 +346,50 @@ export default function FounderEmploymentReadiness({
         && req.revision===item.requisition_revision)
       && item.position_revision===positions[0].revision)
     :null;
+  const currentInstructions=instructions.scope===scope?instructions:{status:'PENDING',items:[]};
+  const existingInstruction=verifiedLink&&currentInstructions.status==='VERIFIED'
+    ?currentInstructions.items.find(item=>item.link_id===verifiedLink.link_id):null;
+  const submitInstruction=async event=>{
+    event.preventDefault();
+    if(!verifiedLink||currentInstructions.status!=='VERIFIED'||existingInstruction
+      ||instructionSubmit.status==='PENDING'||!instructionAcknowledged
+      ||instructionReason.trim().length<30||!/^\\d{4}-\\d{2}-\\d{2}$/.test(instructionStart))return;
+    const dateValue=new Date(instructionStart+'T00:00:00Z');
+    if(Number.isNaN(dateValue.getTime())||dateValue.toISOString().slice(0,10)!==instructionStart
+      ||instructionStart<new Date().toLocaleDateString('en-CA'))return;
+    const requested=scope;
+    const key=instructionKey||crypto.randomUUID();
+    if(!instructionKey)setInstructionKey(key);
+    setInstructionSubmit({status:'PENDING',message:'Submitting the governed instruction…'});
+    try{
+      const response=await api.post('/hr/founder/employment-instructions',{
+        link_id:verifiedLink.link_id,intended_start_date:instructionStart,
+        founder_acknowledged:true,reason:instructionReason.trim(),
+      },{headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':key}});
+      if(scopeRef.current!==requested)return;
+      const record=response?.data?.record;
+      if(response?.data?.schema!=='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION/V1'
+        ||response?.data?.tenant_id!==TENANT
+        ||record?.link_id!==verifiedLink.link_id
+        ||record?.status!=='PREPARED_AGREEMENT_REQUIRED'
+        ||record?.agreement_executed!==false||record?.employee_admitted!==false
+        ||record?.identity_granted!==false)throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_RECEIPT_INVALID');
+      const items=await refreshInstructions();
+      if(scopeRef.current!==requested)return;
+      if(!items?.some(item=>item.instruction_id===record.instruction_id
+        && item.link_id===record.link_id
+        && item.status==='PREPARED_AGREEMENT_REQUIRED')){
+        throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_READBACK_UNVERIFIED');
+      }
+      setInstructionSubmit({status:'SAVED',message:'EOS recorded the instruction. Agreement execution, identity acceptance and admission remain separate.'});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      setInstructionSubmit({status:'FAILED',message:error?.response?.status===403
+        ?'EOS denied this Owner command under current IAM.'
+        :error?.response?.status===409?'Staffing sources or instruction state changed. Refresh the verified sources.'
+        :'No confirmed persisted instruction. Retry with the same command key after verifying EOS.'});
+    }
+  };
   const mayLink=positions.length===1 && matching.length===1
     && !current.hasMore && current.status==='VERIFIED'
     && currentLinks.status==='VERIFIED' && !verifiedLink
@@ -609,6 +694,45 @@ export default function FounderEmploymentReadiness({
         role={upload.status==='FAILED'?'alert':'status'}>{upload.message}</p>}
     </section>
     </details>
+    {verifiedLink&&<section className="founderEmployment__evidence" aria-label="Senior Architect employment agreement instruction">
+      <div className="founderEmployment__heading">
+        <h3>Senior Architect employment agreement</h3>
+        <button type="button" className="founderEmployment__button" onClick={refreshInstructions}>Refresh instruction</button>
+      </div>
+      {currentInstructions.status==='VERIFIED'&&existingInstruction
+        ?<div className="founderEmployment__notice" role="status">
+          <strong>{existingInstruction.status==='SOURCE_CHANGED'?'Staffing source changed':'Agreement preparation requested'}</strong>
+          <p>EOS instruction {existingInstruction.instruction_id} · intended start {existingInstruction.intended_start_date}</p>
+          <p>Signed agreement and identity-bound acceptance required before employee admission.</p>
+        </div>
+        :currentInstructions.status==='VERIFIED'
+          ?<form className="founderEmployment__upload" onSubmit={submitInstruction}>
+            <label>Intended employment start date
+              <input type="text" required placeholder="YYYY-MM-DD" pattern="\\d{4}-\\d{2}-\\d{2}"
+                value={instructionStart} onChange={event=>setInstructionStart(event.target.value)} />
+            </label>
+            <label>Instruction reason
+              <textarea required minLength={30} maxLength={2000} rows={2}
+                value={instructionReason} onChange={event=>setInstructionReason(event.target.value)} />
+            </label>
+            <label style={{gridColumn:'1 / -1',display:'flex',alignItems:'start',gap:9}}>
+              <input type="checkbox" checked={instructionAcknowledged}
+                onChange={event=>setInstructionAcknowledged(event.target.checked)} required/>
+              Request agreement preparation only; this does not sign a contract or admit an employee.
+            </label>
+            <button type="submit" className="founderEmployment__button"
+              disabled={!instructionAcknowledged||!instructionStart||instructionReason.trim().length<30||instructionSubmit.status==='PENDING'}>
+              {instructionSubmit.status==='PENDING'?'Recording…':'Request employment agreement'}
+            </button>
+          </form>
+          :<p className="founderEmployment__notice" role="alert">
+            {currentInstructions.status==='PENDING'?'Checking employment instruction source…'
+              :currentInstructions.status==='DENIED'?'Your current EOS authority does not admit this instruction.'
+              :'Employment instruction source unavailable. No command was issued.'}
+          </p>}
+      {instructionSubmit.status!=='IDLE'&&<p className="founderEmployment__notice"
+        role={instructionSubmit.status==='FAILED'?'alert':'status'}>{instructionSubmit.message}</p>}
+    </section>}
     <div className="founderEmployment__actions">
       {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
         {!organizationVerified?'Verify Organization in authorized HR'
@@ -623,7 +747,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.5.5-COMPACT-SOURCE-READINESS
+// VERSION: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
