@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.10.0-RECONCILED-EXPIRY-MOUNT
+VERSION: v2.11.0-POST-DISPATCH-RESCISSION-MOUNT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v2.11.0-POST-DISPATCH-RESCISSION-MOUNT — Mounts independently IAM-gated reason-bound post-dispatch rescission, preserving sent delivery truth and no legal notice claim.
   v2.10.0-RECONCILED-EXPIRY-MOUNT — Mounts independently IAM-guarded sent-offer expiration requiring reconciled terminal provider receipt and revocation of active candidate invitation.\n  HISTORICAL v2.9.0-WITHDRAWAL-EXCEPTION-MOUNT — Adds pre-dispatch approved withdrawal.\n  HISTORICAL v2.8.0-CANONICAL-OFFER-FACET-FILTERS — Adds canonical requisition, position, location and employment type filters.\n  HISTORICAL v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts IAM-separate read-only batch preview.
   HISTORICAL v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts candidate-only protected offer review, retaining disabled acceptance.
   v2.10.0-RECONCILED-EXPIRY-MOUNT — Preserves the V1 unfiltered offer page response shape while emitting explicit sort/filter metadata only for actual filtered requests.
@@ -61,6 +62,7 @@ from tools.eos.api.candidate_offer_portal_router import router as candidate_offe
 from tools.eos.api.offer_bulk_preflight_router import router as offer_bulk_preflight_router
 from tools.eos.api.offer_pre_dispatch_withdrawal_router import router as offer_pre_dispatch_withdrawal_router
 from tools.eos.api.offer_reconciled_expiration_router import router as offer_reconciled_expiration_router
+from tools.eos.api.offer_post_dispatch_rescission_router import router as offer_post_dispatch_rescission_router
 from tools.eos.kernel.db import get_client, get_database
 from tools.eos.saas.domain.hiring_lifecycle import (
     CandidateApplication, CandidateStage, CandidateStageEvidence,
@@ -133,7 +135,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.10.0-RECONCILED-EXPIRY-MOUNT"
+VERSION = "v2.11.0-POST-DISPATCH-RESCISSION-MOUNT"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1628,12 +1630,13 @@ router.include_router(candidate_offer_portal_router)
 router.include_router(offer_bulk_preflight_router)
 router.include_router(offer_pre_dispatch_withdrawal_router)
 router.include_router(offer_reconciled_expiration_router)
+router.include_router(offer_post_dispatch_rescission_router)
 
 __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.10.0-RECONCILED-EXPIRY-MOUNT
+# VERSION: v2.11.0-POST-DISPATCH-RESCISSION-MOUNT
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
