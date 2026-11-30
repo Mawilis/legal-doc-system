@@ -1,11 +1,12 @@
 """TITLE: WILSY HR18 offer dispatch real MongoDB certification.
-VERSION: v1.1.0-DUPLICATE-SEND-PREVENTION-CERT
+VERSION: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies tenant-bound atomic outbox, idempotency, lease, provider receipt and dead-letter behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 release gate, disposable MongoDB replica-set.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.1.0-DUPLICATE-SEND-PREVENTION-CERT guards uncertain in-flight SES outcomes against automatic resend; retries only proven pre-provider errors.\nHISTORICAL CHANGELOG: v1.0.1-BSON-UTC-READBACK-CERT restores UTC to BSON-decoded next-attempt timestamps before submitting the next command.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-MONGO-CERT covers transaction rollback, isolation, provider acceptance versus delivery, duplicate receipt, lease and bounded retry.
+CHANGELOG: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE-CERT verifies immediate no-retry quarantine on ambiguous provider responses.
+HISTORICAL CHANGELOG: v1.1.0-DUPLICATE-SEND-PREVENTION-CERT guards uncertain in-flight SES outcomes against automatic resend; retries only proven pre-provider errors.\nHISTORICAL CHANGELOG: v1.0.1-BSON-UTC-READBACK-CERT restores UTC to BSON-decoded next-attempt timestamps before submitting the next command.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-MONGO-CERT covers transaction rollback, isolation, provider acceptance versus delivery, duplicate receipt, lease and bounded retry.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Only synthetic IDs and hashes; no actual candidate PII or communications.
 TENANT BOUNDARY: Two distinct tenants must remain isolated in every operation.
@@ -185,8 +186,26 @@ def test_pre_provider_failure_retry_dead_letter_and_ambiguity_guard(source):
     assert registry.events.count_documents({"tenant_id": TENANT, "kind": "DEAD_LETTER"}) == 1
 
 
+def test_ambiguous_provider_failure_quarantined_immediately(source):
+    """An attempted provider call with uncertain result cannot enter retry."""
+    client, _, registry = source
+    tx(client, lambda session: enqueue(registry, session))
+    tx(client, lambda session: registry.claim(
+        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A", now=NOW, session=session))
+    state = tx(client, lambda session: registry.mark_provider_outcome_uncertain(
+        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A",
+        now=NOW + timedelta(seconds=1), session=session))
+    assert state["state"] == "DELIVERY_UNCERTAIN"
+    assert state["last_failure_code"] == "PROVIDER_ACCEPTANCE_UNKNOWN"
+    assert tx(client, lambda session: registry.claim(
+        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-B",
+        now=NOW + timedelta(minutes=10), session=session)) is None
+    assert registry.events.count_documents({"tenant_id": TENANT,
+        "kind": "PROVIDER_OUTCOME_UNCERTAIN_RECONCILIATION_REQUIRED"}) == 1
+
+
 # ARTIFACT: tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
-# VERSION: v1.1.0-DUPLICATE-SEND-PREVENTION-CERT
+# VERSION: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE-CERT
 # AUTHORITY BOUNDARY: Synthetic persistence only; authenticated IAM and transport admission are separate.
 # TENANT POSTURE: Real RS test enforces independent tenants and rollback semantics.
 # FAIL-CLOSED POSTURE: No provider success without provider receipt; no delivery without admitted provider event.
