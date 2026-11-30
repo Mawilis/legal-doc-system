@@ -636,7 +636,7 @@ def independently_review_current_disclosure(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE
+# VERSION: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
