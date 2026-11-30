@@ -1,8 +1,9 @@
 # WILSY OS HR18 — Forensic Enterprise Offer Lifecycle and Competitive Capability Audit
 
-**Evidence version:** v1.0.0-PRIMARY-SOURCE-ORACLE-SAP-WORKDAY  
+**Evidence version:** v1.1.0-PRIMARY-SOURCE-IMPLEMENTATION-READBACK  
 **Authority:** WILSY OS Core Governance · Product architecture / HR18 release-gates  
 **Evidence date:** 2026-11-30  
+**Audit revision:** v1.1.0 · Adds exact-head synthetic implementation readback; competitor documentation remains separately attributed.
 **Source governance:** `AGENTS.md`, exact-head production source, official competitor documentation.  
 **Source limitations:** Public vendor documentation describes product capabilities, often configurable by edition, tenant and release; it does **not** demonstrate that every advertised capability is enabled in a specific customer tenant. User-provided Oracle Fusion Recruiting 22A screenshot is an older UI reference, not a claim about Oracle's current default layout. Neither screenshots nor frontend builds establish production transactions.
 
@@ -15,12 +16,12 @@
 | Internal approval/maker-checker | Job offers submitted for approval with role privileges and rejection [O1][O4][O5] | Offer Approval process [S1][S3] | Configurable hiring manager/executive/compensation approval [W1][W2] | Canonical `SUBMITTED` / `APPROVED` / `REJECTED`; EOS permission-scoped commands | **Source-coded**, independent principal negative and maker-checker browser acceptance pending |
 | Document rendering, policy terms and protected custody | Offer letters selected before approval in some configured flows [O3] | Offer letter templates and generated documents [S4] | Generate Document step produces terms PDF and supports signing [W1] | `offer_document_renderer.py`, candidate evidence registry, protected review source | **Synthetic test-coded**, live approved legal policy and signer-bound custody not admitted |
 | Delivery and independent recipient receipt | Extend / resend action; extend state [O1][O6] | Offer letter sending, online offer notifications [S4][S5] | E-sign / external candidate steps [W1][W2] | SES dispatch outbox, worker, signed event ingestion; `SENT` ≠ `DELIVERED` | **Synthetic certified**, SES verified domain, sender IAM, private event consumer and recipient delivery needed |
-| Candidate portal, current version, expiration | Candidate accept/decline, access conditions; configurable expiry response [O1][O7] | Candidate My Offers can show versions, only newest acceptable [S5]; online offer distinct from eSignature [S6] | Candidate Home and configurable offer stages [W2] | `candidate_offer_portal_router.py` read-only metadata, session enrollment, issuer attestation | **Protected source code**, no live candidate login/independent identity provider admission |
+| Candidate portal, current version, expiration | Candidate accept/decline, access conditions; configurable expiry response [O1][O7] | Candidate My Offers can show versions, only newest acceptable [S5]; online offer distinct from eSignature [S6] | Candidate Home and configurable offer stages [W2] | `candidate_offer_portal_router.py` candidate-only metadata and POST-body invitation guarded encrypted S3 signed-PDF download, repeated current issuer/session admission | **Synthetic route certified**, no live candidate login/independent identity provider admission or deployed external storage proof |
 | Genuine e-signature and response evidence | Candidate can e-sign offer [O1] | Separate DocuSign integration option [S7]; ordinary online offers do **not** intrinsically furnish e-signature [S6] | Workday e-signature or signing partner configurable [W2] | `offer_candidate_signing_custody.py` + `offer_candidate_response_orchestration.py` use signed proof and actual artifact SHA3-512 | **Synthetic certified**; real signer, key custody and candidate binding not admitted |
 | Acceptance, decline, idempotent readback | Candidate accept/decline, redraft, withdraw [O1][O4] | Accept/decline online [S5][S8] | Offer decision process [W1] | `offer_candidate_response_command.py`, real Mongo tests verify signed ACCEPT/DECLINE, replay denial | **Private service tested**, public acceptance endpoint intentionally fails closed |
 | Revision, resend, withdraw, expiration | Redraft/withdraw/reextend privileges [O4][O6]; expiry restrictions configurable [O7] | Candidate can only accept latest displayed offer version [S5] | Configurable process paths and rework [W1] | Canonical offer revision and expiry; some statuses modeled | **Not feature parity**; full auditable revision/redraft/withdraw/resend lifecycle and negative browser cases remain |
-| Governed batch processing | Oracle batch recruiting actions use scheduled processes [O8]; 26C bulk requisition actions [O9], **not proof** unrestricted bulk offer approval | Configurable high-volume recruiting, but no blanket claim of offer-batch approval from cited pages | Consolidated approval workbooks ease high volume [W1][W3], **not unrestricted bulk sends** | Existing offer commands are single-record; no admitted bulk offer endpoint | **Missing**. Implement bounded exact-tenant preflight, then separate governed per-offer command processing, idempotent partial-failure ledger; never bypass maker-checker |
-| Organizational segmentation / advanced filters | Configurable list filters and role privileges [O2][O10] | Candidate/requisition contexts [S1] | Routing by manager hierarchy and organization [W1] | Exact offer/candidate, status and sort; approved job-openings source separate | **Missing** authorized server-side department, business unit, location, hiring manager/recruiter facets; cannot infer these from UI client data |
+| Governed batch processing | Oracle batch recruiting actions use scheduled processes [O8]; 26C bulk requisition actions [O9], **not proof** unrestricted bulk offer approval | Configurable high-volume recruiting, but no blanket claim of offer-batch approval from cited pages | Consolidated approval workbooks ease high volume [W1][W3], **not unrestricted bulk sends** | `offer_bulk_preflight.py` + IAM-separated `offer_bulk_preflight_router.py` provide **read-only**, 25-item max, revision-bound, tenant-scoped deterministic preflight; no mutations | **Preflight synthetic-certified**; actual governed per-offer bulk execution, idempotent partial-failure ledger and browser UI **missing** |
+| Organizational segmentation / advanced filters | Configurable list filters and role privileges [O2][O10] | Candidate/requisition contexts [S1] | Routing by manager hierarchy and organization [W1] | Authorized EOS offer reads now support exact requisition, position-title, work-location and employment-type source filters | **Partial source facets certified**; department, business unit and hiring manager/recruiter require separately authorized organization registry join |
 | Acceptance → onboarding / employee | Recruiting process stages, HR move [O1] | Position Management/Onboarding integration scenarios [S9] | Employment Agreement and downstream onboarding flows [W3] | `offer acceptance` deliberately does **not** admit an employee; separate Founder/employee admission | **Correct separation**, governed employment agreement + admission + proof/persistence/browser certification outstanding |
 
 ### 1.1 Primary-source evidence register
@@ -86,6 +87,23 @@
 | New bulk-processing boundary | **To be admitted** | Server-only preflight and separately authorized per-offer command | Never directly batch-write offers or skip maker-checker |
 | Organization facet indexes | Approved EOS organization registry | Future server-side authorized filter API | Never trust client-supplied business-unit/department labels |
 
+## 3A. Exact-head WILSY implementation evidence — 2026-11-30
+
+**Certified source commit:** `6261ba4ec9b16a5f044f707075b706975abbebef`, branch `eos/hr18-offer-to-acceptance-hardening-20261130`. These checks establish synthetic and repository certification only.
+
+- [HR18 Offer Delivery Foundation CI #46501450172](https://github.com/Mawilis/legal-doc-system/actions/runs/46501450172) — **SUCCESS: 145 Python/real-Mongo tests**, 4 existing deprecation warnings; includes new separate IAM bulk HTTP preflight, encrypted candidate PDF negative cases and exact-source organization-related offer facets. CloudFormation validation successful.
+- [HR18 Offers Task-First UX CI #46501450588](https://github.com/Mawilis/legal-doc-system/actions/runs/46501450588) — **SUCCESS**, frontend regression and production Vite build.
+- [Repository Integrity #46501450082](https://github.com/Mawilis/legal-doc-system/actions/runs/46501450082) — **SUCCESS**.
+- [Daily Execution Client #46501450116](https://github.com/Mawilis/legal-doc-system/actions/runs/46501450116) — not yet asserted green at this evidence capture; separate check.
+
+**Certified new source boundaries:**
+
+1. `offer_bulk_preflight.py` and `offer_bulk_preflight_router.py`: one caller-owned transaction checks up to 25 exact offer IDs and revisions, state, expiry, signer-role independence and tenant scope; canonical SHA3-512 digest, `execution_authorized=false`, no writes. Three routes require their own independent submit, decision or dispatch IAM capabilities. **No bulk execution enabled.**
+2. `hiring_lifecycle_registry.py`, `hiring_lifecycle_router.py`, `hrService.js`, `HrDashboard.jsx`: EOS exact persisted requisition, position-title, employment-type and work-location filters with real-Mongo tenant isolation. No asserted department, recruiter or manager facets without approved source joins.
+3. `candidate_offer_portal_router.py`: candidate-only protected POST `/hr/hiring/candidate-portal/offers/{offer_id}/document` after full enrolled principal/issuer/invitation/offer revision admission. Protected S3 object read requires exact KMS, immutable version/provider metadata and SHA3-512. Re-admits candidate after object read to reject intervening revocation. PDF bytes returned with no-store headers; **not a public storage URL, signing service or candidate acceptance**.
+
+**Unmet live release requirements:** `wilsyos.co.za` remains unregistered; no verified SES sender/private event consumer, external signed candidate identity enrollment/signing-provider keys, real candidate acceptance, batch execution outcome ledger, approved organization-role join or authenticated two-tenant human/browser evidence. PR #474 must remain draft.
+
 ## 4. Release gates and evidence definitions
 
 | Gate | Verification | Acceptance criterion |
@@ -113,7 +131,7 @@
 
 ---
 **ARTIFACT:** docs/research/hr18-enterprise-offer-lifecycle-competitive-forensic-audit.md  
-**VERSION:** v1.0.0-PRIMARY-SOURCE-ORACLE-SAP-WORKDAY  
+**VERSION:** v1.1.0-PRIMARY-SOURCE-IMPLEMENTATION-READBACK  
 **AUTHORITY BOUNDARY:** Research and readiness mapping cannot issue institutional approvals, candidate credentials or employment offers.  
 **TENANT POSTURE:** No actual tenant PII or customer candidate records used.  
 **FAIL-CLOSED POSTURE:** Gaps stay open until real independently authorized evidence.  
