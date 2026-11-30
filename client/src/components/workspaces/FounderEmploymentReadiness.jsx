@@ -126,6 +126,10 @@ export default function FounderEmploymentReadiness({
   const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
   const [instructions,setInstructions]=useState({scope:null,status:'PENDING',items:[]});
   const [instructionStart,setInstructionStart]=useState('');
+  const [instructionCalendarOpen,setInstructionCalendarOpen]=useState(false);
+  const [instructionMonth,setInstructionMonth]=useState(()=>{
+    const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0')].join('-');
+  });
   const [instructionReason,setInstructionReason]=useState('');
   const [instructionAcknowledged,setInstructionAcknowledged]=useState(false);
   const [instructionKey,setInstructionKey]=useState('');
@@ -324,7 +328,7 @@ export default function FounderEmploymentReadiness({
   },[scope,admitted]);
   useEffect(()=>{void refreshInstructions();return()=>{instructionSeq.current+=1;}},[refreshInstructions]);
   useEffect(()=>{
-    setInstructionStart('');setInstructionReason('');setInstructionAcknowledged(false);
+    setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setInstructionAcknowledged(false);
     setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
   },[scope]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
@@ -349,6 +353,16 @@ export default function FounderEmploymentReadiness({
   const currentInstructions=instructions.scope===scope?instructions:{status:'PENDING',items:[]};
   const existingInstruction=verifiedLink&&currentInstructions.status==='VERIFIED'
     ?currentInstructions.items.find(item=>item.link_id===verifiedLink.link_id):null;
+  const [instructionYear,instructionMonthNumber]=instructionMonth.split('-').map(Number);
+  const instructionMonthStart=new Date(Date.UTC(instructionYear,instructionMonthNumber-1,1));
+  const instructionFirstDay=instructionMonthStart.getUTCDay();
+  const instructionMonthDays=new Date(Date.UTC(instructionYear,instructionMonthNumber,0)).getUTCDate();
+  const instructionToday=new Date();
+  const instructionTodayIso=[instructionToday.getFullYear(),String(instructionToday.getMonth()+1).padStart(2,'0'),String(instructionToday.getDate()).padStart(2,'0')].join('-');
+  const shiftInstructionMonth=delta=>{
+    const next=new Date(Date.UTC(instructionYear,instructionMonthNumber-1+delta,1));
+    setInstructionMonth(next.toISOString().slice(0,7));
+  };
   const submitInstruction=async event=>{
     event.preventDefault();
     if(!verifiedLink||currentInstructions.status!=='VERIFIED'||existingInstruction
@@ -356,7 +370,7 @@ export default function FounderEmploymentReadiness({
       ||instructionReason.trim().length<30||!/^\\d{4}-\\d{2}-\\d{2}$/.test(instructionStart))return;
     const dateValue=new Date(instructionStart+'T00:00:00Z');
     if(Number.isNaN(dateValue.getTime())||dateValue.toISOString().slice(0,10)!==instructionStart
-      ||instructionStart<new Date().toLocaleDateString('en-CA'))return;
+      ||instructionStart<[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,'0'),String(new Date().getDate()).padStart(2,'0')].join('-'))return;
     const requested=scope;
     const key=instructionKey||crypto.randomUUID();
     if(!instructionKey)setInstructionKey(key);
@@ -708,8 +722,37 @@ export default function FounderEmploymentReadiness({
         :currentInstructions.status==='VERIFIED'
           ?<form className="founderEmployment__upload" onSubmit={submitInstruction}>
             <label>Intended employment start date
-              <input type="text" required placeholder="YYYY-MM-DD" pattern="\\d{4}-\\d{2}-\\d{2}"
-                value={instructionStart} onChange={event=>setInstructionStart(event.target.value)} />
+              <span className="founderEmployment__datePicker">
+                <span className="founderEmployment__dateRow">
+                  <input type="text" readOnly required value={instructionStart} placeholder="Choose start date"
+                    aria-label="Selected employment start date" onClick={()=>setInstructionCalendarOpen(true)}/>
+                  <button type="button" aria-label="Choose employment start date"
+                    aria-expanded={instructionCalendarOpen}
+                    onClick={()=>setInstructionCalendarOpen(open=>!open)}>
+                    {instructionCalendarOpen?'Close':'Choose date'}
+                  </button>
+                </span>
+                {instructionCalendarOpen&&<span className="founderEmployment__calendar" role="group" aria-label="Employment start date calendar">
+                  <span className="founderEmployment__calendarNav">
+                    <button type="button" aria-label="Previous employment month"
+                      disabled={instructionMonth<=instructionTodayIso.slice(0,7)}
+                      onClick={()=>shiftInstructionMonth(-1)}>‹</button>
+                    <strong>{instructionMonthStart.toLocaleString('en-ZA',{month:'long',year:'numeric',timeZone:'UTC'})}</strong>
+                    <button type="button" aria-label="Next employment month" onClick={()=>shiftInstructionMonth(1)}>›</button>
+                  </span>
+                  <span className="founderEmployment__calendarGrid">
+                    {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day}>{day}</span>)}
+                    {Array.from({length:instructionFirstDay},(_,index)=><span key={'blank-'+index} aria-hidden="true"/>)}
+                    {Array.from({length:instructionMonthDays},(_,index)=>{
+                      const day=index+1;
+                      const date=[instructionYear,String(instructionMonthNumber).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
+                      return <button type="button" key={date} disabled={date<instructionTodayIso}
+                        aria-label={'Select employment start '+date} aria-pressed={instructionStart===date}
+                        onClick={()=>{setInstructionStart(date);setInstructionCalendarOpen(false);}}>{day}</button>;
+                    })}
+                  </span>
+                </span>}
+              </span>
             </label>
             <label>Instruction reason
               <textarea required minLength={30} maxLength={2000} rows={2}
