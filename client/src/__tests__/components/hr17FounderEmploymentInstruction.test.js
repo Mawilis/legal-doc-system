@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
- * VERSION: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT
+ * VERSION: v1.1.0-REASON-PROPOSAL-CERT
  * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
  * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-11-30
- * CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
+ * CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
  * COMPLIANCE: AGENTS.md, POPIA section 19.
  * SECURITY / PRIVACY POSTURE: No real employment terms, PII, or secrets.
  * TENANT BOUNDARY: Existing authenticated canonical Founder context only.
@@ -49,7 +49,13 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('.founderEmployment__instructionAck{grid-column:1/-1;display:flex!important;');
     expect(source).toContain('input[type="checkbox"]{width:18px!important;height:18px!important;min-height:18px!important;');
     expect(source).toContain('@media(max-width:760px){.founderEmployment__instructionForm{grid-template-columns:minmax(0,1fr)}');
-    expect(source).toContain('placeholder="Explain the employment agreement preparation request (30 characters minimum)"');
+    expect(source).toContain("api.get('/hr/founder/employment-instructions/reason-proposal'");
+    expect(source).toContain('Suggest from verified records');
+    expect(source).toContain('Edit proposed reason');
+    expect(source).toContain("data.generated_by!=='SOURCE_BOUND_RULES'");
+    expect(source).toContain("data.requires_human_review!==true");
+    expect(source).toContain("reasonProposal.status!=='READY'");
+    expect(source).not.toContain('placeholder="Explain the employment agreement preparation request (30 characters minimum)"');
     expect(source).toContain("instructionReason.trim().length<30");
   });
   it('has functional explicit calendar and leaves employment unadmitted',()=>{
@@ -65,7 +71,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
-// VERSION: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT
+// VERSION: v1.1.0-REASON-PROPOSAL-CERT
 // AUTHORITY BOUNDARY: No client approval or employment creation.
 // TENANT POSTURE: Canonical EOS source only.
 // FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.
