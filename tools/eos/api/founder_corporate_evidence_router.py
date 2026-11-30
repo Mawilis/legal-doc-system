@@ -714,8 +714,9 @@ async def register_enterprise_enquiry_observation(
         raise HTTPException(422, "CIPC_ENQUIRY_OBSERVATION_DATE_FUTURE")
     payload = await file.read(_ENQUIRY_MAX_BYTES + 1)
     await file.close()
-    is_png = payload.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
-    is_jpeg = payload.startswith(b"\\xff\\xd8\\xff") and payload.endswith(b"\\xff\\xd9")
+    is_png = payload.startswith(bytes.fromhex("89504e470d0a1a0a"))
+    is_jpeg = (payload.startswith(bytes.fromhex("ffd8ff"))
+               and payload.endswith(bytes.fromhex("ffd9")))
     if not (100 <= len(payload) <= _ENQUIRY_MAX_BYTES) or not (
         (is_png and file.content_type == "image/png")
         or (is_jpeg and file.content_type == "image/jpeg")
