@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION
+VERSION: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
+CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
+HISTORICAL CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
 CHANGELOG: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE exposes a bounded, redacted independently authorized current-disclosure review queue while rejecting the Founder's own principal across capacity switches.
 CHANGELOG: v1.2.0-INDEPENDENT-CIPC-DISCLOSURE-REVIEW adds independently authorized, maker-checker-separated, time-bounded CIPC disclosure review with immutable event evidence; review is not yet current identity proof or employment admission.
 CHANGELOG: v1.1.0-CIPC-KMS-EXACT-BYTE-READBACK independently reads back the exact private S3 object, verifies KMS identity, metadata, length and SHA-512 bytes before committing custodied truth; failed readback remains an incomplete intent.
@@ -28,6 +29,8 @@ FAIL-CLOSED POSTURE: Unknown provider config, bad PDF, ambiguous Founder, incomp
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from io import BytesIO
+from pathlib import Path
 import hashlib
 import os
 import re
@@ -37,6 +40,7 @@ from uuid import uuid4
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
+from starlette.datastructures import Headers
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
 from pymongo.read_concern import ReadConcern
@@ -421,6 +425,69 @@ async def register_corporate_evidence(
             "record": _public(saved), "replayed": replayed}
 
 
+_EXISTING_COR143_RELATIVE_PATH = Path("docs/verification/COR14.3.pdf")
+# User's pre-existing repository source was separately fingerprinted on 14 Nov.
+# This digest pins the historical *repository* PDF. The other Library copy
+# ('Wilsy_Reg.pdf') is a separate valid original with a different digest.
+_EXISTING_COR143_SHA256 = "100116d88fa4f3a57234af553b9bc757815d69401890350bdc3c46ee24a8635d"
+_EXISTING_COR143_ISSUED = date(2024, 10, 2)
+
+
+def _existing_cor143_bytes(path: Path) -> bytes:
+    """Read only the existing fingerprint-pinned CIPC source, never arbitrary paths.
+
+    No caller may select a path, digest, date or alternate corporate document.
+    An absent, symlinked or modified source fails before evidence registration.
+    """
+    try:
+        if path.is_symlink() or not path.is_file():
+            raise HTTPException(409, "FOUNDER_CIPC_VERIFIED_LOCAL_SOURCE_MISSING")
+        with path.open("rb") as handle:
+            data = handle.read(MAX_PDF_BYTES + 1)
+    except HTTPException:
+        raise
+    except OSError as error:
+        raise HTTPException(503, "FOUNDER_CIPC_EXISTING_SOURCE_UNAVAILABLE") from error
+    if (
+        not (100 <= len(data) <= MAX_PDF_BYTES)
+        or not data.startswith(b"%PDF-")
+        or b"%%EOF" not in data[-2048:]
+        or hashlib.sha256(data).hexdigest() != _EXISTING_COR143_SHA256
+    ):
+        raise HTTPException(409, "FOUNDER_CIPC_EXISTING_SOURCE_FINGERPRINT_MISMATCH")
+    return data
+
+
+@router.post("/import-existing-cor14-3", status_code=201)
+async def import_existing_cor143(
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, Any]:
+    """Use existing official 2024 CIPC PDF without asking Founder to select it.
+
+    The current exact-scope authenticated TENANT_OWNER must authorize this
+    *explicit POST*. The existing protected upload path still enforces
+    encrypted S3/KMS custody, byte-for-byte readback, Mongo transaction,
+    idempotency, active Founder designation and principal isolation.
+    This documents historical CoR14.3 only, never current directorship.
+    """
+    local_source = (
+        Path(__file__).resolve().parents[3] / _EXISTING_COR143_RELATIVE_PATH
+    )
+    data = _existing_cor143_bytes(local_source)
+    upload = UploadFile(
+        file=BytesIO(data),
+        filename="COR14.3.pdf",
+        headers=Headers({"content-type": "application/pdf"}),
+    )
+    return await register_corporate_evidence(
+        document_kind="CIPC_COR14_3",
+        claimed_document_date=_EXISTING_COR143_ISSUED,
+        file=upload,
+        idempotency_key="wilsy-founder-existing-cor143-20241002-" + _EXISTING_COR143_SHA256[:24],
+        context=context,
+    )
+
+
 @router.get("/review-queue")
 def list_independent_disclosure_reviews(
     context: TenantAuthorizationContext = Depends(_REVIEW),
@@ -569,7 +636,7 @@ def independently_review_current_disclosure(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE
+# VERSION: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
