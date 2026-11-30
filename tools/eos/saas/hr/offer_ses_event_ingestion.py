@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS SES offer delivery-event verifier and custody adapter.
-VERSION: v1.0.0-SES-DELIVERY-EVENT-TRUST
+VERSION: v1.0.1-IDEMPOTENT-EVENT-REPLAY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit delivery/bounce/complaint events from an isolated AWS SES EventBridge consumer against exact tenant offer and provider message.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_ses_event_ingestion.py
 COLLABORATION / OWNERSHIP: Dedicated IAM-isolated EventBridge/SQS consumer, exact tenant offer outbox and transactional MongoDB event registry.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-SES-DELIVERY-EVENT-TRUST verifies AWS account, region, SES event source/type, account-scoped worker role, exact message ID and correlation tag before durable delivery state.
+CHANGELOG: v1.0.1-IDEMPOTENT-EVENT-REPLAY allows replay of the exact previously processed provider event without reopening delivery truth, deferring conflict protection to the tenant outbox.\nHISTORICAL CHANGELOG: v1.0.0-SES-DELIVERY-EVENT-TRUST verifies AWS account, region, SES event source/type, account-scoped worker role, exact message ID and correlation tag before durable delivery state.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; AWS SES event publishing.
 SECURITY / PRIVACY POSTURE: Never logs recipient email or raw provider payload; outcome is not candidate acceptance, signature or employment.
 TENANT BOUNDARY: Correlation and message ID are bound to exact tenant, offer and source revision.
@@ -89,7 +89,7 @@ def ingest_verified_ses_event(
     if not isinstance(provider_id, str) or not 4 <= len(provider_id) <= 255:
         raise OfferSesEventError("OFFER_SES_EVENT_MESSAGE_ID_INVALID")
     state = outbox.read(tenant_id=tenant_id, offer_id=offer_id, session=session)
-    if state is None or state.get("state") != "PROVIDER_ACCEPTED":
+    if state is None or state.get("state") not in {"PROVIDER_ACCEPTED", "DELIVERED", "BOUNCED", "COMPLAINED"}:
         raise OfferSesEventError("OFFER_SES_EVENT_SOURCE_NOT_ADMITTED")
     if provider_id != state.get("provider_message_id"):
         raise OfferSesEventError("OFFER_SES_EVENT_PROVIDER_MESSAGE_MISMATCH")
@@ -118,7 +118,7 @@ def ingest_verified_ses_event(
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_ses_event_ingestion.py
-# VERSION: v1.0.0-SES-DELIVERY-EVENT-TRUST
+# VERSION: v1.0.1-IDEMPOTENT-EVENT-REPLAY
 # AUTHORITY BOUNDARY: Exact assumed role and AWS SES envelope required before source-bound update.
 # TENANT POSTURE: Every event checks exact tenant/offer/provider ID/revision/correlation.
 # FAIL-CLOSED POSTURE: No browser-asserted delivery or unsupported event admitted.
