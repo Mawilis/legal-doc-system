@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 private SQS provider receipt consumer.
-VERSION: v1.0.0-HR18-PRIVATE-RECEIPT-CONSUMER
+VERSION: v1.1.0-HR18-CANONICAL-ROUTE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit private SES EventBridge receipts into exact-tenant transactional EOS custody without browser assertions.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_ses_queue_consumer.py
 COLLABORATION / OWNERSHIP: SES configuration-set EventBridge rule, private SQS, offer delivery outbox, protected correlation resolver.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-HR18-PRIVATE-RECEIPT-CONSUMER creates an isolated, role-authorized one-message consumer with transactional exact-source verification and acknowledgment after commit.
+CHANGELOG: v1.1.0-HR18-CANONICAL-ROUTE wires canonical indexed outbox receipt route when no separately admitted resolver is injected; role and source verification remain mandatory.\nHISTORICAL CHANGELOG: v1.0.0-HR18-PRIVATE-RECEIPT-CONSUMER adds role-isolated queue consumer and commit-before-ack semantics.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Do not log raw queue bodies or recipient PII; failed processing leaves message for bounded DLQ redrive.
 TENANT BOUNDARY: Protected correlation resolver returns exact tenant and offer; verifier checks SES account, region, source revision, provider ID and event replay.
@@ -47,12 +47,12 @@ class OfferSesQueueConsumer:
     def __init__(
         self, *, mongo_client: Any, database: Any, sqs_client: Any, sts_client: Any,
         queue_url: str, expected_role_arn: str, expected_region: str,
-        resolve_protected_correlation: Callable[..., tuple[str, str]],
+        resolve_protected_correlation: Callable[..., tuple[str, str]] | None = None,
     ) -> None:
         if any(item is None for item in (mongo_client, database, sqs_client, sts_client)):
             raise OfferSesQueueConsumerError("OFFER_RECEIPT_DEPENDENCY_UNAVAILABLE")
-        if not callable(resolve_protected_correlation):
-            raise OfferSesQueueConsumerError("OFFER_RECEIPT_SOURCE_RESOLVER_REQUIRED")
+        if resolve_protected_correlation is not None and not callable(resolve_protected_correlation):
+            raise OfferSesQueueConsumerError("OFFER_RECEIPT_SOURCE_RESOLVER_INVALID")
         if not isinstance(queue_url, str) or not queue_url.startswith("https://sqs.") or len(queue_url) > 600:
             raise OfferSesQueueConsumerError("OFFER_RECEIPT_QUEUE_URL_INVALID")
         if not isinstance(expected_role_arn, str) or not re.fullmatch(
@@ -72,7 +72,7 @@ class OfferSesQueueConsumer:
         self.queue_url = queue_url
         self.role_arn = expected_role_arn
         self.region = expected_region
-        self.resolver = resolve_protected_correlation
+        # The canonical outbox route is indexed on the immutable 128-bit SES\n        # correlation and exact provider MessageId. Lookup alone never admits\n        # delivery; ingest_verified_ses_event rechecks source under transaction.\n        if resolve_protected_correlation is None:\n            route_store = OfferDeliveryOutbox(\n                database[OfferDeliveryOutbox.COLLECTION],\n                database[OfferDeliveryOutbox.EVENT_COLLECTION],\n            )\n            self.resolver = lambda *, event: route_store.resolve_authenticated_receipt_route(\n                event=event, session=None,\n            )\n        else:\n            self.resolver = resolve_protected_correlation
 
     def _verify_role(self) -> None:
         """Require the exact configured receipt consumer role before queue access."""
@@ -156,7 +156,7 @@ class OfferSesQueueConsumer:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_ses_queue_consumer.py
-# VERSION: v1.0.0-HR18-PRIVATE-RECEIPT-CONSUMER
+# VERSION: v1.1.0-HR18-CANONICAL-ROUTE
 # AUTHORITY BOUNDARY: Exact assumed IAM role plus independently protected EOS correlation.
 # TENANT POSTURE: One immutable tenant/offer/provider receipt, transactional and replay-safe.
 # FAIL-CLOSED POSTURE: No acknowledgment on verification failure, no browser delivery mutation.
