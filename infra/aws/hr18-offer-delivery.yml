@@ -1,11 +1,11 @@
 # TITLE: WILSY OS HR18 isolated SES delivery infrastructure
-# VERSION: v1.0.0-SES-RECEIPT-TRANSPORT
+# VERSION: v1.0.1-CONFIGURATION-SCOPED-RECEIPTS
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Provision distinct AWS send and delivery-receipt task roles plus private SES EventBridge/SQS transport.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/hr18-offer-delivery.yml
 # COLLABORATION / OWNERSHIP: EOS offer dispatch worker, SES event verifier and deployment operators.
 # CERTIFICATION / UPDATE DATE: 2026-11-30
-# CHANGELOG: v1.0.0-SES-RECEIPT-TRANSPORT adds an isolated, undeployed delivery transport without claiming verified identities or delivery.
+# CHANGELOG: v1.0.1-CONFIGURATION-SCOPED-RECEIPTS restricts EventBridge receipt intake to the exact offer configuration set and uses canonical SES event type values.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No web ingress, no event-to-truth shortcut, least-privilege queue consumption.
 # TENANT BOUNDARY: EOS consumer must independently verify exact tenant, offer, provider ID and source revision.
@@ -53,9 +53,9 @@ Resources:
         Name: !Sub 'wilsy-${EnvironmentName}-hr18-provider-events'
         Enabled: true
         MatchingEventTypes:
-          - delivery
-          - bounce
-          - complaint
+          - DELIVERY
+          - BOUNCE
+          - COMPLAINT
         EventBridgeDestination:
           EventBusArn: !Sub 'arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:event-bus/default'
   SesReceiptRule:
@@ -67,11 +67,19 @@ Resources:
       EventPattern:
         source:
           - aws.ses
+        account:
+          - !Ref AWS::AccountId
+        region:
+          - !Ref AWS::Region
         detail:
           eventType:
             - Delivery
             - Bounce
             - Complaint
+          mail:
+            tags:
+              'ses:configuration-set':
+                - !Ref OfferConfigurationSet
       Targets:
         - Id: private-ses-receipts
           Arn: !GetAtt PrivateReceiptQueue.Arn
@@ -152,7 +160,7 @@ Outputs:
   ReceiptConsumerRoleArn:
     Value: !GetAtt OfferReceiptConsumerTaskRole.Arn
 # ARTIFACT: infra/aws/hr18-offer-delivery.yml
-# VERSION: v1.0.0-SES-RECEIPT-TRANSPORT
+# VERSION: v1.0.1-CONFIGURATION-SCOPED-RECEIPTS
 # AUTHORITY BOUNDARY: Separate ECS roles are not EOS browser/candidate authority.
 # TENANT POSTURE: Provider events require exact-tenant app correlation before receipt persistence.
 # FAIL-CLOSED POSTURE: No stack deployment or sender verification claimed; runtime source gates remain mandatory.
