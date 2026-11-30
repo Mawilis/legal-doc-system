@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS employment-offer delivery outbox and receipt registry.
-VERSION: v1.0.0-OFFER-DELIVERY-OUTBOX-FOUNDATION
+VERSION: v1.0.1-OFFER-LEASE-RECOVERY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Tenant-bound, source-revision-bound durable offer dispatch intent and independent delivery receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_delivery_outbox.py
 COLLABORATION / OWNERSHIP: Authenticated hiring lifecycle router; only an independently admitted delivery worker may claim and deliver intents.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-OFFER-DELIVERY-OUTBOX-FOUNDATION introduces MongoDB transactional dispatch intents, leases, backoff, dead-letter and receipt separation, with no invented provider acceptance or delivery.
+CHANGELOG: v1.0.1-OFFER-LEASE-RECOVERY permits bounded recovery of expired leases and rejects provider message-ID mismatch.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-OUTBOX-FOUNDATION introduces MongoDB transactional dispatch intents, leases, backoff, dead-letter and receipt separation, with no invented provider acceptance or delivery.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; AWS SES delivery-event contract.
 SECURITY / PRIVACY POSTURE: No candidate PII, email addresses or offer compensation in outbox or events; fail closed on revision drift.
 TENANT BOUNDARY: Every lookup, update and unique index is scoped by authenticated tenant.
@@ -146,10 +146,12 @@ class OfferDeliveryOutbox:
         now = self._clock(now)
         return self.current.find_one_and_update(
             {"tenant_id": tenant_id, "offer_id": offer_id,
-             "state": {"$in": ["PENDING_DISPATCH", "RETRY_DUE"]},
-             "next_attempt_at": {"$lte": now},
              "attempts": {"$lt": self.MAX_ATTEMPTS},
-             "$or": [{"lease_expires_at": None}, {"lease_expires_at": {"$lte": now}}]},
+             "$or": [
+                 {"state": {"$in": ["PENDING_DISPATCH", "RETRY_DUE"]},
+                  "next_attempt_at": {"$lte": now}},
+                 {"state": "IN_FLIGHT", "lease_expires_at": {"$lte": now}},
+             ]},
             {"$inc": {"attempts": 1},
              "$set": {"state": "IN_FLIGHT", "worker_id": worker_id,
                       "lease_expires_at": now + timedelta(minutes=3), "last_claimed_at": now}},
@@ -196,6 +198,8 @@ class OfferDeliveryOutbox:
             raise OfferDeliveryOutboxError("OFFER_DELIVERY_EVENT_INVALID")
         if not isinstance(event_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{8,180}", event_id):
             raise OfferDeliveryOutboxError("OFFER_DELIVERY_EVENT_ID_INVALID")
+        if not isinstance(provider_message_id, str) or not 4 <= len(provider_message_id) <= 255:
+            raise OfferDeliveryOutboxError("OFFER_DELIVERY_PROVIDER_ID_INVALID")
         existing_event = self.events.find_one({"tenant_id": tenant_id, "offer_id": offer_id, "event_id": event_id}, session=session)
         if existing_event:
             if existing_event["kind"] != outcome or existing_event["data"].get("provider_message_id") != provider_message_id:
@@ -250,7 +254,7 @@ class OfferDeliveryOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_delivery_outbox.py
-# VERSION: v1.0.0-OFFER-DELIVERY-OUTBOX-FOUNDATION
+# VERSION: v1.0.1-OFFER-LEASE-RECOVERY
 # AUTHORITY BOUNDARY: Caller owns EOS IAM, provider webhook admission and MongoDB transaction.
 # TENANT POSTURE: Every current/event read and mutation uses exact tenant and offer.
 # FAIL-CLOSED POSTURE: Outbox intent is not provider acceptance; provider acceptance is not recipient delivery.
