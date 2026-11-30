@@ -36,10 +36,12 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("item.status==='UPLOAD_PENDING'");
     expect(readiness).toContain('const featuredEvidence=[...latestByKind.values()]');
     expect(readiness).toContain('const evidenceHistory=evidenceItems.filter');
-    expect(readiness).toContain('showEvidenceHistory?evidenceItems:featuredEvidence');
+    expect(readiness).toContain('evidenceHistory.slice(evidenceHistoryPage*5,evidenceHistoryPage*5+5)');
     expect(readiness).toContain("View evidence history (");
     expect(readiness).toContain('setShowEvidenceHistory(value=>!value)');
     expect(readiness).toContain('aria-expanded={showEvidenceHistory}');
+    expect(readiness).toContain('History page {evidenceHistoryPage+1} of {evidenceHistoryPages}');
+    expect(readiness).toContain("reviewRecorded||held||uploaded?'founderEmployment__status--attention'");
     expect(readiness).toContain('Director standing · Independent confirmation required');
     expect(readiness).toContain('founderEmployment__uploadNotice--success');
     expect(readiness).toContain('founderEmployment__uploadNotice--denied');
