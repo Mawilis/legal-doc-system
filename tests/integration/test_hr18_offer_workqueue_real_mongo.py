@@ -1,17 +1,18 @@
 """TITLE: WILSY HR18 exact-tenant employment offer work queue certification.
-VERSION: v1.0.0-HR18-FILTERED-OFFER-QUEUE-CERT
+VERSION: v1.1.0-HR18-OFFER-SOURCE-FACET-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Real replica-set verification of canonical filtered paging, sorting, status and tenant identity.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_workqueue_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 source queue and policy-routed offer work.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-HR18-FILTERED-OFFER-QUEUE-CERT checks true query totals, stable order, two-tenant isolation and invalid filter rejection.
+CHANGELOG: v1.1.0-HR18-OFFER-SOURCE-FACET-CERT verifies real-Mongo server exact requisition, position, location and employment type filters, combining tenant guards with no accidental regex/foreign data disclosure.\nHISTORICAL CHANGELOG: v1.0.0-HR18-FILTERED-OFFER-QUEUE-CERT certifies status, identity and expiry sort.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic identities/terms only, no applicant contact data.
 TENANT BOUNDARY: Every query remains inside the caller's exact tenant.
 AUTHORITY BOUNDARY: Registry does not grant offer read; the EOS router owns IAM admission.
 FINANCIAL AUTHORITY BOUNDARY: None.
 """
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 import os
 from uuid import uuid4
@@ -64,7 +65,10 @@ def test_offers_filtered_page_and_tenant_scope_remain_source_atomic():
                 return session.with_transaction(callback)
 
         item1 = _offer(alpha, "OFR-A-01", 0, 30, "CAN-SYNTH-01")
-        item2 = _offer(alpha, "OFR-A-02", 2, 10, "CAN-SYNTH-02")
+        item2_base = _offer(alpha, "OFR-A-02", 2, 10, "CAN-SYNTH-02")
+        item2 = replace(item2_base, requisition_id="REQ-TEST-OPS",
+                        terms=replace(item2_base.terms, position_title="Synthetic Operations Lead",
+                                      work_location="Remote synthetic", employment_type="FIXED_TERM"))
         item3 = _offer(alpha, "OFR-A-03", 1, 20, "CAN-SYNTH-01")
         other = _offer(beta, "OFR-A-01", 0, 30, "CAN-SYNTH-03")
         for index, item in enumerate((item1, item2, item3, other)):
@@ -90,6 +94,18 @@ def test_offers_filtered_page_and_tenant_scope_remain_source_atomic():
         assert total == 1 and by_id[0].tenant_id == alpha
         by_candidate, total = query(alpha, candidate_id="CAN-SYNTH-01")
         assert total == 2 and {row.offer_id for row in by_candidate} == {"OFR-A-01", "OFR-A-03"}
+        by_req, req_total = query(alpha, requisition_id="REQ-TEST-OPS")
+        assert req_total == 1 and by_req[0].offer_id == "OFR-A-02"
+        by_position, position_total = query(alpha, position_title="Synthetic Operations Lead")
+        assert position_total == 1 and by_position[0].offer_id == "OFR-A-02"
+        by_location, location_total = query(alpha, work_location="Remote synthetic")
+        assert location_total == 1 and by_location[0].offer_id == "OFR-A-02"
+        by_type, type_total = query(alpha, employment_type="FIXED_TERM")
+        assert type_total == 1 and by_type[0].offer_id == "OFR-A-02"
+        foreign_facet, foreign_facet_total = query(beta, position_title="Synthetic Operations Lead")
+        assert foreign_facet_total == 0 and foreign_facet == []
+        with pytest.raises(HiringLifecycleRegistryError, match="HIRING_OFFER_FACET_INVALID"):
+            query(alpha, position_title=" Synthetic Operations Lead")
         other_rows, other_total = query(beta)
         assert other_total == 1 and other_rows[0].tenant_id == beta
         empty, empty_total = query(beta, candidate_id="CAN-SYNTH-01")
@@ -106,7 +122,7 @@ def test_offers_filtered_page_and_tenant_scope_remain_source_atomic():
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_workqueue_real_mongo.py
-# VERSION: v1.0.0-HR18-FILTERED-OFFER-QUEUE-CERT
+# VERSION: v1.1.0-HR18-OFFER-SOURCE-FACET-CERT
 # AUTHORITY BOUNDARY: Synthetic registry test; EOS route still independently requires offer-read IAM.
 # TENANT POSTURE: Queries, counts and sort always preserve the caller tenant.
 # FAIL-CLOSED POSTURE: Invalid statuses and sort modes cannot bypass admission.
