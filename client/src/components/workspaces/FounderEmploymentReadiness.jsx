@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.12.1-EXPLICIT-INDEPENDENT-REVIEWER
+ * VERSION: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.12.1-EXPLICIT-INDEPENDENT-REVIEWER names the required separate HR Director reviewer and clarifies that no staff assignment is automatically established; never implies switching Founder capacity satisfies maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-COMPACT-EVIDENCE-ACTION-UX limits evidence rows to latest secure custody by kind, collapses old/incomplete history without deleting it, explains the independent current-disclosure gate, and uses explicit success/attention/error semantics.\n * HISTORICAL CHANGELOG: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT distinguishes original CIPC CoR14.1A appointment receipt from current director verification, supports protected notice registration without duplicating CoR14.3 or manually retyping issue date.\n * HISTORICAL CHANGELOG: v1.10.0-DIRECTOR-READINESS-RECONCILIATION displays actual authenticated CIPC director verification blocker from protected evidence and enterprise-enquiry sources without claiming independent identity proof.\n * HISTORICAL CHANGELOG: v1.9.3-DIRECTOR-ATTENTION-STATUS-CERT maps independently pending Corporate Director verification to explicit amber attention, retains red denial and neutral source loading.\n * HISTORICAL CHANGELOG: v1.9.2-SEMANTIC-STATUS-SPECIFICITY-CERT ensures state classes beat the broad navy typography selector, marks pending employment admission as amber action, and leaves future start dates informational.\n * HISTORICAL CHANGELOG: v1.9.1-SEMANTIC-STATE-STATUS-CERT distinguishes encrypted custody success, separate director verification pending, date passed, future date and agreement action required with compact semantic status styling.\n * HISTORICAL CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE creates source-backed sole Founder declaration under Owner IAM, with explicit acknowledgement, retained idempotency and readback, without implying independent CIPC verification.
+ * HISTORICAL CHANGELOG: v1.12.1-EXPLICIT-INDEPENDENT-REVIEWER names the required separate HR Director reviewer and clarifies that no staff assignment is automatically established; never implies switching Founder capacity satisfies maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-COMPACT-EVIDENCE-ACTION-UX limits evidence rows to latest secure custody by kind, collapses old/incomplete history without deleting it, explains the independent current-disclosure gate, and uses explicit success/attention/error semantics.\n * HISTORICAL CHANGELOG: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT distinguishes original CIPC CoR14.1A appointment receipt from current director verification, supports protected notice registration without duplicating CoR14.3 or manually retyping issue date.\n * HISTORICAL CHANGELOG: v1.10.0-DIRECTOR-READINESS-RECONCILIATION displays actual authenticated CIPC director verification blocker from protected evidence and enterprise-enquiry sources without claiming independent identity proof.\n * HISTORICAL CHANGELOG: v1.9.3-DIRECTOR-ATTENTION-STATUS-CERT maps independently pending Corporate Director verification to explicit amber attention, retains red denial and neutral source loading.\n * HISTORICAL CHANGELOG: v1.9.2-SEMANTIC-STATUS-SPECIFICITY-CERT ensures state classes beat the broad navy typography selector, marks pending employment admission as amber action, and leaves future start dates informational.\n * HISTORICAL CHANGELOG: v1.9.1-SEMANTIC-STATE-STATUS-CERT distinguishes encrypted custody success, separate director verification pending, date passed, future date and agreement action required with compact semantic status styling.\n * HISTORICAL CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -196,6 +197,14 @@ const css=`
 }
 
 .founderEmployment .founderEmployment__status--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important;background:#fff0ef;border-color:#eab3ad}
+.founderEmployment__founderDeclaration{border:1px solid #cbd9e9;border-radius:8px;padding:12px;display:grid;gap:12px;background:#f8fbff}
+.founderEmployment__founderDeclarationForm{display:grid;gap:11px;font-size:12px;line-height:1.5}
+.founderEmployment__founderDeclarationForm label{display:grid;gap:6px;font-weight:700}
+.founderEmployment__founderDeclarationForm textarea{box-sizing:border-box;width:100%;min-height:94px;padding:10px 12px;border:1px solid #9db2d1;border-radius:8px;background:#fff;color:#183450;-webkit-text-fill-color:#183450;font:inherit;resize:vertical}
+.founderEmployment__founderDeclarationForm .founderEmployment__founderDeclarationAck{display:flex;align-items:flex-start;gap:9px;font-weight:500}
+.founderEmployment__founderDeclarationAck input{width:18px;height:18px;min-height:18px;flex:none;accent-color:#126346}
+.founderEmployment__founderDeclarationForm button{justify-self:start}
+.founderEmployment__founderDeclarationForm textarea:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 .founderEmployment__evidenceRecords{display:grid;gap:0;min-width:0}
 .founderEmployment__evidenceRecords .founderEmployment__item{padding:10px 0}
 .founderEmployment__evidenceHistoryBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #dce5ef}
@@ -273,6 +282,11 @@ export default function FounderEmploymentReadiness({
   const [upload,setUpload]=useState({status:'IDLE',message:''});
   const [showEvidenceHistory,setShowEvidenceHistory]=useState(false);
   const [evidenceHistoryPage,setEvidenceHistoryPage]=useState(0);
+  const [founderDeclarationExpanded,setFounderDeclarationExpanded]=useState(false);
+  const [founderStatement,setFounderStatement]=useState('');
+  const [founderAck,setFounderAck]=useState(false);
+  const [founderDeclarationKey,setFounderDeclarationKey]=useState('');
+  const [founderDeclarationResult,setFounderDeclarationResult]=useState({status:'IDLE',message:''});
   const admitted=tenantId===TENANT && operatingCapacity==='tenant_owner'
     && typeof principalId==='string' && principalId.length>0
     && typeof sessionScope==='string' && sessionScope.length>0;
@@ -318,6 +332,7 @@ export default function FounderEmploymentReadiness({
           && item.linked_to_existing_principal===true && item.current_director_verified===false
           && typeof item.original_director_appointment_documented==='boolean'
           && typeof item.independent_review_recorded==='boolean'
+          && (item.founder_declaration_recorded===undefined||typeof item.founder_declaration_recorded==='boolean')
           && item.independent_review_recorded===(item.status==='INDEPENDENT_REVIEW_RECORDED')
           && Number.isFinite(Date.parse(item.registered_at)));
       if(!valid)throw Error('CORPORATE_EVIDENCE_CONTRACT_INVALID');
@@ -333,7 +348,7 @@ export default function FounderEmploymentReadiness({
             'CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED',
             'CURRENT_DISCLOSURE_AWAITING_INDEPENDENT_REVIEW',
             'DOCUMENTARY_REVIEW_RECORDED_IDENTITY_UNVERIFIED',
-            'INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED'].includes(value.status)
+            'INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED','FOUNDER_DIRECTOR_DECLARATION_RECORDED'].includes(value.status)
           && typeof value.next_step==='string'
           && typeof value.initial_director_appointment_documented==='boolean'
           && value.current_director_verified===false
@@ -356,7 +371,7 @@ export default function FounderEmploymentReadiness({
     }
   },[admitted,scope]);
   useEffect(()=>{void refreshEvidence();return()=>{evidenceSeq.current+=1;}},[refreshEvidence]);
-  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setAddingDisclosure(false);setDateCalendarOpen(false);setUpload({status:'IDLE',message:''});setShowEvidenceHistory(false);setEvidenceHistoryPage(0);},[scope]);
+  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setAddingDisclosure(false);setDateCalendarOpen(false);setUpload({status:'IDLE',message:''});setShowEvidenceHistory(false);setEvidenceHistoryPage(0);setFounderDeclarationExpanded(false);setFounderStatement('');setFounderAck(false);setFounderDeclarationKey('');setFounderDeclarationResult({status:'IDLE',message:''});},[scope]);
   const submitEvidence=async event=>{
     event.preventDefault();
     const currentScope=scope;
@@ -868,6 +883,9 @@ export default function FounderEmploymentReadiness({
   [...securelyHeld].sort((a,b)=>Date.parse(b.registered_at)-Date.parse(a.registered_at))
     .forEach(item=>{if(!latestByKind.has(item.document_kind))latestByKind.set(item.document_kind,item);});
   const featuredEvidence=[...latestByKind.values()];
+  const activeCurrentDisclosure=featuredEvidence.find(item=>item.document_kind==='CIPC_CURRENT_DISCLOSURE'
+    && item.status==='CUSTODIED_PENDING_VERIFICATION');
+  const founderDeclared=Boolean(activeCurrentDisclosure?.founder_declaration_recorded);
   const featuredIds=new Set(featuredEvidence.map(item=>item.evidence_id));
   const evidenceHistory=evidenceItems.filter(item=>!featuredIds.has(item.evidence_id))
     .sort((a,b)=>Date.parse(b.registered_at)-Date.parse(a.registered_at));
@@ -877,13 +895,53 @@ export default function FounderEmploymentReadiness({
     :featuredEvidence;
   const directorNextStep=currentDirectorReadiness.status==='VERIFIED'
     ?currentDirectorReadiness.value.next_step:'';
-  const directorNextMessage=directorNextStep==='INDEPENDENT_IDENTITY_BINDING_REQUIRED'
+  const directorNextMessage=directorNextStep==='FOUNDER_DECLARATION_RECORDED_NO_INDEPENDENT_CIPC_CONFIRMATION'
+    ?'Your authenticated Founder declaration is recorded against the securely held current CIPC disclosure. Your internal source-backed governance check is recorded; independent CIPC confirmation and employee admission are separate.'
+    :directorNextStep==='INDEPENDENT_IDENTITY_BINDING_REQUIRED'
     ?'An independent HR Director review is recorded. A separate identity-binding workflow must still establish the authenticated Director identity; the reviewer attestation alone does not grant that status.'
     :directorNextStep==='INDEPENDENT_OFFICIAL_CIPC_REVIEW_REQUIRED'
-      ?'Your current CIPC disclosure is securely held. The next decision belongs to a separately authenticated HR Director with corporate-evidence review authority who is not the Founder. Switching your own capacity will be rejected. If no other authorized HR Director exists, independent review is not currently staffed.'
+      ?'Your current CIPC disclosure is securely held. As the sole Founder, you can personally attest to what the official document shows under Owner authority, with an auditable declaration rather than an invented independent reviewer.'
       :directorNextStep==='OFFICIAL_CURRENT_DISCLOSURE_REQUIRED'
         ?'Next: obtain a current CIPC company disclosure that names the directors, then request independent verification.'
         :'Your original appointment is documented, but current Director standing has not been independently established. A current CIPC disclosure and authorized review are needed.';
+  const submitFounderDeclaration=async(event)=>{
+    event.preventDefault();
+    const currentScope=scope,source=activeCurrentDisclosure;
+    if(!source||source.founder_declaration_recorded||!founderAck||founderStatement.trim().length<50
+      ||founderDeclarationResult.status==='PENDING')return;
+    const key=founderDeclarationKey||crypto.randomUUID();
+    if(!founderDeclarationKey)setFounderDeclarationKey(key);
+    setFounderDeclarationResult({status:'PENDING',message:'Recording your source-backed Founder declaration…'});
+    try{
+      const response=await api.post('/hr/founder/corporate-evidence/'+encodeURIComponent(source.evidence_id)+'/founder-declaration',{
+        observed_current_director:true,
+        acknowledged_personal_declaration:true,
+        statement:founderStatement.trim(),
+        expected_record_status:'CUSTODIED_PENDING_VERIFICATION',
+      },{headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':key}});
+      if(scopeRef.current!==currentScope)return;
+      const data=response?.data;
+      if(data?.schema!=='WILSY-FOUNDER-CORPORATE-EVIDENCE/V1'
+        ||data?.tenant_id!==TENANT
+        ||data?.record?.evidence_id!==source.evidence_id
+        ||data?.record?.founder_declaration_recorded!==true
+        ||data?.current_director_verified!==false
+        ||data?.employee_admitted!==false||data?.grants_permissions!==false)
+        throw Error('FOUNDER_DECLARATION_RECEIPT_INVALID');
+      await refreshEvidence();
+      if(scopeRef.current!==currentScope)return;
+      setFounderDeclarationResult({status:'SAVED',message:'Your Founder declaration was recorded against the protected CIPC disclosure. No outside reviewer, employee record or IAM permission was created.'});
+      setFounderDeclarationExpanded(false);setFounderStatement('');setFounderAck(false);setFounderDeclarationKey('');
+    }catch(error){
+      if(scopeRef.current!==currentScope)return;
+      const code=error?.response?.status;
+      setFounderDeclarationResult({status:'FAILED',message:code===403
+        ?'EOS denied the Owner declaration. Check your selected Owner capacity and corporate-evidence authorization.'
+        :code===409?'The disclosure changed or the declaration conflicts. Refresh evidence and retain the original command key.'
+        :code===422?'Review the disclosure details and complete the acknowledgement and statement.'
+        :'EOS has not confirmed a persisted Founder declaration. The command key is preserved for safe retry.'});
+    }
+  };
   const evidenceTone=currentEvidence.status==='DENIED'?'denied'
     :currentEvidence.status==='VERIFIED'&&securelyHeld.length?'verified':'pending';
   const requisitionState=verifiedLink?'Approved · staffing link verified'
@@ -1020,6 +1078,39 @@ export default function FounderEmploymentReadiness({
       </div>
       {currentEvidence.status==='VERIFIED'?<>
         {currentEvidence.items.length===0&&<p className="ownerPeople__meta">No corporate evidence registered under this Owner profile.</p>}
+        {activeCurrentDisclosure&&<section className="founderEmployment__founderDeclaration" aria-label="Owner corporate Director declaration">
+          <div className="founderEmployment__heading">
+            <div>
+              <strong className={founderDeclared?'founderEmployment__statusSuccess':'founderEmployment__statusAttention'}>
+                {founderDeclared?'Your Founder declaration is recorded':'Next action · Review and declare current directorship'}
+              </strong>
+              <p className="ownerPeople__meta">Your existing authenticated Owner capacity. No third-party reviewer account is required for this declaration.</p>
+            </div>
+            {!founderDeclared&&<button type="button" className="founderEmployment__button"
+              aria-expanded={founderDeclarationExpanded} onClick={()=>setFounderDeclarationExpanded(open=>!open)}>
+              {founderDeclarationExpanded?'Close declaration':'Review current CIPC disclosure'}
+            </button>}
+          </div>
+          {!founderDeclared&&founderDeclarationExpanded&&<form className="founderEmployment__founderDeclarationForm" onSubmit={submitFounderDeclaration}>
+            <p>Document: {activeCurrentDisclosure.evidence_id} · Dated {activeCurrentDisclosure.claimed_document_date}.
+              Inspect the official disclosure and state only what it actually shows. This creates your own audited declaration, not a CIPC API response.</p>
+            <label>Evidence reviewed and findings
+              <textarea value={founderStatement} minLength={50} maxLength={2000} required rows={3}
+                placeholder="Describe the CIPC disclosure and current director information you personally checked."
+                onChange={event=>setFounderStatement(event.target.value)}/>
+            </label>
+            <label className="founderEmployment__founderDeclarationAck">
+              <input type="checkbox" required checked={founderAck} onChange={event=>setFounderAck(event.target.checked)}/>
+              I personally reviewed the official current CIPC disclosure and confirm it identifies me as a current Director. This is my declaration, not independent CIPC confirmation.
+            </label>
+            <button type="submit" className="founderEmployment__button"
+              disabled={!founderAck||founderStatement.trim().length<50||founderDeclarationResult.status==='PENDING'}>
+              {founderDeclarationResult.status==='PENDING'?'Recording declaration…':'Record my Founder declaration'}
+            </button>
+          </form>}
+          {founderDeclarationResult.status!=='IDLE'&&<p role={founderDeclarationResult.status==='FAILED'?'alert':'status'}
+            className={'founderEmployment__notice founderEmployment__uploadNotice--'+(founderDeclarationResult.status==='SAVED'?'success':founderDeclarationResult.status==='FAILED'?'denied':'pending')}>{founderDeclarationResult.message}</p>}
+        </section>}
         {securelyHeld.length>0&&<div className="founderEmployment__directorAction" role="status">
           <strong className="founderEmployment__statusAttention">Director standing · Independent HR Director review required</strong>
           <p>{directorNextMessage}</p>
