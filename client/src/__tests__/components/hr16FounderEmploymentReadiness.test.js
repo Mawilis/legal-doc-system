@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.5.2-COMPACT-READINESS-COPY-CERT
+ * VERSION: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
+ * CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
  * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
@@ -66,6 +66,20 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--pending{color:#194b86!important');
     expect(readiness).toContain("item.employee_admitted===false && item.identity_granted===false");
     expect(readiness).toContain("api.get('/hr/founder/corporate-evidence'");
+  });
+  it('visibly separates verified evidence custody from pending director verification without oversizing UI',()=>{
+    expect(readiness).toContain('Encrypted custody verified');
+    expect(readiness).toContain('Director verification pending');
+    expect(readiness).toContain('Review recorded · Director unverified');
+    expect(readiness).toContain("item.status==='CUSTODIED_PENDING_VERIFICATION'");
+    expect(readiness).toContain('founderEmployment__status--ready');
+    expect(readiness).toContain('founderEmployment__status--attention');
+    expect(readiness).toContain('.founderEmployment__status--pending{border-color:#b3a17f;background:#f5f1e8;color:#805200!important');
+    expect(readiness).toContain('.founderEmployment__statusSuccess{color:#126346!important');
+    expect(readiness).toContain('.founderEmployment__statusAttention{color:#805200!important');
+    expect(readiness).toContain('.founderEmployment__statusInfo{color:#254b72!important');
+    expect(readiness).toContain('Current director verification outstanding');
+    expect(readiness).toContain('font-size:12px;border-top:1px solid #dce5ef');
   });
   it('places the EOS-derived next action and completed staffing checks above expandable audit detail',()=>{
     expect(readiness).toContain('aria-label="Appointment status and next action"');
@@ -139,7 +153,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("item.department_id===positions[0].department_id");
     expect(readiness).toContain('Title and department match · linkage unverified');
     expect(readiness).toContain('Open authorized HR workspace');
-    expect(readiness).toContain('Registration certificate already in encrypted EOS custody.');
+    expect(readiness).toContain('Registration certificate securely held');
     expect(readiness).toContain("api.get('/hr/founder/corporate-evidence'");
     expect(readiness).toContain("api.post('/hr/founder/corporate-evidence'");
     expect(readiness).toContain("data.current_director_verified===false");
@@ -158,7 +172,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('type="text" readOnly required value={documentDate}');
     expect(readiness).not.toContain('type="date"');
     expect(readiness).toContain("custodiedCor143&&!addingDisclosure");
-    expect(readiness).toContain('Original issue date: <strong>{custodiedCor143.claimed_document_date}</strong>');
+    expect(readiness).toContain('Issued {custodiedCor143.claimed_document_date}');
     expect(readiness).toContain("hasExistingCertificate?'CIPC_CURRENT_DISCLOSURE':documentKind");
   });
   it('mounts in existing Owner People governance without changing privileges',()=>{
@@ -170,7 +184,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.5.2-COMPACT-READINESS-COPY-CERT
+// VERSION: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
