@@ -45,7 +45,7 @@ from tools.eos.auth.tenant_ownership_trust_root_registry import (
     SOLO_FOUNDER_RECOVERY_DECISION, SOLO_FOUNDER_MANDATE_SHA256,
     TrustRootRecord,
 )
-from tools.eos.iam.tenant_authorization_context import TenantAuthorizationContext
+from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 
 ISSUER_KMS_ARN: Final[str] = (
     "arn:aws:kms:af-south-1:121014832643:key/"
