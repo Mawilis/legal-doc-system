@@ -1,12 +1,12 @@
 """TITLE: WILSY HR17 Founder Employment Instruction HTTP Certification
-VERSION: v1.0.0-HR17-INSTRUCTION-HTTP-CERT
+VERSION: v1.1.0-HR17-REASON-PROPOSAL-CERT
 AUTHORITY: Synthetic exact tenant/IAM harness; no employee or agreement truth.
 EPITOME: Verify audited instruction persistence, source drift, maker authority,
 idempotency, no employee admission and readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr17_founder_employment_instruction_http.py
 COLLABORATION / OWNERSHIP: Founder employment instruction EOS router.
 CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
+CHANGELOG: v1.1.0-HR17-REASON-PROPOSAL-CERT tests real source-bound proposal, invalid and revision-drift denials without state mutation.\nHISTORICAL CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
 COMPLIANCE: AGENTS.md, POPIA section 19.
 SECURITY / PRIVACY POSTURE: No real PII or contracts.
 TENANT BOUNDARY: Exact WILSY synthetic Founder only.
@@ -87,6 +87,35 @@ def post(client, payload=None, key="founder-senior-architect-employment-001"):
                        headers={"Idempotency-Key": key})
 
 
+def test_reason_proposal_is_source_bound_reviewable_and_not_persisted(monkeypatch):
+    client, _, _, _, instructions, events = harness(monkeypatch)
+    response = client.get("/api/hr/founder/employment-instructions/reason-proposal",
+                          params={"link_id": LINK_ID})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["schema"] == "WILSY-FOUNDER-EMPLOYMENT-REASON-PROPOSAL/V1"
+    assert data["link_id"] == LINK_ID
+    assert data["position_revision"] == 3
+    assert data["requisition_revision"] == 4
+    assert data["generated_by"] == "SOURCE_BOUND_RULES"
+    assert data["requires_human_review"] is True
+    assert data["employment_admitted"] is False
+    assert LINK_ID in data["reason"]
+    assert LINK["requisition_id"] in data["reason"]
+    assert not instructions.rows and not events.rows
+
+
+def test_reason_proposal_denied_for_invalid_or_stale_link(monkeypatch):
+    client, positions, _, _, instructions, events = harness(monkeypatch)
+    assert client.get("/api/hr/founder/employment-instructions/reason-proposal",
+                      params={"link_id": "INVALID"}).status_code == 422
+    positions.rows[0]["revision"] += 1
+    response = client.get("/api/hr/founder/employment-instructions/reason-proposal",
+                          params={"link_id": LINK_ID})
+    assert response.status_code == 409
+    assert not instructions.rows and not events.rows
+
+
 def test_persisted_instruction_readback_is_not_employee(monkeypatch):
     client, _, _, _, instructions, events = harness(monkeypatch)
     response = post(client)
@@ -158,7 +187,7 @@ def test_no_acknowledgement_or_past_start_date(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr17_founder_employment_instruction_http.py
-# VERSION: v1.0.0-HR17-INSTRUCTION-HTTP-CERT
+# VERSION: v1.1.0-HR17-REASON-PROPOSAL-CERT
 # AUTHORITY BOUNDARY: Exact Founder auth, no employment or IAM granted.
 # TENANT POSTURE: Canonical tenant only.
 # FAIL-CLOSED POSTURE: Stale sources, replay conflicts and missing consent deny.
