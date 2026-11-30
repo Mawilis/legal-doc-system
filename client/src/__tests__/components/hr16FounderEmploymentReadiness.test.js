@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.8.0-COMPACT-CORPORATE-EVIDENCE-UX-CERT
+ * VERSION: v1.8.1-EXPLICIT-CORPORATE-REVIEWER-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.8.0-COMPACT-CORPORATE-EVIDENCE-UX-CERT asserts source-backed director next actions and historical evidence disclosure without deleting failed uploads.\n * HISTORICAL CHANGELOG: v1.7.0-INITIAL-DIRECTOR-NOTICE-CERT enforces protected CoR14.1A initial-office evidence visibility and nonpromotion of current director verification.\n * HISTORICAL CHANGELOG: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT certifies authenticated source-reconciled blocker messaging and explicit non-verification without new static cards.\n * HISTORICAL CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
+ * CHANGELOG: v1.8.1-EXPLICIT-CORPORATE-REVIEWER-CERT names a distinct authorized HR Director and preserves independently verified current CIPC review.\n * HISTORICAL CHANGELOG: v1.8.0-COMPACT-CORPORATE-EVIDENCE-UX-CERT asserts source-backed director next actions and historical evidence disclosure without deleting failed uploads.\n * HISTORICAL CHANGELOG: v1.7.0-INITIAL-DIRECTOR-NOTICE-CERT enforces protected CoR14.1A initial-office evidence visibility and nonpromotion of current director verification.\n * HISTORICAL CHANGELOG: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT certifies authenticated source-reconciled blocker messaging and explicit non-verification without new static cards.\n * HISTORICAL CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
  * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
@@ -42,7 +42,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('aria-expanded={showEvidenceHistory}');
     expect(readiness).toContain('History page {evidenceHistoryPage+1} of {evidenceHistoryPages}');
     expect(readiness).toContain("reviewRecorded||held||uploaded?'founderEmployment__status--attention'");
-    expect(readiness).toContain('Director standing · Independent confirmation required');
+    expect(readiness).toContain('Director standing · Independent HR Director review required');
     expect(readiness).toContain('founderEmployment__uploadNotice--success');
     expect(readiness).toContain('founderEmployment__uploadNotice--denied');
     expect(readiness).toContain('founderEmployment__status--attention');
@@ -96,7 +96,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('.founderEmployment__statusSuccess{color:#126346!important');
     expect(readiness).toContain('.founderEmployment__statusAttention{color:#805200!important');
     expect(readiness).toContain('.founderEmployment__statusInfo{color:#254b72!important');
-    expect(readiness).toContain('Director standing · Independent confirmation required');
+    expect(readiness).toContain('Director standing · Independent HR Director review required');
     expect(readiness).toContain('font-size:12px;border-top:1px solid #dce5ef');
   });
   it('makes admission outstanding an amber action rather than a blue informational status',()=>{
@@ -122,8 +122,8 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("value.grants_permissions===false");
     expect(readiness).toContain("'OFFICIAL_CURRENT_DISCLOSURE_REQUIRED'");
     expect(readiness).toContain('Next: obtain a current CIPC company disclosure that names the directors, then request independent verification.');
-    expect(readiness).toContain('A current CIPC disclosure is held. An independent authorized reviewer must confirm its directors.');
-    expect(readiness).toContain('Independent review is recorded. An authorized officer must complete identity binding.');
+    expect(readiness).toContain('Your current CIPC disclosure is securely held. The next decision belongs to a separately authenticated HR Director');
+    expect(readiness).toContain('An independent HR Director review is recorded. A separate identity-binding workflow');
     expect(readiness).toContain('Director verification check unavailable.');
   });
   it('recognises only real protected CoR14.1A historical appointment evidence and keeps current Director outstanding',()=>{
