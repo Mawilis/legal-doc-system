@@ -475,3 +475,11 @@ POSTURE: FAIL-CLOSED
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
 STRUCTURAL MANDATE: HEADER + VERSION + CHANGELOG + END SEAL REQUIRED
 END OF WILSY OS SOVEREIGN GOVERNANCE CONTRACT
+
+# ARTIFACT: AGENTS.md
+# VERSION: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION
+# AUTHORITY BOUNDARY: Repository-wide governance cannot grant IAM or invent EOS business state.
+# TENANT POSTURE: Strict tenant authorization and source evidence required.
+# FAIL-CLOSED POSTURE: Contradictory or unverified status claims fail acceptance.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
