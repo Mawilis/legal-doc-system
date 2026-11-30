@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT
- * CHANGELOG: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT preserves the established verified candidate empty-state explanation for source certification.\n * HISTORICAL CHANGELOG: v2.45.1-OFFERS-CONTRACT-COPY-ACCESSIBILITY restores multi-page eligibility copy and sentence-case task label.\n * HISTORICAL CHANGELOG: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE brings verified candidate and pending-offer actions above the fold and collapses static source/filter/count disclosures.\n * HISTORICAL CHANGELOG: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE adds authorized reference search, filters and server pagination.
+ * VERSION: v2.46.0-HR18-ONE-HEADING-ADVANCED-TOOLS
+ * CHANGELOG: v2.46.0-HR18-ONE-HEADING-ADVANCED-TOOLS removes duplicate Offers heading, moves refresh/navigation into canonical header, keeps advanced controls natively closed by default and reset per tenant, hides zero-offer decorative KPI cards and redundant empty footer while retaining server-scoped evidence, paging and EOS commands.
+ * HISTORICAL CHANGELOG: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT preserves verified candidate empty-state explanation.
  * HISTORICAL CHANGELOG: v2.43.0-TRUTHFUL-DISPATCH-STATUS distinguishes dispatch queued, provider accepted, recipient delivered and failure from exact EOS receipt, keeping former SENT state from implying candidate delivery.
  * HISTORICAL CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
  * HISTORICAL CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
@@ -6101,7 +6102,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {activeTab==='offers'?'Prepare, approve and track offers from verified selected applications.':isSourceConnected ? 'Current records for this employer' : 'This service is not yet available in People.'}
                 </p>
               </div>
-              {isSourceConnected && <div className="flex flex-wrap items-center gap-2">
+              {activeTab==='offers' && <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={()=>loadDashboard()} disabled={isRefreshing}
+                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50">
+                  {isRefreshing?'Checking sources…':'Refresh records'}
+                </button>
+                <button type="button" onClick={()=>changeTab('candidates')}
+                  className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Hiring pipeline</button>
+              </div>}
+              {isSourceConnected && activeTab!=='offers' && <div className="flex flex-wrap items-center gap-2">
                 {activeTab === 'employees' && <label className={styles.peopleSearch + " flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2"}>
                   <Search size={16} aria-hidden />
                   <input aria-label="Search workforce" value={searchTerm} onChange={event => setSearchTerm(event.target.value)}
@@ -6114,22 +6123,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   disabled={isRefreshing || !activeDataset.hasMore} onClick={() => updatePageOffset(true)}>Next</button>
               </div>}
             </div>
-            {activeTab==='offers' && <section className="border-b border-slate-200 bg-[#f8fafc] px-4 py-4 sm:px-5" aria-label="Employment offer workbench" data-testid="offer-workbench">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold tracking-wide text-slate-600">People · Offers</p>
-                  <h3 className="mt-1 text-lg font-bold text-[#102a43]">Offer workbench</h3>
-                  <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-700">Work from a selected candidate through approval and verified delivery. Every decision is saved by EOS.</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={()=>loadDashboard()} disabled={isRefreshing}
-                    className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50">
-                    {isRefreshing?'Checking sources…':'Refresh records'}
-                  </button>
-                  <button type="button" onClick={()=>changeTab('candidates')}
-                    className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Hiring pipeline</button>
-                </div>
-              </div>
+            {activeTab==='offers' && <section className="border-b border-slate-200 bg-[#f8fafc] px-4 py-4 sm:px-5" aria-label="Offer workbench" data-testid="offer-workbench">
+
               <section className="mt-4 rounded-xl border border-[#b8cbe0] bg-white p-4 shadow-sm" aria-label="Your next offer task" data-testid="offer-next-task">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -6205,10 +6200,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {' '}{offerVisibleRows.filter(item=>['DEAD_LETTER','BOUNCED','COMPLAINED','DELIVERY_UNPROVEN_LEGACY'].includes(item.delivery_state)).length} require attention.
                   Queued or provider-accepted messages are not confirmed delivered.
                 </p>}
-              <details className="mt-3 rounded-lg border border-slate-200 bg-white" data-testid="offer-tools-disclosure">
-                <summary className="cursor-pointer rounded-lg px-3 py-3 text-sm font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Search, status counts and source checks <span className="font-normal text-slate-600">· expand</span></summary>
+              <details key={tenantScopeKey+'-offers-advanced'} className="group mt-3 rounded-lg border border-slate-200 bg-white" data-testid="offer-tools-disclosure">
+                <summary className="cursor-pointer rounded-lg px-3 py-3 text-sm font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+                  Advanced tools <span className="font-normal text-slate-600 group-open:hidden">· Show filters and source evidence</span><span className="hidden font-normal text-slate-600 group-open:inline">· Hide details</span>
+                </summary>
                 <div className="border-t border-slate-200 px-3 pb-3 pt-1">
                   <p className="mt-2 text-xs text-[#425a73]">Filters apply to authorized EOS pages. Source checks show persisted verification, not new permission grants.</p>
+                  {offersPageVerified && (activeDataset.offset>0 || activeDataset.hasMore) && <div className="mt-2 flex flex-wrap items-center gap-2" aria-label="Offer pages">
+                    <button type="button" disabled={isRefreshing||activeDataset.offset===0} onClick={()=>updatePageOffset(false)}
+                      className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-bold text-blue-900 disabled:opacity-50">Previous page</button>
+                    <span className="text-xs font-medium text-slate-700">Page {currentPage} of {totalPages}</span>
+                    <button type="button" disabled={isRefreshing||!activeDataset.hasMore} onClick={()=>updatePageOffset(true)}
+                      className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-bold text-blue-900 disabled:opacity-50">Next page</button>
+                  </div>}
               <form className="mt-3 flex flex-wrap items-end gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
                 aria-label="Search and filter authorized offers"
                 onSubmit={event=>{
@@ -6284,7 +6288,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </div>
               {(!offerCandidatesPageVerified||!offerRolesPageVerified)&&
                 <p role="status" className="mt-2 text-xs font-semibold text-amber-950">Offer preparation is locked until both the selected-candidate source and approved requisition source are verified by EOS. No draft can be created from unverified data.</p>}
-              <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Current authorized offer page">
+              {offersPageVerified && datasets.offers.total>0 && <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Current authorized offer page">
                 {[
                   ['Draft',offerStageCount('DRAFT'),'neutral'],
                   ['Awaiting decision',offerStageCount('SUBMITTED'),'caution'],
@@ -6298,8 +6302,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </div>
                   {offersPageVerified&&count===0&&<span className="block text-[11px]" style={{color:'#475569',WebkitTextFillColor:'#475569'}}>No authorized offers yet</span>}
                 </div>)}
-              </div>
-              <p className="mt-1.5 text-[11px] font-medium text-slate-600">Offer counts reflect this authorized EOS page only. Dispatch intent is not proof of recipient delivery.</p>
+              </div>}
+              {offersPageVerified && datasets.offers.total>0 && <p className="mt-1.5 text-[11px] font-medium text-slate-600">Offer counts reflect this authorized EOS page only. Dispatch intent is not proof of recipient delivery.</p>}
               {offersPageVerified&&offerVisibleRows.some(item=>item.status==='SENT')&&
                 <p role="status" className="mt-1 text-xs font-semibold text-slate-700">
                   {offerVisibleRows.filter(item=>item.delivery_state==='DELIVERED').length} delivered ·
@@ -6357,7 +6361,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               && activeTab!=='offers'
               && <p role="status" className="p-5 text-sm text-slate-600">No records yet. Choose a relevant action to begin.</p>}
             {activeTab==='offers'&&shownState?.status===HR_READ_STATE.VERIFIED_EMPTY
-              && <p role="status" className="border-t border-slate-200 px-4 py-2 text-xs text-slate-700">No employment offers have been recorded for this employer. Nothing has been approved or sent.</p>}
+              && !offerCandidatesPageVerified && <p role="status" className="border-t border-slate-200 px-4 py-2 text-xs text-slate-700">No employment offers have been recorded for this employer. Nothing has been approved or sent.</p>}
             {isSourceConnected && isVerifiedReadState(shownState) && shownDataset.items.length > 0
               && <div className="overflow-x-auto" role="region" aria-label="Verified People records" tabIndex={0}>
                 <table className="w-full min-w-[680px] text-left text-sm">
@@ -7050,7 +7054,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT
+ * VERSION: v2.46.0-HR18-ONE-HEADING-ADVANCED-TOOLS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
