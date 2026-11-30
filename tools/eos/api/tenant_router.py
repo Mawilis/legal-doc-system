@@ -12,7 +12,7 @@ FILE:
     tools/eos/api/tenant_router.py
 
 VERSION:
-    v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
+    v1.5.0-FOUNDER-IAM-PROJECTION-RECONCILIATION
 
 AUTHORITY:
     Wilsy OS Core Governance.
@@ -39,7 +39,14 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution authority exists in this ar
     six-field persistence boundary. Kennel EOS remains exclusive.
 
 CHANGELOG:
-    v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
+    v1.5.0-FOUNDER-IAM-PROJECTION-RECONCILIATION
+        - Adds exact Founder Owner-capacity IAM projection reconciliation
+          and authenticated read-only audit readback for Issue #300.
+        - Requires current GLOBAL MFA session, one active exact institutional
+          Founder designation, tenant Owner capacity and ENTERPRISE_ADMIN.
+        - Separately pins already reviewed signed evidence; never claims
+          new ownership ledger, CIPC verification or employee admission.
+        - Preserves existing independent governed ownership recovery unchanged.
         - Mounts exact Founder-only governed recovery and read-only reconciliation.
         - Requires current GLOBAL MFA session plus separately verified signed evidence.
         - Returns 202 when commit/readback is uncertain; never blindly replays a command.
@@ -139,6 +146,12 @@ from tools.eos.auth.founder_owner_recovery_transaction import (
 )
 from tools.eos.auth.tenant_ownership_kms import OwnershipKMSError
 from tools.eos.auth.tenant_ownership_verifier import TenantOwnershipVerificationError
+from tools.eos.auth.founder_owner_iam_projection_reconciliation import (
+    FounderIAMProjectionError, reconcile_founder_iam_projection,
+    read_founder_iam_projection, RESOLUTION_SHA256,
+    RESOLUTION_CERT_SHA256, GOVERNANCE_CERT_SHA256,
+)
+from tools.eos.kernel.db import get_database
 
 import tools.eos.api.tenant_authorization_http as tenant_authorization_http
 from tools.eos.api.tenant_authorization_http import (
@@ -157,7 +170,7 @@ from tools.eos.saas.tenancy.tenant_registry import (
 # SOVEREIGN VERSION
 # =============================================================================
 
-VERSION = "v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP"
+VERSION = "v1.5.0-FOUNDER-IAM-PROJECTION-RECONCILIATION"
 
 
 # =============================================================================
@@ -382,6 +395,21 @@ class FounderOwnershipRecoveryRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     governance_reference: Literal["WILSY-IAM-OWNER-RECOVERY-20261129"]
+
+
+class FounderIAMProjectionReconciliationRequest(BaseModel):
+    """Explicit one-case Founder reconciliation; no caller role or principal.
+
+    Digests identify already reviewed signed company documents but do not
+    assert CIPC currentness or independently verified ownership. Actual
+    authority comes from current GLOBAL MFA and persisted EOS Founder records.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    confirmation: Literal["RECONCILE_EXISTING_WILSY_FOUNDER_IAM"]
+    resolution_sha256: Literal["e0d93927e1af6750ef8c6af3c37f156e6fc6a54cd90784007414d27cd4db8362"]
+    resolution_certificate_sha256: Literal["af299a2ee811b9cf4972fee6ef7d31f0aa5cee1bf403158e6ef92cf1cc1fc04c"]
+    governance_certificate_sha256: Literal["3082ecf2a0525f9718a7d092ad48501e6dafa69ffc047dfc4ca4a8df8db8ff25"]
 
 
 class TenantOwnershipReadinessResponse(BaseModel):
@@ -626,6 +654,89 @@ def _founder_recovery_operation(
         }) from error
 
 
+def _founder_iam_projection_operation(
+    authorization: TenantAuthorizationContext, *,
+    execute: bool, body: FounderIAMProjectionReconciliationRequest | None = None,
+) -> dict[str, Any]:
+    """Apply or read the separately governed, one-time historical IAM repair.
+
+    Only the current Founder GLOBAL MFA session and canonical persisted
+    Founder authority allow a write. No independent ownership ledger is
+    manufactured, and directorship/employee admission remains unchanged.
+    """
+    try:
+        database = get_database()
+        if execute:
+            if body is None:
+                raise FounderIAMProjectionError("FOUNDER_IAM_EXPLICIT_COMMAND_REQUIRED")
+            receipt = reconcile_founder_iam_projection(
+                database=database, authenticated=authorization,
+                resolution_sha256=body.resolution_sha256,
+                certificate_sha256=body.resolution_certificate_sha256,
+                governance_certificate_sha256=body.governance_certificate_sha256,
+            )
+        else:
+            receipt = read_founder_iam_projection(
+                database=database, authenticated=authorization,
+            )
+        if receipt is None:
+            return {"status": "NOT_RECONCILED", "command_reference":
+                    "WILSY-IAM-OWNER-RECOVERY-20261129:IAM-PROJECTION"}
+        return {"status": "ACTIVE", **asdict(receipt)}
+    except FounderOwnerTransactionError as error:
+        raise HTTPException(403, detail={"error": error.code,
+            "message": "Current exact Founder Owner authority required."}) from error
+    except FounderIAMProjectionError as error:
+        denied = error.args and error.args[0] in {
+            "FOUNDER_CURRENT_MFA_REQUIRED", "FOUNDER_PERSISTED_AUTHORITY_NOT_CURRENT",
+            "FOUNDER_DESIGNATION_NOT_CURRENT_OR_UNIQUE",
+        }
+        raise HTTPException(403 if denied else 409, detail={"error": str(error),
+            "message": "Founder IAM projection reconciliation not admitted."}) from error
+    except Exception as error:
+        logger.error("FOUNDER_IAM_PROJECTION_SOURCE_UNAVAILABLE")
+        raise HTTPException(503, detail={"error": "FOUNDER_IAM_PROJECTION_SOURCE_UNAVAILABLE",
+            "message": "Canonical source or transactional readback unavailable."}) from error
+
+
+@tenant_router.post("/{tenant_id}/ownership/founder-iam-reconcile", response_model=None)
+async def reconcile_founder_iam_http(
+    tenant_id: str, request: Request,
+    body: FounderIAMProjectionReconciliationRequest,
+    authorization: TenantAuthorizationContext = Depends(_PROFILE_READ_AUTHORIZATION),
+) -> Any:
+    """Explicit single historical Founder IAM repair, never an automatic grant."""
+    del request
+    _require_exact_path_scope(tenant_id, authorization)
+    from tools.eos.auth.founder_owner_recovery_transaction import FounderOwnerRecoveryTransaction
+    try:
+        FounderOwnerRecoveryTransaction.validate_actor(authorization)
+    except FounderOwnerTransactionError as error:
+        raise HTTPException(403, detail={"error": error.code}) from error
+    return await run_in_threadpool(
+        _founder_iam_projection_operation, authorization,
+        execute=True, body=body,
+    )
+
+
+@tenant_router.get("/{tenant_id}/ownership/founder-iam-reconcile", response_model=None)
+async def read_founder_iam_http(
+    tenant_id: str, request: Request,
+    authorization: TenantAuthorizationContext = Depends(_PROFILE_READ_AUTHORIZATION),
+) -> Any:
+    """Authenticated, read-only Founder IAM projection and audit readback."""
+    del request
+    _require_exact_path_scope(tenant_id, authorization)
+    from tools.eos.auth.founder_owner_recovery_transaction import FounderOwnerRecoveryTransaction
+    try:
+        FounderOwnerRecoveryTransaction.validate_actor(authorization)
+    except FounderOwnerTransactionError as error:
+        raise HTTPException(403, detail={"error": error.code}) from error
+    return await run_in_threadpool(
+        _founder_iam_projection_operation, authorization, execute=False,
+    )
+
+
 @tenant_router.post("/{tenant_id}/ownership/founder-recovery", response_model=None)
 async def recover_founder_ownership(
     tenant_id: str, request: Request, body: FounderOwnershipRecoveryRequest,
@@ -856,6 +967,9 @@ __all__ = [
     "TenantListResponse",
     "TenantOwnershipReadinessResponse",
     "FounderOwnershipRecoveryRequest",
+    "FounderIAMProjectionReconciliationRequest",
+    "reconcile_founder_iam_http",
+    "read_founder_iam_http",
     "recover_founder_ownership",
     "read_founder_ownership_recovery",
     "get_tenant_ownership_readiness",
@@ -867,7 +981,7 @@ __all__ = [
 # WILSY OS SOVEREIGN ARTIFACT CERTIFICATION SEAL
 # =============================================================================
 # ARTIFACT: tenant_router.py
-# VERSION: v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
+# VERSION: v1.5.0-FOUNDER-IAM-PROJECTION-RECONCILIATION
 # AUTHORITY BOUNDARY: tenant HTTP composition, exact request schema, path/scope binding, bounded registry invocation, and HTTP translation only; durable authentication, membership, role, permission, and authorization truth remain external authorities
 # TENANT POSTURE: authorized X-Tenant-ID must exactly equal the detail path tenant before GET/PUT/archive persistence; collection list and create remain contained
 # FAIL-CLOSED POSTURE: GET uses profile_read, PUT uses profile_update, archive uses lifecycle_archive; extra PUT fields are rejected; mismatch denies 403; absence is 404; client mutation errors are 422; persistence corruption/outage/inconsistency is 503
