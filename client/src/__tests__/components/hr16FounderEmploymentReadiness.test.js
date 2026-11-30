@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT
+ * VERSION: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
+ * CHANGELOG: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT certifies authenticated source-reconciled blocker messaging and explicit non-verification without new static cards.\n * HISTORICAL CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
  * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
@@ -94,6 +94,19 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("?'founderEmployment__status--attention':'founderEmployment__status--pending'");
     expect(readiness).toContain("'Evidence held · verification pending'");
     expect(readiness).toContain('.founderEmployment .founderEmployment__status--attention{');
+  });
+  it('shows independently sourced current-director verification blockers without false success',()=>{
+    expect(readiness).toContain("api.get('/hr/founder/corporate-evidence/director-verification-readiness'");
+    expect(readiness).toContain('WILSY-FOUNDER-DIRECTOR-VERIFICATION-READINESS/V1');
+    expect(readiness).toContain("value.current_director_verified===false");
+    expect(readiness).toContain("value.independent_identity_bound===false");
+    expect(readiness).toContain("value.employee_admitted===false");
+    expect(readiness).toContain("value.grants_permissions===false");
+    expect(readiness).toContain("currentDirectorReadiness.value.status==='CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED'");
+    expect(readiness).toContain('CIPC enquiry image held as supporting evidence; official current disclosure still required');
+    expect(readiness).toContain('Current CIPC disclosure held; a separately authorized reviewer must verify the official source');
+    expect(readiness).toContain('Independent documentary review recorded; identity binding still required');
+    expect(readiness).toContain('Director verification check unavailable.');
   });
   it('places the EOS-derived next action and completed staffing checks above expandable audit detail',()=>{
     expect(readiness).toContain('aria-label="Appointment status and next action"');
@@ -198,7 +211,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT
+// VERSION: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
