@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 candidate-only authenticated portal session admission.
-VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ENROLLMENT-ADMISSION
+VERSION: v1.1.0-CANDIDATE-CAPACITY-SESSION-LOCK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit exact current EOS candidate principal to protected offer portal using independently approved source-bound enrollment custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_candidate_session_admission.py
 COLLABORATION / OWNERSHIP: EOS get_current_identity, candidate enrollment authority, independent identity trust and portal document-review service.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-CANDIDATE-PRINCIPAL-ENROLLMENT-ADMISSION adds exact-tenant candidate session authorization with current protected enrollment, expiry, revocation and independent approval.
+CHANGELOG: v1.1.0-CANDIDATE-CAPACITY-SESSION-LOCK requires EOS global session's selected CANDIDATE role, candidate workspace and positive current capacity/membership revisions; blocks Owner/HR session reuse.\nHISTORICAL CHANGELOG: v1.0.0-CANDIDATE-PRINCIPAL-ENROLLMENT-ADMISSION adds exact candidate enrollment, revocation and maker-checker admission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No bearer material or personally identifying documents persisted; session reference is a server-authenticated currentness proof and never stored in the enrollment record.
 TENANT BOUNDARY: Candidate enrollment is unique per tenant, candidate and principal; foreign tenant and HR/Owner role are not candidate authority.
@@ -80,6 +80,14 @@ class CandidatePortalSessionAdmission:
             raise CandidatePortalSessionError("HR18_CANDIDATE_TRANSACTION_REQUIRED")
         if (not isinstance(identity, SovereignIdentity)
             or identity.status != PrincipalStatus.ACTIVE
+            or identity.principal_scope != "GLOBAL"
+            or identity.tenant_id != tenant_id
+            or identity.roles != ["CANDIDATE"]
+            or identity.workspace_id != "CANDIDATE_PORTAL"
+            or type(identity.membership_revision) is not int
+            or identity.membership_revision < 1
+            or type(identity.capacity_revision) is not int
+            or identity.capacity_revision < 1
             or not isinstance(identity.session_reference, str)
             or not identity.session_reference.strip()
             or not isinstance(identity.identity_id, str)
@@ -129,7 +137,7 @@ class CandidatePortalSessionAdmission:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_candidate_session_admission.py
-# VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ENROLLMENT-ADMISSION
+# VERSION: v1.1.0-CANDIDATE-CAPACITY-SESSION-LOCK
 # AUTHORITY BOUNDARY: Read-only independently approved candidate enrollment; EOS authenticates session; no role grants or business IAM fallback.
 # TENANT POSTURE: Exact candidate principal, tenant, subject digest and approved evidence required.
 # FAIL-CLOSED POSTURE: No active candidate enrollment, expired session, revoked record or self-approval admitted.
