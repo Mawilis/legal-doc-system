@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 ECS SES receipt runtime fail-closed certification.
-VERSION: v1.1.2-KERNEL-MONGO-SYNTAX-CERT
+VERSION: v1.1.3-KERNEL-ONLY-MOCK-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Test explicit private runtime configuration, denied startup and bounded trusted wiring without external services.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_ses_receipt_runtime.py
 COLLABORATION / OWNERSHIP: offer_ses_receipt_runtime.py and exact IAM queue consumer.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.1.2-KERNEL-MONGO-SYNTAX-CERT restores executable assertion newlines in the canonical graph test.\nHISTORICAL CHANGELOG: v1.1.1-KERNEL-MONGO-NEGATIVE-ADMISSION adds refused alternate URI, offline kernel and wrong-client/database cases.\nHISTORICAL CHANGELOG: v1.1.0-KERNEL-MONGO-OWNERSHIP-CERT verifies the canonical kernel owns receipt-runtime Mongo lifecycle and exact database binding.\nHISTORICAL CHANGELOG: v1.0.0-RUNTIME-ADMISSION-CERT adds explicit missing-configuration and bounded-batch runtime tests.
+CHANGELOG: v1.1.3-KERNEL-ONLY-MOCK-CERT removes the retired worker-local MongoClient monkeypatch; kernel-owned client and database are the only admitted test doubles.\nHISTORICAL CHANGELOG: v1.1.2-KERNEL-MONGO-SYNTAX-CERT restores executable assertion newlines in the canonical graph test.\nHISTORICAL CHANGELOG: v1.1.1-KERNEL-MONGO-NEGATIVE-ADMISSION adds refused alternate URI, offline kernel and wrong-client/database cases.\nHISTORICAL CHANGELOG: v1.1.0-KERNEL-MONGO-OWNERSHIP-CERT verifies the canonical kernel owns receipt-runtime Mongo lifecycle and exact database binding.\nHISTORICAL CHANGELOG: v1.0.0-RUNTIME-ADMISSION-CERT adds explicit missing-configuration and bounded-batch runtime tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic Mongo URI and AWS clients only; zero provider traffic.
 TENANT BOUNDARY: Runtime test cannot replace real EOS transactional source isolation.
@@ -92,7 +92,6 @@ def test_exact_wiring_and_bounded_batch(monkeypatch):
             checked["invocations"] += 1
             return next(results)
 
-    monkeypatch.setattr(runtime, "MongoClient", Mongo)
     monkeypatch.setattr(runtime.boto3, "Session", Session)
     monkeypatch.setattr(runtime, "OfferSesQueueConsumer", Consumer)
     assert runtime.run_receipts(environ=ENV) == {
@@ -147,7 +146,7 @@ def test_receipt_runtime_refuses_wrong_kernel_graph_and_releases_client(
 
 
 # ARTIFACT: tests/unit/test_hr18_offer_ses_receipt_runtime.py
-# VERSION: v1.1.2-KERNEL-MONGO-SYNTAX-CERT
+# VERSION: v1.1.3-KERNEL-ONLY-MOCK-CERT
 # AUTHORITY BOUNDARY: Synthetic runtime assembly does not authorize any provider call.
 # TENANT POSTURE: Live exact-tenant source verifier remains mandatory.
 # FAIL-CLOSED POSTURE: Configuration omission and malformed values deny execution.
