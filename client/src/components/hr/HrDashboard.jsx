@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.47.1-HR18-OFFER-SEARCH-PRIMARY
- * CHANGELOG: v2.47.1-HR18-OFFER-SEARCH-PRIMARY moves canonical server-side offer search and sort into the record register when there are records or active filters, while keeping governance/source diagnostics in the advanced section.
+ * VERSION: v2.47.2-OFFER-TERMS-SOURCE-BINDING
+ * CHANGELOG: v2.47.2-OFFER-TERMS-SOURCE-BINDING renders actual EOS offer.terms fields for position, location, employment type, proposed start and expiry rather than a non-existent top-level title.
+ * HISTORICAL CHANGELOG: v2.47.1-HR18-OFFER-SEARCH-PRIMARY moves exact server search into the live offer register.
  * HISTORICAL CHANGELOG: v2.47.0-HR18-ENTERPRISE-OFFER-REGISTER replaces decorative status panels with source-backed offer list, exact record details and guarded actions.
  * HISTORICAL CHANGELOG: v2.46.0-HR18-ONE-HEADING-ADVANCED-TOOLS collapses advanced controls and removes duplicate heading.
  * HISTORICAL CHANGELOG: v2.45.2-OFFERS-EMPTY-STATE-CONTRACT preserves verified candidate empty-state explanation.
@@ -6272,7 +6273,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           <div className="grid items-center gap-3 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_auto]">
                             <div className="min-w-0">
                               <p className="text-sm font-bold text-[#102a43]">
-                                {typeof item.position_title==='string'&&item.position_title.trim()?item.position_title:'Employment offer'}
+                                {typeof item.terms?.position_title==='string'&&item.terms.position_title.trim()?item.terms.position_title:'Employment offer'}
                               </p>
                               <p className="mt-1 break-all text-xs font-medium text-[#425a73]">Offer {item.offer_id}</p>
                               <p className="mt-1 break-all text-xs text-[#526982]">Candidate {item.candidate_id} · Requisition {item.requisition_id}</p>
@@ -6300,6 +6301,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                   <div><dt className="font-bold text-[#425a73]">Requisition</dt><dd className="break-all text-[#102a43]">{item.requisition_id}</dd></div>
                                   <div><dt className="font-bold text-[#425a73]">Offer status</dt><dd className="font-semibold text-[#102a43]">{item.status.replaceAll('_',' ')}</dd></div>
                                   <div><dt className="font-bold text-[#425a73]">Source revision</dt><dd className="text-[#102a43]">{item.revision}</dd></div>
+                                  {item.terms?.employment_type&&<div><dt className="font-bold text-[#425a73]">Employment arrangement</dt><dd className="text-[#102a43]">{item.terms.employment_type.replaceAll('_',' ')}</dd></div>}
+                                  {item.terms?.work_location&&<div><dt className="font-bold text-[#425a73]">Work location</dt><dd className="text-[#102a43]">{item.terms.work_location}</dd></div>}
+                                  {item.terms?.start_date&&<div><dt className="font-bold text-[#425a73]">Proposed start</dt><dd className="text-[#102a43]">{item.terms.start_date}</dd></div>}
+                                  {item.terms?.expires_at&&<div><dt className="font-bold text-[#425a73]">Offer expires</dt><dd className="text-[#102a43]">{item.terms.expires_at}</dd></div>}
+                                  {item.decision?.decided_at&&<div><dt className="font-bold text-[#425a73]">Independent decision recorded</dt><dd className="text-[#102a43]">{item.decision.decided_at}</dd></div>}
                                   {item.status==='SENT'&&<div><dt className="font-bold text-[#425a73]">Delivery evidence</dt><dd className="font-semibold text-[#102a43]">{deliveryText}</dd></div>}
                                   {makerReview&&<p className="font-semibold text-amber-950">Independent approval required: current principal submitted this offer.</p>}
                                 </dl>
@@ -7146,7 +7152,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.47.1-HR18-OFFER-SEARCH-PRIMARY
+ * VERSION: v2.47.2-OFFER-TERMS-SOURCE-BINDING
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
