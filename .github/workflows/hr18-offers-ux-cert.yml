@@ -1,0 +1,67 @@
+# TITLE: WILSY HR18 Offers Action-First Frontend Certification
+# VERSION: v1.0.0-HR18-OFFERS-TASK-FIRST-UX-CERT
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Certifies existing Hiring/Offers source and WCAG contrast contracts plus a production React/Vite build on the exact HR18 head.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr18-offers-ux-cert.yml
+# COLLABORATION / OWNERSHIP: Client HrDashboard, Hiring contrast/source certification, Vitest and Vite.
+# CERTIFICATION / UPDATE DATE: 2026-11-30
+# CHANGELOG: v1.0.0-HR18-OFFERS-TASK-FIRST-UX-CERT adds exact-head Offers frontend test and production build gate while retaining EOS-only authorization.
+# COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Static source + browser-like jsdom tests and build only; no real candidate identity or production tenant access.
+# TENANT BOUNDARY: Test assertions preserve server-sourced tenant scope and verified offer statuses.
+# AUTHORITY BOUNDARY: No browser test or client build grants EOS IAM, candidate signing or employment authority.
+# FINANCIAL AUTHORITY BOUNDARY: No payments or deployments.
+name: WILSY HR18 Offers Task-First UX Certification
+
+on:
+  push:
+    branches:
+      - eos/hr18-offer-to-acceptance-hardening-20261130
+    paths:
+      - client/src/components/hr/HrDashboard.jsx
+      - client/src/__tests__/components/hrHiringContrast.test.js
+      - client/src/components/hr/HrDashboard.module.css
+      - client/src/services/hrService.js
+      - client/package.json
+      - client/package-lock.json
+      - .github/workflows/hr18-offers-ux-cert.yml
+  pull_request:
+    paths:
+      - client/src/components/hr/HrDashboard.jsx
+      - client/src/__tests__/components/hrHiringContrast.test.js
+      - client/src/components/hr/HrDashboard.module.css
+      - client/src/services/hrService.js
+      - .github/workflows/hr18-offers-ux-cert.yml
+
+permissions:
+  contents: read
+
+jobs:
+  offers-ui:
+    name: Offers JSX, governed actions and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install locked frontend dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Certify Offers sources, actions and contrast
+        run: npm run test:run -- src/__tests__/components/hrHiringContrast.test.js
+      - name: Certify production JSX and application build
+        run: npm run build
+
+# ARTIFACT: .github/workflows/hr18-offers-ux-cert.yml
+# VERSION: v1.0.0-HR18-OFFERS-TASK-FIRST-UX-CERT
+# AUTHORITY BOUNDARY: Frontend build and tests do not certify browser session, IAM grants or employee admission.
+# TENANT POSTURE: Only synthetic/static UI tests; no real tenant mutation.
+# FAIL-CLOSED POSTURE: Test failure, JSX compilation or Vite build failure blocks the UX certification.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
