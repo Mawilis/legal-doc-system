@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS
+ * VERSION: v1.8.0-POST-AUDIT-CORRELATION
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -417,6 +417,22 @@ export default function FounderEmploymentReadiness({
         :'Cannot verify a proposed reason from current EOS records. No reason was generated.',source:null});
     }
   };
+  const verifyInstructionAudit=async record=>{
+    if(!/^FEI-[A-F0-9]{32}$/.test(record?.instruction_id||''))return false;
+    const response=await api.get(
+      '/hr/founder/employment-instructions/'+record.instruction_id+'/audit',
+      {headers:{'X-Tenant-ID':TENANT}});
+    const data=response?.data;
+    return data?.schema==='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION-AUDIT/V1'
+      && data.tenant_id===TENANT
+      && data.instruction_id===record.instruction_id
+      && data.execution_id===record.execution_id
+      && /^EXEC-[A-F0-9]{32}$/.test(data.execution_id||'')
+      && data.link_id===record.link_id
+      && data.event_type==='FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED'
+      && data.event_persisted===true && data.instruction_persisted===true
+      && data.employee_admitted===false;
+  };
   const submitInstruction=async event=>{
     event.preventDefault();
     if(!verifiedLink||currentInstructions.status!=='VERIFIED'||existingInstruction
@@ -428,32 +444,61 @@ export default function FounderEmploymentReadiness({
     const requested=scope;
     const key=instructionKey||crypto.randomUUID();
     if(!instructionKey)setInstructionKey(key);
-    setInstructionSubmit({status:'PENDING',message:'Submitting the governed instruction…'});
+    setInstructionSubmit({status:'PENDING',message:'Verifying current EOS submission authority…'});
+    let stage='PREFLIGHT';
+    let postCompleted=false;
     try{
+      // Preflight uses the SAME two decision permissions as POST, not the
+      // weaker permissions used to read and propose an agreement reason.
+      const preflight=await api.get('/hr/founder/employment-instructions/submission-preflight',{
+        headers:{'X-Tenant-ID':TENANT},params:{link_id:verifiedLink.link_id}});
+      if(scopeRef.current!==requested)return;
+      const admission=preflight?.data;
+      if(admission?.schema!=='WILSY-FOUNDER-EMPLOYMENT-SUBMISSION-PREFLIGHT/V1'
+        ||admission.tenant_id!==TENANT||admission.link_id!==verifiedLink.link_id
+        ||admission.position_revision!==verifiedLink.position_revision
+        ||admission.requisition_revision!==verifiedLink.requisition_revision
+        ||admission.decision_authorizations_admitted!==true
+        ||admission.current_staffing_sources!==true
+        ||admission.instruction_committed!==false
+        ||admission.employee_admitted!==false)
+        throw Error('FOUNDER_EMPLOYMENT_PREFLIGHT_SOURCE_INVALID');
+      stage='POST';
+      setInstructionSubmit({status:'PENDING',message:'Submitting the governed instruction…'});
       const response=await api.post('/hr/founder/employment-instructions',{
         link_id:verifiedLink.link_id,intended_start_date:instructionStart,
         founder_acknowledged:true,reason:instructionReason.trim(),
       },{headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':key}});
       if(scopeRef.current!==requested)return;
+      postCompleted=true;
       const record=response?.data?.record;
-      if(response?.data?.schema!=='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION/V1'
+      if(response?.status!==201
+        ||response?.data?.schema!=='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION/V1'
         ||response?.data?.tenant_id!==TENANT
         ||record?.link_id!==verifiedLink.link_id
+        ||!/^FEI-[A-F0-9]{32}$/.test(record?.instruction_id||'')
+        ||!/^EXEC-[A-F0-9]{32}$/.test(record?.execution_id||'')
         ||record?.status!=='PREPARED_AGREEMENT_REQUIRED'
         ||record?.agreement_executed!==false||record?.employee_admitted!==false
-        ||record?.identity_granted!==false)throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_RECEIPT_INVALID');
+        ||record?.identity_granted!==false)
+        throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_RECEIPT_INVALID');
+      stage='READBACK';
       const items=await refreshInstructions();
       if(scopeRef.current!==requested)return;
-      if(!items?.some(item=>item.instruction_id===record.instruction_id
+      const stored=items?.find(item=>item.instruction_id===record.instruction_id
+        && item.execution_id===record.execution_id
         && item.link_id===record.link_id
-        && item.status==='PREPARED_AGREEMENT_REQUIRED')){
-        throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_READBACK_UNVERIFIED');
-      }
-      setInstructionSubmit({status:'SAVED',message:'EOS recorded the instruction. Agreement execution, identity acceptance and admission remain separate.'});
+        && item.status==='PREPARED_AGREEMENT_REQUIRED'
+        && item.intended_start_date===instructionStart);
+      if(!stored)throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_READBACK_UNVERIFIED');
+      stage='AUDIT';
+      if(!await verifyInstructionAudit(stored))
+        throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED');
+      if(scopeRef.current!==requested)return;
+      setInstructionSubmit({status:'SAVED',message:'EOS HTTP 201 · '+stored.instruction_id+
+        ' · '+stored.execution_id+' · HTTP 200 record and immutable audit event confirmed.'});
     }catch(error){
       if(scopeRef.current!==requested)return;
-      // Network failures or a failed client readback can occur after a successful
-      // majority-committed POST. Reconcile via GET; never issue a second POST.
       const http=error?.response?.status;
       const raw=error?.response?.data;
       const rawDetail=raw?.detail??raw?.error_code??raw?.code??error?.message??'UNKNOWN_ERROR';
@@ -462,26 +507,36 @@ export default function FounderEmploymentReadiness({
         :typeof rawDetail?.error_code==='string'?rawDetail.error_code
         :Array.isArray(rawDetail)?'REQUEST_VALIDATION_FAILED':'UNKNOWN_ERROR';
       const safeCode=String(detail).replace(/[^A-Za-z0-9_.:-]/g,'_').slice(0,100);
-      const items=await refreshInstructions();
-      if(scopeRef.current!==requested)return;
-      const existing=items?.find(item=>item.link_id===verifiedLink.link_id
-        && item.status==='PREPARED_AGREEMENT_REQUIRED'
-        && item.intended_start_date===instructionStart);
-      if(existing){
-        setInstructionSubmit({status:'SAVED',message:'EOS instruction '+existing.instruction_id+
-          ' confirmed by readback. The earlier response was not confirmed, but no repeat submission was made.'});
-        return;
+      // Only a possible POST or subsequent readback failure requires reconciliation.
+      // A denied decision preflight never attempts a write.
+      if(stage!=='PREFLIGHT'){
+        const items=await refreshInstructions();
+        if(scopeRef.current!==requested)return;
+        const existing=items?.find(item=>item.link_id===verifiedLink.link_id
+          && item.status==='PREPARED_AGREEMENT_REQUIRED'
+          && item.intended_start_date===instructionStart);
+        if(existing){
+          try{
+            if(await verifyInstructionAudit(existing)){
+              setInstructionSubmit({status:'SAVED',message:'EOS readback and immutable audit confirmed '+
+                existing.instruction_id+' · '+existing.execution_id+'. No duplicate POST issued.'});
+              return;
+            }
+          }catch{
+            // No false positive if audit service cannot establish persisted proof.
+          }
+        }
       }
       setInstructionSubmit({status:'FAILED',message:
-        'Agreement instruction not confirmed. '+
-        (http?'POST HTTP '+http:'No confirmed POST response')+
+        'HR17 '+stage+' failed · '+(http?'HTTP '+http:'No confirmed HTTP response')+
         ' · EOS '+safeCode+'. '+
-        (http===403?'The authenticated Owner decision permissions require investigation.'
-         :http===422?'EOS rejected the request payload or validation. Review the error code.'
-         :http===409?'Source or idempotency conflict. No new command was issued.'
-         :http===503?'EOS persistence or service composition unavailable.'
-         :'No matching FEI record was returned by readback.')+
-        ' Do not resubmit until the cause is resolved.'});
+        (http===403?'Current Owner decision authorization denied.'
+        :http===422?'Request validation failed.'
+        :http===409?'Source or idempotency conflict.'
+        :http===503?'EOS persistence or service unavailable.'
+        :postCompleted?'Instruction receipt could not be independently verified.'
+        :'No instruction committed by the preflight.')+
+        ' No automatic repeat submission.'});
     }
   };
   const mayLink=positions.length===1 && matching.length===1
@@ -892,7 +947,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS
+// VERSION: v1.8.0-POST-AUDIT-CORRELATION
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
