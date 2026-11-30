@@ -5,7 +5,7 @@ EPITOME: Reject forged tenant, principal, provider receipt, candidate and rescis
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_post_dispatch_rescission_http.py
 COLLABORATION / OWNERSHIP: Mounted hiring_lifecycle_router, offer_post_dispatch_rescission_router and canonical EOS authority identity.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-HR18-RESCISSION-HTTP-BOUNDARY-CERT checks separate rescission IAM, strict body, denied caller, provider uncertainty mapping and non-recalled external receipt truth.
+CHANGELOG: v1.0.1-HR18-RESCISSION-CANONICAL-STATUS-CERT verifies the canonical WITHDRAWN response, independent rescission permission, strict body and no delivery recall.\nHISTORICAL CHANGELOG: v1.0.0-HR18-RESCISSION-HTTP-BOUNDARY-CERT checks separate rescission IAM, strict body, denied caller, provider uncertainty mapping and non-recalled external receipt truth.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No real candidate, IAM, SES receipt or legal provider; synthetic in-process transport only.
 TENANT BOUNDARY: Exact EOS session tenant is the sole source, never JSON or URL.
