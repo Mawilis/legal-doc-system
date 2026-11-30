@@ -29,7 +29,323 @@ Parameters:
   KeyAdministratorPrincipalArn:
     Type: String
     Description: Existing verified infrastructure administrator IAM user, which may assume the distinct evidence-only role.
-    AllowedPattern: '^arn:aws:iam::121014832643:user/[A-Za-z0-9+=,.@_/-]+
+    AllowedPattern: '^arn:aws:iam::121014832643:user/[A-Za-z0-9+=,.@_/-]+Resources:
+  FounderCipcEvidenceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Dedicated evidence-only storage session, assumed separately from existing MFA credentials.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: VerifiedLocalAdministratorAssumption
+            Effect: Allow
+            Principal:
+              AWS: !Ref KeyAdministratorPrincipalArn
+            Action: sts:AssumeRole
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Purpose
+          Value: FOUNDER_CIPC_EVIDENCE
+  FounderCipcEvidenceKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: WILSY Founder CoR14.3 and CoR14.1A private S3 evidence only.
+      Enabled: true
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      MultiRegion: false
+      PendingWindowInDays: 30
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: IndependentKeyAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Ref KeyAdministratorPrincipalArn
+            Action:
+              - kms:DescribeKey
+              - kms:GetKeyPolicy
+              - kms:PutKeyPolicy
+              - kms:ListResourceTags
+              - kms:TagResource
+              - kms:UntagResource
+              - kms:EnableKeyRotation
+              - kms:DisableKey
+              - kms:EnableKey
+              - kms:ScheduleKeyDeletion
+              - kms:CancelKeyDeletion
+              - kms:UpdateKeyDescription
+            Resource: '*'
+          - Sid: ExactEosS3DataKeyAndReadback
+            Effect: Allow
+            Principal:
+              AWS: !GetAtt FounderCipcEvidenceRole.Arn
+            Action:
+              - kms:GenerateDataKey
+              - kms:Decrypt
+              - kms:DescribeKey
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:ViaService: !Sub 's3.${AWS::Region}.amazonaws.com'
+                kms:CallerAccount: !Ref 'AWS::AccountId'
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Purpose
+          Value: FOUNDER_CIPC_EVIDENCE
+        - Key: Tenant
+          Value: WILSYTENANT-4CD2FZ4O
+  FounderCipcEvidenceBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt FounderCipcEvidenceKey.Arn
+            BucketKeyEnabled: false
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Purpose
+          Value: FOUNDER_CIPC_EVIDENCE
+        - Key: Tenant
+          Value: WILSYTENANT-4CD2FZ4O
+  FounderCipcEvidenceBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FounderCipcEvidenceBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt FounderCipcEvidenceBucket.Arn
+              - !Sub '${FounderCipcEvidenceBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+          - Sid: DenyUnencryptedOverride
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${FounderCipcEvidenceBucket.Arn}/*'
+            Condition:
+              StringNotEqualsIfExists:
+                s3:x-amz-server-side-encryption: aws:kms
+          - Sid: DenyWrongKmsKeyOverride
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${FounderCipcEvidenceBucket.Arn}/*'
+            Condition:
+              StringNotEqualsIfExists:
+                s3:x-amz-server-side-encryption-aws-kms-key-id: !GetAtt FounderCipcEvidenceKey.Arn
+  FounderCipcEvidenceRuntimePolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: wilsy-founder-cipc-evidence-object-custody
+      Roles:
+        - !Ref FounderCipcEvidenceRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ExactTenantEvidenceObjects
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:GetObject
+            Resource: !Sub '${FounderCipcEvidenceBucket.Arn}/corporate-evidence/WILSYTENANT-4CD2FZ4O/*'
+Outputs:
+  EvidenceRuntimeRoleArn:
+    Description: Dedicated role ARN for a separately configured CLI assume-role profile; never select the MFA role.
+    Value: !GetAtt FounderCipcEvidenceRole.Arn
+  EvidenceBucket:
+    Description: Supply in the Python EOS runtime as WILSY_FOUNDER_CIPC_EVIDENCE_BUCKET.
+    Value: !Ref FounderCipcEvidenceBucket
+  EvidenceKmsKeyArn:
+    Description: Supply in the Python EOS runtime as WILSY_FOUNDER_CIPC_EVIDENCE_KMS_KEY_ARN.
+    Value: !GetAtt FounderCipcEvidenceKey.Arn
+  EvidenceAwsRegion:
+    Description: Supply in the Python EOS runtime as AWS_REGION.
+    Value: !Ref 'AWS::Region'
+# ARTIFACT: founder-cipc-evidence-custody.yaml
+# VERSION: v1.1.0-DEDICATED-CUSTODY-ROLE
+# AUTHORITY BOUNDARY: No CIPC verification, employment admission or IAM role selection change.
+# TENANT POSTURE: Dedicated canonical WILSY evidence prefix only.
+# FAIL-CLOSED POSTURE: Explicit CloudFormation admission and live readback remain mandatory.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
+
+Resources:
+  FounderCipcEvidenceKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: WILSY Founder CoR14.3 and CoR14.1A private S3 evidence only.
+      Enabled: true
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      MultiRegion: false
+      PendingWindowInDays: 30
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: IndependentKeyAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Ref KeyAdministratorPrincipalArn
+            Action:
+              - kms:DescribeKey
+              - kms:GetKeyPolicy
+              - kms:PutKeyPolicy
+              - kms:ListResourceTags
+              - kms:TagResource
+              - kms:UntagResource
+              - kms:EnableKeyRotation
+              - kms:DisableKey
+              - kms:EnableKey
+              - kms:ScheduleKeyDeletion
+              - kms:CancelKeyDeletion
+              - kms:UpdateKeyDescription
+            Resource: '*'
+          - Sid: ExactEosS3DataKeyAndReadback
+            Effect: Allow
+            Principal:
+              AWS: !GetAtt FounderCipcEvidenceRole.Arn
+            Action:
+              - kms:GenerateDataKey
+              - kms:Decrypt
+              - kms:DescribeKey
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:ViaService: !Sub 's3.${AWS::Region}.amazonaws.com'
+                kms:CallerAccount: !Ref 'AWS::AccountId'
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Purpose
+          Value: FOUNDER_CIPC_EVIDENCE
+        - Key: Tenant
+          Value: WILSYTENANT-4CD2FZ4O
+  FounderCipcEvidenceBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt FounderCipcEvidenceKey.Arn
+            BucketKeyEnabled: false
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Purpose
+          Value: FOUNDER_CIPC_EVIDENCE
+        - Key: Tenant
+          Value: WILSYTENANT-4CD2FZ4O
+  FounderCipcEvidenceBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FounderCipcEvidenceBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt FounderCipcEvidenceBucket.Arn
+              - !Sub '${FounderCipcEvidenceBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+          - Sid: DenyUnencryptedOverride
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${FounderCipcEvidenceBucket.Arn}/*'
+            Condition:
+              StringNotEqualsIfExists:
+                s3:x-amz-server-side-encryption: aws:kms
+          - Sid: DenyWrongKmsKeyOverride
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${FounderCipcEvidenceBucket.Arn}/*'
+            Condition:
+              StringNotEqualsIfExists:
+                s3:x-amz-server-side-encryption-aws-kms-key-id: !GetAtt FounderCipcEvidenceKey.Arn
+  FounderCipcEvidenceRuntimePolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: wilsy-founder-cipc-evidence-object-custody
+      Roles:
+        - !Ref FounderCipcEvidenceRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ExactTenantEvidenceObjects
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:GetObject
+            Resource: !Sub '${FounderCipcEvidenceBucket.Arn}/corporate-evidence/WILSYTENANT-4CD2FZ4O/*'
+Outputs:
+  EvidenceBucket:
+    Description: Supply in the Python EOS runtime as WILSY_FOUNDER_CIPC_EVIDENCE_BUCKET.
+    Value: !Ref FounderCipcEvidenceBucket
+  EvidenceKmsKeyArn:
+    Description: Supply in the Python EOS runtime as WILSY_FOUNDER_CIPC_EVIDENCE_KMS_KEY_ARN.
+    Value: !GetAtt FounderCipcEvidenceKey.Arn
+  EvidenceAwsRegion:
+    Description: Supply in the Python EOS runtime as AWS_REGION.
+    Value: !Ref 'AWS::Region'
+# ARTIFACT: founder-cipc-evidence-custody.yaml
+# VERSION: v1.1.0-DEDICATED-CUSTODY-ROLE
+# AUTHORITY BOUNDARY: No CIPC verification, employment admission or IAM role selection change.
+# TENANT POSTURE: Dedicated canonical WILSY evidence prefix only.
+# FAIL-CLOSED POSTURE: Explicit CloudFormation admission and live readback remain mandatory.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
+
 Resources:
   FounderCipcEvidenceRole:
     Type: AWS::IAM::Role
