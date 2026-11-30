@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Corporate Evidence Custody HTTP Authority
-VERSION: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS
+VERSION: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT
 AUTHORITY: Python EOS current tenant authorization, Founder designation and private KMS/S3 custody.
 EPITOME: Securely register a historical CIPC certificate or current CIPC disclosure for
          independent verification without granting directorship, employment or identity.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: EOS server; tenant IAM; institutional Founder designation;
          Mongo majority transactional evidence ledger; dedicated private S3 bucket.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS reconciles stored CoR14.3, current disclosure and CIPC enquiry observation into a privacy-preserving official-verification next-step state without manufacturing directorship or identity.\nHISTORICAL CHANGELOG: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT commits immutable image custody event in same Mongo transaction as status change.
+CHANGELOG: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT supports CoR14.1A in KMS private custody, pins original PDF by digest and distinguishes documented initial appointment from unverified current standing.
+HISTORICAL CHANGELOG: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS reconciles stored CoR14.3, current disclosure and CIPC enquiry observation into a privacy-preserving official-verification next-step state without manufacturing directorship or identity.\nHISTORICAL CHANGELOG: v1.5.1-CIPC-ENTERPRISE-ENQUIRY-AUDIT commits immutable image custody event in same Mongo transaction as status change.
 HISTORICAL CHANGELOG: v1.5.0-CIPC-ENTERPRISE-ENQUIRY-CUSTODY adds independently pending screenshot custody for current CIPC enterprise enquiry, without self-verification.\nHISTORICAL CHANGELOG: v1.4.0-EXISTING-COR143-TRUSTED-SOURCE-IMPORT adds a Founder-authenticated, fingerprint-pinned import of the already supplied official 2024 CIPC CoR14.3 repository source through the existing S3 KMS custody route, without a new file selection, private material exposure or any current director verification.
 HISTORICAL CHANGELOG: v1.3.0-OWNER-CORPORATE-ACCESS-INSPECTION adds an authenticated, exact-tenant, read-only Owner self-diagnostic of active TENANT_OWNER assignment and current corporate-evidence authorization decisions; never creates IAM, grants or corporate verification.
 CHANGELOG: v1.2.1-INDEPENDENT-CIPC-REVIEW-QUEUE exposes a bounded, redacted independently authorized current-disclosure review queue while rejecting the Founder's own principal across capacity switches.
@@ -66,7 +67,15 @@ TENANT = "WILSYTENANT-4CD2FZ4O"
 COLLECTION = "founder_corporate_evidence"
 EVENTS = "founder_corporate_evidence_events"
 MAX_PDF_BYTES = 8 * 1024 * 1024
-_ALLOWED_KINDS = ("CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE")
+_ALLOWED_KINDS = ("CIPC_COR14_3", "CIPC_COR14_1A", "CIPC_CURRENT_DISCLOSURE")
+# Exact original CIPC CoR14.1A obtained from the user's Gmail registration
+# package (30 October 2024), reviewed outside Git. Retain fingerprint only,
+# never PDF bytes or an initial director's identity number.
+_ORIGINAL_COR141A_SHA512 = (
+    "16d1f78d78525c851e21bf616fe33d2ce7ee9269a820a4584afab63f486"
+    "c362eaf330b053e18a14496caa5d892661762055897a8ab5192b2b19703bedc960c40"
+)
+_ORIGINAL_COR141A_APPOINTMENT_DATE = date(2024, 10, 2)
 router = APIRouter(prefix="/api/hr/founder/corporate-evidence", tags=["Founder corporate evidence"])
 _READ = RequireTenantAuthorization(
     "hr:corporate_evidence:read", "hr_corporate_evidence_read",
@@ -115,13 +124,14 @@ class CorporateEvidencePublic(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     evidence_id: str
-    document_kind: Literal["CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE"]
+    document_kind: Literal["CIPC_COR14_3", "CIPC_COR14_1A", "CIPC_CURRENT_DISCLOSURE"]
     claimed_document_date: date
     status: Literal["UPLOAD_PENDING", "CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED"]
     registered_at: datetime
     linked_to_existing_principal: bool = True
     current_director_verified: bool = False
     independent_review_recorded: bool = False
+    original_director_appointment_documented: bool = False
 
 
 def _source():
@@ -185,6 +195,12 @@ def _public(row: dict[str, Any]) -> dict[str, Any]:
         status=row["status"],
         registered_at=row["registered_at"],
         independent_review_recorded=row["status"]=="INDEPENDENT_REVIEW_RECORDED",
+        original_director_appointment_documented=(
+            row.get("document_kind") == "CIPC_COR14_1A"
+            and row.get("sha512") == _ORIGINAL_COR141A_SHA512
+            and row.get("claimed_document_date") == _ORIGINAL_COR141A_APPOINTMENT_DATE.isoformat()
+            and row.get("status") in ("CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED")
+        ),
     ).model_dump(mode="json")
 
 
@@ -344,6 +360,13 @@ def read_director_verification_readiness(
     certificate = next((row for row in rows if row.get("document_kind") == "CIPC_COR14_3"
                         and row.get("status") in
                         ("CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED")), None)
+    initial_appointment = next((
+        row for row in rows
+        if row.get("document_kind") == "CIPC_COR14_1A"
+        and row.get("sha512") == _ORIGINAL_COR141A_SHA512
+        and row.get("claimed_document_date") == _ORIGINAL_COR141A_APPOINTMENT_DATE.isoformat()
+        and row.get("status") in ("CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED")
+    ), None)
     observation = next((row for row in images if row.get("status") ==
                         "CUSTODIED_PENDING_INDEPENDENT_VERIFICATION"), None)
     if current:
@@ -355,6 +378,9 @@ def read_director_verification_readiness(
     elif observation:
         state, step = ("CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED",
                        "OFFICIAL_CURRENT_DISCLOSURE_REQUIRED")
+    elif initial_appointment:
+        state, step = ("INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED",
+                       "CURRENT_DIRECTOR_STANDING_CONFIRMATION_REQUIRED")
     elif certificate:
         state, step = ("REGISTRATION_CERTIFICATE_HELD",
                        "OFFICIAL_CURRENT_DISCLOSURE_REQUIRED")
@@ -365,6 +391,13 @@ def read_director_verification_readiness(
         "tenant_id": TENANT,
         "status": state, "next_step": step,
         "certificate_evidence_id": certificate.get("evidence_id") if certificate else None,
+        "initial_director_appointment_documented": bool(initial_appointment),
+        "initial_director_appointment_date": (
+            _ORIGINAL_COR141A_APPOINTMENT_DATE.isoformat() if initial_appointment else None
+        ),
+        "initial_director_appointment_evidence_id": (
+            initial_appointment.get("evidence_id") if initial_appointment else None
+        ),
         "current_disclosure_evidence_id": (current or held or {}).get("evidence_id"),
         "enquiry_observation_evidence_id": observation.get("evidence_id") if observation else None,
         "current_director_verified": False,
@@ -376,7 +409,7 @@ def read_director_verification_readiness(
 
 @router.post("", status_code=201)
 async def register_corporate_evidence(
-    document_kind: Literal["CIPC_COR14_3", "CIPC_CURRENT_DISCLOSURE"] = Form(...),
+    document_kind: Literal["CIPC_COR14_3", "CIPC_COR14_1A", "CIPC_CURRENT_DISCLOSURE"] = Form(...),
     claimed_document_date: date = Form(...),
     file: UploadFile = File(...),
     idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=16, max_length=120),
@@ -912,7 +945,7 @@ async def register_enterprise_enquiry_observation(
 
 
 # ARTIFACT: tools/eos/api/founder_corporate_evidence_router.py
-# VERSION: v1.6.0-CIPC-DIRECTOR-VERIFICATION-READINESS
+# VERSION: v1.7.0-CIPC-ORIGINAL-DIRECTOR-APPOINTMENT
 # AUTHORITY BOUNDARY: Exact Owner/IAM plus unique active Founder designation; custody does not verify appointment.
 # TENANT POSTURE: One exact authenticated company and principal; no other employer's evidence.
 # FAIL-CLOSED POSTURE: KMS misconfiguration, incomplete upload and absent independent CIPC verification never become director truth.
