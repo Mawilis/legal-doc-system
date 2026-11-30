@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS protected offer dispatch worker composition.
-VERSION: v1.0.0-EXACT-ROLE-OFFER-DISPATCH-WORKER
+VERSION: v1.0.1-PYMONGO-CLIENT-ADMISSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit one dedicated AWS role, claim a tenant-bound delivery intent, check protected source, call SES once, and persist provider result.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_dispatch_worker.py
 COLLABORATION / OWNERSHIP: Dedicated worker scheduler, EOS protected applicant source loader, signed candidate offer custody and live portal verifier.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-EXACT-ROLE-OFFER-DISPATCH-WORKER enforces exact IAM role assumption, transactionally durable outbox claims, pre-provider source validation and no auto-retry of uncertain SES side effects.
+CHANGELOG: v1.0.1-PYMONGO-CLIENT-ADMISSION admits PyMongo 4.x clients by explicit None check without unsafe truthiness or bypassing worker identity.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-ROLE-OFFER-DISPATCH-WORKER enforces exact IAM role assumption, transactionally durable outbox claims, pre-provider source validation and no auto-retry of uncertain SES side effects.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; AWS SES.
 SECURITY / PRIVACY POSTURE: Does not log recipient PII or token; source loader must verify live portal, contact consent and signed exact-version offer custody.
 TENANT BOUNDARY: Every claim/read/receipt uses exact supplied tenant and offer.
@@ -56,7 +56,7 @@ class OfferDispatchWorker:
         self.region = region
         self.expected_role_arn = expected_role_arn
         self.source_resolver = resolve_verified_source
-        if not mongo_client or database is None or not sts_client or not ses_client:
+        if mongo_client is None or database is None or sts_client is None or ses_client is None:
             raise OfferDispatchWorkerError("OFFER_WORKER_DEPENDENCY_UNAVAILABLE")
         if not callable(resolve_verified_source):
             raise OfferDispatchWorkerError("OFFER_WORKER_VERIFIED_SOURCE_RESOLVER_REQUIRED")
@@ -178,7 +178,7 @@ class OfferDispatchWorker:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_dispatch_worker.py
-# VERSION: v1.0.0-EXACT-ROLE-OFFER-DISPATCH-WORKER
+# VERSION: v1.0.1-PYMONGO-CLIENT-ADMISSION
 # AUTHORITY BOUNDARY: Independent exact IAM assumed-role admission; no browser route.
 # TENANT POSTURE: Worker claims and receipts restricted by exact tenant and offer.
 # FAIL-CLOSED POSTURE: No verified portal/contact/document means no SES call; ambiguous outcome quarantined.
