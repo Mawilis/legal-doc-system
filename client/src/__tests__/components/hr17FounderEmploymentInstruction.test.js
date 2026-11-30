@@ -111,7 +111,8 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
   });
   it('keeps HR17 form collapsed until explicitly requested and shows status in compact row',()=>{
     expect(source).toContain("const [instructionExpanded,setInstructionExpanded]=useState(false)");
-    expect(source).toContain("setInstructionExpanded(false);setInstructionStart('')");
+    expect(source).toContain("setInstructionExpanded(false);setLifecycleMode('NONE')");
+    expect(source).toContain("setInstructionStart('')");
     expect(source).toContain('aria-expanded={instructionExpanded}');
     expect(source).toContain('aria-controls="founderEmploymentInstructionDetails"');
     expect(source).toContain("onClick={()=>setInstructionExpanded(open=>!open)}");
@@ -128,7 +129,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('<summary>View EOS instruction and audit evidence</summary>');
     expect(source).toContain('existingInstruction.instruction_id');
     expect(source).toContain('existingInstruction.execution_id');
-    expect(source).toContain("instructionSubmit.status==='SAVED'&&<div>");
+    expect(source).toContain("(instructionSubmit.status==='SAVED'||lifecycleResult.status==='SAVED')&&<div>");
     expect(source).toContain('Immutable audit confirmed');
     expect(source).toContain("instructionSubmit.status==='SAVED'&&!existingInstruction");
     expect(source).not.toContain('EOS HTTP 201 · {');
