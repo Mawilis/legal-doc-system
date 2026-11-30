@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
- * VERSION: v1.1.0-REASON-PROPOSAL-CERT
+ * VERSION: v1.1.1-SUBMISSION-ERROR-READBACK-CERT
  * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
  * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-11-30
- * CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
+ * CHANGELOG: v1.1.1-SUBMISSION-ERROR-READBACK-CERT verifies precise EOS error surfacing and read-only reconciliation of ambiguous POST outcomes.\n * HISTORICAL CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
  * COMPLIANCE: AGENTS.md, POPIA section 19.
  * SECURITY / PRIVACY POSTURE: No real employment terms, PII, or secrets.
  * TENANT BOUNDARY: Existing authenticated canonical Founder context only.
@@ -58,6 +58,17 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).not.toContain('placeholder="Explain the employment agreement preparation request (30 characters minimum)"');
     expect(source).toContain("instructionReason.trim().length<30");
   });
+  it('shows actual EOS POST status and performs only read-only reconciliation after failure',()=>{
+    expect(source).toContain('const http=error?.response?.status;');
+    expect(source).toContain("raw?.detail??raw?.error_code??raw?.code");
+    expect(source).toContain("const items=await refreshInstructions()");
+    expect(source).toContain("item.link_id===verifiedLink.link_id");
+    expect(source).toContain("item.intended_start_date===instructionStart");
+    expect(source).toContain("'POST HTTP '+http");
+    expect(source).toContain("' Do not resubmit until the cause is resolved.'");
+    expect(source).toContain("No matching FEI record was returned by readback.");
+    expect(source).not.toContain("'No confirmed persisted instruction. Retry with the same command key after verifying EOS.'");
+  });
   it('has functional explicit calendar and leaves employment unadmitted',()=>{
     expect(source).toContain('aria-label="Choose employment start date"');
     expect(source).toContain('aria-expanded={instructionCalendarOpen}');
@@ -71,7 +82,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
-// VERSION: v1.1.0-REASON-PROPOSAL-CERT
+// VERSION: v1.1.1-SUBMISSION-ERROR-READBACK-CERT
 // AUTHORITY BOUNDARY: No client approval or employment creation.
 // TENANT POSTURE: Canonical EOS source only.
 // FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.
