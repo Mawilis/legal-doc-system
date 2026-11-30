@@ -566,7 +566,7 @@ export default function FounderEmploymentReadiness({
       sign an offer, issue payroll or grant IAM. A role-name match alone is not a verified
       position-to-headcount binding. {custodiedCor143
         ?'The CoR14.3 certificate is held in protected EOS custody; current-director verification remains outstanding.'
-        :'A CIPC source document must be registered in protected EOS custody before corporate appointment verification can proceed.'}
+        :'A CIPC source document must be registered in the protected evidence service before corporate appointment verification can proceed.'}
     </p>
   </section>;
 }
