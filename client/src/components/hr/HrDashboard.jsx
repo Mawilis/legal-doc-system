@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.43.0-TRUTHFUL-DISPATCH-STATUS
- * CHANGELOG: v2.43.0-TRUTHFUL-DISPATCH-STATUS distinguishes dispatch queued, provider accepted, recipient delivered and failure from exact EOS receipt, keeping former SENT state from implying candidate delivery.
+ * VERSION: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE
+ * CHANGELOG: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE gives authorized HR exact-reference search, status filtering and expiry-aware sorting across canonical EOS pages, with source-backed matching totals and reset.
+ * HISTORICAL CHANGELOG: v2.43.0-TRUTHFUL-DISPATCH-STATUS distinguishes dispatch queued, provider accepted, recipient delivered and failure from exact EOS receipt, keeping former SENT state from implying candidate delivery.
  * HISTORICAL CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
  * HISTORICAL CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
  * HISTORICAL CHANGELOG: v2.42.0-COMPACT-CONTRAST-OFFER-ACTIONS replaces oversized Offers stack with compact explicit verified-source chips, strong-contrast KPI numbers, source-based ghost states and four wired stage actions respecting EOS states.
@@ -2510,6 +2511,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const workforceDetailSequenceRef = useRef(0);
   const [workforceSearchDraft, setWorkforceSearchDraft] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [offerFilterDraft,setOfferFilterDraft]=useState({kind:'offer_id',identity:'',status:'',sort:'newest'});
+  const [offerFilters,setOfferFilters]=useState({status:'',offer_id:'',candidate_id:'',sort:'newest'});
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showProfilePanel, setShowProfilePanel] = useState(false);
@@ -2914,7 +2917,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       pushFeedback(resolveHrErrorFeedback(error, 'HR summary unavailable'));
       return { status: failureState };
     }
-  }, [invalidateHrSessionScope, pushFeedback, tenantId, tenantScopeKey]);
+  }, [invalidateHrSessionScope, pushFeedback, tenantId, tenantScopeKey, offerFilters]);
 
   /**
    * @function fetchTabData
@@ -2969,7 +2972,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         };
       },
       candidates: () => hrService.getHiringCandidates(tenantId, params),
-      offers: () => hrService.getHiringOffers(tenantId, params),
+      offers: () => hrService.getHiringOffers(tenantId, {...params,...offerFilters}),
       jobOpenings: async () => {
         // Existing canonical governed requisition source; do not call the
         // retired BFF /hr/recruitment/openings prototype route.
@@ -6124,6 +6127,58 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     className="min-h-9 rounded-lg border border-blue-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Open hiring pipeline</button>
                 </div>
               </div>
+              <form className="mt-3 flex flex-wrap items-end gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
+                aria-label="Search and filter authorized offers"
+                onSubmit={event=>{
+                  event.preventDefault();
+                  const identity=offerFilterDraft.identity.trim();
+                  if(identity.length>180)return;
+                  setOfferFilters({
+                    status:offerFilterDraft.status,
+                    offer_id:offerFilterDraft.kind==='offer_id'?identity:'',
+                    candidate_id:offerFilterDraft.kind==='candidate_id'?identity:'',
+                    sort:offerFilterDraft.sort,
+                  });
+                  setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
+                }}>
+                <label className="grid min-w-[116px] gap-1 text-[11px] font-bold text-slate-800">
+                  Search by
+                  <select value={offerFilterDraft.kind} onChange={event=>setOfferFilterDraft(previous=>({...previous,kind:event.target.value}))}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
+                    <option value="offer_id">Offer ID</option><option value="candidate_id">Candidate ID</option>
+                  </select>
+                </label>
+                <label className="grid min-w-[150px] flex-1 gap-1 text-[11px] font-bold text-slate-800">
+                  Exact reference
+                  <input value={offerFilterDraft.identity} maxLength={180} placeholder="Search authorized ID"
+                    onChange={event=>setOfferFilterDraft(previous=>({...previous,identity:event.target.value}))}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900"/>
+                </label>
+                <label className="grid min-w-[125px] gap-1 text-[11px] font-bold text-slate-800">
+                  Status
+                  <select value={offerFilterDraft.status} onChange={event=>setOfferFilterDraft(previous=>({...previous,status:event.target.value}))}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
+                    <option value="">All statuses</option>
+                    {['DRAFT','SUBMITTED','APPROVED','REJECTED','SENT','ACCEPTED','DECLINED','WITHDRAWN','EXPIRED'].map(x=><option key={x} value={x}>{x.replaceAll('_',' ')}</option>)}
+                  </select>
+                </label>
+                <label className="grid min-w-[125px] gap-1 text-[11px] font-bold text-slate-800">
+                  Order
+                  <select value={offerFilterDraft.sort} onChange={event=>setOfferFilterDraft(previous=>({...previous,sort:event.target.value}))}
+                    className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900">
+                    <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="expiry_soon">Expiry soon</option>
+                  </select>
+                </label>
+                <button type="submit" className="min-h-9 rounded-md bg-blue-900 px-3 text-xs font-bold text-white hover:bg-blue-800">Apply filters</button>
+                <button type="button" onClick={()=>{
+                  setOfferFilterDraft({kind:'offer_id',identity:'',status:'',sort:'newest'});
+                  setOfferFilters({status:'',offer_id:'',candidate_id:'',sort:'newest'});
+                  setPageStates(previous=>({...previous,offers:{...previous.offers,offset:0}}));
+                }} className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900">Reset</button>
+              </form>
+              {offersPageVerified&&<p role="status" className="mt-1 text-[11px] font-medium text-slate-700">
+                {datasets.offers.total} matching authorized {datasets.offers.total===1?'offer':'offers'} across all EOS pages · {offerVisibleRows.length} on this page.
+              </p>}
               <div className="mt-3 flex flex-wrap items-stretch gap-2" aria-label="Source readiness">
                 {[
                   ['Candidate selection',datasetReadStates.candidates],
@@ -6946,7 +7001,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.43.0-TRUTHFUL-DISPATCH-STATUS
+ * VERSION: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
