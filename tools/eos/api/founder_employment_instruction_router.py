@@ -387,11 +387,16 @@ def _mutate_instruction(*, instruction_id, expected_revision, actor, action,
                         "last_event_type": event_type})
         # The original instruction and its command fingerprint remain immutable.
         # Use a CAS revision to prohibit concurrent, stale and duplicate writes.
-        result = instructions.update_one(
-            {"tenant_id": TENANT, "principal_id": actor,
-             "instruction_id": instruction_id, "revision": revision,
-             "status": "PREPARED_AGREEMENT_REQUIRED"},
-            {"$set": updates}, session=session)
+        # Pre-lifecycle FEI records are revision 1 without a stored revision field.
+        # Their first amendment must match absence, never overwrite arbitrary state.
+        cas = {"tenant_id": TENANT, "principal_id": actor,
+               "instruction_id": instruction_id,
+               "status": "PREPARED_AGREEMENT_REQUIRED"}
+        if "revision" in row:
+            cas["revision"] = revision
+        else:
+            cas["revision"] = {"$exists": False}
+        result = instructions.update_one(cas, {"$set": updates}, session=session)
         if result.modified_count != 1:
             raise HTTPException(409, "FOUNDER_EMPLOYMENT_CONCURRENT_CHANGE")
         events.insert_one({
