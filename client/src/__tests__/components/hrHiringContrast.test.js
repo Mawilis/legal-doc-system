@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION
+ * VERSION: v1.15.0-HR18-ENTERPRISE-OFFER-REGISTER-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION certifies one Offers heading, natively collapsed tenant-keyed advanced tools, zero-count panel suppression and preserved EOS source/action contracts.
+ * CHANGELOG: v1.15.0-HR18-ENTERPRISE-OFFER-REGISTER-CERT certifies EOS-derived offer register, source-backed status tabs/search/sort, per-record details and action guards, paged list and absence of duplicate generic table or fabricated bulk transitions.
+ * HISTORICAL CHANGELOG: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION checks single heading and closed advanced tooling.
  * HISTORICAL CHANGELOG: v1.13.0-HR18-OFFERS-CONTRAST-REGRESSION protects readable navy on light Offers surfaces.
  * HISTORICAL CHANGELOG: v1.12.1-SOURCE-TRUTH-DISPATCH-CERT aligns prior step-three test with queued-not-delivered offer semantics.
  * HISTORICAL CHANGELOG: v1.12.0-SERVER-QUERY-AND-DELIVERY-CERT verifies canonical server-side offer identity/status/sort controls plus accurate page totals without weakening source readiness.
@@ -16,7 +17,7 @@
  * HISTORICAL CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
  * HISTORICAL CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
  * HISTORICAL CHANGELOG: v1.9.1-OFFERS-GUIDED-COMPOSER-CERT verifies independent three-source read, immutable selected candidate/requisition, generated draft reference and source-gated offer commands.\n * HISTORICAL CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.15.0-HR18-ENTERPRISE-OFFER-REGISTER-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -123,6 +124,52 @@ describe('HR18 Offers final action-first layout acceptance',()=>{
     expect(dashboard).toContain("beginHiringCommand('offerDecision',submitted)");
     expect(dashboard).toContain("beginHiringCommand('offerSend',approved)");
     expect(dashboard).toContain('Dispatch intent is not proof of recipient delivery.');
+  });
+});
+
+describe('HR18 enterprise offers register data and authority',()=>{
+  it('builds actual offer rows only from verified EOS data and never invents examples',()=>{
+    expect(dashboard).toContain('const offerVisibleRows=offersPageVerified?datasets.offers.items:[]');
+    expect(dashboard).toContain('data-testid="offers-register"');
+    expect(dashboard).toContain('aria-label="Offer records"');
+    expect(dashboard).toContain('offerVisibleRows.map(item=>');
+    expect(dashboard).toContain('Offer {item.offer_id}');
+    expect(dashboard).toContain('Candidate {item.candidate_id} · Requisition {item.requisition_id}');
+    expect(dashboard).toContain('Revision {item.revision}');
+    expect(dashboard).toContain('aria-label="Authorized employment offers"');
+    expect(dashboard).toContain('data-testid="offers-register-empty"');
+    expect(dashboard).not.toContain('Example offer #');
+  });
+
+  it('exposes EOS-scoped status facets and the exact server search on the offer register',()=>{
+    expect(dashboard).toContain('aria-label="Offer status filters"');
+    expect(dashboard).toContain("['All',''],['Awaiting decision','SUBMITTED'],['Approved','APPROVED'],['Draft','DRAFT']");
+    expect(dashboard).toContain('aria-pressed={offerFilters.status===status}');
+    expect(dashboard).toContain('setOfferFilters(previous=>({...previous,status}))');
+    expect(dashboard).toContain('aria-label="Offer search and sorting"');
+    expect(dashboard).toContain('aria-label="Search and filter authorized offers"');
+    expect(dashboard).toContain('offer_id:offerFilterDraft.kind');
+    expect(dashboard).toContain('candidate_id:offerFilterDraft.kind');
+    expect(dashboard).toContain('aria-label="Offer page navigation"');
+    expect(dashboard).toContain('updatePageOffset(true)');
+    expect(dashboard).toContain('updatePageOffset(false)');
+    expect(dashboard).toContain("setOfferFilters({status:'',offer_id:'',candidate_id:'',sort:'newest'})");
+  });
+
+  it('keeps each independent decision gated by actual offer state and source truth',()=>{
+    expect(dashboard).toContain("item.status==='DRAFT'?'offerSubmit':item.status==='SUBMITTED'?'offerDecision':item.status==='APPROVED'?'offerSend':null");
+    expect(dashboard).toContain("item.status==='SUBMITTED'&&item.current_principal_is_maker===true");
+    expect(dashboard).toContain("disabled={hiringCommandState.status==='PENDING'||makerReview}");
+    expect(dashboard).toContain('onClick={()=>beginHiringCommand(action,item)}');
+    expect(dashboard).toContain('The maker cannot approve their own offer.');
+    expect(dashboard).toContain("item.delivery_state==='DELIVERED'?'Recipient delivery confirmed'");
+    expect(dashboard).toContain("item.delivery_state==='PROVIDER_ACCEPTED'?'Provider accepted · delivery unconfirmed'");
+    expect(dashboard).toContain("item.delivery_state==='PENDING_DISPATCH'?'Dispatch queued · not delivered'");
+    expect(dashboard).toContain('Delivery not independently proven');
+    expect(dashboard).toContain('item.status.replaceAll');
+    expect(dashboard).toContain("activeTab!=='offers' && isSourceConnected && isVerifiedReadState(shownState)");
+    expect(dashboard).not.toContain('approveSelectedOffers');
+    expect(dashboard).not.toContain('sendAllOffers');
   });
 });
 
@@ -370,7 +417,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION
+ * VERSION: v1.15.0-HR18-ENTERPRISE-OFFER-REGISTER-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
