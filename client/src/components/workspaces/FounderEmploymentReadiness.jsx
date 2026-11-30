@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION
+ * VERSION: v1.6.1-EMPLOYMENT-FORM-LAYOUT
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -59,6 +59,23 @@ const css=`
 .founderEmployment__upload label{display:grid;gap:5px;font-size:12px;font-weight:700}
 .founderEmployment__upload input,.founderEmployment__upload select{background:#fff;border:1px solid #a0b5d2;padding:10px;border-radius:8px;min-height:43px;color:#193854;-webkit-text-fill-color:#193854}
 .founderEmployment__upload button{align-self:end}
+
+/* HR17 task-first agreement request: scoped fields do not inherit the PDF upload grid. */
+.founderEmployment__instructionForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;row-gap:16px;align-items:start;width:100%;max-width:100%;min-width:0}
+.founderEmployment__instructionField{display:flex!important;flex-direction:column;gap:7px;min-width:0;width:100%;font-size:13px!important;font-weight:700;line-height:1.35}
+.founderEmployment__instructionField>span:first-child{display:block}
+.founderEmployment__instructionForm .founderEmployment__datePicker,.founderEmployment__instructionForm .founderEmployment__dateRow{width:100%;max-width:100%;min-width:0}
+.founderEmployment__instructionForm .founderEmployment__dateRow input{width:100%;min-width:0;min-height:44px;box-sizing:border-box}
+.founderEmployment__instructionForm .founderEmployment__dateRow button{flex:none;align-self:stretch;white-space:nowrap;min-height:44px}
+.founderEmployment__instructionReason{box-sizing:border-box;display:block!important;width:100%!important;min-width:0;min-height:94px!important;height:auto;resize:vertical;padding:10px 12px!important;border:1px solid #9db2d1!important;border-radius:8px!important;background:#fff!important;color:#183450!important;-webkit-text-fill-color:#183450!important;font:inherit;font-weight:500!important;line-height:1.45}
+.founderEmployment__instructionReason:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.founderEmployment__instructionAck{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;font-size:12px!important;font-weight:500!important;line-height:1.5;cursor:pointer}
+.founderEmployment__instructionForm .founderEmployment__instructionAck input[type="checkbox"]{width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px;margin:1px 0 0!important;padding:0!important;accent-color:#146b52}
+.founderEmployment__instructionActions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.founderEmployment__instructionForm .founderEmployment__instructionActions button{min-width:220px;align-self:auto}
+.founderEmployment__instructionHelp{font-size:12px;color:#49617c!important;-webkit-text-fill-color:#49617c!important}
+@media(max-width:760px){.founderEmployment__instructionForm{grid-template-columns:minmax(0,1fr)}.founderEmployment__instructionForm .founderEmployment__dateRow{flex-wrap:wrap}.founderEmployment__instructionActions button{width:100%}}
+
 .founderEmployment__datePicker{display:grid;gap:7px;min-width:0}
 .founderEmployment__dateRow{display:flex;gap:7px;min-width:0}
 .founderEmployment__dateRow input{flex:1;min-width:0;cursor:pointer}
@@ -720,8 +737,8 @@ export default function FounderEmploymentReadiness({
           <p>Signed agreement and identity-bound acceptance required before employee admission.</p>
         </div>
         :currentInstructions.status==='VERIFIED'
-          ?<form className="founderEmployment__upload" onSubmit={submitInstruction}>
-            <label>Intended employment start date
+          ?<form className="founderEmployment__instructionForm" onSubmit={submitInstruction}>
+            <label className="founderEmployment__instructionField"><span>Intended employment start date</span>
               <span className="founderEmployment__datePicker">
                 <span className="founderEmployment__dateRow">
                   <input type="text" readOnly required value={instructionStart} placeholder="Choose start date"
@@ -754,19 +771,23 @@ export default function FounderEmploymentReadiness({
                 </span>}
               </span>
             </label>
-            <label>Instruction reason
-              <textarea required minLength={30} maxLength={2000} rows={2}
+            <label className="founderEmployment__instructionField"><span>Instruction reason</span>
+              <textarea className="founderEmployment__instructionReason" required minLength={30} maxLength={2000} rows={3}
+                placeholder="Explain the employment agreement preparation request (30 characters minimum)"
                 value={instructionReason} onChange={event=>setInstructionReason(event.target.value)} />
             </label>
-            <label style={{gridColumn:'1 / -1',display:'flex',alignItems:'start',gap:9}}>
+            <label className="founderEmployment__instructionAck">
               <input type="checkbox" checked={instructionAcknowledged}
                 onChange={event=>setInstructionAcknowledged(event.target.checked)} required/>
               Request agreement preparation only; this does not sign a contract or admit an employee.
             </label>
-            <button type="submit" className="founderEmployment__button"
-              disabled={!instructionAcknowledged||!instructionStart||instructionReason.trim().length<30||instructionSubmit.status==='PENDING'}>
-              {instructionSubmit.status==='PENDING'?'Recording…':'Request employment agreement'}
-            </button>
+            <div className="founderEmployment__instructionActions">
+              <button type="submit" className="founderEmployment__button"
+                disabled={!instructionAcknowledged||!instructionStart||instructionReason.trim().length<30||instructionSubmit.status==='PENDING'}>
+                {instructionSubmit.status==='PENDING'?'Recording…':'Request employment agreement'}
+              </button>
+              <span className="founderEmployment__instructionHelp">A signed agreement and identity-bound acceptance remain separate steps.</span>
+            </div>
           </form>
           :<p className="founderEmployment__notice" role="alert">
             {currentInstructions.status==='PENDING'?'Checking employment instruction source…'
@@ -790,7 +811,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION
+// VERSION: v1.6.1-EMPLOYMENT-FORM-LAYOUT
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
