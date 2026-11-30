@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE
- * CHANGELOG: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE moves source-backed candidate preparation and pending offer actions above the fold; relegates verification, filters, static counts and navigation to accessible disclosures while preserving EOS handlers and evidence truth.\n * HISTORICAL CHANGELOG: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE adds authorized reference search, filters and server pagination.
+ * VERSION: v2.45.1-OFFERS-CONTRACT-COPY-ACCESSIBILITY
+ * CHANGELOG: v2.45.1-OFFERS-CONTRACT-COPY-ACCESSIBILITY preserves verified multi-page eligibility copy and sentence-case task label while retaining the task-first workbench.\n * HISTORICAL CHANGELOG: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE brings verified candidate and pending-offer actions above the fold and collapses static source/filter/count disclosures.\n * HISTORICAL CHANGELOG: v2.44.0-OFFERS-SERVER-FILTERED-WORKQUEUE adds authorized reference search, filters and server pagination.
  * HISTORICAL CHANGELOG: v2.43.0-TRUTHFUL-DISPATCH-STATUS distinguishes dispatch queued, provider accepted, recipient delivered and failure from exact EOS receipt, keeping former SENT state from implying candidate delivery.
  * HISTORICAL CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
  * HISTORICAL CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
@@ -6133,7 +6133,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <section className="mt-4 rounded-xl border border-[#b8cbe0] bg-white p-4 shadow-sm" aria-label="Your next offer task" data-testid="offer-next-task">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-bold tracking-wide text-[#315a84]">NEXT ACTION</p>
+                    <p className="text-[11px] font-bold tracking-wide text-[#315a84]">Next action</p>
                     {!offerCandidatesPageVerified||!offerRolesPageVerified
                       ? <>
                         <h4 className="mt-1 text-base font-bold text-[#102a43]">Verify your hiring sources</h4>
@@ -6174,7 +6174,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 {offerPendingCandidates.length>0&&<p role="status" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
                   {offerPendingCandidates.length} selected candidate(s) have no matching approved requisition on this page. Review headcount before preparing their offers.
                 </p>}
-                {offerListHasMore&&<p className="mt-2 text-xs text-[#425a73]">Additional authorized pages exist. This is not a tenant-wide eligibility count.</p>}
+                {offerListHasMore&&<p className="mt-2 text-xs text-[#425a73]">Additional records exist on other authorized pages; this is not a tenant-wide eligibility count.</p>}
               </section>
               {offersPageVerified&&offerVisibleRows.some(item=>['DRAFT','SUBMITTED','APPROVED'].includes(item.status))&&
                 <section className="mt-3 rounded-xl border border-slate-200 bg-white p-3" aria-label="Offers requiring work">
@@ -7050,7 +7050,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.45.0-HR18-OFFERS-ACTION-FIRST-WORKSPACE
+ * VERSION: v2.45.1-OFFERS-CONTRACT-COPY-ACCESSIBILITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
