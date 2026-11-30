@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD
+ * VERSION: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
+ * CHANGELOG: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT certifies the primary candidate picker remains locked until independent authoritative offers, candidate and approved requisition reads; preserves source paging, denial and maker-checker assertions.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
  * HISTORICAL CHANGELOG: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT certifies ten-stage source truth and distinct verification semantics.\n * HISTORICAL CHANGELOG: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST certifies source filters across EOS transport.\n * HISTORICAL CHANGELOG: v1.17.0-HR18-EXACT-BUSINESS-FACETS-CERT certifies supported real offer facets.\n * HISTORICAL CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT distinguishes denial, authentication and unavailable source.
  * HISTORICAL CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT rejects same-person offer approval UI.
  * HISTORICAL CHANGELOG: v1.15.1-HR18-CANONICAL-OFFER-TERMS-CERT reads nested EOS offer.terms.
@@ -124,7 +124,7 @@ describe('HR18 Offers final action-first layout acceptance',()=>{
     expect(dashboard).toContain("!offerCandidatesPageVerified && <p role=\"status\"");
     expect(dashboard).toContain('No employment offers have been recorded for this employer.');
     expect(dashboard).toContain('data-testid="offer-next-task"');
-    expect(dashboard).toContain('No eligible selected candidate on the current verified pages.');
+    expect(dashboard).toContain('No selected candidate with an approved requisition on the verified pages.');
     expect(dashboard).toContain('beginVerifiedOffer(candidate)');
     expect(dashboard).toContain("beginHiringCommand('offerDecision',submitted)");
     expect(dashboard).toContain("beginHiringCommand('offerSend',approved)");
@@ -134,15 +134,15 @@ describe('HR18 Offers final action-first layout acceptance',()=>{
 
 describe('HR18 offer authority truth in operating surface',()=>{
   it('never treats verified candidates as proof of authorized offer access',()=>{
-    expect(dashboard).toContain('!offersPageVerified\n                      ? <>');
+    expect(dashboard).toContain('const offerCreationReady=offersPageVerified&&offerCandidatesPageVerified&&offerRolesPageVerified');
     expect(dashboard).toContain('Offer access denied');
     expect(dashboard).toContain('Sign in required');
     expect(dashboard).toContain('Offer source unavailable');
     expect(dashboard).toContain('EOS has not granted this session access');
     expect(dashboard).toContain('Existing records and permissions have not been inferred.');
     expect(dashboard).toContain('Offer records denied by EOS');
-    expect(dashboard).toContain('!offersPageVerified && [HR_READ_STATE.ACCESS_DENIED,HR_READ_STATE.AUTHENTICATION_REQUIRED]');
-    expect(dashboard).toContain('!offersPageVerified||!offerCandidatesPageVerified||!offerRolesPageVerified');
+    expect(dashboard).toContain('disabled={!offerCreationReady||!offerCreationSelection||!offerCreationRole');
+    expect(dashboard).toContain('datasetReadStates.offers?.status===HR_READ_STATE.ACCESS_DENIED');
     expect(dashboard).toContain('const offerVisibleRows=offersPageVerified?datasets.offers.items:[]');
   });
 });
@@ -386,7 +386,7 @@ describe('HR Offers governed task-first workbench',()=>{
     expect(dashboard).toContain("No employment offers have been recorded for this employer.");
     expect(dashboard).toContain("offersPageVerified?count:'—'");
     expect(dashboard).toContain('Offer counts reflect this authorized EOS page only.');
-    expect(dashboard).toContain('Additional records exist on other authorized pages; this is not a tenant-wide eligibility count.');
+    expect(dashboard).toContain('Additional authorized pages exist; this is not a tenant-wide eligibility count.');
   });
   it('admits preparation only from selected candidates linked to approved roles on exact verified pages',()=>{
     expect(dashboard).toContain('const offerCandidatesPageVerified=isVerifiedReadState(datasetReadStates.candidates)');
@@ -545,7 +545,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD
+ * VERSION: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
