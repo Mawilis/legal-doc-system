@@ -1,6 +1,18 @@
 # WILSY OS - SOVEREIGN CODEX GOVERNANCE CONTRACT
 
-VERSION: v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION
+TITLE: WILSY OS Sovereign Codex Governance Contract
+EPITOME: Institutional source, authority, lifecycle, semantic status and certification mandate for the whole repository.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/AGENTS.md
+COLLABORATION / OWNERSHIP: WILSY OS sovereign repository governance; applies to all business modules and delivery agents.
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION mandates source-backed accessible state colors, independent mixed truth, compact interaction and exact-head UI tests.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+SECURITY / PRIVACY POSTURE: Fail-closed; no fabricated authority, employee status or evidence verification.
+TENANT BOUNDARY: All tenant-scoped sources and mutations remain explicitly authorized.
+AUTHORITY BOUNDARY: UI semantics do not alter EOS IAM or maker-checker policies.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+
+VERSION: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION
 AUTHORITY: Wilsy OS Core Governance
 SCOPE: Entire repository tree rooted at this file
 STATUS: MANDATORY / FAIL-CLOSED
@@ -274,6 +286,53 @@ CI/governance/observability, mobile/edge/offline, data/search/files/API,
 streaming/security, tenant/organization and subscriptions/entitlements.
 
 ===============================================================================
+16E. SOVEREIGN SEMANTIC STATUS & COMPACT UX MANDATE
+===============================================================================
+
+MANDATORY for every present and future WILSY OS surface, including Owner,
+Headquarters, People, HR, legal operations, intelligence, billing, and any
+new module. A status must convey actual canonical source state—not merely
+decorate a noun, date, action, or technical identifier.
+
+1. SUCCESS / VERIFIED / APPROVED / COMPLETED / PERSISTED: accessible GREEN
+   text and where useful a check icon. Only after authenticated EOS evidence,
+   source readback, or audited record supports the exact claimed completion.
+2. ATTENTION / PENDING VERIFICATION / AWAITING REVIEW / ACTION REQUIRED /
+   EXPIRING OR OVERDUE: accessible AMBER text with an actionable explanation.
+   Pending is never colored green simply because an enclosing source loaded.
+3. DENIED / REJECTED / FAILED / BLOCKED / UNAVAILABLE: accessible RED text
+   with truthful human-readable failure meaning and next available action.
+4. INFORMATIONAL / FUTURE DATE / ID / NEUTRAL CONTEXT: high-contrast BLUE
+   or standard neutral text. Never mark a planned start date as achieved
+   employment. An overdue date switches to AMBER; completed or cancelled
+   historical dates remain context, not a success claim.
+5. LOADING / RECONCILING: neutral text plus an observable progress state;
+   never imply success before a persisted source and required audit agree.
+6. MIXED STATES MUST BE SEPARATED. For example, encrypted evidence custody
+   can be GREEN while director verification remains AMBER. "Source verified"
+   proves successful source access and must not imply the content was approved.
+7. COLORS ARE SEMANTIC TOKENS, NOT KEYWORD SEARCH/REPLACEMENT. Derive tones
+   from explicit canonical statuses and task/date logic, independently from
+   API HTTP 200 or a parent readiness summary. Never fabricate state.
+8. WCAG 2.2 AA contrast, text status words, accessible symbols/roles and
+   visible focus are required. Color alone must never convey meaning.
+   Do not use faded gold on white, low-opacity status text, or subtle colors
+   that make pending/verified visually indistinguishable.
+9. TASK-FIRST DENSITY: compact inline state and actions, stable typography
+   and button size, progressive disclosure for details and audit identifiers.
+   No oversized static cards, duplicate success banners, long repeated
+   internal authorization disclaimers, or dashboard-sized feedback for
+   a single completed command.
+10. CERTIFICATION: every state-bearing frontend change MUST test a verified
+    positive case, a pending/action case, a failed/denied case where relevant,
+    mixed success/pending semantics, and no regression in tenant, capacity,
+    data integrity, or audit boundaries. Exact-head build and browser
+    acceptance must confirm the rendered colors and density.
+
+This mandate is a permanent UI acceptance rule, not permission to change
+EOS data, skip independent verification, or combine Owner and HR authority.
+
+===============================================================================
 17. REQUIRED VERIFICATION
 ===============================================================================
 
@@ -410,9 +469,17 @@ WILSY OS SOVEREIGN GOVERNANCE SEAL
 ===============================================================================
 
 CONTRACT: WILSY OS - SOVEREIGN CODEX GOVERNANCE CONTRACT
-VERSION: v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION
+VERSION: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION
 SCOPE: Entire repository tree
 POSTURE: FAIL-CLOSED
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
 STRUCTURAL MANDATE: HEADER + VERSION + CHANGELOG + END SEAL REQUIRED
 END OF WILSY OS SOVEREIGN GOVERNANCE CONTRACT
+
+# ARTIFACT: AGENTS.md
+# VERSION: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION
+# AUTHORITY BOUNDARY: Repository-wide governance cannot grant IAM or invent EOS business state.
+# TENANT POSTURE: Strict tenant authorization and source evidence required.
+# FAIL-CLOSED POSTURE: Contradictory or unverified status claims fail acceptance.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
