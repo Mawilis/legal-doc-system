@@ -1,12 +1,12 @@
 # TITLE: Issue 300 Verified Founder Ownership Recovery Certification
-# VERSION: v1.2.0-SIGNED-FOUNDER-RUNTIME-CERTIFICATION
+# VERSION: v1.3.0-EXTERNAL-GOVERNANCE-ENROLLMENT-CERTIFICATION
 # AUTHORITY: Exact-head governed EOS owner recovery tests.
 # EPITOME: Certify historyless external-verified recovery, IAM transaction
 # and replay denial without synthetic issuer or production IAM mutation.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/issue-300-ownership-safe-block-certification.yml
 # COLLABORATION / OWNERSHIP: WILSY Core Engineering
 # CERTIFICATION / UPDATE DATE: 2026-11-30
-# CHANGELOG: v1.2.0-SIGNED-FOUNDER-RUNTIME-CERTIFICATION adds real signed
+# CHANGELOG: v1.3.0-EXTERNAL-GOVERNANCE-ENROLLMENT-CERTIFICATION adds real signed
 # provider, purpose-bound KMS, authenticated recovery HTTP and real-Mongo
 # full transaction/replay/rollback/currentness certificates.
 # HISTORICAL CHANGELOG: v1.1.0-AUTHENTICATED-FOUNDER-TRANSACTION-CERTIFICATION checks Founder historyless recovery and strict issuer
@@ -29,9 +29,11 @@ on:
       - "tools/eos/auth/founder_legacy_owner_recovery.py"
       - "tools/eos/auth/founder_owner_recovery_transaction.py"
       - "tools/eos/auth/tenant_ownership_kms.py"
+      - "tools/eos/auth/tenant_ownership_governance_signature.py"
       - "tools/eos/auth/tenant_ownership_signed_provider.py"
       - "tools/eos/auth/founder_owner_recovery_runtime.py"
       - "tests/unit/test_tenant_ownership_kms.py"
+      - "tests/unit/test_tenant_ownership_governance_signature.py"
       - "tests/unit/test_tenant_ownership_signed_provider.py"
       - "tests/unit/test_founder_owner_recovery_http.py"
       - "tests/integration/test_founder_owner_recovery_runtime_real_mongo.py"
@@ -76,9 +78,11 @@ on:
       - "tools/eos/auth/founder_legacy_owner_recovery.py"
       - "tools/eos/auth/founder_owner_recovery_transaction.py"
       - "tools/eos/auth/tenant_ownership_kms.py"
+      - "tools/eos/auth/tenant_ownership_governance_signature.py"
       - "tools/eos/auth/tenant_ownership_signed_provider.py"
       - "tools/eos/auth/founder_owner_recovery_runtime.py"
       - "tests/unit/test_tenant_ownership_kms.py"
+      - "tests/unit/test_tenant_ownership_governance_signature.py"
       - "tests/unit/test_tenant_ownership_signed_provider.py"
       - "tests/unit/test_founder_owner_recovery_http.py"
       - "tests/integration/test_founder_owner_recovery_runtime_real_mongo.py"
@@ -157,6 +161,7 @@ jobs:
             tools/eos/auth/founder_legacy_owner_recovery.py  \
             tools/eos/auth/founder_owner_recovery_transaction.py  \
             tools/eos/auth/tenant_ownership_kms.py \
+            tools/eos/auth/tenant_ownership_governance_signature.py \
             tools/eos/auth/tenant_ownership_signed_provider.py \
             tools/eos/auth/founder_owner_recovery_runtime.py \
             tools/eos/auth/tenant_ownership_trust_root_registry.py  \
@@ -172,6 +177,7 @@ jobs:
             tests/unit/test_founder_legacy_owner_recovery.py  \
             tests/unit/test_founder_owner_recovery_transaction.py  \
             tests/unit/test_tenant_ownership_kms.py \
+            tests/unit/test_tenant_ownership_governance_signature.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
             tests/unit/test_founder_owner_recovery_http.py \
             tests/unit/test_tenant_ownership_trust_root_registry.py  \
@@ -203,6 +209,7 @@ jobs:
             tools/eos/auth/founder_legacy_owner_recovery.py  \
             tools/eos/auth/founder_owner_recovery_transaction.py  \
             tools/eos/auth/tenant_ownership_kms.py \
+            tools/eos/auth/tenant_ownership_governance_signature.py \
             tools/eos/auth/tenant_ownership_signed_provider.py \
             tools/eos/auth/founder_owner_recovery_runtime.py \
             tools/eos/auth/tenant_ownership_trust_root_registry.py  \
@@ -218,6 +225,7 @@ jobs:
             tests/unit/test_founder_legacy_owner_recovery.py  \
             tests/unit/test_founder_owner_recovery_transaction.py  \
             tests/unit/test_tenant_ownership_kms.py \
+            tests/unit/test_tenant_ownership_governance_signature.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
             tests/unit/test_founder_owner_recovery_http.py \
             tests/unit/test_tenant_ownership_trust_root_registry.py  \
@@ -247,6 +255,7 @@ jobs:
             tests/unit/test_founder_legacy_owner_recovery.py \
             tests/unit/test_founder_owner_recovery_transaction.py \
             tests/unit/test_tenant_ownership_kms.py \
+            tests/unit/test_tenant_ownership_governance_signature.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
             tests/unit/test_founder_owner_recovery_http.py \
             tests/unit/test_tenant_ownership_trust_root_registry.py \
@@ -339,7 +348,7 @@ jobs:
         run: docker rm -f wilsy-issue-300-cert-mongo 2>/dev/null || true
 
 # ARTIFACT: .github/workflows/issue-300-ownership-safe-block-certification.yml
-# VERSION: v1.2.0-SIGNED-FOUNDER-RUNTIME-CERTIFICATION
+# VERSION: v1.3.0-EXTERNAL-GOVERNANCE-ENROLLMENT-CERTIFICATION
 # AUTHORITY BOUNDARY: CI tests only; independent verification remains mandatory
 # TENANT POSTURE: exact tenant guard and no customer role leakage
 # FAIL-CLOSED POSTURE: absent trust roots and forged evidence deny
