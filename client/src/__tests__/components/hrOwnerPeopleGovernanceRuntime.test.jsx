@@ -6,7 +6,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Headquarters and Python EOS Organization read.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.6.0-ON-DEMAND-STRUCTURE-CERT checks that records/search stay hidden until expansion, and tenant transitions clear the expanded state.\n * HISTORICAL CHANGELOG: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT certifies prior-tenant data clears immediately when the same mounted Owner governance surface changes authenticated tenant while new EOS requests are pending.
+ * CHANGELOG: v1.6.0-ON-DEMAND-STRUCTURE-CERT checks hidden records and scope-aware expansion.
+ * HISTORICAL CHANGELOG: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT certifies prior-tenant data clears immediately when the same mounted Owner governance surface changes authenticated tenant while new EOS requests are pending.
  * CHANGELOG: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT makes source mocks path-specific beside Founder readiness reads and targets the exact search status, without changing verification assertions.
  * CHANGELOG: v1.3.0-MULTITENANT-OWNER-SCOPE-CERT proves Owner People requests remain bound to an independently selected paying tenant, EOS denials never become verified empty, Founder-only capacity switching is not rendered to paying tenants, and invalid session scopes make no request.
  * CHANGELOG: v1.2.0-OWNER-PEOPLE-OPERATING-SEARCH-CERT verifies task-first navigation and exact, client-only searching of source-verified Organization records while preserving denied scope and no synthetic grants.
@@ -192,7 +193,7 @@ describe('Owner People EOS source',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx
- * VERSION: v1.5.0-HR16-FOUNDER-ASYNC-READ-CERT
+ * VERSION: v1.6.0-ON-DEMAND-STRUCTURE-CERT
  * AUTHORITY BOUNDARY: Rendering cannot grant HR operations.
  * TENANT POSTURE: Exact source authorization is mandatory.
  * FAIL-CLOSED POSTURE: 403 is denied, never a verified empty state.
