@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT
+ * VERSION: v1.5.4-ACTION-STATE-SPECIFICITY-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
+ * CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
  * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
@@ -56,7 +56,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("currentEvidence.status==='DENIED'?'denied'");
     expect(readiness).toContain("completedCount===4?'success':'pending'");
     expect(readiness).toContain("staffingReady?'success':'pending'");
-    expect(readiness).toContain('founderEmployment__fact--pending">Employee not admitted');
+    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Employee admission outstanding');
     expect(readiness).toContain("founderEmployment__statusTitle--'+nextActionTone");
     expect(readiness).toContain('founderEmployment__statusNote--success');
     expect(readiness).toContain("founderEmployment__disclosureSummary--'+evidenceTone");
@@ -81,6 +81,13 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Current director verification outstanding');
     expect(readiness).toContain('font-size:12px;border-top:1px solid #dce5ef');
   });
+  it('makes admission outstanding an amber action rather than a blue informational status',()=>{
+    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Employee admission outstanding');
+    expect(readiness).toContain('Admission outstanding · Action required');
+    expect(readiness).toContain('.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--attention{color:#805200!important');
+    expect(readiness).toContain('.founderEmployment .founderEmployment__status--attention{');
+    expect(readiness).toContain('.founderEmployment .founderEmployment__statusTitle--pending {');
+  });
   it('places the EOS-derived next action and completed staffing checks above expandable audit detail',()=>{
     expect(readiness).toContain('aria-label="Appointment status and next action"');
     expect(readiness).toContain('Next required step');
@@ -95,7 +102,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Corporate evidence ·');
     expect(readiness).toContain("void refreshLinks();void refreshEvidence()");
     expect(readiness).toContain('id="founder-staffing-link"');
-    expect(readiness).toContain('Employee not admitted');
+    expect(readiness).toContain('Employee admission outstanding');
     expect(readiness).not.toContain(":'Verify position-to-requisition linkage'}");
   });
   it('requires approved source binding and explicit Founder responsibility before staffing link',()=>{
@@ -146,7 +153,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Senior Architect · Organization position');
     expect(readiness).toContain('Senior Architect · Headcount');
     expect(readiness).toContain('Employment admission');
-    expect(readiness).toContain('Not employed by this workflow');
+    expect(readiness).toContain('Admission outstanding · Action required');
     expect(readiness).not.toContain('This view checks source readiness; it does not create a person');
     expect(readiness).toContain('Current CIPC directorship needs independent confirmation');
     expect(readiness).toContain("positions.length===1");
@@ -184,7 +191,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT
+// VERSION: v1.5.4-ACTION-STATE-SPECIFICITY-CERT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
