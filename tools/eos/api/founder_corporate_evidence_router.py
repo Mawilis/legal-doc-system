@@ -651,9 +651,10 @@ def _enquiry_public(row: dict[str, Any]) -> dict[str, Any]:
         "evidence_id": row["evidence_id"],
         "document_kind": "CIPC_ENTERPRISE_ENQUIRY_SCREENSHOT",
         "enterprise_registration_number": "2024/617944/07",
-        "observed_enterprise_status": "IN_BUSINESS",
-        "observed_director_status": "ACTIVE",
+        "source_classification": "CIPC_ENTERPRISE_ENQUIRY_SUBMITTED_BY_FOUNDER",
+        "source_assertions_independently_verified": False,
         "observation_date": row["observation_date"],
+        "source_evidence_id": row["source_evidence_id"],
         "status": row["status"],
         "current_director_verified": False,
         "independent_review_recorded": False,
@@ -724,7 +725,7 @@ async def register_enterprise_enquiry_observation(
     suffix = "png" if is_png else "jpg"
     digest = hashlib.sha512(payload).hexdigest()
     replay = hashlib.sha512((TENANT + "|" + idempotency_key.strip()).encode()).hexdigest()
-    client, _, _, founders = _source()
+    client, corporate_records, _, founders = _source()
     db = get_database()
     if db is None:
         raise HTTPException(503, "CORPORATE_EVIDENCE_SOURCE_UNAVAILABLE")
@@ -743,6 +744,15 @@ async def register_enterprise_enquiry_observation(
     now = datetime.now(timezone.utc)
     def begin(session):
         actor = _founder(context, founders, session)
+        certificate = corporate_records.find_one(
+            {"tenant_id": TENANT, "principal_id": actor,
+             "document_kind": "CIPC_COR14_3",
+             "status": {"$in": ["CUSTODIED_PENDING_VERIFICATION", "INDEPENDENT_REVIEW_RECORDED"]}},
+            {"_id": 0, "evidence_id": 1},
+            sort=[("registered_at", -1)], session=session,
+        )
+        if certificate is None:
+            raise HTTPException(409, "CIPC_ENQUIRY_REQUIRES_CUSTODIED_COR143")
         existing = observations.find_one(
             {"tenant_id": TENANT, "principal_id": actor, "idempotency_digest": replay},
             session=session,
@@ -758,6 +768,7 @@ async def register_enterprise_enquiry_observation(
             "tenant_id": TENANT, "principal_id": actor,
             "evidence_id": evidence_id, "idempotency_digest": replay,
             "sha512": digest, "observation_date": observation_date.isoformat(),
+            "source_evidence_id": certificate["evidence_id"],
             "content_type": content_type, "status": "UPLOAD_PENDING",
             "object_key": f"corporate-evidence/{TENANT}/enterprise-enquiry/{evidence_id}.{suffix}",
             "registered_at": now,
