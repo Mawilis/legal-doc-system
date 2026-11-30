@@ -45,6 +45,8 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("data?.grants_permissions!==false");
     expect(readiness).toContain('Review and declare current directorship');
     expect(readiness).toContain('Record my Founder declaration');
+    expect(readiness).toContain("kind:'COMPLETE'");
+    expect(readiness).toContain("item.founder_declaration_recorded?'founderEmployment__status--ready'");
     expect(readiness).toContain('I personally reviewed the official current CIPC disclosure');
     expect(readiness).toContain('setFounderDeclarationExpanded(false)');
     expect(readiness).toContain('founderEmployment__statusSuccess');
@@ -88,7 +90,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(app).toContain("return ()=>{cancelled=true;}");
   });
   it('uses semantic status text and chips without overriding EOS source truth',()=>{
-    expect(readiness).toContain("nextAction.kind==='DENIED'?'denied':'pending'");
+    expect(readiness).toContain("nextAction.kind==='DENIED'?'denied':nextAction.kind==='COMPLETE'?'success':'pending'");
     expect(readiness).toContain("currentEvidence.status==='DENIED'?'denied'");
     expect(readiness).toContain("completedCount===4?'success':'pending'");
     expect(readiness).toContain("staffingReady?'success':'pending'");
