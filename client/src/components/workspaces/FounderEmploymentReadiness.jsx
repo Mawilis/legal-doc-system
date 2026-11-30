@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.7.0-EOS-REASON-INTELLIGENCE
+ * VERSION: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -452,10 +452,36 @@ export default function FounderEmploymentReadiness({
       setInstructionSubmit({status:'SAVED',message:'EOS recorded the instruction. Agreement execution, identity acceptance and admission remain separate.'});
     }catch(error){
       if(scopeRef.current!==requested)return;
-      setInstructionSubmit({status:'FAILED',message:error?.response?.status===403
-        ?'EOS denied this Owner command under current IAM.'
-        :error?.response?.status===409?'Staffing sources or instruction state changed. Refresh the verified sources.'
-        :'No confirmed persisted instruction. Retry with the same command key after verifying EOS.'});
+      // Network failures or a failed client readback can occur after a successful
+      // majority-committed POST. Reconcile via GET; never issue a second POST.
+      const http=error?.response?.status;
+      const raw=error?.response?.data;
+      const rawDetail=raw?.detail??raw?.error_code??raw?.code??error?.message??'UNKNOWN_ERROR';
+      const detail=typeof rawDetail==='string'?rawDetail
+        :typeof rawDetail?.code==='string'?rawDetail.code
+        :typeof rawDetail?.error_code==='string'?rawDetail.error_code
+        :Array.isArray(rawDetail)?'REQUEST_VALIDATION_FAILED':'UNKNOWN_ERROR';
+      const safeCode=String(detail).replace(/[^A-Za-z0-9_.:-]/g,'_').slice(0,100);
+      const items=await refreshInstructions();
+      if(scopeRef.current!==requested)return;
+      const existing=items?.find(item=>item.link_id===verifiedLink.link_id
+        && item.status==='PREPARED_AGREEMENT_REQUIRED'
+        && item.intended_start_date===instructionStart);
+      if(existing){
+        setInstructionSubmit({status:'SAVED',message:'EOS instruction '+existing.instruction_id+
+          ' confirmed by readback. The earlier response was not confirmed, but no repeat submission was made.'});
+        return;
+      }
+      setInstructionSubmit({status:'FAILED',message:
+        'Agreement instruction not confirmed. '+
+        (http?'POST HTTP '+http:'No confirmed POST response')+
+        ' · EOS '+safeCode+'. '+
+        (http===403?'The authenticated Owner decision permissions require investigation.'
+         :http===422?'EOS rejected the request payload or validation. Review the error code.'
+         :http===409?'Source or idempotency conflict. No new command was issued.'
+         :http===503?'EOS persistence or service composition unavailable.'
+         :'No matching FEI record was returned by readback.')+
+        ' Do not resubmit until the cause is resolved.'});
     }
   };
   const mayLink=positions.length===1 && matching.length===1
@@ -866,7 +892,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.7.0-EOS-REASON-INTELLIGENCE
+// VERSION: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
