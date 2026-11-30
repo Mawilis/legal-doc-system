@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.5.1-ISSUE-DATE-CALENDAR-CERT
+ * VERSION: v1.5.2-COMPACT-READINESS-COPY-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
+ * CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
  * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
@@ -133,7 +133,8 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Senior Architect · Headcount');
     expect(readiness).toContain('Employment admission');
     expect(readiness).toContain('Not employed by this workflow');
-    expect(readiness).toContain('A role-name match alone is not a verified');
+    expect(readiness).not.toContain('This view checks source readiness; it does not create a person');
+    expect(readiness).toContain('Current CIPC directorship needs independent confirmation');
     expect(readiness).toContain("positions.length===1");
     expect(readiness).toContain("item.department_id===positions[0].department_id");
     expect(readiness).toContain('Title and department match · linkage unverified');
@@ -169,7 +170,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.5.1-ISSUE-DATE-CALENDAR-CERT
+// VERSION: v1.5.2-COMPACT-READINESS-COPY-CERT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
