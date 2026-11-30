@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH
- * CHANGELOG: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH replaces the generic Offers empty table with source-backed offer readiness, selected candidate actions, exact current-page provenance, accessible semantic stages and a task-first prepare-offer path while keeping approval, document, signing and employment admission separate.
+ * VERSION: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION
+ * CHANGELOG: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION locks offer preparation to a selected candidate and approved source-matched requisition, suggests an immutable command reference, retains globally configurable terms, and prevents manual source-ID substitution.
+ * HISTORICAL CHANGELOG: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH replaces the generic Offers empty table with source-backed offer readiness, selected candidate actions, exact current-page provenance, accessible semantic stages and a task-first prepare-offer path while keeping approval, document, signing and employment admission separate.
  * HISTORICAL CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
  * CHANGELOG: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE renders the current verified candidate page as restrained role-first application rows with distinct lifecycle-stage colours, exact source identifiers and appropriate next command; no decrypted applicant PII, invented status or new authority.
  * CHANGELOG: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE replaces compliance-heavy candidate intake with compact source-backed role context, readable application provenance and personal details, scoped light-surface contrast, and explicit existing approved-requisition validation. Preserves encrypted profile custody, EOS-issued candidate ID, current IAM, idempotent commands, and durable readback.
@@ -3568,6 +3569,23 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     if (!tenantScopeKey || !tenantId || hiringCommandInFlightRef.current) return;
     // This client may only offer the approved requisitions on the currently
     // verified EOS page. Pagination cannot imply additional approved roles.
+    // Offer preparation must originate from a specifically selected candidate
+    // and a matching approved role visible to this authenticated session.
+    const linkedOfferRole=kind==='offerCreate'&&item
+      ?datasets.jobOpenings.items.find(role=>role.id===item.requisition_id
+        &&role.status==='APPROVED'):null;
+    if(kind==='offerCreate'&&(!item||item.stage!=='SELECTED'
+      ||!isVerifiedReadState(datasetReadStates.candidates)
+      ||datasetReadStates.candidates.revalidating
+      ||!isVerifiedReadState(datasetReadStates.jobOpenings)
+      ||datasetReadStates.jobOpenings.revalidating
+      ||!datasets.candidates.items.some(candidate=>candidate.candidate_id===item.candidate_id
+        &&candidate.requisition_id===item.requisition_id&&candidate.stage==='SELECTED')
+      ||!linkedOfferRole)){
+      pushFeedback({tone:'caution',title:'Selected application required',
+        detail:'Open Hiring and select a candidate linked to a currently approved requisition before preparing an offer.'});
+      return;
+    }
     if(kind==='candidateCreate' && (!isVerifiedReadState(datasetReadStates.jobOpenings)
       || datasetReadStates.jobOpenings.revalidating
       || !datasets.jobOpenings.items.some(row=>row.status==='APPROVED'
@@ -3591,8 +3609,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         reason: '', evidence_reference: '', evidence_fingerprint: '',
       },
       offerCreate: {
-        offer_id: '', candidate_id: item?.candidate_id || '', requisition_id: item?.requisition_id || '',
-        position_title: '', employment_type: '', work_location: '', currency: 'ZAR',
+        offer_id: kind==='offerCreate'&&typeof globalThis.crypto?.randomUUID==='function'
+          ?'OFR-'+globalThis.crypto.randomUUID().replaceAll('-','').toUpperCase():'',
+        candidate_id: item?.candidate_id || '', requisition_id: item?.requisition_id || '',
+        position_title: linkedOfferRole?.title || '', employment_type: '', work_location: '', currency: 'ZAR',
         gross_compensation_minor: '', pay_frequency: 'MONTHLY', start_date: '', expires_at: '',
       },
       offerSubmit: { expected_revision: item?.revision || 0 },
@@ -3826,6 +3846,22 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           start_date: String(form.start_date || '').trim(),
           expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : '',
         };
+        if(!item||item.stage!=='SELECTED'
+          ||!isVerifiedReadState(datasetReadStates.candidates)
+          ||datasetReadStates.candidates.revalidating
+          ||!isVerifiedReadState(datasetReadStates.jobOpenings)
+          ||datasetReadStates.jobOpenings.revalidating
+          ||!datasets.candidates.items.some(candidate=>candidate.candidate_id===payload.candidate_id
+            &&candidate.requisition_id===payload.requisition_id&&candidate.stage==='SELECTED')
+          ||!datasets.jobOpenings.items.some(role=>role.id===payload.requisition_id
+            &&role.status==='APPROVED'&&role.title===payload.position_title)
+          ||item.candidate_id!==payload.candidate_id||item.requisition_id!==payload.requisition_id
+          ||!/^OFR-[A-F0-9]{32}$/.test(payload.offer_id)
+          ||!Number.isSafeInteger(payload.gross_compensation_minor)
+          ||payload.gross_compensation_minor<=0){
+          throw Object.assign(new Error('HR_OFFER_VERIFIED_SELECTION_REQUIRED'),{
+            code:'HR_OFFER_VERIFIED_SELECTION_REQUIRED'});
+        }
         aggregateId = payload.offer_id;
         action = 'prepare offer';
       } else if (kind === 'offerSubmit') {
@@ -6646,11 +6682,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </>}
                 </>}
                 {hiringCommand.kind === 'offerCreate' && <>
-                  <p className="md:col-span-2 text-sm">Prepare an offer for a selected candidate and approved requisition. Compensation is shown only in this authorized form. Approval and sending are separate governed actions.</p>
-                  <label><span>Offer ID *</span><input required maxLength={180} value={hiringForm.offer_id || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, offer_id: event.target.value }))}/></label>
-                  <label><span>Candidate ID *</span><input required maxLength={180} value={hiringForm.candidate_id || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, candidate_id: event.target.value }))}/></label>
-                  <label><span>Approved requisition ID *</span><input required maxLength={180} value={hiringForm.requisition_id || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, requisition_id: event.target.value }))}/></label>
-                  <label><span>Position title *</span><input required maxLength={180} value={hiringForm.position_title || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, position_title: event.target.value }))}/></label>
+                  <div className="md:col-span-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3">
+                    <p className="text-xs font-bold text-emerald-900">Selected application · Approved role matched</p>
+                    <h3 className="mt-1 text-base font-bold text-slate-950">{hiringForm.position_title||'Position pending source verification'}</h3>
+                    <p className="mt-1 break-all text-xs text-slate-700">Candidate {hiringForm.candidate_id} · Requisition {hiringForm.requisition_id}</p>
+                    <p className="mt-2 text-xs text-slate-700">These identifiers come from the authorized EOS candidate and requisition pages. They cannot be altered in this offer.</p>
+                  </div>
+                  <label><span>Offer reference *</span><input readOnly required maxLength={180} value={hiringForm.offer_id || ''}/><small>Generated for this draft; EOS must still accept and persist it.</small></label>
+                  <label><span>Candidate ID *</span><input readOnly required maxLength={180} value={hiringForm.candidate_id || ''}/></label>
+                  <label><span>Approved requisition ID *</span><input readOnly required maxLength={180} value={hiringForm.requisition_id || ''}/></label>
+                  <label><span>Position title *</span><input readOnly required maxLength={180} value={hiringForm.position_title || ''}/></label>
                   <label><span>Employment type *</span><input required maxLength={80} value={hiringForm.employment_type || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, employment_type: event.target.value }))}/></label>
                   <label><span>Work location *</span><input required maxLength={180} value={hiringForm.work_location || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, work_location: event.target.value }))}/></label>
                   <label><span>Currency *</span><input required pattern="[A-Z]{3}" maxLength={3} value={hiringForm.currency || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, currency: event.target.value.toUpperCase() }))}/></label>
@@ -6833,7 +6874,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH
+ * VERSION: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
