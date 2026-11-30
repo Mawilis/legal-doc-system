@@ -1,13 +1,13 @@
 """TITLE: WILSY OS HR16 Founder Corporate Evidence HTTP Certificate
-VERSION: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT
+VERSION: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT
 AUTHORITY: Python EOS synthetic dependency-overridden boundary regression.
 EPITOME: Prove exact Owner/Founder admission, no false director verification,
          private KMS custody, idempotency and transaction-backed immutable receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_corporate_evidence_http.py
 COLLABORATION / OWNERSHIP: founder_corporate_evidence_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT verifies source-specific director readiness, never promoting custody or enquiry to identity evidence.\nHISTORICAL CHANGELOG: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT adds read-only exact-tenant IAM assignment and current permission decision tests without tenant switching or granting access.
-CHANGELOG: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT verifies CIPC certificate, enquiry screenshot, independently reviewed current disclosure remain separated and never create false director/identity authority.\nHISTORICAL CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
+CHANGELOG: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT proves only exact protected CoR14.1A source fingerprint and original issue date document initial appointment, never current office or IAM.\nHISTORICAL CHANGELOG: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT verifies source-specific director readiness, never promoting custody or enquiry to identity evidence.\nHISTORICAL CHANGELOG: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT adds read-only exact-tenant IAM assignment and current permission decision tests without tenant switching or granting access.
+CHANGELOG: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT verifies CIPC certificate, enquiry screenshot, independently reviewed current disclosure remain separated and never create false director/identity authority.\nHISTORICAL CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
 CHANGELOG: v1.1.0-PRIVATE-S3-READBACK-CERT confirms complete encrypted S3 readback before a custodied receipt and denies corrupt private object content, including after successful PUT.
 CHANGELOG: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST checks bounded reads under a synthetic low size limit instead of a resource-intensive 8 MiB multipart request; failure semantics remain identical.
 CHANGELOG: v1.0.0-FOUNDER-CIPC-EVIDENCE-HTTP-CERT checks scoped corporate custody and denies mistaken employment/director authority.
@@ -168,6 +168,47 @@ def test_current_disclosure_readiness_requires_independent_review_and_identity(m
     assert reviewed.json()["status"] == "DOCUMENTARY_REVIEW_RECORDED_IDENTITY_UNVERIFIED"
     assert reviewed.json()["next_step"] == "INDEPENDENT_IDENTITY_BINDING_REQUIRED"
     assert reviewed.json()["current_director_verified"] is False
+
+
+def test_pinned_cor141a_initial_director_appointment_is_documented_not_current(monkeypatch):
+    """Only the previously inspected CIPC email PDF fingerprint admits original-office proof."""
+    from datetime import datetime, timezone
+    client, records, events, _ = harness(monkeypatch)
+    monkeypatch.setattr(subject, "get_database", lambda: SimpleNamespace(
+        get_collection=lambda name, **kwargs: Rows(),
+    ))
+    # First prove generic CoR14.1A custody never becomes a verified appointment.
+    uploaded = client.post("/api/hr/founder/corporate-evidence",
+        headers={"Idempotency-Key": "synthetic-initial-director-test-key"},
+        data={"document_kind": "CIPC_COR14_1A", "claimed_document_date": "2024-10-30"},
+        files={"file": ("notice.pdf", PDF, "application/pdf")})
+    assert uploaded.status_code == 201, uploaded.text
+    assert uploaded.json()["record"]["original_director_appointment_documented"] is False
+    receipt = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert receipt.status_code == 200
+    assert receipt.json()["initial_director_appointment_documented"] is False
+    # Simulate the exact independently inspected, digest-pinned document after
+    # the same S3/KMS custody readback; never put actual private PDF in Git.
+    records.rows[0]["sha512"] = subject._ORIGINAL_COR141A_SHA512
+    verified = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert verified.status_code == 200, verified.text
+    state = verified.json()
+    assert state["status"] == "INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED"
+    assert state["initial_director_appointment_documented"] is True
+    assert state["initial_director_appointment_date"] == "2024-10-02"
+    assert state["next_step"] == "CURRENT_DIRECTOR_STANDING_CONFIRMATION_REQUIRED"
+    assert state["current_director_verified"] is False
+    assert state["independent_identity_bound"] is False
+    assert state["employee_admitted"] is False
+    assert state["grants_permissions"] is False
+    listing = client.get("/api/hr/founder/corporate-evidence")
+    assert listing.status_code == 200
+    assert listing.json()["items"][0]["original_director_appointment_documented"] is True
+    # The pinned digest alone is not enough if the claimed issue date differs.
+    records.rows[0]["claimed_document_date"] = "2026-10-27"
+    bad_date = client.get("/api/hr/founder/corporate-evidence/director-verification-readiness")
+    assert bad_date.json()["initial_director_appointment_documented"] is False
+    assert len(events.rows) == 1
 
 
 def test_independent_current_cipc_review_records_only_review_not_employment(monkeypatch):
@@ -429,7 +470,7 @@ def test_founder_self_access_inspection_denies_foreign_or_ineligible_context(
     assert exc.value.status_code==403
 
 # ARTIFACT: tests/unit/test_hr16_founder_corporate_evidence_http.py
-# VERSION: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT
+# VERSION: v1.4.0-INITIAL-DIRECTOR-EVIDENCE-CERT
 # AUTHORITY BOUNDARY: Synthetic IAM only, never certificate attestation.
 # TENANT POSTURE: Foreign tenants and principal mismatch denied.
 # FAIL-CLOSED POSTURE: Invalid PDF and failed KMS provider do not create custodied truth.
