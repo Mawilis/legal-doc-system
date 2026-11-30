@@ -77,6 +77,12 @@ const css=`
 .founderEmployment__instructionActions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .founderEmployment__instructionForm .founderEmployment__instructionActions button{min-width:220px;align-self:auto}
 .founderEmployment__instructionHelp{font-size:12px;color:#49617c!important;-webkit-text-fill-color:#49617c!important}
+.founderEmployment__instructionProgress{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:13px;line-height:1.45;font-weight:650;color:#153b67!important;-webkit-text-fill-color:#153b67!important}
+.founderEmployment__instructionProgress[role="alert"]{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important}
+.founderEmployment__busy{display:inline-block;width:15px;height:15px;border:2px solid #aac1df;border-top-color:#174578;border-radius:50%;animation:founderEmploymentBusy .8s linear infinite;flex:none}
+@keyframes founderEmploymentBusy{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.founderEmployment__busy{animation:none;border-top-color:#174578}}
+
 @media(max-width:760px){.founderEmployment__instructionForm{grid-template-columns:minmax(0,1fr)}.founderEmployment__instructionForm .founderEmployment__dateRow{flex-wrap:wrap}.founderEmployment__instructionActions button{width:100%}}
 
 .founderEmployment__datePicker{display:grid;gap:7px;min-width:0}
@@ -930,6 +936,12 @@ export default function FounderEmploymentReadiness({
                 {instructionSubmit.status==='PENDING'?'Recording…':'Request employment agreement'}
               </button>
               <span className="founderEmployment__instructionHelp">A signed agreement and identity-bound acceptance remain separate steps.</span>
+              {(instructionSubmit.status==='PENDING'||instructionSubmit.status==='FAILED')&&
+                <span className="founderEmployment__instructionProgress"
+                  role={instructionSubmit.status==='FAILED'?'alert':'status'} aria-live="polite">
+                  {instructionSubmit.status==='PENDING'&&<span className="founderEmployment__busy" aria-hidden="true"/>}
+                  {instructionSubmit.message}
+                </span>}
             </div>
           </form>
           :<p className="founderEmployment__notice" role="alert">
@@ -937,8 +949,8 @@ export default function FounderEmploymentReadiness({
               :currentInstructions.status==='DENIED'?'Your current EOS authority does not admit this instruction.'
               :'Employment instruction source unavailable. No command was issued.'}
           </p>}
-      {instructionSubmit.status!=='IDLE'&&<p className="founderEmployment__notice"
-        role={instructionSubmit.status==='FAILED'?'alert':'status'}>{instructionSubmit.message}</p>}
+      {instructionSubmit.status==='SAVED'&&<p className="founderEmployment__notice"
+        role="status">{instructionSubmit.message}</p>}
     </section>}
     <div className="founderEmployment__actions">
       {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
