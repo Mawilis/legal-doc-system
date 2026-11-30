@@ -115,7 +115,7 @@ def sign_governance_message(
         )
     except (ValueError, TypeError) as error:
         raise OfficerSigningError("OFFICER_PRIVATE_KEY_NOT_UNLOCKED") from error
-    if type(private) is not Ed25519PrivateKey:
+    if not isinstance(private, Ed25519PrivateKey):
         raise OfficerSigningError("OFFICER_KEY_ALGORITHM_INVALID")
     signature = private.sign(payload)
     _exclusive_write(output_path, signature.hex().encode("ascii") + b"\n")
