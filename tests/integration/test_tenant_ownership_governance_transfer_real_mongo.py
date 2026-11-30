@@ -1,4 +1,19 @@
-"""Disposable replica-set tests for governed trust-root and transfer persistence."""
+"""TITLE: WILSY Governed Ownership Trust and Transfer Real-Mongo Certificate
+VERSION: v1.1.0
+AUTHORITY: Disposable replica-set evidence only; no production roots or grants.
+EPITOME: Verify transaction-bound enrollment, transfer and revocation. Controlled
+clock evaluation preserves future-effective revocation assertions deterministically.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_tenant_ownership_governance_transfer_real_mongo.py
+COLLABORATION / OWNERSHIP: Existing ownership trust/lifecycle/transfer registries.
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.1.0 uses an explicit test clock at the already defined revocation
+effective instant; the original revoked-root denial assertion stays unchanged.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic governance/signatures; disposable databases.
+TENANT BOUNDARY: Exact synthetic scoped records only.
+AUTHORITY BOUNDARY: Real Mongo mechanics, never independent production approval.
+FINANCIAL AUTHORITY BOUNDARY: None; Kennel EOS exclusively.
+"""
 from __future__ import annotations
 
 import os
@@ -207,7 +222,7 @@ def test_transfer_requires_distinct_proposal_acceptance_and_owner_finalization(m
     ) == 1
 
 
-def test_lifecycle_rechecks_revoked_issuer_root_inside_real_mongo_transaction(mongo):
+def test_lifecycle_rechecks_revoked_issuer_root_inside_real_mongo_transaction(mongo, monkeypatch):
     client, db = mongo
     trust_roots = GovernedTrustRootRegistry(
         db, GovernanceVerifier(), revocation_verifier=RevocationVerifier()
@@ -226,6 +241,13 @@ def test_lifecycle_rechecks_revoked_issuer_root_inside_real_mongo_transaction(mo
             enrolled = trust_roots.enroll(root_request, session=session)
 
     effective_at = datetime.now(timezone.utc) + timedelta(seconds=1)
+    # Evaluate the existing future-effective test at its declared instant.
+    # Production uses wall time; this clock removes timing-dependent sleeps.
+    class EvaluationClock:
+        @staticmethod
+        def now(tz):
+            return effective_at
+    monkeypatch.setattr("tools.eos.auth.tenant_ownership_lifecycle_command.datetime", EvaluationClock)
     revocation_request = TrustRootRevocationRequest(
         root_request.trust_root_reference, enrolled.fingerprint, enrolled.key_id,
         enrolled.key_revision, enrolled.authority_scope, effective_at,
@@ -412,3 +434,11 @@ def test_trust_root_revocation_is_unavailable_without_independent_authority(mong
     )
     with pytest.raises(TrustRootError, match="TRUST_ROOT_REVOCATION_AUTHORITY_UNAVAILABLE"):
         registry.prepare_revocation(request)
+
+# ARTIFACT: tests/integration/test_tenant_ownership_governance_transfer_real_mongo.py
+# VERSION: v1.1.0
+# AUTHORITY BOUNDARY: Synthetic governance fixtures and isolated transaction certification only.
+# TENANT POSTURE: Disposable exact-scope records; no canonical database mutation.
+# FAIL-CLOSED POSTURE: Revoked-root assertion preserved; infrastructure absence fails.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

@@ -1,6 +1,22 @@
-"""Adversarial tests for the end-to-end provider evidence preflight composition."""
+"""TITLE: WILSY Ownership Provider Preflight Certificate
+VERSION: v1.1.0
+AUTHORITY: Synthetic provider/cryptographic validation tests only.
+EPITOME: Preserve source, identity, custody and independent decision assertions,
+including genuine signing completion after the preflight evaluation instant.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_ownership_provider_composition.py
+COLLABORATION / OWNERSHIP: Existing ownership provider composer and pure validators.
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.1.0 adds a deterministic signing-completion chronology regression
+without changing any existing mismatch, outage or revocation assertion.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic evidence, temporary keys, no credentials.
+TENANT BOUNDARY: Synthetic exact provider scope; no production authority.
+AUTHORITY BOUNDARY: Technical preflight only; never a legal ownership result.
+FINANCIAL AUTHORITY BOUNDARY: None; Kennel EOS exclusively.
+"""
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 
@@ -327,3 +343,26 @@ def test_recovery_provider_outage_and_untrusted_key_fail_closed():
             request(operation=TenantOwnershipOperation.GOVERNED_RECOVERY,
                     purpose="GOVERNED_RECOVERY", recovery_lookup=lookup)
         )
+
+
+def test_signing_completion_uses_actual_completion_clock_without_backdating_receipt(monkeypatch):
+    """A real signer completes after preflight; preserve its real timestamp."""
+    keys = Keys()
+    monkeypatch.setitem(globals(), "NOW", datetime.now(timezone.utc) - timedelta(seconds=1))
+    signed_at = []
+    class CompletingSigner(Signer):
+        def sign_digest(self, request):
+            signed_at.append(datetime.now(timezone.utc))
+            return replace(super().sign_digest(request), signed_at=signed_at[0])
+    result = composer(signing_keys=keys, signer=CompletingSigner(keys)).compose(request())
+    assert result.signing_receipt.signed_at == signed_at[0]
+    assert result.signing_receipt.signed_at > NOW
+
+
+# ARTIFACT: tests/unit/test_tenant_ownership_provider_composition.py
+# VERSION: v1.1.0
+# AUTHORITY BOUNDARY: Synthetic provider evidence only, no legal ownership or IAM grant.
+# TENANT POSTURE: Exact source/subject/key/tenant/purpose binding.
+# FAIL-CLOSED POSTURE: Original mismatch, outage and revocation assertions preserved.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

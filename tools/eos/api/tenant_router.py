@@ -12,7 +12,7 @@ FILE:
     tools/eos/api/tenant_router.py
 
 VERSION:
-    v1.3.0-ISSUE-300-DENY-ONLY-READINESS
+    v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
 
 AUTHORITY:
     Wilsy OS Core Governance.
@@ -32,10 +32,52 @@ COLLABORATION / OWNERSHIP:
     Wilson Khanyezi / Wilsy Core Engineering.
 
 CERTIFICATION / UPDATE DATE:
-    2026-11-02
+    2026-11-30
+
+FINANCIAL AUTHORITY BOUNDARY: No financial execution authority exists in this artifact.
+    Profile mutation cannot change plan or financial metadata through the strict
+    six-field persistence boundary. Kennel EOS remains exclusive.
 
 CHANGELOG:
-    v1.3.0-ISSUE-300-DENY-ONLY-READINESS
+    v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
+        - Mounts exact Founder-only governed recovery and read-only reconciliation.
+        - Requires current GLOBAL MFA session plus separately verified signed evidence.
+        - Returns 202 when commit/readback is uncertain; never blindly replays a command.
+
+COMPLIANCE:
+    POPIA section 19.
+    GDPR Article 32.
+    SOC 2 CC7.2.
+    ISO 27001.
+
+SECURITY / PRIVACY POSTURE:
+    Durable principal, membership, tenant-business-role, permission, and role
+    assignment truth are composed only by RequireTenantAuthorization. Request
+    headers, JWT role projections, request.state values, Node-side role labels,
+    and caller-supplied profile fields never become business authority. PUT input
+    is schema-bounded and strict persistence independently enforces the same
+    six-field canon. Registry failures fail closed.
+
+TENANT BOUNDARY:
+    X-Tenant-ID is explicit requested scope and never membership evidence.
+    Every activated detail route requires authorized X-Tenant-ID scope to exactly
+    equal path tenant_id before persistence access. Cross-tenant mismatch returns
+    HTTP 403 without registry access. Global tenant listing remains unavailable.
+
+AUTHORITY BOUNDARY:
+    This artifact owns HTTP route composition, request-shape validation, exact
+    path/scope binding, bounded registry invocation, and HTTP failure translation.
+    It does not authenticate callers, establish principal or membership truth,
+    resolve business roles, assign permissions, or independently authorize.
+    Those decisions remain owned by the frozen authorization stack.
+
+STRUCTURAL GOVERNANCE:
+    AGENTS.md v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION.
+    Full-file sovereign artifact.
+    Fail-closed.
+
+HISTORICAL CHANGELOG:
+    v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
         - Adds authenticated GET /api/tenants/{tenant_id}/ownership/readiness.
         - Reports the explicit unavailable-authority denial without Mongo access,
           ownership writes, genesis, transfer, recovery, or trust-root mutation.
@@ -68,48 +110,13 @@ CHANGELOG:
     v1.0.4-TENANT-AUTHORITY-CONTAINMENT
         - Contained all five tenant routes before governed authority composition.
 
-COMPLIANCE:
-    POPIA section 19.
-    GDPR Article 32.
-    SOC 2 CC7.2.
-    ISO 27001.
-
-SECURITY / PRIVACY POSTURE:
-    Durable principal, membership, tenant-business-role, permission, and role
-    assignment truth are composed only by RequireTenantAuthorization. Request
-    headers, JWT role projections, request.state values, Node-side role labels,
-    and caller-supplied profile fields never become business authority. PUT input
-    is schema-bounded and strict persistence independently enforces the same
-    six-field canon. Registry failures fail closed.
-
-TENANT BOUNDARY:
-    X-Tenant-ID is explicit requested scope and never membership evidence.
-    Every activated detail route requires authorized X-Tenant-ID scope to exactly
-    equal path tenant_id before persistence access. Cross-tenant mismatch returns
-    HTTP 403 without registry access. Global tenant listing remains unavailable.
-
-AUTHORITY BOUNDARY:
-    This artifact owns HTTP route composition, request-shape validation, exact
-    path/scope binding, bounded registry invocation, and HTTP failure translation.
-    It does not authenticate callers, establish principal or membership truth,
-    resolve business roles, assign permissions, or independently authorize.
-    Those decisions remain owned by the frozen authorization stack.
-
-FINANCIAL AUTHORITY BOUNDARY:
-    No financial execution authority exists in this artifact.
-    Profile mutation cannot change plan or financial metadata through the strict
-    six-field persistence boundary. Kennel EOS remains exclusive.
-
-STRUCTURAL GOVERNANCE:
-    AGENTS.md v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION.
-    Full-file sovereign artifact.
-    Fail-closed.
 ===============================================================================
 """
 
 from __future__ import annotations
 
 import logging
+from dataclasses import asdict
 from typing import Any, Literal, NoReturn
 
 from fastapi import (
@@ -123,6 +130,15 @@ from fastapi import (
     status,
 )
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import JSONResponse
+
+from tools.eos.auth.founder_owner_recovery_runtime import build_founder_owner_recovery
+from tools.eos.auth.founder_owner_recovery_transaction import (
+    COMMAND_ID, FounderOwnerTransactionError, FounderOwnerRecoveryReadbackRequired,
+)
+from tools.eos.auth.tenant_ownership_kms import OwnershipKMSError
+from tools.eos.auth.tenant_ownership_verifier import TenantOwnershipVerificationError
 
 import tools.eos.api.tenant_authorization_http as tenant_authorization_http
 from tools.eos.api.tenant_authorization_http import (
@@ -141,7 +157,7 @@ from tools.eos.saas.tenancy.tenant_registry import (
 # SOVEREIGN VERSION
 # =============================================================================
 
-VERSION = "v1.3.0-ISSUE-300-DENY-ONLY-READINESS"
+VERSION = "v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP"
 
 
 # =============================================================================
@@ -357,6 +373,17 @@ class TenantListResponse(BaseModel):
     tenants: list[TenantResponse]
     total: int
 
+class FounderOwnershipRecoveryRequest(BaseModel):
+    """Exact one-case command admission; provider proof is resolved by EOS.
+
+    No caller principal, role, signature, trust root or Boolean can grant IAM.
+    The fixed mandate is a locator; independent verification remains mandatory.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    governance_reference: Literal["WILSY-IAM-OWNER-RECOVERY-20261129"]
+
+
 class TenantOwnershipReadinessResponse(BaseModel):
     """Read-only status of the independent ownership-authority boundary."""
 
@@ -555,6 +582,95 @@ async def get_tenant_ownership_readiness(
     )
 
 
+def _founder_recovery_operation(
+    authorization: TenantAuthorizationContext, *, execute: bool,
+) -> dict[str, Any] | JSONResponse:
+    """Compose and run source-owned recovery/readback outside the event loop.
+
+    This adapter cannot approve an ownership claim. Profile-read admission is
+    only the HTTP request gate; the coordinator independently pins the Founder,
+    current GLOBAL MFA session, exact case and independently verified evidence.
+    """
+    try:
+        service = build_founder_owner_recovery(for_execution=execute)
+        service.validate_actor(authorization)
+        if execute:
+            from tools.eos.auth.tenant_ownership_signed_provider import COMPANY_REGISTRATION
+            result = service.execute(authenticated=authorization,
+                                     legal_entity_reference=COMPANY_REGISTRATION)
+        else:
+            result = service.reconcile(authenticated=authorization)
+        if result is None:
+            return {"status": "NOT_RECOVERED", "command_reference": COMMAND_ID}
+        return {"status": "ACTIVE", "command_reference": COMMAND_ID, **asdict(result)}
+    except FounderOwnerRecoveryReadbackRequired as error:
+        return JSONResponse(status_code=202, content={
+            "status": "RECONCILIATION_REQUIRED", "command_reference": COMMAND_ID,
+            "error": error.code, "message": "Read recovery status to reconcile the command outcome.",
+        })
+    except FounderOwnerTransactionError as error:
+        denied = error.code in {"AUTHENTICATED_FOUNDER_SCOPE_REQUIRED", "FOUNDER_MFA_SESSION_NOT_CURRENT"}
+        raise HTTPException(403 if denied else 409, detail={
+            "error": error.code, "message": "Founder recovery is not admitted by current authority.",
+        }) from error
+    except (TenantOwnershipVerificationError, OwnershipKMSError) as error:
+        logger.error("FOUNDER_RECOVERY_VERIFICATION_UNAVAILABLE")
+        raise HTTPException(503, detail={
+            "error": error.code, "message": "Independent ownership verification is unavailable or denied.",
+        }) from error
+    except Exception as error:
+        logger.error("FOUNDER_RECOVERY_SOURCE_UNAVAILABLE")
+        raise HTTPException(503, detail={
+            "error": "FOUNDER_RECOVERY_SOURCE_UNAVAILABLE",
+            "message": "Recovery evidence cannot currently be verified.",
+        }) from error
+
+
+@tenant_router.post("/{tenant_id}/ownership/founder-recovery", response_model=None)
+async def recover_founder_ownership(
+    tenant_id: str, request: Request, body: FounderOwnershipRecoveryRequest,
+    authorization: TenantAuthorizationContext = Depends(_PROFILE_READ_AUTHORIZATION),
+) -> Any:
+    """Execute only the existing one-time verified Founder recovery.
+
+    Exact path/header scope, durable request admission, current GLOBAL MFA and
+    independent issuer/recovery signatures are all required. No customer owner,
+    role inheritance, financial execution or login-time grant is introduced.
+    A 202 requires the separate GET readback; it is not an ACTIVE assertion.
+    """
+    del request, body
+    _require_exact_path_scope(tenant_id, authorization)
+    from tools.eos.auth.founder_owner_recovery_transaction import FounderOwnerRecoveryTransaction
+    try:
+        FounderOwnerRecoveryTransaction.validate_actor(authorization)
+    except FounderOwnerTransactionError as error:
+        raise HTTPException(403, detail={"error": error.code,
+            "message": "Exact authenticated Founder Owner capacity is required."}) from error
+    return await run_in_threadpool(_founder_recovery_operation, authorization, execute=True)
+
+
+@tenant_router.get("/{tenant_id}/ownership/founder-recovery", response_model=None)
+async def read_founder_ownership_recovery(
+    tenant_id: str, request: Request,
+    authorization: TenantAuthorizationContext = Depends(_PROFILE_READ_AUTHORIZATION),
+) -> Any:
+    """Read exact committed recovery/current-state/IAM without signing or replay.
+
+    Reuses current GLOBAL session and tenant authorization. Source/provider
+    outages do not require resubmitting the command. Partial or conflicting
+    persisted evidence denies; absence is explicitly NOT_RECOVERED.
+    """
+    del request
+    _require_exact_path_scope(tenant_id, authorization)
+    from tools.eos.auth.founder_owner_recovery_transaction import FounderOwnerRecoveryTransaction
+    try:
+        FounderOwnerRecoveryTransaction.validate_actor(authorization)
+    except FounderOwnerTransactionError as error:
+        raise HTTPException(403, detail={"error": error.code,
+            "message": "Exact authenticated Founder Owner capacity is required."}) from error
+    return await run_in_threadpool(_founder_recovery_operation, authorization, execute=False)
+
+
 @tenant_router.get("/{tenant_id}", response_model=TenantResponse)
 async def get_tenant(
     tenant_id: str,
@@ -739,6 +855,9 @@ __all__ = [
     "TenantResponse",
     "TenantListResponse",
     "TenantOwnershipReadinessResponse",
+    "FounderOwnershipRecoveryRequest",
+    "recover_founder_ownership",
+    "read_founder_ownership_recovery",
     "get_tenant_ownership_readiness",
     "tenant_router",
 ]
@@ -748,7 +867,7 @@ __all__ = [
 # WILSY OS SOVEREIGN ARTIFACT CERTIFICATION SEAL
 # =============================================================================
 # ARTIFACT: tenant_router.py
-# VERSION: v1.3.0-ISSUE-300-DENY-ONLY-READINESS
+# VERSION: v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
 # AUTHORITY BOUNDARY: tenant HTTP composition, exact request schema, path/scope binding, bounded registry invocation, and HTTP translation only; durable authentication, membership, role, permission, and authorization truth remain external authorities
 # TENANT POSTURE: authorized X-Tenant-ID must exactly equal the detail path tenant before GET/PUT/archive persistence; collection list and create remain contained
 # FAIL-CLOSED POSTURE: GET uses profile_read, PUT uses profile_update, archive uses lifecycle_archive; extra PUT fields are rejected; mismatch denies 403; absence is 404; client mutation errors are 422; persistence corruption/outage/inconsistency is 503

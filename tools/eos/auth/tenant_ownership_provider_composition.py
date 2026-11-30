@@ -1,12 +1,28 @@
-"""End-to-end provider evidence preflight; never issues legal ownership evidence.
-
-All network/provider work occurs before caller-owned Mongo transactions. The
-returned immutable receipt is technical provenance only and cannot construct
-VerifiedTenantOwnershipEvidence or activate an issuer/recovery authority.
+"""TITLE: WILSY EOS Ownership Provider Evidence Preflight
+VERSION: v1.1.0
+AUTHORITY: Existing provider-neutral evidence validation contracts only.
+EPITOME: Compose authenticated source, principal binding, proofing, custody and
+independent recovery checks outside caller-owned write transactions.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_ownership_provider_composition.py
+COLLABORATION / OWNERSHIP: Ownership provider ports and pure validation; the
+separate signed ownership verifier owns positive legal-evidence issuance.
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.1.0 verifies real signing receipts at provider completion time,
+preserving the original signed message and genuine post-request timestamp.
+Previous unversioned implementation remains historical technical preflight.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Opaque source references and contractual SHA-256
+fingerprints only; no private key, document or credential logging.
+TENANT BOUNDARY: Exact source, principal, tenant, operation and recovery case.
+AUTHORITY BOUNDARY: Technical provenance only; cannot construct
+VerifiedTenantOwnershipEvidence or appoint/enroll an issuer or recovery root.
+TRANSACTION BOUNDARY: No write or transaction ownership. Every provider call is
+completed before the caller may open its ownership mutation transaction.
+FINANCIAL AUTHORITY BOUNDARY: None; Kennel EOS exclusively.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
@@ -43,23 +59,29 @@ from .tenant_ownership_verifier import (
 )
 
 
+VERSION = "v1.1.0"
+
+
 class ProviderEvidenceCompositionError(RuntimeError):
     """Stable, content-free denial from the provider preflight boundary."""
 
 
 class LegalEntityRegistryHistorySource(Protocol):
+    """Read authenticated filing lineage only; no legal ownership or transaction authority."""
     def fetch_history(self, lookup: RegistryLookup) -> tuple[RegistrySnapshot, ...]:
         """Return authenticated filing history for one exact source/entity lookup."""
         ...
 
 
 class PrincipalSubjectBindingProvider(Protocol):
+    """Resolve independently verified exact principal/subject binding without granting IAM."""
     def subject_reference_for(self, tenant_id: str, principal_id: str) -> str:
         """Resolve an independently verified subject reference for one WILSY principal."""
         ...
 
 
 class SignedIndependentRecoveryDecisionProvider(Protocol):
+    """Read a separately adjudicated signed decision; never issue or enroll its authority."""
     def verify_decision(self, lookup: RecoveryDecisionLookup) -> RecoveryDecisionEnvelope:
         """Return a signed, exact-case decision envelope from the independent authority."""
         ...
@@ -67,6 +89,7 @@ class SignedIndependentRecoveryDecisionProvider(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class ProviderEvidencePreflightRequest:
+    """Immutable exact lookup and signing coordinates; neither verified truth nor mutation authority."""
     tenant_id: str
     legal_entity_reference: str
     jurisdiction: str
@@ -161,6 +184,7 @@ class TenantOwnershipProviderEvidenceComposer:
         recovery: SignedIndependentRecoveryDecisionProvider | None = None,
         recovery_keys: RecoveryKeyTrustProvider | None = None,
     ) -> None:
+        """Bind independent provider capabilities; no default issuer, key or authority is invented."""
         if any(value is None for value in (
             registry, identity, subject_revocation, principal_binding, signer, signing_keys
         )):
@@ -279,7 +303,10 @@ class TenantOwnershipProviderEvidenceComposer:
         except Exception as error:
             raise ProviderEvidenceCompositionError("NON_EXPORTABLE_SIGNING_PROVIDER_UNAVAILABLE") from error
         try:
-            verify_signing_receipt(signing_request, signing_receipt, self._signing_keys)
+            verify_signing_receipt(
+                replace(signing_request, evaluated_at=datetime.now(timezone.utc)),
+                signing_receipt, self._signing_keys,
+            )
         except OwnershipEvidenceValidationError as error:
             raise ProviderEvidenceCompositionError(error.args[0]) from error
 
@@ -321,3 +348,11 @@ __all__ = [
     "SignedIndependentRecoveryDecisionProvider",
     "TenantOwnershipProviderEvidenceComposer",
 ]
+
+# ARTIFACT: tools/eos/auth/tenant_ownership_provider_composition.py
+# VERSION: v1.1.0
+# AUTHORITY BOUNDARY: Provider technical provenance only; no ownership issuance or root enrollment.
+# TENANT POSTURE: Exact tenant/principal/source/operation/recovery binding.
+# FAIL-CLOSED POSTURE: Unavailable, mismatched, revoked or invalid provider evidence denies.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
