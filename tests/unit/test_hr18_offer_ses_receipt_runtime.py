@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 ECS SES receipt runtime fail-closed certification.
-VERSION: v1.0.0-RUNTIME-ADMISSION-CERT
+VERSION: v1.1.0-KERNEL-MONGO-OWNERSHIP-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Test explicit private runtime configuration, denied startup and bounded trusted wiring without external services.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_ses_receipt_runtime.py
 COLLABORATION / OWNERSHIP: offer_ses_receipt_runtime.py and exact IAM queue consumer.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-RUNTIME-ADMISSION-CERT adds explicit missing-configuration and bounded-batch runtime tests.
+CHANGELOG: v1.1.0-KERNEL-MONGO-OWNERSHIP-CERT verifies the canonical kernel owns receipt-runtime Mongo lifecycle and exact database binding.\nHISTORICAL CHANGELOG: v1.0.0-RUNTIME-ADMISSION-CERT adds explicit missing-configuration and bounded-batch runtime tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic Mongo URI and AWS clients only; zero provider traffic.
 TENANT BOUNDARY: Runtime test cannot replace real EOS transactional source isolation.
@@ -25,7 +25,7 @@ ENV = {
     "WILSY_HR18_RECEIPT_ROLE_ARN": "arn:aws:iam::123456789012:role/wilsy-hr18-receipts",
     "WILSY_HR18_RECEIPT_QUEUE_URL":
         "https://sqs.af-south-1.amazonaws.com/123456789012/wilsy-hr18-receipts",
-    "WILSY_HR18_MONGODB_URI": "mongodb://localhost:27017/?replicaSet=rs0",
+    "MONGODB_URI": "mongodb://localhost:27017/wilsy?replicaSet=rs0",
     "WILSY_HR18_MONGODB_DATABASE": "wilsy",
     "WILSY_HR18_RECEIPT_BATCH_LIMIT": "2",
 }
@@ -43,7 +43,7 @@ def test_missing_required_runtime_source_fails_before_connections(missing):
     ("WILSY_HR18_MONGODB_DATABASE", "wilsy;drop"),
     ("WILSY_HR18_RECEIPT_BATCH_LIMIT", "0"),
     ("WILSY_HR18_RECEIPT_BATCH_LIMIT", "1000"),
-    ("WILSY_HR18_MONGODB_URI", "https://invalid"),
+    ("MONGODB_URI", "https://invalid"),
 ])
 def test_invalid_runtime_source_rejected_without_network(key, value):
     env = dict(ENV)
@@ -59,26 +59,19 @@ def test_exact_wiring_and_bounded_batch(monkeypatch):
     ])
     checked = {"closed": False, "pinged": False, "invocations": 0}
 
-    class Db:
-        def __getitem__(self, name):
-            assert name == "wilsy"
-            return {"synthetic": True}
-
     class Mongo:
-        def __init__(self, uri, **kwargs):
-            assert uri == ENV["WILSY_HR18_MONGODB_URI"]
-            self.admin = SimpleNamespace(command=self.ping)
+        pass
 
-        def ping(self, command):
-            assert command == "ping"
-            checked["pinged"] = True
-
-        def __getitem__(self, name):
-            assert name == "wilsy"
-            return Db()[name]
-
-        def close(self):
-            checked["closed"] = True
+    client = Mongo()
+    database = SimpleNamespace(name="wilsy", client=client)
+    monkeypatch.setattr(runtime.kernel_db, "resolve_mongo_uri", lambda: ENV["MONGODB_URI"])
+    def connect():
+        checked["pinged"] = True
+        return True, "Canonical kernel connected"
+    monkeypatch.setattr(runtime.kernel_db, "connect_db", connect)
+    monkeypatch.setattr(runtime.kernel_db, "get_client", lambda: client)
+    monkeypatch.setattr(runtime.kernel_db, "get_database", lambda: database)
+    monkeypatch.setattr(runtime.kernel_db, "disconnect_db", lambda: checked.__setitem__("closed", True))
 
     class Session:
         def __init__(self, region_name):
@@ -90,7 +83,7 @@ def test_exact_wiring_and_bounded_batch(monkeypatch):
 
     class Consumer:
         def __init__(self, **kwargs):
-            assert kwargs["expected_role_arn"] == ENV["WILSY_HR18_RECEIPT_ROLE_ARN"]
+            assert kwargs["mongo_client"] is client\n            assert kwargs["database"] is database\n            assert kwargs["expected_role_arn"] == ENV["WILSY_HR18_RECEIPT_ROLE_ARN"]
             assert kwargs["expected_region"] == "af-south-1"
 
         def process_one(self, **kwargs):
@@ -107,7 +100,7 @@ def test_exact_wiring_and_bounded_batch(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr18_offer_ses_receipt_runtime.py
-# VERSION: v1.0.0-RUNTIME-ADMISSION-CERT
+# VERSION: v1.1.0-KERNEL-MONGO-OWNERSHIP-CERT
 # AUTHORITY BOUNDARY: Synthetic runtime assembly does not authorize any provider call.
 # TENANT POSTURE: Live exact-tenant source verifier remains mandatory.
 # FAIL-CLOSED POSTURE: Configuration omission and malformed values deny execution.
