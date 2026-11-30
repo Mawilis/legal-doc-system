@@ -112,6 +112,7 @@ export default function FounderEmploymentReadiness({
   const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
   const [evidence,setEvidence]=useState({scope:null,status:'PENDING',items:[],message:''});
   const [documentKind,setDocumentKind]=useState('CIPC_COR14_3');
+  const [addingDisclosure,setAddingDisclosure]=useState(false);
   const [documentDate,setDocumentDate]=useState('');
   const [documentFile,setDocumentFile]=useState(null);
   const [documentKey,setDocumentKey]=useState('');
@@ -173,7 +174,7 @@ export default function FounderEmploymentReadiness({
     }
   },[admitted,scope]);
   useEffect(()=>{void refreshEvidence();return()=>{evidenceSeq.current+=1;}},[refreshEvidence]);
-  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setUpload({status:'IDLE',message:''});},[scope]);
+  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setAddingDisclosure(false);setUpload({status:'IDLE',message:''});},[scope]);
   const submitEvidence=async event=>{
     event.preventDefault();
     const currentScope=scope;
@@ -513,7 +514,11 @@ export default function FounderEmploymentReadiness({
           Registration certificate already in encrypted EOS custody. Original issue date: <strong>{custodiedCor143.claimed_document_date}</strong>.
           No further certificate upload or date entry is needed. Current director verification remains separate.
         </p>}
-        <form className="founderEmployment__upload" onSubmit={submitEvidence}>
+        {custodiedCor143&&!addingDisclosure&&<button type="button" className="founderEmployment__button"
+          onClick={()=>{setAddingDisclosure(true);setDocumentKind('CIPC_CURRENT_DISCLOSURE');setDocumentDate('');}}>
+          Register a new current CIPC disclosure
+        </button>}
+        {(!custodiedCor143||addingDisclosure)&&<form className="founderEmployment__upload" onSubmit={submitEvidence}>
           <label>Document type
             <select value={uploadDocumentKind} onChange={event=>{setDocumentKind(event.target.value);setDocumentDate('');setDocumentFile(null);setDocumentKey('');}}>
               <option value="CIPC_COR14_3" disabled={Boolean(custodiedCor143)}>CIPC registration certificate (CoR14.3){custodiedCor143?' · already held':''}</option>
@@ -540,7 +545,7 @@ export default function FounderEmploymentReadiness({
             !documentFile||!documentDate||!documentKey||upload.status==='PENDING'}>
             {upload.status==='PENDING'?'Registering…':'Register encrypted document'}
           </button>
-        </form>
+        </form>}
       </>:<p role="alert" className="founderEmployment__notice">{currentEvidence.status==='PENDING'
         ?'Verifying the corporate evidence source…':currentEvidence.message}</p>}
       {upload.status!=='IDLE'&&<p className="founderEmployment__notice"
