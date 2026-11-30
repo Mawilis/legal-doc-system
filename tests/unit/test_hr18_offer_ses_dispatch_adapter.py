@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 SES offer notice source and delivery-truth tests.
-VERSION: v1.0.0-SES-DISPATCH-ADAPTER-CERT
+VERSION: v1.0.1-BAD-PORT-SOURCE-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Mock SES tests of source-scoped secure portal delivery notice and no recipient delivery claims.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_ses_dispatch_adapter.py
 COLLABORATION / OWNERSHIP: HR18 offer dispatch release gates.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-SES-DISPATCH-ADAPTER-CERT checks verified source conditions, provider acceptance versus delivery and fail-closed provider uncertainty.
+CHANGELOG: v1.0.1-BAD-PORT-SOURCE-CERT exercises malformed portal URL port as an explicit failure before contacting SES.\nHISTORICAL CHANGELOG: v1.0.0-SES-DISPATCH-ADAPTER-CERT checks verified source conditions, provider acceptance versus delivery and fail-closed provider uncertainty.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Fake client only, no real SES calls or human data.
 TENANT BOUNDARY: Source claim must match authenticated tenant, offer and candidate exactly.
@@ -105,6 +105,7 @@ def test_provider_acceptance_does_not_claim_delivery_or_expose_document():
     ({"source_revision": 5}, "OUTBOX_SOURCE_MISMATCH"),
     ({"portal_operational_status": "PENDING"}, "PORTAL_NOT_VERIFIED"),
     ({"secure_portal_hostname": "attacker.example"}, "PORTAL_ORIGIN_INVALID"),
+    ({"secure_portal_url": "https://offers.example.test:bogus/offers/OFR-TEST-ONE?token="+TOKEN}, "PORTAL_ORIGIN_INVALID"),
     ({"portal_token_sha3_512": "f" * 128}, "PORTAL_TOKEN_SOURCE_MISMATCH"),
     ({"approved_sender_email": "invalid"}, "SENDER_EMAIL_INVALID"),
     ({"recipient_email": "invalid"}, "RECIPIENT_EMAIL_INVALID"),
@@ -143,7 +144,7 @@ def test_ambiguous_ses_timeout_never_reports_sent_or_delivered():
 
 
 # ARTIFACT: tests/unit/test_hr18_offer_ses_dispatch_adapter.py
-# VERSION: v1.0.0-SES-DISPATCH-ADAPTER-CERT
+# VERSION: v1.0.1-BAD-PORT-SOURCE-CERT
 # AUTHORITY BOUNDARY: Fake SES test only; caller still requires authenticated worker.
 # TENANT POSTURE: No cross-tenant sender or recipient passes.
 # FAIL-CLOSED POSTURE: No provider acceptance equated to recipient delivery; ambiguous outcomes rejected.
