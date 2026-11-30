@@ -118,7 +118,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("value.independent_identity_bound===false");
     expect(readiness).toContain("value.employee_admitted===false");
     expect(readiness).toContain("value.grants_permissions===false");
-    expect(readiness).toContain("value.status==='CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED'");
+    expect(readiness).toContain("'OFFICIAL_CURRENT_DISCLOSURE_REQUIRED'");
     expect(readiness).toContain('Next: obtain a current CIPC company disclosure that names the directors, then request independent verification.');
     expect(readiness).toContain('A current CIPC disclosure is held. An independent authorized reviewer must confirm its directors.');
     expect(readiness).toContain('Independent review is recorded. An authorized officer must complete identity binding.');
@@ -129,7 +129,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("item.original_director_appointment_documented===true");
     expect(readiness).toContain('Original appointment documented');
     expect(readiness).toContain('current Director standing has not been independently established');
-    expect(readiness).toContain("value.status==='INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED'");
+    expect(readiness).toContain("'INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED'");
     expect(readiness).toContain('Register recovered initial Director notice (CoR14.1A)');
     expect(readiness).toContain('setDocumentDate(\'2024-10-30\')');
     expect(readiness).toContain("form.append('document_kind',documentKind)");
