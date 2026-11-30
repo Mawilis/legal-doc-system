@@ -80,6 +80,7 @@ def _indexes(instructions, events):
     instructions.create_index([("tenant_id", 1), ("link_id", 1)], unique=True)
     instructions.create_index([("tenant_id", 1), ("principal_id", 1), ("command_key_hash", 1)], unique=True)
     events.create_index([("tenant_id", 1), ("instruction_id", 1), ("event_type", 1)], unique=True)
+    events.create_index([("tenant_id", 1), ("instruction_id", 1), ("revision", 1)], unique=True)
 
 
 def _current_link(*, actor, link_id, positions, requisitions, links, session):
@@ -315,29 +316,33 @@ def read_instruction_audit(
         }, session=session)
         if creation is None or creation.get("execution_id") != row.get("execution_id"):
             raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
-        latest = creation
+        history = [creation]
         revision = row.get("revision", 1)
-        if revision > 1:
-            latest = events.find_one({
+        for number in range(2, revision + 1):
+            step = events.find_one({
                 "tenant_id": TENANT, "instruction_id": instruction_id,
-                "revision": revision,
-                "event_type": row["last_event_type"],
-                "actor_principal_id": actor,
-                "link_id": row["link_id"],
+                "revision": number, "previous_revision": number - 1,
+                "actor_principal_id": actor, "link_id": row["link_id"],
                 "execution_id": row.get("execution_id"),
             }, session=session)
-            if latest is None or latest.get("previous_revision") != revision - 1:
+            if step is None or (number == revision and step.get("event_type") != row["last_event_type"]):
                 raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
-        return row, latest
+            history.append(step)
+        return row, history
 
-    record, event = _run(client, verify)
+    record, history = _run(client, verify)
     return {
         "schema": "WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION-AUDIT/V1",
         "tenant_id": TENANT,
         "instruction_id": instruction_id,
         "execution_id": record.get("execution_id"),
         "link_id": record["link_id"],
-        "event_type": event["event_type"],
+        "event_type": history[-1]["event_type"],
+        "history": [
+            {"revision": n, "event_type": item["event_type"],
+             "occurred_at": item["occurred_at"].isoformat()}
+            for n, item in enumerate(history, start=1)
+        ],
         "revision": record.get("revision", 1),
         "current_status": record.get("status", "PREPARED_AGREEMENT_REQUIRED"),
         "event_persisted": True,
