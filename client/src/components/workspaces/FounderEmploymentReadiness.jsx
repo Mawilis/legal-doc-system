@@ -932,8 +932,7 @@ export default function FounderEmploymentReadiness({
             </div>
           </div>
           <p className="founderEmployment__receiptNext">
-            <strong>Next:</strong> Agreement execution and identity-bound acceptance.
-            Signed agreement and identity-bound acceptance required before employee admission.
+            <strong>Next:</strong> Signed agreement and identity-bound acceptance required before employee admission.
           </p>
           <details className="founderEmployment__receiptAudit">
             <summary>View EOS instruction and audit evidence</summary>
