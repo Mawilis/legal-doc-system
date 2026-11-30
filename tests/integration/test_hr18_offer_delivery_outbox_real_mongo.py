@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 offer dispatch real MongoDB certification.
-VERSION: v1.0.0-OFFER-DELIVERY-MONGO-CERT
+VERSION: v1.0.1-BSON-UTC-READBACK-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies tenant-bound atomic outbox, idempotency, lease, provider receipt and dead-letter behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 release gate, disposable MongoDB replica-set.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-OFFER-DELIVERY-MONGO-CERT covers transaction rollback, isolation, provider acceptance versus delivery, duplicate receipt, lease and bounded retry.
+CHANGELOG: v1.0.1-BSON-UTC-READBACK-CERT restores UTC to BSON-decoded next-attempt timestamps before submitting the next command.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-MONGO-CERT covers transaction rollback, isolation, provider acceptance versus delivery, duplicate receipt, lease and bounded retry.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Only synthetic IDs and hashes; no actual candidate PII or communications.
 TENANT BOUNDARY: Two distinct tenants must remain isolated in every operation.
@@ -150,7 +150,9 @@ def test_retry_dead_letter_and_expired_claim(source):
             now=later, session=session))
         if index < OfferDeliveryOutbox.MAX_ATTEMPTS:
             assert item["state"] == "RETRY_DUE"
-            later = item["next_attempt_at"]
+            # PyMongo's default BSON decoding produces naive UTC datetimes.
+            # Reattach UTC at the test boundary; production input remains strict.
+            later = item["next_attempt_at"].replace(tzinfo=timezone.utc)
             claimed = tx(client, lambda session: registry.claim(
                 tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-A", now=later, session=session))
             assert claimed is not None
@@ -164,7 +166,7 @@ def test_retry_dead_letter_and_expired_claim(source):
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
-# VERSION: v1.0.0-OFFER-DELIVERY-MONGO-CERT
+# VERSION: v1.0.1-BSON-UTC-READBACK-CERT
 # AUTHORITY BOUNDARY: Synthetic persistence only; authenticated IAM and transport admission are separate.
 # TENANT POSTURE: Real RS test enforces independent tenants and rollback semantics.
 # FAIL-CLOSED POSTURE: No provider success without provider receipt; no delivery without admitted provider event.
