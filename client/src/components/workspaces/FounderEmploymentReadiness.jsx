@@ -486,7 +486,7 @@ export default function FounderEmploymentReadiness({
     if(!existingInstruction||lifecycleResult.status==='PENDING'||!lifecycleAcknowledged
       ||existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'
       ||currentInstructions.status!=='VERIFIED')return;
-    if(action==='RESCHEDULE'&&(!/^\\d{4}-\\d{2}-\\d{2}$/.test(lifecycleStart)
+    if(action==='RESCHEDULE'&&(!/^\d{4}-\d{2}-\d{2}$/.test(lifecycleStart)
       ||lifecycleStart<instructionTodayIso
       ||lifecycleStart===existingInstruction.intended_start_date)){
       setLifecycleResult({status:'FAILED',message:'Choose a different valid future or current date.'});
