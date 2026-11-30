@@ -1,14 +1,18 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.15.0-HR08-PROTECTED-CANDIDATE-READBACK
+ * VERSION: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
  *          acknowledgement cannot be confirmed by current source readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.15.0-HR08-PROTECTED-CANDIDATE-READBACK certifies mounted protected-profile creation followed by server-issued candidate intake and exact-source fingerprint readback, preserving stable distinct idempotency keys and rejection of legacy write transport.
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies mounted protected-profile creation followed by server-issued candidate intake and exact-source fingerprint readback, preserving stable distinct idempotency keys and rejection of legacy write transport.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK mounts the current canonical HR dashboard under MemoryRouter, retaining real navigation hooks and all race, 401, source-readback, and PII-denial regression assertions.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies application-prefixed immutable candidate IDs, the role-first Hiring display and source-bound task-first protected intake labels without introducing manual identities, source mutation, or bypasses.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK preserves the accessibility name of the candidate-create dialog and verifies Screening through the exact application row following EOS mutation/readback, not the retired tabular sentence.
+ * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK waits for the current mounted application row and Screening stage together, avoiding stale DOM nodes across the authoritative EOS post-command refresh.
  * CHANGELOG: v1.14.2-HR06-EXPLICIT-STAGE-ROW-LABEL asserts the new human-labeled stage and exact requisition in the evidence-backed candidate transition without weakening revised-state readback.
  * CHANGELOG: v1.14.1-HR06-EARLY-REQUISITION-ADMISSION-FIXTURE installs the synthetic approved-role source before the first Hiring read in fingerprint-denial regression, so the real source-authorization gate is exercised instead of timing out on a disabled button.
  * CHANGELOG: v1.14.0-HR06-HIRING-STAGE-PROJECTION-CERT certifies current-page candidate stage filtering and search with verified-empty-versus-filtered-empty semantics, while preserving protected profile concealment, exact EOS source ID and unmutated state.
@@ -39,7 +43,13 @@
 
 import React from 'react';
 import { sha3_512 } from 'js-sha3';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as libraryRender, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+// The authenticated HR workspace uses canonical React Router navigation.
+// Keep every mounted/rerendered regression under the same Router without
+// mocking useNavigate or bypassing the real source, 401, or tenant checks.
+const render=(element,options={})=>libraryRender(element,{wrapper:MemoryRouter,...options});
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockState = vi.hoisted(() => ({
@@ -234,16 +244,16 @@ const admitApprovedRequisition = requisitionId => {
 
 const fillProtectedApplicant = (candidate) => {
   // The user enters PII; EOS issues both identity references.
-  fireEvent.change(screen.getByRole('combobox',{name:'Approved recruiting role'}), {
+  fireEvent.change(screen.getByRole('combobox',{name:/Hiring for/}), {
     target: { value: candidate.requisition_id },
   });
-  fireEvent.change(screen.getByLabelText(/Application source/), {
+  fireEvent.change(screen.getByLabelText(/How did this person apply/), {
     target: { value: candidate.source },
   });
-  fireEvent.change(screen.getByLabelText(/Legal given name/), {
+  fireEvent.change(screen.getByLabelText(/Given name/), {
     target: { value: 'Example' },
   });
-  fireEvent.change(screen.getByLabelText(/Legal family name/), {
+  fireEvent.change(screen.getByLabelText(/Family name/), {
     target: { value: 'Applicant' },
   });
   fireEvent.change(screen.getByLabelText(/Email address/), {
@@ -438,17 +448,17 @@ describe('mounted HR dashboard read-state boundaries', () => {
     await renderDashboard();
     expect(await screen.findByRole('button', { name: /Tenant A Verified Employee/ })).toBeInTheDocument();
     await openLane('Hiring');
-    expect(await screen.findByText('CAN-EOS-2026-01')).toBeInTheDocument();
-    expect(screen.getByText(/Requisition REQ-EOS-2026-01/)).toBeInTheDocument();
+    expect(await screen.findByText('Application CAN-EOS-2026-01')).toBeInTheDocument();
+    expect(screen.getByText(/REQ-EOS-2026-01/)).toBeInTheDocument();
     expect(screen.queryByText('PROFILE-PRIVATE-REF')).not.toBeInTheDocument();
     const stageFilter=screen.getByRole('combobox',{name:'Filter candidate stage'});
     fireEvent.change(stageFilter,{target:{value:'INTERVIEW'}});
-    expect(screen.queryByText('CAN-EOS-2026-01')).not.toBeInTheDocument();
+    expect(screen.queryByText('Application CAN-EOS-2026-01')).not.toBeInTheDocument();
     expect(screen.getByText('No candidate records on this verified page match the current filters.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Clear pipeline filters'}));
-    expect(screen.getByText('CAN-EOS-2026-01')).toBeInTheDocument();
+    expect(screen.getByText('Application CAN-EOS-2026-01')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Advance with evidence' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Begin screening' })).toBeInTheDocument();
     expect(mockState.candidateRead).toHaveBeenCalledWith('TENANT-HR-A', expect.objectContaining({ limit: 12, offset: 0 }));
 
     await openLane('Offers');
@@ -497,8 +507,8 @@ describe('mounted HR dashboard read-state boundaries', () => {
       await renderDashboard();
       expect(await screen.findByRole('button', { name: /Tenant A Verified Employee/ })).toBeInTheDocument();
       await openLane('Hiring');
-      expect(await screen.findByText(candidate.candidate_id)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Advance with evidence' }));
+      expect(await screen.findByText('Application '+candidate.candidate_id)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Begin screening' }));
       const runCommand = screen.getByRole('button', { name: 'Record candidate stage' });
       expect(runCommand).toBeDisabled();
       fireEvent.change(screen.getByLabelText('Candidate evidence file *'), { target: { files: [file] } });
@@ -516,7 +526,11 @@ describe('mounted HR dashboard read-state boundaries', () => {
       );
       fireEvent.change(screen.getByLabelText('Decision reason *'), { target: { value: 'Reviewed candidate profile' } });
       fireEvent.click(runCommand);
-      expect(await screen.findByText(/Requisition REQ-APPROVED-UI-1 · Stage: SCREENING · Revision 2/)).toBeInTheDocument();
+      await waitFor(()=>{
+        const application=screen.getByRole('article',{name:'Application '+candidate.candidate_id});
+        expect(application).toBeInTheDocument();
+        expect(within(application).getByText('Screening')).toBeInTheDocument();
+      });
       expect(mockState.candidateTransition).toHaveBeenCalledWith(candidate.candidate_id, {
         expected_revision: 1,
         target_stage: 'SCREENING',
@@ -546,8 +560,8 @@ describe('mounted HR dashboard read-state boundaries', () => {
       const view = await renderDashboard();
       expect(await screen.findByRole('button', { name: /Tenant A Verified Employee/ })).toBeInTheDocument();
       await openLane('Hiring');
-      expect(await screen.findByText(candidate.candidate_id)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Advance with evidence' }));
+      expect(await screen.findByText('Application '+candidate.candidate_id)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Begin screening' }));
       const file = new File(['late evidence'], 'profile.pdf', { type: 'application/pdf' });
       file.arrayBuffer = vi.fn().mockResolvedValue(new TextEncoder().encode('late evidence').buffer);
       fireEvent.change(screen.getByLabelText('Candidate evidence file *'), { target: { files: [file] } });
@@ -599,9 +613,9 @@ describe('mounted HR dashboard read-state boundaries', () => {
       await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
       fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
       fillProtectedApplicant(candidate);
-      fireEvent.click(within(screen.getByRole('dialog',{name:'Python EOS hiring command'})).getByRole('button',{name:'Add candidate',exact:true}));
+      fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
 
-      expect(await screen.findByText(candidate.candidate_id)).toBeInTheDocument();
+      expect(await screen.findByText('Application '+candidate.candidate_id)).toBeInTheDocument();
       expect(mockState.applicantProfileCreate).toHaveBeenCalledWith({
         requisition_id: candidate.requisition_id,
         legal_given_name: 'Example', legal_family_name: 'Applicant',
@@ -648,12 +662,12 @@ describe('mounted HR dashboard read-state boundaries', () => {
       await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
       fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
       fillProtectedApplicant(candidate);
-      fireEvent.click(within(screen.getByRole('dialog',{name:'Python EOS hiring command'})).getByRole('button',{name:'Add candidate',exact:true}));
+      fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
       expect(await screen.findByText(/tenant-scoped durable readback is unavailable/i)).toBeInTheDocument();
-      expect(screen.queryByText(candidate.candidate_id)).not.toBeInTheDocument();
+      expect(screen.queryByText('Application '+candidate.candidate_id)).not.toBeInTheDocument();
 
-      fireEvent.click(within(screen.getByRole('dialog',{name:'Python EOS hiring command'})).getByRole('button',{name:'Add candidate',exact:true}));
-      expect(await screen.findByText(candidate.candidate_id)).toBeInTheDocument();
+      fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
+      expect(await screen.findByText('Application '+candidate.candidate_id)).toBeInTheDocument();
       expect(mockState.candidateCreate).toHaveBeenCalledTimes(2);
       expect(mockState.applicantProfileCreate).toHaveBeenCalledTimes(2);
       expect(mockState.candidateCreate).toHaveBeenNthCalledWith(
@@ -772,7 +786,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
     await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
     fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
     fillProtectedApplicant(candidate);
-    fireEvent.click(within(screen.getByRole('dialog',{name:'Python EOS hiring command'})).getByRole('button',{name:'Add candidate',exact:true}));
+    fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
     expect(await screen.findByText(/current source page does not prove the exact identity/)).toHaveTextContent('No success is claimed.');
     expect(screen.queryByText(/is confirmed by the current tenant-scoped EOS readback/)).not.toBeInTheDocument();
     expect(mockState.legacyCandidateCreate).not.toHaveBeenCalled();
@@ -781,7 +795,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.15.0-HR08-PROTECTED-CANDIDATE-READBACK
+ * VERSION: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.

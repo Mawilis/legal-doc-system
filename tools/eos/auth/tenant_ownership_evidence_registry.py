@@ -1,17 +1,31 @@
 """Append-only tenant ownership evidence history and current-pointer registry.
 
-AUTHORITY: Persistence only. It accepts only the opaque result type emitted by
-an independently approved verifier; that verifier is deliberately unavailable.
-TRANSACTION: Every operation requires an already-active caller-owned Mongo
-transaction. This module never starts, commits, aborts, or retries a transaction.
-PRIVACY: Only opaque references and fingerprints are persisted; no documents,
-credentials, identity attributes, or cryptographic key material are stored.
+TITLE: WILSY Tenant Ownership Evidence Registry
+VERSION: v1.1.1-BSON-STABLE-EVIDENCE-READBACK
+AUTHORITY: Canonical immutable ownership evidence persistence only.
+EPITOME: Caller-transaction-only append and current pointer, permitting an
+independently verified recovery to seed truly empty legacy ownership history.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_ownership_evidence_registry.py
+COLLABORATION / OWNERSHIP: WILSY Core Engineering
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.1.1-BSON-STABLE-EVIDENCE-READBACK canonicalizes persisted dates
+at UTC millisecond precision before hashing and hydrates BSON-naive UTC dates
+before verification; no history rewrite or invented evidence is permitted.
+HISTORICAL CHANGELOG: v1.1.0-VERIFIED-HISTORYLESS-LEGACY-RECOVERY permits initial
+GOVERNED_RECOVERY only with independently verified recovery evidence and
+no existing current pointer or historical event.
+COMPLIANCE: POPIA section 19; GDPR Article 32; ISO 27001.
+SECURITY / PRIVACY POSTURE: Fingerprints and opaque references only.
+TENANT BOUNDARY: All queries tenant-first, no alias or cross-tenant fallback.
+AUTHORITY BOUNDARY: Does not authenticate issuers, create ownership evidence or
+start, commit, retry, or abort a caller Mongo transaction.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from hashlib import sha3_512
 import json
 from typing import Any, Final
@@ -24,7 +38,7 @@ from tools.eos.auth.tenant_ownership_verifier import (
     VerifiedTenantOwnershipEvidence,
 )
 
-VERSION: Final[str] = "v1.0.0-ISSUE-300-OWNERSHIP-EVIDENCE-REGISTRY"
+VERSION: Final[str] = "v1.1.1-BSON-STABLE-EVIDENCE-READBACK"
 HISTORY_COLLECTION: Final[str] = "tenant_ownership_evidence_history"
 CURRENT_COLLECTION: Final[str] = "tenant_ownership_current"
 EVIDENCE_INDEX: Final[str] = "tenant_ownership_tenant_evidence_unique"
@@ -55,6 +69,7 @@ class TenantOwnershipEvidencePersistenceError(TenantOwnershipEvidenceRegistryErr
 
 @dataclass(frozen=True, slots=True)
 class TenantOwnershipCurrent:
+    """Exact-tenant current pointer; immutable evidence coordinates, never an IAM grant."""
     tenant_id: str
     legal_entity_reference: str
     principal_id: str
@@ -64,6 +79,7 @@ class TenantOwnershipCurrent:
 
 @dataclass(frozen=True, slots=True)
 class TenantOwnershipEvidenceEvent:
+    """Immutable source-provenance event; caller owns persistence and transaction, with no financial authority."""
     tenant_id: str
     legal_entity_reference: str
     principal_id: str
@@ -107,6 +123,7 @@ class TenantOwnershipEvidenceEvent:
     recovery_independent_of_current_owner: bool
 
     def to_document(self) -> dict[str, object]:
+        """Serialize the exact evidence canon; no transaction, mutation or authority inference."""
         return {
             "tenant_id": self.tenant_id,
             "legal_entity_reference": self.legal_entity_reference,
@@ -342,6 +359,12 @@ def _event(
         or not control.current
     ):
         raise TenantOwnershipEvidencePersistenceError("OWNERSHIP_EVIDENCE_SCOPE_OR_CURRENTNESS_INVALID")
+    # BSON stores UTC milliseconds. Hash that persisted representation so a
+    # genuine committed event verifies after independent default-codec readback.
+    for date_field in ("evaluated_at", "accepted_at"):
+        if values[date_field] is not None:
+            stored_date = _aware(date_field, values[date_field]).astimezone(timezone.utc)
+            values[date_field] = stored_date.replace(microsecond=stored_date.microsecond // 1000 * 1000)
     values["evidence_id"] = _digest({key: value for key, value in values.items() if key not in {"command_id", "revision"}})
     return TenantOwnershipEvidenceEvent(**values)  # type: ignore[arg-type]
 
@@ -353,6 +376,14 @@ def _hydrate_event(raw: object) -> TenantOwnershipEvidenceEvent:
     body.pop("_id", None)
     try:
         body["operation"] = TenantOwnershipOperation(body["operation"])
+        for date_field in ("evaluated_at", "accepted_at"):
+            stored = body.get(date_field)
+            if stored is not None:
+                if not isinstance(stored, datetime):
+                    raise ValueError("persisted evidence timestamp invalid")
+                if stored.tzinfo is None or stored.utcoffset() is None:
+                    stored = stored.replace(tzinfo=timezone.utc)
+                body[date_field] = stored.astimezone(timezone.utc)
         event = TenantOwnershipEvidenceEvent(**body)  # type: ignore[arg-type]
         payload = event.to_document()
         payload.pop("evidence_id", None)
@@ -369,12 +400,14 @@ class TenantOwnershipEvidenceRegistry:
     """Append-only evidence history with a tenant-scoped revision-CAS pointer."""
 
     def __init__(self, history_collection: Any, current_collection: Any) -> None:
+        """Bind canonical collections without provisioning indexes or opening transactions."""
         if history_collection is None or current_collection is None:
             raise TenantOwnershipEvidencePersistenceError("COLLECTION_REQUIRED")
         self._history = history_collection
         self._current = current_collection
 
     def ensure_indexes(self) -> None:
+        """Provision tenant-first unique evidence, command, revision and current-pointer indexes."""
         try:
             self._history.create_index([("tenant_id", ASCENDING), ("evidence_id", ASCENDING)], unique=True, name=EVIDENCE_INDEX)
             self._history.create_index([("tenant_id", ASCENDING), ("command_id", ASCENDING)], unique=True, name=COMMAND_INDEX)
@@ -384,6 +417,7 @@ class TenantOwnershipEvidenceRegistry:
             raise TenantOwnershipEvidencePersistenceError("INDEX_CREATION_FAILED") from error
 
     def current(self, *, tenant_id: str, session: Any) -> TenantOwnershipCurrent | None:
+        """Read one exact-tenant pointer in the active caller transaction; no absence disclosure across tenants."""
         _active_transaction(session)
         tenant = _tenant(tenant_id)
         try:
@@ -414,6 +448,12 @@ class TenantOwnershipEvidenceRegistry:
         expected_revision: int,
         session: Any,
     ) -> TenantOwnershipEvidenceEvent:
+        """Append exact verified evidence and CAS current state in the caller transaction.
+
+        Tenant/command/revision indexes reject races; exact accepted event replay
+        returns its immutable receipt. No IAM, provider or financial authority is
+        inferred, and this method never commits or retries the caller transaction.
+        """
         _active_transaction(session)
         if type(expected_revision) is not int or expected_revision < 0:
             raise TenantOwnershipEvidenceConflictError("EXPECTED_REVISION_INVALID")
@@ -423,7 +463,7 @@ class TenantOwnershipEvidenceRegistry:
             raise TenantOwnershipEvidenceConflictError("TENANT_SCOPE_MISMATCH")
         if event.operation is TenantOwnershipOperation.TENANT_GENESIS and expected_revision != 0:
             raise TenantOwnershipEvidenceConflictError("GENESIS_REVISION_INVALID")
-        if event.operation is not TenantOwnershipOperation.TENANT_GENESIS and expected_revision == 0:
+        if event.operation is TenantOwnershipOperation.OWNERSHIP_TRANSFER and expected_revision == 0:
             raise TenantOwnershipEvidenceConflictError("EXISTING_OWNERSHIP_REQUIRED")
         try:
             replay = self._history.find_one(
@@ -438,11 +478,19 @@ class TenantOwnershipEvidenceRegistry:
             if expected_revision == 0:
                 if current is not None:
                     raise TenantOwnershipEvidenceConflictError("OWNERSHIP_ALREADY_EXISTS")
-                if event.operation is not TenantOwnershipOperation.TENANT_GENESIS:
-                    raise TenantOwnershipEvidenceConflictError("GENESIS_EVIDENCE_REQUIRED")
+                if event.operation not in (
+                    TenantOwnershipOperation.TENANT_GENESIS,
+                    TenantOwnershipOperation.GOVERNED_RECOVERY,
+                ):
+                    raise TenantOwnershipEvidenceConflictError("INITIAL_OWNERSHIP_EVIDENCE_REQUIRED")
+                if (
+                    event.operation is TenantOwnershipOperation.GOVERNED_RECOVERY
+                    and event.recovery_independent_of_current_owner is not True
+                ):
+                    raise TenantOwnershipEvidenceConflictError("INDEPENDENT_RECOVERY_REQUIRED")
                 prior = self._history.find_one({"tenant_id": tenant}, session=session)
                 if prior is not None:
-                    raise TenantOwnershipEvidenceConflictError("GENESIS_HISTORY_ALREADY_EXISTS")
+                    raise TenantOwnershipEvidenceConflictError("INITIAL_OWNERSHIP_HISTORY_ALREADY_EXISTS")
             else:
                 if current is None:
                     if event.operation is not TenantOwnershipOperation.GOVERNED_RECOVERY:
@@ -503,6 +551,7 @@ class TenantOwnershipEvidenceRegistry:
             raise TenantOwnershipEvidencePersistenceError("OWNERSHIP_EVIDENCE_APPEND_FAILED") from error
 
     def history(self, *, tenant_id: str, session: Any) -> tuple[TenantOwnershipEvidenceEvent, ...]:
+        """Read and fingerprint-verify exact-tenant history in the active caller transaction."""
         _active_transaction(session)
         tenant = _tenant(tenant_id)
         try:
@@ -521,3 +570,11 @@ __all__ = [
     "TenantOwnershipEvidencePersistenceError", "TenantOwnershipEvidenceRegistry",
     "TenantOwnershipEvidenceRegistryError", "TenantOwnershipEvidenceTransactionRequiredError",
 ]
+
+# ARTIFACT: tools/eos/auth/tenant_ownership_evidence_registry.py
+# VERSION: v1.1.1-BSON-STABLE-EVIDENCE-READBACK
+# AUTHORITY BOUNDARY: stores preverified evidence only, no IAM or issuer issuance
+# TENANT POSTURE: strict tenant-first append and CAS current ownership pointer
+# FAIL-CLOSED POSTURE: duplicate, replay, legacy history, invalid recovery deny
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT

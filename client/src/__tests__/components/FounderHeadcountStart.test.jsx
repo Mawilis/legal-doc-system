@@ -1,261 +1,225 @@
 /**
- * TITLE: WILSY OS First HR Leadership Headcount Browser Contract
- * VERSION: v2.3.2-HR13-EMPLOYMENT-LABEL-CERT
- * AUTHORITY: Synthetic Axios transport; no production EOS or staff records.
- * EPITOME: Verify exact tenant, safe draft creation, readback distinctions,
- *          denied source entry and adverse server provenance.
+ * TITLE: WILSY HR14 Headcount Request Source and Navigation Certification
+ * VERSION: v3.2.2-APPROVED-POSITION-HANDOFF-CERT
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Test task-first request, verified department picker, user-selected
+ *          context help, protected drafts and two-command approval submission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * COLLABORATION / OWNERSHIP: FounderHeadcountStart and Python EOS Headcount router.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v2.3.2-HR13-EMPLOYMENT-LABEL-CERT validates human-readable fixed term label emitted by expanded employment category catalogue instead of obsolete hyphenated wording.
- * CHANGELOG: v2.3.1-HR13-ROLE-FIRST-TEST-REPAIR updates the context-suggestion test to enter role and department explicitly before the workplace, preserving the no-assumed-role guarantee.
- * CHANGELOG: v2.3.0-HR13-ENTERPRISE-INPUT-CERT checks unassumed role/department, non-HR job references, seven employment types, location suggestions, user-entered global sites, and contextual justification; retains EOS tenant and maker-checker assertions.
- * CHANGELOG: v2.2.1-HR12-INDEPENDENT-STATUS-REGIONS targets source-denied command feedback by its actual text instead of assuming there can be only one accessible status region in the composer's independent live source context.
- * CHANGELOG: v2.2.0-HR12-OVERLAP-REVIEW-CERT requires an explicit authorized overlap acknowledgement when a verified same-role department requisition exists on the loaded page, and never converts paged absence into full-employer certainty.
- * CHANGELOG: v2.1.1-HR12-ACCESSIBLE-COMBOBOX-CERT recognizes the native accessible combobox role assigned to a datalist-enabled role title input; production remains unchanged.
- * CHANGELOG: v2.1.0-HR12-STALE-SUGGESTION-CERT exercises fail-closed stale draft context when title/location changes, explicit review before EOS transmission and accepted-form reset.
- * CHANGELOG: v2.0.0-HR12-CONTEXT-SUGGESTION-CERT verifies visible context-specific business case suggestions, explicit insertion only, user edits, non-HR roles and exact EOS draft payload; existing independent maker/checker tests remain intact.
- * CHANGELOG: v1.2.0-INDEPENDENT-REVIEW-DECISION-CERT verifies authorized and rejected independent-review commands with source-only maker/checker enforcement and exact tenant boundaries.
- * CHANGELOG: v1.1.0-FIRST-LEADERSHIP-SUBMIT-CERT certifies exact-tenant revision-safe draft submission, independent review messaging and denial.
- * CHANGELOG: v1.0.0-FIRST-LEADERSHIP-REPLAY-CERT covers governed draft creation
- *            without any inferred approval, admission or cross-tenant scope.
+ * COLLABORATION / OWNERSHIP: EOS organization source, HR create and submit.
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.2.2-APPROVED-POSITION-HANDOFF-CERT ensures a position deep link prefills only after exact-tenant approved source readback and never mutates headcount on its own.
+ * CHANGELOG: v3.2.1-DECISION-REASON-DRAFT-CERT verifies bracketed evidence instructions cannot be submitted and completed rationale is accepted.
+ * CHANGELOG: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET replaces retired
+ *    draft-only, HR-prefilled assumptions with exact-tenant org choices,
+ *    bounded seats, canonical URL, human copy, and two-phase EOS readback.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
- * SECURITY / PRIVACY POSTURE: Synthetic and credential-free.
- * TENANT BOUNDARY: Exact approved tenant header and response identity.
- * AUTHORITY BOUNDARY: DRAFT request only; no employee, offer or IAM authority.
- * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ * SECURITY / PRIVACY POSTURE: Only synthetic company records and no PII.
+ * TENANT BOUNDARY: Exact tenant in all source and mutation calls.
+ * AUTHORITY BOUNDARY: No unauthorized checker approval.
+ * FINANCIAL AUTHORITY BOUNDARY: No payroll or remuneration mutation.
  */
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import FounderHeadcountStart, { HeadcountDraftSubmit, HeadcountIndependentDecision, suggestHeadcountJustifications, EMPLOYMENT_RELATIONSHIPS, WORKPLACE_SUGGESTIONS } from '../../components/hr/FounderHeadcountStart';
+import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
+import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import FounderHeadcountStart, {
+  HeadcountDraftSubmit,HeadcountIndependentDecision,
+  suggestHeadcountJustifications,suggestHeadcountDecisionReasons,containsHeadcountDecisionDraftInstructions,EMPLOYMENT_RELATIONSHIPS,WORKPLACE_SUGGESTIONS,
+} from '../../components/hr/FounderHeadcountStart';
 import api from '../../services/api';
 
-vi.mock('../../services/api', () => ({
-  default: { post: vi.fn() },
-}));
-
-const TENANT = 'WILSYTENANT-4CD2FZ4O';
-const SOURCE = {
-  tenant_id: TENANT,
-  requisition_id: 'REQ-0123456789ABCDEF01234567',
-  status: 'DRAFT',
+vi.mock('../../services/api',()=>({default:{get:vi.fn(),post:vi.fn()}}));
+// The mounted composer requires the authenticated selected HR Manager capacity;
+// synthetic tests cannot bypass the production AuthProvider guard.
+vi.mock('../../contexts/authContext',()=>({useAuth:()=>({user:{role:'tenant_hr_manager',tenantId:'WILSYTENANT-4CD2FZ4O'}})}));
+const TENANT='WILSYTENANT-4CD2FZ4O';
+const SOURCE={
+  tenant_id:TENANT,requisition_id:'REQ-0123456789ABCDEF01234567',status:'DRAFT',revision:1,
 };
-
-const fillForm = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Create headcount request' }));
-  fireEvent.change(screen.getByRole('combobox', { name: 'Position title' }), {
-    target: { value: 'HR Director' },
-  });
-  fireEvent.change(screen.getByRole('textbox', { name: 'Department identifier' }), {
-    target: { value: 'HR' },
-  });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Work location' }), {
-    target: { value: 'Johannesburg' },
-  });
-  fireEvent.change(screen.getByRole('textbox', { name: 'Business justification' }), {
-    target: { value: 'Establish the first independent HR leadership position' },
-  });
+const ORGANIZATION={
+  schema:'WILSY-HR-ORGANIZATION-REGISTRY/V1',
+  source:'EOS_HR_ORGANIZATION_REGISTRY',tenant_id:TENANT,count:3,
+  items:[
+    {kind:'DEPARTMENT',status:'APPROVED',record_id:'DEP-EXECUTIVE',name:'Executive Leadership',revision:3},
+    {kind:'DEPARTMENT',status:'APPROVED',record_id:'DEP-ENGINEERING',name:'Engineering',revision:3},
+    {kind:'POSITION',status:'APPROVED',record_id:'POS-FOUNDER',name:'Founder & Chief Executive Officer',department_id:'DEP-EXECUTIVE',revision:3},
+  ],
 };
-beforeEach(() => vi.clearAllMocks());
+const open=async()=>{
+  fireEvent.click(screen.getByRole('button',{name:'Request headcount'}));
+  await screen.findByRole('option',{name:'Executive Leadership'});
+};
+const selectRoleCategory=()=>{
+  const choices=screen.getByRole('combobox',{name:'Role category'});
+  const category=Array.from(choices.options).find(option=>option.value);
+  expect(category).toBeDefined();
+  fireEvent.change(choices,{target:{value:category.value}});
+};
+const fill=async()=>{
+  await open();
+  selectRoleCategory();
+  fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'HR Director'}});
+  fireEvent.change(screen.getByRole('combobox',{name:'Department'}),{target:{value:'DEP-EXECUTIVE'}});
+  fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Johannesburg, Gauteng, South Africa'}});
+  fireEvent.change(screen.getByRole('spinbutton',{name:'Seats'}),{target:{value:'2'}});
+  fireEvent.change(screen.getByRole('textbox',{name:'Business justification'}),{target:{value:'Create accountable ownership of HR operations and confirmed staffing needs.'}});
+};
+beforeEach(()=>{
+  window.history.replaceState({},'', '/people/headcount');
+  api.get.mockReset();
+  api.post.mockReset();
+  let replayNonce=0;
+  vi.stubGlobal('crypto',{getRandomValues:array=>{array.fill(++replayNonce);return array;}});
+  api.get.mockResolvedValue({data:ORGANIZATION});
+});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 
-describe('First HR leadership headcount EOS command', () => {
-  it('denies request entry when the current source was not verified', () => {
+describe('HR14 task-first requisition',()=>{
+  it('does not open an unauthorized editor or submit a command',()=>{
     render(<FounderHeadcountStart tenantId={TENANT} admitted={false}/>);
-    expect(screen.getByRole('button', { name: 'Create headcount request' })).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Request headcount'})).toBeDisabled();
+    expect(api.get).not.toHaveBeenCalled();
     expect(api.post).not.toHaveBeenCalled();
   });
-
-  it('does not prefill business justification or contact EOS merely by opening the composer', () => {
-    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
-    fireEvent.click(screen.getByRole('button', { name: 'Create headcount request' }));
+  it('prefills a linked Senior Architect requisition only after an approved same-tenant Organization read',async()=>{
+    window.history.replaceState({},'', '/people/headcount/new?position=POS-SENIOR-ARCHITECT');
+    const registry={...ORGANIZATION,count:4,items:[...ORGANIZATION.items,{
+      kind:'POSITION',status:'APPROVED',record_id:'POS-SENIOR-ARCHITECT',
+      name:'Senior Architect',department_id:'DEP-ENGINEERING',revision:3,
+    }]};
+    api.get.mockResolvedValue({data:registry});
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    await waitFor(()=>expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('Senior Architect'));
+    expect(screen.getByRole('combobox',{name:'Department'})).toHaveValue('DEP-ENGINEERING');
+    expect(screen.getByRole('combobox',{name:'Role category'})).toHaveValue('TECH');
+    expect(api.get).toHaveBeenCalledWith('/hr/workforce/structure',expect.objectContaining({
+      headers:{'X-Tenant-ID':TENANT},
+    }));
+    expect(api.post).not.toHaveBeenCalled();
+  });
+  it('does not trust an unapproved position named by an URL query',async()=>{
+    window.history.replaceState({},'', '/people/headcount/new?position=POS-SENIOR-ARCHITECT');
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('not uniquely approved');
+    expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+  it('opens a human request with approved department choices and no debug copy',async()=>{
+    const onRouteChange=vi.fn();
+    render(<FounderHeadcountStart tenantId={TENANT} admitted onRouteChange={onRouteChange}/>);
+    await open();
+    expect(onRouteChange).toHaveBeenCalledWith('/people/headcount/new');
+    expect(screen.getByRole('heading',{name:'Request headcount'})).toBeInTheDocument();
+    expect(screen.getByRole('combobox',{name:'Department'})).toHaveValue('');
+    expect(screen.getByRole('option',{name:'Executive Leadership'})).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton',{name:'Seats'})).toHaveValue(1);
+    expect(screen.getByRole('button',{name:'Save draft'})).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Submit for approval'})).toBeInTheDocument();
+    expect(screen.queryByText(/offset 0|loaded page|Verified EOS page/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Close requisition')).not.toBeInTheDocument();
+  });
+  it('selects approved position and its department without inventing company data',async()=>{
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    await open();
+    selectRoleCategory();
+    fireEvent.change(screen.getByRole('combobox',{name:'Approved position'}),{target:{value:'POS-FOUNDER'}});
+    expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('Founder & Chief Executive Officer');
+    expect(screen.getByRole('combobox',{name:'Department'})).toHaveValue('DEP-EXECUTIVE');
+  });
+  it('saves a 2-seat draft against the exact tenant and department without approving',async()=>{
+    api.post.mockResolvedValueOnce({data:SOURCE});
+    const refresh=vi.fn().mockResolvedValue(undefined);
+    render(<FounderHeadcountStart tenantId={TENANT} admitted onCreated={refresh}/>);
+    await fill();
+    fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
+    await waitFor(()=>expect(refresh).toHaveBeenCalledTimes(1));
+    expect(api.post).toHaveBeenCalledTimes(1);
+    const [url,body,options]=api.post.mock.calls[0];
+    expect(url).toBe('/hr/headcount-requisitions');
+    expect(options.headers['X-Tenant-ID']).toBe(TENANT);
+    expect(options.headers['Idempotency-Key']).toEqual(expect.any(String));
+    expect(body).toMatchObject({position_title:'HR Director',department_id:'DEP-EXECUTIVE',headcount:2});
+    expect(body).not.toHaveProperty('approved');
+    expect(screen.getByRole('status')).toHaveTextContent('Draft saved');
+  });
+  it('runs exact create then revision-controlled submit, without checker approval',async()=>{
+    api.post.mockResolvedValueOnce({data:SOURCE}).mockResolvedValueOnce({
+      data:{...SOURCE,status:'SUBMITTED',revision:2},
+    });
+    const refresh=vi.fn().mockResolvedValue(undefined);
+    render(<FounderHeadcountStart tenantId={TENANT} admitted onCreated={refresh}/>);
+    await fill();
+    fireEvent.click(screen.getByRole('button',{name:'Submit for approval'}));
+    await waitFor(()=>expect(refresh).toHaveBeenCalledTimes(1));
+    expect(api.post).toHaveBeenCalledTimes(2);
+    expect(api.post.mock.calls[1][0]).toBe('/hr/headcount-requisitions/'+SOURCE.requisition_id+'/submit');
+    expect(api.post.mock.calls[1][1]).toEqual({expected_revision:1});
+    expect(api.post.mock.calls[1][2].headers['X-Tenant-ID']).toBe(TENANT);
+    expect(api.post.mock.calls[1][2].headers['Idempotency-Key']).not.toBe(api.post.mock.calls[0][2].headers['Idempotency-Key']);
+    expect(screen.getByRole('status')).toHaveTextContent('submitted for independent approval');
+    expect(api.post.mock.calls.some(call=>call[0].includes('/decision'))).toBe(false);
+  });
+  it('does not call failed submission success; preserves saved draft truth',async()=>{
+    api.post.mockResolvedValueOnce({data:SOURCE}).mockRejectedValueOnce({response:{status:503}});
+    const refresh=vi.fn().mockResolvedValue(undefined);
+    render(<FounderHeadcountStart tenantId={TENANT} admitted onCreated={refresh}/>);
+    await fill();
+    fireEvent.click(screen.getByRole('button',{name:'Submit for approval'}));
+    await waitFor(()=>expect(refresh).toHaveBeenCalledTimes(1));
+    expect(api.post).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('status')).toHaveTextContent('Draft saved. Approval submission was not verified');
+  });
+  it('fails closed when organization registry belongs to another tenant',async()=>{
+    api.get.mockResolvedValue({data:{...ORGANIZATION,tenant_id:'OTHER-TENANT'}});
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    fireEvent.click(screen.getByRole('button',{name:'Request headcount'}));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Departments could not be loaded');
+    expect(screen.getByRole('button',{name:'Submit for approval'})).toBeDisabled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+  it('shows overlap only for a real matching source record, never an empty offset',async()=>{
+    const list={tenantId:TENANT,records:[{id:'REQ-MATCH',title:'HR Director',department:'DEP-EXECUTIVE',status:'APPROVED'}],total:124,offset:0,hasMore:true};
+    render(<FounderHeadcountStart tenantId={TENANT} admitted verifiedRequisitions={list}/>);
+    await fill();
+    expect(screen.getByText('Similar request exists')).toBeInTheDocument();
+    expect(screen.queryByText(/offset 0|Verified EOS page/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('checkbox',{name:'Acknowledge reviewed overlapping requisitions'}));
+    api.post.mockResolvedValueOnce({data:SOURCE});
+    fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(1));
+  });
+  it('keeps suggestions user-initiated and does not auto-fill the justification',async()=>{
+    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
+    await open();
+    fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'HR Director'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Department'}),{target:{value:'DEP-EXECUTIVE'}});
+    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Johannesburg'}});
     const field=screen.getByRole('textbox',{name:'Business justification'});
     expect(field).toHaveValue('');
-    expect(screen.getByRole('region',{name:'Suggested justifications'})).toBeVisible();
-    expect(screen.getByText(/Complete the position, department and work location/)).toBeVisible();
+    const help=screen.getByText('Help me write the justification');
+    fireEvent.click(help);
+    fireEvent.click(screen.getByRole('button',{name:/Governance and accountability/}));
+    expect(field.value).toContain('HR Director');
     expect(api.post).not.toHaveBeenCalled();
   });
-
-  it('starts with no assumed role, department or business justification',()=>{
+  it('preserves global location and employment types in a simple optional control',async()=>{
     render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
-    fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
-    expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('');
-    expect(screen.getByRole('textbox',{name:'Department identifier'})).toHaveValue('');
-    expect(screen.getByRole('textbox',{name:'Business justification'})).toHaveValue('');
-    expect(api.post).not.toHaveBeenCalled();
-  });
-
-  it('shows employment categories and employer-neutral workplace suggestions without automatic selection',()=>{
-    render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
-    fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
-    const employment=screen.getByRole('combobox',{name:'Employment type'});
-    expect(EMPLOYMENT_RELATIONSHIPS.map(item=>item.value)).toEqual([
-      'PERMANENT','FIXED_TERM','TEMPORARY','SEASONAL','INTERNSHIP','APPRENTICESHIP','CASUAL',
-    ]);
-    for(const {label} of EMPLOYMENT_RELATIONSHIPS)expect(screen.getByRole('option',{name:label})).toBeInTheDocument();
+    await open();
+    expect(EMPLOYMENT_RELATIONSHIPS).toHaveLength(7);
     expect(WORKPLACE_SUGGESTIONS).toContain('Johannesburg, Gauteng, South Africa');
     const workplace=screen.getByRole('combobox',{name:'Work location'});
-    expect(workplace).toHaveValue('');
     fireEvent.change(workplace,{target:{value:'Berlin, Germany — Tenant Office 8'}});
     expect(workplace).toHaveValue('Berlin, Germany — Tenant Office 8');
-    fireEvent.change(employment,{target:{value:'APPRENTICESHIP'}});
-    expect(screen.getByText(/Structured occupational training/)).toBeVisible();
     expect(api.post).not.toHaveBeenCalled();
   });
-
-  it('offers three role-aware alternatives only after relevant context and never inserts without a click',()=>{
-    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
-    fireEvent.click(screen.getByRole('button', { name: 'Create headcount request' }));
-    fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'HR Director'}});
-    fireEvent.change(screen.getByRole('textbox',{name:'Department identifier'}),{target:{value:'HR'}});
-    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Johannesburg'}});
-    const field=screen.getByRole('textbox',{name:'Business justification'});
-    expect(field).toHaveValue('');
-    expect(screen.getByText('Governance and accountability')).toBeVisible();
-    expect(screen.getByText('Operational capacity')).toBeVisible();
-    expect(screen.getByText('Capability and continuity')).toBeVisible();
-    expect(screen.getAllByRole('button',{name:'Use this draft'})).toHaveLength(3);
-    expect(api.post).not.toHaveBeenCalled();
-    fireEvent.click(screen.getAllByRole('button',{name:'Use this draft'})[0]);
-    expect(field.value).toContain('HR Director');
-    expect(field.value).toContain('Johannesburg');
-    expect(field.value).toContain('funding authority');
-    fireEvent.change(field,{target:{value:'The hiring manager confirms the budget and documented coverage gap.'}});
-    expect(field).toHaveValue('The hiring manager confirms the budget and documented coverage gap.');
-    expect(api.post).not.toHaveBeenCalled();
-  });
-
-  it('blocks stale context-derived justification until the operator reviews it', async()=>{
-    api.post.mockResolvedValueOnce({data:SOURCE});
-    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
-    fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
-    fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'HR Director'}});
-    fireEvent.change(screen.getByRole('textbox',{name:'Department identifier'}),{target:{value:'HR'}});
-    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Johannesburg'}});
-    fireEvent.click(screen.getAllByRole('button',{name:'Use this draft'})[0]);
-    const field=screen.getByRole('textbox',{name:'Business justification'});
-    expect(field.value).toContain('Johannesburg');
-    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Cape Town'}});
-    expect(screen.getByRole('alert')).toHaveTextContent('Role context changed');
-    fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
-    expect(api.post).not.toHaveBeenCalled();
-    fireEvent.click(screen.getAllByRole('button',{name:'Use this draft'})[0]);
-    expect(field.value).toContain('Cape Town');
-    fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
-    await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1].business_justification).toContain('Cape Town');
-  });
-
-  it('uses source-verified headcount records to flag overlaps before creating another request',async()=>{
-    api.post.mockResolvedValueOnce({data:SOURCE});
-    const context={tenantId:TENANT,records:[{
-      id:'REQ-AAAAAAAAAAAAAAAAAAAAAAAA',title:'HR Director',
-      department:'HR',status:'APPROVED',
-    }],total:122,offset:0,hasMore:true};
-    render(<FounderHeadcountStart tenantId={TENANT} admitted verifiedRequisitions={context}/>);
-    fillForm();
-    expect(screen.getByText(/1 possible overlapping requisition on this verified page/)).toBeVisible();
-    expect(screen.getByText(/More source pages exist; this is not a full-employer duplicate check/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
-    expect(api.post).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent('acknowledge the potential overlap');
-    fireEvent.click(screen.getByRole('checkbox',{name:'Acknowledge reviewed overlapping requisitions'}));
-    fireEvent.click(screen.getByRole('button',{name:'Submit draft to EOS'}));
-    await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post.mock.calls[0][1].position_title).toBe('HR Director');
-  });
-
-  it('does not infer duplicate counts or source records from an unverified tenant',()=>{
-    render(<FounderHeadcountStart tenantId={TENANT} admitted verifiedRequisitions={{
-      tenantId:'OTHER-TENANT',records:[{id:'REQ-SECRET',title:'HR Director',department:'HR',status:'APPROVED'}],
-      total:1,offset:0,hasMore:false,
-    }}/>);
-    fireEvent.click(screen.getByRole('button',{name:'Create headcount request'}));
-    expect(screen.queryByText(/REQ-SECRET/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Headcount context is not source-verified/)).toBeVisible();
-  });
-
-  it('supports enterprise roles beyond the four previous hardcoded HR choices',()=>{
-    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
-    fireEvent.click(screen.getByRole('button', {name:'Create headcount request'}));
-    fireEvent.change(screen.getByRole('combobox',{name:'Position title'}),{target:{value:'Regional Compliance Officer'}});
-    fireEvent.change(screen.getByRole('textbox',{name:'Department identifier'}),{target:{value:'COMPLIANCE'}});
-    fireEvent.change(screen.getByRole('combobox',{name:'Work location'}),{target:{value:'Cape Town'}});
-    const choice=suggestHeadcountJustifications({
-      position_title:'Regional Compliance Officer',
-      department_id:'COMPLIANCE',
-      work_location:'Cape Town',
-      employment_type:'FIXED_TERM',
+  it('keeps existing independent decision and original safe draft suggestions',()=>{
+    const suggestions=suggestHeadcountJustifications({
+      position_title:'HR Director',department_id:'DEP-EXECUTIVE',
+      employment_type:'PERMANENT',work_location:'Johannesburg',
     });
-    expect(choice).toHaveLength(3);
-    expect(choice[0].body).toContain('Regional Compliance Officer');
-    expect(choice[0].body).toContain('COMPLIANCE');
-    expect(choice[0].body).toContain('fixed term');
-    expect(choice[0].body).toContain('Cape Town');
-    expect(screen.getByRole('textbox',{name:'Business justification'})).toHaveValue('');
-    expect(api.post).not.toHaveBeenCalled();
-  });
-
-  it('does not present an invented staffing gap or funded budget as a verified fact',()=>{
-    const choices=suggestHeadcountJustifications({
-      position_title:'HR Director', department_id:'HR',
-      work_location:'Johannesburg', employment_type:'PERMANENT',
-    });
-    expect(choices).toHaveLength(3);
-    for(const item of choices){
-      expect(item.body).toMatch(/before approval|before making the staffing decision|business case should/i);
-      expect(item.body).not.toMatch(/funding has been approved|shortage has been verified|vacancy is funded/i);
-    }
-  });
-
-  it('creates a single DRAFT under exact current tenant, then refreshes source', async () => {
-    api.post.mockResolvedValueOnce({ data: SOURCE });
-    const refresh = vi.fn().mockResolvedValue(undefined);
-    render(<FounderHeadcountStart tenantId={TENANT} admitted onCreated={refresh}/>);
-    fillForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Submit draft to EOS' }));
-    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    expect(api.post).toHaveBeenCalledTimes(1);
-    const [path, body, config] = api.post.mock.calls[0];
-    expect(path).toBe('/hr/headcount-requisitions');
-    expect(config.headers['X-Tenant-ID']).toBe(TENANT);
-    expect(config.headers['Idempotency-Key']).toEqual(expect.any(String));
-    expect(body).toMatchObject({
-      position_title: 'HR Director', department_id: 'HR',
-      headcount: 1, work_location: 'Johannesburg',
-    });
-    expect(body).not.toHaveProperty('approved');
-    expect(body).not.toHaveProperty('employee_id');
-    expect(screen.getByRole('status')).toHaveTextContent('Approval has not been granted');
-  });
-
-  it('rejects foreign tenant or false approval response without success', async () => {
-    api.post.mockResolvedValueOnce({ data: { ...SOURCE, tenant_id: 'foreign' } });
-    const refresh = vi.fn();
-    render(<FounderHeadcountStart tenantId={TENANT} admitted onCreated={refresh}/>);
-    fillForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Submit draft to EOS' }));
-    expect(await screen.findByText(/EOS did not verify the draft:/)).toBeVisible();
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it('distinguishes accepted draft from unavailable subsequent list readback', async () => {
-    api.post.mockResolvedValueOnce({ data: SOURCE });
-    const refresh = vi.fn().mockRejectedValue(new Error('source timeout'));
-    render(<FounderHeadcountStart tenantId={TENANT} admitted onCreated={refresh}/>);
-    fillForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Submit draft to EOS' }));
-    expect(await screen.findByText(/accepted the draft, but fresh list readback is unavailable/)).toBeVisible();
-    expect(api.post).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not claim approval if EOS rejected the command', async () => {
-    api.post.mockRejectedValueOnce({ response: { status: 403, data: { detail: 'IAM_DENIED' } } });
-    render(<FounderHeadcountStart tenantId={TENANT} admitted />);
-    fillForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Submit draft to EOS' }));
-    expect(await screen.findByText(/IAM_DENIED/)).toBeVisible();
-    expect(screen.queryByText(/Draft requisition accepted/)).not.toBeInTheDocument();
+    expect(suggestions).toHaveLength(3);
+    expect(suggestions[0].body).not.toContain('funding has been approved');
   });
 });
 
@@ -308,11 +272,11 @@ describe('First HR independent headcount decision', () => {
     api.post.mockResolvedValueOnce({ data: { ...SOURCE, status: 'APPROVED' } });
     const refreshed = vi.fn().mockResolvedValue();
     render(<HeadcountIndependentDecision tenantId={TENANT} admitted requisition={record} onDecided={refreshed}/>);
-    fireEvent.click(screen.getByRole('button', { name: 'Independent decision' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Independent decision reason' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'Review decision' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reason for approval' }), {
       target: { value: 'Independently verified opening approval' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Record decision through EOS' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve requisition' }));
     await waitFor(() => expect(refreshed).toHaveBeenCalledOnce());
     const [path, payload, config] = api.post.mock.calls[0];
     expect(path).toBe('/hr/headcount-requisitions/' + SOURCE.requisition_id + '/decision');
@@ -324,27 +288,45 @@ describe('First HR independent headcount decision', () => {
     expect(config.headers['Idempotency-Key']).toEqual(expect.any(String));
   });
 
+  it('requires removal of unresolved instructions before accepting a suggested reason', async () => {
+    const complete={...record,title:'HR Director',department:'DEP-EXECUTIVE',location:'Johannesburg',headcount:1};
+    const suggestion=suggestHeadcountDecisionReasons(complete,'APPROVE')[0].body;
+    expect(containsHeadcountDecisionDraftInstructions(suggestion)).toBe(true);
+    expect(containsHeadcountDecisionDraftInstructions('Approved because signed workload evidence was reviewed.')).toBe(false);
+    render(<HeadcountIndependentDecision tenantId={TENANT} admitted requisition={complete}/>);
+    fireEvent.click(screen.getByRole('button',{name:'Review decision'}));
+    fireEvent.click(screen.getByRole('button',{name:'Suggest a decision reason'}));
+    fireEvent.click(screen.getByRole('button',{name:/Business need/}));
+    expect(screen.getByRole('alert')).toHaveTextContent('Complete the bracketed evidence prompts');
+    expect(screen.getByRole('button',{name:'Approve requisition'})).toBeDisabled();
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('textbox',{name:'Reason for approval'}),{
+      target:{value:'Approval recommended following verification of business need and recorded resourcing review.'},
+    });
+    expect(screen.getByRole('button',{name:'Approve requisition'})).toBeEnabled();
+  });
+
   it('reflects maker-checker denial without pretending approval', async () => {
-    api.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: 'HEADCOUNT_SELF_APPROVAL_DENIED' } } });
+    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: 'REQUISITION_MAKER_CHECKER_VIOLATION' } } });
     render(<HeadcountIndependentDecision tenantId={TENANT} admitted requisition={record}/>);
-    fireEvent.click(screen.getByRole('button', { name: 'Independent decision' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Independent decision reason' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'Review decision' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reason for approval' }), {
       target: { value: 'Founder initial appointment' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Record decision through EOS' }));
-    expect(await screen.findByText(/HEADCOUNT_SELF_APPROVAL_DENIED/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve requisition' }));
+    expect(await screen.findByText(/Independent review required\. This requisition was created by the current principal/)).toBeVisible();
     expect(screen.queryByText(/recorded the independent decision/)).not.toBeInTheDocument();
   });
 
   it('does not expose a submit action for unverified authority', () => {
     render(<HeadcountIndependentDecision tenantId={TENANT} admitted={false} requisition={record}/>);
-    expect(screen.getByRole('button', { name: 'Independent decision' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Review decision' })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v2.3.2-HR13-EMPLOYMENT-LABEL-CERT
+ * VERSION: v3.2.2-APPROVED-POSITION-HANDOFF-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.

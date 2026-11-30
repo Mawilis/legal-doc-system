@@ -7,7 +7,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.61.0-HR03-DURABLE-APPROVAL-GRAPH
+VERSION: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
@@ -18,6 +18,8 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-11-27
+CHANGELOG: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE mounts the separately dual-authorized exact Founder position-headcount link service without granting candidate, employee, corporate verification or payroll state.
+CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-HTTP mounts the separately authorized canonical Founder private CIPC PDF custody router; no director verification or employee admission is inferred.
 CHANGELOG: v1.61.0-HR03-DURABLE-APPROVAL-GRAPH mounts separately authorized source-owned pending approval work reads and explicit reconciliation, no new decision authority or permissions.
 CHANGELOG: v1.60.0-M03-HR03-ORGANIZATION-LIFECYCLE-COMPOSITION mounts HR business activity context and department change routers before the workforce detail reader, preserving independent tenant IAM and legacy route hygiene.
 CHANGELOG: v1.60.0-M03-HR03-ORGANIZATION-LIFECYCLE-COMPOSITION
@@ -216,6 +218,9 @@ from tools.eos.legal_operations.service.legal_evidence_provider_readonly_reconci
 from .wilsy_ai_legal_gateway_router import MODULE_ID as WILSY_AI_LEGAL_MODULE_ID, _canonical_underlying_context
 from .tenant_authorization_http import TenantAuthorizationContext
 from .hr_document_router import router as hr_document_router
+from .founder_corporate_evidence_router import router as founder_corporate_evidence_router
+from .founder_appointment_link_router import router as founder_appointment_link_router
+from .founder_employment_instruction_router import router as founder_employment_instruction_router
 from .hr_workforce_directory_router import router as hr_workforce_directory_router
 from .hr_organization_lifecycle_router import router as hr_organization_lifecycle_router
 from .hr_organization_business_context_router import router as hr_organization_business_context_router
@@ -1346,6 +1351,9 @@ class WilsyAPIServer:
         app.include_router(payshap_webhook_router)
         app.include_router(electrum_payshap_completion_router)
         app.include_router(hr_document_router)
+        app.include_router(founder_corporate_evidence_router)
+        app.include_router(founder_appointment_link_router)
+        app.include_router(founder_employment_instruction_router)
         app.include_router(hr_organization_assignment_router)
         app.include_router(hr_organization_business_context_router)
         app.include_router(hr_approval_work_graph_router)
@@ -1370,7 +1378,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.61.0-HR03-DURABLE-APPROVAL-GRAPH
+# VERSION: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.

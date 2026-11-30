@@ -1,0 +1,204 @@
+/**
+ * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
+ * VERSION: v1.3.2-ACTION-COLOR-SPECIFICITY-CERT
+ * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
+ * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
+ * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
+ * CERTIFICATION / UPDATE DATE: 2026-11-30
+ * CHANGELOG: v1.3.2-ACTION-COLOR-SPECIFICITY-CERT ensures scoped semantic colors override the global navy selector and admission remains a distinct pending action.\n * HISTORICAL CHANGELOG: v1.3.1-SEMANTIC-DATE-NEXT-ACTION-CERT verifies future, overdue and cancelled instruction dates plus action-required coloring without increasing typography or card size.\n * HISTORICAL CHANGELOG: v1.3.0-GOVERNED-LIFECYCLE-CLIENT-CERT verifies revision-checked rescheduling, cancellation, compact date chooser, persisted audit and no automatic duplicate commands.\n * HISTORICAL CHANGELOG: v1.2.3-COMPACT-AUDIT-RECEIPT-CERT verifies source-backed completion tone, expandable FEI/EXEC audit details and removal of duplicated technical banners.\n * HISTORICAL CHANGELOG: v1.2.2-TASK-FIRST-COLLAPSE-CERT verifies collapsed idle task, accessible disclosure and inline status without changing submit semantics.\n * HISTORICAL CHANGELOG: v1.2.1-VALID-DATE-SUBMISSION-CERT executes the real submit regex against YYYY-MM-DD and proves invalid-date feedback instead of silent return.\n * HISTORICAL CHANGELOG: v1.2.0-DECISION-AUDIT-CERT verifies matching decision preflight, 201 receipt, readback, and immutable event correlation before success.\n * HISTORICAL CHANGELOG: v1.1.1-SUBMISSION-ERROR-READBACK-CERT verifies precise EOS error surfacing and read-only reconciliation of ambiguous POST outcomes.\n * HISTORICAL CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
+ * COMPLIANCE: AGENTS.md, POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: No real employment terms, PII, or secrets.
+ * TENANT BOUNDARY: Existing authenticated canonical Founder context only.
+ * AUTHORITY BOUNDARY: No employment admission or forged acceptance.
+ * FINANCIAL AUTHORITY BOUNDARY: No payroll.
+ */
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const source=readFileSync(resolve(process.cwd(),'src/components/workspaces/FounderEmploymentReadiness.jsx'),'utf8');
+describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
+  it('reads and authenticates an exact persisted instruction list',()=>{
+    expect(source).toContain("api.get('/hr/founder/employment-instructions'");
+    expect(source).toContain("schema==='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTIONS/V1'");
+    expect(source).toContain("data.tenant_id===TENANT && data.employee_admitted===false");
+    expect(source).toContain("item.agreement_executed===false");
+    expect(source).toContain("item.identity_acceptance_verified===false");
+    expect(source).toContain("item.employee_admitted===false && item.identity_granted===false");
+    expect(source).toContain("currentInstructions.status==='VERIFIED'");
+    expect(source).toContain("item.link_id===verifiedLink.link_id");
+  });
+  it('posts only explicit source-verified acknowledged instruction',()=>{
+    expect(source).toContain("api.post('/hr/founder/employment-instructions'");
+    expect(source).toContain('link_id:verifiedLink.link_id,intended_start_date:instructionStart');
+    expect(source).toContain('founder_acknowledged:true,reason:instructionReason.trim()');
+    expect(source).toContain("'Idempotency-Key':key");
+    expect(source).toContain("setInstructionKey(key)");
+    expect(source).toContain("status!=='PREPARED_AGREEMENT_REQUIRED'");
+    expect(source).toContain("record?.employee_admitted!==false");
+    expect(source).toContain("const items=await refreshInstructions()");
+    expect(source).toContain('FOUNDER_EMPLOYMENT_INSTRUCTION_READBACK_UNVERIFIED');
+  });
+  it('renders a readable responsive agreement form with visible reason, aligned consent and action',()=>{
+    expect(source).toContain('className="founderEmployment__instructionForm"');
+    expect(source).toContain('className="founderEmployment__instructionField"');
+    expect(source).toContain('className="founderEmployment__instructionReason"');
+    expect(source).toContain('className="founderEmployment__instructionAck"');
+    expect(source).toContain('className="founderEmployment__instructionActions"');
+    expect(source).toContain('.founderEmployment__instructionReason{box-sizing:border-box;display:block!important;width:100%!important;');
+    expect(source).toContain('.founderEmployment__instructionAck{grid-column:1/-1;display:flex!important;');
+    expect(source).toContain('input[type="checkbox"]{width:18px!important;height:18px!important;min-height:18px!important;');
+    expect(source).toContain('@media(max-width:760px){.founderEmployment__instructionForm{grid-template-columns:minmax(0,1fr)}');
+    expect(source).toContain("api.get('/hr/founder/employment-instructions/reason-proposal'");
+    expect(source).toContain('Suggest from verified records');
+    expect(source).toContain('Edit proposed reason');
+    expect(source).toContain("data.generated_by!=='SOURCE_BOUND_RULES'");
+    expect(source).toContain("data.requires_human_review!==true");
+    expect(source).toContain("reasonProposal.status!=='READY'");
+    expect(source).not.toContain('placeholder="Explain the employment agreement preparation request (30 characters minimum)"');
+    expect(source).toContain("instructionReason.trim().length<30");
+  });
+  it('shows actual EOS POST status and performs only read-only reconciliation after failure',()=>{
+    expect(source).toContain('const http=error?.response?.status;');
+    expect(source).toContain("raw?.detail??raw?.error_code??raw?.code");
+    expect(source).toContain("const items=await refreshInstructions()");
+    expect(source).toContain("item.link_id===verifiedLink.link_id");
+    expect(source).toContain("item.intended_start_date===instructionStart");
+    expect(source).toContain("const http=error?.response?.status;");
+    expect(source).toContain("stage='PREFLIGHT'");
+    expect(source).toContain("stage='POST'");
+    expect(source).toContain("stage='READBACK'");
+    expect(source).toContain("stage='AUDIT'");
+    expect(source).toContain("'HTTP '+http");
+    expect(source).toContain('No automatic repeat submission.');
+    expect(source).toContain("const items=await refreshInstructions()");
+    expect(source).not.toContain("'No confirmed persisted instruction. Retry with the same command key after verifying EOS.'");
+  });
+  it('checks dual decision authority and current staffing sources before POST',()=>{
+    expect(source).toContain("api.get('/hr/founder/employment-instructions/submission-preflight'");
+    expect(source).toContain("schema!=='WILSY-FOUNDER-EMPLOYMENT-SUBMISSION-PREFLIGHT/V1'");
+    expect(source).toContain("admission.decision_authorizations_admitted!==true");
+    expect(source).toContain("admission.instruction_committed!==false");
+    expect(source).toContain("stage='POST'");
+  });
+  it('matches real execution receipt and immutable audit before saved status',()=>{
+    expect(source).toContain("response?.status!==201");
+    expect(source).toContain("record?.execution_id");
+    expect(source).toContain("item.execution_id===record.execution_id");
+    expect(source).toContain("api.get(");
+    expect(source).toContain("+'/audit'");
+    expect(source).toContain("data.event_persisted===true && data.instruction_persisted===true");
+    expect(source).toContain("FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED");
+    expect(source).toContain("if(await verifyInstructionAudit(existing))");
+    expect(source).toContain("No duplicate POST issued.");
+  });
+  it('accepts a real YYYY-MM-DD date so the governed POST is reachable',()=>{
+    // Extract and exercise the EXACT date guard used by submitInstruction.
+    const dateGuard=source.match(/if\(!\/(\^.*\$)\/\.test\(instructionStart\)\)/);
+    expect(dateGuard).not.toBeNull();
+    const pattern=new RegExp(dateGuard[1]);
+    expect(pattern.test('2026-11-30')).toBe(true);
+    expect(pattern.test('2030-01-09')).toBe(true);
+    expect(pattern.test('2026-1-9')).toBe(false);
+    expect(pattern.test('\\\\d{4}-\\\\d{2}-\\\\d{2}')).toBe(false);
+    expect(source).toContain('className="founderEmployment__instructionProgress"');
+    expect(source).toContain('className="founderEmployment__busy"');
+    expect(source).toContain("instructionSubmit.status==='PENDING'||instructionSubmit.status==='FAILED'");
+    expect(source).toContain('aria-live="polite"');
+    expect(source).toContain('Invalid employment start date format. Choose a date using the calendar.');
+    expect(source).toContain('The selected start date is invalid or in the past. Choose a valid date.');
+    expect(source).toContain("setInstructionSubmit({status:'PENDING',message:'Verifying current EOS submission authority…'});");
+  });
+  it('keeps HR17 form collapsed until explicitly requested and shows status in compact row',()=>{
+    expect(source).toContain("const [instructionExpanded,setInstructionExpanded]=useState(false)");
+    expect(source).toContain("setInstructionExpanded(false);setLifecycleMode('NONE')");
+    expect(source).toContain("setInstructionStart('')");
+    expect(source).toContain('aria-expanded={instructionExpanded}');
+    expect(source).toContain('aria-controls="founderEmploymentInstructionDetails"');
+    expect(source).toContain("onClick={()=>setInstructionExpanded(open=>!open)}");
+    expect(source).toContain("{instructionExpanded&&<div id=\"founderEmploymentInstructionDetails\"");
+    expect(source).toContain("instructionSubmit.status==='FAILED'&&!instructionExpanded");
+    expect(source).toContain("instructionSubmit.status==='PENDING'&&<p role=\"status\"");
+    expect(source).toContain("existingInstruction?'View instruction':'Prepare agreement'");
+  });
+  it('shows a concise source-bound receipt and hides technical audit IDs until requested',()=>{
+    expect(source).toContain('aria-label="Employment preparation instruction receipt"');
+    expect(source).toContain('Preparation instruction recorded');
+    expect(source).toContain('className="founderEmployment__receiptSuccess"');
+    expect(source).toContain('<details className="founderEmployment__receiptAudit">');
+    expect(source).toContain('<summary>View EOS instruction and audit evidence</summary>');
+    expect(source).toContain('existingInstruction.instruction_id');
+    expect(source).toContain('existingInstruction.execution_id');
+    expect(source).toContain("(instructionSubmit.status==='SAVED'||lifecycleResult.status==='SAVED')&&<div>");
+    expect(source).toContain('Persisted instruction and immutable audit confirmed');
+    expect(source).toContain("instructionSubmit.status==='SAVED'&&!existingInstruction");
+    expect(source).not.toContain('EOS HTTP 201 · {');
+    expect(source).toContain('Signed agreement and identity-bound acceptance');
+    expect(source).toContain('before employee admission.');
+  });
+  it('supports compact audited amendment and cancellation of the same FEI record',()=>{
+    expect(source).toContain("api.patch(endpoint+'/start-date'");
+    expect(source).toContain("api.post(endpoint+'/cancel'");
+    expect(source).toContain("expected_revision:revision,new_start_date:lifecycleStart,founder_acknowledged:true");
+    expect(source).toContain("expected_revision:revision,founder_acknowledged:true");
+    expect(source).toContain("record?.revision!==revision+1");
+    expect(source).toContain("record?.execution_id!==existingInstruction.execution_id");
+    expect(source).toContain("if(!await verifyInstructionAudit(stored))");
+    expect(source).toContain("No automatic repeat command.");
+    expect(source).toContain("setLifecycleMode('NONE')");
+    expect(source).toContain("existingInstruction.status==='CANCELLED'?'Preparation cancelled'");
+    expect(source).toContain("existingInstruction.intended_start_date<instructionTodayIso");
+    expect(source).toContain("Change start date");
+    expect(source).toContain("Cancel preparation");
+    expect(source).toContain("The intended start date has passed.");
+    expect(source).toContain("role={lifecycleResult.status==='FAILED'?'alert':'status'}");
+    expect(source).toContain("aria-label=\"Revised start date calendar\"");
+    expect(source).toContain("['PREPARED_AGREEMENT_REQUIRED','SOURCE_CHANGED','CANCELLED']");
+    expect(source).toContain("const [lifecycleHistory,setLifecycleHistory]=useState({status:'IDLE',items:[]})");
+    expect(source).toContain("const loadLifecycleHistory=async()=>");
+    expect(source).toContain("data.history.length===revision");
+    expect(source).toContain("data.history.every((item,index)=>item.revision===index+1");
+    expect(source).toContain("Verify change history");
+    expect(source).toContain('aria-label="Verified instruction changes"');
+
+  });
+  it('shows actionable agreement status and date with separate semantic tones',()=>{
+    expect(source).toContain("existingInstruction.intended_start_date<instructionTodayIso?'founderEmployment__statusAttention':'founderEmployment__statusInfo'");
+    expect(source).toContain("existingInstruction.status==='CANCELLED'?'founderEmployment__statusNeutral'");
+    expect(source).toContain('Date passed');
+    expect(source).toContain('Next · Action required:');
+    expect(source).toContain('Signed agreement and identity-bound acceptance');
+    expect(source).toContain('founderEmployment__statusNeutral');
+    expect(source).toContain('.founderEmployment__receiptNext{margin:0!important;font-size:12px');
+    expect(source).toContain('.founderEmployment__statusAttention{color:#805200!important');
+  });
+  it('makes the action and future date visible despite the base navy typography reset',()=>{
+    expect(source).toContain('.founderEmployment :is(h2,h3,p,span,strong,dt,dd,label){color:#183450!important');
+    expect(source).toContain('.founderEmployment .founderEmployment__receiptNext .founderEmployment__statusAttention,');
+    expect(source).toContain('.founderEmployment .founderEmployment__receiptMeta .founderEmployment__statusInfo {');
+    expect(source).toContain('.founderEmployment .founderEmployment__statusNeutral,');
+    expect(source).toContain('Next · Action required:');
+    expect(source).toContain("existingInstruction.intended_start_date<instructionTodayIso?'founderEmployment__statusAttention':'founderEmployment__statusInfo'");
+    expect(source).toContain('Employee admission outstanding');
+    expect(source).toContain('Admission outstanding · Action required');
+  });
+  it('has functional explicit calendar and leaves employment unadmitted',()=>{
+    expect(source).toContain('aria-label="Choose employment start date"');
+    expect(source).toContain('aria-expanded={instructionCalendarOpen}');
+    expect(source).toContain('aria-label="Employment start date calendar"');
+    expect(source).toContain('aria-label="Previous employment month"');
+    expect(source).toContain('aria-label="Next employment month"');
+    expect(source).toContain("disabled={date<instructionTodayIso}");
+    expect(source).toContain("onClick={()=>{setInstructionStart(date);setInstructionCalendarOpen(false);}}");
+    expect(source).toContain('Signed agreement and identity-bound acceptance');
+    expect(source).toContain('before employee admission.');
+    expect(source).not.toContain('employee_admitted:true');
+  });
+});
+// ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
+// VERSION: v1.3.2-ACTION-COLOR-SPECIFICITY-CERT
+// AUTHORITY BOUNDARY: No client approval or employment creation.
+// TENANT POSTURE: Canonical EOS source only.
+// FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.
+// FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+// END OF WILSY OS SOVEREIGN ARTIFACT

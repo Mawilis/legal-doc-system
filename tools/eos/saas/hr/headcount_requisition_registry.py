@@ -1,11 +1,13 @@
 """TITLE: WILSY OS transactional headcount requisition registry.
-VERSION: v1.1.0-M03-BOUNDED-HEADCOUNT-PAGINATION
+VERSION: v1.2.1-EXACT-TENANT-STATUS-SUMMARY
 AUTHORITY: WILSY OS Core Governance; Python Kennel EOS.
 EPITOME: Persists source-owned headcount requisitions and immutable lifecycle
          events with caller-owned transactions and exact-tenant paged views.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/headcount_requisition_registry.py
 COLLABORATION / OWNERSHIP: Canonical HR headcount router and its domain state machine.
 CERTIFICATION / UPDATE DATE: 2026-11-27.
+CHANGELOG: v1.2.1-EXACT-TENANT-STATUS-SUMMARY counts all source-owned statuses in the caller transaction, avoiding paginated false zeroes.
+CHANGELOG: v1.2.0-FOUNDER-DECISION-EVENT-BASIS records the exact authorized Founder compensating basis on the immutable transactional decision event while preserving ordinary event schemas and snapshot fingerprints.
 CHANGELOG: v1.1.0-M03-BOUNDED-HEADCOUNT-PAGINATION adds bounded source-owned Overview list and
            snapshot-consistent total with precise tenant and session scope.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -193,6 +195,29 @@ class HeadcountRequisitionRegistry:
         except PyMongoError as error:
             raise HeadcountRequisitionRegistryError("HEADCOUNT_PERSISTENCE_UNAVAILABLE") from error
 
+    def count_statuses_for_tenant(self, *, tenant_id: str, session: Any) -> dict[str, int]:
+        """Count the full authorized tenant's requisitions, not a bounded list page.
+
+        Reads use the caller-owned snapshot transaction. Do not infer a zero
+        queue from a partial page or missing collection; failures propagate.
+        """
+        tenant = _exact(tenant_id, "HEADCOUNT_TENANT_INVALID")
+        tx = _session(session)
+        statuses = ("DRAFT", "SUBMITTED", "APPROVED", "REJECTED")
+        try:
+            counts = {
+                status: self._collection.count_documents(
+                    {"tenant_id": tenant, "status": status}, session=tx,
+                )
+                for status in statuses
+            }
+            total = self._collection.count_documents({"tenant_id": tenant}, session=tx)
+        except PyMongoError as error:
+            raise HeadcountRequisitionRegistryError("HEADCOUNT_PERSISTENCE_UNAVAILABLE") from error
+        if any(type(value) is not int or value < 0 for value in counts.values()) or sum(counts.values()) != total:
+            raise HeadcountRequisitionRegistryError("HEADCOUNT_STATUS_SUMMARY_INCONSISTENT")
+        return {**counts, "total": total}
+
     def list_overview_page(
         self, *, tenant_id: str, session: Any,
         limit: int = 25, offset: int = 0,
@@ -291,6 +316,9 @@ class HeadcountRequisitionRegistry:
                 "command_fingerprint": fingerprint,
                 "request_fingerprint": request_fingerprint,
                 "result_snapshot": updated.to_dict(),
+                **({"decision_basis": updated.approval.decision_basis}
+                  if updated.approval is not None and updated.approval.decision_basis is not None
+                  else {}),
                 "idempotency_key": key,
                 "occurred_at": occurred_at,
                 "schema": "wilsy.hr.headcount_requisition_event.v1",
@@ -312,7 +340,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/headcount_requisition_registry.py
-# VERSION: v1.1.0-M03-BOUNDED-HEADCOUNT-PAGINATION
+# VERSION: v1.2.1-EXACT-TENANT-STATUS-SUMMARY
 # AUTHORITY BOUNDARY: Caller-owned transaction, no IAM or employee admission authority.
 # TENANT POSTURE: All current, historical and overview records bound to exact tenant.
 # FAIL-CLOSED POSTURE: Invalid session, paging, source or persistence fails closed.

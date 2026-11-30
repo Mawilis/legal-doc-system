@@ -1,12 +1,13 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.4.0-BOUNDED-INIT-READINESS
+VERSION: v1.4.1-LOOPBACK-MEMBER-IDENTITY
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-11-24.
-CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
+CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
+HISTORICAL CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
 CHANGELOG: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT uses MongoDB 7 compatible hostname member identity and refuses failed replSetInitiate responses without enabling networking or weakening rollback verification.
 CHANGELOG: v1.2.0-PHASE-BOUNDED-DOCKER-DENIAL distinguishes synthetic
            container start, shell, backup export and restore command failure
@@ -37,7 +38,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.4.0-BOUNDED-INIT-READINESS"
+VERSION = "v1.4.1-LOOPBACK-MEMBER-IDENTITY"
 IMAGE = "mongo:7"
 
 
@@ -198,7 +199,7 @@ def exercise() -> dict[str, Any]:
             "--tmpfs", "/tmp:rw,size=128m,mode=1777",
             "--memory", "768m", "--cpus", "1",
             IMAGE, "mongod", "--replSet", "mwT12",
-            "--bind_ip", "127.0.0.1",
+            "--bind_ip", "localhost", "--ipv6",
             timeout=45,
         )
         started = True
@@ -290,7 +291,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.4.0-BOUNDED-INIT-READINESS
+# VERSION: v1.4.1-LOOPBACK-MEMBER-IDENTITY
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.

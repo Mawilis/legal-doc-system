@@ -1,5 +1,5 @@
 """TITLE: WILSY headcount HTTP authority contract certification.
-VERSION: v1.3.1-M03-EXACT-SOURCE-STATUS-CERT
+VERSION: v1.5.0-DECISION-EVIDENCE-OVERVIEW-CERT
 AUTHORITY: Repository-owned regression certificate for Python EOS route composition.
 EPITOME: Pins mounted route shape, customer HR and exact-WILSY employer IAM pairs,
          least-privilege grants, and the independent headcount maker/checker split.
@@ -7,11 +7,13 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Wilsy Core Engineering; certifies headcount_requisition_router.py and existing shared authorization composition.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
 CHANGELOG:
-  v1.3.1-M03-EXACT-SOURCE-STATUS-CERT — Proves the bounded Overview serializes the actual
+  v1.5.0-DECISION-EVIDENCE-OVERVIEW-CERT pins null evidence for pending records and source-owned approval reasons, references and times for terminal records while preserving redaction of requester identities and private business justification.
+  v1.4.0-FOUNDER-MAKER-PROJECTION-CERT supplies authenticated principal identity to the overview dependency fixture and verifies the server-origin maker flag without exposing principal IDs.
+  v1.4.0-FOUNDER-MAKER-PROJECTION-CERT — Proves the bounded Overview serializes the actual
   enum-backed source status, not a synthetic status-string fallback.
-  v1.3.1-M03-EXACT-SOURCE-STATUS-CERT — Certifies bounded real Overview projection and independent
+  v1.4.0-FOUNDER-MAKER-PROJECTION-CERT — Certifies bounded real Overview projection and independent
   HTTP IAM denial before any headcount transaction.
-  v1.3.1-M03-EXACT-SOURCE-STATUS-CERT — Corrects the release marker so the header, current changelog and end seal agree exactly; behavioral assertions are unchanged.
+  v1.4.0-FOUNDER-MAKER-PROJECTION-CERT — Corrects the release marker so the header, current changelog and end seal agree exactly; behavioral assertions are unchanged.
   v1.2.0-PLATFORM-EMPLOYER-SCOPE-CERT — Verifies exact employer and customer permission pairs are bound to the same headcount routes without changing command semantics.
   v1.1.0-HEADCOUNT-DECISION-ID-FIX-CERT — Certifies decision identifier and maker/checker route contract.
   v1.0.0-HEADCOUNT-HTTP-CERT — Pins authenticated headcount route mount and customer IAM binding.
@@ -22,6 +24,7 @@ AUTHORITY BOUNDARY: Permission metadata and role eligibility do not self-authori
 FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, execution, settlement, or commercial entitlement grant.
 """
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -134,7 +137,10 @@ def test_paged_overview_is_independently_authorized_and_excludes_private_fields(
 ) -> None:
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[_READ] = lambda: SimpleNamespace(tenant_id="TENANT-A")
+    app.dependency_overrides[_READ] = lambda: SimpleNamespace(
+        tenant_id="TENANT-A", identity=SimpleNamespace(identity_id="viewer"),
+        decision=SimpleNamespace(business_role="tenant_hr_director"),
+    )
     observed = {}
 
     class Source:
@@ -148,8 +154,10 @@ def test_paged_overview_is_independently_authorized_and_excludes_private_fields(
                 headcount=2,
                 status=subject.RequisitionStatus.SUBMITTED,
                 revision=3,
+                approval=None,
                 business_justification="PRIVATE-BUSINESS-REASON",
                 requested_by_principal_id="PRIVATE-PRINCIPAL",
+                submitted_by_principal_id="PRIVATE-PRINCIPAL",
             ),), 13
 
     monkeypatch.setattr(subject, "_transaction", lambda callback: callback(Source(), object()))
@@ -165,9 +173,53 @@ def test_paged_overview_is_independently_authorized_and_excludes_private_fields(
     assert body["limit"] == 5 and body["offset"] == 10
     assert body["hasMore"] is True
     assert body["items"][0]["status"] == "SUBMITTED"
+    assert body["items"][0]["current_principal_is_maker"] is False
+    assert body["items"][0]["decision_evidence"] is None
     assert observed == {"tenant_id": "TENANT-A", "limit": 5, "offset": 10}
     assert "PRIVATE-BUSINESS-REASON" not in response.text
     assert "PRIVATE-PRINCIPAL" not in response.text
+
+
+
+def test_paged_overview_returns_persisted_terminal_decision_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Completed decisions remain visible with source-owned reasons, not invented UI claims."""
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[_READ] = lambda: SimpleNamespace(
+        tenant_id="TENANT-A", identity=SimpleNamespace(identity_id="authorized-reader"),
+        decision=SimpleNamespace(business_role="tenant_hr_director"),
+    )
+    recorded_at = datetime(2026, 11, 29, 9, 40, tzinfo=timezone.utc)
+    approval = SimpleNamespace(
+        decision_id="HCA-EVIDENCE",
+        decision=subject.RequisitionDecision.APPROVE,
+        reason="Recorded operational rationale and independently documented budget evidence.",
+        decided_at=recorded_at, decision_basis=None,
+    )
+    class Source:
+        def list_overview_page(self, *, tenant_id, limit, offset, session):
+            return (SimpleNamespace(
+                requisition_id="REQ-EVIDENCE",
+                position_title="HR Director", department_id="DEP-1",
+                work_location="Johannesburg", headcount=1,
+                status=subject.RequisitionStatus.APPROVED,
+                revision=3, approval=approval,
+                requested_by_principal_id="PRIVATE-MAKER",
+                submitted_by_principal_id="PRIVATE-MAKER",
+            ),), 1
+    monkeypatch.setattr(subject, "_transaction", lambda fn: fn(Source(), object()))
+    response = TestClient(app).get("/hr/headcount-requisitions/overview")
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["status"] == "APPROVED"
+    assert item["decision_evidence"] == {
+        "decision_id": "HCA-EVIDENCE", "decision": "APPROVE",
+        "reason": approval.reason, "decided_at": recorded_at.isoformat(),
+        "decision_basis": None,
+    }
+    assert "PRIVATE-MAKER" not in response.text
 
 
 def test_headcount_overview_denies_before_transaction(
@@ -188,7 +240,7 @@ def test_headcount_overview_denies_before_transaction(
 
 
 # ARTIFACT: test_headcount_requisition_http_contract.py
-# VERSION: v1.3.1-M03-EXACT-SOURCE-STATUS-CERT
+# VERSION: v1.5.0-DECISION-EVIDENCE-OVERVIEW-CERT
 # AUTHORITY BOUNDARY: Regression evidence for existing EOS permission metadata, static grants, exact route pairs, and mounted surface only; it grants no runtime authority.
 # TENANT POSTURE: Customer permissions are tenant-scoped; platform-employer pairs are canonical-WILSY-only through the shared authorization adapter.
 # FAIL-CLOSED POSTURE: Route wiring, role-grant, binding, or scope-contract drift fails this certificate.

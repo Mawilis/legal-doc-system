@@ -1,15 +1,18 @@
 """WILSY OS tenant-ownership verifier contract.
 
 TITLE: Tenant Ownership Evidence Verifier Contract
-VERSION: v1.0.0-ISSUE-300-OWNERSHIP-VERIFIER-CONTRACT
+VERSION: v1.1.0-INDEPENDENT-SIGNED-PROVIDER-CONTRACT
 AUTHORITY: Contract-only; no issuer, trust root, or ownership authority is configured.
 EPITOME: Define the exact typed verification request and result boundary required
          before tenant ownership can be established, transferred, or recovered.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_ownership_verifier.py
 COLLABORATION / OWNERSHIP: EOS auth owns this boundary; independent issuer and
                            recovery authorities remain unselected by governance.
-CERTIFICATION / UPDATE DATE: 2026-11-02
-CHANGELOG: v1.0.0-ISSUE-300-OWNERSHIP-VERIFIER-CONTRACT records typed evidence obligations and an unavailable-only implementation; it provides no successful verifier or trust-root configuration.
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.1.0-INDEPENDENT-SIGNED-PROVIDER-CONTRACT documents the concrete
+signed-provider issuance path while preserving disabled public construction and
+the unavailable-only default. No deployed issuer or root is inferred.
+HISTORICAL CHANGELOG: v1.0.0-ISSUE-300-OWNERSHIP-VERIFIER-CONTRACT records typed evidence obligations and an unavailable-only implementation; it provides no successful verifier or trust-root configuration.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 technical controls.
 SECURITY / PRIVACY POSTURE: Opaque identifiers and evidence fingerprints only;
                             no credentials, uploaded documents, or key material.
@@ -32,7 +35,7 @@ import re
 from typing import Final, Protocol, runtime_checkable
 
 
-VERSION: Final[str] = "v1.0.0-ISSUE-300-OWNERSHIP-VERIFIER-CONTRACT"
+VERSION: Final[str] = "v1.1.0-INDEPENDENT-SIGNED-PROVIDER-CONTRACT"
 _IDENTIFIER: Final[re.Pattern[str]] = re.compile(
     r"[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,255}\Z"
 )
@@ -229,13 +232,13 @@ class VerificationProvenance(Protocol):
 
 @dataclass(frozen=True, slots=True, init=False)
 class VerifiedTenantOwnershipEvidence:
-    """Opaque successful result contract that is unavailable in this revision.
+    """Opaque successful result requiring independently verified provider issuance.
 
     Public construction is deliberately disabled: repository callers cannot
     turn protocol-shaped values, a Boolean, or caller-supplied documents into a
-    successful result. A future authorized adapter must introduce and certify a
-    separate issuance path that validates every required component and exact
-    cross-binding before constructing this value. No such path exists today.
+    successful result. The concrete SignedTenantOwnershipEvidenceVerifier validates both independently
+    enrolled signatures and every exact component binding before issuing this
+    value internally. No default deployed issuer or trust root is configured.
     """
 
     request: TenantOwnershipVerificationRequest
@@ -249,7 +252,7 @@ class VerifiedTenantOwnershipEvidence:
     recovery_authorization: VerifiedGovernedRecoveryAuthorization | None
 
     def __init__(self, *args: object, **kwargs: object) -> None:
-        """Reject positive construction until a separately approved issuer exists."""
+        """Reject public construction; only independently verified internal issuance may succeed."""
         del args, kwargs
         raise TenantOwnershipVerificationError(
             "OWNERSHIP_EVIDENCE_AUTHORITY_UNAVAILABLE"
@@ -313,7 +316,7 @@ __all__ = [
 
 
 # ARTIFACT: tenant_ownership_verifier.py
-# VERSION: v1.0.0-ISSUE-300-OWNERSHIP-VERIFIER-CONTRACT
+# VERSION: v1.1.0-INDEPENDENT-SIGNED-PROVIDER-CONTRACT
 # AUTHORITY BOUNDARY: typed verifier contract only; no issuer or trust root
 # TENANT POSTURE: exact tenant/entity/principal scope; no tenant mutations
 # FAIL-CLOSED POSTURE: positive result construction and unavailable verifier deny

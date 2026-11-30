@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.7.0-HR13-HEADCOUNT-CONTEXT-CONTRAST
+ * VERSION: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.7.0-HR13-HEADCOUNT-CONTEXT-CONTRAST protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
+ * CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
+ * CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -133,13 +134,15 @@ describe('HR06 readable governed Hiring',()=>{
   it('admits candidate creation only against independently verified approved requisitions',()=>{
     expect(dashboard).toContain("fetchTabData('jobOpenings', pageStates.jobOpenings, '')");
     expect(dashboard).toContain("row.status==='APPROVED'");
-    expect(dashboard).toContain('aria-label="Approved recruiting role"');
+    expect(dashboard).toContain('htmlFor="wilsy-candidate-requisition"');
+    expect(dashboard).toContain('<span>Hiring for <span aria-hidden="true">*</span></span>');
+    expect(dashboard).toContain("hiringApprovedRoles.map(role=>");
     expect(dashboard).toContain("!isVerifiedReadState(datasetReadStates.jobOpenings)");
     expect(dashboard).toContain('datasetReadStates.jobOpenings.revalidating');
     expect(dashboard).toContain("source?.source !== 'EOS_HEADCOUNT_REQUISITIONS'");
   });
   it('shows source-backed interview rubrics only at INTERVIEW and keeps evidence verified',()=>{
-    expect(dashboard).toContain("item.stage === 'INTERVIEW' && <button");
+    expect(dashboard).toContain("item.stage==='INTERVIEW' && <button");
     expect(dashboard).toContain("beginHiringCommand('candidateScorecard',item)");
     expect(dashboard).toContain("kind === 'candidateScorecard'");
     expect(dashboard).toContain("hrService.recordHiringInterviewScorecard(");
@@ -156,10 +159,14 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("candidateTransition:'Record candidate stage'");
     expect(dashboard).toContain("offerSubmit:'Submit for approval'");
     expect(dashboard).not.toContain('Run EOS command');
-    expect(dashboard).toContain('Legal given name *');
-    expect(dashboard).toContain('Legal family name *');
-    expect(dashboard).toContain('Email address *');
-    expect(dashboard).toContain('Phone (optional)');
+    expect(dashboard).toContain('htmlFor="wilsy-candidate-given"');
+    expect(dashboard).toContain('value={hiringForm.legal_given_name||\'\'}');
+    expect(dashboard).toContain('htmlFor="wilsy-candidate-family"');
+    expect(dashboard).toContain('value={hiringForm.legal_family_name||\'\'}');
+    expect(dashboard).toContain('htmlFor="wilsy-candidate-email"');
+    expect(dashboard).toContain('type="email" required');
+    expect(dashboard).toContain('htmlFor="wilsy-candidate-phone"');
+    expect(dashboard).toContain('<span>Phone number <small>Optional</small></span>');
     expect(dashboard).toContain('hrService.createHiringApplicantProfile(');
     expect(dashboard).toContain('{ ...profileFields, requisition_id: payload.requisition_id }');
     expect(dashboard).toContain('hrService.intakeHiringCandidate(');
@@ -168,14 +175,14 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).not.toContain('Candidate record ID *');
     expect(dashboard).not.toContain('Protected profile reference *');
     expect(dashboard).not.toContain('candidate_profile_reference: String(form.candidate_profile_reference');
-    expect(dashboard).toContain('Contact details alone do not establish legal identity');
+    expect(dashboard).toContain('Creating an application does not verify identity, approve an offer or establish employment.');
     expect(dashboard).toContain('ACKNOWLEDGED_READBACK_UNAVAILABLE');
   });
 });
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.7.0-HR13-HEADCOUNT-CONTEXT-CONTRAST
+ * VERSION: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.

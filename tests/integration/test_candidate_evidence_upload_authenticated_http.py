@@ -1,13 +1,14 @@
 """TITLE: WILSY EOS candidate evidence authenticated HTTP integration certificate.
-VERSION: v1.4.0-PLATFORM-EMPLOYER-HTTP-CERT
+VERSION: v1.5.0-HR16-ENCRYPTED-PROFILE-HTTP-RECONCILIATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies disposable tenant candidate evidence custody only after the
          existing independent headcount approval lifecycle authorizes intake.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_candidate_evidence_upload_authenticated_http.py
 COLLABORATION / OWNERSHIP: Replica-set HTTP coverage for hiring_lifecycle_router.py and candidate_evidence_upload_router.py.
-CERTIFICATION / UPDATE DATE: 2026-11-12.
+CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v1.4.0-PLATFORM-EMPLOYER-HTTP-CERT — Certifies exact-WILSY hiring/evidence HTTP operations in a disposable database without any HR product entitlement and pins both customer/employer dependency pairs.
+  v1.5.0-HR16-ENCRYPTED-PROFILE-HTTP-RECONCILIATION — Certifies exact-WILSY hiring/evidence HTTP operations in a disposable database without any HR product entitlement and pins both customer/employer dependency pairs.
+  v1.5.0-HR16-ENCRYPTED-PROFILE-HTTP-RECONCILIATION — Exercises the required configured KMS boundary with a test-local context-bound protocol double; creates encrypted approved-requisition profile custody before candidate evidence writes, without bypassing live encryption, IAM or cloud prerequisites.
   v1.3.0-EXPLICIT-WORKFORCE-CURRENTNESS — Seeds active synthetic HR manager/director workforce facts through the canonical immutable registry so customer headcount commands exercise, rather than bypass, currentness authorization.
   v1.2.0-CANDIDATE-TRANSITION-EVIDENCE-CUSTODY — Verifies stage changes require matching same-tenant candidate evidence custody and confirms the persisted transition by authenticated readback.
   v1.1.0-APPROVED-REQUISITION-CANDIDATE-GATE — Creates and independently approves an isolated requisition before candidate evidence custody tests.
@@ -21,6 +22,7 @@ FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, execution or settlement autho
 from __future__ import annotations
 
 import hashlib
+import json
 from io import BytesIO
 import os
 import uuid
@@ -115,6 +117,31 @@ class FakeStorage:
 
     def abort(self, session):
         session.closed = True
+
+
+
+class ScopedKmsProtocolDouble:
+    """Disposable context-bound KMS protocol double, never production cryptography.
+
+    This tests the actual router's configured KMS requirement, profile registry,
+    encrypted-only Mongo custody and cross-scope validation without AWS access.
+    """
+    @staticmethod
+    def _binding(context):
+        return hashlib.sha256(
+            json.dumps(context, sort_keys=True).encode("utf-8")
+        ).digest()
+
+    def encrypt(self, *, KeyId, Plaintext, EncryptionContext):
+        assert KeyId == "alias/wilsy-applicant-profiles-http-test"
+        binding = self._binding(EncryptionContext)
+        return {"CiphertextBlob": binding + bytes(value ^ 0xA5 for value in Plaintext)}
+
+    def decrypt(self, *, CiphertextBlob, EncryptionContext):
+        binding = self._binding(EncryptionContext)
+        if not CiphertextBlob.startswith(binding):
+            return {"Plaintext": b""}
+        return {"Plaintext": bytes(value ^ 0xA5 for value in CiphertextBlob[len(binding):])}
 
 
 def _seed_user(db, principal_id, tenant_id):
@@ -265,6 +292,16 @@ def test_authenticated_stream_upload_registers_verified_custody_and_denies_direc
         monkeypatch.setattr(upload_router, "get_client", lambda: client)
         monkeypatch.setattr(upload_router, "get_database", lambda: db)
         monkeypatch.setattr(upload_router, "_storage", lambda: FakeStorage())
+        # Populate only this test's KMS configuration and intercept client
+        # construction. The real router must still enforce the mandatory key
+        # and region checks; only the external AWS boundary is simulated.
+        monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_KEY_ID", "alias/wilsy-applicant-profiles-http-test")
+        monkeypatch.setenv("AWS_REGION", "af-south-1")
+        kms = ScopedKmsProtocolDouble()
+        monkeypatch.setattr(hiring_router.boto3, "client", lambda service, **kwargs: (
+            kms if service == "kms" and kwargs.get("region_name") == "af-south-1"
+            else (_ for _ in ()).throw(AssertionError("Unexpected AWS client"))
+        ))
         assert AuthRegistry().get_credential_revision(tenant, manager) == 0
 
         app = FastAPI()
@@ -299,13 +336,33 @@ def test_authenticated_stream_upload_registers_verified_custody_and_denies_direc
             assert approved.status_code == 200, approved.text
             assert approved.json()["status"] == "APPROVED"
 
+            profile = http.post(
+                "/api/hr/hiring/profiles",
+                headers={**_headers(manager, tenant), "Idempotency-Key": "evidence-profile-create"},
+                json={
+                    "requisition_id": requisition_id,
+                    "legal_given_name": "Test",
+                    "legal_family_name": "Applicant",
+                    "contact_email": "test.applicant@example.invalid",
+                },
+            )
+            assert profile.status_code == 201, profile.text
+            assert profile.json()["custody_state"] == "ENCRYPTED"
+            profile_reference = profile.json()["profile_reference"]
+            assert profile_reference.startswith("applicant-profile://")
+            profile_row = db[hiring_router.PROFILE_COLLECTION].find_one({
+                "tenant_id": tenant, "profile_reference": profile_reference,
+            })
+            assert profile_row and isinstance(profile_row["ciphertext"], bytes)
+            assert b"test.applicant@example.invalid" not in profile_row["ciphertext"]
+
             created = http.post(
                 "/api/hr/hiring/candidates",
                 headers={**_headers(manager, tenant), "Idempotency-Key": "evidence-candidate-create"},
                 json={
                     "candidate_id": "CAN-EVIDENCE-HTTP-1",
                     "requisition_id": requisition_id,
-                    "candidate_profile_reference": "candidate-profile://opaque/evidence-http-1",
+                    "candidate_profile_reference": profile_reference,
                     "source": "CAREERS_PORTAL",
                 },
             )
@@ -433,7 +490,7 @@ def test_authenticated_stream_upload_registers_verified_custody_and_denies_direc
 
 
 # ARTIFACT: tests/integration/test_candidate_evidence_upload_authenticated_http.py
-# VERSION: v1.4.0-PLATFORM-EMPLOYER-HTTP-CERT
+# VERSION: v1.5.0-HR16-ENCRYPTED-PROFILE-HTTP-RECONCILIATION
 # AUTHORITY BOUNDARY: Synthetic authenticated test evidence only; source routes own authorization and custody. Exact-WILSY employer path has no HR entitlement; acceptance/admission remain disabled.
 # TENANT POSTURE: Canonical WILSY tenant identifier exists only in a UUID-named disposable database; cleanup is mandatory.
 # FAIL-CLOSED POSTURE: Missing approval, absent or mismatched evidence custody, denied upload, failed readback or failed cleanup fails certification.

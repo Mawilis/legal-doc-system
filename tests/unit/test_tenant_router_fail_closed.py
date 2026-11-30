@@ -12,7 +12,7 @@ FILE:
     tests/unit/test_tenant_router_fail_closed.py
 
 VERSION:
-    v1.2.0-TENANT-PROFILE-UPDATE-AUTHORITY-CERT
+    v1.4.0-FOUNDER-IAM-PROJECTION-ROUTE-CERT
 
 AUTHORITY:
     Wilsy OS Core Governance.
@@ -34,10 +34,18 @@ COLLABORATION / OWNERSHIP:
     Wilson Khanyezi / Wilsy Core Engineering.
 
 CERTIFICATION / UPDATE DATE:
-    2026-08-31
+    2026-11-30
 
 CHANGELOG:
-    v1.2.0-TENANT-PROFILE-UPDATE-AUTHORITY-CERT
+    v1.4.0-FOUNDER-IAM-PROJECTION-ROUTE-CERT
+        - Extends exact route-count and own-tenant admission assertions for
+          the two new authenticated Owner IAM projection reconciliation routes.
+        - Retains the prior governed recovery routes and all six legacy routes.
+        - Extends the exact route canon with scoped recovery POST and readback GET.
+        - Preserves every existing profile/containment assertion.
+
+HISTORICAL CHANGELOG:
+    v1.4.0-FOUNDER-IAM-PROJECTION-ROUTE-CERT
         - Activates deterministic certification for PUT profile mutation.
         - Preserves five profile routes plus the Issue 300 readiness route.
         - Preserves collection GET and POST containment before persistence.
@@ -108,8 +116,8 @@ from tools.eos.saas.tenancy.tenant_registry import (
 )
 
 
-VERSION = "v1.2.0-TENANT-PROFILE-UPDATE-AUTHORITY-CERT"
-EXPECTED_ROUTER_VERSION = "v1.3.0-ISSUE-300-DENY-ONLY-READINESS"
+VERSION = "v1.4.0-FOUNDER-IAM-PROJECTION-ROUTE-CERT"
+EXPECTED_ROUTER_VERSION = "v1.5.0-FOUNDER-IAM-PROJECTION-RECONCILIATION"
 
 EXPECTED_ROUTES = Counter(
     {
@@ -119,6 +127,10 @@ EXPECTED_ROUTES = Counter(
         ("PUT", "/api/tenants/{tenant_id}"): 1,
         ("DELETE", "/api/tenants/{tenant_id}"): 1,
         ("GET", "/api/tenants/{tenant_id}/ownership/readiness"): 1,
+        ("GET", "/api/tenants/{tenant_id}/ownership/founder-recovery"): 1,
+        ("POST", "/api/tenants/{tenant_id}/ownership/founder-recovery"): 1,
+        ("GET", "/api/tenants/{tenant_id}/ownership/founder-iam-reconcile"): 1,
+        ("POST", "/api/tenants/{tenant_id}/ownership/founder-iam-reconcile"): 1,
     }
 )
 
@@ -212,12 +224,24 @@ def _request() -> Request:
     return Request(scope)
 
 
-def test_version_and_exact_six_route_surface() -> None:
-    """C2 preserves five profile routes and adds one deny-only readiness route."""
-    assert VERSION == "v1.2.0-TENANT-PROFILE-UPDATE-AUTHORITY-CERT"
+def test_version_and_exact_ten_route_surface() -> None:
+    """Preserve all eight existing routes; admit exactly two explicit IAM routes."""
+    assert VERSION == "v1.4.0-FOUNDER-IAM-PROJECTION-ROUTE-CERT"
     assert TENANT_ROUTER_VERSION == EXPECTED_ROUTER_VERSION
     assert _route_counter() == EXPECTED_ROUTES
-    assert len(tenant_router.routes) == 6
+    assert len(tenant_router.routes) == 10
+
+
+def test_new_iam_projection_routes_require_exact_profile_read_authority() -> None:
+    """Both new routes retain canonical own-tenant source admission."""
+    for method in ("POST", "GET"):
+        route = _route(
+            method, "/api/tenants/{tenant_id}/ownership/founder-iam-reconcile",
+        )
+        dependencies = _tenant_authorization_dependencies(route)
+        assert len(dependencies) == 1
+        assert dependencies[0].permission_id == "tenant:profile:read"
+        assert dependencies[0].operation == "profile_read"
 
 
 def test_ownership_readiness_route_has_exact_profile_read_authorization_dependency() -> None:
@@ -603,7 +627,7 @@ def test_empty_put_payload_reaches_strict_empty_contract_only(
 # WILSY OS SOVEREIGN CERTIFICATION SEAL
 # =============================================================================
 # ARTIFACT: test_tenant_router_fail_closed.py
-# VERSION: v1.2.0-TENANT-PROFILE-UPDATE-AUTHORITY-CERT
+# VERSION: v1.4.0-FOUNDER-IAM-PROJECTION-ROUTE-CERT
 # AUTHORITY BOUNDARY: deterministic C2 router-schema/wiring evidence only; no authentication, membership, role, permission, authorization, persistence, or financial authority
 # TENANT POSTURE: GET/PUT/DELETE detail routes each carry one exact governed dependency; PUT scope mismatch denies before strict persistence; collection GET and POST remain contained
 # FAIL-CLOSED POSTURE: PUT field widening is schema-rejected; strict update_profile alone is invoked; absence=404, caller mutation errors=422, persisted-truth/outage/unknown failures=503

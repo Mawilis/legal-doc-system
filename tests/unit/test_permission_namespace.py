@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Permission Namespace Canon Certification.
-VERSION: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT
+VERSION: v1.25.0-HR16-CORPORATE-PERMISSION-CERT
 AUTHORITY: Certification of immutable permission vocabulary semantics only.
 EPITOME: Proves bounded namespaces, fail-closed metadata, deterministic policy
 bytes, and exact own-tenant subscription/plan/WILSY AI capacity,
@@ -13,8 +13,8 @@ billing-intelligence evidence-read, and field-service outcome/return command
 semantics and exact WILSY platform-employer permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_permission_namespace.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-17.
-CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT certifies 211 canonical own-tenant/system permissions including separate HR organization-register read; previously held 209 count increases by two exact read entries.
+CERTIFICATION / UPDATE DATE: 2026-11-29.
+CHANGELOG: v1.25.0-HR16-CORPORATE-PERMISSION-CERT certifies 214 canonical permissions and 217 total rows after three independent, canonical-tenant corporate-evidence permissions; historical Organization entries and their separate authorization remain unchanged.
 CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT extends the exact canonical count by two own-tenant and two platform-employer organization permissions; no anonymous, cross-tenant, implicit or financial grants are admitted.
 CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT pins 205 explicit canonical
 permissions and 208 rows after exactly two non-inherited participant pairs,
@@ -526,9 +526,9 @@ def test_permission_canon_properties() -> None:
             for row in rows
             if row["disposition"] == "CANONICAL"
         ]
-    ) == 211
+    ) == 214
 
-    assert len(rows) == 214
+    assert len(rows) == 217
 
     for org_permission in (
         "hr:organization:read", "hr:organization:create", "hr:organization:decide",
@@ -1241,6 +1241,9 @@ PLATFORM_EMPLOYER_PERMISSIONS = (
     "platform_employer:hiring_offer:send",
     "platform_employer:hiring_offer:sign",
     "platform_employer:employee_admission:create",
+    "platform_employer:corporate_evidence:read",
+    "platform_employer:corporate_evidence:upload",
+    "platform_employer:corporate_evidence:review",
 )
 
 
@@ -1248,8 +1251,8 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
     """Vocabulary and static role definitions create no assignment or IAM."""
     from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP
 
-    assert len(PLATFORM_EMPLOYER_PERMISSIONS) == 16
-    assert len(set(PLATFORM_EMPLOYER_PERMISSIONS)) == 16
+    assert len(PLATFORM_EMPLOYER_PERMISSIONS) == 19
+    assert len(set(PLATFORM_EMPLOYER_PERMISSIONS)) == 19
     serialized_rows = json.loads(canonical_permissions())
     serialized_ids = {row["permission_id"] for row in serialized_rows}
     assert set(PLATFORM_EMPLOYER_PERMISSIONS) <= serialized_ids
@@ -1269,9 +1272,9 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
         assert metadata.disposition is PermissionDisposition.CANONICAL
     expected_role_sets = {
         "platform_employer:employee_directory:read": {"HR_MANAGER", "HR_DIRECTOR"},
-        "platform_employer:headcount_requisition:read": {"HR_MANAGER", "HR_DIRECTOR"},
+        "platform_employer:headcount_requisition:read": {"HR_MANAGER", "HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:headcount_requisition:create": {"HR_MANAGER"},
-        "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR"},
+        "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:hiring_candidate:read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:create": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:transition": {"HR_MANAGER"},
@@ -1284,6 +1287,9 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
         "platform_employer:hiring_offer:send": {"HR_MANAGER"},
         "platform_employer:hiring_offer:sign": {"TENANT_OWNER"},
         "platform_employer:employee_admission:create": {"PLATFORM_EMPLOYEE_ADMISSION_OFFICER"},
+        "platform_employer:corporate_evidence:read": {"TENANT_OWNER"},
+        "platform_employer:corporate_evidence:upload": {"TENANT_OWNER"},
+        "platform_employer:corporate_evidence:review": {"PLATFORM_CORPORATE_EVIDENCE_REVIEWER"},
     }
     assert set(expected_role_sets) == set(PLATFORM_EMPLOYER_PERMISSIONS)
     for permission, expected_roles in expected_role_sets.items():
@@ -1299,7 +1305,7 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
 
 
 # ARTIFACT: tests/unit/test_permission_namespace.py
-# VERSION: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT
+# VERSION: v1.25.0-HR16-CORPORATE-PERMISSION-CERT
 # AUTHORITY BOUNDARY: certifies permission metadata and designated static role definitions only; assignments and current authorization remain separate
 # TENANT POSTURE: exact WILSY employer tenant enforcement and customer HR entitlement checks remain independent runtime gates
 # FAIL-CLOSED POSTURE: offer acceptance is absent; employee admission has one unassigned role and no operation binding or route

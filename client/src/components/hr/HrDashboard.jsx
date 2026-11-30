@@ -5,7 +5,17 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER
+ * VERSION: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION
+ * CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
+ * CHANGELOG: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE renders the current verified candidate page as restrained role-first application rows with distinct lifecycle-stage colours, exact source identifiers and appropriate next command; no decrypted applicant PII, invented status or new authority.
+ * CHANGELOG: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE replaces compliance-heavy candidate intake with compact source-backed role context, readable application provenance and personal details, scoped light-surface contrast, and explicit existing approved-requisition validation. Preserves encrypted profile custody, EOS-issued candidate ID, current IAM, idempotent commands, and durable readback.
+ * CHANGELOG: v2.38.6-HR14-SOURCE-OWNED-MAKER-ACTIONS prevents a verified same-principal HR Director from attempting a decision that EOS will deny, while explaining the canonical Owner compensating pathway without granting authority.
+ * CHANGELOG: v2.38.5-HR14-STATUS-CHIP-CONTRAST enforces readable lifecycle status paint for the People records table using the established WILSY status tones (submitted amber, approved green, rejected red, draft slate) without mutating EOS status truth.
+ * CHANGELOG: v2.38.4-HR14-HIRING-OFFERS-ROUTE-CONTINUITY keeps Hiring and Offers selected in the address bar, browser history and direct-load refresh, using the existing governed EOS source reads.
+ * CHANGELOG: v2.38.3-HR14-SOURCE-OWNED-ERROR-VISIBILITY reports source-specific failures and bounded codes rather than carrying unrelated Overview errors into Hiring.
+ * CHANGELOG: v2.38.2-HR14-ROUTER-OWNED-PEOPLE-NAVIGATION delegates canonical Overview, Workforce, Organization and Headcount paths to React Router; URL updates and selected People lanes stay synchronized without direct history writes.
+ * CHANGELOG: v2.38.1-HR14-LIST-HEADING-CONTINUITY preserves the recognized Headcount & roles list heading while the child editor independently presents Request headcount; fixes existing People Overview contracts.
+ * CHANGELOG: v2.38.0-HR14-CANONICAL-HEADCOUNT-NAVIGATION synchronizes authenticated Headcount list/request URLs with the selected People lane and browser history, preserving the running EOS source and capacity navigation.
  * CHANGELOG: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER places compliance and privacy posture in the initial bounded sovereign header scanned by repository integrity.
  * CHANGELOG: v2.37.1-SOVEREIGN-HEADCOUNT-CONTEXT restores the mandatory sovereign security/privacy posture header for exact-head repository integrity without touching runtime behavior.
  * CHANGELOG: v2.37.0-HEADCOUNT-SOURCE-CONTEXT passes only authenticated, source-verified current requisition page evidence to the headcount composer for overlap review; no additional EOS calls, IAM or admission changes.
@@ -118,6 +128,7 @@ CHANGELOG:
  */
 /* eslint-disable */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { sha3_512 } from 'js-sha3';
 import {
   Activity,
@@ -163,7 +174,7 @@ import {
   suggestDepartmentDraftCode,
 } from './organizationDepartmentCatalog.js';
 import {
-  getPositionReferenceSuggestions, getProductPositionReferenceTitles,
+  getPositionReferenceSuggestions, getExactPositionReferenceMatch, getProductPositionReferenceTitles,
   WILSY_PRODUCT_POSITION_REFERENCES, suggestPositionDraftCode,
   POSITION_REFERENCE_VERSION,
 } from './organizationPositionCatalog.js';
@@ -171,7 +182,7 @@ import OrganizationLifecycleWorkspace from './OrganizationLifecycleWorkspace.jsx
 import BusinessActivityContextWorkspace from './BusinessActivityContextWorkspace.jsx';
 import OrganizationAssignmentWorkspace from './OrganizationAssignmentWorkspace.jsx';
 import HrOnboardingPreparationWorkspace from './HrOnboardingPreparationWorkspace.jsx';
-import { workStatusClasses } from '../../theme/workStatus.js';
+import { workStatusClasses, workStatusTone } from '../../theme/workStatus.js';
 
 const DEFAULT_PAGE = Object.freeze({ offset: 0, limit: 12 });
 
@@ -2387,6 +2398,8 @@ const buildHrWorkspace = ({ activeTab, snapshot, datasets, datasetReadStates, sn
  * @collaboration Wilson mandated HR must become a usable business operating surface, not a static data table.
  */
 const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { activeTenant, authorityMismatch } = useTenants();
   const auth = useAuth() || {};
   const { user: authUser, logout } = auth;
@@ -2430,7 +2443,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   tenantScopeKeyRef.current = tenantScopeKey;
   const previousTenantScopeKeyRef = useRef(tenantScopeKey);
   const user = authUser || {};
-  const [activeTab, setActiveTab] = useState(() => window.location.pathname.startsWith('/people/workforce') ? 'employees' : 'overview');
+  const [activeTab, setActiveTab] = useState(() => window.location.pathname.startsWith('/people/workforce') ? 'employees' : window.location.pathname.startsWith('/people/headcount') ? 'jobOpenings' : window.location.pathname === '/people/hiring' ? 'candidates' : window.location.pathname === '/people/offers' ? 'offers' : 'overview');
   const [morePeopleModulesOpen, setMorePeopleModulesOpen] = useState(false);
   const [peopleQueueFilter, setPeopleQueueFilter] = useState('all');
   const [peopleVerificationHelpOpen, setPeopleVerificationHelpOpen] = useState(false);
@@ -2980,6 +2993,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             status: item.status,
             headcount: item.headcount,
             revision: item.revision,
+            current_principal_is_maker: item.current_principal_is_maker === true,
           })),
           total: source.total,
           offset: source.offset,
@@ -3394,7 +3408,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const url = new URL(window.location.href);
       if (nextId) url.searchParams.set('record',nextId);
       else url.searchParams.delete('record');
-      window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+      navigate(url.pathname + url.search + url.hash, { replace: true });
     }
     setOrganizationFocusedRecordId(nextId);
   };
@@ -3404,14 +3418,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     setWorkforceView(nextView);
     if (nextView !== 'organization') setOrganizationFocusedRecordId(null);
     const nextPath = nextView === 'organization' ? '/people/workforce/organization' : '/people/workforce';
-    if (window.location.pathname !== nextPath && ['/','/dashboard','/headquarters','/people/workforce','/people/workforce/organization'].includes(window.location.pathname)) {
-      window.history.pushState(window.history.state, '', nextPath);
-    }
+    if (location.pathname !== nextPath) navigate(nextPath);
   };
 
   useEffect(() => {
     const syncPeopleRoute = () => {
-      const path = window.location.pathname;
+      const path = location.pathname;
       if (path === '/people/workforce/organization') {
         setActiveTab('employees');
         setWorkforceView('organization');
@@ -3421,11 +3433,18 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         setActiveTab('employees');
         setWorkforceView('directory');
         setOrganizationFocusedRecordId(null);
+      } else if (path === '/people/headcount' || path === '/people/headcount/new') {
+        setActiveTab('jobOpenings');
+      } else if (path === '/people/hiring') {
+        setActiveTab('candidates');
+      } else if (path === '/people/offers') {
+        setActiveTab('offers');
+      } else if (path === '/people/overview') {
+        setActiveTab('overview');
       }
     };
-    window.addEventListener('popstate', syncPeopleRoute);
-    return () => window.removeEventListener('popstate', syncPeopleRoute);
-  }, []);
+    syncPeopleRoute();
+  }, [location.pathname, location.search]);
 
   const changeTab = (tabId) => {
     workforceDetailSequenceRef.current += 1;
@@ -3438,7 +3457,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     }
     setActiveTab(tabId);
     if (tabId === 'employees') openWorkforceSubview(workforceView);
-    else if (window.location.pathname.startsWith('/people/workforce')) window.history.replaceState(window.history.state, '', '/');
+    else if (tabId === 'jobOpenings') {
+      if (location.pathname !== '/people/headcount') navigate('/people/headcount');
+    } else if (tabId === 'candidates' && location.pathname !== '/people/hiring') {
+      navigate('/people/hiring');
+    } else if (tabId === 'offers' && location.pathname !== '/people/offers') {
+      navigate('/people/offers');
+    } else if (tabId === 'overview' && location.pathname !== '/people/overview') {
+      navigate('/people/overview');
+    }
     setMorePeopleModulesOpen(false);
     pushFeedback({ tone: 'ready', title: `${tabId === 'overview' ? 'People overview' : getTabConfig(tabId).label} opened`, detail: 'Workspace process changed.' });
   };
@@ -3753,7 +3780,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         };
         const phone = String(form.contact_phone || '').trim();
         if (phone) profileFields.contact_phone = phone;
-        if (!payload.requisition_id || !payload.source || !profileFields.legal_given_name
+        if (!hiringApprovedRoles.some(role => role.id === payload.requisition_id)
+          || !payload.requisition_id || !payload.source || !profileFields.legal_given_name
           || !profileFields.legal_family_name
           || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileFields.contact_email)) {
           throw Object.assign(new Error('HR_APPLICANT_INPUT_INVALID'), { code: 'HR_APPLICANT_INPUT_INVALID' });
@@ -3953,11 +3981,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         return;
       }
       const errorCode = hrReadErrorCode(error);
+      const invalidApplicant = kind === 'candidateCreate' && error?.code === 'HR_APPLICANT_INPUT_INVALID';
       const denied = failureState === HR_READ_STATE.ACCESS_DENIED;
       setHiringCommandState({
-        status: denied ? 'ACCESS_DENIED' : 'SOURCE_UNAVAILABLE',
-        detail: denied
-          ? 'Python EOS denied ' + action + ' for this principal and tenant. No change is claimed.'
+        status: invalidApplicant ? 'INPUT_INVALID' : denied ? 'ACCESS_DENIED' : 'SOURCE_UNAVAILABLE',
+        detail: invalidApplicant
+          ? 'Choose a currently approved role and application source, then enter the applicant’s given name, family name and valid email address. Nothing was submitted.'
+          : denied
+            ? 'Python EOS denied ' + action + ' for this principal and tenant. No change is claimed.'
           : error?.response?.status === 409 && errorCode === 'HIRING_APPROVED_REQUISITION_REQUIRED'
             ? 'Candidate intake requires an approved headcount requisition in this tenant. No candidate was created.'
             : 'Hiring source rejected or could not verify ' + action + ' (' + errorCode + '). No success is claimed; retry only after checking current source state.',
@@ -4438,6 +4469,25 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @collaboration Each process needs useful columns rather than a generic data dump.
    */
   const renderRowCells = (item = {}) => {
+    // Preserve the shared status semantics even when legacy workspace CSS or
+    // an ungenerated utility selector overrides the badge class presentation.
+    // Inline paint is restricted to the EOS status cell; no state is inferred.
+    const statusPaint = (status) => {
+      const tones = {
+        neutral: { backgroundColor: '#475569', borderColor: '#475569' },
+        active: { backgroundColor: '#1d4ed8', borderColor: '#1d4ed8' },
+        success: { backgroundColor: '#047857', borderColor: '#047857' },
+        caution: { backgroundColor: '#b45309', borderColor: '#b45309' },
+        blocked: { backgroundColor: '#b91c1c', borderColor: '#b91c1c' },
+      };
+      return {
+        ...(tones[workStatusTone(status)] || tones.neutral),
+        color: '#ffffff', display: 'inline-flex', alignItems: 'center',
+        padding: '4px 9px', borderStyle: 'solid', borderWidth: 1,
+        borderRadius: 6, fontSize: 12, fontWeight: 700,
+        lineHeight: '18px', whiteSpace: 'nowrap',
+      };
+    };
     const rows = {
       employees: [item.name, item.email, item.department || 'Unassigned', item.position || 'Staff', item.status || 'ACTIVE'],
       candidates: [item.candidate_id, item.requisition_id, item.stage, item.source, item.revision],
@@ -4456,7 +4506,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     return (rows[activeTab] || rows.employees).map((value, index) => <td
       key={`${sourceIdentity}-${index}`} className="px-4 py-3 text-sm text-slate-800">
       {index === statusIndex && typeof value === 'string'
-        ? <span className={workStatusClasses(value)}>{value.replaceAll('_', ' ')}</span>
+        ? <span className={workStatusClasses(value)} style={statusPaint(value)}>{value.replaceAll('_', ' ')}</span>
         : value ?? 'Unavailable'}
     </td>);
   };
@@ -5151,24 +5201,28 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           )}
           {activeTab !== 'overview' && <React.Fragment>
           {(!isSourceConnected || shownState?.status === HR_READ_STATE.ACCESS_DENIED
-            || shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE
-            || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED)
-            && <div data-tone={shownState?.status === HR_READ_STATE.ACCESS_DENIED
-              || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED ? 'denied' : 'unavailable'}
+            || shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE)
+            && <div data-tone={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'denied' : 'unavailable'}
               role={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'alert' : 'status'}
               className={styles.peopleNotice + ' mb-4 rounded-lg border px-4 py-3 text-sm '
-                + (shownState?.status === HR_READ_STATE.ACCESS_DENIED || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED
+                + (shownState?.status === HR_READ_STATE.ACCESS_DENIED
                   ? 'border-rose-200 bg-rose-50 text-rose-950'
                   : 'border-amber-200 bg-amber-50 text-amber-950')}>
-              <strong className={styles.peopleNoticeTitle + " block"}>{!isSourceConnected ? 'Source execution not yet connected'
-                : shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'People source access denied'
-                : snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED ? 'People summary access denied'
-                : 'People source unavailable'}</strong>
+              <strong className={styles.peopleNoticeTitle + " block"}>{!isSourceConnected ? 'People function not connected'
+                : shownState?.status === HR_READ_STATE.ACCESS_DENIED ? getTabConfig(activeTab).label + ' access denied'
+                : getTabConfig(activeTab).label + ' source unavailable'}</strong>
               <p className="mt-1">{!isSourceConnected
-                ? 'This function is part of the MW-M03 People lifecycle. Its source-owned commands and approvals are not yet certified in this client. No simulated records or actions are shown.'
-                : shownState?.status === HR_READ_STATE.ACCESS_DENIED || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED
-                  ? 'Python EOS has not authorized the current tenant and operating capacity for this HR read. Select an eligible HR capacity or request the separate workforce permission; Founder status does not bypass IAM.'
-                  : 'Python EOS has not returned a current verified People result. Existing records are not represented as empty or zero.'}</p>
+                ? 'This function has no certified EOS integration. No simulated records are displayed.'
+                : shownState?.status === HR_READ_STATE.ACCESS_DENIED
+                  ? 'EOS denied this ' + getTabConfig(activeTab).label + ' read for the selected employer and operating capacity. Contact your employer administrator about the independently assigned source permission.'
+                  : 'EOS could not verify the ' + getTabConfig(activeTab).label + ' source. Records are withheld, not represented as empty.'}</p>
+              {isSourceConnected && <div className="mt-2 flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold">Diagnostic: {shownState?.errorCode || 'HR_SOURCE_UNAVAILABLE'}</span>
+                <button type="button" onClick={() => loadDashboard()} disabled={isRefreshing}
+                  className="rounded-md border border-current px-3 py-1.5 text-xs font-semibold disabled:opacity-50">
+                  {isRefreshing ? 'Rechecking source…' : 'Retry this source'}
+                </button>
+              </div>}
             </div>}
           {activeTab === 'employees' && <section className={styles.workforceSurface} aria-labelledby="workforce-directory-heading" data-testid="eos-workforce-directory">
             <div style={{display:'flex',gap:6,padding:'12px 20px 0',background:'#fff'}} role="group" aria-label="Workforce views">
@@ -5528,7 +5582,36 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         <label>
                           <span>Search job title references</span>
                           <input type="search" value={positionCatalogSearch}
-                            onChange={event=>{setPositionCatalogSearch(event.target.value);setPositionCatalogSelection('');}}
+                            onChange={event=>{
+                              const query=event.target.value;
+                              const exact=getExactPositionReferenceMatch(query,[
+                                ...getProductPositionReferenceTitles(positionProductReference),
+                                ...(positionProductReference==='ALL'?ROLE_OPTIONS:[]),
+                              ]);
+                              setPositionCatalogSearch(query);
+                              setPositionCatalogSelection(exact?.title||'');
+                              if(!exact)return;
+                              setOrganizationForm(previous=>{
+                                // A reference lookup must not overwrite user-authored draft values.
+                                const autoName=(!previous.name.trim() ||
+                                  previous.name===positionCatalogSelection || previous.name===exact.title) &&
+                                  !organizationDraftUsageRef.current?.modifiedFields.has('name');
+                                if(!autoName)return previous;
+                                const priorCode=positionCatalogSelection
+                                  ? suggestPositionDraftCode(positionCatalogSelection,workforceStructure.items):'';
+                                const autoCode=!previous.record_id || previous.record_id===priorCode;
+                                return {...previous,name:exact.title,
+                                  record_id:autoCode
+                                    ? suggestPositionDraftCode(exact.title,workforceStructure.items)
+                                    : previous.record_id,
+                                  effective_from:previous.effective_from||(()=>{
+                                    const now=new Date();
+                                    return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),
+                                      String(now.getDate()).padStart(2,'0')].join('-');
+                                  })(),
+                                };
+                              });
+                            }}
                             placeholder="Search CEO, CFO, HR Director, Architect, Mechanic…"
                             aria-label="Search job title references"/>
                         </label>
@@ -5556,9 +5639,23 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                             {getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).map(item=>
                               <option value={item.title} key={item.title}>{item.title}{item.classification==='CORPORATE_OFFICE_REFERENCE'?' · corporate office':''}</option>)}
                           </select>
-                          {positionCatalogSearch.trim() && !getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).length &&
-                            <small role="status">No reference title matches. Enter a custom position title below; EOS will still verify your draft.</small>}
                         </label>
+                        {positionCatalogSelection && organizationForm.name===positionCatalogSelection &&
+                          <p role="status" className={styles.organizationCatalogNotice}>Exact title matched and selected. Review the proposed position fields before saving the draft.</p>}
+                        {positionCatalogSearch.trim() && !getPositionReferenceSuggestions(positionCatalogSearch,[...getProductPositionReferenceTitles(positionProductReference),...(positionProductReference==='ALL'?ROLE_OPTIONS:[])],30).length &&
+                          <div role="status" className={styles.organizationCatalogNotice}>
+                            <p>No matching reference title in this catalogue. You can use your searched title as a draft; EOS independently validates the position when you save it.</p>
+                            <button type="button" disabled={positionCatalogSearch.trim().length>180}
+                              onClick={()=>{
+                                const title=positionCatalogSearch.trim();
+                                if(!title || title.length>180)return;
+                                setPositionCatalogSelection('');
+                                setOrganizationForm(previous=>({
+                                  ...previous,name:title,
+                                  record_id:suggestPositionDraftCode(title,workforceStructure.items),
+                                }));
+                              }}>Use “{positionCatalogSearch.trim()}” as draft title</button>
+                          </div>}
                       </div>
                       <p className={styles.organizationCatalogNotice}>
                         Version {POSITION_REFERENCE_VERSION}. Role and product references are optional functional vocabulary, not certified occupational classifications, subscribed products, approved job profiles or appointments.
@@ -5767,10 +5864,20 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <h2 id="people-hiring-heading" style={{color:'#102744',fontSize:23,lineHeight:1.3,fontWeight:750}}>Hiring pipeline</h2>
                 <p style={{marginTop:6,fontSize:13,color:'#455e79'}}>Move from approved roles to candidates, interviews and offers.</p>
               </div>
-              <button type="button" onClick={() => changeTab('jobOpenings')}
-                style={{padding:'9px 13px',border:'1px solid #afc2d8',borderRadius:8,color:'#173c70',fontWeight:700,fontSize:13}}>
-                Headcount &amp; roles <ArrowUpRight size={14} aria-hidden />
-              </button>
+              <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+                {currentCapacity==='tenant_hr_director'
+                  && authenticatedTenantId==='WILSYTENANT-4CD2FZ4O'
+                  && <button type="button" onClick={()=>navigate('/people/corporate-review')}
+                    style={{minHeight:42,padding:'9px 13px',border:'1px solid #afc2d8',
+                      borderRadius:8,color:'#173c70',fontWeight:700,fontSize:13}}>
+                    CIPC evidence reviews <ArrowUpRight size={14} aria-hidden />
+                  </button>}
+                <button type="button" onClick={() => changeTab('jobOpenings')}
+                  style={{minHeight:42,padding:'9px 13px',border:'1px solid #afc2d8',borderRadius:8,
+                    color:'#173c70',fontWeight:700,fontSize:13}}>
+                  Headcount &amp; roles <ArrowUpRight size={14} aria-hidden />
+                </button>
+              </div>
             </div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',background:'#f9fbfe',borderBottom:'1px solid #e1e9f3'}}>
               {[
@@ -5832,21 +5939,62 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   style={{minHeight:42,padding:'9px 13px',border:'1px solid #9cb4d0',background:'#fff',color:'#173c70',borderRadius:8,fontWeight:700}}>Clear pipeline filters</button>
               </div>
               {hiringVisibleCandidates.length===0 && <p role="status" style={{fontSize:13,color:'#526982'}}>No candidate records on this verified page match the current filters.</p>}
-              {hiringVisibleCandidates.map(item => <article key={item.candidate_id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap',padding:'13px 15px',border:'1px solid #d4dfeb',borderRadius:9}}>
-                <div style={{minWidth:0}}>
-                  <strong style={{fontSize:13,color:'#143351'}}>{item.candidate_id}</strong>
-                  <p style={{fontSize:12,color:'#536982',marginTop:4}}>Requisition {item.requisition_id} · Stage: {item.stage?.replaceAll('_',' ') || 'Stage unavailable'} · Revision {item.revision}</p>
-                </div>
-                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                  {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && <button type="button" disabled={hiringCommandState.status === 'PENDING'} onClick={() => beginHiringCommand('candidateTransition',item)}
-                    style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Advance with evidence</button>}
-                  {item.stage === 'INTERVIEW' && <button type="button" disabled={hiringCommandState.status === 'PENDING'}
-                    onClick={() => beginHiringCommand('candidateScorecard',item)}
-                    style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Record interview scorecard</button>}
-                  {item.stage === 'SELECTED' && <button type="button" disabled={hiringCommandState.status === 'PENDING'} onClick={() => beginHiringCommand('offerCreate',item)}
-                    style={{border:'1px solid #afc2d8',padding:'8px 12px',borderRadius:7,color:'#173c70',fontSize:12,fontWeight:700}}>Prepare offer</button>}
-                </div>
-              </article>)}
+              {hiringVisibleCandidates.map(item => {
+                const recruitingRole=hiringApprovedRoles.find(role=>role.id===item.requisition_id);
+                const stagePresentation={
+                  APPLIED:{label:'Applied',background:'#eaf2ff',ink:'#1e40af',next:'Begin screening'},
+                  SCREENING:{label:'Screening',background:'#eef2ff',ink:'#3730a3',next:'Record screening outcome'},
+                  INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Record interview outcome'},
+                  REFERENCE_CHECK:{label:'Reference check',background:'#e0f2f1',ink:'#115e59',next:'Record reference outcome'},
+                  SELECTED:{label:'Selected',background:'#dcfce7',ink:'#166534',next:'Prepare offer'},
+                  DECLINED:{label:'Declined',background:'#fee2e2',ink:'#991b1b',next:null},
+                  WITHDRAWN:{label:'Withdrawn',background:'#e2e8f0',ink:'#334155',next:null},
+                }[item.stage]||{label:'Unverified stage',background:'#e2e8f0',ink:'#334155',next:null};
+                return <article key={item.candidate_id} aria-label={'Application '+item.candidate_id}
+                  style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',alignItems:'center',gap:14,
+                    padding:'14px 16px',border:'1px solid #d4dfeb',borderRadius:10,background:'#fff'}}>
+                  <div style={{minWidth:0,display:'grid',gap:6}}>
+                    <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+                      <strong style={{fontSize:14,color:'#143351',fontWeight:750}}>
+                        {recruitingRole?.title || 'Candidate application'}
+                      </strong>
+                      <span style={{border:'1px solid '+stagePresentation.ink+'55',borderRadius:6,
+                        background:stagePresentation.background,color:stagePresentation.ink,
+                        WebkitTextFillColor:stagePresentation.ink,padding:'3px 8px',
+                        fontSize:11,fontWeight:800}}>{stagePresentation.label}</span>
+                    </div>
+                    <div style={{display:'flex',gap:6,flexWrap:'wrap',fontSize:12,color:'#536982',lineHeight:1.5}}>
+                      <span>Application {item.candidate_id}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{recruitingRole?.department||'Requisition '+item.requisition_id}</span>
+                    </div>
+                  </div>
+                  <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',alignItems:'center'}}>
+                    {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
+                      <button type="button" disabled={hiringCommandState.status==='PENDING'}
+                        onClick={()=>beginHiringCommand('candidateTransition',item)}
+                        style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
+                          padding:'8px 12px',borderRadius:8,color:'#173c70',
+                          WebkitTextFillColor:'#173c70',fontSize:12,fontWeight:750}}>
+                        {stagePresentation.next}
+                      </button>}
+                    {item.stage==='INTERVIEW' && <button type="button"
+                      disabled={hiringCommandState.status==='PENDING'}
+                      onClick={()=>beginHiringCommand('candidateScorecard',item)}
+                      style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',padding:'8px 12px',
+                        borderRadius:8,color:'#173c70',WebkitTextFillColor:'#173c70',
+                        fontSize:12,fontWeight:750}}>Interview scorecard</button>}
+                    {item.stage==='SELECTED' && <button type="button"
+                      disabled={hiringCommandState.status==='PENDING'}
+                      onClick={()=>beginHiringCommand('offerCreate',item)}
+                      style={{minHeight:40,background:'#173c70',padding:'8px 12px',borderRadius:8,
+                        color:'#fff',WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750}}>
+                      Prepare offer</button>}
+                    {['DECLINED','WITHDRAWN'].includes(item.stage) &&
+                      <span style={{color:'#526982',fontSize:12}}>No further stage action</span>}
+                  </div>
+                </article>;
+              })}
               {shownDataset.hasMore && <button type="button" onClick={() => updatePageOffset(true)}
                 style={{padding:'9px 12px',border:'1px solid #afc2d8',color:'#173c70',borderRadius:7,justifySelf:'start',fontWeight:700}}>Next candidates</button>}
               {shownDataset.offset > 0 && <button type="button" onClick={() => updatePageOffset(false)}
@@ -5881,6 +6029,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             {activeTab === 'jobOpenings' && <div className="border-t border-slate-200 px-4 py-3">
               <FounderHeadcountStart
                 tenantId={tenantId}
+                onRouteChange={nextPath => {
+                  if (nextPath !== '/people/headcount' && nextPath !== '/people/headcount/new') return;
+                  if (location.pathname !== nextPath) navigate(nextPath);
+                }}
                 admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
                 verifiedRequisitions={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)
                   ? {tenantId, records:shownDataset.items, total:shownDataset.total,
@@ -5918,9 +6070,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
                                 requisition={item} onSubmitted={() => loadDashboard()} />
                             : activeTab === 'jobOpenings' && item.status === 'SUBMITTED'
-                            ? <HeadcountIndependentDecision tenantId={tenantId}
-                                admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
-                                requisition={item} onDecided={() => loadDashboard()} />
+                            ? item.current_principal_is_maker === true
+                              ? <div className="max-w-xs text-xs font-semibold leading-5 text-slate-700">
+                                  You submitted this request. An independent reviewer must decide it.
+                                  Canonical WILSY Owner may use the separately governed Founder review under Owner capacity.
+                                </div>
+                              : <HeadcountIndependentDecision tenantId={tenantId}
+                                  admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
+                                  requisition={item} onDecided={() => loadDashboard()} />
                             : activeTab === 'jobOpenings' && item.status === 'APPROVED'
                               ? <button type="button" onClick={() => changeTab('candidates')}
                                 className="min-h-9 rounded-md border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100">
@@ -6231,9 +6388,45 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           </div>
         )}
 
+        {showHiringCommand && hiringCommand.kind === 'candidateCreate' && <style>{`
+          .wilsyCandidateIntake, .wilsyCandidateIntake h2, .wilsyCandidateIntake h3,
+          .wilsyCandidateIntake label, .wilsyCandidateIntake label span, .wilsyCandidateIntake p,
+          .wilsyCandidateIntake small {color:#17304f !important;-webkit-text-fill-color:#17304f !important;text-transform:none !important;letter-spacing:normal !important;}
+          .wilsyCandidateIntake {background:#fff !important;color:#17304f !important;}
+          .wilsyCandidateIntake > header {padding:14px 21px !important;min-height:75px !important;}
+          .wilsyCandidateIntake > header h2 {display:block !important;color:#102744 !important;-webkit-text-fill-color:#102744 !important;font-size:22px !important;line-height:1.25 !important;font-weight:800 !important;opacity:1 !important;visibility:visible !important;margin:4px 0 0 !important;}
+          .wilsyCandidateIntake > header span {font-size:11px !important;text-transform:none !important;letter-spacing:normal !important;}
+          .wilsyCandidateIntake .wilsyCandidateIntro {display:grid;gap:6px;padding:0 0 13px;border-bottom:1px solid #dce5ef;}
+          .wilsyCandidateIntake .wilsyCandidateIntro h3 {font-size:17px !important;line-height:1.35;font-weight:800;}
+          .wilsyCandidateIntake .wilsyCandidateIntro p {font-size:13px;line-height:1.55;margin:0;}
+          .wilsyCandidateIntake .wilsyCandidateIntro .wilsyCandidateStep {color:#315e99 !important;-webkit-text-fill-color:#315e99 !important;font-weight:750;font-size:11px;}
+          .wilsyCandidateIntake .wilsyCandidateSectionTitle {display:grid;gap:3px;padding:3px 0 0;}
+          .wilsyCandidateIntake .wilsyCandidateSectionTitle h3 {font-size:15px !important;font-weight:800;}
+          .wilsyCandidateIntake .wilsyCandidateSectionTitle p, .wilsyCandidateIntake .wilsyCandidateHelper {font-size:12px;line-height:1.55;color:#526982 !important;-webkit-text-fill-color:#526982 !important;}
+          .wilsyCandidateIntake .wilsyCandidateRole {display:grid;gap:9px;}
+          .wilsyCandidateIntake .wilsyCandidateField {display:grid;align-content:start;gap:5px;font-size:13px;font-weight:700;line-height:1.4;}
+          .wilsyCandidateIntake .wilsyCandidateField span {font-weight:700;}
+          .wilsyCandidateIntake .wilsyCandidateField input, .wilsyCandidateIntake .wilsyCandidateField select {width:100%;min-height:45px;border:1px solid #9eb3cf !important;border-radius:8px;background:#fff !important;color:#17304f !important;-webkit-text-fill-color:#17304f !important;padding:9px 12px !important;font-size:14px !important;font-weight:500;}
+          .wilsyCandidateIntake .wilsyCandidateField input::placeholder {color:#63768e !important;-webkit-text-fill-color:#63768e !important;}
+          .wilsyCandidateIntake .wilsyCandidateField small {font-weight:500;font-size:11px !important;color:#526982 !important;-webkit-text-fill-color:#526982 !important;}
+          .wilsyCandidateIntake .wilsyCandidateField input:focus-visible, .wilsyCandidateIntake .wilsyCandidateField select:focus-visible {outline:3px solid #2563eb;outline-offset:2px;}
+          .wilsyCandidateIntake .wilsyCandidateRoleDetail {display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;border:1px solid #b5dec9;border-radius:8px;background:#f0fdf6;color:#164934;font-size:12px;}
+          .wilsyCandidateIntake .wilsyCandidateRoleDetail strong {color:#164934 !important;-webkit-text-fill-color:#164934 !important;}
+          .wilsyCandidateIntake .wilsyCandidateRoleDetail span {color:#285a49 !important;-webkit-text-fill-color:#285a49 !important;}
+          .wilsyCandidateIntake .wilsyCandidateVerified {font-weight:750;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy {display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #d4e1f1;border-radius:9px;background:#f7fafe;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy svg {color:#17457d;flex:none;margin-top:2px;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy p {font-size:12px;line-height:1.55;margin:0;color:#405b79 !important;-webkit-text-fill-color:#405b79 !important;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy strong {color:#183d64 !important;-webkit-text-fill-color:#183d64 !important;}
+          .wilsyCandidateIntake > form {gap:14px !important;padding-top:15px !important;}
+          .wilsyCandidateIntake > form > footer button {min-height:43px;font-size:13px !important;text-transform:none !important;letter-spacing:normal !important;}
+          .wilsyCandidateIntake > form > footer [data-primary=true] {background:#1c46a7 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;}
+          @media(max-width:640px){.wilsyCandidateIntake > header {padding:12px 15px !important;}.wilsyCandidateIntake > form {padding:14px !important;}}
+        `}</style>}
+
         {showHiringCommand && hiringCommand.scopeKey === tenantScopeKey && (
-          <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label="Python EOS hiring command">
-            <section>
+          <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label={hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : 'Python EOS hiring command'}>
+            <section className={hiringCommand.kind === 'candidateCreate' ? 'wilsyCandidateIntake' : undefined}>
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
@@ -6243,21 +6436,83 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </header>
               <form className={styles.hrFormGrid} onSubmit={(event) => { event.preventDefault(); void saveHiringCommand(); }}>
                 {hiringCommand.kind === 'candidateCreate' && <>
-                  <p className="md:col-span-2 text-sm">Choose an approved recruiting role and enter applicant contact information. Python EOS encrypts the profile and issues protected references. Contact details alone do not establish legal identity or authorize employment.</p>
-                  <label className="md:col-span-2"><span>Approved recruiting role *</span><select required aria-label="Approved recruiting role" value={hiringForm.requisition_id || ''} onChange={event=>setHiringForm(previous=>({...previous,requisition_id:event.target.value}))}>
-                    <option value="">Choose an approved requisition</option>
-                    {hiringApprovedRoles.map(role=><option value={role.id} key={role.id}>{role.title} · {role.department||'Department unavailable'} · {role.id}</option>)}
-                  </select></label>
-                  <label><span>Application source *</span><select required aria-label="Application source" value={hiringForm.source || ''} onChange={event=>setHiringForm(previous=>({...previous,source:event.target.value}))}>
-                    <option value="">Choose a source</option>
-                    {['REFERRAL','CAREERS_PORTAL','CAREER_SITE','AGENCY','LINKEDIN','DIRECT','OTHER'].map(source=><option key={source} value={source}>{source.replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase())}</option>)}
-                  </select></label>
-                  <div className="md:col-span-2 grid gap-3 sm:grid-cols-2">
-                    <label><span>Legal given name *</span><input required autoComplete="off" maxLength={240} value={hiringForm.legal_given_name||''} onChange={event=>setHiringForm(previous=>({...previous,legal_given_name:event.target.value}))}/></label>
-                    <label><span>Legal family name *</span><input required autoComplete="off" maxLength={240} value={hiringForm.legal_family_name||''} onChange={event=>setHiringForm(previous=>({...previous,legal_family_name:event.target.value}))}/></label>
-                    <label><span>Email address *</span><input type="email" required autoComplete="off" maxLength={254} value={hiringForm.contact_email||''} onChange={event=>setHiringForm(previous=>({...previous,contact_email:event.target.value}))}/></label>
-                    <label><span>Phone (optional)</span><input type="tel" autoComplete="off" maxLength={240} value={hiringForm.contact_phone||''} onChange={event=>setHiringForm(previous=>({...previous,contact_phone:event.target.value}))}/></label>
-                    <p className="sm:col-span-2 text-sm text-slate-700">This intake does not verify legal identity. Candidate documents use separately governed evidence custody. Encryption or EOS failure will not be represented as successful hiring.</p>
+                  <div className="wilsyCandidateIntro md:col-span-2">
+                    <p className="wilsyCandidateStep">New application · Step 1 of 1</p>
+                    <h3>Add an applicant to an approved role</h3>
+                    <p>Choose the approved role, record how the person applied, then add their contact details. The application begins at Applied; screening and employment decisions happen separately.</p>
+                  </div>
+                  <div className="wilsyCandidateRole md:col-span-2">
+                    <label className="wilsyCandidateField" htmlFor="wilsy-candidate-requisition">
+                      <span>Hiring for <span aria-hidden="true">*</span></span>
+                      <select id="wilsy-candidate-requisition" required
+                        value={hiringForm.requisition_id || ''}
+                        onChange={event=>setHiringForm(previous=>({...previous,requisition_id:event.target.value}))}>
+                        <option value="">Choose an approved role</option>
+                        {hiringApprovedRoles.map(role=><option key={role.id} value={role.id}>
+                          {role.title} · {role.department||'Department unavailable'}
+                        </option>)}
+                      </select>
+                    </label>
+                    {hiringApprovedRoles.filter(role=>role.id===hiringForm.requisition_id).map(role=>
+                      <div key={role.id} className="wilsyCandidateRoleDetail" role="status">
+                        <span className="wilsyCandidateVerified">Approved requisition</span>
+                        <strong>{role.title}</strong>
+                        <span>{role.department||'Department unavailable'} · {role.id}</span>
+                      </div>)}
+                    <p className="wilsyCandidateHelper">Only currently verified approved requisitions for this employer are available.</p>
+                  </div>
+                  <div className="wilsyCandidateSectionTitle md:col-span-2">
+                    <h3>Application details</h3>
+                    <p>Enter information supplied by the applicant. Nothing is prefilled or submitted until you choose Add candidate.</p>
+                  </div>
+                  <label className="wilsyCandidateField md:col-span-2" htmlFor="wilsy-candidate-source">
+                    <span>How did this person apply? <span aria-hidden="true">*</span></span>
+                    <select id="wilsy-candidate-source" required value={hiringForm.source||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,source:event.target.value}))}>
+                      <option value="">Choose application source</option>
+                      {[
+                        ['CAREERS_PORTAL','Careers portal'],
+                        ['CAREER_SITE','Company careers site'],
+                        ['REFERRAL','Employee or professional referral'],
+                        ['AGENCY','Recruitment agency'],
+                        ['LINKEDIN','LinkedIn'],
+                        ['DIRECT','Direct application'],
+                        ['OTHER','Other source'],
+                      ].map(([value,label])=><option key={value} value={value}>{label}</option>)}
+                    </select>
+                    <small>Source records how the application arrived; it is not evidence of screening or consent.</small>
+                  </label>
+                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-given">
+                    <span>Given name <span aria-hidden="true">*</span></span>
+                    <input id="wilsy-candidate-given" required autoComplete="off" maxLength={240}
+                      placeholder="As provided by applicant"
+                      value={hiringForm.legal_given_name||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,legal_given_name:event.target.value}))}/>
+                  </label>
+                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-family">
+                    <span>Family name <span aria-hidden="true">*</span></span>
+                    <input id="wilsy-candidate-family" required autoComplete="off" maxLength={240}
+                      placeholder="As provided by applicant"
+                      value={hiringForm.legal_family_name||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,legal_family_name:event.target.value}))}/>
+                  </label>
+                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-email">
+                    <span>Email address <span aria-hidden="true">*</span></span>
+                    <input id="wilsy-candidate-email" type="email" required autoComplete="off"
+                      maxLength={254} inputMode="email" placeholder="name@example.com"
+                      value={hiringForm.contact_email||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,contact_email:event.target.value}))}/>
+                  </label>
+                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-phone">
+                    <span>Phone number <small>Optional</small></span>
+                    <input id="wilsy-candidate-phone" type="tel" autoComplete="off" maxLength={240}
+                      placeholder="Include country code when available"
+                      value={hiringForm.contact_phone||''}
+                      onChange={event=>setHiringForm(previous=>({...previous,contact_phone:event.target.value}))}/>
+                  </label>
+                  <div className="wilsyCandidatePrivacy md:col-span-2">
+                    <ShieldCheck size={17} aria-hidden />
+                    <p><strong>Applicant information</strong> is encrypted by Python EOS and linked to this requisition. Before collecting information, follow your employer's recruitment privacy-notice and lawful-processing procedures. Creating an application does not verify identity, approve an offer or establish employment.</p>
                   </div>
                 </>}
                 {['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && <>
@@ -6477,7 +6732,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.37.2-EARLY-SOVEREIGN-PRIVACY-HEADER
+ * VERSION: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

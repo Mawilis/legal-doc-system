@@ -1,11 +1,28 @@
 """Fail-closed ownership lifecycle orchestration over canonical authorities.
 
-This command composes the existing tenant ownership verifier and append-only
-registry. It owns no Mongo transaction lifecycle, role/membership mutation,
-HTTP transport, or independent legal authority.
+TITLE: WILSY Tenant Ownership Lifecycle Command
+VERSION: v1.2.1-COMMIT-TIME-ROOT-CURRENTNESS
+AUTHORITY: Canonical verifier and exact independent issuer/recovery trust roots.
+EPITOME: Verify ownership and append history in a caller-owned transaction,
+including independently approved ownerless legacy recovery.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_ownership_lifecycle_command.py
+COLLABORATION / OWNERSHIP: WILSY Core Engineering
+CERTIFICATION / UPDATE DATE: 2026-11-30
+CHANGELOG: v1.2.1-COMMIT-TIME-ROOT-CURRENTNESS checks enrolled validity and
+revocation at the transaction attempt's actual time, not historical preflight time.
+HISTORICAL CHANGELOG: v1.2.0-VERIFIED-HISTORYLESS-RECOVERY admits signed recovery with
+zero prior history only when the caller verifies independent, current issuer and
+recovery-root authority; no default ownership grant.
+COMPLIANCE: POPIA section 19; GDPR Article 32; ISO 27001.
+SECURITY / PRIVACY POSTURE: No credentials, sensitive identity or documents.
+TENANT BOUNDARY: Exact tenant, legal entity, identity and operation.
+AUTHORITY BOUNDARY: No independently appointed issuer, trust-root enrollment,
+IAM issuance, signer authority, or transaction lifecycle is created here.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Callable, Final, Protocol
 
 from tools.eos.auth.tenant_ownership_evidence_registry import (
@@ -21,7 +38,7 @@ from tools.eos.auth.tenant_ownership_verifier import (
     VerifiedTenantOwnershipEvidence,
 )
 
-VERSION: Final[str] = "v1.1.0-ISSUE-300-TWO-PHASE-LIFECYCLE-COMMAND"
+VERSION: Final[str] = "v1.2.1-COMMIT-TIME-ROOT-CURRENTNESS"
 
 
 class TenantOwnershipLifecycleCommandError(RuntimeError):
@@ -84,6 +101,7 @@ class TenantOwnershipLifecycleCommand:
         genesis_request_authorizer: TenantOwnershipGenesisRequestAuthorizer,
         trust_root_currentness: TenantOwnershipTrustRootCurrentness,
     ) -> None:
+        """Bind canonical authorities; no provider selection, root enrollment or transaction ownership."""
         if verifier is None or registry is None or transfer_actor_authorizer is None or genesis_request_authorizer is None or trust_root_currentness is None:
             raise TenantOwnershipLifecycleCommandError("LIFECYCLE_DEPENDENCY_REQUIRED")
         self._verifier = verifier
@@ -163,8 +181,13 @@ class TenantOwnershipLifecycleCommand:
                 session=session,
             )
         elif request.operation is TenantOwnershipOperation.GOVERNED_RECOVERY:
-            if type(expected_revision) is not int or expected_revision < 1:
-                raise TenantOwnershipLifecycleCommandError("RECOVERY_HISTORY_REVISION_REQUIRED")
+            # Historical Founder tenants may have ACTIVE membership but no
+            # ownership-event history. Independently verified recovery can
+            # establish the initial pointer; registry rejects prior history.
+            if type(expected_revision) is not int or expected_revision < 0:
+                raise TenantOwnershipLifecycleCommandError("RECOVERY_EXPECTED_REVISION_INVALID")
+            if expected_revision == 0 and current is not None:
+                raise TenantOwnershipLifecycleCommandError("RECOVERY_CURRENT_OWNER_ALREADY_EXISTS")
         else:
             raise TenantOwnershipLifecycleCommandError("OWNERSHIP_OPERATION_INVALID")
 
@@ -177,8 +200,11 @@ class TenantOwnershipLifecycleCommand:
         # revocation/currentness state is re-read from Mongo inside this commit
         # transaction to close the preflight-to-commit race.
         issuer = evidence.issuer_authority
+        current_at = datetime.now(timezone.utc)
+        if request.evaluated_at > current_at:
+            raise TenantOwnershipVerificationError("OWNERSHIP_EVIDENCE_EVALUATION_FROM_FUTURE")
         issuer_root = self._trust_root_currentness.current(
-            issuer.trust_root_reference, at=request.evaluated_at, session=session
+            issuer.trust_root_reference, at=current_at, session=session
         )
         if (
             issuer_root is None
@@ -196,7 +222,7 @@ class TenantOwnershipLifecycleCommand:
             if recovery is None:
                 raise TenantOwnershipVerificationError("GOVERNED_RECOVERY_AUTHORIZATION_REQUIRED")
             recovery_root = self._trust_root_currentness.current(
-                recovery.trust_root_reference, at=request.evaluated_at, session=session
+                recovery.trust_root_reference, at=current_at, session=session
             )
             if (
                 recovery_root is None
@@ -205,6 +231,8 @@ class TenantOwnershipLifecycleCommand:
                 or getattr(recovery_root, "authority_scope", None) != "TENANT_OWNERSHIP_GOVERNED_RECOVERY"
                 or getattr(recovery_root, "issuer_identity", None) != recovery.recovery_authority_identity
                 or recovery.not_revoked is not True
+                or recovery.trust_root_reference == issuer.trust_root_reference
+                or recovery.recovery_authority_identity == issuer.issuer_identity
             ):
                 raise TenantOwnershipVerificationError("GOVERNED_RECOVERY_TRUST_ROOT_NOT_CURRENT")
         elif evidence.recovery_authorization is not None:
@@ -247,3 +275,11 @@ __all__ = [
     "TenantOwnershipTransferActorAuthorizer",
     "TenantOwnershipTrustRootCurrentness",
 ]
+
+# ARTIFACT: tools/eos/auth/tenant_ownership_lifecycle_command.py
+# VERSION: v1.2.1-COMMIT-TIME-ROOT-CURRENTNESS
+# AUTHORITY BOUNDARY: independent verifier and trust-root currentness required
+# TENANT POSTURE: strictly scoped recovery, no implicit customer bootstrap
+# FAIL-CLOSED POSTURE: missing roots, missing independent authorization, replay deny
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT

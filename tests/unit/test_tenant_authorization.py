@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authorization Composition Certification.
-VERSION: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT
+VERSION: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
 capacity and billing-intelligence evidence reads, remain conjunctive with
@@ -13,7 +13,8 @@ principal, membership, business-role, and durable final-role truth. It also prov
 permissions are restricted to the exact WILSY company tenant before authority reads.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-12.
+CERTIFICATION / UPDATE DATE: 2026-11-29.
+CHANGELOG: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS certifies exact current CIPC operation bindings plus canonical Founder headcount and separate reviewer eligibility without altering runtime authorization.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT asserts exact canonical Owner organization read/decide eligibility while denying creation and unrelated operations without issuing IAM grants.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT verifies explicit read operation binding and HR-only eligibility for confidential organization proposals without inheriting employee-directory visibility.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT pins exact own-tenant and WILSY employer operation bindings and HR-manager/HR-director eligibility, while retaining active membership, tenant fence and no-implicit-owner grants.
@@ -3032,6 +3033,12 @@ PLATFORM_EMPLOYER_BINDINGS = {
         "platform_employer:hiring_offer:sign",
     "platform_employer_employee_admission_create":
         "platform_employer:employee_admission:create",
+    "platform_employer_corporate_evidence_read":
+        "platform_employer:corporate_evidence:read",
+    "platform_employer_corporate_evidence_upload":
+        "platform_employer:corporate_evidence:upload",
+    "platform_employer_corporate_evidence_review":
+        "platform_employer:corporate_evidence:review",
 }
 
 
@@ -3086,13 +3093,18 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_hiring_offer_read",
             "platform_employer_hiring_offer_decide",
             "platform_employer_employee_admission_create",
+            "platform_employer_corporate_evidence_review",
         },
         "tenant_owner": {
             "platform_employer_hiring_offer_sign",
-            # Canonical company Founder eligibility; separate current IAM
-            # decision and exact tenant scope remain mandatory for commands.
+            # Canonical company Founder eligibility; separate current IAM,
+            # active designation and exact tenant remain mandatory for commands.
             "platform_employer_organization_read",
             "platform_employer_organization_decide",
+            "platform_employer_headcount_requisition_read",
+            "platform_employer_headcount_requisition_decide",
+            "platform_employer_corporate_evidence_read",
+            "platform_employer_corporate_evidence_upload",
         },
     }
     for role, operations in expected.items():
@@ -3311,7 +3323,7 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
 
 
 # ARTIFACT: tests/unit/test_tenant_authorization.py
-# VERSION: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT
+# VERSION: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS
 # AUTHORITY BOUNDARY: certifies exact composition, operation policy and static role conjunctions only; fixtures create no assignment
 # TENANT POSTURE: platform-employer decisions are restricted to the canonical WILSY company tenant and require active membership, eligible business role and active assigned authorization role
 # FAIL-CLOSED POSTURE: crossed pairs deny; offer acceptance remains unbound; admission has no command or route

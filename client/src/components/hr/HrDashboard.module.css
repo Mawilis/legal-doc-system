@@ -3,12 +3,14 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY
- * Changelog:      v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY corrects white-surface Hiring metrics and selected text alongside Organization registry.
+ * Version:        v2.13.1-HR14-STICKY-COMMAND-BAR
+ * Changelog:      v2.13.1-HR14-STICKY-COMMAND-BAR corrects white-surface Hiring metrics and selected text alongside Organization registry.
  * Authority:      Wilsy OS Core Governance
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
+ * Change log: 2026-11-29 v2.13.1-HR14-STICKY-COMMAND-BAR keeps Save draft / Submit for approval above shared footer without changing footer layout.
+ * Change log: 2026-11-29 v2.13.0-HR14-TASK-FIRST-COMPOSER removes inherited all-caps source copy and restores readable operator controls in the actual requisition form.
  * Change log: 2026-11-29 v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY ensures source headcount context labels, heading and text remain slate/navy on light surface, including WebKit text fill and selection.
  * Change log: 2026-11-29 v2.11.0-HR12-HEADCOUNT-SURFACE-NEUTRAL scopes dark navy labels/input text and readable slate placeholders to the governed headcount composer, independent of inherited gold HR form styling.
  * Change log: 2026-11-29 v2.10.0-HR11-LIGHT-HIRING-CONTRAST gives Hiring metric captions, numeric values and descriptions explicit navy/slate text fill on light surfaces, with readable selection colours; no backend or business authority changes.
@@ -2234,6 +2236,60 @@
   background: #173c70 !important;
 }
 
+/* HR14: task-first requisition editor. Quiet descriptions and action verbs,
+   not all-caps institution-level labels inherited from People dark chrome. */
+.peopleSurface [data-testid="first-hr-headcount-command"] :is(small, p, summary, label, button, option) {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  text-shadow: none !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] small,
+.peopleSurface [data-testid="first-hr-headcount-command"] p {
+  color: #405975 !important;
+  -webkit-text-fill-color: #405975 !important;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] h2,
+.peopleSurface [data-testid="first-hr-headcount-command"] h3,
+.peopleSurface [data-testid="first-hr-headcount-command"] label {
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] button.bg-blue-800 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] button.text-blue-900 {
+  color: #173c70 !important;
+  -webkit-text-fill-color: #173c70 !important;
+}
+.peopleSurface [data-testid="first-hr-headcount-command"] button:disabled {
+  opacity: .55 !important;
+}
+@media(max-width:640px) {
+  .peopleSurface [data-testid="first-hr-headcount-command"] form {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+/* Keep the two honest EOS actions reachable without moving shared footer. */
+.peopleSurface [data-testid="first-hr-headcount-command"] .wilsyHeadcountActions {
+  position: sticky;
+  bottom: 58px;
+  z-index: 5;
+  background: rgba(255,255,255,.98) !important;
+  padding: 10px 0;
+  box-shadow: 0 -7px 15px rgba(16,39,68,.06);
+}
+@media(max-width:640px) {
+  .peopleSurface [data-testid="first-hr-headcount-command"] .wilsyHeadcountActions {
+    justify-content: stretch;
+  }
+  .peopleSurface [data-testid="first-hr-headcount-command"] .wilsyHeadcountActions button {
+    flex: 1 1 130px;
+  }
+}
 /* ARTIFACT: client/src/components/hr/HrDashboard.module.css
  * VERSION: v2.10.0-HR11-LIGHT-HIRING-CONTRAST
  * AUTHORITY BOUNDARY: Presentation only; source authorization remains exclusively Python EOS-owned.
@@ -2580,7 +2636,7 @@
 
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY
+VERSION: v2.13.1-HR14-STICKY-COMMAND-BAR
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.

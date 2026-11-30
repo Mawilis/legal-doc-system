@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Governed Position Reference Search
- * VERSION: v1.1.0-HR05-PRODUCT-ALIGNED-POSITION-REFERENCES
+ * VERSION: v1.1.2-EXACT-POSITION-MATCH
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Deterministic, bounded job-title suggestions and collision-checked draft
  *          identifier proposals for the HR Organization position creation flow.
@@ -8,6 +8,8 @@
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, EOS HR Organization command API;
  *                            external ESCO/SOC mappings require future governed imports.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.1.2-EXACT-POSITION-MATCH resolves a unique case-insensitive exact reference without auto-selecting aliases or partial matches; EOS authority is unchanged.
+ * CHANGELOG: v1.1.1-SENIOR-ARCHITECT-REFERENCE adds the missing Senior Architect reference title without creating EOS positions, headcount authority, employment, corporate designation, or IAM grants.
  * CHANGELOG: v1.1.0-HR05-PRODUCT-ALIGNED-POSITION-REFERENCES declares job-title reference groups across the eight canonical EOS product identities, without implying tenant subscription, approved job profiles, employment or IAM.
  * CHANGELOG: v1.0.0-HR04-SEARCHABLE-POSITION-REFERENCES introduces searchable, local
  *            reference titles including executive and architecture offices, distinguishes
@@ -22,7 +24,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
  */
 
-export const POSITION_REFERENCE_VERSION = 'WILSY-POSITION-REFERENCE/2026-11-29.1';
+export const POSITION_REFERENCE_VERSION = 'WILSY-POSITION-REFERENCE/2026-11-29.2';
 
 const EXECUTIVE_AND_ARCHITECTURE_REFERENCES = Object.freeze([
   'Founder & Chief Executive Officer',
@@ -46,6 +48,7 @@ const EXECUTIVE_AND_ARCHITECTURE_REFERENCES = Object.freeze([
   'Finance Director',
   'Operations Director',
   'Technical Director',
+  'Senior Architect',
   'Enterprise Architect',
   'Systems Architect',
   'Solution Architect',
@@ -141,6 +144,18 @@ export function getPositionReferenceSuggestions(query, baseTitles = [], limit = 
 }
 
 /**
+ * Resolve only an unambiguous full-title match. Partial or alias results
+ * remain selectable and never silently replace a user's authored title.
+ */
+export function getExactPositionReferenceMatch(query, baseTitles = []) {
+  const needle = normalize(query);
+  if (!needle) return null;
+  const matches = getPositionReferenceSuggestions(query, baseTitles, 40)
+    .filter(item => normalize(item.title) === needle);
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/**
  * suggestPositionDraftCode
  * Generate a human-readable draft code without claiming reservation or uniqueness.
  * Exact same-tenant EOS records are checked for visible collisions. EOS alone
@@ -165,7 +180,7 @@ export function suggestPositionDraftCode(title, verifiedSameTenantRecords = []) 
 
 /*
  * ARTIFACT: organizationPositionCatalog.js
- * VERSION: v1.1.0-HR05-PRODUCT-ALIGNED-POSITION-REFERENCES
+ * VERSION: v1.1.2-EXACT-POSITION-MATCH
  * AUTHORITY BOUNDARY: Read-only, local reference titles; no position, employment or IAM grants.
  * TENANT POSTURE: Only caller-supplied same-tenant verified records may inform draft code proposals.
  * FAIL-CLOSED POSTURE: EOS create command independently validates all draft fields and uniqueness.

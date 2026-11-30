@@ -5,14 +5,15 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authority Policy Certification.
-VERSION: v1.17.2-ORGANIZATION-READ-ELIGIBILITY-CERT
+VERSION: v1.18.0-HR16-CORPORATE-ELIGIBILITY-CERT
 AUTHORITY: Pure policy-canon certification only.
 EPITOME: Proves immutable tenant eligibility, WILSY AI usage-capacity and
 billing-intelligence evidence-read eligibility, WILSY platform-employer
 role separation, and non-authority boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-12.
+CERTIFICATION / UPDATE DATE: 2026-11-29.
+CHANGELOG: v1.18.0-HR16-CORPORATE-ELIGIBILITY-CERT certifies three separately scoped CIPC documentary operations and HR Director/Owner eligibility without creating IAM assignments.
 CHANGELOG: v1.17.2-ORGANIZATION-READ-ELIGIBILITY-CERT certifies separate organization read eligibility and canonical source version, retaining denied unrelated tenant capacities.
 CHANGELOG: v1.17.2-ORGANIZATION-READ-ELIGIBILITY-CERT pins the canonical business-role policy source version after separately gated organization eligibility and preserves all substantive role denials.
 CHANGELOG: v1.17.2-ORGANIZATION-READ-ELIGIBILITY-CERT validates own-tenant and WILSY platform-employer organization maker/checker pairs against eligible HR capacities, preserving unrelated owner, headcount, payroll and employee admission denial.
@@ -1062,8 +1063,11 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_hiring_offer_sign": "platform_employer:hiring_offer:sign",
         "platform_employer_employee_admission_create":
             "platform_employer:employee_admission:create",
+        "platform_employer_corporate_evidence_read": "platform_employer:corporate_evidence:read",
+        "platform_employer_corporate_evidence_upload": "platform_employer:corporate_evidence:upload",
+        "platform_employer_corporate_evidence_review": "platform_employer:corporate_evidence:review",
     }
-    assert len(expected) == 19
+    assert len(expected) == 22
     assert set(expected) == set(PLATFORM_EMPLOYER_OPERATIONS)
     for operation, permission in expected.items():
         assert BUSINESS_ROLE_OPERATION_PERMISSIONS[operation] == permission
@@ -1098,6 +1102,12 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_hiring_offer_decide",
         "platform_employer_employee_admission_create",
     }
+    # Corporate verification requires distinct selected capacity and independent IAM.
+    assert tenant_role_operation_eligibility("tenant_owner", "platform_employer_corporate_evidence_read") == ELIGIBLE
+    assert tenant_role_operation_eligibility("tenant_owner", "platform_employer_corporate_evidence_upload") == ELIGIBLE
+    assert tenant_role_operation_eligibility("tenant_hr_director", "platform_employer_corporate_evidence_review") == ELIGIBLE
+    assert tenant_role_operation_eligibility("tenant_owner", "platform_employer_corporate_evidence_review") == DENY
+    assert tenant_role_operation_eligibility("tenant_hr_director", "platform_employer_corporate_evidence_upload") == DENY
     for operation in manager_operations:
         assert tenant_role_operation_eligibility("tenant_hr_manager", operation) == ELIGIBLE
     for operation in director_operations:
@@ -1146,7 +1156,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
 
 
 # ARTIFACT: tests/unit/test_tenant_authority_policy.py
-# VERSION: v1.17.2-ORGANIZATION-READ-ELIGIBILITY-CERT
+# VERSION: v1.18.0-HR16-CORPORATE-ELIGIBILITY-CERT
 # AUTHORITY BOUNDARY: certification of policy facts only; no role or permission assignment
 # TENANT POSTURE: Projects business eligibility is owner-capacity only and remains conjunctive with tenant-scoped assignment, membership and entitlement
 # FAIL-CLOSED POSTURE: every non-owner business capacity remains denied; eligibility alone creates no IAM assignment or entitlement

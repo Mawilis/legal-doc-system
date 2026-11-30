@@ -1,0 +1,1370 @@
+/**
+ * TITLE: WILSY OS — Founder employment appointment readiness
+ * VERSION: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT
+ * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
+ * EPITOME: An actionable evidence-first view separating Owner designation,
+ *   corporate office and employment, without minting an employee or IAM.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderEmploymentReadiness.jsx
+ * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
+ *   Organization registries, future corporate-evidence and employee admission owners.
+ * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT distinguishes original CIPC CoR14.1A appointment receipt from current director verification, supports protected notice registration without duplicating CoR14.3 or manually retyping issue date.\n * HISTORICAL CHANGELOG: v1.10.0-DIRECTOR-READINESS-RECONCILIATION displays actual authenticated CIPC director verification blocker from protected evidence and enterprise-enquiry sources without claiming independent identity proof.\n * HISTORICAL CHANGELOG: v1.9.3-DIRECTOR-ATTENTION-STATUS-CERT maps independently pending Corporate Director verification to explicit amber attention, retains red denial and neutral source loading.\n * HISTORICAL CHANGELOG: v1.9.2-SEMANTIC-STATUS-SPECIFICITY-CERT ensures state classes beat the broad navy typography selector, marks pending employment admission as amber action, and leaves future start dates informational.\n * HISTORICAL CHANGELOG: v1.9.1-SEMANTIC-STATE-STATUS-CERT distinguishes encrypted custody success, separate director verification pending, date passed, future date and agreement action required with compact semantic status styling.\n * HISTORICAL CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
+ * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
+ * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
+ * CHANGELOG: v1.4.1-STAFFING-LINK-READBACK-CERTAINTY requires an exact readback before claiming a saved link, reconciles interrupted responses without duplicating commands and reports safe EOS domain errors for remediation.\n * CHANGELOG: v1.4.0-SOURCE-BOUND-FOUNDER-STAFFING-LINK adds exact-tenant verified approved staffing-link readback and an explicit Founder acknowledgement command only for unique approved Senior Architect position and requisition, without granting identity or employment.
+ * CHANGELOG: v1.3.0-CIPC-INDEPENDENT-REVIEW-STATUS surfaces independent CIPC documentary reviewer attestation as a distinct restricted evidence state without inventing principal identity verification, current corporate authority or employment admission.
+ * CHANGELOG: v1.2.1-CIPC-FILE-INPUT-VALIDATION-COPY provides explicit safe PDF size/type guidance at selection instead of silently ignoring invalid document submissions.
+ * CHANGELOG: v1.2.0-FOUNDER-EXACT-POSITION-HEADCOUNT-READINESS requires a single approved Senior Architect position and matching department before showing candidate headcount context; a title match never claims an approved position-to-requisition link or recruitment authority.
+ * CHANGELOG: v1.1.0-FOUNDER-PRIVATE-CIPC-DOCUMENT-WORKFLOW adds current-Owner source-verified CIPC document receipts and protected multipart PDF upload, exact session guarding, stable idempotency per selected file, safe KMS/service failures, and no inferred directorship.
+ * CHANGELOG: v1.0.1-FOUNDER-NEXT-AUTHORIZED-ACTION changes the next HR action according to verified position and headcount state, without executing commands under Owner capacity or treating a role-title match as a linked employee.
+ * CHANGELOG: v1.0.0-FOUNDER-POSITION-HEADCOUNT-READINESS provides exact-tenant, authenticated Founder decision readiness,
+ *   verified Senior Architect position and headcount checks, precise unavailable
+ *   states and next actions; corporate appointment and employment remain unverified.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2.
+ * SECURITY / PRIVACY POSTURE: No identification numbers, protected applicant data,
+ *   corporate evidence bytes, new principal, or uncontrolled employment record.
+ * TENANT BOUNDARY: Canonical WILSY employer only, current selected Owner session.
+ * AUTHORITY BOUNDARY: A successful Founder headcount read verifies a currently
+ *   authorized EOS Owner/Founder boundary; it does not issue employment authority.
+ * FINANCIAL AUTHORITY BOUNDARY: No compensation or financial execution.
+ */
+import React,{useCallback,useEffect,useRef,useState} from 'react';
+import api from '../../services/api.js';
+
+const TENANT='WILSYTENANT-4CD2FZ4O';
+const VERSION='WILSY-HEADCOUNT-OVERVIEW/V1';
+const APP_TITLE='Senior Architect';
+const css=`
+.founderEmployment {display:grid;gap:13px;color:#183450!important;-webkit-text-fill-color:#183450!important}
+.founderEmployment :is(h2,h3,p,span,strong,dt,dd,label){color:#183450!important;-webkit-text-fill-color:#183450!important;text-transform:none!important;letter-spacing:normal!important}
+.founderEmployment__heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.founderEmployment__heading h2{font-size:18px;font-weight:800;margin:0}
+.founderEmployment__list{display:grid;gap:0}
+.founderEmployment__item{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid #dfe7f1;flex-wrap:wrap}
+.founderEmployment__item:last-child{border-bottom:none}
+.founderEmployment__item h3{font-size:14px;font-weight:800;margin:0 0 3px}
+.founderEmployment__item p{font-size:12px;line-height:1.5;margin:0;color:#49617c!important;-webkit-text-fill-color:#49617c!important}
+.founderEmployment__status{border:1px solid #a3b6cf;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:800;background:#edf2f8}
+.founderEmployment__status--ready{border-color:#137655;background:#e7f8f0;color:#086343!important;-webkit-text-fill-color:#086343!important}
+.founderEmployment__status--pending{border-color:#b3a17f;background:#f5f1e8;color:#805200!important;-webkit-text-fill-color:#805200!important}
+.founderEmployment__status--attention{border-color:#c38c34;background:#fff2d8;color:#805200!important;-webkit-text-fill-color:#805200!important}
+.founderEmployment__statusSuccess{color:#126346!important;-webkit-text-fill-color:#126346!important;font-weight:750}
+.founderEmployment__statusAttention{color:#805200!important;-webkit-text-fill-color:#805200!important;font-weight:750}
+.founderEmployment__statusInfo{color:#254b72!important;-webkit-text-fill-color:#254b72!important;font-weight:650}
+.founderEmployment__statusNeutral{color:#4b6078!important;-webkit-text-fill-color:#4b6078!important}
+.founderEmployment__custodyStates{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px}
+.founderEmployment__custodyNote{margin:0;line-height:1.5;font-size:12px;border-top:1px solid #dce5ef;padding-top:9px}
+@media(max-width:650px){.founderEmployment__custodyStates{justify-content:flex-start}}
+.founderEmployment__actions{display:flex;gap:9px;flex-wrap:wrap}
+.founderEmployment__button{padding:9px 13px;min-height:42px;border:1px solid #9db2d1;border-radius:8px;background:#fff;color:#153c75!important;-webkit-text-fill-color:#153c75!important;font-size:13px;font-weight:750;cursor:pointer}
+.founderEmployment__button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.founderEmployment__button:disabled{cursor:not-allowed;opacity:.55}
+.founderEmployment__notice{padding:12px;background:#f6f9fd;border:1px solid #cbd9e9;border-radius:8px;font-size:12px;line-height:1.6}
+.founderEmployment__evidence{display:grid;gap:12px;padding:15px;border:1px solid #d2deeb;border-radius:10px}
+.founderEmployment__evidence h3{font-size:15px;font-weight:800}
+.founderEmployment__instructionWorkspace{border:1px solid #d2deeb;border-radius:10px;min-width:0}
+.founderEmployment__instructionSummary{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 15px}
+.founderEmployment__instructionSummaryText{display:grid;gap:4px;min-width:0}
+.founderEmployment__instructionSummaryText h3{font-size:15px;font-weight:800;margin:0}
+.founderEmployment__instructionSummaryActions{display:flex;gap:8px;flex-wrap:wrap}
+.founderEmployment__instructionDetails{display:grid;gap:12px;padding:14px 15px;border-top:1px solid #d2deeb}
+
+.founderEmployment__instructionReceipt{display:grid;gap:12px;min-width:0}
+.founderEmployment__receiptHeadline{display:flex;align-items:flex-start;gap:10px}
+.founderEmployment__receiptHeadline p{margin:2px 0 0}
+.founderEmployment__receiptCheck,.founderEmployment__receiptAttention{display:inline-grid;place-items:center;border-radius:50%;font-size:13px;font-weight:800;flex:0 0 23px;width:23px;height:23px}
+.founderEmployment__receiptCheck{background:#dff2e8;color:#126346}
+.founderEmployment__receiptAttention{background:#fff0d6;color:#885100}
+.founderEmployment__receiptSuccess{color:#126346!important;-webkit-text-fill-color:#126346!important;font-weight:750}
+.founderEmployment__receiptAttentionText{color:#885100!important;-webkit-text-fill-color:#885100!important;font-weight:750}
+.founderEmployment__receiptMeta{font-size:12px;color:#486079!important;-webkit-text-fill-color:#486079!important}
+.founderEmployment__receiptNext{margin:0!important;font-size:12px;line-height:1.5;color:#263e58!important;-webkit-text-fill-color:#263e58!important}
+.founderEmployment__lifecycle{display:grid;gap:10px;min-width:0}
+.founderEmployment__lifecycleActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.founderEmployment__lifecycleEditor{display:grid;gap:9px;max-width:470px;min-width:0}
+.founderEmployment__lifecycleEditor .founderEmployment__dateRow input{min-width:0;width:100%;box-sizing:border-box;border:1px solid #a0b5d2;border-radius:8px;padding:10px}
+.founderEmployment__lifecycleEditor .founderEmployment__calendar{width:min(100%,340px)}
+.founderEmployment__receiptAudit{border-top:1px solid #dce5ef;padding-top:9px;max-width:100%}
+.founderEmployment__receiptAudit summary{font-size:12px;font-weight:700;color:#174578!important;-webkit-text-fill-color:#174578!important;cursor:pointer;width:max-content;max-width:100%}
+.founderEmployment__receiptAudit summary:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+
+.founderEmployment__receiptHistoryButton{display:inline-flex;align-items:center;border:0;padding:5px 0;margin-top:7px;background:transparent;color:#174578!important;-webkit-text-fill-color:#174578!important;font-size:12px;font-weight:700;cursor:pointer}
+.founderEmployment__receiptHistoryButton:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.founderEmployment__receiptHistory{margin:4px 0;padding-left:20px;font-size:12px;line-height:1.6;color:#263e58}
+
+.founderEmployment__receiptAudit dl{display:grid;gap:8px;margin:12px 0 0;font-size:12px}
+.founderEmployment__receiptAudit dl>div{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:12px;align-items:baseline}
+.founderEmployment__receiptAudit dt{font-weight:700;color:#536782}
+.founderEmployment__receiptAudit dd{margin:0;overflow-wrap:anywhere;color:#193854}
+@media(max-width:650px){.founderEmployment__receiptAudit dl>div{grid-template-columns:minmax(0,1fr);gap:3px}}
+
+.founderEmployment__instructionInlineStatus,.founderEmployment__instructionInlineError{font-size:12px;line-height:1.5;padding:0 15px 12px;margin:0}
+.founderEmployment__instructionInlineError{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important}
+
+.founderEmployment__upload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.founderEmployment__upload label{display:grid;gap:5px;font-size:12px;font-weight:700}
+.founderEmployment__upload input,.founderEmployment__upload select{background:#fff;border:1px solid #a0b5d2;padding:10px;border-radius:8px;min-height:43px;color:#193854;-webkit-text-fill-color:#193854}
+.founderEmployment__upload button{align-self:end}
+
+/* HR17 task-first agreement request: scoped fields do not inherit the PDF upload grid. */
+.founderEmployment__instructionForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;row-gap:16px;align-items:start;width:100%;max-width:100%;min-width:0}
+.founderEmployment__instructionField{display:flex!important;flex-direction:column;gap:7px;min-width:0;width:100%;font-size:13px!important;font-weight:700;line-height:1.35}
+.founderEmployment__instructionField>span:first-child{display:block}
+.founderEmployment__instructionForm .founderEmployment__datePicker,.founderEmployment__instructionForm .founderEmployment__dateRow{width:100%;max-width:100%;min-width:0}
+.founderEmployment__instructionForm .founderEmployment__dateRow input{width:100%;min-width:0;min-height:44px;box-sizing:border-box}
+.founderEmployment__instructionForm .founderEmployment__dateRow button{flex:none;align-self:stretch;white-space:nowrap;min-height:44px}
+.founderEmployment__instructionReason{box-sizing:border-box;display:block!important;width:100%!important;min-width:0;min-height:94px!important;height:auto;resize:vertical;padding:10px 12px!important;border:1px solid #9db2d1!important;border-radius:8px!important;background:#fff!important;color:#183450!important;-webkit-text-fill-color:#183450!important;font:inherit;font-weight:500!important;line-height:1.45}
+.founderEmployment__reasonReview{display:grid;gap:9px;min-width:0;padding:10px;border:1px solid #cbd9e9;border-radius:9px;background:#f6f9fd}
+.founderEmployment__reasonText{font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin:0!important;white-space:pre-wrap}
+.founderEmployment__reasonReview .founderEmployment__button{justify-self:start;align-self:auto}
+.founderEmployment__instructionReason:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.founderEmployment__instructionAck{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;font-size:12px!important;font-weight:500!important;line-height:1.5;cursor:pointer}
+.founderEmployment__instructionForm .founderEmployment__instructionAck input[type="checkbox"]{width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px;margin:1px 0 0!important;padding:0!important;accent-color:#146b52}
+.founderEmployment__instructionActions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.founderEmployment__instructionForm .founderEmployment__instructionActions button{min-width:220px;align-self:auto}
+.founderEmployment__instructionHelp{font-size:12px;color:#49617c!important;-webkit-text-fill-color:#49617c!important}
+.founderEmployment__instructionProgress{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:13px;line-height:1.45;font-weight:650;color:#153b67!important;-webkit-text-fill-color:#153b67!important}
+.founderEmployment__instructionProgress[role="alert"]{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important}
+.founderEmployment__busy{display:inline-block;width:15px;height:15px;border:2px solid #aac1df;border-top-color:#174578;border-radius:50%;animation:founderEmploymentBusy .8s linear infinite;flex:none}
+@keyframes founderEmploymentBusy{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.founderEmployment__busy{animation:none;border-top-color:#174578}}
+
+@media(max-width:760px){.founderEmployment__instructionForm{grid-template-columns:minmax(0,1fr)}.founderEmployment__instructionForm .founderEmployment__dateRow{flex-wrap:wrap}.founderEmployment__instructionActions button{width:100%}}
+
+.founderEmployment__datePicker{display:grid;gap:7px;min-width:0}
+.founderEmployment__dateRow{display:flex;gap:7px;min-width:0}
+.founderEmployment__dateRow input{flex:1;min-width:0;cursor:pointer}
+.founderEmployment__dateRow button,.founderEmployment__calendar button{min-height:42px;border:1px solid #a0b5d2;border-radius:7px;background:#fff;color:#173b6e!important;-webkit-text-fill-color:#173b6e!important;font-size:13px;font-weight:700;cursor:pointer;padding:8px}
+.founderEmployment__calendar{border:1px solid #9db2d1;border-radius:9px;background:#fff;padding:12px;max-width:360px;box-shadow:0 6px 20px #173b6e1b;display:grid;gap:9px}
+.founderEmployment__calendarNav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.founderEmployment__calendarNav strong{font-size:13px;text-align:center}
+.founderEmployment__calendarGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.founderEmployment__calendarGrid span{text-align:center;font-size:11px;font-weight:700;color:#4a617d!important;-webkit-text-fill-color:#4a617d!important;line-height:32px}
+.founderEmployment__calendarGrid button{padding:0;min-height:35px}
+.founderEmployment__calendarGrid button[aria-pressed="true"]{background:#174578;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.founderEmployment__calendar button:disabled{opacity:.4;cursor:not-allowed}
+.founderEmployment__calendar button:focus-visible,.founderEmployment__dateRow button:focus-visible,.founderEmployment__dateRow input:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.founderEmployment__pulse{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(230px,1fr);gap:16px;padding:15px;border:1px solid #cbd9e9;border-radius:10px;background:#f7fafd}
+.founderEmployment__pulseMain,.founderEmployment__pulseSide{min-width:0;display:grid;gap:8px;align-content:start}
+.founderEmployment__eyebrow{font-size:11px;font-weight:800;text-transform:uppercase!important;letter-spacing:.04em!important;color:#415a77!important}
+.founderEmployment__pulseMain h3{font-size:17px;line-height:1.3;margin:0}
+.founderEmployment__pulseMain p,.founderEmployment__pulseSide p{font-size:12px;line-height:1.55;margin:0;color:#415a77!important}
+.founderEmployment__quickFacts{display:flex;gap:7px;flex-wrap:wrap}
+.founderEmployment__quickFacts span{font-size:11px;font-weight:750;border:1px solid #c5d5e8;background:#fff;padding:6px 8px;border-radius:6px}
+.founderEmployment__pulseActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.founderEmployment__pulseActions .founderEmployment__button{min-height:36px;display:inline-flex;align-items:center;text-decoration:none}
+.founderEmployment__disclosure{border:1px solid #d2deeb;border-radius:10px;background:#fff;overflow:hidden}
+.founderEmployment__disclosure>summary{cursor:pointer;padding:12px 16px;font-size:13px;font-weight:800;color:#174578}
+.founderEmployment__disclosure[open]>summary{border-bottom:1px solid #d2deeb}
+.founderEmployment__disclosure>.founderEmployment__list{padding:0 15px}
+.founderEmployment .founderEmployment__statusTitle--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important}
+.founderEmployment .founderEmployment__statusTitle--pending{color:#194b86!important;-webkit-text-fill-color:#194b86!important}
+.founderEmployment .founderEmployment__statusTitle--success{color:#086343!important;-webkit-text-fill-color:#086343!important}
+.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--success{color:#086343!important;-webkit-text-fill-color:#086343!important;background:#e7f8f0;border-color:#8dcfb2}
+.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--pending{color:#194b86!important;-webkit-text-fill-color:#194b86!important;background:#eaf2ff;border-color:#a8c6ec}
+.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--attention{color:#805200!important;-webkit-text-fill-color:#805200!important;background:#fff2d8;border-color:#d6a14b;font-weight:750}
+.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important;background:#fff0ef;border-color:#eab3ad}
+.founderEmployment .founderEmployment__statusNote--success{color:#086343!important;-webkit-text-fill-color:#086343!important;font-weight:750;overflow-wrap:anywhere}
+.founderEmployment .founderEmployment__status--pending{color:#194b86!important;-webkit-text-fill-color:#194b86!important;background:#eaf2ff;border-color:#a8c6ec}
+
+/* Sovereign semantic-status precedence. The base rule above deliberately
+   normalizes ordinary copy; these higher-specificity exceptions must win
+   against .founderEmployment :is(p,span,strong,...) with !important. */
+.founderEmployment .founderEmployment__statusAttention,
+.founderEmployment .founderEmployment__receiptNext .founderEmployment__statusAttention,
+.founderEmployment .founderEmployment__receiptMeta .founderEmployment__statusAttention,
+.founderEmployment .founderEmployment__receiptAttentionText,
+.founderEmployment .founderEmployment__statusTitle--pending {
+  color:#805200!important;-webkit-text-fill-color:#805200!important
+}
+.founderEmployment .founderEmployment__statusInfo,
+.founderEmployment .founderEmployment__receiptMeta .founderEmployment__statusInfo {
+  color:#254b72!important;-webkit-text-fill-color:#254b72!important
+}
+.founderEmployment .founderEmployment__statusNeutral,
+.founderEmployment .founderEmployment__receiptNext .founderEmployment__statusNeutral {
+  color:#4b6078!important;-webkit-text-fill-color:#4b6078!important
+}
+.founderEmployment .founderEmployment__statusSuccess,
+.founderEmployment .founderEmployment__receiptSuccess {
+  color:#126346!important;-webkit-text-fill-color:#126346!important
+}
+.founderEmployment .founderEmployment__status--attention{
+  color:#805200!important;-webkit-text-fill-color:#805200!important;
+  background:#fff2d8;border-color:#d6a14b
+}
+
+.founderEmployment .founderEmployment__status--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important;background:#fff0ef;border-color:#eab3ad}
+.founderEmployment .founderEmployment__disclosure>summary.founderEmployment__disclosureSummary--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important}
+.founderEmployment .founderEmployment__disclosure>summary.founderEmployment__disclosureSummary--verified{color:#086343!important;-webkit-text-fill-color:#086343!important}
+@media(max-width:820px){.founderEmployment__pulse{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.founderEmployment__upload{grid-template-columns:1fr}}
+`;
+const validOverview = data => data?.schema===VERSION && data?.source==='EOS_HEADCOUNT_REQUISITIONS'
+  && data?.tenant_id===TENANT && Number.isSafeInteger(data.total) && data.total>=0
+  && data.limit===100 && data.offset===0 && typeof data.hasMore==='boolean'
+  && Array.isArray(data.items) && data.items.length<=100
+  && data.items.every(item=>item && typeof item.position_title==='string'
+    && typeof item.department_id==='string' && typeof item.requisition_id==='string'
+    && ['DRAFT','SUBMITTED','APPROVED','REJECTED'].includes(item.status)
+    && Number.isSafeInteger(item.revision));
+
+export default function FounderEmploymentReadiness({
+  tenantId, principalId, operatingCapacity, sessionScope, organizationRecords,
+  organizationVerified, onEnterHrCapacity, onOpenHeadcount,
+}){
+  const scope=JSON.stringify([tenantId,principalId,operatingCapacity,sessionScope]);
+  const scopeRef=useRef(scope);
+  scopeRef.current=scope;
+  const seq=useRef(0);
+  const evidenceSeq=useRef(0);
+  const linkSeq=useRef(0);
+  const instructionSeq=useRef(0);
+  const [links,setLinks]=useState({scope:null,status:'PENDING',items:[],message:''});
+  const [linkAcknowledged,setLinkAcknowledged]=useState(false);
+  const [linkReason,setLinkReason]=useState('');
+  const [linkKey,setLinkKey]=useState('');
+  const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
+  const [instructions,setInstructions]=useState({scope:null,status:'PENDING',items:[]});
+  const [instructionExpanded,setInstructionExpanded]=useState(false);
+  const [lifecycleMode,setLifecycleMode]=useState('NONE');
+  const [lifecycleStart,setLifecycleStart]=useState('');
+  const [lifecycleCalendarOpen,setLifecycleCalendarOpen]=useState(false);
+  const [lifecycleAcknowledged,setLifecycleAcknowledged]=useState(false);
+  const [lifecycleResult,setLifecycleResult]=useState({status:'IDLE',message:''});
+  const [lifecycleHistory,setLifecycleHistory]=useState({status:'IDLE',items:[]});
+  const [instructionStart,setInstructionStart]=useState('');
+  const [instructionCalendarOpen,setInstructionCalendarOpen]=useState(false);
+  const [instructionMonth,setInstructionMonth]=useState(()=>{
+    const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0')].join('-');
+  });
+  const [instructionReason,setInstructionReason]=useState('');
+  const [reasonProposal,setReasonProposal]=useState({status:'IDLE',message:'',source:null});
+  const [reasonEditing,setReasonEditing]=useState(false);
+  const [instructionAcknowledged,setInstructionAcknowledged]=useState(false);
+  const [instructionKey,setInstructionKey]=useState('');
+  const [instructionSubmit,setInstructionSubmit]=useState({status:'IDLE',message:''});
+  const [evidence,setEvidence]=useState({scope:null,status:'PENDING',items:[],message:''});
+  const [directorReadiness,setDirectorReadiness]=useState({scope:null,status:'PENDING',value:null});
+  const [documentKind,setDocumentKind]=useState('CIPC_COR14_3');
+  const [addingDisclosure,setAddingDisclosure]=useState(false);
+  const [dateCalendarOpen,setDateCalendarOpen]=useState(false);
+  const [dateCalendarMonth,setDateCalendarMonth]=useState(()=>{
+    const today=new Date();
+    return new Date(Date.UTC(today.getFullYear(),today.getMonth(),1)).toISOString().slice(0,7);
+  });
+  const [documentDate,setDocumentDate]=useState('');
+  const [documentFile,setDocumentFile]=useState(null);
+  const [documentKey,setDocumentKey]=useState('');
+  const [upload,setUpload]=useState({status:'IDLE',message:''});
+  const admitted=tenantId===TENANT && operatingCapacity==='tenant_owner'
+    && typeof principalId==='string' && principalId.length>0
+    && typeof sessionScope==='string' && sessionScope.length>0;
+  const [read,setRead]=useState({scope:null,status:'PENDING',items:[],total:0,hasMore:false,message:''});
+  const refresh=useCallback(async()=>{
+    const id=++seq.current,requested=scope;
+    if(!admitted){setRead({scope:requested,status:'DENIED',items:[],total:0,hasMore:false,message:'Current canonical Owner session is required.'});return;}
+    setRead({scope:requested,status:'PENDING',items:[],total:0,hasMore:false,message:''});
+    try{
+      const response=await api.get('/hr/headcount-requisitions/overview',{
+        params:{limit:100,offset:0},headers:{'X-Tenant-ID':TENANT}
+      });
+      if(id!==seq.current||scopeRef.current!==requested)return;
+      const body=response?.data;
+      if(!validOverview(body))throw new Error('FOUNDER_HEADCOUNT_SOURCE_CONTRACT_INVALID');
+      setRead({scope:requested,status:'VERIFIED',items:body.items,total:body.total,hasMore:body.hasMore,message:''});
+    }catch(error){
+      if(id!==seq.current||scopeRef.current!==requested)return;
+      const status=error?.response?.status;
+      setRead({scope:requested,status:status===403?'DENIED':'UNAVAILABLE',
+        items:[],total:0,hasMore:false,
+        message:status===403?'EOS has not admitted Founder headcount read for this session.':
+          'Headcount readiness could not be verified against the current EOS source.'});
+    }
+  },[scope,admitted]);
+  useEffect(()=>{void refresh();return()=>{seq.current+=1;}},[refresh]);
+  const refreshEvidence=useCallback(async()=>{
+    const request=++evidenceSeq.current, currentScope=scope;
+    if(!admitted){setEvidence({scope:currentScope,status:'DENIED',items:[],message:'Owner session required.'});return;}
+    setEvidence({scope:currentScope,status:'PENDING',items:[],message:''});
+    setDirectorReadiness({scope:currentScope,status:'PENDING',value:null});
+    try {
+      const response=await api.get('/hr/founder/corporate-evidence',{headers:{'X-Tenant-ID':TENANT}});
+      if(request!==evidenceSeq.current||scopeRef.current!==currentScope)return;
+      const data=response?.data;
+      const valid=data?.schema==='WILSY-FOUNDER-CORPORATE-EVIDENCE/V1'
+        && data?.tenant_id===TENANT && data?.source==='EOS_PRIVATE_CORPORATE_EVIDENCE'
+        && data.current_director_verified===false && Array.isArray(data.items)
+        && data.items.length<=50 && data.items.every(item=>
+          typeof item?.evidence_id==='string'
+          && ['CIPC_COR14_3','CIPC_COR14_1A','CIPC_CURRENT_DISCLOSURE'].includes(item.document_kind)
+          && ['UPLOAD_PENDING','CUSTODIED_PENDING_VERIFICATION','INDEPENDENT_REVIEW_RECORDED'].includes(item.status)
+          && item.linked_to_existing_principal===true && item.current_director_verified===false
+          && typeof item.original_director_appointment_documented==='boolean'
+          && typeof item.independent_review_recorded==='boolean'
+          && item.independent_review_recorded===(item.status==='INDEPENDENT_REVIEW_RECORDED')
+          && Number.isFinite(Date.parse(item.registered_at)));
+      if(!valid)throw Error('CORPORATE_EVIDENCE_CONTRACT_INVALID');
+      setEvidence({scope:currentScope,status:'VERIFIED',items:data.items,message:''});
+      try{
+        const readiness=await api.get('/hr/founder/corporate-evidence/director-verification-readiness',
+          {headers:{'X-Tenant-ID':TENANT}});
+        if(request!==evidenceSeq.current||scopeRef.current!==currentScope)return;
+        const value=readiness?.data;
+        const validReadiness=value?.schema==='WILSY-FOUNDER-DIRECTOR-VERIFICATION-READINESS/V1'
+          && value?.tenant_id===TENANT
+          && ['NO_VERIFIED_CIPC_CUSTODY','REGISTRATION_CERTIFICATE_HELD',
+            'CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED',
+            'CURRENT_DISCLOSURE_AWAITING_INDEPENDENT_REVIEW',
+            'DOCUMENTARY_REVIEW_RECORDED_IDENTITY_UNVERIFIED',
+            'INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED'].includes(value.status)
+          && typeof value.next_step==='string'
+          && typeof value.initial_director_appointment_documented==='boolean'
+          && value.current_director_verified===false
+          && value.independent_identity_bound===false
+          && value.employee_admitted===false
+          && value.grants_permissions===false;
+        if(!validReadiness)throw Error('DIRECTOR_READINESS_SOURCE_INVALID');
+        setDirectorReadiness({scope:currentScope,status:'VERIFIED',value});
+      }catch{
+        if(request!==evidenceSeq.current||scopeRef.current!==currentScope)return;
+        setDirectorReadiness({scope:currentScope,status:'UNAVAILABLE',value:null});
+      }
+    }catch(error){
+      if(request!==evidenceSeq.current||scopeRef.current!==currentScope)return;
+      const code=error?.response?.status;
+      setEvidence({scope:currentScope,status:code===403?'DENIED':'UNAVAILABLE',items:[],
+        message:code===403?'Current Owner capacity lacks separately assigned corporate evidence read authority.'
+          :code===404?'Your running EOS has not loaded the corporate evidence route.'
+          :'Protected corporate evidence source unavailable or unverified.'});
+    }
+  },[admitted,scope]);
+  useEffect(()=>{void refreshEvidence();return()=>{evidenceSeq.current+=1;}},[refreshEvidence]);
+  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setAddingDisclosure(false);setDateCalendarOpen(false);setUpload({status:'IDLE',message:''});},[scope]);
+  const submitEvidence=async event=>{
+    event.preventDefault();
+    const currentScope=scope;
+    if(evidence.scope!==scope||evidence.status!=='VERIFIED'||upload.status==='PENDING'
+       ||!documentFile||documentFile.type!=='application/pdf'||documentFile.size>8*1024*1024
+       ||documentFile.size<100||!documentDate||!documentKey)return;
+    setUpload({status:'PENDING',message:'Recording encrypted document custody through EOS…'});
+    try{
+      const form=new FormData();
+      form.append('file',documentFile);
+      form.append('document_kind',documentKind);
+      form.append('claimed_document_date',documentDate);
+      const response=await api.post('/hr/founder/corporate-evidence',form,{
+        headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':documentKey},
+      });
+      if(scopeRef.current!==currentScope)return;
+      const data=response?.data;
+      if(data?.schema!=='WILSY-FOUNDER-CORPORATE-EVIDENCE/V1'
+         ||data?.tenant_id!==TENANT
+         ||data?.record?.status!=='CUSTODIED_PENDING_VERIFICATION'
+         ||data?.record?.current_director_verified!==false)
+        throw Error('CORPORATE_EVIDENCE_RECEIPT_INVALID');
+      setDocumentFile(null);
+      setDocumentDate('');
+      setDocumentKey('');
+      setUpload({status:'SAVED',message:'PDF stored in protected EOS custody. Current Director verification is still pending.'});
+      await refreshEvidence();
+    }catch(error){
+      if(scopeRef.current!==currentScope)return;
+      const status=error?.response?.status;
+      setUpload({status:'FAILED',message:status===403
+        ?'EOS denied corporate-evidence upload. A separate Owner assignment and Founder designation are required.'
+        :status===503?'Encrypted storage or EOS evidence service is unavailable. Verify S3/KMS configuration; no success is claimed.'
+        :status===409?'The same upload key conflicts with previously submitted content. Verify the evidence register before trying again.'
+        :'The document was not verified as stored. Review the source error before retrying.'});
+    }
+  };
+
+  const refreshLinks=useCallback(async()=>{
+    const request=++linkSeq.current,requested=scope;
+    if(!admitted){setLinks({scope:requested,status:'DENIED',items:[],message:'Current Owner session required.'});return;}
+    setLinks({scope:requested,status:'PENDING',items:[],message:''});
+    try{
+      const result=await api.get('/hr/founder/appointment-links',{headers:{'X-Tenant-ID':TENANT}});
+      if(request!==linkSeq.current||scopeRef.current!==requested)return;
+      const data=result?.data;
+      const verified=data?.schema==='WILSY-FOUNDER-APPOINTMENT-LINKS/V1'
+        && data.tenant_id===TENANT && data.employee_admitted===false
+        && Array.isArray(data.items) && Number.isSafeInteger(data.count)
+        && data.count===data.items.length && data.count<=50
+        && data.items.every(item=>typeof item?.position_id==='string'
+          && /^REQ-[A-F0-9]{24}$/.test(item.requisition_id||'')
+          && ['CURRENT_LINK','SOURCE_CHANGED'].includes(item.state)
+          && Number.isSafeInteger(item.position_revision)
+          && Number.isSafeInteger(item.requisition_revision)
+          && item.employee_admitted===false && item.identity_granted===false
+          && item.basis==='WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1');
+      if(!verified)throw Error('FOUNDER_LINK_READBACK_INVALID');
+      setLinks({scope:requested,status:'VERIFIED',items:data.items,message:''});
+      return {status:'VERIFIED',items:data.items};
+    }catch(error){
+      if(request!==linkSeq.current||scopeRef.current!==requested)return;
+      const code=error?.response?.status;
+      setLinks({scope:requested,status:code===403?'DENIED':'UNAVAILABLE',items:[],
+        message:code===403?'EOS did not authorize the separate Organization and Headcount source reads.'
+          :'The current approved position-to-headcount link register was not verified.'});
+      return {status:code===403?'DENIED':'UNAVAILABLE',items:[]};
+    }
+  },[admitted,scope]);
+  useEffect(()=>{void refreshLinks();return()=>{linkSeq.current+=1;}},[refreshLinks]);
+  useEffect(()=>{
+    setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+    setLinkSubmit({status:'IDLE',message:''});
+  },[scope]);
+
+  const current=read.scope===scope?read:{status:'PENDING',items:[],total:0,hasMore:false,message:''};
+  const currentEvidence=evidence.scope===scope?evidence:{status:'PENDING',items:[],message:''};
+  const currentDirectorReadiness=directorReadiness.scope===scope?directorReadiness:{status:'PENDING',value:null};
+  const custodiedCor143=currentEvidence.status==='VERIFIED'
+    ?currentEvidence.items.find(item=>item.document_kind==='CIPC_COR14_3'
+      && ['CUSTODIED_PENDING_VERIFICATION','INDEPENDENT_REVIEW_RECORDED'].includes(item.status))
+    :null;
+  const originalDirectorNotice=currentEvidence.status==='VERIFIED'
+    ?currentEvidence.items.find(item=>item.document_kind==='CIPC_COR14_1A'
+      && item.original_director_appointment_documented===true)
+    :null;
+  const uploadDocumentKind=documentKind;
+  const [calendarYear,calendarMonthNumber]=dateCalendarMonth.split('-').map(Number);
+  const firstWeekday=new Date(Date.UTC(calendarYear,calendarMonthNumber-1,1)).getUTCDay();
+  const daysInCalendarMonth=new Date(Date.UTC(calendarYear,calendarMonthNumber,0)).getUTCDate();
+  const todayLocal=new Date();
+  const latestDate=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
+  const shiftCalendarMonth=delta=>{
+    const next=new Date(Date.UTC(calendarYear,calendarMonthNumber-1+delta,1));
+    setDateCalendarMonth(next.toISOString().slice(0,7));
+  };
+  const refreshInstructions=useCallback(async()=>{
+    const request=++instructionSeq.current,requested=scope;
+    if(!admitted){
+      setInstructions({scope:requested,status:'DENIED',items:[]});
+      return;
+    }
+    setInstructions({scope:requested,status:'PENDING',items:[]});
+    try{
+      const response=await api.get('/hr/founder/employment-instructions',{headers:{'X-Tenant-ID':TENANT}});
+      if(request!==instructionSeq.current||scopeRef.current!==requested)return;
+      const data=response?.data;
+      const valid=data?.schema==='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTIONS/V1'
+        && data.tenant_id===TENANT && data.employee_admitted===false
+        && Number.isSafeInteger(data.count) && data.count>=0 && data.count<=50
+        && Array.isArray(data.items) && data.count===data.items.length
+        && data.items.every(item=>/^FEI-[A-F0-9]{32}$/.test(item.instruction_id)
+          && /^FAL-[A-F0-9]{32}$/.test(item.link_id)
+          && ['PREPARED_AGREEMENT_REQUIRED','SOURCE_CHANGED','CANCELLED'].includes(item.status)
+          && (item.revision===undefined||(Number.isSafeInteger(item.revision)&&item.revision>=1))
+          && item.agreement_executed===false
+          && item.identity_acceptance_verified===false
+          && item.employee_admitted===false && item.identity_granted===false);
+      if(!valid)throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_SOURCE_INVALID');
+      setInstructions({scope:requested,status:'VERIFIED',items:data.items});
+      return data.items;
+    }catch(error){
+      if(request!==instructionSeq.current||scopeRef.current!==requested)return;
+      setInstructions({scope:requested,status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[]});
+    }
+  },[scope,admitted]);
+  useEffect(()=>{void refreshInstructions();return()=>{instructionSeq.current+=1;}},[refreshInstructions]);
+  useEffect(()=>{
+    setInstructionExpanded(false);setLifecycleMode('NONE');setLifecycleStart('');setLifecycleCalendarOpen(false);setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});setLifecycleHistory({status:'IDLE',items:[]});setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
+    setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
+  },[scope]);
+  const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
+  if(!admitted)return null;
+  const positions=organizationVerified && Array.isArray(organizationRecords)
+    ?organizationRecords.filter(item=>item.kind==='POSITION'
+      && item.status==='APPROVED' && item.name.trim().toLocaleLowerCase()===APP_TITLE.toLocaleLowerCase()):[];
+  const matching=current.status==='VERIFIED' && positions.length===1
+    ?current.items.filter(item=>item.status==='APPROVED'
+      && item.position_title.trim().toLocaleLowerCase()===APP_TITLE.toLocaleLowerCase()
+      && item.department_id===positions[0].department_id):[];
+  const positionState=!organizationVerified?'Unverified'
+    :positions.length>1?'Multiple positions need review'
+    :positions.length===1?'Approved position found':'Position not approved';
+  const verifiedLink=currentLinks.status==='VERIFIED'
+    ?currentLinks.items.find(item=>item.state==='CURRENT_LINK'
+      && positions.length===1 && item.position_id===positions[0].record_id
+      && matching.some(req=>req.requisition_id===item.requisition_id
+        && req.revision===item.requisition_revision)
+      && item.position_revision===positions[0].revision)
+    :null;
+  const currentInstructions=instructions.scope===scope?instructions:{status:'PENDING',items:[]};
+  const existingInstruction=verifiedLink&&currentInstructions.status==='VERIFIED'
+    ?currentInstructions.items.find(item=>item.link_id===verifiedLink.link_id):null;
+  const [instructionYear,instructionMonthNumber]=instructionMonth.split('-').map(Number);
+  const instructionMonthStart=new Date(Date.UTC(instructionYear,instructionMonthNumber-1,1));
+  const instructionFirstDay=instructionMonthStart.getUTCDay();
+  const instructionMonthDays=new Date(Date.UTC(instructionYear,instructionMonthNumber,0)).getUTCDate();
+  const instructionToday=new Date();
+  const instructionTodayIso=[instructionToday.getFullYear(),String(instructionToday.getMonth()+1).padStart(2,'0'),String(instructionToday.getDate()).padStart(2,'0')].join('-');
+  const shiftInstructionMonth=delta=>{
+    const next=new Date(Date.UTC(instructionYear,instructionMonthNumber-1+delta,1));
+    setInstructionMonth(next.toISOString().slice(0,7));
+  };
+  const proposeInstructionReason=async()=>{
+    if(!verifiedLink||currentInstructions.status!=='VERIFIED'||existingInstruction
+      ||reasonProposal.status==='PENDING')return;
+    const requested=scope;
+    setReasonProposal({status:'PENDING',message:'Checking approved EOS sources…',source:null});
+    try{
+      const response=await api.get('/hr/founder/employment-instructions/reason-proposal',{
+        headers:{'X-Tenant-ID':TENANT},params:{link_id:verifiedLink.link_id}});
+      if(scopeRef.current!==requested)return;
+      const data=response?.data;
+      if(data?.schema!=='WILSY-FOUNDER-EMPLOYMENT-REASON-PROPOSAL/V1'
+        ||data.tenant_id!==TENANT||data.link_id!==verifiedLink.link_id
+        ||data.position_id!==verifiedLink.position_id
+        ||data.requisition_id!==verifiedLink.requisition_id
+        ||data.position_revision!==verifiedLink.position_revision
+        ||data.requisition_revision!==verifiedLink.requisition_revision
+        ||data.provenance!=='EOS_VERIFIED_POSITION_HEADCOUNT_AND_STAFFING_LINK'
+        ||data.generated_by!=='SOURCE_BOUND_RULES'
+        ||data.requires_human_review!==true||data.employment_admitted!==false
+        ||typeof data.reason!=='string'||data.reason.length<30||data.reason.length>2000){
+        throw Error('FOUNDER_REASON_PROPOSAL_SOURCE_INVALID');
+      }
+      setInstructionReason(data.reason);
+      setReasonEditing(false);
+      setReasonProposal({status:'READY',message:'Suggested from verified EOS position, headcount and staffing records. Review before submitting.',source:data.provenance});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      setReasonProposal({status:'FAILED',message:error?.response?.status===403
+        ?'Your current capacity cannot access the required EOS sources.'
+        :'Cannot verify a proposed reason from current EOS records. No reason was generated.',source:null});
+    }
+  };
+  const verifyInstructionAudit=async record=>{
+    if(!/^FEI-[A-F0-9]{32}$/.test(record?.instruction_id||''))return false;
+    const response=await api.get(
+      '/hr/founder/employment-instructions/'+record.instruction_id+'/audit',
+      {headers:{'X-Tenant-ID':TENANT}});
+    const data=response?.data;
+    return data?.schema==='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION-AUDIT/V1'
+      && data.tenant_id===TENANT
+      && data.instruction_id===record.instruction_id
+      && data.execution_id===record.execution_id
+      && /^EXEC-[A-F0-9]{32}$/.test(data.execution_id||'')
+      && data.link_id===record.link_id
+      && data.event_type===(record.last_event_type??'FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED')
+      && (record.revision===undefined||data.revision===record.revision)
+      && (record.revision===undefined||data.current_status===record.status)
+      && data.event_persisted===true && data.instruction_persisted===true
+      && data.employee_admitted===false;
+  };
+  const loadLifecycleHistory=async()=>{
+    if(!existingInstruction||lifecycleHistory.status==='PENDING')return;
+    const requested=scope;
+    setLifecycleHistory({status:'PENDING',items:[]});
+    try{
+      const response=await api.get(
+        '/hr/founder/employment-instructions/'+existingInstruction.instruction_id+'/audit',
+        {headers:{'X-Tenant-ID':TENANT}});
+      if(scopeRef.current!==requested)return;
+      const data=response?.data;
+      const revision=existingInstruction.revision??1;
+      const valid=data?.schema==='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION-AUDIT/V1'
+        && data.tenant_id===TENANT&&data.instruction_id===existingInstruction.instruction_id
+        && data.execution_id===existingInstruction.execution_id
+        && data.event_persisted===true&&data.instruction_persisted===true
+        && data.employee_admitted===false&&data.revision===revision
+        && Array.isArray(data.history)&&data.history.length===revision
+        && data.history.every((item,index)=>item.revision===index+1
+          && typeof item.event_type==='string'&&typeof item.occurred_at==='string')
+        && data.history[revision-1]?.event_type===existingInstruction.last_event_type;
+      if(!valid)throw Error('FOUNDER_EMPLOYMENT_AUDIT_CHAIN_INVALID');
+      setLifecycleHistory({status:'VERIFIED',items:data.history});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      setLifecycleHistory({status:'FAILED',items:[]});
+    }
+  };
+  const submitLifecycle=async action=>{
+    if(!existingInstruction||lifecycleResult.status==='PENDING'||!lifecycleAcknowledged
+      ||existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'
+      ||currentInstructions.status!=='VERIFIED')return;
+    if(action==='RESCHEDULE'&&(!/^\d{4}-\d{2}-\d{2}$/.test(lifecycleStart)
+      ||lifecycleStart<instructionTodayIso
+      ||lifecycleStart===existingInstruction.intended_start_date)){
+      setLifecycleResult({status:'FAILED',message:'Choose a different valid future or current date.'});
+      return;
+    }
+    const requested=scope;
+    const revision=existingInstruction.revision??1;
+    setLifecycleResult({status:'PENDING',message:action==='RESCHEDULE'?'Updating the intended start date…':'Cancelling agreement preparation…'});
+    try{
+      const endpoint='/hr/founder/employment-instructions/'+existingInstruction.instruction_id;
+      const response=action==='RESCHEDULE'
+        ?await api.patch(endpoint+'/start-date',{
+          expected_revision:revision,new_start_date:lifecycleStart,founder_acknowledged:true,
+        },{headers:{'X-Tenant-ID':TENANT}})
+        :await api.post(endpoint+'/cancel',{
+          expected_revision:revision,founder_acknowledged:true,
+        },{headers:{'X-Tenant-ID':TENANT}});
+      if(scopeRef.current!==requested)return;
+      const record=response?.data?.record;
+      const status=action==='RESCHEDULE'?'PREPARED_AGREEMENT_REQUIRED':'CANCELLED';
+      if(response?.status!==200||response?.data?.schema!=='WILSY-FOUNDER-EMPLOYMENT-LIFECYCLE/V1'
+        ||response.data.tenant_id!==TENANT||response.data.employee_admitted!==false
+        ||record?.instruction_id!==existingInstruction.instruction_id
+        ||record?.revision!==revision+1||record?.status!==status
+        ||record?.execution_id!==existingInstruction.execution_id
+        ||(action==='RESCHEDULE'&&record.intended_start_date!==lifecycleStart))
+        throw Error('FOUNDER_EMPLOYMENT_LIFECYCLE_RECEIPT_UNVERIFIED');
+      const items=await refreshInstructions();
+      if(scopeRef.current!==requested)return;
+      const stored=items?.find(item=>item.instruction_id===record.instruction_id
+        && item.revision===record.revision
+        && item.status===status
+        && item.intended_start_date===record.intended_start_date);
+      if(!stored)throw Error('FOUNDER_EMPLOYMENT_LIFECYCLE_READBACK_UNVERIFIED');
+      if(!await verifyInstructionAudit(stored))
+        throw Error('FOUNDER_EMPLOYMENT_LIFECYCLE_AUDIT_UNVERIFIED');
+      if(scopeRef.current!==requested)return;
+      setLifecycleResult({status:'SAVED',message:action==='RESCHEDULE'
+        ?'New start date saved and audited.':'Preparation cancelled. The historical instruction remains in EOS custody.'});
+      setLifecycleMode('NONE');setLifecycleAcknowledged(false);setLifecycleCalendarOpen(false);
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      const code=error?.response?.data?.detail??error?.response?.data?.error_code??error?.message??'UNKNOWN';
+      const safe=typeof code==='string'?code.replace(/[^A-Za-z0-9_.:-]/g,'_').slice(0,90):'REQUEST_VALIDATION_FAILED';
+      // A mutation may have committed despite a lost response. Never retry here.
+      await refreshInstructions();
+      setLifecycleResult({status:'FAILED',message:
+        'Instruction change needs verification · HTTP '+(error?.response?.status??'unconfirmed')+
+        ' · '+safe+'. No automatic repeat command.'});
+    }
+  };
+  const submitInstruction=async event=>{
+    event.preventDefault();
+    if(!verifiedLink||currentInstructions.status!=='VERIFIED'||existingInstruction
+      ||instructionSubmit.status==='PENDING'||!instructionAcknowledged
+      ||reasonProposal.status!=='READY'||instructionReason.trim().length<30)return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(instructionStart)){
+      setInstructionSubmit({status:'FAILED',message:'Invalid employment start date format. Choose a date using the calendar.'});
+      return;
+    }
+    const dateValue=new Date(instructionStart+'T00:00:00Z');
+    if(Number.isNaN(dateValue.getTime())||dateValue.toISOString().slice(0,10)!==instructionStart
+      ||instructionStart<[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,'0'),String(new Date().getDate()).padStart(2,'0')].join('-')){
+      setInstructionSubmit({status:'FAILED',message:'The selected start date is invalid or in the past. Choose a valid date.'});
+      return;
+    }
+    const requested=scope;
+    const key=instructionKey||crypto.randomUUID();
+    if(!instructionKey)setInstructionKey(key);
+    setInstructionSubmit({status:'PENDING',message:'Verifying current EOS submission authority…'});
+    let stage='PREFLIGHT';
+    let postCompleted=false;
+    try{
+      // Preflight uses the SAME two decision permissions as POST, not the
+      // weaker permissions used to read and propose an agreement reason.
+      const preflight=await api.get('/hr/founder/employment-instructions/submission-preflight',{
+        headers:{'X-Tenant-ID':TENANT},params:{link_id:verifiedLink.link_id}});
+      if(scopeRef.current!==requested)return;
+      const admission=preflight?.data;
+      if(admission?.schema!=='WILSY-FOUNDER-EMPLOYMENT-SUBMISSION-PREFLIGHT/V1'
+        ||admission.tenant_id!==TENANT||admission.link_id!==verifiedLink.link_id
+        ||admission.position_revision!==verifiedLink.position_revision
+        ||admission.requisition_revision!==verifiedLink.requisition_revision
+        ||admission.decision_authorizations_admitted!==true
+        ||admission.current_staffing_sources!==true
+        ||admission.instruction_committed!==false
+        ||admission.employee_admitted!==false)
+        throw Error('FOUNDER_EMPLOYMENT_PREFLIGHT_SOURCE_INVALID');
+      stage='POST';
+      setInstructionSubmit({status:'PENDING',message:'Submitting the governed instruction…'});
+      const response=await api.post('/hr/founder/employment-instructions',{
+        link_id:verifiedLink.link_id,intended_start_date:instructionStart,
+        founder_acknowledged:true,reason:instructionReason.trim(),
+      },{headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':key}});
+      if(scopeRef.current!==requested)return;
+      postCompleted=true;
+      const record=response?.data?.record;
+      if(response?.status!==201
+        ||response?.data?.schema!=='WILSY-FOUNDER-EMPLOYMENT-INSTRUCTION/V1'
+        ||response?.data?.tenant_id!==TENANT
+        ||record?.link_id!==verifiedLink.link_id
+        ||!/^FEI-[A-F0-9]{32}$/.test(record?.instruction_id||'')
+        ||!/^EXEC-[A-F0-9]{32}$/.test(record?.execution_id||'')
+        ||record?.status!=='PREPARED_AGREEMENT_REQUIRED'
+        ||record?.agreement_executed!==false||record?.employee_admitted!==false
+        ||record?.identity_granted!==false)
+        throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_RECEIPT_INVALID');
+      stage='READBACK';
+      const items=await refreshInstructions();
+      if(scopeRef.current!==requested)return;
+      const stored=items?.find(item=>item.instruction_id===record.instruction_id
+        && item.execution_id===record.execution_id
+        && item.link_id===record.link_id
+        && item.status==='PREPARED_AGREEMENT_REQUIRED'
+        && item.intended_start_date===instructionStart);
+      if(!stored)throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_READBACK_UNVERIFIED');
+      stage='AUDIT';
+      if(!await verifyInstructionAudit(stored))
+        throw Error('FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED');
+      if(scopeRef.current!==requested)return;
+      setInstructionSubmit({status:'SAVED',message:'EOS HTTP 201 · '+stored.instruction_id+
+        ' · '+stored.execution_id+' · HTTP 200 record and immutable audit event confirmed.'});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      const http=error?.response?.status;
+      const raw=error?.response?.data;
+      const rawDetail=raw?.detail??raw?.error_code??raw?.code??error?.message??'UNKNOWN_ERROR';
+      const detail=typeof rawDetail==='string'?rawDetail
+        :typeof rawDetail?.code==='string'?rawDetail.code
+        :typeof rawDetail?.error_code==='string'?rawDetail.error_code
+        :Array.isArray(rawDetail)?'REQUEST_VALIDATION_FAILED':'UNKNOWN_ERROR';
+      const safeCode=String(detail).replace(/[^A-Za-z0-9_.:-]/g,'_').slice(0,100);
+      // Only a possible POST or subsequent readback failure requires reconciliation.
+      // A denied decision preflight never attempts a write.
+      if(stage!=='PREFLIGHT'){
+        const items=await refreshInstructions();
+        if(scopeRef.current!==requested)return;
+        const existing=items?.find(item=>item.link_id===verifiedLink.link_id
+          && item.status==='PREPARED_AGREEMENT_REQUIRED'
+          && item.intended_start_date===instructionStart);
+        if(existing){
+          try{
+            if(await verifyInstructionAudit(existing)){
+              setInstructionSubmit({status:'SAVED',message:'EOS readback and immutable audit confirmed '+
+                existing.instruction_id+' · '+existing.execution_id+'. No duplicate POST issued.'});
+              return;
+            }
+          }catch{
+            // No false positive if audit service cannot establish persisted proof.
+          }
+        }
+      }
+      setInstructionSubmit({status:'FAILED',message:
+        'HR17 '+stage+' failed · '+(http?'HTTP '+http:'No confirmed HTTP response')+
+        ' · EOS '+safeCode+'. '+
+        (http===403?'Current Owner decision authorization denied.'
+        :http===422?'Request validation failed.'
+        :http===409?'Source or idempotency conflict.'
+        :http===503?'EOS persistence or service unavailable.'
+        :postCompleted?'Instruction receipt could not be independently verified.'
+        :'No instruction committed by the preflight.')+
+        ' No automatic repeat submission.'});
+    }
+  };
+  const mayLink=positions.length===1 && matching.length===1
+    && !current.hasMore && current.status==='VERIFIED'
+    && currentLinks.status==='VERIFIED' && !verifiedLink
+    && currentLinks.items.length===0;
+  const submitLink=async event=>{
+    event.preventDefault();
+    if(!mayLink||!linkAcknowledged||linkReason.trim().length<30
+      ||linkSubmit.status==='PENDING')return;
+    const requested=scope,position=positions[0],req=matching[0];
+    const key=linkKey||crypto.randomUUID();
+    if(!linkKey)setLinkKey(key);
+    setLinkSubmit({status:'PENDING',message:'Linking the existing approved EOS sources…'});
+    const matchesSaved = item=>item?.state==='CURRENT_LINK'
+      && item.position_id===position.record_id && item.requisition_id===req.requisition_id
+      && item.position_revision===position.revision
+      && item.requisition_revision===req.revision
+      && item.employee_admitted===false && item.identity_granted===false
+      && item.basis==='WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1';
+    const confirmReadback=async()=>{
+      const saved=await refreshLinks();
+      if(scopeRef.current!==requested)return false;
+      return saved?.status==='VERIFIED'
+        && saved.items.filter(matchesSaved).length===1;
+    };
+    try{
+      const response=await api.post('/hr/founder/appointment-links',{
+        position_id:position.record_id,requisition_id:req.requisition_id,
+        expected_position_revision:position.revision,expected_requisition_revision:req.revision,
+        founder_acknowledged:true,reason:linkReason.trim(),
+      },{headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':key}});
+      if(scopeRef.current!==requested)return;
+      const data=response?.data;
+      if(data?.schema!=='WILSY-FOUNDER-APPOINTMENT-LINK/V1'
+        ||data?.tenant_id!==TENANT ||!matchesSaved(data?.record))
+        throw Error('FOUNDER_LINK_COMMAND_UNVERIFIED');
+      if(!await confirmReadback())
+        throw Error('FOUNDER_LINK_PERSISTED_READBACK_UNVERIFIED');
+      if(scopeRef.current!==requested)return;
+      setLinkSubmit({status:'SAVED',message:'EOS independently verified the saved Senior Architect staffing link. No employee or IAM record was created.'});
+      setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      // A timeout or late response must not cause a second unique binding.
+      // Re-read first: if the exact source-owned link exists, treat it as saved.
+      if(await confirmReadback()){
+        if(scopeRef.current!==requested)return;
+        setLinkSubmit({status:'SAVED',message:'The command response was interrupted, but an independent EOS read confirmed the existing approved staffing link. No duplicate was created.'});
+        setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+        return;
+      }
+      if(scopeRef.current!==requested)return;
+      const status=error?.response?.status;
+      const detail=error?.response?.data?.detail;
+      const code=typeof detail==='string'&&/^FOUNDER_[A-Z0-9_]{3,110}$/.test(detail)
+        ?detail:typeof error?.message==='string'&&/^FOUNDER_[A-Z0-9_]{3,110}$/.test(error.message)
+          ?error.message:'FOUNDER_LINK_COMMAND_NOT_VERIFIED';
+      const explanation=status===403
+        ?'EOS denied one or both separately assigned Founder source-decision authorities.'
+        :status===409
+          ?'EOS reported an approved-source revision, competing binding or idempotency conflict.'
+          :status===422
+            ?'EOS rejected the submitted staffing-link fields or justification.'
+            :status===404
+              ?'The staffing-link route or an approved source record was not found in the running EOS process.'
+              :status===503
+                ?'EOS reported a database, index or transactional service failure.'
+                :'EOS did not confirm the command and persisted readback.';
+      setLinkSubmit({status:'FAILED',message:`${explanation} Reference: ${code}. The original command key is retained; check current source state before retrying.`});
+    }
+  };
+
+  const staffingReady=current.status==='VERIFIED'&&!current.hasMore
+    && positions.length===1&&matching.length===1&&Boolean(verifiedLink);
+  const completedCount=(current.status==='VERIFIED'?1:0)+(positions.length===1?1:0)
+    +(matching.length===1&&!current.hasMore?1:0)+(verifiedLink?1:0);
+  const nextAction=!organizationVerified||positions.length!==1
+    ?{title:'Verify Senior Architect position',detail:'The current Organization registry must confirm one approved position.',kind:'CHECK'}
+    :current.status!=='VERIFIED'||matching.length!==1||current.hasMore
+      ?{title:'Verify approved Senior Architect headcount',detail:'EOS must confirm one approved requisition and the matching department.',kind:'CHECK'}
+      :!verifiedLink
+        ?{title:'Complete the approved staffing link',detail:currentLinks.status==='VERIFIED'
+          ?'Both sources are approved. Record the separately governed position-to-headcount link.'
+          :'Verify the staffing-link register before recording any new binding.',kind:'LINK'}
+        :currentEvidence.status==='DENIED'
+          ?{title:'Corporate evidence access is blocked',detail:'EOS denied current corporate-evidence read authorization. Owner eligibility and the TENANT_OWNER permission definition already exist; an authorized IAM administrator must inspect the active TENANT_OWNER role assignment, tenant membership and session capacity before making any narrowly scoped correction.',kind:'DENIED'}
+          :currentEvidence.status==='PENDING'
+            ?{title:'Checking corporate evidence access',detail:'The protected CIPC evidence source is being verified.',kind:'EVIDENCE'}
+            :currentEvidence.status!=='VERIFIED'
+              ?{title:'Verify protected corporate evidence',detail:'Corporate evidence is unavailable; directorship has not been independently established.',kind:'EVIDENCE'}
+              :{title:'Complete independently reviewed corporate evidence',detail:'Current directorship and identity remain unverified; document custody is not an appointment or employment.',kind:'EVIDENCE'};
+  const nextActionTone=nextAction.kind==='DENIED'?'denied':'pending';
+  const evidenceTone=currentEvidence.status==='DENIED'?'denied'
+    :currentEvidence.status==='VERIFIED'?'verified':'pending';
+  const requisitionState=verifiedLink?'Approved · staffing link verified'
+    :current.status!=='VERIFIED'?'Unverified'
+    :positions.length!==1?'Position not uniquely verified'
+    :matching.length?'Title and department match · linkage unverified'
+    :current.hasMore?'More records to check':'No matching approved requisition';
+  return <section className="ownerPeople__panel founderEmployment" aria-label="Founder employment readiness">
+    <style>{css}</style>
+    <header className="founderEmployment__heading">
+      <div>
+        <h2>Founder appointment readiness</h2>
+        <p className="ownerPeople__meta">One existing principal. Separate company office and employment authority.</p>
+      </div>
+      <button type="button" className="founderEmployment__button"
+        onClick={()=>{void refresh();void refreshLinks();void refreshEvidence();}}
+        disabled={current.status==='PENDING'&&currentLinks.status==='PENDING'&&currentEvidence.status==='PENDING'}>Refresh verified sources</button>
+    </header>
+    <section className="founderEmployment__pulse" aria-label="Appointment status and next action">
+      <div className="founderEmployment__pulseMain">
+        <span className="founderEmployment__eyebrow">Next required step</span>
+        <h3 className={'founderEmployment__statusTitle--'+nextActionTone}>{nextAction.title}</h3>
+        <p>{nextAction.detail}</p>
+        <div className="founderEmployment__pulseActions">
+          {nextAction.kind==='LINK'&&mayLink&&<a className="founderEmployment__button" href="#founder-staffing-link">Complete staffing link</a>}
+          {nextAction.kind==='EVIDENCE'&&<button type="button" className="founderEmployment__button" onClick={refreshEvidence}
+            disabled={currentEvidence.status==='PENDING'}>Refresh corporate evidence</button>}
+          {nextAction.kind==='CHECK'&&<button type="button" className="founderEmployment__button"
+            onClick={()=>{void refresh();void refreshLinks();}} disabled={current.status==='PENDING'}>Recheck approved sources</button>}
+        </div>
+      </div>
+      <div className="founderEmployment__pulseSide">
+        <span className="founderEmployment__eyebrow">What has been completed</span>
+        <div className="founderEmployment__quickFacts" aria-live="polite">
+          <span className={'founderEmployment__fact--'+(completedCount===4?'success':'pending')}>{completedCount} / 4 staffing prerequisites verified</span>
+          <span className={'founderEmployment__fact--'+(staffingReady?'success':'pending')}>{staffingReady?'Staffing linked':'Staffing incomplete'}</span>
+          <span className="founderEmployment__fact--attention" role="status">Employee admission outstanding</span>
+        </div>
+        {verifiedLink&&<p className="founderEmployment__statusNote--success">Persisted EOS staffing link: {verifiedLink.link_id}</p>}
+        <p>Corporate office, employment and IAM remain separate governed authorities.</p>
+      </div>
+    </section>
+    <details className="founderEmployment__disclosure">
+      <summary>View all six source checks and audit details</summary>
+      <div className="founderEmployment__list">
+      <div className="founderEmployment__item">
+        <div><h3>Institutional Founder / Tenant Owner</h3>
+          <p>{current.status==='VERIFIED'
+            ?'Current Owner session admitted by EOS Founder headcount read.'
+            :'Founder designation and headcount read must be independently verified.'}</p></div>
+        <span className={'founderEmployment__status '+(current.status==='VERIFIED'?'founderEmployment__status--ready':'founderEmployment__status--pending')}>
+          {current.status==='VERIFIED'?'EOS admitted':current.status==='PENDING'?'Verifying':'Not verified'}
+        </span>
+      </div>
+      <div className="founderEmployment__item">
+        <div><h3>Corporate Director</h3>
+          <p>Current CIPC directorship needs independent confirmation; historical company registration is not sufficient.</p></div>
+        <span className={'founderEmployment__status '+(
+          currentEvidence.status==='DENIED'?'founderEmployment__status--denied'
+          :currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>
+            ['INDEPENDENT_REVIEW_RECORDED','CUSTODIED_PENDING_VERIFICATION'].includes(item.status))
+          ?'founderEmployment__status--attention':'founderEmployment__status--pending')}>
+          {currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>item.status==='INDEPENDENT_REVIEW_RECORDED')
+            ?'Independently reviewed · identity proof pending'
+            :currentEvidence.status==='VERIFIED'&&currentEvidence.items.some(item=>item.status==='CUSTODIED_PENDING_VERIFICATION')
+            ?'Evidence held · verification pending':'Not verified'}
+        </span>
+      </div>
+      <div className="founderEmployment__item">
+        <div><h3>Senior Architect · Organization position</h3>
+          <p>{positions.length
+            ?positions.map(item=>'Approved position '+item.record_id+' · '+(item.department_id||'Department not identified')).join('; ')
+            :organizationVerified?'No approved Senior Architect position in current Organization records.':'Organization register not verified.'}</p></div>
+        <span className={'founderEmployment__status '+(positions.length===1?'founderEmployment__status--ready':'founderEmployment__status--pending')}>{positionState}</span>
+      </div>
+      <div className="founderEmployment__item">
+        <div><h3>Senior Architect · Headcount</h3>
+          <p>{matching.length
+            ?matching.map(item=>'Approved requisition '+item.requisition_id).join('; ')
+            :current.message||'A separate approved headcount requisition must match this operational role.'}
+            {current.hasMore?' Additional pages were not verified.':''}</p></div>
+        <span className={'founderEmployment__status '+(verifiedLink?'founderEmployment__status--ready':'founderEmployment__status--pending')}>{requisitionState}</span>
+      </div>
+      <div className="founderEmployment__item">
+        <div><h3>Approved position-to-headcount link</h3>
+          <p>{verifiedLink
+            ?'Current EOS binding '+verifiedLink.link_id+' · approved position and headcount revisions matched.'
+            :currentLinks.status==='VERIFIED'&&currentLinks.items.length>0
+              ?'Existing binding requires new source verification; it cannot be reused automatically.'
+              :currentLinks.message||'Source-owned linkage is separate from a matching title and department.'}</p></div>
+        <span className={'founderEmployment__status '+(verifiedLink?'founderEmployment__status--ready':'founderEmployment__status--pending')}>
+          {verifiedLink?'Current source link':currentLinks.status==='PENDING'?'Verifying':'Not linked'}
+        </span>
+      </div>
+      <div className="founderEmployment__item">
+        <div><h3>Employment admission</h3>
+          <p>Accepted offer, independent corporate/employment authorization, identity binding and employee registration are not yet certified. Candidate intake is not employment.</p></div>
+        <span className="founderEmployment__status founderEmployment__status--attention">Admission outstanding · Action required</span>
+      </div>
+      </div>
+    </details>
+    {mayLink && <form id="founder-staffing-link" className="founderEmployment__evidence" onSubmit={submitLink}
+      aria-label="Link approved Senior Architect position to requisition">
+      <h3>Link approved Senior Architect staffing records</h3>
+      <p className="ownerPeople__meta">EOS independently checks the position, department, approved requisition and exact revisions. This does not create a candidate, employment, salary or access rights.</p>
+      <label style={{display:'grid',gap:6,fontSize:13,fontWeight:700}}>Reason for this staffing link
+        <textarea required minLength={30} maxLength={2000} rows={3}
+          value={linkReason} onChange={event=>setLinkReason(event.target.value)}
+          style={{minHeight:84,border:'1px solid #a0b5d2',borderRadius:8,
+            background:'#fff',color:'#193854',padding:11}}/>
+      </label>
+      <label style={{display:'flex',gap:9,alignItems:'flex-start',fontSize:12}}>
+        <input type="checkbox" required checked={linkAcknowledged}
+          onChange={event=>setLinkAcknowledged(event.target.checked)}
+          style={{width:18,height:18,flex:'none',accentColor:'#174578'}}/>
+        I acknowledge this is an auditable Founder compensating staffing decision, not employment admission or an independent checker decision.
+      </label>
+      <button type="submit" className="founderEmployment__button"
+        disabled={!linkAcknowledged||linkReason.trim().length<30||linkSubmit.status==='PENDING'}>
+        {linkSubmit.status==='PENDING'?'Recording approved link…':'Link approved records'}
+      </button>
+    </form>}
+    {linkSubmit.status!=='IDLE'&&<p role={linkSubmit.status==='FAILED'?'alert':'status'}
+      className="founderEmployment__notice">{linkSubmit.message}</p>}
+    <details className="founderEmployment__disclosure">
+      <summary className={'founderEmployment__disclosureSummary--'+evidenceTone}>Corporate evidence · {currentEvidence.status==='DENIED'?'Access denied':currentEvidence.status==='VERIFIED'?'Source verified':'Verification pending'}</summary>
+    <section className="founderEmployment__evidence" aria-label="CIPC corporate document custody">
+      <div className="founderEmployment__heading">
+        <div><h3>Corporate evidence</h3>
+          <p className="ownerPeople__meta">Securely register an official CIPC PDF. EOS does not treat uploads as director verification.</p>
+        </div>
+        <button type="button" className="founderEmployment__button"
+          disabled={currentEvidence.status==='PENDING'} onClick={refreshEvidence}>Refresh evidence</button>
+      </div>
+      {currentEvidence.status==='VERIFIED'?<>
+        {currentEvidence.items.length===0&&<p className="ownerPeople__meta">No corporate evidence registered under this principal.</p>}
+        {currentEvidence.items.map(item=>{
+          const reviewRecorded=item.status==='INDEPENDENT_REVIEW_RECORDED';
+          const held=item.status==='CUSTODIED_PENDING_VERIFICATION';
+          const uploaded=item.status==='UPLOAD_PENDING';
+          return <div key={item.evidence_id} className="founderEmployment__item">
+            <div><strong>{item.document_kind==='CIPC_COR14_3'?'CIPC registration certificate'
+              :item.document_kind==='CIPC_COR14_1A'?'CIPC initial director notice (CoR14.1A)':'CIPC disclosure'}</strong>
+              <p className="founderEmployment__receiptMeta">{item.evidence_id} ·
+                <span className="founderEmployment__statusInfo"> Document dated {item.claimed_document_date}</span>
+              </p></div>
+            <div className="founderEmployment__custodyStates" role="group" aria-label="Document custody and verification status">
+              {!uploaded&&<span className="founderEmployment__status founderEmployment__status--ready">
+                Encrypted custody verified
+              </span>}
+              <span className={'founderEmployment__status '+(reviewRecorded||held?'founderEmployment__status--attention':'founderEmployment__status--pending')}>
+                {uploaded?'Upload incomplete'
+                  :item.document_kind==='CIPC_COR14_1A'&&item.original_director_appointment_documented
+                    ?'Initial appointment documented · Current standing pending'
+                  :reviewRecorded?'Review recorded · Director unverified'
+                  :'Director verification pending'}
+              </span>
+            </div>
+          </div>;
+        })}
+        {custodiedCor143&&<p className="founderEmployment__custodyNote" role="status">
+          <span className="founderEmployment__statusSuccess">Registration certificate securely held</span>
+          <span className="founderEmployment__statusInfo"> · Issued {custodiedCor143.claimed_document_date}</span>
+          <span className="founderEmployment__statusAttention"> · Current director verification outstanding</span>
+        </p>}
+        {currentDirectorReadiness.status==='VERIFIED'&&
+          <p className="founderEmployment__custodyNote" role="status">
+            <span className="founderEmployment__statusAttention">Director verification · </span>
+            <span className="founderEmployment__statusAttention">
+              {currentDirectorReadiness.value.next_step==='INDEPENDENT_IDENTITY_BINDING_REQUIRED'
+                ?'Independent documentary review recorded; identity binding still required'
+                :currentDirectorReadiness.value.next_step==='INDEPENDENT_OFFICIAL_CIPC_REVIEW_REQUIRED'
+                ?'Current CIPC disclosure held; a separately authorized reviewer must verify the official source'
+                :currentDirectorReadiness.value.status==='CIPC_ENQUIRY_HELD_NOT_INDEPENDENTLY_VERIFIED'
+                ?'CIPC enquiry image held as supporting evidence; official current disclosure still required'
+                :currentDirectorReadiness.value.status==='INITIAL_DIRECTOR_APPOINTMENT_DOCUMENTED'
+                ?'Original CIPC Director appointment documented; current standing still requires confirmation'
+                :currentDirectorReadiness.value.next_step==='OFFICIAL_CURRENT_DISCLOSURE_REQUIRED'
+                ?'Current official CIPC disclosure required to establish director standing'
+                :'Official CIPC evidence required'}
+            </span>
+          </p>}
+        {currentDirectorReadiness.status==='UNAVAILABLE'&&<p role="status" className="founderEmployment__statusAttention">
+          Director verification check unavailable. Existing certificate custody remains unchanged.
+        </p>}
+        {currentDirectorReadiness.status==='VERIFIED'&&currentDirectorReadiness.value.initial_director_appointment_documented&&
+          <p className="founderEmployment__custodyNote" role="status">
+            <span className="founderEmployment__statusSuccess">Original CIPC Director appointment documented</span>
+            <span className="founderEmployment__statusInfo"> · Appointed {currentDirectorReadiness.value.initial_director_appointment_date}</span>
+            <span className="founderEmployment__statusAttention"> · Current Director standing pending</span>
+          </p>}
+        {custodiedCor143&&!originalDirectorNotice&&!addingDisclosure&&<button type="button" className="founderEmployment__button"
+          onClick={()=>{setAddingDisclosure(true);setDocumentKind('CIPC_COR14_1A');setDocumentDate('2024-10-30');setDateCalendarOpen(false);setDocumentFile(null);setDocumentKey('');}}>
+          Register recovered initial Director notice (CoR14.1A)
+        </button>}
+        {custodiedCor143&&!addingDisclosure&&<button type="button" className="founderEmployment__button"
+          onClick={()=>{setAddingDisclosure(true);setDocumentKind('CIPC_CURRENT_DISCLOSURE');setDocumentDate('');setDateCalendarOpen(false);}}>
+          Register a new current CIPC disclosure
+        </button>}
+        {(!custodiedCor143||addingDisclosure)&&<form className="founderEmployment__upload" onSubmit={submitEvidence}>
+          <label>Document type
+            <select value={uploadDocumentKind} onChange={event=>{setDocumentKind(event.target.value);setDocumentDate(event.target.value==='CIPC_COR14_1A'?'2024-10-30':'');setDateCalendarOpen(false);setDocumentFile(null);setDocumentKey('');}}>
+              <option value="CIPC_COR14_3" disabled={Boolean(custodiedCor143)}>CIPC registration certificate (CoR14.3){custodiedCor143?' · already held':''}</option>
+              <option value="CIPC_COR14_1A">Initial Director notice (CoR14.1A)</option>
+              <option value="CIPC_CURRENT_DISCLOSURE">Current CIPC company disclosure</option>
+            </select>
+          </label>
+          <label>{custodiedCor143?'New disclosure issue date':'Document issue date'}
+            <span className="founderEmployment__datePicker">
+              <span className="founderEmployment__dateRow">
+                <input type="text" readOnly required value={documentDate}
+                  aria-label="Selected CIPC document issue date" placeholder="Select issue date"
+                  onClick={()=>setDateCalendarOpen(true)}/>
+                <button type="button" aria-label="Open issue date calendar"
+                  aria-expanded={dateCalendarOpen} onClick={()=>setDateCalendarOpen(open=>!open)}>
+                  {dateCalendarOpen?'Close calendar':'Choose date'}
+                </button>
+              </span>
+              {dateCalendarOpen&&<span className="founderEmployment__calendar" role="group" aria-label="CIPC document issue date calendar">
+                <span className="founderEmployment__calendarNav">
+                  <button type="button" aria-label="Previous month" onClick={()=>shiftCalendarMonth(-1)}>‹</button>
+                  <strong>{new Date(Date.UTC(calendarYear,calendarMonthNumber-1,1)).toLocaleString('en-ZA',{month:'long',year:'numeric',timeZone:'UTC'})}</strong>
+                  <button type="button" aria-label="Next month" disabled={dateCalendarMonth>=latestDate.slice(0,7)}
+                    onClick={()=>shiftCalendarMonth(1)}>›</button>
+                </span>
+                <span className="founderEmployment__calendarGrid">
+                  {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day}>{day}</span>)}
+                  {Array.from({length:firstWeekday},(_,index)=><span key={'blank-'+index} aria-hidden="true"/>)}
+                  {Array.from({length:daysInCalendarMonth},(_,index)=>{
+                    const day=index+1;
+                    const date=[calendarYear,String(calendarMonthNumber).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
+                    return <button key={date} type="button" disabled={date>latestDate}
+                      aria-label={'Select '+date} aria-pressed={documentDate===date}
+                      onClick={()=>{setDocumentDate(date);setDateCalendarOpen(false);}}>
+                      {day}
+                    </button>;
+                  })}
+                </span>
+              </span>}
+            </span>
+          </label>
+          <label>Private PDF (8 MB maximum)
+            <input type="file" accept="application/pdf,.pdf" required
+              onChange={event=>{
+                const file=event.target.files?.[0]||null;
+                const invalid=file&&(file.type!=='application/pdf'||file.size>8*1024*1024||file.size<100);
+                setDocumentFile(invalid?null:file);
+                setDocumentKey(file&&!invalid?crypto.randomUUID():'');
+                setUpload(invalid
+                  ?{status:'FAILED',message:'Select an official PDF between 100 bytes and 8 MB. No document was sent to EOS.'}
+                  :{status:'IDLE',message:''});
+              }}/>
+          </label>
+          <button type="submit" className="founderEmployment__button" disabled={
+            !documentFile||!documentDate||!documentKey||upload.status==='PENDING'}>
+            {upload.status==='PENDING'?'Registering…':'Register encrypted document'}
+          </button>
+        </form>}
+      </>:<p role="alert" className="founderEmployment__notice">{currentEvidence.status==='PENDING'
+        ?'Verifying the corporate evidence source…':currentEvidence.message}</p>}
+      {upload.status!=='IDLE'&&<p className="founderEmployment__notice"
+        role={upload.status==='FAILED'?'alert':'status'}>{upload.message}</p>}
+    </section>
+    </details>
+    {verifiedLink&&<section className="founderEmployment__instructionWorkspace" aria-label="Senior Architect employment agreement instruction">
+      <div className="founderEmployment__instructionSummary">
+        <div className="founderEmployment__instructionSummaryText">
+          <h3>Senior Architect employment agreement</h3>
+          <span className="founderEmployment__instructionHelp">
+            {existingInstruction
+              ?existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Recorded · Audit verified':'Preparation instruction recorded'
+              :instructionSubmit.status==='PENDING'?'Processing your agreement instruction…'
+              :instructionSubmit.status==='FAILED'?'Action requires attention'
+              :currentInstructions.status==='PENDING'?'Checking EOS records…'
+              :currentInstructions.status==='VERIFIED'?'Ready to request agreement preparation':'EOS source unavailable'}
+          </span>
+        </div>
+        <div className="founderEmployment__instructionSummaryActions">
+          <button type="button" className="founderEmployment__button"
+            aria-expanded={instructionExpanded} aria-controls="founderEmploymentInstructionDetails"
+            onClick={()=>setInstructionExpanded(open=>!open)}
+            disabled={instructionSubmit.status==='PENDING'}>
+            {instructionExpanded?'Close agreement task':existingInstruction?'View instruction':'Prepare agreement'}
+          </button>
+          {instructionExpanded&&<button type="button" className="founderEmployment__button"
+            onClick={refreshInstructions}>Refresh</button>}
+        </div>
+      </div>
+      {instructionSubmit.status==='PENDING'&&<p role="status" aria-live="polite" className="founderEmployment__instructionInlineStatus">
+        {instructionSubmit.message}
+      </p>}
+      {instructionSubmit.status==='FAILED'&&!instructionExpanded&&<p role="alert" className="founderEmployment__instructionInlineError">
+        {instructionSubmit.message}
+      </p>}
+      {instructionExpanded&&<div id="founderEmploymentInstructionDetails" className="founderEmployment__instructionDetails">
+      {currentInstructions.status==='VERIFIED'&&existingInstruction
+        ?<div className="founderEmployment__instructionReceipt" role="group"
+          aria-label="Employment preparation instruction receipt">
+          <div className="founderEmployment__receiptHeadline">
+            <span className={existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'?'founderEmployment__receiptAttention':'founderEmployment__receiptCheck'} aria-hidden="true">
+              {existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'?'!':'✓'}
+            </span>
+            <div>
+              <strong className={existingInstruction.status!=='PREPARED_AGREEMENT_REQUIRED'?'founderEmployment__receiptAttentionText':'founderEmployment__receiptSuccess'}>
+                {existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Staffing source changed':'Preparation instruction recorded'}
+              </strong>
+              <p className="founderEmployment__receiptMeta">Intended start: <span className={existingInstruction.status==='CANCELLED'?'founderEmployment__statusNeutral':existingInstruction.intended_start_date<instructionTodayIso?'founderEmployment__statusAttention':'founderEmployment__statusInfo'}>{existingInstruction.intended_start_date}</span>{existingInstruction.status!=='CANCELLED'&&existingInstruction.intended_start_date<instructionTodayIso&&<span className="founderEmployment__statusAttention"> · Date passed</span>}</p>
+            </div>
+          </div>
+          {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&<div className="founderEmployment__lifecycle">
+            {existingInstruction.intended_start_date<instructionTodayIso&&
+              <p role="status" className="founderEmployment__receiptAttentionText">The intended start date has passed. Choose a new date before proceeding.</p>}
+            <div className="founderEmployment__lifecycleActions">
+              <button type="button" className="founderEmployment__button"
+                onClick={()=>{setLifecycleMode('RESCHEDULE');setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});}}>
+                Change start date
+              </button>
+              <button type="button" className="founderEmployment__button"
+                onClick={()=>{setLifecycleMode('CANCEL');setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});}}>
+                Cancel preparation
+              </button>
+            </div>
+            {lifecycleMode==='RESCHEDULE'&&<div className="founderEmployment__lifecycleEditor">
+              <strong>Choose a revised start date</strong>
+              <div className="founderEmployment__dateRow">
+                <input type="text" readOnly value={lifecycleStart} placeholder="Select new start date"
+                  aria-label="Revised employment start date" onClick={()=>setLifecycleCalendarOpen(true)}/>
+                <button type="button" className="founderEmployment__button"
+                  onClick={()=>setLifecycleCalendarOpen(open=>!open)}>
+                  {lifecycleCalendarOpen?'Close calendar':'Choose date'}
+                </button>
+              </div>
+              {lifecycleCalendarOpen&&<div className="founderEmployment__calendar" role="group"
+                aria-label="Revised start date calendar">
+                <div className="founderEmployment__calendarNav">
+                  <button type="button" disabled={instructionMonth<=instructionTodayIso.slice(0,7)}
+                    onClick={()=>shiftInstructionMonth(-1)} aria-label="Previous revised date month">‹</button>
+                  <strong>{instructionMonthStart.toLocaleString('en-ZA',{month:'long',year:'numeric',timeZone:'UTC'})}</strong>
+                  <button type="button" onClick={()=>shiftInstructionMonth(1)} aria-label="Next revised date month">›</button>
+                </div>
+                <div className="founderEmployment__calendarGrid">
+                  {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day}>{day}</span>)}
+                  {Array.from({length:instructionFirstDay},(_,index)=><span key={'revision-blank-'+index} aria-hidden="true"/>)}
+                  {Array.from({length:instructionMonthDays},(_,index)=>{
+                    const day=index+1;
+                    const date=[instructionYear,String(instructionMonthNumber).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
+                    return <button type="button" key={date}
+                      disabled={date<instructionTodayIso||date===existingInstruction.intended_start_date}
+                      aria-label={'Select revised start '+date}
+                      aria-pressed={lifecycleStart===date}
+                      onClick={()=>{setLifecycleStart(date);setLifecycleCalendarOpen(false);}}>{day}</button>;
+                  })}
+                </div>
+              </div>}
+              <p className="founderEmployment__instructionHelp">
+                EOS records the original and revised date in an immutable amendment event.
+              </p>
+            </div>}
+            {lifecycleMode==='CANCEL'&&<p className="founderEmployment__instructionHelp">
+              Cancel this unfinished preparation? The original instruction and audit history will be retained.
+            </p>}
+            {lifecycleMode!=='NONE'&&<div className="founderEmployment__lifecycleEditor">
+              <label className="founderEmployment__instructionAck">
+                <input type="checkbox" checked={lifecycleAcknowledged}
+                  onChange={event=>setLifecycleAcknowledged(event.target.checked)}/>
+                <span>I confirm this {lifecycleMode==='CANCEL'?'cancellation':'start-date amendment'}.</span>
+              </label>
+              <div className="founderEmployment__lifecycleActions">
+                <button type="button" className="founderEmployment__button"
+                  disabled={!lifecycleAcknowledged||lifecycleResult.status==='PENDING'
+                    ||(lifecycleMode==='RESCHEDULE'&&(!lifecycleStart||lifecycleStart===existingInstruction.intended_start_date))}
+                  onClick={()=>void submitLifecycle(lifecycleMode)}>
+                  {lifecycleResult.status==='PENDING'?'Saving…':lifecycleMode==='CANCEL'?'Confirm cancellation':'Save new date'}
+                </button>
+                <button type="button" className="founderEmployment__button"
+                  disabled={lifecycleResult.status==='PENDING'} onClick={()=>{setLifecycleMode('NONE');setLifecycleAcknowledged(false);}}>
+                  Keep current instruction
+                </button>
+              </div>
+            </div>}
+            {lifecycleResult.status!=='IDLE'&&<p
+              role={lifecycleResult.status==='FAILED'?'alert':'status'} aria-live="polite"
+              className={lifecycleResult.status==='SAVED'?'founderEmployment__receiptSuccess':'founderEmployment__instructionHelp'}>
+              {lifecycleResult.message}
+            </p>}
+          </div>}
+          {existingInstruction.status!=='CANCELLED'&&<p className="founderEmployment__receiptNext">
+            <strong className="founderEmployment__statusAttention">Next · Action required:</strong>
+            <span className="founderEmployment__statusAttention"> Signed agreement and identity-bound acceptance</span>
+            <span className="founderEmployment__statusNeutral"> before employee admission.</span>
+          </p>}
+          <details className="founderEmployment__receiptAudit">
+            <summary>View EOS instruction and audit evidence</summary>
+            <dl>
+              <div><dt>Instruction reference</dt><dd>{existingInstruction.instruction_id}</dd></div>
+              <div><dt>Execution reference</dt><dd>{existingInstruction.execution_id||'Not returned by EOS'}</dd></div>
+              <div><dt>Instruction state</dt><dd>{existingInstruction.status}</dd></div>
+              <div><dt>Source</dt><dd>Authenticated EOS persisted readback</dd></div>
+              <div><dt>Revision</dt><dd>{existingInstruction.revision??1}</dd></div>
+              {(instructionSubmit.status==='SAVED'||lifecycleResult.status==='SAVED')&&<div><dt>Audit verification</dt><dd className="founderEmployment__receiptSuccess">Persisted instruction and immutable audit confirmed</dd></div>}
+            </dl>
+            <button className="founderEmployment__receiptHistoryButton" type="button"
+              onClick={()=>void loadLifecycleHistory()} disabled={lifecycleHistory.status==='PENDING'}>
+              {lifecycleHistory.status==='PENDING'?'Checking history…':'Verify change history'}
+            </button>
+            {lifecycleHistory.status==='FAILED'&&<p role="alert" className="founderEmployment__receiptAttentionText">
+              EOS audit history could not be verified.
+            </p>}
+            {lifecycleHistory.status==='VERIFIED'&&<ol className="founderEmployment__receiptHistory" aria-label="Verified instruction changes">
+              {lifecycleHistory.items.map(item=><li key={item.revision}>
+                <strong>Revision {item.revision}</strong> ·
+                {item.event_type==='FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED'?' Preparation requested'
+                 :item.event_type==='FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED'?' Preparation cancelled'
+                 :' Start date changed'}
+                <span> · {item.occurred_at.slice(0,10)}</span>
+              </li>)}
+            </ol>}
+          </details>
+        </div>
+        :currentInstructions.status==='VERIFIED'
+          ?<form className="founderEmployment__instructionForm" onSubmit={submitInstruction}>
+            <label className="founderEmployment__instructionField"><span>Intended employment start date</span>
+              <span className="founderEmployment__datePicker">
+                <span className="founderEmployment__dateRow">
+                  <input type="text" readOnly required value={instructionStart} placeholder="Choose start date"
+                    aria-label="Selected employment start date" onClick={()=>setInstructionCalendarOpen(true)}/>
+                  <button type="button" aria-label="Choose employment start date"
+                    aria-expanded={instructionCalendarOpen}
+                    onClick={()=>setInstructionCalendarOpen(open=>!open)}>
+                    {instructionCalendarOpen?'Close':'Choose date'}
+                  </button>
+                </span>
+                {instructionCalendarOpen&&<span className="founderEmployment__calendar" role="group" aria-label="Employment start date calendar">
+                  <span className="founderEmployment__calendarNav">
+                    <button type="button" aria-label="Previous employment month"
+                      disabled={instructionMonth<=instructionTodayIso.slice(0,7)}
+                      onClick={()=>shiftInstructionMonth(-1)}>‹</button>
+                    <strong>{instructionMonthStart.toLocaleString('en-ZA',{month:'long',year:'numeric',timeZone:'UTC'})}</strong>
+                    <button type="button" aria-label="Next employment month" onClick={()=>shiftInstructionMonth(1)}>›</button>
+                  </span>
+                  <span className="founderEmployment__calendarGrid">
+                    {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day}>{day}</span>)}
+                    {Array.from({length:instructionFirstDay},(_,index)=><span key={'blank-'+index} aria-hidden="true"/>)}
+                    {Array.from({length:instructionMonthDays},(_,index)=>{
+                      const day=index+1;
+                      const date=[instructionYear,String(instructionMonthNumber).padStart(2,'0'),String(day).padStart(2,'0')].join('-');
+                      return <button type="button" key={date} disabled={date<instructionTodayIso}
+                        aria-label={'Select employment start '+date} aria-pressed={instructionStart===date}
+                        onClick={()=>{setInstructionStart(date);setInstructionCalendarOpen(false);}}>{day}</button>;
+                    })}
+                  </span>
+                </span>}
+              </span>
+            </label>
+            <div className="founderEmployment__instructionField">
+              <span>Reason for agreement preparation</span>
+              {reasonProposal.status!=='READY'?
+                <button type="button" className="founderEmployment__button"
+                  onClick={proposeInstructionReason}
+                  disabled={reasonProposal.status==='PENDING'}>
+                  {reasonProposal.status==='PENDING'?'Checking EOS sources…':'Suggest from verified records'}
+                </button>:
+                <div className="founderEmployment__reasonReview">
+                  <p className="founderEmployment__instructionHelp">EOS proposal · Position, approved headcount and staffing link · Review required</p>
+                  {reasonEditing?
+                    <textarea className="founderEmployment__instructionReason" required minLength={30} maxLength={2000} rows={4}
+                      aria-label="Edit proposed instruction reason" value={instructionReason}
+                      onChange={event=>setInstructionReason(event.target.value)} />
+                    :<p className="founderEmployment__reasonText">{instructionReason}</p>}
+                  <button type="button" className="founderEmployment__button"
+                    onClick={()=>setReasonEditing(editing=>!editing)}>
+                    {reasonEditing?'Finish editing':'Edit proposed reason'}
+                  </button>
+                </div>}
+              {reasonProposal.message&&<span className="founderEmployment__instructionHelp"
+                role={reasonProposal.status==='FAILED'?'alert':'status'}>{reasonProposal.message}</span>}
+            </div>
+            <label className="founderEmployment__instructionAck">
+              <input type="checkbox" checked={instructionAcknowledged}
+                onChange={event=>setInstructionAcknowledged(event.target.checked)} required/>
+              Request agreement preparation only; this does not sign a contract or admit an employee.
+            </label>
+            <div className="founderEmployment__instructionActions">
+              <button type="submit" className="founderEmployment__button"
+                disabled={!instructionAcknowledged||!instructionStart||reasonProposal.status!=='READY'||instructionReason.trim().length<30||instructionSubmit.status==='PENDING'}>
+                {instructionSubmit.status==='PENDING'?'Recording…':'Request employment agreement'}
+              </button>
+              <span className="founderEmployment__instructionHelp">A signed agreement and identity-bound acceptance remain separate steps.</span>
+              {(instructionSubmit.status==='PENDING'||instructionSubmit.status==='FAILED')&&
+                <span className="founderEmployment__instructionProgress"
+                  role={instructionSubmit.status==='FAILED'?'alert':'status'} aria-live="polite">
+                  {instructionSubmit.status==='PENDING'&&<span className="founderEmployment__busy" aria-hidden="true"/>}
+                  {instructionSubmit.message}
+                </span>}
+            </div>
+          </form>
+          :<p className="founderEmployment__notice" role="alert">
+            {currentInstructions.status==='PENDING'?'Checking employment instruction source…'
+              :currentInstructions.status==='DENIED'?'Your current EOS authority does not admit this instruction.'
+              :'Employment instruction source unavailable. No command was issued.'}
+          </p>}
+      {instructionSubmit.status==='SAVED'&&!existingInstruction&&<p className="founderEmployment__receiptSuccess" role="status">
+        Instruction and immutable audit verified. Refresh to view the persisted record.
+      </p>}
+      </div>}
+    </section>}
+    <div className="founderEmployment__actions">
+      {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
+        {!organizationVerified?'Verify Organization in authorized HR'
+          :positions.length!==1?'Verify unique Senior Architect position'
+          :matching.length===0?'Request Senior Architect headcount'
+          :'Open authorized HR workspace'}
+      </button>}
+      {typeof onOpenHeadcount==='function'&&<button type="button" className="founderEmployment__button" onClick={onOpenHeadcount}>Review headcount</button>}
+    </div>
+
+  </section>;
+}
+
+// ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
+// VERSION: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT
+// AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
+ // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
+ // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
+ // FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ // END OF WILSY OS SOVEREIGN ARTIFACT

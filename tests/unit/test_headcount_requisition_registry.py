@@ -1,11 +1,12 @@
 """TITLE: WILSY OS headcount requisition registry certification.
-VERSION: v1.1.0-HEADCOUNT-PAGINATED-OVERVIEW-REGRESSION
+VERSION: v1.2.0-FOUNDER-DECISION-AUDIT-EVENT-REGRESSION
 AUTHORITY: WILSY OS Core Governance; synthetic tests only.
 EPITOME: Certifies tenant-scoped requisition registry and transactional
          pagination without creating employee or authorization truth.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_headcount_requisition_registry.py
 COLLABORATION / OWNERSHIP: Python EOS headcount source, registry contract tests.
 CERTIFICATION / UPDATE DATE: 2026-11-27.
+CHANGELOG: v1.2.0-FOUNDER-DECISION-AUDIT-EVENT-REGRESSION certifies that the canonical Owner compensating basis is independently recorded on the transactional event and source snapshot.
 CHANGELOG: v1.1.0-HEADCOUNT-PAGINATED-OVERVIEW-REGRESSION adds source-owned paged Overview test and
            enforces the sovereign source-header/seal contract.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -20,7 +21,7 @@ from datetime import datetime, timezone
 import pytest
 
 from tools.eos.saas.domain.headcount_requisition import (
-    HeadcountApproval, HeadcountRequisition, RequisitionDecision,
+    HeadcountApproval, HeadcountRequisition, RequisitionDecision, FOUNDER_DECISION_BASIS,
 )
 from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionNotFound, HeadcountRequisitionRegistry,
@@ -188,6 +189,45 @@ def test_approval_maker_checker_and_event_revision_are_preserved():
     assert events.rows[-1]["result_fingerprint"] == approved.fingerprint
 
 
+
+def test_canonical_founder_event_records_compensating_basis_in_transaction():
+    """Same-principal Founder decision has a distinct auditable event basis."""
+    registry, _, events = make_registry()
+    item = make_requisition()
+    registry.create_or_replay(
+        item, idempotency_key="create-1", actor_principal_id="principal-requester",
+        occurred_at=NOW, session=object(),
+    )
+    submitted = item.submit(
+        actor_principal_id="principal-requester", submitted_at=NOW, expected_revision=1,
+    )
+    registry.transition(
+        tenant_id=TENANT, requisition_id=item.requisition_id, expected_revision=1,
+        updated=submitted, action="SUBMITTED", actor_principal_id="principal-requester",
+        idempotency_key="submit-1", request_fingerprint="d" * 128,
+        occurred_at=NOW, session=object(),
+    )
+    approved = submitted.decide(
+        HeadcountApproval(
+            decision_id="decision-founder", actor_principal_id="principal-requester",
+            decision=RequisitionDecision.APPROVE,
+            reason="Explicitly acknowledged founding Owner compensating review.",
+            decided_at=NOW, decision_basis=FOUNDER_DECISION_BASIS,
+        ), expected_revision=2,
+    )
+    registry.transition(
+        tenant_id=TENANT, requisition_id=item.requisition_id, expected_revision=2,
+        updated=approved, action="APPROVE",
+        actor_principal_id="principal-requester",
+        idempotency_key="founder-approve-1", request_fingerprint="f" * 128,
+        occurred_at=NOW, session=object(),
+    )
+    assert events.rows[-1]["decision_basis"] == FOUNDER_DECISION_BASIS
+    assert events.rows[-1]["actor_principal_id"] == "principal-requester"
+    assert events.rows[-1]["result_snapshot"]["approval"]["decision_basis"] == FOUNDER_DECISION_BASIS
+    assert events.rows[-1]["result_fingerprint"] == approved.fingerprint
+
+
 def test_indexes_are_tenant_first_and_event_revision_unique():
     registry, current, events = make_registry()
     registry.ensure_indexes(current, events)
@@ -249,8 +289,43 @@ def test_headcount_overview_page_uses_exact_tenant_and_transactional_total():
     with pytest.raises(HeadcountRequisitionRegistryError, match="SESSION_REQUIRED"):
         registry.list_overview_page(tenant_id=TENANT, session=None)
 
+def test_status_summary_counts_entire_tenant_not_just_first_page():
+    """The dashboard must never show zero pending from one page of a larger queue."""
+    class StatusCollection:
+        def __init__(self):
+            self.rows = [
+                {"tenant_id": TENANT, "status": "DRAFT"},
+                {"tenant_id": TENANT, "status": "APPROVED"},
+                {"tenant_id": TENANT, "status": "SUBMITTED"},
+                {"tenant_id": TENANT, "status": "SUBMITTED"},
+                {"tenant_id": TENANT, "status": "REJECTED"},
+                {"tenant_id": "OTHER-TENANT", "status": "SUBMITTED"},
+            ]
+            self.queries = []
+        def count_documents(self, query, session=None):
+            assert session is marker
+            self.queries.append(query)
+            return sum(all(row.get(key) == value for key, value in query.items()) for row in self.rows)
+    marker = object()
+    collection = StatusCollection()
+    registry = HeadcountRequisitionRegistry(collection, Collection())
+    summary = registry.count_statuses_for_tenant(tenant_id=TENANT, session=marker)
+    assert summary == {"DRAFT": 1, "SUBMITTED": 2, "APPROVED": 1, "REJECTED": 1, "total": 5}
+    assert len(collection.queries) == 5
+    assert all(query["tenant_id"] == TENANT for query in collection.queries)
+
+
+def test_status_summary_fails_closed_if_status_totals_disagree():
+    class CorruptCollection:
+        def count_documents(self, query, session=None):
+            return 2 if "status" not in query else 0
+    registry = HeadcountRequisitionRegistry(CorruptCollection(), Collection())
+    with pytest.raises(HeadcountRequisitionRegistryError, match="HEADCOUNT_STATUS_SUMMARY_INCONSISTENT"):
+        registry.count_statuses_for_tenant(tenant_id=TENANT, session=object())
+
+
 # ARTIFACT: tests/unit/test_headcount_requisition_registry.py
-# VERSION: v1.1.0-HEADCOUNT-PAGINATED-OVERVIEW-REGRESSION
+# VERSION: v1.2.0-FOUNDER-DECISION-AUDIT-EVENT-REGRESSION
 # AUTHORITY BOUNDARY: Regression evidence only; independent EOS maker-checker remains authoritative.
 # TENANT POSTURE: Synthetic exact-tenant and foreign-tenant scenarios.
 # FAIL-CLOSED POSTURE: Invalid pagination, corrupt record and missing transaction session deny.

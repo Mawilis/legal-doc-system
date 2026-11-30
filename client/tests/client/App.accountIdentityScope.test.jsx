@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY account identity scope transition certificate
- * VERSION: v1.6.0-OWNER-PEOPLE-CAPACITY-INTENT-CERT
+ * VERSION: v1.4.0-CANONICAL-HR-CAPACITY-HOME-CERT
  * AUTHORITY: Client projection test only; Python EOS remains the authority.
  * EPITOME: Prove that the Top App Bar account menu follows a same-principal
  *          EOS tenant and selected-capacity transition without retaining the
@@ -9,6 +9,7 @@
  *   /Users/wilsonkhanyezi/legal-doc-system/client/tests/client/App.accountIdentityScope.test.jsx
  * COLLABORATION / OWNERSHIP: App authenticated chrome and AuthProvider contract.
  * CERTIFICATION / UPDATE DATE: 2026-11-15
+ * CHANGELOG: v1.4.0-CANONICAL-HR-CAPACITY-HOME-CERT verifies selected HR capacities route directly to canonical People overview, while Owner continues to Headquarters; no role or IAM changes.
  * CHANGELOG: v1.6.0-OWNER-PEOPLE-CAPACITY-INTENT-CERT tests the Owner People switch intent requires the existing global confirmation instead of immediate logout; unadmitted tenant sessions cannot trigger it.
  * CHANGELOG: v1.5.0-EOS-VERIFIED-ACCOUNT-EMAIL-ONLY asserts authenticated workspaceEmail only, rejects sign-in candidate identities and preserves device-local settings.
 CHANGELOG: v1.4.0-CAPACITY-HOME-UNIFORM-FOOTER-CERT asserts Owner/HR logo home resolution, no logout, one shared footer outside HQ, and fail-closed tenant identity on that footer.
@@ -101,8 +102,8 @@ const renderAccount = (auth, initialRoute = '/') => (
 describe('Capacity-owned logo and uniform authenticated footer', () => {
   it.each([
     ['tenant_owner', '/headquarters'],
-    ['tenant_hr_director', '/headquarters?section=hr-workspace'],
-    ['tenant_hr_manager', '/headquarters?section=hr-workspace'],
+    ['tenant_hr_director', '/people/overview'],
+    ['tenant_hr_manager', '/people/overview'],
   ])('routes EOS %s capacity to its existing workspace without signing out', (capacity, route) => {
     const candidate = { ...ownerProjection, role: capacity, businessRole: capacity };
     const auth = authProjection(candidate, { tenantId: candidate.tenantId, legalName: 'Tenant A Organisation' }, 7);
@@ -292,7 +293,7 @@ describe('Top App Bar account identity scope', () => {
 });
 
 // ARTIFACT: client/tests/client/App.accountIdentityScope.test.jsx
-// VERSION: v1.6.0-OWNER-PEOPLE-CAPACITY-INTENT-CERT
+// VERSION: v1.4.0-CANONICAL-HR-CAPACITY-HOME-CERT
 // AUTHORITY BOUNDARY: Client projection test only; EOS owns identity and access.
 // TENANT POSTURE: Exact synthetic tenant projections; no persistence.
 // FAIL-CLOSED POSTURE: Mismatched or stale rendered identity fails assertions.

@@ -5,7 +5,11 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT
+ * VERSION: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI
+ * CHANGELOG: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI replaces the static Founder request card with an exact-tenant, capacity-verified full-register EOS summary, fail-closed loading/error, and contextual review/history navigation.
+ * CHANGELOG: v4.26.1-CUSTOMER-HIRING-ACTION-CONTEXT distinguishes generic tenant Hiring from canonical Founder decision navigation, preserving the original independently authorized headcount route for non-Founder employers.
+ * CHANGELOG: v4.26.0-FOUNDER-HEADCOUNT-HQ-ROUTING exposes Founder decisions in Headquarters' sidebar and main overview, preserves section=hiring across refresh, and stops legacy headcount reads from overwriting the new source-owned Founder queue.
+ * CHANGELOG: v2.4.3-FOUNDER-HEADCOUNT-HQ-INTEGRATION routes canonical WILSY Owner's hiring decisions through the new source-owned Founder queue under Headquarters, exposes it in sidebar and ensures browser refresh deep-link continuity. Legacy command panel is not mounted for this Owner path.
  * CHANGELOG: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT sends the Owner's explicit HR capacity request to the existing global confirmation flow without prematurely revoking their session or inventing HR grants.
  * CHANGELOG: v4.24.0-MY-WORK-ROUTE-CURRENTNESS records My Work navigation and exact source-key handoffs in canonical Headquarters URL state, preserving refresh, browser back and EOS re-verification.
  * CHANGELOG: v4.23.0-MY-WORK-CANVAS-OWNERSHIP grants the existing EOS My Work queue the complete Headquarters application canvas, removing duplicate navigation/frame constraints while retaining the global footer and server-owned command authority.
@@ -221,6 +225,7 @@ import TenantModuleWorkspace from '../os/TenantModuleWorkspace.jsx';
 
 const HRDashboard = lazy(() => import('../hr/HrDashboard.jsx'));
 const OwnerPeopleGovernanceWorkspace = lazy(() => import('./OwnerPeopleGovernanceWorkspace.jsx'));
+const FounderHeadcountApprovals = lazy(() => import('./FounderHeadcountApprovals.jsx'));
 
 const departments = [
   { id: 'engineering', label: 'Engineering', icon: Code2, description: 'Product delivery, repository activity, releases and CI evidence.' },
@@ -236,7 +241,7 @@ const businessModels = [
   'Clinics', 'Spare-parts businesses', 'Mechanics & workshops',
   'Vehicle dealerships', 'Agriculture', 'General trading',
 ];
-const linkedSections = new Set(['hr-workspace', 'operations', 'diagnostics', 'projects']);
+const linkedSections = new Set(['hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects']);
 const navigationGroups = [
   { id: 'departments', label: 'Departments', icon: Building2, items: [
     { id: 'engineering', label: 'Engineering', icon: Code2 },
@@ -276,7 +281,7 @@ const HEADQUARTERS_STYLES = `
 
 .wilsyHqShell{--hq-ink:#101e42;--hq-blue:#075bff;--hq-border:#d8e1f1;color:var(--hq-ink);background:#f5f7fc;font-family:Inter,Arial,sans-serif;font-size:13px;min-height:calc(100dvh - 72px)}
 .wilsyHqShell *{box-sizing:border-box}.wilsyHqShell button{cursor:pointer}.wilsyHqShell button:disabled{cursor:not-allowed;opacity:.5}.wilsyHqShell button:focus-visible,.wilsyHqShell input:focus-visible,.wilsyHqShell textarea:focus-visible{outline:3px solid #5a8bff;outline-offset:2px}
-.hq-layout{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:calc(100dvh - 72px)}.hq-sidebar{background:linear-gradient(160deg,#112b50,#07172f);color:#dce7fc;display:flex;flex-direction:column;overflow:auto;position:relative;border-right:1px solid #263d60;padding:16px 0 12px}.hq-sidebar-title{padding:0 18px 14px;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#91aad3}.hq-nav{display:grid;gap:2px}.hq-nav-button{display:flex;align-items:center;gap:11px;width:100%;border:0;border-left:4px solid transparent;text-align:left;background:transparent;color:inherit;min-height:39px;padding:9px 14px;font-size:12px;font-weight:500;white-space:normal}.hq-nav-button:hover{background:#ffffff0d}.hq-nav-button[aria-current=page]{background:linear-gradient(90deg,#a27a37c9,#b1914b50);border-left-color:#ffd47b;color:white;font-weight:650}.hq-nav-button svg{width:18px;flex-shrink:0}.hq-nav-button .hq-nav-badge{margin-left:auto;border-radius:12px;background:#0061ff;color:white;padding:1px 6px;font-size:10px}.hq-nav-divider{border-top:1px solid #ffffff20;margin:10px 15px}.hq-sidebar-footer{margin-top:auto;padding:14px 16px 0;font-size:10px;line-height:1.7;color:#93adcf}.hq-sidebar-footer strong{color:white}.hq-mobile-menu{display:none}.hq-content{min-width:0;overflow:visible;padding:12px}.hq-subworkspace{background:#080f1d;color:#e2e8f0;border-radius:10px;min-height:0;padding:16px}.hq-overview{display:grid;grid-template-columns:minmax(310px,1.28fr) minmax(245px,1fr) minmax(226px,.76fr);gap:12px;align-items:start}.hq-panel{background:white;border:1px solid var(--hq-border);border-radius:10px;box-shadow:0 2px 7px #16335d08;padding:13px;min-width:0}.hq-panel h2{font-size:14px;font-weight:750;letter-spacing:-.025em;margin:0;line-height:1.25}.hq-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.hq-panel-heading h2{display:flex;align-items:center;gap:6px}.hq-panel-heading button,.hq-text-button{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--hq-blue);font-weight:650;border:0;background:transparent;padding:0;white-space:nowrap}.hq-muted{font-size:10px;color:#6b7894;line-height:1.5;margin:7px 0 0}.hq-hero{grid-column:1/3;position:relative;overflow:hidden;min-height:184px;border-radius:11px;background:#143b70;display:flex;align-items:center;padding:23px;color:white}.hq-hero-art{position:absolute;inset:0;background-image:linear-gradient(90deg,#082750ed 0%,#0b2b58b8 42%,#08275012 83%),url('/brand/wilsy-headquarters-campus-v1.png');background-position:62% 52%;background-size:cover}.hq-hero-copy{position:relative;z-index:1}.hq-hero h1{font-size:clamp(28px,2.85vw,43px);font-weight:750;letter-spacing:-.035em;margin:0;line-height:1.12}.hq-hero h2{color:#ffcf65;font-size:clamp(13px,1.4vw,21px);font-weight:700;margin:5px 0 10px;letter-spacing:-.02em}.hq-hero p{font-size:13px;margin:0 0 12px}.hq-hero button,.hq-strategy button{display:inline-flex;align-items:center;gap:7px;border:1px solid #e4b852;background:#ffc95b;color:#10213e;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:650}.hq-hero .hq-mission-button{position:absolute;right:20px;bottom:22px;z-index:2;background:#102744e8;color:#ffcf65;border:1px solid #e4b852;min-height:32px}.hq-illustration-label{position:absolute;right:10px;bottom:8px;background:#071c3fa8;border-radius:3px;padding:2px 4px;color:#e6edff;font-size:8px}.hq-glance{grid-column:3;grid-row:1;min-height:184px;padding:13px}.hq-glance>h2{font-size:16px;margin-bottom:11px}.hq-glance-row{display:flex;align-items:center;gap:8px;min-height:33px;font-size:11px}.hq-glance-row svg{color:#0b285b}.hq-glance-row strong{margin-left:auto;font-size:13px}.hq-source-note{font-size:9px;color:#6b7894;margin-top:4px}.hq-source-note p{margin-top:5px}.hq-source-note summary{cursor:pointer}.hq-kpis{grid-column:1/3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.hq-kpi{display:flex;align-items:center;gap:10px;background:linear-gradient(130deg,white,#fafbff);border:1px solid var(--hq-border);border-radius:9px;padding:12px 10px;text-align:left;min-width:0;min-height:80px;transition:box-shadow .15s,border-color .15s,transform .15s}.hq-kpi:hover{border-color:#93b4ff;box-shadow:0 4px 14px #075bff0c;transform:translateY(-1px)}.hq-kpi>span:last-child{display:grid;gap:1px;min-width:0}.hq-kpi small{font-size:10px;color:var(--hq-ink);font-weight:600}.hq-kpi strong{font-size:22px;line-height:1.15;letter-spacing:-.035em}.hq-kpi strong.hq-kpi-label{font-size:13px;line-height:1.7}.hq-kpi em{font-size:9px;color:var(--hq-blue);font-style:normal;display:flex;align-items:center;gap:2px}.hq-round{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:white}.hq-blue{background:linear-gradient(135deg,#19a4ff,#0055ec)}.hq-purple{background:linear-gradient(135deg,#b86fff,#7622d9)}.hq-green{background:linear-gradient(135deg,#23c985,#009645)}.hq-orange{background:linear-gradient(135deg,#ffc866,#fc8d24)}.hq-teal{background:linear-gradient(135deg,#52d8d5,#009b9f)}
+.hq-layout{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:calc(100dvh - 72px)}.hq-sidebar{background:linear-gradient(160deg,#112b50,#07172f);color:#dce7fc;display:flex;flex-direction:column;overflow:auto;position:relative;border-right:1px solid #263d60;padding:16px 0 12px}.hq-sidebar-title{padding:0 18px 14px;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#91aad3}.hq-nav{display:grid;gap:2px}.hq-nav-button{display:flex;align-items:center;gap:11px;width:100%;border:0;border-left:4px solid transparent;text-align:left;background:transparent;color:inherit;min-height:39px;padding:9px 14px;font-size:12px;font-weight:500;white-space:normal}.hq-nav-button:hover{background:#ffffff0d}.hq-nav-button[aria-current=page]{background:linear-gradient(90deg,#a27a37c9,#b1914b50);border-left-color:#ffd47b;color:white;font-weight:650}.hq-nav-button svg{width:18px;flex-shrink:0}.hq-nav-button .hq-nav-badge{margin-left:auto;border-radius:12px;background:#0061ff;color:white;padding:1px 6px;font-size:10px}.hq-nav-divider{border-top:1px solid #ffffff20;margin:10px 15px}.hq-sidebar-footer{margin-top:auto;padding:14px 16px 0;font-size:10px;line-height:1.7;color:#93adcf}.hq-sidebar-footer strong{color:white}.hq-mobile-menu{display:none}.hq-content{min-width:0;overflow:visible;padding:12px}.hq-subworkspace{background:#080f1d;color:#e2e8f0;border-radius:10px;min-height:0;padding:16px}.hq-overview{display:grid;grid-template-columns:minmax(310px,1.28fr) minmax(245px,1fr) minmax(226px,.76fr);gap:12px;align-items:start}.hq-panel{background:white;border:1px solid var(--hq-border);border-radius:10px;box-shadow:0 2px 7px #16335d08;padding:13px;min-width:0}.hq-panel h2{font-size:14px;font-weight:750;letter-spacing:-.025em;margin:0;line-height:1.25}.hq-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.hq-panel-heading h2{display:flex;align-items:center;gap:6px}.hq-panel-heading button,.hq-text-button{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--hq-blue);font-weight:650;border:0;background:transparent;padding:0;white-space:nowrap}.hq-muted{font-size:10px;color:#6b7894;line-height:1.5;margin:7px 0 0}.hq-hero{grid-column:1/3;position:relative;overflow:hidden;min-height:184px;border-radius:11px;background:#143b70;display:flex;align-items:center;padding:23px;color:white}.hq-hero-art{position:absolute;inset:0;background-image:linear-gradient(90deg,#082750ed 0%,#0b2b58b8 42%,#08275012 83%),url('/brand/wilsy-headquarters-campus-v1.png');background-position:62% 52%;background-size:cover}.hq-hero-copy{position:relative;z-index:1}.hq-hero h1{font-size:clamp(28px,2.85vw,43px);font-weight:750;letter-spacing:-.035em;margin:0;line-height:1.12}.hq-hero h2{color:#ffcf65;font-size:clamp(13px,1.4vw,21px);font-weight:700;margin:5px 0 10px;letter-spacing:-.02em}.hq-hero p{font-size:13px;margin:0 0 12px}.hq-hero button,.hq-strategy button{display:inline-flex;align-items:center;gap:7px;border:1px solid #e4b852;background:#ffc95b;color:#10213e;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:650}.hq-hero .hq-mission-button{position:absolute;right:20px;bottom:22px;z-index:2;background:#102744e8;color:#ffcf65;border:1px solid #e4b852;min-height:32px}.hq-illustration-label{position:absolute;right:10px;bottom:8px;background:#071c3fa8;border-radius:3px;padding:2px 4px;color:#e6edff;font-size:8px}.hq-glance{grid-column:3;grid-row:1;min-height:184px;padding:13px}.hq-glance>h2{font-size:16px;margin-bottom:11px}.hq-glance-row{display:flex;align-items:center;gap:8px;min-height:33px;font-size:11px}.hq-glance-row svg{color:#0b285b}.hq-glance-row strong{margin-left:auto;font-size:13px}.hq-source-note{font-size:9px;color:#6b7894;margin-top:4px}.hq-source-note p{margin-top:5px}.hq-source-note summary{cursor:pointer}.hq-kpis{grid-column:1/3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.hq-kpi{display:flex;align-items:center;gap:10px;background:linear-gradient(130deg,white,#fafbff);border:1px solid var(--hq-border);border-radius:9px;padding:12px 10px;text-align:left;min-width:0;min-height:80px;transition:box-shadow .15s,border-color .15s,transform .15s}.hq-kpi:hover{border-color:#93b4ff;box-shadow:0 4px 14px #075bff0c;transform:translateY(-1px)}.hq-kpi>span:last-child{display:grid;gap:1px;min-width:0}.hq-kpi small{font-size:10px;color:var(--hq-ink);font-weight:600}.hq-kpi strong{font-size:22px;line-height:1.15;letter-spacing:-.035em}.hq-kpi strong.hq-kpi-label{font-size:13px;line-height:1.7}.hq-kpi em{font-size:9px;color:var(--hq-blue);font-style:normal;display:flex;align-items:center;gap:2px}.hq-round{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:white}.hq-blue{background:linear-gradient(135deg,#19a4ff,#0055ec)}.hq-purple{background:linear-gradient(135deg,#b86fff,#7622d9)}.hq-green{background:linear-gradient(135deg,#23c985,#009645)}.hq-neutral{background:#64748b}.hq-orange{background:linear-gradient(135deg,#ffc866,#fc8d24)}.hq-teal{background:linear-gradient(135deg,#52d8d5,#009b9f)}
 .hq-work{grid-column:1;grid-row:3/5;padding:0;overflow:hidden;min-height:0;align-self:start}.hq-work-heading{background:linear-gradient(100deg,#0b2448,#163760);color:white;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:7px}.hq-work-heading h2{font-size:13px;font-weight:700;letter-spacing:-.02em}.hq-work-heading button{display:flex;align-items:center;gap:4px;background:transparent;border:0;color:white;font-size:10px}.hq-work-tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid #e8edf7;overflow:auto;scrollbar-width:thin}.hq-work-tabs button{border:0;background:#eef2fc;color:#263c68;white-space:nowrap;font-size:10px;font-weight:600;padding:5px 8px;border-radius:20px}.hq-work-tabs button[aria-pressed=true]{background:#075bff;color:white}.hq-work-search{display:flex;align-items:center;gap:5px;padding:6px 11px;border-bottom:1px solid #edf0f7}.hq-work-search input{font:inherit;border:0;background:transparent;outline:none;min-width:0;width:100%;font-size:10px;height:24px}.hq-work-search svg{color:#7186a9}.hq-work-list{max-height:288px;min-height:0;overflow-y:auto;padding:0 10px}.hq-work-row{display:flex;align-items:center;gap:9px;border:0;border-bottom:1px solid #e8edf7;background:white;padding:10px 0;width:100%;text-align:left;color:var(--hq-ink);min-height:53px}.hq-work-row:hover,.hq-work-row[aria-pressed=true]{background:#f2f6ff}.hq-work-row>.hq-round{width:29px;height:29px}.hq-work-row-main{min-width:0;flex:1}.hq-work-row-main strong{display:block;font-size:11px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hq-work-row-main small{display:block;font-size:9px;color:#536588;margin-top:3px}.hq-priority{font-size:9px;padding:2px 7px;border-radius:10px;color:#9d4b16;background:#ffefcd;white-space:nowrap}.hq-priority[data-priority=HIGH],.hq-priority[data-priority=CRITICAL]{color:#b62d20;background:#ffdfd4}.hq-priority[data-priority=LOW]{color:#075bff;background:#e8efff}.hq-work--selected .hq-work-list{max-height:104px;min-height:0}.hq-work-status{padding:16px 12px;font-size:11px;line-height:1.65}.hq-work-status p{margin:0 0 8px}.hq-work-status button,.hq-command button{border:1px solid #cad8f3;background:#f2f6ff;border-radius:6px;padding:6px 9px;color:#075bff;font-size:10px;font-weight:650}.hq-work-footer{padding:7px 10px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px;background:#f8faff;border-top:1px solid #e8edf7;font-size:9px;color:#60718e}.hq-work-footer button{display:inline-flex;align-items:center;gap:4px;color:#075bff;background:transparent;border:0;font-size:9px;font-weight:650}.hq-record{border-top:2px solid #1c66e8;padding:12px;background:#f9fbff}.hq-record-heading{display:flex;justify-content:space-between;gap:8px}.hq-record h3{font-size:13px;font-weight:700;margin:0;line-height:1.5}.hq-record-heading button{background:transparent;border:0;color:#536588;align-self:start}.hq-record p{font-size:11px;line-height:1.5;color:#536588;margin:6px 0}.hq-record dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:10px;margin:9px 0}.hq-record dt{color:#72819b}.hq-record dd{margin:0;overflow-wrap:anywhere}.hq-command label{display:grid;gap:5px;font-size:10px;font-weight:600}.hq-command textarea{resize:vertical;width:100%;min-height:60px;border:1px solid #ccd8ec;background:white;border-radius:6px;padding:7px;font:inherit;font-size:11px;color:var(--hq-ink)}.hq-command button[type=submit]{background:#075bff;color:white;border-color:#075bff;margin-top:7px}.hq-command-message{padding:8px 10px;font-size:10px;line-height:1.5;background:#edf6ff;color:#20467d;border-top:1px solid #dbe8f7}.hq-command-message[data-state=VERIFIED]{background:#eaf8ef;color:#156340}
 .hq-organisation-stack{grid-column:2;grid-row:3/5;display:grid;gap:10px}.hq-org-counts{display:flex;align-items:center;gap:9px;margin:9px 0}.hq-org-counts strong{display:block;font-size:21px;line-height:1.1;letter-spacing:-.03em}.hq-org-counts small{display:block;font-size:10px;color:#536588;margin-top:3px}.hq-org-divider{height:34px;border-right:1px solid #dce3f2;margin:0 10px}.hq-department-icons{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 4px;margin-top:13px}.hq-department-icons button{display:grid;place-items:center;gap:5px;border:0;background:transparent;padding:0}.hq-department-icons .hq-round{width:30px;height:30px}.hq-department-icons small{font-size:9px;font-weight:600;line-height:1.2;text-align:center}.hq-department-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.hq-department-grid button{display:grid;place-items:center;gap:4px;min-height:62px;background:linear-gradient(130deg,#f7faff,white);color:#075bff;border:1px solid #dfe7f7;border-radius:8px;padding:5px;font-size:9px;font-weight:600;text-align:center}.hq-reporting-rail{grid-column:3;grid-row:2/6;display:grid;gap:10px;min-width:0}.hq-reporting-rail .hq-panel-heading h2{font-size:13px}.hq-reporting-rail .hq-panel-heading button{font-size:9px}.hq-agenda{display:grid;gap:3px}.hq-agenda>button{display:flex;align-items:center;gap:8px;padding:8px 0;border:0;background:transparent;color:var(--hq-ink);text-align:left;min-width:0}.hq-agenda-icon{display:grid;place-items:center;border-radius:50%;background:#edf3ff;color:#075bff;width:32px;height:32px;flex-shrink:0}.hq-agenda button small{font-size:9px;color:#657697;display:block}.hq-agenda button strong{font-size:10px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;margin-top:3px}.hq-release{display:flex;align-items:center;gap:9px}.hq-release strong{font-size:11px;display:block;overflow-wrap:anywhere}.hq-release small{font-size:9px;color:#55708b;display:block;margin-top:3px}.hq-quick-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.hq-quick-actions button{border:1px solid #dce6f9;background:#f9fbff;border-radius:8px;padding:9px 4px;display:grid;place-items:center;gap:7px;color:#075bff;min-height:64px}.hq-quick-actions span{font-size:9px;font-weight:600;color:var(--hq-ink)}.hq-strategy{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:17px 18px;background:linear-gradient(115deg,#10254a,#073d7a);color:white;border-radius:10px;min-width:0}.hq-strategy h2{font-size:16px;font-weight:700;line-height:1.3;margin:0;letter-spacing:-.02em}.hq-strategy p{margin:5px 0 0;font-size:10px;color:#c5d7f1}.hq-strategy button{margin-left:auto;flex-shrink:0;font-size:10px}.hq-strategy-icon{color:#f2c465;display:grid;place-items:center;width:52px;flex-shrink:0}.hq-strategy-icon img{width:52px;height:42px;object-fit:contain}.hq-calendar{grid-column:1/-1;color:#e2e8f0;background:#0c1930}.hq-calendar button{font-size:12px}
 .hq-sidebar [data-eos-controller-product-navigation]{margin:12px 10px 0;border:1px solid #ffffff25!important;border-radius:8px;background:#ffffff08!important;padding:10px!important;gap:6px!important}.hq-sidebar [data-eos-controller-product-navigation]>span{width:100%;color:#99b2d6;font-size:9px!important}.hq-sidebar [data-eos-controller-product-navigation] button{color:#deebff!important;border-color:#ffffff25!important;font-size:10px!important}
@@ -605,6 +610,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [requisitionsError, setRequisitionsError] = useState('');
   const [requisitionsScope, setRequisitionsScope] = useState(null);
   const [requisitionsRefresh, setRequisitionsRefresh] = useState(0);
+  const [founderHeadcountSummary, setFounderHeadcountSummary] = useState(null);
+  const [founderHeadcountSummaryScope, setFounderHeadcountSummaryScope] = useState(null);
+  const [founderHeadcountSummaryState, setFounderHeadcountSummaryState] = useState('LOADING');
   const [projectsSummary, setProjectsSummary] = useState(null);
   const [projectsSummaryScope, setProjectsSummaryScope] = useState(null);
   const [projectsSummaryState, setProjectsSummaryState] = useState('LOADING');
@@ -783,7 +791,42 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     workTenantId, auth.sessionGeneration, authUser.id, workforceRequestScope,
   ]);
   useEffect(() => {
-    if (section !== 'hiring') return undefined;
+    if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
+    const requestedScope = workScope;
+    const controller = new AbortController();
+    let current = true;
+    setFounderHeadcountSummary(null);
+    setFounderHeadcountSummaryScope(requestedScope);
+    setFounderHeadcountSummaryState('LOADING');
+    api.get('/hr/headcount-requisitions/status-summary', {
+      headers: { 'X-Tenant-ID': workTenantId }, signal: controller.signal,
+    }).then((response) => {
+      const payload = response?.data;
+      const countKeys = ['total','draft','submitted','approved','rejected'];
+      if (payload?.schema !== 'WILSY-HEADCOUNT-STATUS-SUMMARY/V1' ||
+          payload?.source !== 'EOS_HEADCOUNT_REQUISITIONS' ||
+          payload?.tenant_id !== workTenantId ||
+          countKeys.some(key => !Number.isSafeInteger(payload[key]) || payload[key] < 0) ||
+          payload.total !== payload.draft + payload.submitted + payload.approved + payload.rejected ||
+          !Number.isFinite(Date.parse(payload.generated_at))) throw new Error('HEADCOUNT_SUMMARY_INVALID');
+      if (current) {
+        setFounderHeadcountSummary(payload);
+        setFounderHeadcountSummaryState('VERIFIED');
+      }
+    }).catch((error) => {
+      if (current && error?.name !== 'CanceledError' && error?.name !== 'AbortError') {
+        setFounderHeadcountSummary(null);
+        setFounderHeadcountSummaryState(error?.response?.status === 401 || error?.response?.status === 403
+          ? 'DENIED' : 'UNAVAILABLE');
+      }
+    });
+    return () => { current = false; controller.abort(); };
+  }, [section, showMyWork, platformOwnerWorkspace, workScope, workTenantId, auth.sessionGeneration]);
+
+  useEffect(() => {
+    // The canonical Owner's Founder queue owns its own independently authorized
+    // paged EOS read. Never fire the retired Headquarters list request beside it.
+    if (section !== 'hiring' || (platformOwnerWorkspace && operatingCapacity === 'tenant_owner')) return undefined;
     if (!workScope || !workTenantId) {
       setRequisitions(null);
       setRequisitionsScope(null);
@@ -843,7 +886,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
         if (current) setRequisitionsLoading(false);
       });
     return () => { current = false; controller.abort(); };
-  }, [auth.sessionGeneration, authUser.id, section, requisitionsRefresh, workScope, workTenantId]);
+  }, [auth.sessionGeneration, authUser.id, section, requisitionsRefresh, workScope, workTenantId, platformOwnerWorkspace, operatingCapacity]);
   useEffect(() => {
     if (section !== 'overview' || showMyWork) return undefined;
     if (!workScope || !workTenantId || !authUser.id) {
@@ -961,6 +1004,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const currentWorkforceLoading = section === 'people' && (workforceLoading
     || (Boolean(workScope) && !workforceScopeCurrent));
   const currentSnapshot = myWorkSnapshotScope === workScope ? myWorkSnapshot : null;
+  const currentFounderHeadcountSummary = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
+    ? founderHeadcountSummary : null;
+  const currentFounderHeadcountState = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
+    ? founderHeadcountSummaryState : 'LOADING';
   const currentRequisitions = requisitionsScope === workScope ? requisitions : null;
   const pendingApprovalCount = currentRequisitions
     ? currentRequisitions.items.filter((item) => item.status === 'SUBMITTED').length
@@ -1045,7 +1092,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     }));
   };
 
-  const peopleOwnsCanvas = section === 'hr-workspace' && !showMyWork;
+  const founderHeadcountCanvas = section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner' && !showMyWork;
+  const peopleOwnsCanvas = (section === 'hr-workspace' || founderHeadcountCanvas) && !showMyWork;
   const applicationOwnsCanvas = peopleOwnsCanvas || showMyWork;
   return (
     <main className="wilsyHqShell" data-wilsy-headquarters="operating-workspace" data-company-purpose={platformOwnerWorkspace ? 'PLATFORM_OWNER' : undefined}>
@@ -1059,6 +1107,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{currentSnapshot && <span className="hq-nav-badge">{currentSnapshot.summary.active_count}</span>}</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('people')} className="hq-nav-button" aria-label="Organisation & People" aria-current={section === 'people' ? 'page' : undefined}><Users/> Organisation</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('hr-workspace')} className="hq-nav-button" aria-current={section === 'hr-workspace' ? 'page' : undefined}><BriefcaseBusiness/> HR & People</button>
+            {platformOwnerWorkspace && operatingCapacity === 'tenant_owner' &&
+              <button type="button" data-nav-destination="true" onClick={() => navigateSection('hiring')}
+                className="hq-nav-button" aria-current={section === 'hiring' ? 'page' : undefined}>
+                <CheckCircle2/> Founder headcount decisions
+              </button>}
             {platformOwnerWorkspace && operatingCapacity === 'tenant_owner' &&
               <button type="button" data-nav-destination="true"
                 onClick={() => navigate('/headquarters/organization-approvals')}
@@ -1156,7 +1209,15 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 <section className="hq-kpis" aria-label="Executive operating indicators">
                   <button type="button" onClick={() => openMyWork()} className="hq-kpi"><span className="hq-round hq-blue"><CheckCircle2 size={22}/></span><span><small>My Work</small><strong>{currentSnapshot && !myWorkLoading && !myWorkError ? currentSnapshot.summary.active_count : '—'}</strong><em>View tasks <ArrowUpRight size={12}/></em></span></button>
                   <button type="button" onClick={() => navigateSection('projects')} className="hq-kpi" data-source-state={currentProjectsSummaryState} aria-label={currentProjectsSummaryState === 'READY' ? `Projects: ${currentProjectsSummary.total} verified` : `Projects: ${currentProjectsSummaryError || currentProjectsSummaryState}`}><span className="hq-round hq-purple"><Code2 size={22}/></span><span><small>Projects</small><strong className="hq-kpi-label">{currentProjectsSummaryState === 'READY' ? currentProjectsSummary.total : currentProjectsSummaryState === 'LOADING' ? 'Verifying…' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'Entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'Access denied' : currentProjectsSummaryError === 'AUTHENTICATION_REQUIRED' ? 'Sign in required' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route unavailable' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'Service unavailable' : currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'Request timed out' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'Invalid source response' : 'Source unavailable'}</strong><em>{currentProjectsSummaryState === 'READY' ? `${currentProjectsSummary.active} active · View projects` : currentProjectsSummaryState === 'LOADING' ? 'Checking authorized EOS source' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'Running EOS has no Projects route' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS returned a server failure' : 'Open Projects for source details'} <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => navigateSection('hiring')} className="hq-kpi"><span className="hq-round hq-green"><BriefcaseBusiness size={22}/></span><span><small>Approvals</small><strong>{pendingApprovalCount === null ? '—' : pendingApprovalCount}</strong><em>{pendingApprovalCount === null ? 'Authorized queue unavailable' : 'Submitted requisitions'}</em></span></button>
+                  <button type="button" onClick={() => navigateSection('hiring')} className="hq-kpi"><span className={`hq-round ${platformOwnerWorkspace ? currentFounderHeadcountState !== 'VERIFIED' ? 'hq-neutral' : currentFounderHeadcountSummary.submitted > 0 ? 'hq-blue' : 'hq-green' : 'hq-green'}`}><BriefcaseBusiness size={22}/></span><span><small>{platformOwnerWorkspace ? 'Founder headcount' : 'Approvals'}</small><strong className="hq-kpi-label">{platformOwnerWorkspace
+                    ? currentFounderHeadcountState !== 'VERIFIED' ? currentFounderHeadcountState === 'LOADING' ? 'Checking decisions…' : 'Status unavailable'
+                      : currentFounderHeadcountSummary.submitted > 0 ? `${currentFounderHeadcountSummary.submitted} awaiting decision`
+                      : currentFounderHeadcountSummary.total === 0 ? 'No headcount requests yet' : 'No decisions pending'
+                    : pendingApprovalCount === null ? 'Not verified' : pendingApprovalCount}</strong><em>{platformOwnerWorkspace
+                    ? currentFounderHeadcountState !== 'VERIFIED' ? 'Open authorized headcount'
+                      : currentFounderHeadcountSummary.submitted > 0 ? 'Review pending decisions'
+                      : `${currentFounderHeadcountSummary.approved} approved · ${currentFounderHeadcountSummary.rejected} rejected · View history`
+                    : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em></span></button>
                   <button type="button" onClick={() => setSection('people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>Team</small><strong>{Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
                 </section>
                 <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
@@ -1234,7 +1295,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </section>
                   <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
                     <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-more" onClick={() => setQuickActionsExpanded((expanded) => !expanded)}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
-                    <div className="hq-quick-actions"><button type="button" onClick={() => setSection('hiring')}><Users size={20}/><span>Plan hiring</span></button><button type="button" onClick={() => setSection('operations')}><BriefcaseBusiness size={20}/><span>Create work</span></button><button type="button" onClick={() => setSection('hr-workspace')}><Building2 size={20}/><span>HR workspace</span></button><button type="button" onClick={() => setSection('diagnostics')}><Activity size={20}/><span>Diagnostics</span></button></div>
+                    <div className="hq-quick-actions"><button type="button" onClick={() => navigateSection('hiring')}><Users size={20}/><span>Review headcount</span></button><button type="button" onClick={() => setSection('operations')}><BriefcaseBusiness size={20}/><span>Create work</span></button><button type="button" onClick={() => setSection('hr-workspace')}><Building2 size={20}/><span>HR workspace</span></button><button type="button" onClick={() => setSection('diagnostics')}><Activity size={20}/><span>Diagnostics</span></button></div>
                     <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => openMyWork()}><CheckCircle2 size={18}/><span>Open My Work</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button></div>
                   </section>
                   </div>
@@ -1293,7 +1354,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   )}
                 </section>
               )}
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><ActionCard title="Hiring" detail="Approved headcount and source-owned requisitions" onClick={() => setSection('hiring')} icon={BriefcaseBusiness}/><ActionCard title="Employee onboarding" detail="Offer acceptance and employee admission remain unavailable pending independent identity binding" onClick={() => setSection('onboarding')} icon={Users}/><ActionCard title="Open HR workspace" detail="Customer HR remains independently entitlement- and tenant-authorized" onClick={() => setSection('hr-workspace')} icon={ArrowUpRight}/></div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><ActionCard title={platformOwnerWorkspace ? "Founder headcount decisions" : "Hiring"} detail={platformOwnerWorkspace ? "Review submitted requisitions through EOS Founder authority" : "Review source-authorized hiring requisitions"} onClick={() => navigateSection('hiring')} icon={CheckCircle2}/><ActionCard title="Employee onboarding" detail="Offer acceptance and employee admission remain separately governed" onClick={() => navigateSection('onboarding')} icon={Users}/><ActionCard title="Open HR workspace" detail="People management and organization governance" onClick={() => navigateSection('hr-workspace')} icon={ArrowUpRight}/></div>
             </>
           ) : section === 'diagnostics' ? (
             <>
@@ -1319,6 +1380,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                         }));
                       }}/>
                   : <HRDashboard user={authUser} onReturnToHeadquarters={() => navigateSection('overview')}/>}
+              </Suspense>
+            </section>
+          ) : section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner' ? (
+            <section className="hq-people-app" aria-label="Founder headcount decisions" data-workspace-ownership="PEOPLE">
+              <Suspense fallback={<section role="status" className="hq-people-loading">Verifying Founder headcount decisions…</section>}>
+                <FounderHeadcountApprovals embedded onReturnToHeadquarters={() => navigateSection('overview')}/>
               </Suspense>
             </section>
           ) : section === 'hiring' ? (
@@ -1876,7 +1943,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.25.0-GOVERNED-PEOPLE-CAPACITY-INTENT
+ * VERSION: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

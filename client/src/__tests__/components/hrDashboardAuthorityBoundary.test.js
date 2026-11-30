@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Authority and Read-State Regression Certificate
- * VERSION: v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR
+ * VERSION: v1.10.0-FOUNDER-PEOPLE-TEST-CURRENTNESS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Prevents dashboard consumers from presenting unavailable or stale HR
  *          sources as empty success and guards the exact session invalidation boundary.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: Client HR dashboard and hrService contract maintainers.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
  * CHANGELOG:
+ *   v1.10.0-FOUNDER-PEOPLE-TEST-CURRENTNESS asserts current source-authorized candidate creation and separately mounted Founder decision canvas without brittle obsolete presentation copy.
  *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR certifies Hiring independently reads candidates and source-admitted headcount for role-first creation, while other non-Overview functions retain their own isolated source and 401/session boundaries.
  *   v1.8.12-PEOPLE-FIRST-USE-AUTHORITY-CERT preserves verified-empty gating, headcount-first candidate admission, server-controlled candidate commands, and verified-only progressive navigation while retiring the obsolete EOS-voice presentation assertion.
  *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR tracks the compact, sentence-case People operating surface without changing IAM, source provenance, verified-empty semantics or full-page loading protections.
@@ -216,7 +217,9 @@ describe('HR dashboard authority and read-state boundary', () => {
     expect(dashboard).not.toContain('<WilsyProfilePanel');
     expect(dashboard).not.toContain('wilsy-logo.svg');
     expect(dashboard).toContain("const isSourceConnected = ['employees', 'candidates', 'offers', 'jobOpenings'].includes(activeTab)");
-    expect(dashboard).toContain('No simulated records or actions are shown.');
+    expect(dashboard).toContain("hiringApprovedRoles.some(role => role.id === payload.requisition_id)");
+    expect(dashboard).toContain('createHiringApplicantProfile');
+    expect(dashboard).toContain('intakeHiringCandidate');
   });
 
   it('shares verified status colours with project tasks and retains text labels', () => {
@@ -325,7 +328,8 @@ describe('HR dashboard authority and read-state boundary', () => {
 
   it('keeps the global logo and delegates owned People footer to Headquarters', () => {
     const hq = fs.readFileSync(path.join(ROOT, 'src/components/workspaces/WilsyHeadquartersWorkspace.jsx'), 'utf8');
-    expect(hq).toContain("peopleOwnsCanvas = section === 'hr-workspace'");
+    expect(hq).toContain("section === 'hr-workspace' || founderHeadcountCanvas");
+    expect(hq).toContain("section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner'");
     expect(hq).toContain('hq-layout--people-owned');
     expect(hq).toContain('data-workspace-ownership="PEOPLE"');
     expect(dashboard).toContain('aria-label="Return to Headquarters"');
@@ -343,7 +347,7 @@ describe('HR dashboard authority and read-state boundary', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardAuthorityBoundary.test.js
- * VERSION: v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR
+ * VERSION: v1.10.0-FOUNDER-PEOPLE-TEST-CURRENTNESS
  * AUTHORITY BOUNDARY: Regression assertions only; Python EOS owns HR authorization and truth.
  * TENANT POSTURE: Checks exact principal, tenant and session scope without fixture credentials.
  * FAIL-CLOSED POSTURE: Prevents denied, unavailable, malformed and unauthenticated reads from becoming empty success.
