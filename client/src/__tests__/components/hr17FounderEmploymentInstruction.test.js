@@ -130,7 +130,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('existingInstruction.instruction_id');
     expect(source).toContain('existingInstruction.execution_id');
     expect(source).toContain("(instructionSubmit.status==='SAVED'||lifecycleResult.status==='SAVED')&&<div>");
-    expect(source).toContain('Immutable audit confirmed');
+    expect(source).toContain('Persisted instruction and immutable audit confirmed');
     expect(source).toContain("instructionSubmit.status==='SAVED'&&!existingInstruction");
     expect(source).not.toContain('EOS HTTP 201 · {');
     expect(source).toContain('Signed agreement and identity-bound acceptance required before employee admission.');
