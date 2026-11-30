@@ -32,6 +32,7 @@ on:
       - "tools/eos/auth/tenant_ownership_governance_signature.py"
       - "tools/eos/auth/tenant_ownership_first_party_authority.py"
       - "tools/eos/auth/tenant_ownership_company_appointment_store.py"
+      - "tools/eos/auth/tenant_ownership_root_pair_apply.py"
       - "tools/eos/auth/tenant_ownership_docusign_preflight.py"
       - "tools/eos/auth/tenant_ownership_signed_provider.py"
       - "tools/eos/auth/founder_owner_recovery_runtime.py"
@@ -39,10 +40,18 @@ on:
       - "tests/unit/test_tenant_ownership_governance_signature.py"
       - "tests/unit/test_tenant_ownership_first_party_authority.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_first_party_authority.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_signed_provider.py"
@@ -92,6 +101,7 @@ on:
       - "tools/eos/auth/tenant_ownership_governance_signature.py"
       - "tools/eos/auth/tenant_ownership_first_party_authority.py"
       - "tools/eos/auth/tenant_ownership_company_appointment_store.py"
+      - "tools/eos/auth/tenant_ownership_root_pair_apply.py"
       - "tools/eos/auth/tenant_ownership_docusign_preflight.py"
       - "tools/eos/auth/tenant_ownership_signed_provider.py"
       - "tools/eos/auth/founder_owner_recovery_runtime.py"
@@ -99,10 +109,18 @@ on:
       - "tests/unit/test_tenant_ownership_governance_signature.py"
       - "tests/unit/test_tenant_ownership_first_party_authority.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_first_party_authority.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_company_appointment_store.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
+      - "tests/unit/test_tenant_ownership_root_pair_apply.py"
       - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_docusign_preflight.py"
       - "tests/unit/test_tenant_ownership_signed_provider.py"
@@ -186,6 +204,7 @@ jobs:
             tools/eos/auth/tenant_ownership_governance_signature.py \
             tools/eos/auth/tenant_ownership_first_party_authority.py \
             tools/eos/auth/tenant_ownership_company_appointment_store.py \
+            tools/eos/auth/tenant_ownership_root_pair_apply.py \
             tools/eos/auth/tenant_ownership_docusign_preflight.py \
             tools/eos/auth/tenant_ownership_signed_provider.py \
             tools/eos/auth/founder_owner_recovery_runtime.py \
@@ -205,10 +224,18 @@ jobs:
             tests/unit/test_tenant_ownership_governance_signature.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
@@ -245,6 +272,7 @@ jobs:
             tools/eos/auth/tenant_ownership_governance_signature.py \
             tools/eos/auth/tenant_ownership_first_party_authority.py \
             tools/eos/auth/tenant_ownership_company_appointment_store.py \
+            tools/eos/auth/tenant_ownership_root_pair_apply.py \
             tools/eos/auth/tenant_ownership_docusign_preflight.py \
             tools/eos/auth/tenant_ownership_signed_provider.py \
             tools/eos/auth/founder_owner_recovery_runtime.py \
@@ -264,10 +292,18 @@ jobs:
             tests/unit/test_tenant_ownership_governance_signature.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
@@ -302,10 +338,18 @@ jobs:
             tests/unit/test_tenant_ownership_governance_signature.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_first_party_authority.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_company_appointment_store.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
+            tests/unit/test_tenant_ownership_root_pair_apply.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_docusign_preflight.py \
             tests/unit/test_tenant_ownership_signed_provider.py \
