@@ -101,6 +101,10 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(pattern.test('2030-01-09')).toBe(true);
     expect(pattern.test('2026-1-9')).toBe(false);
     expect(pattern.test('\\\\d{4}-\\\\d{2}-\\\\d{2}')).toBe(false);
+    expect(source).toContain('className="founderEmployment__instructionProgress"');
+    expect(source).toContain('className="founderEmployment__busy"');
+    expect(source).toContain("instructionSubmit.status==='PENDING'||instructionSubmit.status==='FAILED'");
+    expect(source).toContain('aria-live="polite"');
     expect(source).toContain('Invalid employment start date format. Choose a date using the calendar.');
     expect(source).toContain('The selected start date is invalid or in the past. Choose a valid date.');
     expect(source).toContain("setInstructionSubmit({status:'PENDING',message:'Verifying current EOS submission authority…'});");
