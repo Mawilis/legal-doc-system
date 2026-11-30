@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 cryptographically governed candidate offer response command.
-VERSION: v1.0.0-SIGNED-CANDIDATE-RESPONSE-TRANSACTION
+VERSION: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify independent candidate identity, original offer custody, signer proof and exact source before recording offer acceptance or decline.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_candidate_response_command.py
 COLLABORATION / OWNERSHIP: Canonical HiringLifecycleRegistry, offer_candidate_portal_review, tenant-scoped approved signer trust and candidate evidence custody.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-SIGNED-CANDIDATE-RESPONSE-TRANSACTION adds one transactional, signed exact-source response command with durable replay and no employee admission.
+CHANGELOG: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY verifies active candidate review before durable replay, so revoked or expired invitations cannot reuse a historical decision.\nHISTORICAL CHANGELOG: v1.0.0-SIGNED-CANDIDATE-RESPONSE-TRANSACTION adds transactional signed accept/decline command with replay and no admission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No bearer tokens or identity artifacts persisted in lifecycle event; Ed25519 proof is verified over canonical response evidence.
 TENANT BOUNDARY: Candidate, principal, offer revision/fingerprint, protected PDF, invitation, signer approval and source transaction must all match exactly.
@@ -18,7 +18,7 @@ from __future__ import annotations
 import base64
 import binascii
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha3_512
 import json
 import re
@@ -153,7 +153,7 @@ def apply_verified_candidate_response(
         r"[A-Za-z0-9][A-Za-z0-9._:/-]{8,239}", response.signature_evidence_reference
     ):
         raise CandidateOfferResponseError("HR18_RESPONSE_SIGNATURE_CUSTODY_INVALID")
-    if not signed_at <= now or now - signed_at > __import__("datetime").timedelta(minutes=10):
+    if not signed_at <= now or now - signed_at > timedelta(minutes=10):
         raise CandidateOfferResponseError("HR18_RESPONSE_SIGNATURE_NOT_FRESH")
     if not isinstance(approved_signer_trust, Mapping) or (
         approved_signer_trust.get("tenant_id") != source.tenant_id
@@ -170,6 +170,18 @@ def apply_verified_candidate_response(
         Ed25519PublicKey.from_public_bytes(key).verify(signature, response.signed_payload())
     except (KeyError, TypeError, ValueError, binascii.Error, InvalidSignature) as exc:
         raise CandidateOfferResponseError("HR18_RESPONSE_SIGNER_SIGNATURE_INVALID") from exc
+
+    review = authorize_candidate_offer_review(
+        source=source, invitation_registry=invitation_registry,
+        invitation_token=invitation_token,
+        authenticated_session_principal_id=authenticated_session_principal_id,
+        issuer_attestation=identity_attestation,
+        issuer_signature_base64=identity_signature_base64,
+        approved_issuer_trust=approved_identity_issuer_trust,
+        now=now, session=session,
+    )
+    if not review["review_admitted"] or review["candidate_id"] != current.candidate_id:
+        raise CandidateOfferResponseError("HR18_RESPONSE_REVIEW_DENIED")
 
     current = registry.get_offer(tenant_id=source.tenant_id, offer_id=source.offer_id, session=session)
     action = "OFFER_ACCEPTED" if response.decision == "ACCEPT" else "OFFER_DECLINED"
@@ -191,17 +203,6 @@ def apply_verified_candidate_response(
         or signed_at >= current.terms.expires_at):
         raise CandidateOfferResponseError("HR18_RESPONSE_OFFER_STALE_OR_EXPIRED")
 
-    review = authorize_candidate_offer_review(
-        source=source, invitation_registry=invitation_registry,
-        invitation_token=invitation_token,
-        authenticated_session_principal_id=authenticated_session_principal_id,
-        issuer_attestation=identity_attestation,
-        issuer_signature_base64=identity_signature_base64,
-        approved_issuer_trust=approved_identity_issuer_trust,
-        now=now, session=session,
-    )
-    if not review["review_admitted"] or review["candidate_id"] != current.candidate_id:
-        raise CandidateOfferResponseError("HR18_RESPONSE_REVIEW_DENIED")
     if response.decision == "ACCEPT":
         changed = current.accept(
             OfferAcceptanceEvidence(
@@ -230,7 +231,7 @@ def apply_verified_candidate_response(
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_candidate_response_command.py
-# VERSION: v1.0.0-SIGNED-CANDIDATE-RESPONSE-TRANSACTION
+# VERSION: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY
 # AUTHORITY BOUNDARY: No API route, issuer trust enrollment, signer authority or employee/IAM grant is created.
 # TENANT POSTURE: Exact candidate principal, offer, revision, signed evidence and tenant transaction required.
 # FAIL-CLOSED POSTURE: Wrong source, replay conflict, missing signer, expired offer or candidate session denies transition.
