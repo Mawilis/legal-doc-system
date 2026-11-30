@@ -213,7 +213,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).not.toContain('type="date"');
     expect(readiness).toContain("custodiedCor143&&!addingDisclosure");
     expect(readiness).toContain('Issued {custodiedCor143.claimed_document_date}');
-    expect(readiness).toContain("hasExistingCertificate?'CIPC_CURRENT_DISCLOSURE':documentKind");
+    expect(readiness).toContain("form.append('document_kind',documentKind)");
   });
   it('mounts in existing Owner People governance without changing privileges',()=>{
     expect(owner).toContain('FounderEmploymentReadiness');
