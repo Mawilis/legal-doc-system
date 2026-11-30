@@ -1,11 +1,12 @@
 """TITLE: WILSY HR18 offer dispatch real MongoDB certification.
-VERSION: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE-CERT
+VERSION: v1.3.0-SES-EVENT-ADMISSION-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies tenant-bound atomic outbox, idempotency, lease, provider receipt and dead-letter behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 release gate, disposable MongoDB replica-set.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE-CERT verifies immediate no-retry quarantine on ambiguous provider responses.
+CHANGELOG: v1.3.0-SES-EVENT-ADMISSION-CERT validates signed-role SES EventBridge delivery against exact provider ID, correlation and duplicate receipt on real Mongo.
+HISTORICAL CHANGELOG: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE-CERT verifies immediate no-retry quarantine on ambiguous provider responses.
 HISTORICAL CHANGELOG: v1.1.0-DUPLICATE-SEND-PREVENTION-CERT guards uncertain in-flight SES outcomes against automatic resend; retries only proven pre-provider errors.\nHISTORICAL CHANGELOG: v1.0.1-BSON-UTC-READBACK-CERT restores UTC to BSON-decoded next-attempt timestamps before submitting the next command.\nHISTORICAL CHANGELOG: v1.0.0-OFFER-DELIVERY-MONGO-CERT covers transaction rollback, isolation, provider acceptance versus delivery, duplicate receipt, lease and bounded retry.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Only synthetic IDs and hashes; no actual candidate PII or communications.
@@ -204,8 +205,64 @@ def test_ambiguous_provider_failure_quarantined_immediately(source):
         "kind": "PROVIDER_OUTCOME_UNCERTAIN_RECONCILIATION_REQUIRED"}) == 1
 
 
+def test_authenticated_ses_event_admission_and_duplicate_receipt(source):
+    """SES event must match real provider message, account, role and source tag."""
+    from hashlib import sha3_256
+    from tools.eos.saas.hr.offer_ses_event_ingestion import (
+        OfferSesEventError, ingest_verified_ses_event,
+    )
+    client, _, registry = source
+    tx(client, lambda session: enqueue(registry, session))
+    tx(client, lambda session: registry.claim(
+        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-1",
+        now=NOW, session=session))
+    tx(client, lambda session: registry.provider_accepted(
+        tenant_id=TENANT, offer_id=OFFER, worker_id="WORKER-1",
+        provider_message_id="ses-provider-message-one",
+        now=NOW+timedelta(seconds=1), session=session))
+    class Sts:
+        def __init__(self, role="offer-ses-events"):
+            self.role = role
+        def get_caller_identity(self):
+            return {"Account": "123456789012",
+                    "Arn": "arn:aws:sts::123456789012:assumed-role/"+self.role+"/session"}
+    role_arn = "arn:aws:iam::123456789012:role/offer-ses-events"
+    correlation = sha3_256((TENANT+"|"+OFFER+"|4").encode()).hexdigest()[:32]
+    event = {
+        "source": "aws.ses", "account": "123456789012", "region": "af-south-1",
+        "id": "ses-event-0011", "detail": {
+            "eventType": "Delivery", "mail": {
+                "messageId": "ses-provider-message-one",
+                "tags": {"offer-correlation": [correlation]},
+            },
+        },
+    }
+    def admit(payload, sts=Sts()):
+        return tx(client, lambda session: ingest_verified_ses_event(
+            event=payload, tenant_id=TENANT, offer_id=OFFER,
+            outbox=registry, session=session, sts_client=sts,
+            expected_iam_role_arn=role_arn,
+            expected_aws_region="af-south-1", now=NOW+timedelta(seconds=2),
+        ))
+    with pytest.raises(OfferSesEventError, match="EXACT_WORKER_ROLE_DENIED"):
+        admit(event, Sts("wrong-role"))
+    with pytest.raises(OfferSesEventError, match="CORRELATION_MISMATCH"):
+        admit({**event, "detail": {**event["detail"], "mail": {
+            **event["detail"]["mail"], "tags": {"offer-correlation": ["wrong"]},
+        }}})
+    with pytest.raises(OfferSesEventError, match="PROVIDER_MESSAGE_MISMATCH"):
+        admit({**event, "detail": {**event["detail"], "mail": {
+            **event["detail"]["mail"], "messageId": "wrong-message",
+        }}})
+    first = admit(event)
+    assert first["delivery_state"] == "DELIVERED" and first["recipient_delivered"] is True
+    again = admit(event)
+    assert again["delivery_state"] == "DELIVERED"
+    assert registry.events.count_documents({"kind": "DELIVERED", "tenant_id": TENANT}) == 1
+
+
 # ARTIFACT: tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
-# VERSION: v1.2.0-AMBIGUOUS-PROVIDER-QUARANTINE-CERT
+# VERSION: v1.3.0-SES-EVENT-ADMISSION-CERT
 # AUTHORITY BOUNDARY: Synthetic persistence only; authenticated IAM and transport admission are separate.
 # TENANT POSTURE: Real RS test enforces independent tenants and rollback semantics.
 # FAIL-CLOSED POSTURE: No provider success without provider receipt; no delivery without admitted provider event.
