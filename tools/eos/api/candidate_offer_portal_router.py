@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 authenticated candidate offer-review HTTP boundary.
-VERSION: v1.1.0-UNIFORM-TENANT-DENIAL
+VERSION: v1.1.1-BSON-TRUST-UTC-BOUNDARY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Connect EOS current candidate identity to exact signed-offer custody and cryptographically verified invitation review, with no acceptance or public PDF access.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_offer_portal_router.py
 COLLABORATION / OWNERSHIP: Canonical EOS authenticated identity, candidate session enrollment, hiring source, protected evidence custody and independent issuer trust.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.1.0-UNIFORM-TENANT-DENIAL prevents offer/source/issuer existence disclosure by returning one external 403 for denied or absent candidate-governed evidence.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API mounts authenticated candidate-only protected review metadata.
+CHANGELOG: v1.1.1-BSON-TRUST-UTC-BOUNDARY restores explicit UTC to trusted MongoDB BSON issuer approval timestamps before strict cryptographic identity validation.\nHISTORICAL CHANGELOG: v1.1.0-UNIFORM-TENANT-DENIAL denies source/issuer/tenant absence uniformly.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API mounts authenticated candidate-only protected review metadata.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: POST token body not logged, no bearer token or protected evidence bytes returned, uniform response denials.
 TENANT BOUNDARY: Exact authenticated principal enrollment, tenant, candidate, current offer revision, approved signed PDF custody and issuer attestation required in one snapshot.
@@ -142,6 +142,15 @@ def _admit_review(*, db: Any, tenant_id: str, offer_id: str,
     )
     if not isinstance(issuer_trust, Mapping):
         raise HTTPException(status_code=403, detail="HR18_CANDIDATE_REVIEW_NOT_ADMITTED")
+    # PyMongo defaults to decoding BSON UTC Date values as naive datetimes.
+    # The issuer-trust collection is protected EOS server evidence, not browser
+    # input. Restore BSON's defined UTC before passing the immutable trust
+    # projection to the strict independent-signature verifier.
+    trusted_issuer = dict(issuer_trust)
+    for timestamp_field in ("approved_at", "valid_from", "valid_until"):
+        value = trusted_issuer.get(timestamp_field)
+        if isinstance(value, datetime) and value.tzinfo is None:
+            trusted_issuer[timestamp_field] = value.replace(tzinfo=timezone.utc)
     review = authorize_candidate_offer_review(
         source=VerifiedCandidateReviewSource(
             tenant_id=tenant_id, offer_id=offer_id, offer_revision=offer.revision,
@@ -161,7 +170,7 @@ def _admit_review(*, db: Any, tenant_id: str, offer_id: str,
         authenticated_session_principal_id=identity.identity_id,
         issuer_attestation=identity_claim,
         issuer_signature_base64=claim_row.get("signature_base64"),
-        approved_issuer_trust=issuer_trust,
+        approved_issuer_trust=trusted_issuer,
         now=now, session=session,
     )
     return {
@@ -215,7 +224,7 @@ def review_candidate_offer(
 
 
 # ARTIFACT: tools/eos/api/candidate_offer_portal_router.py
-# VERSION: v1.1.0-UNIFORM-TENANT-DENIAL
+# VERSION: v1.1.1-BSON-TRUST-UTC-BOUNDARY
 # AUTHORITY BOUNDARY: EOS authenticates session, governed records approve candidate enrollment and issuer; no automatic offer acceptance.
 # TENANT POSTURE: All reads are exact tenant, candidate, principal, offer revision and signed document source.
 # FAIL-CLOSED POSTURE: Missing source/issuer, wrong tenant/session, unsigned PDF or expired invitation denies metadata and never streams bytes.
