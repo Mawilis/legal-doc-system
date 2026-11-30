@@ -1,12 +1,12 @@
 """TITLE: WILSY OS HR16 Founder Corporate Evidence HTTP Certificate
-VERSION: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT
+VERSION: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT
 AUTHORITY: Python EOS synthetic dependency-overridden boundary regression.
 EPITOME: Prove exact Owner/Founder admission, no false director verification,
          private KMS custody, idempotency and transaction-backed immutable receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_corporate_evidence_http.py
 COLLABORATION / OWNERSHIP: founder_corporate_evidence_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT adds read-only exact-tenant IAM assignment and current permission decision tests without tenant switching or granting access.
+CHANGELOG: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT verifies source-specific director readiness, never promoting custody or enquiry to identity evidence.\nHISTORICAL CHANGELOG: v1.3.0-FOUNDER-SELF-ACCESS-INSPECTOR-CERT adds read-only exact-tenant IAM assignment and current permission decision tests without tenant switching or granting access.
 CHANGELOG: v1.3.0-DIRECTOR-READINESS-RECONCILIATION-CERT verifies CIPC certificate, enquiry screenshot, independently reviewed current disclosure remain separated and never create false director/identity authority.\nHISTORICAL CHANGELOG: v1.2.0-CORPORATE-INDEPENDENT-REVIEW-CERT certifies separate principal review, replay, immutable event, false current-identity claims and same-principal denial after business-role switch.
 CHANGELOG: v1.1.0-PRIVATE-S3-READBACK-CERT confirms complete encrypted S3 readback before a custodied receipt and denies corrupt private object content, including after successful PUT.
 CHANGELOG: v1.0.1-BOUNDED-SYNTHETIC-PDF-TEST checks bounded reads under a synthetic low size limit instead of a resource-intensive 8 MiB multipart request; failure semantics remain identical.
