@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY
- * CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY recognizes both EOS supplied maker flag and exact authenticated principal/offer preparer identity when preventing the same person from opening the independent approval action.
+ * VERSION: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH
+ * CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes EOS denied, authentication-required, source-unavailable and pending offer read states before presenting any preparation action, and prevents the misleading retry CTA on a 403.
+ * HISTORICAL CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY guards maker decisions against exact principal and preparer readback.
  * HISTORICAL CHANGELOG: v2.47.2-OFFER-TERMS-SOURCE-BINDING reads actual EOS nested offer terms and independent decision evidence.
  * HISTORICAL CHANGELOG: v2.47.1-HR18-OFFER-SEARCH-PRIMARY moves exact server search into the live offer register.
  * HISTORICAL CHANGELOG: v2.47.0-HR18-ENTERPRISE-OFFER-REGISTER replaces decorative status panels with source-backed offer list, exact record details and guarded actions.
@@ -6133,7 +6134,22 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold tracking-wide text-[#315a84]">Next action</p>
-                    {!offerCandidatesPageVerified||!offerRolesPageVerified
+                    {!offersPageVerified
+                      ? <>
+                        <h4 className="mt-1 text-base font-bold text-[#102a43]">
+                          {datasetReadStates.offers?.status===HR_READ_STATE.ACCESS_DENIED?'Offer access denied'
+                            :datasetReadStates.offers?.status===HR_READ_STATE.AUTHENTICATION_REQUIRED?'Sign in required'
+                            :datasetReadStates.offers?.status===HR_READ_STATE.SOURCE_UNAVAILABLE?'Offer source unavailable'
+                            :'Verifying authorized offers'}
+                        </h4>
+                        <p className="mt-1 text-sm leading-5 text-[#425a73]">
+                          {datasetReadStates.offers?.status===HR_READ_STATE.ACCESS_DENIED?'EOS has not granted this session access to the employer’s offer records. No offer decision is available.'
+                            :datasetReadStates.offers?.status===HR_READ_STATE.AUTHENTICATION_REQUIRED?'An authenticated session is required before offer records or actions can be viewed.'
+                            :datasetReadStates.offers?.status===HR_READ_STATE.SOURCE_UNAVAILABLE?'The source could not be verified. Existing records and permissions have not been inferred.'
+                            :'The authorized offer list is being checked before actions become available.'}
+                        </p>
+                      </>
+                      : !offerCandidatesPageVerified||!offerRolesPageVerified
                       ? <>
                         <h4 className="mt-1 text-base font-bold text-[#102a43]">Verify your hiring sources</h4>
                         <p className="mt-1 text-sm leading-5 text-[#425a73]">Candidate selection and approved requisitions must be current before preparing an offer.</p>
@@ -6148,7 +6164,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           <p className="mt-1 text-sm leading-5 text-[#425a73]">No eligible selected candidate on the current verified pages. Continue from Hiring to choose one.</p>
                         </>}
                   </div>
-                  {!offerCandidatesPageVerified||!offerRolesPageVerified
+                  {!offersPageVerified && [HR_READ_STATE.ACCESS_DENIED,HR_READ_STATE.AUTHENTICATION_REQUIRED].includes(datasetReadStates.offers?.status)
+                    ? null
+                    : (!offersPageVerified||!offerCandidatesPageVerified||!offerRolesPageVerified)
                     ? <button type="button" onClick={()=>loadDashboard()} disabled={isRefreshing}
                         className="min-h-11 rounded-lg bg-[#173c70] px-4 text-sm font-bold text-white hover:bg-[#102c55] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Verify sources</button>
                     : offerReadyCandidates.length===0
@@ -6182,7 +6200,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <p className="mt-0.5 text-xs text-[#425a73]">
                       {offersPageVerified
                         ?`${datasets.offers.total} matching authorized ${datasets.offers.total===1?'offer':'offers'} · ${offerVisibleRows.length} on this page`
-                        :'Verifying authorized offer records…'}
+                        :datasetReadStates.offers?.status===HR_READ_STATE.ACCESS_DENIED?'Offer records denied by EOS'
+                          :datasetReadStates.offers?.status===HR_READ_STATE.AUTHENTICATION_REQUIRED?'Sign in to view offers'
+                          :datasetReadStates.offers?.status===HR_READ_STATE.SOURCE_UNAVAILABLE?'Offer source unavailable'
+                          :'Verifying authorized offer records…'}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2" aria-label="Offer status filters">
@@ -7153,7 +7174,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY
+ * VERSION: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
