@@ -1,12 +1,12 @@
 """TITLE: WILSY HR17 Founder Employment Instruction HTTP Certification
-VERSION: v1.1.0-HR17-REASON-PROPOSAL-CERT
+VERSION: v1.2.0-HR17-POST-AUDIT-CERT
 AUTHORITY: Synthetic exact tenant/IAM harness; no employee or agreement truth.
 EPITOME: Verify audited instruction persistence, source drift, maker authority,
 idempotency, no employee admission and readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr17_founder_employment_instruction_http.py
 COLLABORATION / OWNERSHIP: Founder employment instruction EOS router.
 CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.1.0-HR17-REASON-PROPOSAL-CERT tests real source-bound proposal, invalid and revision-drift denials without state mutation.\nHISTORICAL CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
+CHANGELOG: v1.2.0-HR17-POST-AUDIT-CERT certifies exact decision preflight, execution-correlation event and event readback including tamper denial.\nHISTORICAL CHANGELOG: v1.1.0-HR17-REASON-PROPOSAL-CERT tests real source-bound proposal, invalid and revision-drift denials without state mutation.\nHISTORICAL CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
 COMPLIANCE: AGENTS.md, POPIA section 19.
 SECURITY / PRIVACY POSTURE: No real PII or contracts.
 TENANT BOUNDARY: Exact WILSY synthetic Founder only.
@@ -116,6 +116,61 @@ def test_reason_proposal_denied_for_invalid_or_stale_link(monkeypatch):
     assert not instructions.rows and not events.rows
 
 
+def test_submission_preflight_requires_exact_source_and_no_write(monkeypatch):
+    client, _, _, _, instructions, events = harness(monkeypatch)
+    response = client.get("/api/hr/founder/employment-instructions/submission-preflight",
+                          params={"link_id": LINK_ID})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["decision_authorizations_admitted"] is True
+    assert data["current_staffing_sources"] is True
+    assert data["instruction_committed"] is False
+    assert data["employee_admitted"] is False
+    assert data["position_revision"] == 3
+    assert not instructions.rows and not events.rows
+
+
+def test_submission_preflight_rejects_changed_source(monkeypatch):
+    client, positions, _, _, instructions, events = harness(monkeypatch)
+    positions.rows[0]["revision"] += 1
+    response = client.get("/api/hr/founder/employment-instructions/submission-preflight",
+                          params={"link_id": LINK_ID})
+    assert response.status_code == 409, response.text
+    assert not instructions.rows and not events.rows
+
+
+def test_post_receipt_has_matching_immutable_execution_audit(monkeypatch):
+    client, _, _, _, instructions, events = harness(monkeypatch)
+    response = post(client)
+    assert response.status_code == 201, response.text
+    record = response.json()["record"]
+    assert record["instruction_id"].startswith("FEI-")
+    assert record["execution_id"].startswith("EXEC-")
+    assert len(instructions.rows) == len(events.rows) == 1
+    assert instructions.rows[0]["execution_id"] == events.rows[0]["execution_id"]
+    read = client.get("/api/hr/founder/employment-instructions")
+    assert read.status_code == 200
+    assert read.json()["items"][0]["execution_id"] == record["execution_id"]
+    audit = client.get(
+        "/api/hr/founder/employment-instructions/"+record["instruction_id"]+"/audit")
+    assert audit.status_code == 200, audit.text
+    proof = audit.json()
+    assert proof["execution_id"] == record["execution_id"]
+    assert proof["event_persisted"] is True
+    assert proof["instruction_persisted"] is True
+    assert proof["employee_admitted"] is False
+
+
+def test_missing_or_tampered_audit_denies_certification(monkeypatch):
+    client, _, _, _, _, events = harness(monkeypatch)
+    record = post(client).json()["record"]
+    events.rows[0]["command_fingerprint"] = "INVALID"
+    response = client.get(
+        "/api/hr/founder/employment-instructions/"+record["instruction_id"]+"/audit")
+    assert response.status_code == 409, response.text
+    assert response.json()["detail"] == "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED"
+
+
 def test_persisted_instruction_readback_is_not_employee(monkeypatch):
     client, _, _, _, instructions, events = harness(monkeypatch)
     response = post(client)
@@ -187,7 +242,7 @@ def test_no_acknowledgement_or_past_start_date(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr17_founder_employment_instruction_http.py
-# VERSION: v1.1.0-HR17-REASON-PROPOSAL-CERT
+# VERSION: v1.2.0-HR17-POST-AUDIT-CERT
 # AUTHORITY BOUNDARY: Exact Founder auth, no employment or IAM granted.
 # TENANT POSTURE: Canonical tenant only.
 # FAIL-CLOSED POSTURE: Stale sources, replay conflicts and missing consent deny.
