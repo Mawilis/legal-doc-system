@@ -44,6 +44,38 @@ CHANGELOG:
         - Requires current GLOBAL MFA session plus separately verified signed evidence.
         - Returns 202 when commit/readback is uncertain; never blindly replays a command.
 
+COMPLIANCE:
+    POPIA section 19.
+    GDPR Article 32.
+    SOC 2 CC7.2.
+    ISO 27001.
+
+SECURITY / PRIVACY POSTURE:
+    Durable principal, membership, tenant-business-role, permission, and role
+    assignment truth are composed only by RequireTenantAuthorization. Request
+    headers, JWT role projections, request.state values, Node-side role labels,
+    and caller-supplied profile fields never become business authority. PUT input
+    is schema-bounded and strict persistence independently enforces the same
+    six-field canon. Registry failures fail closed.
+
+TENANT BOUNDARY:
+    X-Tenant-ID is explicit requested scope and never membership evidence.
+    Every activated detail route requires authorized X-Tenant-ID scope to exactly
+    equal path tenant_id before persistence access. Cross-tenant mismatch returns
+    HTTP 403 without registry access. Global tenant listing remains unavailable.
+
+AUTHORITY BOUNDARY:
+    This artifact owns HTTP route composition, request-shape validation, exact
+    path/scope binding, bounded registry invocation, and HTTP failure translation.
+    It does not authenticate callers, establish principal or membership truth,
+    resolve business roles, assign permissions, or independently authorize.
+    Those decisions remain owned by the frozen authorization stack.
+
+STRUCTURAL GOVERNANCE:
+    AGENTS.md v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION.
+    Full-file sovereign artifact.
+    Fail-closed.
+
 HISTORICAL CHANGELOG:
     v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
         - Adds authenticated GET /api/tenants/{tenant_id}/ownership/readiness.
@@ -78,37 +110,6 @@ HISTORICAL CHANGELOG:
     v1.0.4-TENANT-AUTHORITY-CONTAINMENT
         - Contained all five tenant routes before governed authority composition.
 
-COMPLIANCE:
-    POPIA section 19.
-    GDPR Article 32.
-    SOC 2 CC7.2.
-    ISO 27001.
-
-SECURITY / PRIVACY POSTURE:
-    Durable principal, membership, tenant-business-role, permission, and role
-    assignment truth are composed only by RequireTenantAuthorization. Request
-    headers, JWT role projections, request.state values, Node-side role labels,
-    and caller-supplied profile fields never become business authority. PUT input
-    is schema-bounded and strict persistence independently enforces the same
-    six-field canon. Registry failures fail closed.
-
-TENANT BOUNDARY:
-    X-Tenant-ID is explicit requested scope and never membership evidence.
-    Every activated detail route requires authorized X-Tenant-ID scope to exactly
-    equal path tenant_id before persistence access. Cross-tenant mismatch returns
-    HTTP 403 without registry access. Global tenant listing remains unavailable.
-
-AUTHORITY BOUNDARY:
-    This artifact owns HTTP route composition, request-shape validation, exact
-    path/scope binding, bounded registry invocation, and HTTP failure translation.
-    It does not authenticate callers, establish principal or membership truth,
-    resolve business roles, assign permissions, or independently authorize.
-    Those decisions remain owned by the frozen authorization stack.
-
-STRUCTURAL GOVERNANCE:
-    AGENTS.md v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION.
-    Full-file sovereign artifact.
-    Fail-closed.
 ===============================================================================
 """
 
