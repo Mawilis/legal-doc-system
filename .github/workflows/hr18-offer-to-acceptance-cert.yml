@@ -1,11 +1,12 @@
 # TITLE: WILSY HR18 Offer Delivery Evidence Certification
-# VERSION: v1.1.0-HR18-DOCUMENT-AND-DELIVERY-CERT
+# VERSION: v1.2.0-HR18-SERVER-WORKQUEUE-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Exact-head code integrity and real MongoDB offer dispatch outbox tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr18-offer-to-acceptance-cert.yml
 # COLLABORATION / OWNERSHIP: CI for verified offer-dispatch foundation.
 # CERTIFICATION / UPDATE DATE: 2026-11-30
-# CHANGELOG: v1.1.0-HR18-DOCUMENT-AND-DELIVERY-CERT compiles the jurisdiction-aware unsigned PDF renderer and certifies real transactional delivery plus explicit statutory particulars.
+# CHANGELOG: v1.2.0-HR18-SERVER-WORKQUEUE-CERT additionally exercises canonical tenant-scoped offer list filters/sorts and real cross-tenant page totals.
+# HISTORICAL CHANGELOG: v1.1.0-HR18-DOCUMENT-AND-DELIVERY-CERT compiles the jurisdiction-aware unsigned PDF renderer and certifies real transactional delivery plus explicit statutory particulars.
 # HISTORICAL CHANGELOG: v1.0.0-HR18-TRANSACTIONAL-OUTBOX-CERT compiles EOS registry/router and verifies atomic real-Mongo dispatch, replay, isolation, claim and actual receipt separation.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Synthetic records only; no actual email delivery claims.
@@ -22,6 +23,7 @@ on:
       - tools/eos/saas/hr/offer_delivery_outbox.py
       - tools/eos/saas/hr/offer_document_renderer.py
       - tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
+      - tests/integration/test_hr18_offer_workqueue_real_mongo.py
       - tests/unit/test_hr18_offer_document_renderer.py
       - .github/workflows/hr18-offer-to-acceptance-cert.yml
   pull_request:
@@ -30,6 +32,7 @@ on:
       - tools/eos/saas/hr/offer_delivery_outbox.py
       - tools/eos/saas/hr/offer_document_renderer.py
       - tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
+      - tests/integration/test_hr18_offer_workqueue_real_mongo.py
       - tests/unit/test_hr18_offer_document_renderer.py
       - .github/workflows/hr18-offer-to-acceptance-cert.yml
 permissions:
@@ -68,15 +71,15 @@ jobs:
           python -m pip install -r requirements.txt pytest==9.1.1
       - name: Compile production EOS and new certification
         run: |
-          python -m py_compile tools/eos/api/hiring_lifecycle_router.py tools/eos/saas/hr/offer_delivery_outbox.py tools/eos/saas/hr/offer_document_renderer.py tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py tests/unit/test_hr18_offer_document_renderer.py
+          python -m py_compile tools/eos/api/hiring_lifecycle_router.py tools/eos/saas/hr/offer_delivery_outbox.py tools/eos/saas/hr/offer_document_renderer.py tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py tests/integration/test_hr18_offer_workqueue_real_mongo.py tests/unit/test_hr18_offer_document_renderer.py
       - name: Execute real MongoDB transactional custody and isolation tests
-        run: python -m pytest -q tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py tests/unit/test_hr18_offer_document_renderer.py
+        run: python -m pytest -q tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py tests/integration/test_hr18_offer_workqueue_real_mongo.py tests/unit/test_hr18_offer_document_renderer.py
       - name: Stop disposable replica-set
         if: always()
         run: docker rm --force hr18-mongo || true
 
 # ARTIFACT: .github/workflows/hr18-offer-to-acceptance-cert.yml
-# VERSION: v1.1.0-HR18-DOCUMENT-AND-DELIVERY-CERT
+# VERSION: v1.2.0-HR18-SERVER-WORKQUEUE-CERT
 # AUTHORITY BOUNDARY: CI only, synthetic records; EOS owns IAM and provider admission.
 # TENANT POSTURE: Real replica-set certification uses two distinct synthetic tenants.
 # FAIL-CLOSED POSTURE: Any failed source compile, atomicity, replay or provider receipt test fails the job.
