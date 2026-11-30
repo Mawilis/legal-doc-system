@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT
+ * VERSION: v1.16.0-HR18-OFFER-READ-DENIAL-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT asserts source-backed maker-checker guard uses the authenticated principal and verified preparer identity, never a client-only approval shortcut.
+ * CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT verifies denied, missing authentication, unavailable and pending EOS offer source remain distinct and block misleading candidate preparation CTAs.
+ * HISTORICAL CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT rejects same-person offer approval UI.
  * HISTORICAL CHANGELOG: v1.15.1-HR18-CANONICAL-OFFER-TERMS-CERT reads nested EOS offer.terms.
  * HISTORICAL CHANGELOG: v1.15.0-HR18-ENTERPRISE-OFFER-REGISTER-CERT certifies record list, status filters, server search and guarded actions.
  * HISTORICAL CHANGELOG: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION checks single heading and closed advanced tooling.
@@ -19,7 +20,7 @@
  * HISTORICAL CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
  * HISTORICAL CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
  * HISTORICAL CHANGELOG: v1.9.1-OFFERS-GUIDED-COMPOSER-CERT verifies independent three-source read, immutable selected candidate/requisition, generated draft reference and source-gated offer commands.\n * HISTORICAL CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -126,6 +127,21 @@ describe('HR18 Offers final action-first layout acceptance',()=>{
     expect(dashboard).toContain("beginHiringCommand('offerDecision',submitted)");
     expect(dashboard).toContain("beginHiringCommand('offerSend',approved)");
     expect(dashboard).toContain('Dispatch intent is not proof of recipient delivery.');
+  });
+});
+
+describe('HR18 offer authority truth in operating surface',()=>{
+  it('never treats verified candidates as proof of authorized offer access',()=>{
+    expect(dashboard).toContain('!offersPageVerified\n                      ? <>');
+    expect(dashboard).toContain('Offer access denied');
+    expect(dashboard).toContain('Sign in required');
+    expect(dashboard).toContain('Offer source unavailable');
+    expect(dashboard).toContain('EOS has not granted this session access');
+    expect(dashboard).toContain('Existing records and permissions have not been inferred.');
+    expect(dashboard).toContain('Offer records denied by EOS');
+    expect(dashboard).toContain('!offersPageVerified && [HR_READ_STATE.ACCESS_DENIED,HR_READ_STATE.AUTHENTICATION_REQUIRED]');
+    expect(dashboard).toContain('!offersPageVerified||!offerCandidatesPageVerified||!offerRolesPageVerified');
+    expect(dashboard).toContain('const offerVisibleRows=offersPageVerified?datasets.offers.items:[]');
   });
 });
 
@@ -426,7 +442,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT
+ * VERSION: v1.16.0-HR18-OFFER-READ-DENIAL-CERT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
