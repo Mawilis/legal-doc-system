@@ -34,6 +34,10 @@ COLLABORATION / OWNERSHIP:
 CERTIFICATION / UPDATE DATE:
     2026-11-30
 
+FINANCIAL AUTHORITY BOUNDARY: No financial execution authority exists in this artifact.
+    Profile mutation cannot change plan or financial metadata through the strict
+    six-field persistence boundary. Kennel EOS remains exclusive.
+
 CHANGELOG:
     v1.4.0-GOVERNED-FOUNDER-RECOVERY-HTTP
         - Mounts exact Founder-only governed recovery and read-only reconciliation.
@@ -100,10 +104,6 @@ AUTHORITY BOUNDARY:
     It does not authenticate callers, establish principal or membership truth,
     resolve business roles, assign permissions, or independently authorize.
     Those decisions remain owned by the frozen authorization stack.
-
-FINANCIAL AUTHORITY BOUNDARY: No financial execution authority exists in this artifact.
-    Profile mutation cannot change plan or financial metadata through the strict
-    six-field persistence boundary. Kennel EOS remains exclusive.
 
 STRUCTURAL GOVERNANCE:
     AGENTS.md v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION.
