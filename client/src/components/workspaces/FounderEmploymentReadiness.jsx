@@ -874,7 +874,11 @@ export default function FounderEmploymentReadiness({
             ?{title:'Checking corporate evidence access',detail:'The protected CIPC evidence source is being verified.',kind:'EVIDENCE'}
             :currentEvidence.status!=='VERIFIED'
               ?{title:'Verify protected corporate evidence',detail:'Corporate evidence is unavailable; directorship has not been independently established.',kind:'EVIDENCE'}
-              :{title:'Complete independently reviewed corporate evidence',detail:'Current directorship and identity remain unverified; document custody is not an appointment or employment.',kind:'EVIDENCE'};
+              :founderDeclared
+                ?{title:'Founder source declaration recorded',detail:'Your current CIPC evidence and personal declaration are saved. No external reviewer controls this workspace. Any later independent confirmation or employee admission remains a separate step.',kind:'EVIDENCE'}
+                :activeCurrentDisclosure
+                  ?{title:'Review and declare current directorship',detail:'Your current CIPC disclosure is held. Open Corporate evidence to record your own accountable Owner declaration against that official record.',kind:'EVIDENCE'}
+                  :{title:'Register a current CIPC disclosure',detail:'The original Director appointment is documented. A current disclosure is needed before a source-backed Owner declaration.',kind:'EVIDENCE'};
   const nextActionTone=nextAction.kind==='DENIED'?'denied':'pending';
   const evidenceItems=currentEvidence.status==='VERIFIED'?currentEvidence.items:[];
   const securelyHeld=evidenceItems.filter(item=>item.status!=='UPLOAD_PENDING');
