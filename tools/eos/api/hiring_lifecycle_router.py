@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS
+VERSION: v2.5.1-OFFER-PAGE-BACKWARD-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS — Adds authorized server-side status, exact offer/candidate identity filters and expiry-aware sorting to consistent offer pages.
+  v2.5.1-OFFER-PAGE-BACKWARD-CONTRACT — Preserves the V1 unfiltered offer page response shape while emitting explicit sort/filter metadata only for actual filtered requests.
+  HISTORICAL v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS — Adds authorized server-side status, exact offer/candidate identity filters and expiry-aware sorting to consistent offer pages.
   HISTORICAL v2.4.1-TENANT-OFFER-DELIVERY-READBACK — Joins exact-tenant dispatch status into canonical paginated and detail reads so UI cannot infer delivery from SENT.
   HISTORICAL v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
   v2.2.0-POLICY-ROUTED-OFFER-DECISIONS — Couples existing offer submit/decision to exact-tenant policy capacity work edges and immutable events in the same transaction, with limited legacy-source adoption and a capacity-scoped pending offer queue.
@@ -1054,16 +1055,20 @@ async def list_offers(
         return data, total
 
     data, total = _transaction(query)
-    return {
+    page = {
         "items": data,
         "total": total,
         "limit": limit,
         "offset": offset,
         "hasMore": offset + len(data) < total,
-        "sort": sort,
-        "filters": {"status": status.value if status is not None else None,
-                    "offer_id": offer_id, "candidate_id": candidate_id},
     }
+    # The unfiltered canonical response retains its certified V1 envelope;
+    # explicit query metadata is added only for non-default server filters.
+    if status is not None or offer_id is not None or candidate_id is not None or sort != "newest":
+        page["sort"] = sort
+        page["filters"] = {"status": status.value if status is not None else None,
+                           "offer_id": offer_id, "candidate_id": candidate_id}
+    return page
 
 
 @router.get("/offers/{offer_id}")
@@ -1601,7 +1606,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS
+# VERSION: v2.5.1-OFFER-PAGE-BACKWARD-CONTRACT
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
