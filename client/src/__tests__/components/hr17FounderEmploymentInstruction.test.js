@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
- * VERSION: v1.1.1-SUBMISSION-ERROR-READBACK-CERT
+ * VERSION: v1.2.0-DECISION-AUDIT-CERT
  * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
  * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-11-30
- * CHANGELOG: v1.1.1-SUBMISSION-ERROR-READBACK-CERT verifies precise EOS error surfacing and read-only reconciliation of ambiguous POST outcomes.\n * HISTORICAL CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
+ * CHANGELOG: v1.2.0-DECISION-AUDIT-CERT verifies matching decision preflight, 201 receipt, readback, and immutable event correlation before success.\n * HISTORICAL CHANGELOG: v1.1.1-SUBMISSION-ERROR-READBACK-CERT verifies precise EOS error surfacing and read-only reconciliation of ambiguous POST outcomes.\n * HISTORICAL CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
  * COMPLIANCE: AGENTS.md, POPIA section 19.
  * SECURITY / PRIVACY POSTURE: No real employment terms, PII, or secrets.
  * TENANT BOUNDARY: Existing authenticated canonical Founder context only.
@@ -64,10 +64,33 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain("const items=await refreshInstructions()");
     expect(source).toContain("item.link_id===verifiedLink.link_id");
     expect(source).toContain("item.intended_start_date===instructionStart");
-    expect(source).toContain("'POST HTTP '+http");
-    expect(source).toContain("' Do not resubmit until the cause is resolved.'");
-    expect(source).toContain("No matching FEI record was returned by readback.");
+    expect(source).toContain("const http=error?.response?.status;");
+    expect(source).toContain("stage='PREFLIGHT'");
+    expect(source).toContain("stage='POST'");
+    expect(source).toContain("stage='READBACK'");
+    expect(source).toContain("stage='AUDIT'");
+    expect(source).toContain("'HTTP '+http");
+    expect(source).toContain('No automatic repeat submission.');
+    expect(source).toContain("const items=await refreshInstructions()");
     expect(source).not.toContain("'No confirmed persisted instruction. Retry with the same command key after verifying EOS.'");
+  });
+  it('checks dual decision authority and current staffing sources before POST',()=>{
+    expect(source).toContain("api.get('/hr/founder/employment-instructions/submission-preflight'");
+    expect(source).toContain("schema!=='WILSY-FOUNDER-EMPLOYMENT-SUBMISSION-PREFLIGHT/V1'");
+    expect(source).toContain("admission.decision_authorizations_admitted!==true");
+    expect(source).toContain("admission.instruction_committed!==false");
+    expect(source).toContain("stage='POST'");
+  });
+  it('matches real execution receipt and immutable audit before saved status',()=>{
+    expect(source).toContain("response?.status!==201");
+    expect(source).toContain("record?.execution_id");
+    expect(source).toContain("item.execution_id===record.execution_id");
+    expect(source).toContain("api.get(");
+    expect(source).toContain("+'/audit'");
+    expect(source).toContain("data.event_persisted===true && data.instruction_persisted===true");
+    expect(source).toContain("FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED");
+    expect(source).toContain("if(await verifyInstructionAudit(existing))");
+    expect(source).toContain("No duplicate POST issued.");
   });
   it('has functional explicit calendar and leaves employment unadmitted',()=>{
     expect(source).toContain('aria-label="Choose employment start date"');
@@ -82,7 +105,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
-// VERSION: v1.1.1-SUBMISSION-ERROR-READBACK-CERT
+// VERSION: v1.2.0-DECISION-AUDIT-CERT
 // AUTHORITY BOUNDARY: No client approval or employment creation.
 // TENANT POSTURE: Canonical EOS source only.
 // FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.
