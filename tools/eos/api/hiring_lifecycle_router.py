@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.4.1-TENANT-OFFER-DELIVERY-READBACK
+VERSION: v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v2.4.1-TENANT-OFFER-DELIVERY-READBACK — Joins exact-tenant dispatch status into canonical paginated and detail reads so UI cannot infer delivery from SENT.
+  v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS — Adds authorized server-side status, exact offer/candidate identity filters and expiry-aware sorting to consistent offer pages.
+  HISTORICAL v2.4.1-TENANT-OFFER-DELIVERY-READBACK — Joins exact-tenant dispatch status into canonical paginated and detail reads so UI cannot infer delivery from SENT.
   HISTORICAL v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
   v2.2.0-POLICY-ROUTED-OFFER-DECISIONS — Couples existing offer submit/decision to exact-tenant policy capacity work edges and immutable events in the same transaction, with limited legacy-source adoption and a capacity-scoped pending offer queue.
   v2.1.0-EXACT-SCORECARD-READBACK — Adds direct scorecard proof read and bounded paginated interview history with independent exact candidate authorization, avoiding false complete-history claims.
@@ -42,7 +43,7 @@ import hashlib
 import hmac
 import json
 import os
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import boto3
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
@@ -1016,6 +1017,10 @@ async def create_offer(
 async def list_offers(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE_LIMIT),
     offset: int = Query(default=0, ge=0, le=MAX_PAGE_OFFSET),
+    status: OfferStatus | None = Query(default=None),
+    offer_id: str | None = Query(default=None, min_length=1, max_length=180),
+    candidate_id: str | None = Query(default=None, min_length=1, max_length=180),
+    sort: Literal["newest", "oldest", "expiry_soon"] = Query(default="newest"),
     context: TenantAuthorizationContext = Depends(_OFFER_READ),
 ):
     """Read one bounded, offer-authorized page for the exact tenant."""
@@ -1026,6 +1031,8 @@ async def list_offers(
     def query(registry, tx):
         items, total = registry.list_offers(
             tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
+            status=status.value if status is not None else None,
+            offer_id=offer_id, candidate_id=candidate_id, sort=sort,
         )
         outbox = OfferDeliveryOutbox(
             database[OfferDeliveryOutbox.COLLECTION],
@@ -1053,6 +1060,9 @@ async def list_offers(
         "limit": limit,
         "offset": offset,
         "hasMore": offset + len(data) < total,
+        "sort": sort,
+        "filters": {"status": status.value if status is not None else None,
+                    "offer_id": offer_id, "candidate_id": candidate_id},
     }
 
 
@@ -1591,7 +1601,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.4.1-TENANT-OFFER-DELIVERY-READBACK
+# VERSION: v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
