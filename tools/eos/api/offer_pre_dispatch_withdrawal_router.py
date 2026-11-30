@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 independent offer withdrawal API.
-VERSION: v1.0.0-PRE-DISPATCH-WITHDRAWAL-IAM
+VERSION: v1.0.1-ALREADY-EXPOSED-CONFLICT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Offer exception command that requires a dedicated EOS withdraw capability before a reason-bound exact-revision atomic approved-offer withdrawal.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/offer_pre_dispatch_withdrawal_router.py
 COLLABORATION / OWNERSHIP: Mounted by hiring_lifecycle_router, TenantAuthorizationContext, offer_pre_dispatch_withdrawal, HiringLifecycleRegistry, PortalInvitationRegistry and delivery outbox.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-PRE-DISPATCH-WITHDRAWAL-IAM adds strict pre-dispatch withdrawal route with independent IAM; durable audit, replay, reason, tenant and revision owned by canonical EOS.
+CHANGELOG: v1.0.1-ALREADY-EXPOSED-CONFLICT maps suspicious existing sent/accepted source evidence to safe 409 alongside outbox/portal conflicts.\nHISTORICAL CHANGELOG: v1.0.0-PRE-DISPATCH-WITHDRAWAL-IAM introduced independent EOS withdrawal HTTP.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Browser cannot select tenant, principal or delivery state; no external send, public candidate or PII access.
 TENANT BOUNDARY: Tenant/principal derived exclusively from independently authorized current EOS context.
@@ -112,7 +112,8 @@ def withdraw_approved_offer_before_delivery(
             raise HTTPException(status_code=409, detail="HR18_WITHDRAW_REVISION_OR_REPLAY_CONFLICT") from exc
         if code in {"HR18_WITHDRAW_DELIVERY_ALREADY_EXISTS",
                     "HR18_WITHDRAW_PORTAL_INVITATION_EXISTS",
-                    "HR18_WITHDRAW_STATE_NOT_ADMITTED"}:
+                    "HR18_WITHDRAW_STATE_NOT_ADMITTED",
+                    "HR18_WITHDRAW_SOURCE_ALREADY_EXPOSED"}:
             raise HTTPException(status_code=409, detail="HR18_WITHDRAW_NOT_SAFE") from exc
         raise HTTPException(status_code=422, detail="HR18_WITHDRAW_COMMAND_INVALID") from exc
     except HiringLifecycleRegistryError as exc:
@@ -133,7 +134,7 @@ def withdraw_approved_offer_before_delivery(
 
 
 # ARTIFACT: tools/eos/api/offer_pre_dispatch_withdrawal_router.py
-# VERSION: v1.0.0-PRE-DISPATCH-WITHDRAWAL-IAM
+# VERSION: v1.0.1-ALREADY-EXPOSED-CONFLICT
 # AUTHORITY BOUNDARY: Requires newly independently admitted withdraw IAM; not a maker-checker substitute or provider rescission.
 # TENANT POSTURE: Current authenticated tenant/principal only; all persistence queries remain exact tenant.
 # FAIL-CLOSED POSTURE: Sending intent, invitation, stale offer or unapproved permission denies; no production fallback.
