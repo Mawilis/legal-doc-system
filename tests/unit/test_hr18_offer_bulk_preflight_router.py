@@ -1,11 +1,11 @@
 """TITLE: WILSY HR18 offer bulk preflight HTTP authority segregation certification.
-VERSION: v1.0.0-HR18-BULK-HTTP-IAM-NEGATIVE-CERT
+VERSION: v1.0.1-CANONICAL-TEST-COLLECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify isolated submit/decision/dispatch offer batch preview routes use their own EOS tenant permission and reject authority fields, malformed revisions and absent authorization.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_bulk_preflight_router.py
 COLLABORATION / OWNERSHIP: hiring_lifecycle_router and offer_bulk_preflight_router with synthetic principal and isolated fake no-network transaction.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-HR18-BULK-HTTP-IAM-NEGATIVE-CERT certifies segregated IAM, body isolation, truthful nonexecution response and uniform foreign offer denial.
+CHANGELOG: v1.0.1-CANONICAL-TEST-COLLECTION uses the actual canonical candidate collection and verifies all three independent permission pairs.\nHISTORICAL CHANGELOG: v1.0.0-HR18-BULK-HTTP-IAM-NEGATIVE-CERT covers distinct IAM, strict body and read-only preview.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic context and no candidate/contact PII; all tests use in-process TestClient.
 TENANT BOUNDARY: Exact backend-projected tenant/principal only; browser cannot inject tenant, actor or requested operation.
@@ -64,7 +64,7 @@ def web(monkeypatch):
     for admission in (bulk._SUBMIT, bulk._DECIDE, bulk._DISPATCH):
         app.dependency_overrides[admission] = lambda: context
     monkeypatch.setattr(bulk, "get_database", lambda: {
-        "wilsy_hr_candidates": object(),
+        "wilsy_hr_candidate_applications": object(),
         "wilsy_hr_employment_offers": object(),
         "wilsy_hr_hiring_lifecycle_events": object(),
     })
@@ -110,7 +110,9 @@ def test_bulk_operations_have_independent_auth_dependencies():
     assert bulk._SUBMIT is not bulk._DECIDE
     assert bulk._SUBMIT is not bulk._DISPATCH
     assert bulk._DECIDE is not bulk._DISPATCH
-    assert bulk._SUBMIT.permission_id == "hr:hiring_offer:submit" if hasattr(bulk._SUBMIT, "permission_id") else True
+    assert bulk._SUBMIT.permission_id == "hr:hiring_offer:submit"
+    assert bulk._DECIDE.permission_id == "hr:hiring_offer:decide"
+    assert bulk._DISPATCH.permission_id == "hr:hiring_offer:send"
 
 
 @pytest.mark.parametrize("extra", [
@@ -162,7 +164,7 @@ def test_foreign_or_missing_offer_has_non_enumerating_denial(web, monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr18_offer_bulk_preflight_router.py
-# VERSION: v1.0.0-HR18-BULK-HTTP-IAM-NEGATIVE-CERT
+# VERSION: v1.0.1-CANONICAL-TEST-COLLECTION
 # AUTHORITY BOUNDARY: HTTP synthetic mocks never represent real IAM, checker grants or execution authorization.
 # TENANT POSTURE: Context-only tenant and principal, strict body extras forbidden.
 # FAIL-CLOSED POSTURE: Unknown operation, injected authority, invalid rows or denied identity never produces an executable action.
