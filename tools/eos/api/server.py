@@ -220,6 +220,7 @@ from .tenant_authorization_http import TenantAuthorizationContext
 from .hr_document_router import router as hr_document_router
 from .founder_corporate_evidence_router import router as founder_corporate_evidence_router
 from .founder_appointment_link_router import router as founder_appointment_link_router
+from .founder_employment_instruction_router import router as founder_employment_instruction_router
 from .hr_workforce_directory_router import router as hr_workforce_directory_router
 from .hr_organization_lifecycle_router import router as hr_organization_lifecycle_router
 from .hr_organization_business_context_router import router as hr_organization_business_context_router
@@ -1352,6 +1353,7 @@ class WilsyAPIServer:
         app.include_router(hr_document_router)
         app.include_router(founder_corporate_evidence_router)
         app.include_router(founder_appointment_link_router)
+        app.include_router(founder_employment_instruction_router)
         app.include_router(hr_organization_assignment_router)
         app.include_router(hr_organization_business_context_router)
         app.include_router(hr_approval_work_graph_router)
