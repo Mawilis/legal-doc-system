@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS
- * CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes exact-requisition, approved offer-position title, work location and employment type search through canonical EOS filters without invented department, manager or recruiter labels.\n * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
+ * VERSION: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH
+ * CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH gives each authorized offer an accessible ten-stage source-truth lifecycle inspector, truthful next-action guidance and complete status tabs, preserving existing EOS guarded commands without inferring signature, receipt, identity, hiring or IAM.
+ * HISTORICAL CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes canonical source-backed terms and requisition filters.\n * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
  * HISTORICAL CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY guards maker decisions against exact principal and preparer readback.
  * HISTORICAL CHANGELOG: v2.47.2-OFFER-TERMS-SOURCE-BINDING reads actual EOS nested offer terms and independent decision evidence.
  * HISTORICAL CHANGELOG: v2.47.1-HR18-OFFER-SEARCH-PRIMARY moves exact server search into the live offer register.
@@ -6197,6 +6198,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#f1f6fc] px-4 py-3">
                   <div className="min-w-0">
                     <h4 className="text-base font-bold text-[#102a43]">Offer register</h4>
+                    <p className="mt-1 text-xs font-medium leading-5 text-[#425a73]">Select an offer to inspect its governed lifecycle, source evidence and next permitted action.</p>
                     <p className="mt-0.5 text-xs text-[#425a73]">
                       {offersPageVerified
                         ?`${datasets.offers.total} matching authorized ${datasets.offers.total===1?'offer':'offers'} · ${offerVisibleRows.length} on this page`
@@ -6208,7 +6210,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </div>
                   <div className="flex flex-wrap items-center gap-2" aria-label="Offer status filters">
                     {[
-                      ['All',''],['Awaiting decision','SUBMITTED'],['Approved','APPROVED'],['Draft','DRAFT'],
+                      ['All',''],['To prepare','DRAFT'],['To approve','SUBMITTED'],['Approved','APPROVED'],['Dispatched','SENT'],['Accepted','ACCEPTED'],['Declined','DECLINED'],['Rejected','REJECTED'],['Withdrawn','WITHDRAWN'],['Expired','EXPIRED'],
                     ].map(([label,status])=><button key={label} type="button"
                       aria-pressed={offerFilters.status===status}
                       onClick={()=>{
@@ -6280,8 +6282,40 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   ? <div className="divide-y divide-slate-200" role="list" aria-label="Offer records">
                       {offerVisibleRows.map(item=>{
                         const action=item.status==='DRAFT'?'offerSubmit':item.status==='SUBMITTED'?'offerDecision':item.status==='APPROVED'?'offerSend':null;
-                        const actionLabel=item.status==='DRAFT'?'Submit for approval':item.status==='SUBMITTED'?'Review decision':'Queue approved offer';
+                        const actionLabel=item.status==='DRAFT'?'Submit for approval':item.status==='SUBMITTED'?'Review decision':'Queue dispatch';
                         const makerReview=item.status==='SUBMITTED'&&(item.current_principal_is_maker===true || (typeof principalId==='string'&&item.prepared_by_principal_id===principalId));
+                        const state=item.status;
+                        const approvedEvidence=item.decision?.approved===true;
+                        const sentEvidence=['SENT','ACCEPTED','DECLINED','EXPIRED'].includes(state)&&Boolean(item.sent_at);
+                        const recipientDelivery=item.delivery_state==='DELIVERED'&&item.recipient_delivered===true;
+                        const acceptedEvidence=state==='ACCEPTED'&&Boolean(item.acceptance);
+                        const declinedEvidence=state==='DECLINED'&&Boolean(item.decline_evidence);
+                        const closedState=['REJECTED','WITHDRAWN','EXPIRED','DECLINED','ACCEPTED'].includes(state);
+                        const nextInstruction=makerReview?'Await an independent authorized checker'
+                          :state==='DRAFT'?'Submit this draft to the authorized approval queue'
+                          :state==='SUBMITTED'?'Review and record an independent decision'
+                          :state==='APPROVED'?'Authorize dispatch only after document and policy custody checks'
+                          :state==='SENT'&&!recipientDelivery?'Review provider and recipient delivery evidence'
+                          :state==='SENT'?'Await independently verified candidate response'
+                          :state==='ACCEPTED'?'Continue to separately authorized onboarding and employment admission'
+                          :state==='DECLINED'?'Candidate declined · retain response evidence'
+                          :state==='REJECTED'?'Rejected · retain independent decision evidence'
+                          :state==='EXPIRED'?'Expired · any replacement requires governed new terms'
+                          :state==='WITHDRAWN'?'Withdrawn · no further sending or candidate action'
+                          :'Review exact EOS state';
+                        const offerJourney=[
+                          {name:'Authorized opening',description:'Requisition reference held; current headcount and position authority are checked by EOS commands',truth:'reference'},
+                          {name:'Candidate selection',description:'Candidate reference linked; selection evidence is checked against the current candidate source',truth:'reference'},
+                          {name:'Offer preparation',description:'Source-backed terms and offer revision',truth:state==='DRAFT'||Boolean(item.submitted_at)?'verified':'pending'},
+                          {name:'Independent approval',description:approvedEvidence?'Recorded independent approval':'Approval requires an EOS decision from a different authorized principal',truth:approvedEvidence?'verified':state==='REJECTED'?'blocked':'pending'},
+                          {name:'Legal document custody',description:'A signed PDF and approved legal version require separate protected evidence readback',truth:'unverified'},
+                          {name:'Dispatch and delivery',description:recipientDelivery?'Recipient delivery confirmed by receipt':sentEvidence?'Dispatch recorded; recipient receipt must be verified':'Not dispatched',truth:recipientDelivery?'verified':sentEvidence?'pending':'unverified'},
+                          {name:'Candidate identity and document review',description:'Current candidate enrollment, invitation, issuer and PDF digest must be independently admitted',truth:'unverified'},
+                          {name:'Signed response',description:acceptedEvidence?'Acceptance evidence recorded':declinedEvidence?'Decline evidence recorded':'A separately authenticated signed response is required',truth:acceptedEvidence||declinedEvidence?'verified':'unverified'},
+                          {name:'Revisions and exceptions',description:['REJECTED','WITHDRAWN','EXPIRED'].includes(state)?'Terminal offer state recorded; review its immutable history':'Amendments, withdrawal, expiry and resend require separate governed commands',truth:['REJECTED','WITHDRAWN','EXPIRED'].includes(state)?'reference':'unverified'},
+                          {name:'Employment and IAM admission',description:'Offer acceptance is not employment. An independent authorized agreement and admission are required',truth:'unverified'},
+                        ];
+
                         const statusColor=['APPROVED','ACCEPTED'].includes(item.status)?'#065f46'
                           :['SUBMITTED','EXPIRED'].includes(item.status)?'#92400e'
                           :['REJECTED','DECLINED','WITHDRAWN'].includes(item.status)?'#991b1b':'#173c70';
@@ -6322,7 +6356,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 className="min-h-10 rounded-lg bg-[#173c70] px-3 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-55">{actionLabel}</button>}
                               <details className="group relative">
                                 <summary className="flex min-h-10 cursor-pointer items-center rounded-lg border border-[#b8cbe0] bg-white px-3 text-xs font-bold text-[#173c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-                                  Offer details <span className="ml-1 group-open:hidden" aria-hidden="true">▾</span><span className="ml-1 hidden group-open:inline" aria-hidden="true">▴</span>
+                                  Lifecycle and evidence <span className="ml-1 group-open:hidden" aria-hidden="true">▾</span><span className="ml-1 hidden group-open:inline" aria-hidden="true">▴</span>
                                 </summary>
                                 <dl className="mt-2 grid min-w-0 gap-2 rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-xs lg:min-w-[280px]">
                                   <div><dt className="font-bold text-[#425a73]">Candidate reference</dt><dd className="break-all text-[#102a43]">{item.candidate_id}</dd></div>
@@ -6337,6 +6371,33 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                   {item.status==='SENT'&&<div><dt className="font-bold text-[#425a73]">Delivery evidence</dt><dd className="font-semibold text-[#102a43]">{deliveryText}</dd></div>}
                                   {makerReview&&<p className="font-semibold text-amber-950">Independent approval required: current principal submitted this offer.</p>}
                                 </dl>
+                                <div className="mt-3 max-w-[680px] rounded-lg border border-[#c8d7e8] bg-white p-3" data-testid="offer-lifecycle-evidence" aria-label="Ten-stage employment offer lifecycle">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h5 className="text-sm font-bold text-[#102a43]">Governed offer lifecycle</h5>
+                                    <span className="text-xs font-semibold text-[#425a73]">10 evidence gates</span>
+                                  </div>
+                                  <p className="mt-1 text-xs leading-5 text-[#425a73]">Only source-proven stages appear verified. A linked reference is not approval, delivery or admission.</p>
+                                  <ol className="mt-3 divide-y divide-[#e2e8f0]">
+                                    {offerJourney.map((stage,index)=>{
+                                      const stageColor=stage.truth==='verified'?'#065f46':stage.truth==='blocked'?'#991b1b':stage.truth==='pending'?'#92400e':'#425a73';
+                                      const stageBackground=stage.truth==='verified'?'#ecfdf5':stage.truth==='blocked'?'#fef2f2':stage.truth==='pending'?'#fffbeb':'#f1f5f9';
+                                      const stageLabel=stage.truth==='verified'?'Verified':stage.truth==='blocked'?'Not approved':stage.truth==='pending'?'Pending':stage.truth==='reference'?'Linked only':'Evidence required';
+                                      return <li key={stage.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-2.5">
+                                        <div className="min-w-0">
+                                          <p className="text-xs font-bold text-[#102a43]">{index+1}. {stage.name}</p>
+                                          <p className="mt-0.5 text-xs leading-5 text-[#425a73]">{stage.description}</p>
+                                        </div>
+                                        <span className="max-w-[110px] rounded-md border px-2 py-1 text-center text-[11px] font-bold"
+                                          style={{color:stageColor,WebkitTextFillColor:stageColor,backgroundColor:stageBackground,borderColor:stageColor}}>{stageLabel}</span>
+                                      </li>;
+                                    })}
+                                  </ol>
+                                  <div className="mt-3 rounded-md border border-[#bfd2e5] bg-[#eff6ff] p-3">
+                                    <p className="text-[11px] font-bold text-[#173c70]">Next authorized action</p>
+                                    <p className="mt-1 text-xs font-semibold leading-5 text-[#102a43]">{nextInstruction}</p>
+                                  </div>
+                                  {closedState&&<p className="mt-2 text-xs text-[#425a73]">This offer is in a terminal state. Its evidence is retained; it does not authorize a new offer, signature or employment.</p>}
+                                </div>
                               </details>
                             </div>
                           </div>
@@ -7180,7 +7241,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS
+ * VERSION: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
