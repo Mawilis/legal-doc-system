@@ -17,8 +17,10 @@ FINANCIAL AUTHORITY BOUNDARY: None.
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import pytest
+from typing import cast
 from tools.eos.auth.tenant_ownership_first_party_authority import (
     FirstPartyAppointment,
+    AuthenticatedCompanyAppointmentStore,
     FirstPartyAuthorityError,
     FirstPartyGovernanceAnchorAuthority,
 )
@@ -106,7 +108,7 @@ def test_stale_or_missing_currentness_denied() -> None:
 
 def test_missing_appointment_store_denied() -> None:
     with pytest.raises(FirstPartyAuthorityError):
-        FirstPartyGovernanceAnchorAuthority(store=None)
+        FirstPartyGovernanceAnchorAuthority(store=cast(AuthenticatedCompanyAppointmentStore, None))
 
 
 # ARTIFACT: tests/unit/test_tenant_ownership_first_party_authority.py
