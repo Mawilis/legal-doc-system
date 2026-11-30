@@ -1,0 +1,50 @@
+# TITLE: WILSY Owner People compact structure certification
+# VERSION: v1.0.0-OWNER-PEOPLE-ON-DEMAND-STRUCTURE-CERT
+# AUTHORITY: Exact-head UI acceptance of existing EOS-verified Organization source.
+# EPITOME: Test compact records, on-demand search, tenant isolation and production build.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/owner-people-compact-structure-certification.yml
+# COLLABORATION / OWNERSHIP: Owner People Governance UI.
+# CERTIFICATION / UPDATE DATE: 2026-11-30
+# CHANGELOG: v1.0.0-OWNER-PEOPLE-ON-DEMAND-STRUCTURE-CERT certifies source-scoped compact record UX, search and production build.
+# COMPLIANCE: AGENTS.md, POPIA sec 19.
+# SECURITY / PRIVACY POSTURE: Synthetic tests; no tenant data.
+# TENANT BOUNDARY: Existing API auth/capacity checks unchanged.
+# AUTHORITY BOUNDARY: No IAM change or permission synthesis.
+# FINANCIAL AUTHORITY BOUNDARY: No financial commands.
+name: WILSY Owner People Compact Structure Certification
+on:
+  pull_request:
+    paths:
+      - "client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx"
+      - "client/src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx"
+      - "client/src/__tests__/components/hrOwnerPeopleGovernanceRoute.test.js"
+      - ".github/workflows/owner-people-compact-structure-certification.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  owner-people-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci --include=dev --no-audit --no-fund --progress=false
+      - name: Exact-head Owner People tenant isolation and interaction
+        run: npx vitest run src/__tests__/components/hrOwnerPeopleGovernanceRuntime.test.jsx src/__tests__/components/hrOwnerPeopleGovernanceRoute.test.js --maxWorkers=1
+      - name: Production UI build
+        run: npm run build
+# ARTIFACT: owner-people-compact-structure-certification.yml
+# VERSION: v1.0.0-OWNER-PEOPLE-ON-DEMAND-STRUCTURE-CERT
+# AUTHORITY BOUNDARY: UI regression does not grant Owner or HR privileges.
+# TENANT POSTURE: Actual tenant-scoped EOS source admission remains authoritative.
+# FAIL-CLOSED POSTURE: Unverified and denied sources are never displayed as verified.
+# FINANCIAL EXECUTION AUTHORITY: EOS only; no payroll or payment writes.
+# END OF WILSY OS SOVEREIGN ARTIFACT
