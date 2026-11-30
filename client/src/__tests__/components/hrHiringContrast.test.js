@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.13.0-HR18-OFFERS-CONTRAST-REGRESSION
+ * VERSION: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.13.0-HR18-OFFERS-CONTRAST-REGRESSION asserts scoped dark navy Offers heading, filter-label and input colors with WCAG contrast, resisting inherited light/gold HR styles.
+ * CHANGELOG: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION certifies one Offers heading, natively collapsed tenant-keyed advanced tools, zero-count panel suppression and preserved EOS source/action contracts.
+ * HISTORICAL CHANGELOG: v1.13.0-HR18-OFFERS-CONTRAST-REGRESSION protects readable navy on light Offers surfaces.
  * HISTORICAL CHANGELOG: v1.12.1-SOURCE-TRUTH-DISPATCH-CERT aligns prior step-three test with queued-not-delivered offer semantics.
  * HISTORICAL CHANGELOG: v1.12.0-SERVER-QUERY-AND-DELIVERY-CERT verifies canonical server-side offer identity/status/sort controls plus accurate page totals without weakening source readiness.
  * HISTORICAL CHANGELOG: v1.11.1-OFFERS-UNPROVEN-READBACK-CERT asserts visible unproven fallback copy for legacy SENT offers rather than an internal enum expression.
@@ -15,7 +16,7 @@
  * HISTORICAL CHANGELOG: v1.10.1-OFFERS-ACTION-ROUTE-CERT verifies the fourth offer step uses a real authenticated onboarding deep link rather than a stale Offers URL.
  * HISTORICAL CHANGELOG: v1.10.0-COMPACT-OFFERS-CONTRAST-ACTIONS-CERT verifies compact readable offer KPIs, per-source provenance, and actual guarded lifecycle action handlers rather than decorative steps.
  * HISTORICAL CHANGELOG: v1.9.1-OFFERS-GUIDED-COMPOSER-CERT verifies independent three-source read, immutable selected candidate/requisition, generated draft reference and source-gated offer commands.\n * HISTORICAL CHANGELOG: v1.9.0-OFFERS-WORKBENCH-SOURCE-CONTRACT verifies offers cannot appear ready without currently verified selected candidate and approved requisition, with no fake offers or invented admission.\n * HISTORICAL CHANGELOG: v1.8.0-HR16-CANDIDATE-INTAKE-SOURCE-CONTRACT protects actual verified headcount-context heading and copy from pale gold/white text fill on slate surfaces.
- * CHANGELOG: v1.13.0-HR18-OFFERS-CONTRAST-REGRESSION pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
+ * CHANGELOG: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION pins current labeled field bindings, verified role selector, interview-stage gating and explicit non-employment copy without weakening source/evidence checks.
  * CHANGELOG: v1.6.1-HR12-NEUTRAL-HEADCOUNT-ACTIONS asserts independent review and draft submission buttons no longer use amber light-surface styling.
  * CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CONTRAST pins actual first-headcount form selectors to readable navy labels, dark text, slate placeholders and white-on-navy selection against white.
  * CHANGELOG: v1.5.0-HR11-LIGHT-HIRING-CONTRAST asserts readable Hiring metric labels, counts, captions and selection on light white surfaces without inherited gold.
@@ -76,6 +77,52 @@ describe('HR18 Offers light-surface high contrast regression',()=>{
     }
     expect(labels).toContain('text-transform: none !important');
     expect(labels).toContain('letter-spacing: normal !important');
+  });
+});
+
+describe('HR18 Offers final action-first layout acceptance',()=>{
+  it('shows a single Offers heading and uses the canonical header for actual controls',()=>{
+    const start=dashboard.indexOf("activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section");
+    const offers=dashboard.indexOf("activeTab==='offers' && <section",start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(offers).toBeGreaterThan(start);
+    const outer=dashboard.slice(start,offers);
+    const inner=dashboard.slice(offers,dashboard.indexOf('data-testid="offer-next-task"',offers));
+    expect(outer).toContain('id="people-current-heading"');
+    expect(outer).toContain("activeTab==='offers' && <div");
+    expect(outer).toContain("onClick={()=>loadDashboard()}");
+    expect(outer).toContain("onClick={()=>changeTab('candidates')}");
+    expect(inner).not.toContain('<h3');
+    expect(inner).not.toContain('People · Offers</p>');
+    expect(inner).not.toContain('Refresh records');
+    expect(inner).not.toContain('Hiring pipeline</button>');
+    expect(inner).toContain('aria-label="Offer workbench"');
+  });
+
+  it('keeps advanced tools truly collapsed by default and scoped to the tenant',()=>{
+    expect(dashboard).toContain('<details key={tenantScopeKey+\'-offers-advanced\'} className="group');
+    expect(dashboard).toContain('data-testid="offer-tools-disclosure"');
+    expect(dashboard).not.toContain('<details open');
+    expect(dashboard).toContain('Advanced tools <span');
+    expect(dashboard).toContain('group-open:hidden');
+    expect(dashboard).toContain('group-open:inline');
+    expect(dashboard).not.toContain('· expand</span>');
+    expect(dashboard).toContain('aria-label="Search and filter authorized offers"');
+    expect(dashboard).toContain('aria-label="Source readiness"');
+    expect(dashboard).toContain('aria-label="Offer workflow actions"');
+  });
+
+  it('does not fill the empty offer state with four zero-count panels or a redundant footer',()=>{
+    expect(dashboard).toContain('offersPageVerified && datasets.offers.total>0 && <div');
+    expect(dashboard).toContain('aria-label="Current authorized offer page"');
+    expect(dashboard).toContain("!offerCandidatesPageVerified && <p role=\"status\"");
+    expect(dashboard).toContain('No employment offers have been recorded for this employer.');
+    expect(dashboard).toContain('data-testid="offer-next-task"');
+    expect(dashboard).toContain('No eligible selected candidate on the current verified pages.');
+    expect(dashboard).toContain('beginVerifiedOffer(candidate)');
+    expect(dashboard).toContain("beginHiringCommand('offerDecision',submitted)");
+    expect(dashboard).toContain("beginHiringCommand('offerSend',approved)");
+    expect(dashboard).toContain('Dispatch intent is not proof of recipient delivery.');
   });
 });
 
@@ -323,7 +370,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.13.0-HR18-OFFERS-CONTRAST-REGRESSION
+ * VERSION: v1.14.0-HR18-OFFERS-EMPTY-STATE-COMPACTION
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
