@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT
+VERSION: v2.4.1-TENANT-OFFER-DELIVERY-READBACK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
+  v2.4.1-TENANT-OFFER-DELIVERY-READBACK — Joins exact-tenant dispatch status into canonical paginated and detail reads so UI cannot infer delivery from SENT.
+  HISTORICAL v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
   v2.2.0-POLICY-ROUTED-OFFER-DECISIONS — Couples existing offer submit/decision to exact-tenant policy capacity work edges and immutable events in the same transaction, with limited legacy-source adoption and a capacity-scoped pending offer queue.
   v2.1.0-EXACT-SCORECARD-READBACK — Adds direct scorecard proof read and bounded paginated interview history with independent exact candidate authorization, avoiding false complete-history claims.
   v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
@@ -1018,24 +1019,63 @@ async def list_offers(
     context: TenantAuthorizationContext = Depends(_OFFER_READ),
 ):
     """Read one bounded, offer-authorized page for the exact tenant."""
-    items, total = _transaction(lambda registry, tx: registry.list_offers(
-        tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
-    ))
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "HIRING_DATABASE_UNAVAILABLE")
+
+    def query(registry, tx):
+        items, total = registry.list_offers(
+            tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
+        )
+        outbox = OfferDeliveryOutbox(
+            database[OfferDeliveryOutbox.COLLECTION],
+            database[OfferDeliveryOutbox.EVENT_COLLECTION],
+        )
+        data = []
+        for offer in items:
+            row = offer.to_dict()
+            if offer.status in {OfferStatus.SENT, OfferStatus.ACCEPTED}:
+                delivery = outbox.read(tenant_id=context.tenant_id, offer_id=offer.offer_id, session=tx)
+                row["delivery_state"] = delivery["state"] if delivery else "DELIVERY_UNPROVEN_LEGACY"
+                row["recipient_delivered"] = bool(delivery and delivery.get("recipient_delivered_at"))
+                row["provider_accepted"] = bool(delivery and delivery.get("provider_accepted_at"))
+            else:
+                row["delivery_state"] = "NOT_QUEUED"
+                row["recipient_delivered"] = False
+                row["provider_accepted"] = False
+            data.append(row)
+        return data, total
+
+    data, total = _transaction(query)
     return {
-        "items": [item.to_dict() for item in items],
+        "items": data,
         "total": total,
         "limit": limit,
         "offset": offset,
-        "hasMore": offset + len(items) < total,
+        "hasMore": offset + len(data) < total,
     }
 
 
 @router.get("/offers/{offer_id}")
 async def read_offer(offer_id: str, context: TenantAuthorizationContext = Depends(_OFFER_READ)):
     """Read one offer, including terms, only within the authenticated tenant."""
-    return _transaction(lambda registry, tx: registry.get_offer(
-        tenant_id=context.tenant_id, offer_id=offer_id, session=tx,
-    )).to_dict()
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "HIRING_DATABASE_UNAVAILABLE")
+
+    def query(registry, tx):
+        offer = registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        delivery = OfferDeliveryOutbox(
+            database[OfferDeliveryOutbox.COLLECTION],
+            database[OfferDeliveryOutbox.EVENT_COLLECTION],
+        ).read(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        return {**offer.to_dict(),
+                "delivery_state": delivery["state"] if delivery else (
+                    "DELIVERY_UNPROVEN_LEGACY" if offer.status is OfferStatus.SENT else "NOT_QUEUED"),
+                "provider_accepted": bool(delivery and delivery.get("provider_accepted_at")),
+                "recipient_delivered": bool(delivery and delivery.get("recipient_delivered_at"))}
+
+    return _transaction(query)
 
 
 def _offer_work_graph(db: Any) -> OfferApprovalWorkGraph:
@@ -1551,7 +1591,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT
+# VERSION: v2.4.1-TENANT-OFFER-DELIVERY-READBACK
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
