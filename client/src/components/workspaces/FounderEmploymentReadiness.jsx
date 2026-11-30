@@ -207,6 +207,8 @@ const css=`
 .founderEmployment .founderEmployment__uploadNotice--denied{border-color:#e2a5a5;background:#fff0ef;color:#a12622!important;-webkit-text-fill-color:#a12622!important}
 .founderEmployment .founderEmployment__uploadNotice--pending{border-color:#a8c6ec;background:#eaf2ff;color:#194b86!important;-webkit-text-fill-color:#194b86!important}
 .founderEmployment__evidenceHistoryBar button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.founderEmployment__evidencePagination{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.founderEmployment__evidencePagination .founderEmployment__button{min-height:34px;padding:6px 10px}
 .founderEmployment .founderEmployment__disclosure>summary.founderEmployment__disclosureSummary--denied{color:#a12622!important;-webkit-text-fill-color:#a12622!important}
 .founderEmployment .founderEmployment__disclosure>summary.founderEmployment__disclosureSummary--verified{color:#086343!important;-webkit-text-fill-color:#086343!important}
 @media(max-width:820px){.founderEmployment__pulse{grid-template-columns:minmax(0,1fr)}}
@@ -270,6 +272,7 @@ export default function FounderEmploymentReadiness({
   const [documentKey,setDocumentKey]=useState('');
   const [upload,setUpload]=useState({status:'IDLE',message:''});
   const [showEvidenceHistory,setShowEvidenceHistory]=useState(false);
+  const [evidenceHistoryPage,setEvidenceHistoryPage]=useState(0);
   const admitted=tenantId===TENANT && operatingCapacity==='tenant_owner'
     && typeof principalId==='string' && principalId.length>0
     && typeof sessionScope==='string' && sessionScope.length>0;
@@ -353,7 +356,7 @@ export default function FounderEmploymentReadiness({
     }
   },[admitted,scope]);
   useEffect(()=>{void refreshEvidence();return()=>{evidenceSeq.current+=1;}},[refreshEvidence]);
-  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setAddingDisclosure(false);setDateCalendarOpen(false);setUpload({status:'IDLE',message:''});setShowEvidenceHistory(false);},[scope]);
+  useEffect(()=>{setDocumentFile(null);setDocumentDate('');setDocumentKey('');setAddingDisclosure(false);setDateCalendarOpen(false);setUpload({status:'IDLE',message:''});setShowEvidenceHistory(false);setEvidenceHistoryPage(0);},[scope]);
   const submitEvidence=async event=>{
     event.preventDefault();
     const currentScope=scope;
@@ -866,8 +869,12 @@ export default function FounderEmploymentReadiness({
     .forEach(item=>{if(!latestByKind.has(item.document_kind))latestByKind.set(item.document_kind,item);});
   const featuredEvidence=[...latestByKind.values()];
   const featuredIds=new Set(featuredEvidence.map(item=>item.evidence_id));
-  const evidenceHistory=evidenceItems.filter(item=>!featuredIds.has(item.evidence_id));
-  const displayedEvidence=showEvidenceHistory?evidenceItems:featuredEvidence;
+  const evidenceHistory=evidenceItems.filter(item=>!featuredIds.has(item.evidence_id))
+    .sort((a,b)=>Date.parse(b.registered_at)-Date.parse(a.registered_at));
+  const evidenceHistoryPages=Math.ceil(evidenceHistory.length/5);
+  const displayedEvidence=showEvidenceHistory
+    ?[...featuredEvidence,...evidenceHistory.slice(evidenceHistoryPage*5,evidenceHistoryPage*5+5)]
+    :featuredEvidence;
   const directorNextStep=currentDirectorReadiness.status==='VERIFIED'
     ?currentDirectorReadiness.value.next_step:'';
   const directorNextMessage=directorNextStep==='INDEPENDENT_IDENTITY_BINDING_REQUIRED'
@@ -1024,7 +1031,7 @@ export default function FounderEmploymentReadiness({
           </span>
           <button type="button" className="founderEmployment__button"
             aria-expanded={showEvidenceHistory} aria-controls="founder-cipc-evidence-history"
-            onClick={()=>setShowEvidenceHistory(value=>!value)}>
+            onClick={()=>{setShowEvidenceHistory(value=>!value);setEvidenceHistoryPage(0);}}>
             {showEvidenceHistory?'Hide evidence history':'View evidence history ('+evidenceHistory.length+')'}
           </button>
         </div>}
@@ -1043,7 +1050,7 @@ export default function FounderEmploymentReadiness({
               {!uploaded&&<span className="founderEmployment__status founderEmployment__status--ready">
                 Encrypted custody verified
               </span>}
-              <span className={'founderEmployment__status '+(reviewRecorded||held?'founderEmployment__status--attention':'founderEmployment__status--pending')}>
+              <span className={'founderEmployment__status '+(reviewRecorded||held||uploaded?'founderEmployment__status--attention':'founderEmployment__status--pending')}>
                 {uploaded?'Upload incomplete · Retained attempt'
                   :item.document_kind==='CIPC_COR14_1A'&&item.original_director_appointment_documented
                     ?'Original appointment documented'
@@ -1054,7 +1061,16 @@ export default function FounderEmploymentReadiness({
           </div>;
         })}
         </div>
-        
+        {showEvidenceHistory&&evidenceHistoryPages>1&&
+          <nav className="founderEmployment__evidencePagination" aria-label="Corporate evidence history pages">
+            <button type="button" className="founderEmployment__button"
+              disabled={evidenceHistoryPage===0}
+              onClick={()=>setEvidenceHistoryPage(page=>Math.max(0,page-1))}>Previous</button>
+            <span className="founderEmployment__statusInfo">History page {evidenceHistoryPage+1} of {evidenceHistoryPages}</span>
+            <button type="button" className="founderEmployment__button"
+              disabled={evidenceHistoryPage>=evidenceHistoryPages-1}
+              onClick={()=>setEvidenceHistoryPage(page=>Math.min(evidenceHistoryPages-1,page+1))}>Next</button>
+          </nav>}
         {currentDirectorReadiness.status==='UNAVAILABLE'&&<p role="status" className="founderEmployment__statusAttention">
           Director verification check unavailable. Existing certificate custody remains unchanged.
         </p>}
