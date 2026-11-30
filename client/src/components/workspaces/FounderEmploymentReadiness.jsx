@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.6.1-EMPLOYMENT-FORM-LAYOUT
+ * VERSION: v1.7.0-EOS-REASON-INTELLIGENCE
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
+ * CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
  * CHANGELOG: v1.5.0-TASK-FIRST-READINESS puts source-backed completion and next blocker above the fold, collapses detailed audit rows, and retains all independent verification, authorization and link commands.
@@ -68,6 +68,9 @@ const css=`
 .founderEmployment__instructionForm .founderEmployment__dateRow input{width:100%;min-width:0;min-height:44px;box-sizing:border-box}
 .founderEmployment__instructionForm .founderEmployment__dateRow button{flex:none;align-self:stretch;white-space:nowrap;min-height:44px}
 .founderEmployment__instructionReason{box-sizing:border-box;display:block!important;width:100%!important;min-width:0;min-height:94px!important;height:auto;resize:vertical;padding:10px 12px!important;border:1px solid #9db2d1!important;border-radius:8px!important;background:#fff!important;color:#183450!important;-webkit-text-fill-color:#183450!important;font:inherit;font-weight:500!important;line-height:1.45}
+.founderEmployment__reasonReview{display:grid;gap:9px;min-width:0;padding:10px;border:1px solid #cbd9e9;border-radius:9px;background:#f6f9fd}
+.founderEmployment__reasonText{font-size:12px;line-height:1.55;overflow-wrap:anywhere;margin:0!important;white-space:pre-wrap}
+.founderEmployment__reasonReview .founderEmployment__button{justify-self:start;align-self:auto}
 .founderEmployment__instructionReason:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 .founderEmployment__instructionAck{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;font-size:12px!important;font-weight:500!important;line-height:1.5;cursor:pointer}
 .founderEmployment__instructionForm .founderEmployment__instructionAck input[type="checkbox"]{width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px;margin:1px 0 0!important;padding:0!important;accent-color:#146b52}
@@ -148,6 +151,8 @@ export default function FounderEmploymentReadiness({
     const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0')].join('-');
   });
   const [instructionReason,setInstructionReason]=useState('');
+  const [reasonProposal,setReasonProposal]=useState({status:'IDLE',message:'',source:null});
+  const [reasonEditing,setReasonEditing]=useState(false);
   const [instructionAcknowledged,setInstructionAcknowledged]=useState(false);
   const [instructionKey,setInstructionKey]=useState('');
   const [instructionSubmit,setInstructionSubmit]=useState({status:'IDLE',message:''});
@@ -345,7 +350,7 @@ export default function FounderEmploymentReadiness({
   },[scope,admitted]);
   useEffect(()=>{void refreshInstructions();return()=>{instructionSeq.current+=1;}},[refreshInstructions]);
   useEffect(()=>{
-    setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setInstructionAcknowledged(false);
+    setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
     setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
   },[scope]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
@@ -380,11 +385,43 @@ export default function FounderEmploymentReadiness({
     const next=new Date(Date.UTC(instructionYear,instructionMonthNumber-1+delta,1));
     setInstructionMonth(next.toISOString().slice(0,7));
   };
+  const proposeInstructionReason=async()=>{
+    if(!verifiedLink||currentInstructions.status!=='VERIFIED'||existingInstruction
+      ||reasonProposal.status==='PENDING')return;
+    const requested=scope;
+    setReasonProposal({status:'PENDING',message:'Checking approved EOS sources…',source:null});
+    try{
+      const response=await api.get('/hr/founder/employment-instructions/reason-proposal',{
+        headers:{'X-Tenant-ID':TENANT},params:{link_id:verifiedLink.link_id}});
+      if(scopeRef.current!==requested)return;
+      const data=response?.data;
+      if(data?.schema!=='WILSY-FOUNDER-EMPLOYMENT-REASON-PROPOSAL/V1'
+        ||data.tenant_id!==TENANT||data.link_id!==verifiedLink.link_id
+        ||data.position_id!==verifiedLink.position_id
+        ||data.requisition_id!==verifiedLink.requisition_id
+        ||data.position_revision!==verifiedLink.position_revision
+        ||data.requisition_revision!==verifiedLink.requisition_revision
+        ||data.provenance!=='EOS_VERIFIED_POSITION_HEADCOUNT_AND_STAFFING_LINK'
+        ||data.generated_by!=='SOURCE_BOUND_RULES'
+        ||data.requires_human_review!==true||data.employment_admitted!==false
+        ||typeof data.reason!=='string'||data.reason.length<30||data.reason.length>2000){
+        throw Error('FOUNDER_REASON_PROPOSAL_SOURCE_INVALID');
+      }
+      setInstructionReason(data.reason);
+      setReasonEditing(false);
+      setReasonProposal({status:'READY',message:'Suggested from verified EOS position, headcount and staffing records. Review before submitting.',source:data.provenance});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      setReasonProposal({status:'FAILED',message:error?.response?.status===403
+        ?'Your current capacity cannot access the required EOS sources.'
+        :'Cannot verify a proposed reason from current EOS records. No reason was generated.',source:null});
+    }
+  };
   const submitInstruction=async event=>{
     event.preventDefault();
     if(!verifiedLink||currentInstructions.status!=='VERIFIED'||existingInstruction
       ||instructionSubmit.status==='PENDING'||!instructionAcknowledged
-      ||instructionReason.trim().length<30||!/^\\d{4}-\\d{2}-\\d{2}$/.test(instructionStart))return;
+      ||reasonProposal.status!=='READY'||instructionReason.trim().length<30||!/^\\d{4}-\\d{2}-\\d{2}$/.test(instructionStart))return;
     const dateValue=new Date(instructionStart+'T00:00:00Z');
     if(Number.isNaN(dateValue.getTime())||dateValue.toISOString().slice(0,10)!==instructionStart
       ||instructionStart<[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,'0'),String(new Date().getDate()).padStart(2,'0')].join('-'))return;
@@ -771,11 +808,29 @@ export default function FounderEmploymentReadiness({
                 </span>}
               </span>
             </label>
-            <label className="founderEmployment__instructionField"><span>Instruction reason</span>
-              <textarea className="founderEmployment__instructionReason" required minLength={30} maxLength={2000} rows={3}
-                placeholder="Explain the employment agreement preparation request (30 characters minimum)"
-                value={instructionReason} onChange={event=>setInstructionReason(event.target.value)} />
-            </label>
+            <div className="founderEmployment__instructionField">
+              <span>Reason for agreement preparation</span>
+              {reasonProposal.status!=='READY'?
+                <button type="button" className="founderEmployment__button"
+                  onClick={proposeInstructionReason}
+                  disabled={reasonProposal.status==='PENDING'}>
+                  {reasonProposal.status==='PENDING'?'Checking EOS sources…':'Suggest from verified records'}
+                </button>:
+                <div className="founderEmployment__reasonReview">
+                  <p className="founderEmployment__instructionHelp">EOS proposal · Position, approved headcount and staffing link · Review required</p>
+                  {reasonEditing?
+                    <textarea className="founderEmployment__instructionReason" required minLength={30} maxLength={2000} rows={4}
+                      aria-label="Edit proposed instruction reason" value={instructionReason}
+                      onChange={event=>setInstructionReason(event.target.value)} />
+                    :<p className="founderEmployment__reasonText">{instructionReason}</p>}
+                  <button type="button" className="founderEmployment__button"
+                    onClick={()=>setReasonEditing(editing=>!editing)}>
+                    {reasonEditing?'Finish editing':'Edit proposed reason'}
+                  </button>
+                </div>}
+              {reasonProposal.message&&<span className="founderEmployment__instructionHelp"
+                role={reasonProposal.status==='FAILED'?'alert':'status'}>{reasonProposal.message}</span>}
+            </div>
             <label className="founderEmployment__instructionAck">
               <input type="checkbox" checked={instructionAcknowledged}
                 onChange={event=>setInstructionAcknowledged(event.target.checked)} required/>
@@ -783,7 +838,7 @@ export default function FounderEmploymentReadiness({
             </label>
             <div className="founderEmployment__instructionActions">
               <button type="submit" className="founderEmployment__button"
-                disabled={!instructionAcknowledged||!instructionStart||instructionReason.trim().length<30||instructionSubmit.status==='PENDING'}>
+                disabled={!instructionAcknowledged||!instructionStart||reasonProposal.status!=='READY'||instructionReason.trim().length<30||instructionSubmit.status==='PENDING'}>
                 {instructionSubmit.status==='PENDING'?'Recording…':'Request employment agreement'}
               </button>
               <span className="founderEmployment__instructionHelp">A signed agreement and identity-bound acceptance remain separate steps.</span>
@@ -811,7 +866,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.6.1-EMPLOYMENT-FORM-LAYOUT
+// VERSION: v1.7.0-EOS-REASON-INTELLIGENCE
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
