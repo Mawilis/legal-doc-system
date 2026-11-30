@@ -101,8 +101,7 @@ AUTHORITY BOUNDARY:
     resolve business roles, assign permissions, or independently authorize.
     Those decisions remain owned by the frozen authorization stack.
 
-FINANCIAL AUTHORITY BOUNDARY:
-    No financial execution authority exists in this artifact.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution authority exists in this artifact.
     Profile mutation cannot change plan or financial metadata through the strict
     six-field persistence boundary. Kennel EOS remains exclusive.
 
