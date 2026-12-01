@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER
+ * VERSION: v1.5.0-HR19-SELF-PANEL-ATTENDANCE-MOUNT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER supports source-verified panel principal inputs, non-authorizing suggestions and safely prefilled reschedules.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
+ * CHANGELOG: v1.5.0-HR19-SELF-PANEL-ATTENDANCE-MOUNT embeds self-attested panel confirmation and participation with direct EOS readback, no candidate RSVP claims.\n * HISTORICAL CHANGELOG: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER supports source-verified panel principal inputs, non-authorizing suggestions and safely prefilled reschedules.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
  *            candidate-bound appointment composer and revision-checked action
  *            register with exact EOS readback, source errors and scope resets.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -20,6 +20,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import * as hrService from '../../services/hrService';
+import HrInterviewPanelAttendance from './HrInterviewPanelAttendance.jsx';
 
 const ink = '#153654';
 const field = {
@@ -348,6 +349,11 @@ export default function HrInterviewOperationsWorkspace({
               Manage interview
             </button>
           </div>}
+          {record.booking?.panel_principal_ids?.includes(principalId)
+            && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status) &&
+            <HrInterviewPanelAttendance key={record.interview_id+':'+record.revision}
+              tenantId={tenantId} candidateId={candidateId} principalId={principalId}
+              scopeKey={scopeKey} interview={record}/>}
           {activeId === record.interview_id && <div style={{marginTop:12,display:'grid',gap:10}}>
             <label style={{fontSize:12,color:ink}}>Action reason
               <input required maxLength={120} style={field} value={reason}
@@ -379,7 +385,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER
+ * VERSION: v1.5.0-HR19-SELF-PANEL-ATTENDANCE-MOUNT
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
