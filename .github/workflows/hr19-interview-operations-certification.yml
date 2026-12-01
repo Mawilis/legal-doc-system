@@ -1,12 +1,12 @@
 # TITLE: WILSY HR19 Interview Operations Exact-Head Certification
-# VERSION: v1.4.0-HR19-OUTCOME-IAM-CERT
+# VERSION: v1.5.0-HR19-REVIEWER-BROWSERLIKE-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
 #   and certify the exact mounted hiring client with production Vite build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
 # COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.4.0-HR19-OUTCOME-IAM-CERT compiles outcome source, independently bound IAM files and scores/recommendations/selection tests.\n# HISTORICAL CHANGELOG: v1.3.0-HR19-REVIEWER-AUTHORITY-CERT includes exact-tenant panel IAM, invitation source compile and read-only authority denial tests.\n# HISTORICAL CHANGELOG: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT starts a MongoDB replica set and requires persisted HR19 replay, CAS, rollback, and UTC readback.\n# HISTORICAL CHANGELOG: v1.1.0-HR19-AUTHENTICATED-POST-GATE-TEST adds direct post-IAM completion and panel-authority denial regressions.\n# HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE adds exact-head
+# CHANGELOG: v1.5.0-HR19-REVIEWER-BROWSERLIKE-CERT includes source-bound reviewer/checker React test and complete HR19 outcome transport on exact head.\n# HISTORICAL CHANGELOG: v1.4.0-HR19-OUTCOME-IAM-CERT compiles outcome source, independently bound IAM files and scores/recommendations/selection tests.\n# HISTORICAL CHANGELOG: v1.3.0-HR19-REVIEWER-AUTHORITY-CERT includes exact-tenant panel IAM, invitation source compile and read-only authority denial tests.\n# HISTORICAL CHANGELOG: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT starts a MongoDB replica set and requires persisted HR19 replay, CAS, rollback, and UTC readback.\n# HISTORICAL CHANGELOG: v1.1.0-HR19-AUTHENTICATED-POST-GATE-TEST adds direct post-IAM completion and panel-authority denial regressions.\n# HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE adds exact-head
 #   Python compile and contract tests plus locked client production build.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 # SECURITY / PRIVACY POSTURE: Synthetic identities; no live tenant/PDF/candidate data.
@@ -37,6 +37,8 @@ on:
       - tests/integration/test_hr19_interview_sessions_real_mongo.py
       - client/src/components/hr/HrDashboard.jsx
       - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
+      - client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
       - client/src/services/hrService.js
       - .github/workflows/hr19-interview-operations-certification.yml
   pull_request:
@@ -58,6 +60,8 @@ on:
       - tests/integration/test_hr19_interview_sessions_real_mongo.py
       - client/src/components/hr/HrDashboard.jsx
       - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
+      - client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
       - client/src/services/hrService.js
       - .github/workflows/hr19-interview-operations-certification.yml
 
@@ -134,11 +138,13 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - name: Install reproducible client dependencies
         run: npm ci --no-audit --no-fund
+      - name: Test reviewer/checker task-first React source and denial states
+        run: npm run test:run -- src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
       - name: Build exact-head React interview workspace
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
-# VERSION: v1.4.0-HR19-OUTCOME-IAM-CERT
+# VERSION: v1.5.0-HR19-REVIEWER-BROWSERLIKE-CERT
 # AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
 # TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
 # FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
