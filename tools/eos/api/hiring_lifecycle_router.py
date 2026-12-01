@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY
+VERSION: v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES — Mounts tenant-scoped requisition interview plans with separate HR maker and independent HR Director checker commands.
   v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY — Requires exact current interview ID/revision, IN_PROGRESS stage and active assigned panel IAM before any legacy rubric write; candidate-stage grant alone is insufficient.
   v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT mounts candidate-only interview consent behind current separate authenticated portal enrollment; no email delivery authorization is inferred.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Requires exactly source-completed, verified-current interview session before INTERVIEW-to-REFERENCE_CHECK candidate transition; recorded recommendation and selection remain independent.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Blocks candidate SELECTED transition without exact-source approved, independent, fingerprint-verified HR Director interview selection decision and completed source session.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
@@ -76,6 +77,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as INTERVIEW_SESSION_EVENTS,
 )
 from tools.eos.api.interview_session_router import router as interview_session_router
+from tools.eos.api.interview_assessment_plan_router import router as interview_assessment_plan_router
 from tools.eos.api.interview_candidate_portal_router import router as interview_candidate_portal_router
 from tools.eos.api.offer_finance_router import router as offer_finance_router
 from tools.eos.api.candidate_offer_portal_router import router as candidate_offer_portal_router
@@ -158,7 +160,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY"
+VERSION = "v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1817,13 +1819,14 @@ router.include_router(offer_pre_dispatch_withdrawal_router)
 router.include_router(offer_reconciled_expiration_router)
 router.include_router(offer_post_dispatch_rescission_router)
 router.include_router(interview_session_router)
+router.include_router(interview_assessment_plan_router)
 router.include_router(interview_candidate_portal_router)
 
 __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY
+# VERSION: v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
