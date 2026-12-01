@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES
+VERSION: v2.22.0-HR19-RETIRE-UNAPPROVED-LEGACY-SCORING
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v2.22.0-HR19-RETIRE-UNAPPROVED-LEGACY-SCORING — Retires unapproved legacy candidate-revision scorecard POST with 410; keeps historical immutable GET and uses approved-plan per-interview round scoring for new records.
   v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES — Mounts tenant-scoped requisition interview plans with separate HR maker and independent HR Director checker commands.
   v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY — Requires exact current interview ID/revision, IN_PROGRESS stage and active assigned panel IAM before any legacy rubric write; candidate-stage grant alone is insufficient.
   v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT mounts candidate-only interview consent behind current separate authenticated portal enrollment; no email delivery authorization is inferred.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Requires exactly source-completed, verified-current interview session before INTERVIEW-to-REFERENCE_CHECK candidate transition; recorded recommendation and selection remain independent.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Blocks candidate SELECTED transition without exact-source approved, independent, fingerprint-verified HR Director interview selection decision and completed source session.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
@@ -160,7 +161,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES"
+VERSION = "v2.22.0-HR19-RETIRE-UNAPPROVED-LEGACY-SCORING"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -824,95 +825,17 @@ async def record_interview_scorecard(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
     context: TenantAuthorizationContext = Depends(_CANDIDATE_TRANSITION),
 ):
-    """Record an immutable rubric only while the current candidate is in INTERVIEW.
+    """Retire legacy candidate-revision scoring writes; preserve historical reads.
 
-    The existing authenticated candidate-transition capability is required.
-    This limited record of review does not assert interviewer assignment, change
-    candidate stage, approve an offer, or create a workforce relationship.
-    Evidence must be an existing exact-candidate, digest-verified custody record.
+    Source verified round scorecards require current assigned interview, frozen
+    independently approved job-specific plan and KMS evidence under the v2
+    interview scoring route. Returning 410 before opening any source prevents
+    direct API callers from evading that independently governed assessment.
     """
-    database = get_database()
-    if database is None:
-        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
-    scorecards = _interview_registry(database)
-    settings = {
-        "write_concern": WriteConcern(w="majority", j=True),
-        "read_concern": ReadConcern("majority"),
-    }
-    evidence = CandidateEvidenceRegistry(
-        database.get_collection(CANDIDATE_EVIDENCE_COLLECTION, **settings),
-        database.get_collection(CANDIDATE_EVIDENCE_EVENT_COLLECTION, **settings),
+    raise HTTPException(
+        status_code=410,
+        detail="INTERVIEW_APPROVED_ROUND_SCORECARD_REQUIRED",
     )
-    identity = body.evidence_reference.removeprefix("candidate-evidence://")
-    evidence_id, _, evidence_version_id = identity.partition("/")
-
-    def command(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, object]:
-        candidate = registry.get_candidate(
-            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
-        )
-        if candidate.stage is not CandidateStage.INTERVIEW or candidate.revision != body.expected_candidate_revision:
-            raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_STAGE_OR_REVISION_NOT_CURRENT")
-        # A general candidate-transition grant is not reviewer assignment.
-        # Bind the scoring action to the exact current interview and check
-        # every authority again inside this same snapshot transaction.
-        interview_registry = InterviewSessionRegistry(
-            database.get_collection(INTERVIEW_SESSIONS, **settings),
-            database.get_collection(INTERVIEW_SESSION_EVENTS, **settings),
-        )
-        try:
-            interview = interview_registry.get(
-                tenant_id=context.tenant_id,
-                interview_id=body.interview_id, session=tx,
-            )
-        except (InterviewSessionError, KeyError) as error:
-            raise HTTPException(status_code=404, detail="INTERVIEW_SESSION_NOT_FOUND") from error
-        if (interview["candidate_id"] != candidate_id
-            or interview["requisition_id"] != candidate.requisition_id
-            or interview["candidate_revision"] != candidate.revision
-            or interview["revision"] != body.expected_interview_revision
-            or interview["status"] != "IN_PROGRESS"):
-            raise HTTPException(status_code=409, detail="INTERVIEW_SCORING_SESSION_NOT_CURRENT")
-        if context.identity.identity_id not in interview["booking"]["panel_principal_ids"]:
-            raise HTTPException(status_code=403, detail="INTERVIEW_SCORING_PANEL_AUTHORITY_REQUIRED")
-        from tools.eos.api.interview_session_router import _verify_panel_current, InterviewBooking
-        current_booking = InterviewBooking.model_validate({
-            **interview["booking"],
-            "starts_at": interview["booking"]["starts_at"],
-            "ends_at": interview["booking"]["ends_at"],
-        })
-        _verify_panel_current(current_booking, context.tenant_id, tx)
-        try:
-            custody = evidence.get(
-                tenant_id=context.tenant_id, candidate_id=candidate_id,
-                evidence_id=evidence_id, evidence_version_id=evidence_version_id,
-                session=tx,
-            )
-        except CandidateEvidenceRegistryNotFound as error:
-            raise HTTPException(status_code=409, detail="INTERVIEW_EVIDENCE_CUSTODY_REQUIRED") from error
-        if (
-            custody.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
-            or custody.content_digest_sha3_512 != body.evidence_fingerprint
-        ):
-            raise HTTPException(status_code=409, detail="INTERVIEW_EVIDENCE_CUSTODY_INVALID")
-        try:
-            return scorecards.record(
-                tenant_id=context.tenant_id, candidate_id=candidate_id,
-                candidate_revision=candidate.revision,
-                reviewer_principal_id=context.identity.identity_id,
-                idempotency_key=idempotency_key,
-                scores=body.scores, evidence_reference=body.evidence_reference,
-                evidence_fingerprint=body.evidence_fingerprint, session=tx,
-            )
-        except InterviewScorecardConflict as error:
-            raise HTTPException(status_code=409, detail=error.code) from error
-        except InterviewScorecardError as error:
-            status = 422 if error.code in {
-                "INTERVIEW_RUBRIC_INCOMPLETE", "INTERVIEW_RUBRIC_SCORE_INVALID",
-                "INTERVIEW_EVIDENCE_REFERENCE_INVALID", "INTERVIEW_EVIDENCE_DIGEST_INVALID",
-            } else 503
-            raise HTTPException(status_code=status, detail=error.code) from error
-
-    return _transaction(command)
 
 
 @router.get("/candidates/{candidate_id}/interview-scorecards")
@@ -1826,7 +1749,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES
+# VERSION: v2.22.0-HR19-RETIRE-UNAPPROVED-LEGACY-SCORING
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
