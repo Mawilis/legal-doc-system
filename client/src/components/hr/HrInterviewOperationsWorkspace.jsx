@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST
+ * VERSION: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
+ * CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
  * HISTORICAL CHANGELOG: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY replaces the six-column booking form with three guided responsive sections, audited scoped anti-gold contrast rules, accessible duration controls and advanced reviewer identity disclosure. No booking/candidate/invitation truth is inferred.\n * HISTORICAL CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW auto-opens the scheduler when authoritative interview history is empty, and exposes round scoring only after an actual in-progress assigned session.
@@ -44,11 +44,44 @@ const tones = {
   DRAFT: ['#e2e8f0', '#334155'],
   SCHEDULED: ['#dbeafe', '#1e40af'],
   CONFIRMED: ['#dcfce7', '#166534'],
-  IN_PROGRESS: ['#fef3c7', '#92400e'],
+  IN_PROGRESS: ['#f3e8ff', '#6b21a8'],
   COMPLETED: ['#dcfce7', '#166534'],
   CANCELLED: ['#fee2e2', '#991b1b'],
   NO_SHOW: ['#fee2e2', '#991b1b'],
 };
+const calendarConflictErrors = new Set([
+  'INTERVIEW_PANEL_SLOT_ALREADY_RESERVED',
+  'INTERVIEW_PANEL_SLOT_LEGACY_CONFLICT',
+  'INTERVIEW_PANEL_SLOT_CONCURRENT_RESERVATION',
+]);
+/**
+ * @description Translate exact EOS scheduling denials without claiming calendar
+ *   availability or unverified external integrations.
+ * @param {unknown} error - Authorized command response or network error.
+ * @returns {string} A safe, useful user next action.
+ */
+export const describeInterviewSchedulingFailure = error => {
+  const code = error?.response?.data?.detail;
+  if (calendarConflictErrors.has(code)) {
+    return 'The selected interviewer already has an overlapping WILSY interview. Choose another time or authorized panel member and try again. No appointment was changed.';
+  }
+  if (code === 'INTERVIEW_PANEL_SLOT_SOURCE_UNAVAILABLE') {
+    return 'Interviewer availability could not be verified. Refresh the booking before trying again; no appointment has been changed.';
+  }
+  if (error?.response?.status === 403) {
+    return 'EOS denied this interview action. Select an authorized HR capacity or assigned interviewer; no booking was changed.';
+  }
+  if (error?.response?.status === 409) {
+    return 'The interview or its approved source changed. Refresh this candidate and retry the action from the current record.';
+  }
+  if (error?.response?.status >= 500) {
+    return 'Interview service unavailable. Refresh the exact interview before trying again; do not assume the command succeeded.';
+  }
+  return typeof code === 'string' && /^INTERVIEW_[A-Z0-9_]+$/.test(code)
+    ? 'EOS could not admit the interview action ('+code+'). Review the current booking and try again.'
+    : 'Interview action could not be verified. Refresh the source record before trying again.';
+};
+
 const initialForm = {
   interview_type: 'STRUCTURED', channel: 'VIDEO', location_reference: '',
   starts_at: '', ends_at: '', assessment_plan_id:'', panel_principals: '', competency_codes: 'role_competence,problem_solving,communication,professional_conduct',
@@ -99,6 +132,7 @@ export default function HrInterviewOperationsWorkspace({
   const [plans, setPlans] = useState([]);
   const [status, setStatus] = useState('PENDING');
   const [message, setMessage] = useState('');
+  const [commandError,setCommandError] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [busy, setBusy] = useState(false);
   const [activeId, setActiveId] = useState('');
@@ -116,7 +150,7 @@ export default function HrInterviewOperationsWorkspace({
     const generation = ++fence.current;
     setRecords([]);
     setPlans([]);
-    setMessage('');
+    setMessage('');setCommandError(false);
     setStatus(allowed ? 'PENDING' : 'BLOCKED');
     setActiveId('');
     setExpanded(false);
@@ -194,7 +228,7 @@ export default function HrInterviewOperationsWorkspace({
     if (!allowed || busy) return;
     const generation = fence.current;
     setBusy(true);
-    setMessage('');
+    setMessage('');setCommandError(false);
     try {
       if (!commandKey.current) commandKey.current = crypto.randomUUID();
       const proposed = {
@@ -223,9 +257,10 @@ export default function HrInterviewOperationsWorkspace({
       commandKey.current = null;
       setMessage('Interview draft created and verified in EOS. It is not yet scheduled or sent.');
     } catch (error) {
-      if (generation === fence.current) setMessage(
-        error?.response?.data?.detail || error?.message || 'Interview command failed.',
-      );
+      if (generation === fence.current) {
+        setCommandError(true);
+        setMessage(describeInterviewSchedulingFailure(error));
+      }
     } finally {
       if (generation === fence.current) setBusy(false);
     }
@@ -238,7 +273,7 @@ export default function HrInterviewOperationsWorkspace({
     }
     const generation = fence.current;
     setBusy(true);
-    setMessage('');
+    setMessage('');setCommandError(false);
     try {
       if (!commandKey.current) commandKey.current = crypto.randomUUID();
       const payload = {
@@ -266,9 +301,10 @@ export default function HrInterviewOperationsWorkspace({
       commandKey.current = null;
       setMessage('Interview state verified by exact EOS readback. Invitation delivery remains separate.');
     } catch (error) {
-      if (generation === fence.current) setMessage(
-        error?.response?.data?.detail || error?.message || 'Interview command failed.',
-      );
+      if (generation === fence.current) {
+        setCommandError(true);
+        setMessage(describeInterviewSchedulingFailure(error));
+      }
     } finally {
       if (generation === fence.current) setBusy(false);
     }
@@ -518,7 +554,13 @@ export default function HrInterviewOperationsWorkspace({
       {status === 'PENDING' && <p role="status">Checking interview register…</p>}
       {status === 'DENIED' && <p role="alert" style={{color:'#991b1b'}}>Interview access denied.</p>}
       {status === 'UNAVAILABLE' && <p role="alert" style={{color:'#991b1b'}}>Interview source unavailable.</p>}
-      {message && <p role="status" style={{padding:10,borderRadius:7,background:'#e8eff8',color:'#193653'}}>{message}</p>}
+      {message && <p role={commandError?'alert':'status'}
+        style={{padding:'9px 12px',borderRadius:7,fontSize:13,letterSpacing:'normal',
+          textTransform:'none',lineHeight:1.45,
+          background:commandError?'#fef2f2':'#e8eff8',
+          border:commandError?'1px solid #fecaca':'1px solid #cfdaea',
+          color:commandError?'#991b1b':'#193653',
+          WebkitTextFillColor:commandError?'#991b1b':'#193653'}}>{message}</p>}
       {expanded && status === 'VERIFIED' && plans.length===0 &&
         <div role="region" aria-label="Interview booking prerequisite" style={{maxWidth:780,width:'100%',margin:'0 auto',display:'grid',gap:12,padding:'20px',background:'#f5f3ff',border:'1px solid #c4b5fd',borderRadius:12}}>
           <strong style={{color:'#4c1d95',fontSize:16}}>Complete the approved interview standard first</strong>
@@ -627,7 +669,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST
+ * VERSION: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
