@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.71.0-HR20-GUIDED-SCREENING
- * CHANGELOG: v2.71.0-HR20-GUIDED-SCREENING replaces raw transition dropdown and unreadable evidence controls with guided screening decisions and accessible source-bound evidence.
+ * VERSION: v2.71.1-HR20-DECISION-EVIDENCE-RESET
+ * CHANGELOG: v2.71.1-HR20-DECISION-EVIDENCE-RESET clears a previous stage decision's evidence selection whenever outcome changes, and gates save on complete authorized inputs.
+ * HISTORICAL CHANGELOG: v2.71.0-HR20-GUIDED-SCREENING replaces raw transition dropdown and unreadable evidence controls with guided screening decisions and accessible source-bound evidence.
  * HISTORICAL CHANGELOG: v2.70.0-HR20-COMPACT-COLOUR-HIRING collapses redundant Hiring navigation and summary strips, adds stage-coloured work queues and title-cases department names while preserving EOS actions.
  * HISTORICAL CHANGELOG: v2.69.1-HR20-ROLE-TITLE-CONTRAST anchors compact candidate row labels to explicit high-contrast browser ink and a stable candidate-specific selector.
  * HISTORICAL CHANGELOG: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS replaces oversized static candidate dossier with compact on-demand history and source action area; no source revision/PII leakage.
@@ -7591,7 +7592,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         <label key={stage} data-choice={stage} data-selected={hiringForm.target_stage===stage}>
                           <input type="radio" name="candidate-screening-outcome" required value={stage}
                             checked={hiringForm.target_stage===stage}
-                            onChange={()=>setHiringForm(previous=>({...previous,target_stage:stage}))}/>
+                            onChange={()=>{
+                              if (hiringForm.target_stage===stage) return;
+                              candidateEvidenceOperationRef.current=null;
+                              setCandidateEvidenceState(createEmptyCandidateEvidenceState());
+                              setHiringForm(previous=>({...previous,target_stage:stage}));
+                            }}/>
                           <span>{({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',
                             SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'})[stage]}</span>
                         </label>)}
@@ -7665,7 +7671,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     : 'md:col-span-2 rounded-lg border border-white/10 p-3 text-sm text-amber-100'}>
                   {hiringCommandState.detail}
                 </p>}
-                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED')} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
+                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED') || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
               </form>
             </section>
           </div>
@@ -7832,7 +7838,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.71.0-HR20-GUIDED-SCREENING
+ * VERSION: v2.71.1-HR20-DECISION-EVIDENCE-RESET
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
