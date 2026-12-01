@@ -1,12 +1,13 @@
 """TITLE: WILSY HR18 real-Mongo employer-cost and FTE reservation tests.
-VERSION: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT
+VERSION: v1.2.0-HR18-DISPATCH-REVOCATION-GATE-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Contract-test source-bounded Finance decisions, salary bands, capacity
          CAS, tenant isolation, terminal release and same-session event evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_finance_commitments_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 offer funding source registry and Mongo replica-set CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT seeds immutable approved headcount authority and checks budget/FTE ceiling against it.
+CHANGELOG: v1.2.0-HR18-DISPATCH-REVOCATION-GATE-CERT validates missing and revoked funding during dispatch and rejects allocation FTE beyond approved headcount.
+HISTORICAL CHANGELOG: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT seeds immutable approved headcount authority and checks budget/FTE ceiling against it.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-REAL-MONGO-CERT introduces fail-closed unit cost
            and transaction-backed monetary/FTE capacity tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -247,8 +248,46 @@ def test_second_offer_cannot_take_consumed_allocation(harness):
     assert db[RESERVATIONS].count_documents({"tenant_id": TENANT}) == 1
 
 
+def test_approved_offer_dispatch_requires_active_unrevoked_finance_reservation(harness):
+    """Approved status alone is insufficient for employer document dispatch."""
+    client, db, registry = harness
+    _seed(db)
+    approved = _offer()
+    approved.status.value = "APPROVED"
+    approved.revision = 3
+    with client.start_session() as session:
+        with pytest.raises(OfferFundingConflict, match="OFFER_FINANCE_ACTIVE_RESERVATION_REQUIRED"):
+            session.with_transaction(lambda tx: registry.require_active(
+                tenant_id=TENANT, offer=approved, session=tx, occurred_at=NOW,
+            ))
+    _reserve(client, registry)
+    with client.start_session() as session:
+        result = session.with_transaction(lambda tx: registry.require_active(
+            tenant_id=TENANT, offer=approved, session=tx, occurred_at=NOW,
+        ))
+    assert result["status"] == "RESERVED"
+    db[FINANCE_DECISIONS].update_one({"tenant_id": TENANT}, {"$set": {"status": "REVOKED"}})
+    with client.start_session() as session:
+        with pytest.raises(OfferFundingConflict, match="OFFER_FINANCE_APPROVAL_REVOKED"):
+            session.with_transaction(lambda tx: registry.require_active(
+                tenant_id=TENANT, offer=approved, session=tx, occurred_at=NOW,
+            ))
+
+
+def test_allocation_must_not_exceed_source_authorized_headcount(harness):
+    """Finance cannot invent two FTE where immutable requisition permits one."""
+    client, db, registry = harness
+    _seed(db)
+    db[ALLOCATIONS].update_one({"tenant_id": TENANT}, {"$set": {
+        "authorized_fte": 2, "available_fte": 2,
+    }})
+    with pytest.raises(OfferFundingConflict, match="OFFER_FINANCE_ALLOCATION_HEADCOUNT_MISMATCH"):
+        _reserve(client, registry)
+    assert db[RESERVATIONS].count_documents({}) == 0
+
+
 # ARTIFACT: tests/integration/test_hr18_offer_finance_commitments_real_mongo.py
-# VERSION: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT
+# VERSION: v1.2.0-HR18-DISPATCH-REVOCATION-GATE-CERT
 # AUTHORITY BOUNDARY: No test-created policy represents live Finance authority.
 # TENANT POSTURE: Exact scoped source and event assertions use disposable data.
 # FAIL-CLOSED POSTURE: Missing Finance source, capacity and terminal state deny.
