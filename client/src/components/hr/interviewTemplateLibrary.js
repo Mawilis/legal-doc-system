@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Cross-Industry Structured Interview Template Library
- * VERSION: v1.0.0-HR20-OCCUPATIONAL-FAMILY-STARTERS
+ * VERSION: v1.0.1-HR20-FAMILY-MATCH-PRECEDENCE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Original, editable structured interview starters spanning broad occupational families; no fabricated employer job analysis.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/interviewTemplateLibrary.js
  * COLLABORATION / OWNERSHIP: HrInterviewPlanWorkbench; approved requisition intake; EOS interview plans.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR20-OCCUPATIONAL-FAMILY-STARTERS adds diverse occupational-family templates and title-matching recommendations with safe generic fallback.
+ * CHANGELOG: v1.0.1-HR20-FAMILY-MATCH-PRECEDENCE prioritizes specific occupational families over generic executive and technology title words.
+ * HISTORICAL CHANGELOG: v1.0.0-HR20-OCCUPATIONAL-FAMILY-STARTERS adds diverse occupational-family templates and title-matching recommendations with safe generic fallback.
  * COMPLIANCE: AGENTS.md; ISO 30405:2023 as reference guidance; WCAG 2.2 AA; POPIA Section 19.
  * SECURITY / PRIVACY POSTURE: Public, original template text only; no applicant personal data or external lookup.
  * TENANT BOUNDARY: No tenant data stored in catalogue; live approval and access remain in EOS.
@@ -62,8 +63,14 @@ export function listInterviewTemplates(){
 export function recommendInterviewTemplate(title){
   const normalized=typeof title==='string'?title.trim():'';
   if(!normalized)return 'general';
-  const found=catalogue.find(row=>row.pattern && row.pattern.test(normalized));
-  return found?.id||'general';
+  // Domain-specific family evidence outranks generic leadership words such as "director".
+  // Exact specialist matches also outrank broad matches such as "software".
+  const preferred=['human-resources','architect','health-clinical','health-support','finance',
+    'legal','science','education','community','security','construction','maintenance',
+    'manufacturing','logistics','agriculture','hospitality-food','facilities','personal',
+    'sales','administration','media','engineering','technology','military','executive'];
+  const matches=catalogue.filter(row=>row.pattern && row.pattern.test(normalized));
+  return matches.sort((left,right)=>preferred.indexOf(left.id)-preferred.indexOf(right.id))[0]?.id||'general';
 }
 
 /**
@@ -91,7 +98,7 @@ export function createInterviewTemplateDraft(id){
 }
 
 /* ARTIFACT: client/src/components/hr/interviewTemplateLibrary.js
- * VERSION: v1.0.0-HR20-OCCUPATIONAL-FAMILY-STARTERS
+ * VERSION: v1.0.1-HR20-FAMILY-MATCH-PRECEDENCE
  * AUTHORITY BOUNDARY: No template grants EOS permission or job-analysis approval.
  * TENANT POSTURE: No cross-tenant persisted data; this is read-only original catalogue text.
  * FAIL-CLOSED POSTURE: Unknown explicit template ID returns null; unknown title recommends universal draft only.
