@@ -1,11 +1,11 @@
 # TITLE: WILSY HR21 Protected Calendar ECS Worker Dormant Activation
-# VERSION: v1.0.0-HR21-DORMANT-SCHEDULER-DEPLOYMENT
+# VERSION: v1.0.1-HR21-PRIVATE-NETWORK-DORMANT-DEPLOYMENT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Parameterized immutable image ECS worker and deliberately DISABLED periodic schedule.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infrastructure/aws/hr21-calendar-worker-dormant.yaml
 # COLLABORATION / OWNERSHIP: HR21 privileged runner, provider OAuth registry, KMS, Atlas, ECS and EventBridge Scheduler.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.0.0-HR21-DORMANT-SCHEDULER-DEPLOYMENT adds bounded, dormant provider dispatch orchestration without enabling provider writes.
+# CHANGELOG: v1.0.1-HR21-PRIVATE-NETWORK-DORMANT-DEPLOYMENT requires non-public Fargate networking and identifies runtime as nonproduction; deployed NAT/static Atlas egress is separately required.\n# HISTORICAL CHANGELOG: v1.0.0-HR21-DORMANT-SCHEDULER-DEPLOYMENT adds bounded, dormant provider dispatch orchestration without enabling provider writes.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Existing secret ARN references only; no OAuth values or runtime tokens in source.
 # TENANT BOUNDARY: Explicit one-tenant runtime binding; no cross-tenant scheduling.
@@ -58,7 +58,7 @@
     },
     "SubnetIds": {
       "Type": "List<AWS::EC2::Subnet::Id>",
-      "Description": "Subnets with verified Atlas and provider network access"
+      "Description": "Private subnets with verified NAT/static Atlas and Google/Graph HTTPS egress"
     },
     "SecurityGroupId": {
       "Type": "AWS::EC2::SecurityGroup::Id",
@@ -204,7 +204,7 @@
             "Environment": [
               {
                 "Name": "WILSY_ENV",
-                "Value": "production"
+                "Value": "nonproduction"
               },
               {
                 "Name": "WILSY_HR21_CALENDAR_KMS_KEY_ID",
@@ -367,7 +367,7 @@
             "LaunchType": "FARGATE",
             "NetworkConfiguration": {
               "AwsvpcConfiguration": {
-                "AssignPublicIp": "ENABLED",
+                "AssignPublicIp": "DISABLED",
                 "Subnets": {
                   "Ref": "SubnetIds"
                 },
@@ -409,7 +409,7 @@
   }
 }
 # ARTIFACT: infrastructure/aws/hr21-calendar-worker-dormant.yaml
-# VERSION: v1.0.0-HR21-DORMANT-SCHEDULER-DEPLOYMENT
+# VERSION: v1.0.1-HR21-PRIVATE-NETWORK-DORMANT-DEPLOYMENT
 # AUTHORITY BOUNDARY: Stack remains dormant; no live event or invitation asserted.
 # TENANT POSTURE: Explicit tenant and approved image, no fallback.
 # FAIL-CLOSED POSTURE: Missing secrets/KMS/image/Atlas network prevents activation.
