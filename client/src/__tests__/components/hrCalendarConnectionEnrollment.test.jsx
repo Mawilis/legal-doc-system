@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR21 calendar enrollment React acceptance certification
- * VERSION: v1.3.0-HR21-CALENDAR-HEADER-UTILITY-CERT
+ * VERSION: v1.3.1-HR21-CALENDAR-RENDERED-ERROR-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify own-principal calendar connection work and EOS denial handling.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
  * COLLABORATION / OWNERSHIP: HrCalendarConnectionEnrollment and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR21-CALENDAR-HEADER-UTILITY-CERT checks collapsed navigation, on-demand provider options and source-backed denied and connected states.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-SEMANTIC-COMPACT-COPY-CERT locks in legible compact consent summary and actionable failed status without implying provider delivery.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-CALLBACK-CERT exercises one-use provider callbacks across React StrictMode effect restart and source identity mismatch denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT tests source read, 403
+ * CHANGELOG: v1.3.1-HR21-CALENDAR-RENDERED-ERROR-CERT ensures exact denial appears once in expanded control, with no duplicate alert line and stable compact hooks.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-CALENDAR-HEADER-UTILITY-CERT checks collapsed navigation, on-demand provider options and source-backed denied and connected states.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-SEMANTIC-COMPACT-COPY-CERT locks in legible compact consent summary and actionable failed status without implying provider delivery.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-CALLBACK-CERT exercises one-use provider callbacks across React StrictMode effect restart and source identity mismatch denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT tests source read, 403
  *   handling and authenticated revision-fenced disconnection without OAuth tokens.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic IDs only, no real credentials.
@@ -66,9 +66,11 @@ describe('HR21 calendar enrollment source truth',()=>{
     render(<HrCalendarConnectionEnrollment tenantId={tenant} principalId={actor}/>);
     expect(await screen.findByText('Connection not verified'))
       .toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Calendar unavailable.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(document.querySelector('.hr21-calendar-menu')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:/^Connect/}));
-    expect(screen.getByText(/EOS denied calendar enrollment/)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/EOS denied calendar enrollment/);
+    expect(document.querySelectorAll('.hr21-calendar-menu')).toHaveLength(1);
     expect(screen.queryByText(/No active calendar connection verified/))
       .not.toBeInTheDocument();
   });
@@ -130,7 +132,7 @@ describe('HR21 calendar enrollment source truth',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
- * VERSION: v1.3.0-HR21-CALENDAR-HEADER-UTILITY-CERT
+ * VERSION: v1.3.1-HR21-CALENDAR-RENDERED-ERROR-CERT
  * AUTHORITY BOUNDARY: Only real EOS source and capacity affect state.
  * TENANT POSTURE: Current principal and tenant verified in transport calls.
  * FAIL-CLOSED POSTURE: Denials and outages never synthesize success.
