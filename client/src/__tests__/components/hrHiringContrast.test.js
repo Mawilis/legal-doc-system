@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR
+ * VERSION: v1.27.0-HR20-GUIDED-SCREENING-UX
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * HISTORICAL CHANGELOG: v1.26.0-HR20-COMPACT-HIRING-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR protects consolidated Hiring navigation, source-backed candidate commands and contrast-safe compact stage filters.
+ * CHANGELOG: v1.27.0-HR20-GUIDED-SCREENING-UX verifies high-contrast, outcome-specific candidate screening with evidence-gated EOS stage commands.
+ * HISTORICAL CHANGELOG: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR protects consolidated Hiring navigation, source-backed candidate commands and contrast-safe compact stage filters.
  * HISTORICAL CHANGELOG: v1.25.1-HR20-COMPACT-ACTIVITY-CONTRAST protects recruiter-first copy and compact candidate action surfaces; removes brittle retired backend-facing label expectations.
  * HISTORICAL CHANGELOG: v1.25.0-HR20-TASK-FIRST-HIRING-CONTRAST replaces retired KPI assertions with source-backed Hiring action toolbar and high-contrast readable filter acceptance.
  * HISTORICAL CHANGELOG: v1.24.4-HR20-EXPLICIT-422-FEEDBACK certifies truthful candidate-create validation errors and signed-header transport preservation.
@@ -594,7 +595,9 @@ describe('HR06 readable governed Hiring',()=>{
   it('uses governed encrypted applicant intake without manufacturing identities or accepting manual record IDs',()=>{
     expect(dashboard).toContain('<ShieldCheck size={16} /> People · Hiring</span>');
     expect(dashboard).toContain("candidateCreate:'Add candidate'");
-    expect(dashboard).toContain("candidateTransition:'Record candidate stage'");
+    expect(dashboard).toContain("candidateTransition:({SCREENING:'Start screening'");
+    expect(dashboard).toContain("className=\"screeningOutcomes md:col-span-2\"");
+    expect(dashboard).toContain("'wilsyScreeningDecision'");
     expect(dashboard).toContain("offerSubmit:'Submit for approval'");
     expect(dashboard).not.toContain('Run EOS command');
     expect(dashboard).toContain('htmlFor="wilsy-candidate-given"');
@@ -635,7 +638,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR
+ * VERSION: v1.27.0-HR20-GUIDED-SCREENING-UX
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
