@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated HR interview-calendar OAuth enrollment.
-VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
+VERSION: v1.2.0-HR21-SELF-CALENDAR-AUTHORITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Start and finish principal-bound Google/Microsoft calendar consent,
     KMS-seal verified tokens, inspect own connections, and revoke by revision.
@@ -7,14 +7,14 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Canonical hiring router, tenant authorization,
     pinned OAuth provider, protected Mongo registry and KMS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY exposes bounded exact authenticated principal calendar connections so UX can recover enrollment across browser sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
+CHANGELOG: v1.2.0-HR21-SELF-CALENDAR-AUTHORITY binds personal provider consent/revoke to existing HR candidate read authority instead of candidate-stage transition, preserving exact principal/tenant, one-use OAuth and KMS custody.\nHISTORICAL CHANGELOG: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY exposes bounded exact authenticated principal calendar connections so UX can recover enrollment across browser sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
     principal-scoped consent start/complete/read/revoke with one-use state, PKCE,
     configured exact HTTPS redirect, pinned exchange and KMS encrypted custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No OAuth tokens, code, verifier, KMS ciphertext or
     client secret in HTTP readback; no authorization-code URL in logs.
 TENANT BOUNDARY: Every state and connection read/write uses context.tenant_id.
-AUTHORITY BOUNDARY: Existing candidate-transition IAM additionally gates
+AUTHORITY BOUNDARY: Existing authenticated hiring-read IAM additionally gates
     self-enrollment; this router grants no HR or provider authorization.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution.
 """
@@ -43,16 +43,16 @@ from tools.eos.saas.hr.interview_calendar_oauth_provider import (
 )
 
 router=APIRouter(tags=["Hiring Calendar Enrollment"])
-_MANAGE=RequireTenantAuthorization(
-    "hr:hiring_candidate:transition", "hr_hiring_candidate_transition",
-    platform_employer_permission_id="platform_employer:hiring_candidate:transition",
-    platform_employer_operation="platform_employer_hiring_candidate_transition",
-)
-_READ=RequireTenantAuthorization(
+# Personal calendar consent is not authority to advance a candidate.
+# Both HR Manager and HR Director use existing separately possessed hiring read
+# rights; exact tenant/principal one-use consent and KMS custody still apply.
+_SELF_CALENDAR=RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
     platform_employer_permission_id="platform_employer:hiring_candidate:read",
     platform_employer_operation="platform_employer_hiring_candidate_read",
 )
+_MANAGE=_SELF_CALENDAR
+_READ=_SELF_CALENDAR
 
 
 class StrictBody(BaseModel):
@@ -242,7 +242,7 @@ async def revoke_calendar_connection(
 
 
 # ARTIFACT: tools/eos/api/interview_calendar_oauth_router.py
-# VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
+# VERSION: v1.2.0-HR21-SELF-CALENDAR-AUTHORITY
 # AUTHORITY BOUNDARY: Existing EOS IAM and own-principal connection constraints.
 # TENANT POSTURE: State, token custody, read and revocation exact-tenant.
 # FAIL-CLOSED POSTURE: No state replay, unverified provider token or synthetic consent.
