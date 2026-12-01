@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.18.1-HR18-CANONICAL-SOURCE-RETRY-TRANSPORT
+ * VERSION: v1.19.0-HR18-ALWAYS-NETWORK-OFFERS-GET
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
- *   v1.18.1-HR18-CANONICAL-SOURCE-RETRY-TRANSPORT disables redundant legacy Axios backoff only on authenticated canonical hiring Offers/Candidates GET; isolated hiring circuit and explicit operator retry continue to control request attempts without IAM, tenant, command or response-contract bypass.\n *   HISTORICAL v1.18.0-HR18-ISOLATED-HIRING-SOURCE-CIRCUITS keeps protected candidate and offers GET reads independently retryable from legacy HR source outages while the deliberate Offers recovery resets only hiring source backoffs.\n *   HISTORICAL v1.17.1-HR18-EXPLICIT-OFFERS-SOURCE-RETRY allows user-initiated retry after a local Offers read backoff, without changing unrelated HR transport or overriding EOS IAM/source truth.\n *   HISTORICAL v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION keeps canonical offers GET recovery independent of unrelated legacy HR transport outages, retaining exact tenant, HTTP denial and strict page validation.\n *   HISTORICAL v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
+ *   v1.19.0-HR18-ALWAYS-NETWORK-OFFERS-GET ensures every authenticated canonical offers-page GET is attempted against EOS even if the local operational circuit is open; other HR circuits and all server IAM/tenant checks remain intact, and failed source responses still reject.\n *   HISTORICAL v1.18.1-HR18-CANONICAL-SOURCE-RETRY-TRANSPORT disables redundant legacy Axios backoff only on authenticated canonical hiring Offers/Candidates GET; isolated hiring circuit and explicit operator retry continue to control request attempts without IAM, tenant, command or response-contract bypass.\n *   HISTORICAL v1.18.0-HR18-ISOLATED-HIRING-SOURCE-CIRCUITS keeps protected candidate and offers GET reads independently retryable from legacy HR source outages while the deliberate Offers recovery resets only hiring source backoffs.\n *   HISTORICAL v1.17.1-HR18-EXPLICIT-OFFERS-SOURCE-RETRY allows user-initiated retry after a local Offers read backoff, without changing unrelated HR transport or overriding EOS IAM/source truth.\n *   HISTORICAL v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION keeps canonical offers GET recovery independent of unrelated legacy HR transport outages, retaining exact tenant, HTTP denial and strict page validation.\n *   HISTORICAL v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
  *   HISTORICAL v1.15.0-HR18-OFFERS-SOURCE-FACETS exposes source-only offer facets.\n *   HISTORICAL v1.14.0-HR18-OFFERS-QUERY-FILTERS supports status, offer/candidate identity and sorting.\n *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
  *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
  *   v1.12.0-EXACT-SCORECARD-READBACK adds direct immutable scorecard proof and bounded read envelopes with accurate total/hasMore metadata.
@@ -193,7 +193,11 @@ const getResource = async (endpoint, tenantId, params = {}, successEvent, failur
     || endpoint === '/hr/hiring/candidates';
   const sourceCircuit = endpoint === '/hr/hiring/offers' ? offerReadCircuit
     : endpoint === '/hr/hiring/candidates' ? candidateReadCircuit : hrCircuit;
-  if (!sourceCircuit.allow()) {
+  // Canonical Offers is a primary operating source, not a background feed.
+  // It must always reach the EOS transport on an authenticated read attempt;
+  // a locally tripped circuit must not silently hide the request from Network.
+  // HTTP 401/403, server 404/503 and malformed source responses still reject.
+  if (endpoint !== '/hr/hiring/offers' && !sourceCircuit.allow()) {
     const error = createHrTransportError('HR_API_CIRCUIT_OPEN', 503);
     await softLogError(error, `get${endpoint}`, scopedTenantId, failureEvent);
     throw error;
@@ -1296,7 +1300,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.18.1-HR18-CANONICAL-SOURCE-RETRY-TRANSPORT
+ * VERSION: v1.19.0-HR18-ALWAYS-NETWORK-OFFERS-GET
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
