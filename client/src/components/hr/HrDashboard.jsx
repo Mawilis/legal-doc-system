@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER
- * CHANGELOG: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER places the decision record and generated assessment before the upload-and-verify action, keeping the stage review in task order.
+ * VERSION: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP
+ * CHANGELOG: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP routes missing approved interview standards to the existing governed interview plan workbench.
+ * HISTORICAL CHANGELOG: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER places the decision record and generated assessment before the upload-and-verify action, keeping the stage review in task order.
  * HISTORICAL CHANGELOG: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK restores precise documentation ownership for independent report composition and provider custody verification.
  * HISTORICAL CHANGELOG: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK invalidates generated PDF evidence on any subsequent change to reviewer findings or the stated screening source; no stale report may authorize progression.
  * HISTORICAL CHANGELOG: v2.76.0-HR20-GENERATED-SCREENING-RECORD generates reviewer-authored screening PDF from role-specific findings with exact EOS custody; no repeated CV upload required.
@@ -6532,6 +6533,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item}
                       onRecordScorecard={()=>beginHiringCommand('candidateScorecard',item)}
+                      onOpenStandards={()=>navigate('/people/hiring?workspace=interviews')}
                     />
                   )}
                   {dossierOpen && ['INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && hiringCandidatesVerified && (
@@ -8000,7 +8002,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER
+ * VERSION: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
