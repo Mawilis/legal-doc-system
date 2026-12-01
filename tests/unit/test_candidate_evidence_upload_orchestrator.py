@@ -177,3 +177,52 @@ def test_provider_initiation_failure_leaves_durable_initiating_attempt():
     assert pending.status is UploadAttemptStatus.INITIATING
     assert pending.provider_upload_id is None
     assert storage.calls == ["begin"]
+
+
+def test_definitive_s3_begin_rejection_is_not_misreported_as_uncertain():
+    from tools.eos.saas.hr.candidate_evidence_s3_storage_adapter import CandidateEvidenceS3Error
+
+    class DeniedStorage(FakeStorage):
+        def begin(self, intent):
+            self.calls.append("begin")
+            raise CandidateEvidenceS3Error("CANDIDATE_EVIDENCE_S3_BEGIN_UNAVAILABLE", uncertain=False)
+
+    registry = MemoryRegistry()
+    storage = DeniedStorage()
+    orchestrator = CandidateEvidenceUploadOrchestrator(
+        registry=registry, storage=storage, transaction=transaction,
+        clock=lambda: NOW, id_factory=lambda: "UPL-TEST-DENIED",
+    )
+    with pytest.raises(CandidateEvidenceUploadOrchestrationError) as caught:
+        asyncio.run(orchestrator.upload(
+            intent=make_intent(), chunks=chunks(b"data"),
+            actor_principal_id="PRINCIPAL-001",
+        ))
+    assert caught.value.code == "UPLOAD_PROVIDER_INITIATION_REJECTED"
+    assert caught.value.uncertain is False
+    assert registry.rows["UPL-TEST-DENIED"].status is UploadAttemptStatus.INITIATING
+    assert registry.rows["UPL-TEST-DENIED"].provider_upload_id is None
+    assert storage.calls == ["begin"]
+
+
+def test_explicitly_uncertain_s3_begin_remains_uncertain():
+    from tools.eos.saas.hr.candidate_evidence_s3_storage_adapter import CandidateEvidenceS3Error
+
+    class AmbiguousStorage(FakeStorage):
+        def begin(self, intent):
+            self.calls.append("begin")
+            raise CandidateEvidenceS3Error("CANDIDATE_EVIDENCE_S3_UPLOAD_SESSION_INVALID", uncertain=True)
+
+    registry = MemoryRegistry()
+    orchestrator = CandidateEvidenceUploadOrchestrator(
+        registry=registry, storage=AmbiguousStorage(), transaction=transaction,
+        clock=lambda: NOW, id_factory=lambda: "UPL-TEST-AMBIGUOUS",
+    )
+    with pytest.raises(CandidateEvidenceUploadOrchestrationError) as caught:
+        asyncio.run(orchestrator.upload(
+            intent=make_intent(), chunks=chunks(b"data"),
+            actor_principal_id="PRINCIPAL-001",
+        ))
+    assert caught.value.code == "UPLOAD_PROVIDER_INITIATION_UNCERTAIN"
+    assert caught.value.uncertain is True
+    assert registry.rows["UPL-TEST-AMBIGUOUS"].status is UploadAttemptStatus.INITIATING
