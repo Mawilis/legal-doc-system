@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR21 calendar enrollment React acceptance certification
- * VERSION: v1.2.0-HR21-SEMANTIC-COMPACT-COPY-CERT
+ * VERSION: v1.3.0-HR21-CALENDAR-HEADER-UTILITY-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify own-principal calendar connection work and EOS denial handling.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
  * COLLABORATION / OWNERSHIP: HrCalendarConnectionEnrollment and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR21-SEMANTIC-COMPACT-COPY-CERT locks in legible compact consent summary and actionable failed status without implying provider delivery.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-CALLBACK-CERT exercises one-use provider callbacks across React StrictMode effect restart and source identity mismatch denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT tests source read, 403
+ * CHANGELOG: v1.3.0-HR21-CALENDAR-HEADER-UTILITY-CERT checks collapsed navigation, on-demand provider options and source-backed denied and connected states.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-SEMANTIC-COMPACT-COPY-CERT locks in legible compact consent summary and actionable failed status without implying provider delivery.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-CALLBACK-CERT exercises one-use provider callbacks across React StrictMode effect restart and source identity mismatch denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT tests source read, 403
  *   handling and authenticated revision-fenced disconnection without OAuth tokens.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic IDs only, no real credentials.
@@ -45,22 +45,30 @@ beforeEach(()=>{
 describe('HR21 calendar enrollment source truth',()=>{
   it('shows verified empty own-principal connections without claiming provider sync',async()=>{
     render(<HrCalendarConnectionEnrollment tenantId={tenant} principalId={actor}/>);
-    expect(await screen.findByText(/No active calendar connection verified/))
-      .toBeInTheDocument();
+    expect(await screen.findByText('Not connected')).toBeInTheDocument();
     expect(service.listHiringCalendarConnections).toHaveBeenCalledWith(tenant,actor);
-    expect(screen.getByText(/Calendar connection only\. Interview invitations and responses are tracked separately\./))
-      .toBeInTheDocument();
+    expect(screen.getByText('Not connected')).toBeInTheDocument();
+    expect(screen.queryByText(/Interview invitations and candidate responses/))
+      .not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Connect Google Calendar'}))
+      .not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:/^Connect/}));
     expect(screen.getByRole('button',{name:'Connect Google Calendar'}))
       .toBeEnabled();
     expect(screen.getByRole('button',{name:'Connect Microsoft Outlook'}))
       .toBeEnabled();
+    expect(screen.getByText(/Interview invitations and candidate responses/))
+      .toBeInTheDocument();
   });
 
   it('never turns an EOS 403 into an empty calendar register',async()=>{
     service.listHiringCalendarConnections.mockRejectedValue({response:{status:403}});
     render(<HrCalendarConnectionEnrollment tenantId={tenant} principalId={actor}/>);
-    expect(await screen.findByText(/EOS denied calendar enrollment/))
+    expect(await screen.findByText('Connection not verified'))
       .toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Calendar unavailable.');
+    fireEvent.click(screen.getByRole('button',{name:/^Connect/}));
+    expect(screen.getByRole('alert')).toHaveTextContent(/EOS denied calendar enrollment/);
     expect(screen.queryByText(/No active calendar connection verified/))
       .not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(/EOS denied calendar enrollment/);
@@ -80,7 +88,7 @@ describe('HR21 calendar enrollment source truth',()=>{
     render(<React.StrictMode>
       <HrCalendarConnectionEnrollment tenantId={tenant} principalId={actor}/>
     </React.StrictMode>);
-    expect(await screen.findByText(/Google Calendar · Connected/)).toBeInTheDocument();
+    expect(await screen.findByText('Google connected')).toBeInTheDocument();
     expect(service.completeHiringCalendarAuthorization).toHaveBeenCalledTimes(1);
     expect(service.completeHiringCalendarAuthorization).toHaveBeenCalledWith(
       'GOOGLE',state,'provider-code-1',verifier,tenant,actor);
@@ -110,8 +118,9 @@ describe('HR21 calendar enrollment source truth',()=>{
       ...connection,status:'REVOKED',revision:2,
     });
     render(<HrCalendarConnectionEnrollment tenantId={tenant} principalId={actor}/>);
-    expect(await screen.findByText(/Google Calendar · Connected/))
-      .toBeInTheDocument();
+    expect(await screen.findByText('Google connected')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:/^Manage/}));
+    expect(screen.getByText(/Google Calendar · Connected/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Disconnect'}));
     await waitFor(()=>expect(service.revokeHiringCalendarConnection)
       .toHaveBeenCalledWith(connection.connection_id,1,tenant,actor));
