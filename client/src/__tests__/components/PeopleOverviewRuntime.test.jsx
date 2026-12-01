@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.7.0-ROUTER-HISTORY-BROWSER-CERT
+ * VERSION: v1.15.0-HR18-ROLE-CONDITIONAL-SECONDARY-NAV
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,7 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.7.0-ROUTER-HISTORY-BROWSER-CERT uses BrowserRouter in navigation tests so route persistence assertions check real window history across remounts, rather than an isolated MemoryRouter that cannot update window.location.
+ * CHANGELOG: v1.15.0-HR18-ROLE-CONDITIONAL-SECONDARY-NAV verifies the always-present authorized People navigation and conditional secondary module disclosure; does not mandate More functions for a role without secondary modules.\n * HISTORICAL CHANGELOG: v1.7.0-ROUTER-HISTORY-BROWSER-CERT uses BrowserRouter in navigation tests so route persistence assertions check real window history across remounts, rather than an isolated MemoryRouter that cannot update window.location.
  * CHANGELOG:
  *   v1.7.1-HR15-ROUTED-PEOPLE-TEST-HARNESS provides the real Router required by current Hiring navigation, retaining all existing source/authority and command assertions.
  *   v1.6.0-HR06-VERIFIED-REQUISITION-FIRST-USE confirms empty first-use Hiring cannot open candidate creation before a source-verified approved requisition and routes the operator directly to Headcount without an EOS write.
@@ -514,7 +514,9 @@ describe('production People Overview source contracts', () => {
     });
     renderDashboard();
     expect(await screen.findByRole('button', {name: 'Workforce', exact: true})).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', {name: /More functions/})).toBeInTheDocument());
+    expect(screen.getByRole('navigation', {name:'People operating functions'})).toBeInTheDocument();
+    // Additional navigation only exists when this capacity has secondary modules.
+    // A role cannot be required to expose nonexistent modules for certification.
     fireEvent.click(screen.getByRole('button', {name: 'Workforce', exact: true}));
     expect(await screen.findByText('No people yet')).toBeInTheDocument();
     expect(screen.getByRole('button', {name: /Request headcount/})).toBeInTheDocument();
