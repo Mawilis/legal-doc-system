@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview calendar provider verification boundary.
-VERSION: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT
+VERSION: v1.2.1-HR21-EXACT-CALENDAR-API-ALLOWLIST
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify Google / Microsoft calendar free-busy and exact event custody
     without equating an EOS interview draft or queued invitation to provider delivery.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future independently authenticated interview-calendar
     orchestration worker; interview_session_registry remains canonical for HR state.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT adds server-only HTTPS transport with pinned provider hosts, bearer-header isolation, no redirects/retries and bounded sanitized provider responses; tenant token-vault and OAuth consent must independently authorize.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES admits opaque Google/Graph calendar IDs while percent-encoding URL path components; rejects control characters and unbounded provider identities.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
+CHANGELOG: v1.2.1-HR21-EXACT-CALENDAR-API-ALLOWLIST restricts bearer token usage to exact Google and Graph free-busy and event URL templates, and disallows non-ASCII opaque calendar path controls.\nHISTORICAL CHANGELOG: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT adds server-only HTTPS transport with pinned provider hosts, bearer-header isolation, no redirects/retries and bounded sanitized provider responses; tenant token-vault and OAuth consent must independently authorize.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES admits opaque Google/Graph calendar IDs while percent-encoding URL path components; rejects control characters and unbounded provider identities.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
     transport-injected Google/Microsoft availability and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No tokens, attendee names, emails, links or raw provider
@@ -77,7 +77,7 @@ def _calendar_id(value: object) -> str:
     """Admit opaque provider calendar identities; URL quoting prevents path escape."""
     if not isinstance(value, str) or not 1 <= len(value) <= 1024:
         raise CalendarProviderError("CALENDAR_ID_INVALID")
-    if any(ord(character) < 33 or ord(character) == 127 for character in value):
+    if any(not 33 <= ord(character) <= 126 for character in value):
         raise CalendarProviderError("CALENDAR_ID_INVALID")
     return value
 
@@ -156,8 +156,10 @@ class AuthenticatedCalendarHTTPTransport:
         if not parts.path.startswith(prefix):
             raise CalendarProviderError("CALENDAR_PROVIDER_PATH_DENIED")
         route=parts.path[len(prefix):]
-        valid=(route=="freeBusy" or route.startswith("calendars/")) if self.provider=="GOOGLE" else (
-            route=="me/calendar/getSchedule" or route.startswith("me/calendars/"))
+        valid=(route=="freeBusy" or bool(re.fullmatch(
+            r"calendars/[^/]+/events(?:/[^/]+)?",route))) if self.provider=="GOOGLE" else (
+            route=="me/calendar/getSchedule" or bool(re.fullmatch(
+                r"me/calendars/[^/]+/events(?:/[^/]+)?",route)))
         if not valid or "//" in route or ".." in route:
             raise CalendarProviderError("CALENDAR_PROVIDER_PATH_DENIED")
         if parts.query not in {"","sendUpdates=none"}:
@@ -443,7 +445,7 @@ class CalendarProvider:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_provider.py
-# VERSION: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT
+# VERSION: v1.2.1-HR21-EXACT-CALENDAR-API-ALLOWLIST
 # AUTHORITY BOUNDARY: No externally authenticated provider call without caller.
 # TENANT POSTURE: Opaque correlation; exact-tenant admission performed by caller.
 # FAIL-CLOSED POSTURE: No calendar confirmed without exact event readback.
