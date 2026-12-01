@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST
+ * VERSION: v1.0.1-HR21-STALE-INTERVIEW-SOURCE-FENCE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
  * CERTIFICATION OR UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST creates bounded, accessible exact-source calendar event readback and retry.
+ * CHANGELOG: v1.0.1-HR21-STALE-INTERVIEW-SOURCE-FENCE refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
+ * HISTORICAL CHANGELOG: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST creates bounded, accessible exact-source calendar event readback and retry.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No credentials, event URLs, emails, candidate PII or invitation claims.
  * TENANT BOUNDARY: Session fence and exact tenant/candidate/interview source IDs.
@@ -32,10 +33,11 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     setState({status:'PENDING',items:[],hasMore:false});
     try {
       const page=await getHiringInterviewCalendarEvents(candidateId,interviewId,tenantId);
-      if(generation===fence.current) setState({
-        status:'VERIFIED',items:page.items.filter(item=>item.interview_revision<=revision),
-        hasMore:page.has_more,
-      });
+      if(generation===fence.current) setState(
+        page.items.some(item=>item.interview_revision>revision)
+          ? {status:'STALE',items:[],hasMore:false}
+          : {status:'VERIFIED',items:page.items,hasMore:page.has_more},
+      );
     } catch(error) {
       if(generation===fence.current) setState({
         status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[],hasMore:false,
@@ -63,6 +65,9 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
       Calendar source access denied by EOS for this operating capacity.</p>
     : state.status==='UNAVAILABLE' ? <p role="status" style={{color:'#92400e',fontSize:13}}>
       Calendar source unavailable. No provider state can be confirmed.</p>
+    : state.status==='STALE' ? <p role="alert" style={{color:'#991b1b',fontSize:13}}>
+      The interview record changed after this page loaded. Refresh the exact
+      interview before relying on provider event status.</p>
     : state.status==='PENDING' ? <p role="status" style={{color:'#475569',fontSize:13}}>
       Checking authorized calendar event custody…</p>
     : state.items.length===0 ? <p role="status" style={{color:'#475569',fontSize:13}}>
@@ -85,7 +90,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST
+ * VERSION: v1.0.1-HR21-STALE-INTERVIEW-SOURCE-FENCE
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.
