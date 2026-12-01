@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY
+ * VERSION: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY replaces the six-column booking form with three guided responsive sections, audited scoped anti-gold contrast rules, accessible duration controls and advanced reviewer identity disclosure. No booking/candidate/invitation truth is inferred.\n * HISTORICAL CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
+ * CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
+ * HISTORICAL CHANGELOG: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY replaces the six-column booking form with three guided responsive sections, audited scoped anti-gold contrast rules, accessible duration controls and advanced reviewer identity disclosure. No booking/candidate/invitation truth is inferred.\n * HISTORICAL CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW auto-opens the scheduler when authoritative interview history is empty, and exposes round scoring only after an actual in-progress assigned session.
  * HISTORICAL CHANGELOG: v1.9.0-HR19-APPROVED-COMPETENCY-BOOKING derives interview competencies exclusively from the frozen approved assessment rather than operator-entered codes.
  * HISTORICAL CHANGELOG: v1.8.0-HR19-TIMEZONE-DURATION-SCHEDULER adds duration shortcuts and shows the browser-local scheduling timezone.
@@ -442,9 +443,13 @@ export default function HrInterviewOperationsWorkspace({
         [data-wilsy-interview-scheduler] :is(button,input,select,summary):focus-visible {
           outline:3px solid #2563eb !important;outline-offset:2px !important;
         }
-        .wilsyInterviewSections{display:grid;gap:12px;max-width:920px;width:100%;margin:0 auto;}
-        .wilsyInterviewStep{border:1px solid #cfdaea;border-radius:12px;padding:16px;
-          background:#fff;min-width:0;display:grid;gap:13px;}
+        .wilsyInterviewSections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+          gap:10px;max-width:1240px;width:100%;margin:0 auto;align-items:start;}
+        .wilsyInterviewStep:nth-child(1){grid-column:1;grid-row:1;}
+        .wilsyInterviewStep:nth-child(2){grid-column:2;grid-row:1 / span 2;}
+        .wilsyInterviewStep:nth-child(3){grid-column:1;grid-row:2;}
+        .wilsyInterviewStep{border:1px solid #cfdaea;border-radius:10px;padding:13px;
+          background:#fff;min-width:0;display:grid;gap:10px;}
         .wilsyInterviewStepHead{display:flex;align-items:center;gap:11px;}
         .wilsyInterviewStepHead h4{font-size:16px !important;font-weight:800 !important;margin:0;}
         .wilsyInterviewStepHead p{font-size:13px !important;color:#48617d !important;
@@ -482,9 +487,14 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewAdvanced small{display:block;margin-top:7px;font-size:12px;}
         .wilsyInterviewHeader{background:linear-gradient(90deg,#f5f3ff,#f8fbff 68%);
           padding:13px 15px;border-radius:10px;border:1px solid #ddd6fe;}
-        .wilsyInterviewSubmit{max-width:920px;width:100%;margin:0 auto;
+        .wilsyInterviewSubmit{max-width:1240px;width:100%;margin:0 auto;
           display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;}
         .wilsyInterviewSubmit button{min-height:44px !important;}
+        @media(max-width:940px){
+          .wilsyInterviewSections{grid-template-columns:minmax(0,1fr);}
+          .wilsyInterviewStep:nth-child(1),.wilsyInterviewStep:nth-child(2),
+          .wilsyInterviewStep:nth-child(3){grid-column:1;grid-row:auto;}
+        }
         @media(max-width:680px){.wilsyInterviewTwoColumns{grid-template-columns:minmax(0,1fr);}
           .wilsyInterviewStep{padding:12px;}.wilsyInterviewSubmit{align-items:stretch;}}
       `}</style>
@@ -508,7 +518,14 @@ export default function HrInterviewOperationsWorkspace({
       {status === 'DENIED' && <p role="alert" style={{color:'#991b1b'}}>Interview access denied.</p>}
       {status === 'UNAVAILABLE' && <p role="alert" style={{color:'#991b1b'}}>Interview source unavailable.</p>}
       {message && <p role="status" style={{padding:10,borderRadius:7,background:'#e8eff8',color:'#193653'}}>{message}</p>}
-      {expanded && <form onSubmit={create} style={{display:'grid',gap:12}}>
+      {expanded && status === 'VERIFIED' && plans.length===0 &&
+        <div role="region" aria-label="Interview booking prerequisite" style={{maxWidth:780,width:'100%',margin:'0 auto',display:'grid',gap:12,padding:'20px',background:'#f5f3ff',border:'1px solid #c4b5fd',borderRadius:12}}>
+          <strong style={{color:'#4c1d95',fontSize:16}}>Complete the approved interview standard first</strong>
+          <p style={{color:'#334155',fontSize:13,margin:0}}>This role has no approved scoring plan yet. Prepare the role-specific criteria, obtain independent approval, then return to book the candidate. No interview has been created.</p>
+          {typeof onOpenStandards==='function' && <button type="button" onClick={onOpenStandards}
+            style={{...button,background:'#5b21b6',color:'#fff',justifySelf:'start',minHeight:44}}>Prepare interview standards</button>}
+        </div>}
+      {expanded && status === 'VERIFIED' && plans.length>0 && <form onSubmit={create} style={{display:'grid',gap:12}}>
         {formFields}
         <div className="wilsyInterviewSubmit">
           <p style={{fontSize:12,color:'#405975',margin:0,maxWidth:530}}>
@@ -520,13 +537,8 @@ export default function HrInterviewOperationsWorkspace({
           </button>
         </div>
       </form>}
-      {status === 'VERIFIED' && plans.length===0 && <div role="status" style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',padding:'9px 12px',border:'1px solid #e3c895',borderRadius:8,background:'#fff7e6',color:'#81510c',fontSize:13}}>
-          <span>Approved interview standards are required before a booking can be saved.</span>
-          {typeof onOpenStandards==='function' && <button type="button" onClick={onOpenStandards}
-            style={{...button,minHeight:36,background:'#fff',color:'#153654'}}>Open role interview standards</button>}
-        </div>}
-       {status === 'VERIFIED' && records.length === 0 &&
-        <p role="status" style={{fontSize:13,color:'#92400e',fontWeight:700}}>No interview has been initiated. Complete the scheduler above to save the first governed interview draft.</p>}
+       {status === 'VERIFIED' && records.length === 0 && plans.length > 0 &&
+        <p role="status" style={{fontSize:13,color:'#5b21b6',fontWeight:700}}>No interview is booked yet. Save the first governed draft using the scheduler.</p>}
       {status === 'VERIFIED' && records.map(record => {
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
         const choices = {
@@ -614,7 +626,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY
+ * VERSION: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
