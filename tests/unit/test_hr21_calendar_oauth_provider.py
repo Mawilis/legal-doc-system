@@ -1,11 +1,11 @@
 """TITLE: WILSY HR21 pinned OAuth provider adversarial certification.
-VERSION: v1.0.0-HR21-CALENDAR-OAUTH-PKCE-TESTS
+VERSION: v1.1.0-HR21-OAUTH-CALENDAR-IDENTITY-TESTS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify callback, PKCE, pinned consent and strict confidential token exchange.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_oauth_provider.py
 COLLABORATION / OWNERSHIP: interview_calendar_oauth_provider and EOS calendar registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-PKCE-TESTS certifies safe redirect and
+CHANGELOG: v1.1.0-HR21-OAUTH-CALENDAR-IDENTITY-TESTS validates Microsoft primary calendar identity readback and standard offline token response scope semantics.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-PKCE-TESTS certifies safe redirect and
     scope/refresh failures using synthetic provider responses.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic secrets only, no outbound provider traffic.
@@ -105,6 +105,41 @@ def test_partial_provider_results_fail_closed(payload,expected):
     with pytest.raises(CalendarOAuthError,match=expected):
         client.exchange(code="synthetic-code",code_verifier=VERIFIER)
 
+def test_microsoft_calendar_identity_requires_exact_provider_readback():
+    class GraphResponse:
+        status=200
+        headers={}
+        def __enter__(self):
+            return self
+        def __exit__(self,*args):
+            return False
+        def read(self,size):
+            return b'{"id":"AAMkProviderCalendarIdentity"}'
+    class GraphOpener:
+        def open(self,request,timeout):
+            assert request.full_url=="https://graph.microsoft.com/v1.0/me/calendar"
+            assert request.get_method()=="GET"
+            assert timeout==8
+            assert request.get_header("Authorization")=="Bearer synthetic-access"
+            return GraphResponse()
+    client=CalendarOAuthProvider(
+        provider="MICROSOFT",client_id="test-client",
+        client_secret="test-client-secret",
+        redirect_uri="https://app.example.test/people/overview",
+        opener=GraphOpener())
+    assert client.default_calendar_id(
+        access_token="synthetic-access")=="AAMkProviderCalendarIdentity"
+
+
+def test_microsoft_refresh_token_proves_offline_scope_when_not_echoed():
+    client,_=provider("MICROSOFT",{
+        "access_token":"test-access","refresh_token":"test-refresh",
+        "expires_in":3600,"scope":"Calendars.ReadWrite",
+    })
+    receipt=client.exchange(code="synthetic-code",code_verifier=VERIFIER)
+    assert "offline_access" in receipt["granted_scopes"]
+
+
 @pytest.mark.parametrize("redirect",[
     "http://app.example.test/callback",
     "https://user@app.example.test/callback",
@@ -122,7 +157,7 @@ def test_malformed_pkce_denied():
         client.exchange(code="synthetic-code",code_verifier="short")
 
 # ARTIFACT: tests/unit/test_hr21_calendar_oauth_provider.py
-# VERSION: v1.0.0-HR21-CALENDAR-OAUTH-PKCE-TESTS
+# VERSION: v1.1.0-HR21-OAUTH-CALENDAR-IDENTITY-TESTS
 # AUTHORITY BOUNDARY: Adversarial OAuth transport tests, no IAM changes.
 # TENANT POSTURE: No tenant credentials or PII in test fixtures.
 # FAIL-CLOSED POSTURE: No missing scopes, refresh token or unsafe redirects.
