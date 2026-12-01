@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
- * VERSION: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST
+ * VERSION: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewScoreInput.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewScoreInput, exact tenant HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST verifies source-approved job plan selection and anchored questions precede actual round scoring controls.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
+ * CHANGELOG: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK ensures interactive scoring is bound to the approved plan fingerprint frozen in scheduled interview source.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST verifies source-approved job plan selection and anchored questions precede actual round scoring controls.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
  *   interview selection, accessible score controls and no-unverified-session state.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA Section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic IDs only; no applicant data.
@@ -31,7 +31,9 @@ const interview={
   candidate_id:'CND-A',candidate_revision:3,revision:4,status:'IN_PROGRESS',
   booking:{interview_type:'STRUCTURED',starts_at:'2027-01-11T10:00:00+00:00',
     panel_principal_ids:['manager-A'],
-    competency_codes:['role_competence','problem_solving','communication','professional_conduct']},
+    competency_codes:['role_competence','problem_solving','communication','professional_conduct'],
+    assessment_plan_id:'IAP-'+'B'.repeat(32),
+    assessment_plan_fingerprint:'a'.repeat(128)},
 };
 
 const plan={
@@ -104,7 +106,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewScoreInput.test.jsx
- * VERSION: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST
+ * VERSION: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK
  * AUTHORITY BOUNDARY: No panel authority inferred from client state.
  * TENANT POSTURE: Exact source-scoped assigned reviewer tests.
  * FAIL-CLOSED POSTURE: Missing/denied source renders no rating operation.
