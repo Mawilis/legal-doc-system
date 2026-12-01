@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL
- * CHANGELOG: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL explains required encrypted custody setup on EOS 503 without blaming candidates or bypassing KMS.
+ * VERSION: v2.63.9-HR20-APPLICANT-ENCRYPTION-PREFLIGHT
+ * CHANGELOG: v2.63.9-HR20-APPLICANT-ENCRYPTION-PREFLIGHT checks protected applicant KMS configuration before allowing candidate form submission, without claiming encryption verified or weakening EOS.
+ * HISTORICAL CHANGELOG: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL explains required encrypted custody setup on EOS 503 without blaming candidates or bypassing KMS.
  * HISTORICAL CHANGELOG: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH distinguishes the body.timestamp transport 422 from invalid candidate data and identifies safe field-level validation failures.
  * HISTORICAL CHANGELOG: v2.63.6-HR20-SCORECARD-RECEIPT-VISIBILITY exposes the genuine immutable EOS scorecard reference after successful source readback; never signals saved while readback is missing.
  * HISTORICAL CHANGELOG: v2.63.5-HR19-TASK-FIRST-INTERVIEW-OVERVIEW withholds read-only hiring metrics from interview assessment preparation and replaces repetitive scheduling disclaimers with concise task context.
@@ -2577,6 +2578,29 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [hiringCommand, setHiringCommand] = useState({ kind: '', item: null, scopeKey: null });
   const [hiringForm, setHiringForm] = useState({});
   const [hiringCommandState, setHiringCommandState] = useState({ status: 'IDLE', detail: '' });
+  const [applicantReadiness, setApplicantReadiness] = useState({state:'IDLE'});
+  const [applicantReadinessRefresh, setApplicantReadinessRefresh] = useState(0);
+  useEffect(()=>{
+    if(!showHiringCommand || hiringCommand.kind!=='candidateCreate' || !tenantId || !tenantScopeKey){
+      setApplicantReadiness({state:'IDLE'});return;
+    }
+    let active=true;
+    setApplicantReadiness({state:'CHECKING'});
+    hrService.getHiringApplicantProfileReadiness(tenantId).then(result=>{
+      if(!active)return;
+      if(result?.state==='CONFIGURED_UNVERIFIED'){
+        setApplicantReadiness({state:'CONFIGURED_UNVERIFIED'});
+      }else if(result?.state==='BLOCKED'
+        &&result?.reason==='APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED'){
+        setApplicantReadiness({state:'BLOCKED'});
+      }else{
+        setApplicantReadiness({state:'UNAVAILABLE'});
+      }
+    }).catch(error=>{
+      if(active)setApplicantReadiness({state:error?.response?.status===403?'DENIED':'UNAVAILABLE'});
+    });
+    return ()=>{active=false;};
+  },[showHiringCommand,hiringCommand.kind,tenantId,tenantScopeKey,applicantReadinessRefresh]);
   const [candidateEvidenceState, setCandidateEvidenceState] = useState(createEmptyCandidateEvidenceState);
   const candidateEvidenceOperationRef = useRef(null);
   const hiringCommandKeysRef = useRef(new Map());
@@ -7294,6 +7318,27 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </header>
               <form className={styles.hrFormGrid} onSubmit={(event) => { event.preventDefault(); void saveHiringCommand(); }}>
                 {hiringCommand.kind === 'candidateCreate' && <>
+                  <div className="md:col-span-2" role={applicantReadiness.state==='BLOCKED'?'alert':'status'}
+                    style={{border:'1px solid '+(applicantReadiness.state==='BLOCKED'?'#e0b0b0':'#bed3e9'),
+                      background:applicantReadiness.state==='BLOCKED'?'#fff1f2':'#f0f7ff',
+                      borderRadius:8,padding:'9px 12px',fontSize:12,color:applicantReadiness.state==='BLOCKED'?'#991b1b':'#173c70'}}>
+                    <strong style={{display:'block',fontSize:12}}>
+                      {applicantReadiness.state==='BLOCKED'?'Protected applicant intake blocked'
+                        :applicantReadiness.state==='CONFIGURED_UNVERIFIED'?'Encryption configuration present · final admission still verified by EOS'
+                        :applicantReadiness.state==='DENIED'?'Applicant readiness access denied'
+                        :applicantReadiness.state==='CHECKING'?'Checking protected applicant custody…':'Protected applicant custody not verified'}
+                    </strong>
+                    {applicantReadiness.state==='BLOCKED'
+                      ? 'EOS needs a dedicated applicant KMS key and AWS region configured by an authorized platform operator. Do not collect personal details until resolved.'
+                      : applicantReadiness.state==='CONFIGURED_UNVERIFIED'
+                      ? 'The platform is configured; only successful encrypted creation and persisted readback confirm custody.'
+                      : applicantReadiness.state==='CHECKING'
+                      ? 'The system is checking the authoritative configuration before enabling submission.'
+                      : 'EOS could not verify applicant-custody readiness. No permission or protected storage is inferred.'}
+                    {['BLOCKED','UNAVAILABLE'].includes(applicantReadiness.state)
+                      &&<button type="button" style={{marginLeft:10,padding:'5px 9px',border:'1px solid #9bb0c8',borderRadius:6,color:'#173c70',background:'#fff'}}
+                        onClick={()=>setApplicantReadinessRefresh(x=>x+1)}>Recheck encryption</button>}
+                  </div>
                   <div className="wilsyCandidateIntro md:col-span-2">
                     <p className="wilsyCandidateStep">Candidate intake · New application</p>
                     <h3>Register applicant</h3>
@@ -7424,7 +7469,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     : 'md:col-span-2 rounded-lg border border-white/10 p-3 text-sm text-amber-100'}>
                   {hiringCommandState.detail}
                 </p>}
-                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED')} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:'Record candidate stage',offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
+                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED')} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:'Record candidate stage',offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
               </form>
             </section>
           </div>
@@ -7591,7 +7636,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL
+ * VERSION: v2.63.9-HR20-APPLICANT-ENCRYPTION-PREFLIGHT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
