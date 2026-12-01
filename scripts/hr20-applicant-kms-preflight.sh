@@ -36,7 +36,7 @@ if [[ "${state}" != "Enabled" || "${manager}" != "CUSTOMER" ]]; then
   exit 46
 fi
 echo "CONFIGURED: Dedicated key is customer-managed and Enabled in ${region}."
-echo "Not proof of GenerateDataKey/Decrypt IAM permission, network connectivity, encrypted profile write or EOS source readback."
+echo "Not proof of Encrypt/Decrypt IAM permission, network connectivity, encrypted profile write or EOS source readback."
 echo "Application admission remains fail-closed until authenticated EOS profile creation succeeds."
 # ARTIFACT: scripts/hr20-applicant-kms-preflight.sh
 # VERSION: v1.0.0-HR20-KMS-READINESS
