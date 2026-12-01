@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION
- * CHANGELOG: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION restricts work-queue facets to pipeline mode, preventing a stale selected/active facet from hiding authorized interview rows.
+ * VERSION: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH
+ * CHANGELOG: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH wires explicit tenant-authorized server-side candidate or requisition identity search without exposing applicant PII.
+ * HISTORICAL CHANGELOG: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION restricts work-queue facets to pipeline mode, preventing a stale selected/active facet from hiding authorized interview rows.
  * HISTORICAL CHANGELOG: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR places verified approved-role projection ahead of render-time candidate search to prevent temporal-dead-zone failures.
  * HISTORICAL CHANGELOG: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE connects a task-first candidate work queue, role-aware search, accessible stage facets, and expandable source-backed application dossiers with interview decisions and offer actions.
  * HISTORICAL CHANGELOG: v2.64.0-HR20-ACTION-FIRST-HIRING-PIPELINE provides responsive task-first candidate actions, legible filters, and compact live source metrics without inventing authority.
@@ -2495,6 +2496,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [hiringCandidateSearch,setHiringCandidateSearch] = useState('');
   const [hiringFocusedCandidate,setHiringFocusedCandidate] = useState(null);
   const [hiringWorkFilter,setHiringWorkFilter] = useState('ALL');
+  const [hiringExactSearchType,setHiringExactSearchType] = useState('candidate_id');
+  const [hiringServerFilters,setHiringServerFilters] = useState({candidate_id:'',requisition_id:''});
   const [organizationRegistryFilter,setOrganizationRegistryFilter] = useState('ALL');
   const [organizationFocusedRecordId, setOrganizationFocusedRecordId] = useState(() => {
     if (window.location.pathname !== '/people/workforce/organization') return null;
@@ -3026,7 +3029,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           source: sourcePage.source,
         };
       },
-      candidates: () => hrService.getHiringCandidates(tenantId, params),
+      candidates: () => hrService.getHiringCandidates(tenantId, {
+        ...params, ...(activeTab==='candidates' ? hiringServerFilters : {}),
+      }),
       offers: async () => {
         // The Offers register is an interactive authoritative source. Use
         // the same authenticated Axios transport as live Headcount Overview;
@@ -3144,7 +3149,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       pushFeedback(resolveHrErrorFeedback(error, `${getTabConfig(tabName).label} unavailable`));
       return { status: failureState };
     }
-  }, [invalidateHrSessionScope, pushFeedback, tenantId, tenantScopeKey]);
+  }, [activeTab, hiringServerFilters, invalidateHrSessionScope, pushFeedback, tenantId, tenantScopeKey]);
 
   /**
    * @function loadDashboard
@@ -6300,7 +6305,47 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   onClick={()=>{setHiringCandidateSearch('');setHiringStageFilter('ALL');setHiringWorkFilter('ALL');}}
                   style={{minHeight:44,padding:'9px 13px',border:'1px solid #829ebd',background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70',borderRadius:8,fontWeight:700,fontSize:13}}>Clear filters</button>
               </div>
-              {hiringVisibleCandidates.length===0 && <div role="status" style={{padding:'18px',border:'1px solid #d4dfeb',borderRadius:9,display:'grid',gap:8}}>
+              <form aria-label="Search all authorized candidate references" onSubmit={event=>{
+                event.preventDefault();
+                const exact=hiringCandidateSearch.trim();
+                if (!exact || exact.length>180 || /[\\u0000-\\u001f\\u007f]/.test(exact)) return;
+                setHiringServerFilters({
+                  candidate_id:hiringExactSearchType==='candidate_id'?exact:'',
+                  requisition_id:hiringExactSearchType==='requisition_id'?exact:'',
+                });
+                setHiringCandidateSearch('');
+                setHiringStageFilter('ALL');
+                setHiringWorkFilter('ALL');
+                setHiringFocusedCandidate(null);
+                setPageStates(previous=>({...previous,candidates:{...previous.candidates,offset:0}}));
+              }} style={{display:'flex',alignItems:'end',flexWrap:'wrap',gap:8,padding:'10px 12px',border:'1px solid #d4dfeb',borderRadius:8,background:'#f7faff'}}>
+                <label style={{display:'grid',gap:4,color:'#183451',WebkitTextFillColor:'#183451',fontSize:12,fontWeight:750}}>
+                  Exact reference type
+                  <select value={hiringExactSearchType} onChange={event=>setHiringExactSearchType(event.target.value)}
+                    style={{minHeight:40,padding:'7px 10px',border:'1px solid #829ebd',borderRadius:7,background:'#fff',color:'#173451',WebkitTextFillColor:'#173451'}}>
+                    <option value="candidate_id">Application ID</option>
+                    <option value="requisition_id">Requisition ID</option>
+                  </select>
+                </label>
+                <button type="submit" disabled={!hiringCandidateSearch.trim()||hiringCandidateSearch.trim().length>180}
+                  style={{minHeight:40,padding:'8px 12px',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',borderRadius:7,fontSize:12,fontWeight:750}}>
+                  Search all authorized applications by reference
+                </button>
+                {(hiringServerFilters.candidate_id||hiringServerFilters.requisition_id) && <div role="status"
+                  style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',minWidth:0}}>
+                  <span style={{fontSize:12,fontWeight:700,color:'#173451',overflowWrap:'anywhere'}}>
+                    Exact source filter: {hiringServerFilters.candidate_id||hiringServerFilters.requisition_id}
+                  </span>
+                  <button type="button" onClick={()=>{
+                    setHiringServerFilters({candidate_id:'',requisition_id:''});
+                    setPageStates(previous=>({...previous,candidates:{...previous.candidates,offset:0}}));
+                  }} style={{minHeight:40,padding:'8px 12px',border:'1px solid #829ebd',borderRadius:7,color:'#173c70',background:'#fff',fontSize:12,fontWeight:750}}>Clear server search</button>
+                </div>}
+                <p style={{flexBasis:'100%',fontSize:12,color:'#405a76',margin:0}}>
+                  Exact reference search queries the authorized EOS tenant register; role and department text filters apply only to the loaded result page.
+                </p>
+              </form>
+                            {hiringVisibleCandidates.length===0 && <div role="status" style={{padding:'18px',border:'1px solid #d4dfeb',borderRadius:9,display:'grid',gap:8}}>
                 <strong style={{fontSize:14,color:'#173451'}}>No matching applications on this page</strong>
                 <p style={{fontSize:13,color:'#526982'}}>This view searches the current authorized page. Adjust the filters or open another page; no candidate status has changed.</p>
                 <button type="button" onClick={()=>{setHiringCandidateSearch('');setHiringStageFilter('ALL');setHiringWorkFilter('ALL');}}
@@ -7713,7 +7758,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION
+ * VERSION: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
