@@ -55,7 +55,7 @@ describe('HR19 task-first interview assessment starters',()=>{
     fireEvent.click(screen.getAllByText(/Review and edit rating anchors · 1 below/)[0]);
     expect(screen.getByLabelText('Role competence score 1 anchor')).toHaveValue(
       expect.stringContaining('architecture trade-offs'));
-    expect(screen.getByText('1/5 · Below expectations')).toBeInTheDocument();
+    expect(screen.getAllByText('1/5 · Below expectations').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByDisplayValue(/architecture trade-offs, controls and validated outcomes/)).toHaveLength(3);
     const evidence=screen.getByPlaceholderText('Job-analysis document or policy reference');
     expect(evidence).toHaveValue('');
