@@ -68,7 +68,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     });
     await screen.findByText('Role assessment plans · 0');
     fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
-    fireEvent.change(screen.getByLabelText('Approved job-analysis evidence reference *'),{
+    fireEvent.change(screen.getByLabelText('Job-analysis evidence reference *'),{
       target:{value:'job-analysis://approved-REQ-A'},
     });
     const questions=screen.getAllByLabelText('Role-related question *');
