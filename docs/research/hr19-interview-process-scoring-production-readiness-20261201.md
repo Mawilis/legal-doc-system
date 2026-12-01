@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Process, Scoring and Production-Readiness Forensic Audit
 
 TITLE: WILSY OS HR19 Interview Process, Scoring and Production Readiness
-VERSION: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS
+VERSION: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Source-verified assessment of the complete interview lifecycle and scoring controls with exact-head evidence, acceptance gates, and unapologetic non-certification where source proof is absent.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-process-scoring-production-readiness-20261201.md
 COLLABORATION / OWNERSHIP: People HR, independently admitted reviewers, HR Director, candidate portal, Privacy/Legal, IAM, My Work, offer and finance authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.\nHISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
+CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.\nHISTORICAL CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.\nHISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
 COMPLIANCE: AGENTS.md; POPIA; South African employment-selection fairness requirements subject to Legal interpretation; WCAG 2.2 AA; source-governed human hiring decisions.
 SECURITY / PRIVACY POSTURE: Evidence-limited and fail-closed; do not expose protected candidate information or invent recorded interviews.
 TENANT BOUNDARY: All candidate, scorecard, panel, invitation, review, decision, offer, and candidate portal actions must enforce exact tenant.
@@ -95,6 +95,12 @@ Define one **approved, versioned requisition-linked interview plan** before firs
 | Employment | Identity-bound acceptance and distinct admission | Separate corporate HR process | Outside interview certification |
 | Monitoring/privacy | Failure detection, retention, audit and access review | Some event/readback, source task projections | Retention/deletion, access logs and alerts not demonstrated |
 
+### South African legal and privacy acceptance (policy requirements, not asserted compliance)
+
+The Employment Equity Act 55 of 1998 protects applicants from unfair discrimination; Section 8 places specific scientific validity, reliability, fairness and bias restrictions on psychological testing and similar assessments. This is **not** a blanket statement that every structured employment interview constitutes a regulated psychological test: obtain a qualified classification and legal review before presenting psychometric instruments as ordinary interview scorecards. Current legal text: https://lawlibrary.org.za/akn/za/act/1998/55/eng%402025-01-01 and https://www.labour.gov.za/DocumentCenter/Publications/Newsletter-%20I-%20DEAL/2026%20Newsletter%20I-DEAL/I-DEAL%2001_2026.pdf
+
+POPIA Section 14 requires a lawful records retention/restriction basis, while Section 19 requires safeguards for integrity and confidentiality. An immutable audit record must therefore support controlled restriction, lawful deletion/de-identification, documented retention exceptions and legal holds; do not confuse indefinite technical immutability with legal permission to retain personal information forever. Statutory text: https://www.treasury.gov.za/POPIA/POPI%20Act%204%20of%202013.pdf and regulator guidance https://inforegulator.org.za/ . No tenant-specific retention schedule, lawful-basis assessment or end-to-end right-of-access/deletion test was verified.
+
 ## 5. Quantified evidence and limitations
 
 **Automated:** At the exact GitHub SHA above, 4 of 4 relevant targeted workflows returned success. Their tests include a synthetic real Mongo replica set for booking/replay/revisions/rollback, unit-level interview completion and panel checks, and React build / component validations. No claim of a production cluster, SES sending or authenticated principal acceptance follows from these results.
@@ -141,7 +147,7 @@ This is an **audited report, not a claim of production remediation**. No intervi
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Process, Scoring and Production-Readiness Forensic Audit
-VERSION: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS
+VERSION: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS
 AUTHORITY BOUNDARY: Documentation only; source-owned workflows and independent IAM/selection unchanged.
 TENANT POSTURE: Exact-tenant, privacy-minimal audit evidence only.
 FAIL-CLOSED POSTURE: Never replace a missing real interaction or score with a synthetic success.
