@@ -3,13 +3,15 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST
- * Changelog:      v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
+ * Version:        v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY
+ * Changelog:      v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
+ * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
  * Authority:      Wilsy OS Core Governance
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
- * Change log: 2026-12-01 v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST adds task-first offer selection/status specificity and WCAG 2.2 focus.\n * Historical Change log: 2026-11-30 v2.14.0-HR18-OFFERS-HIGH-CONTRAST scopes readable filter labels, controls, placeholder and heading to the light Offers workbench, overriding inherited HR gold/white style and WebKit text fill.
+ * Change log: 2026-12-01 v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY locks keyboard-readable applicant pipeline search and filter controls on white surfaces.
+ * Historical Change log: 2026-12-01 v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST adds task-first offer selection/status specificity and WCAG 2.2 focus.\n * Historical Change log: 2026-11-30 v2.14.0-HR18-OFFERS-HIGH-CONTRAST scopes readable filter labels, controls, placeholder and heading to the light Offers workbench, overriding inherited HR gold/white style and WebKit text fill.
  * Change log: 2026-11-29 v2.13.1-HR14-STICKY-COMMAND-BAR keeps Save draft / Submit for approval above shared footer without changing footer layout.
  * Change log: 2026-11-29 v2.13.0-HR14-TASK-FIRST-COMPOSER removes inherited all-caps source copy and restores readable operator controls in the actual requisition form.
  * Change log: 2026-11-29 v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY ensures source headcount context labels, heading and text remain slate/navy on light surface, including WebKit text fill and selection.
@@ -2725,9 +2727,62 @@
   opacity: 1 !important;
 }
 
+/* HR20: The former KPI strip is now an actionable work queue. Existing People
+   typography can inject gold, uppercase and WebKit text-fill through inherited
+   selectors, even when a React element sets a normal inline color. Scope the
+   correction to the exact live candidate search surface; never modify status
+   badges, dark navigation, modal authority, or other tenant workspaces. */
+.peopleSurface section[aria-labelledby="people-hiring-heading"]
+[role="search"][aria-label="Filter candidate pipeline"] label {
+  color: #183451 !important;
+  -webkit-text-fill-color: #183451 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+  opacity: 1 !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"]
+[role="search"][aria-label="Filter candidate pipeline"] :is(input, select) {
+  background: #ffffff !important;
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+  border: 1px solid #829ebd !important;
+  font-size: 14px !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  opacity: 1 !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"]
+[role="search"][aria-label="Filter candidate pipeline"] input::placeholder {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  opacity: 1 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"]
+[role="search"][aria-label="Filter candidate pipeline"] button {
+  color: #173c70 !important;
+  -webkit-text-fill-color: #173c70 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"]
+[role="search"][aria-label="Filter candidate pipeline"] :is(input, select, button):focus-visible {
+  outline: 3px solid #1d4ed8 !important;
+  outline-offset: 2px !important;
+}
+.peopleSurface section[aria-labelledby="people-hiring-heading"]
+[role="search"][aria-label="Filter candidate pipeline"] ::selection {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #173c70 !important;
+}
+
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST
+VERSION: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
