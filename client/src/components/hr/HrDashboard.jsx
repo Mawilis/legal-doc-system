@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.76.0-HR20-GENERATED-SCREENING-RECORD
- * CHANGELOG: v2.76.0-HR20-GENERATED-SCREENING-RECORD generates reviewer-authored screening PDF from role-specific findings with exact EOS custody; no repeated CV upload required.
+ * VERSION: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK
+ * CHANGELOG: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK invalidates generated PDF evidence on any subsequent change to reviewer findings or the stated screening source; no stale report may authorize progression.
+ * HISTORICAL CHANGELOG: v2.76.0-HR20-GENERATED-SCREENING-RECORD generates reviewer-authored screening PDF from role-specific findings with exact EOS custody; no repeated CV upload required.
  * HISTORICAL CHANGELOG: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF guides role-relevant screening evidence and routes interview-stage candidates to their actual interview scheduler; no new candidate, booking, or evidence truth is invented.
  * HISTORICAL CHANGELOG: v2.74.1-HR20-MISSING-CUSTODY-HALT halts repeated custody GET after a definitive 404; allow fresh evidence selection without claiming registry data.
  * HISTORICAL CHANGELOG: v2.74.0-HR20-PUT-TERMINAL-TRUTH ends the incorrect PUT failure-to-GET 404 loop; 202 is unregistered custody requiring provider reconciliation, not a verified document.
@@ -3856,6 +3857,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       }
       const file=new File([pdf.output('blob')],'wilsy-screening-assessment.pdf',{type:'application/pdf'});
       selectCandidateEvidenceFile({target:{files:[file],value:''}});
+      setHiringForm(previous=>({...previous,screening_report_reason:notes,screening_report_source:source}));
       setHiringCommandState({status:'IDLE',detail:'Assessment prepared. Upload and verify the generated PDF with EOS before moving the candidate.'});
     }catch{
       setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Screening report creation failed; no evidence or stage was recorded.'});
@@ -7727,10 +7729,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <textarea required maxLength={2000} rows={3} value={hiringForm.reason||''}
                       placeholder={hiringForm.target_stage==='WITHDRAWN'?'Record the candidate instruction':hiringForm.target_stage==='DECLINED'?'Record a job-related reason':'Document what was reviewed and why the application can progress'}
                       onChange={event=>{
-                        if(candidateEvidenceState.file?.name==='wilsy-screening-assessment.pdf'){
+                        if(hiringForm.screening_report_reason){
                           setCandidateEvidenceState(createEmptyCandidateEvidenceState());
                         }
-                        setHiringForm(previous=>({...previous,reason:event.target.value}));
+                        setHiringForm(previous=>({
+                          ...previous,reason:event.target.value,
+                          evidence_reference:hiringForm.screening_report_reason?'':previous.evidence_reference,
+                          evidence_fingerprint:hiringForm.screening_report_reason?'':previous.evidence_fingerprint,
+                          screening_report_reason:'',screening_report_source:'',
+                        }));
                       }}/>
                   </label>}
                   {hiringCommand.item?.stage==='SCREENING' && hiringForm.target_stage==='INTERVIEW' &&
@@ -7740,8 +7747,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <label style={{fontSize:13,color:'#183451',display:'grid',gap:5}}>Material reviewed
                         <select value={hiringForm.screening_source||''}
                           onChange={event=>{
-                            if(candidateEvidenceState.file?.name==='wilsy-screening-assessment.pdf')setCandidateEvidenceState(createEmptyCandidateEvidenceState());
-                            setHiringForm(previous=>({...previous,screening_source:event.target.value}));
+                            if(hiringForm.screening_report_reason)setCandidateEvidenceState(createEmptyCandidateEvidenceState());
+                            setHiringForm(previous=>({
+                              ...previous,screening_source:event.target.value,
+                              evidence_reference:hiringForm.screening_report_reason?'':previous.evidence_reference,
+                              evidence_fingerprint:hiringForm.screening_report_reason?'':previous.evidence_fingerprint,
+                              screening_report_reason:'',screening_report_source:'',
+                            }));
                           }} style={{minHeight:40,background:'#fff',color:'#173451',border:'1px solid #9bb3ce',padding:7,borderRadius:7}}>
                           <option value="">Choose material reviewed</option>
                           <option value="Candidate CV and application">Candidate CV and application</option>
@@ -7986,7 +7998,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.76.0-HR20-GENERATED-SCREENING-RECORD
+ * VERSION: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
