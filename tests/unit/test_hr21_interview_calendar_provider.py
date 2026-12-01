@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 Interview Calendar Provider Isolation Certificate.
-VERSION: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT
+VERSION: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise deterministic provider contracts without OAuth credentials,
     live internet, real candidate identity or fabricated scheduling.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_interview_calendar_provider.py
 COLLABORATION / OWNERSHIP: interview_calendar_provider and HR19 workflow CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
+CHANGELOG: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT tests Graph opaque calendar identity URL quoting and rejects control/newline provider IDs.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
     Google/Graph freebusy and event readback positive/negative trust.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque values, no OAuth, PII or network.
@@ -124,6 +124,29 @@ def test_google_create_requires_exact_event_readback_and_no_notifications():
     assert "sendUpdates=none" in calls[0][1]
     assert calls[0][2]["attendees"]==[]
     assert calls[0][2]["visibility"]=="private"
+
+
+def test_opaque_graph_calendar_identity_url_encoded_and_control_denied():
+    seen=[]
+    calendar_id="AAMkAGopaque+calendar/id=="
+    def transport(method,url,*,body=None,headers=None):
+        seen.append(url)
+        return {"value":[{"scheduleId":calendar_id,"scheduleItems":[]}]}
+    provider=CalendarProvider(provider="MICROSOFT",transport=transport)
+    assert provider.check_availability(calendar_ids=(calendar_id,),window=WINDOW)["status"]=="FREE_VERIFIED_AT_CHECK"
+    def events(method,url,*,body=None,headers=None):
+        seen.append(url)
+        if method=="POST":
+            return {"id":"opaque+event/id=="}
+        return {"id":"opaque+event/id==","transactionId":CORRELATION,
+                "start":{"dateTime":"2026-12-10T06:00:00","timeZone":"UTC"},
+                "end":{"dateTime":"2026-12-10T07:00:00","timeZone":"UTC"}}
+    result=CalendarProvider(provider="MICROSOFT",transport=events).create_and_readback(
+        calendar_id=calendar_id,window=WINDOW,correlation=CORRELATION)
+    assert result["status"]=="PROVIDER_EVENT_READBACK_VERIFIED"
+    assert "%2B" in seen[1] and "%2F" in seen[1] and "%3D" in seen[1]
+    with pytest.raises(CalendarProviderError,match="CALENDAR_ID_INVALID"):
+        provider.check_availability(calendar_ids=("bad\\ncalendar",),window=WINDOW)
 
 
 def test_microsoft_event_exact_opaque_identity_utc_and_transaction():
@@ -245,7 +268,7 @@ def test_google_cancellation_issues_no_attendee_notifications():
 
 
 # ARTIFACT: tests/unit/test_hr21_interview_calendar_provider.py
-# VERSION: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT
+# VERSION: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT
 # AUTHORITY BOUNDARY: Synthetic verified provider semantics only, not OAuth or live.
 # TENANT POSTURE: No live candidate or real calendar data.
 # FAIL-CLOSED POSTURE: Network, missing IDs and spoofed readbacks denied.
