@@ -1,12 +1,13 @@
 """TITLE: WILSY HR18 real-Mongo employer-cost and FTE reservation tests.
-VERSION: v1.0.0-HR18-FINANCE-REAL-MONGO-CERT
+VERSION: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Contract-test source-bounded Finance decisions, salary bands, capacity
          CAS, tenant isolation, terminal release and same-session event evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_finance_commitments_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 offer funding source registry and Mongo replica-set CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR18-FINANCE-REAL-MONGO-CERT introduces fail-closed unit cost
+CHANGELOG: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT seeds immutable approved headcount authority and checks budget/FTE ceiling against it.
+HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-REAL-MONGO-CERT introduces fail-closed unit cost
            and transaction-backed monetary/FTE capacity tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Random test database, synthetic principals and sums.
@@ -25,6 +26,10 @@ from uuid import uuid4
 from pymongo import MongoClient
 import pytest
 
+from tools.eos.saas.domain.headcount_requisition import (
+    HeadcountRequisition, HeadcountApproval, RequisitionDecision, RequisitionStatus,
+)
+from tools.eos.saas.hr.headcount_requisition_registry import COLLECTION as HEADCOUNT_COLLECTION
 from tools.eos.saas.hr.offer_finance_commitments import (
     ALLOCATIONS, FINANCE_DECISIONS, OFFERS, EVENTS, RESERVATIONS,
     OfferFinanceCommitmentRegistry, OfferFundingConflict, annual_employer_cost,
@@ -60,6 +65,24 @@ def _seed(db, *, currency="ZAR", fte=1, budget=COST, include_decision=True,
         "one_time_hiring_minor": 5_000,
         "employer_contributions_bps": 1000,
     }
+    requisition = HeadcountRequisition(
+        tenant_id=TENANT, requisition_id="REQ-A",
+        department_id="DEPT-A", position_title="Senior Architect",
+        employment_type="FULL_TIME", work_location="Johannesburg",
+        headcount=1, business_justification="Approved synthetic capacity for hiring",
+        requested_by_principal_id="headcount-maker",
+        status=RequisitionStatus.APPROVED,
+        submitted_by_principal_id="headcount-maker",
+        submitted_at=NOW - timedelta(days=10),
+        approval=HeadcountApproval(
+            decision_id="HEADCOUNT-APPROVAL-A",
+            actor_principal_id="headcount-checker",
+            decision=RequisitionDecision.APPROVE,
+            reason="Approved synthetic headcount for isolated Finance tests",
+            decided_at=NOW - timedelta(days=9),
+        ),
+    )
+    db[HEADCOUNT_COLLECTION].insert_one(requisition.to_dict())
     db[ALLOCATIONS].insert_one({
         "tenant_id": TENANT, "allocation_id": "ALLOC-A",
         "requisition_id": "REQ-A", "status": "APPROVED",
@@ -67,6 +90,7 @@ def _seed(db, *, currency="ZAR", fte=1, budget=COST, include_decision=True,
         "policy_version": policy_version, "compensation_policy": policy,
         "approved_by_principal_id": "budget-controller",
         "budget_authority_reference": "finance-evidence-A",
+        "approved_budget_minor": budget, "authorized_fte": 1,
         "available_minor": budget, "available_fte": fte, "revision": 1,
     })
     if include_decision:
@@ -224,7 +248,7 @@ def test_second_offer_cannot_take_consumed_allocation(harness):
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_finance_commitments_real_mongo.py
-# VERSION: v1.0.0-HR18-FINANCE-REAL-MONGO-CERT
+# VERSION: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT
 # AUTHORITY BOUNDARY: No test-created policy represents live Finance authority.
 # TENANT POSTURE: Exact scoped source and event assertions use disposable data.
 # FAIL-CLOSED POSTURE: Missing Finance source, capacity and terminal state deny.
