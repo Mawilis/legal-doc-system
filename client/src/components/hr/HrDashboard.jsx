@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE
- * CHANGELOG: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE lifts interview scheduling out of applicant disclosure and advanced reference search, replacing the queue with a focused, source-bound work surface and a return action; authorization, EOS session and role-plan authority are unchanged.
+ * VERSION: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE
+ * CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
+ * HISTORICAL CHANGELOG: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE lifts interview scheduling out of applicant disclosure and advanced reference search, replacing the queue with a focused, source-bound work surface and a return action; authorization, EOS session and role-plan authority are unchanged.
  * HISTORICAL CHANGELOG: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION labels the applicant count as interview-stage candidates, never as created interview sessions.
  * HISTORICAL CHANGELOG: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP routes missing approved interview standards to the existing governed interview plan workbench.
  * HISTORICAL CHANGELOG: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER places the decision record and generated assessment before the upload-and-verify action, keeping the stage review in task order.
@@ -6570,15 +6571,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {['DECLINED','WITHDRAWN'].includes(item.stage) &&
                       <span role="status" style={{fontSize:12,color:'#991b1b'}}>This application is closed.</span>}
                   </section>}
-                  {false && dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified && (
-                    <HrInterviewOperationsWorkspace
-                      key={tenantScopeKey + ':' + item.candidate_id}
-                      tenantId={tenantId} principalId={principalId}
-                      scopeKey={tenantScopeKey} candidate={item}
-                      onRecordScorecard={()=>beginHiringCommand('candidateScorecard',item)}
-                      onOpenStandards={()=>navigate('/people/hiring?workspace=interviews')}
-                    />
-                  )}
                   {dossierOpen && ['INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && hiringCandidatesVerified && (
                     <HrInterviewDecisionWorkspace
                       key={'decision:' + tenantScopeKey + ':' + item.candidate_id}
@@ -8045,7 +8037,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE
+ * VERSION: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
