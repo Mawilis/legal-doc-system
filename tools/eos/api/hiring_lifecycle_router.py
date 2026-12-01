@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.14.0-HR18-FINANCE-APPROVAL-RELEASE-GATE
+VERSION: v2.15.0-HR18-FINANCE-COMMAND-ROUTES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,9 +7,10 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.14.0-HR18-FINANCE-APPROVAL-RELEASE-GATE — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
-  v2.14.0-HR18-FINANCE-APPROVAL-RELEASE-GATE — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
-  v2.14.0-HR18-FINANCE-APPROVAL-RELEASE-GATE — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
+  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
+  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
+  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
+  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
   v2.11.0-POST-DISPATCH-RESCISSION-MOUNT — Mounts independently IAM-gated reason-bound post-dispatch rescission, preserving sent delivery truth and no legal notice claim.
   v2.10.0-RECONCILED-EXPIRY-MOUNT — Mounts independently IAM-guarded sent-offer expiration requiring reconciled terminal provider receipt and revocation of active candidate invitation.\n  HISTORICAL v2.9.0-WITHDRAWAL-EXCEPTION-MOUNT — Adds pre-dispatch approved withdrawal.\n  HISTORICAL v2.8.0-CANONICAL-OFFER-FACET-FILTERS — Adds canonical requisition, position, location and employment type filters.\n  HISTORICAL v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts IAM-separate read-only batch preview.
   HISTORICAL v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts candidate-only protected offer review, retaining disabled acceptance.
@@ -61,6 +62,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from tools.eos.api.tenant_authorization_http import RequireTenantAuthorization, TenantAuthorizationContext
+from tools.eos.api.offer_finance_router import router as offer_finance_router
 from tools.eos.api.candidate_offer_portal_router import router as candidate_offer_portal_router
 from tools.eos.api.offer_bulk_preflight_router import router as offer_bulk_preflight_router
 from tools.eos.api.offer_pre_dispatch_withdrawal_router import router as offer_pre_dispatch_withdrawal_router
@@ -141,7 +143,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.14.0-HR18-FINANCE-APPROVAL-RELEASE-GATE"
+VERSION = "v2.15.0-HR18-FINANCE-COMMAND-ROUTES"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1691,6 +1693,8 @@ async def accept_offer(
 # Candidate-only sessions use independent enrollment and cryptographic offer custody,
 # never the human HR/Owner offer-accept permission namespace.
 router.include_router(candidate_offer_portal_router)
+# Finance authority routes remain separately EOS-IAM gated by operation/capacity.
+router.include_router(offer_finance_router)
 # Independent HR operation permissions are enforced by the mounted router.
 router.include_router(offer_bulk_preflight_router)
 router.include_router(offer_pre_dispatch_withdrawal_router)
@@ -1701,7 +1705,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.14.0-HR18-FINANCE-APPROVAL-RELEASE-GATE
+# VERSION: v2.15.0-HR18-FINANCE-COMMAND-ROUTES
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
