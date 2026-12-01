@@ -57,3 +57,11 @@ def test_missing_transaction_fails_closed():
     registry=InterviewCalendarEventOutbox(records=Records([]),audit=object())
     with pytest.raises(CalendarEventError,match="CALENDAR_TRANSACTION_REQUIRED"):
         registry.list_interview(tenant_id="A",interview_id="IVS-A",session=None)
+
+# ARTIFACT: tests/unit/test_hr21_calendar_event_status_readback.py
+# VERSION: v1.0.0-HR21-EXACT-INTERVIEW-EVENT-PAGE
+# AUTHORITY BOUNDARY: Exact source reads, not calendar invitation claims.
+# TENANT POSTURE: Cross-tenant entries excluded from verified pages.
+# FAIL-CLOSED POSTURE: No credential or worker lease disclosure.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
