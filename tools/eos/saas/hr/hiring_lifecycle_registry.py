@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS tenant-scoped hiring lifecycle registry.
-VERSION: v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES
+VERSION: v1.5.0-HR20-CANDIDATE-IMMUTABLE-ACTIVITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persists candidate and employment-offer lifecycle evidence and serves
          deterministic, tenant-scoped read pages from those same canonical records.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring and candidate-evidence routers.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
 CHANGELOG:
-  v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES — Adds tenant-first compound indexes for stage/requisition queues with deterministic created identity ordering.
+  v1.5.0-HR20-CANDIDATE-IMMUTABLE-ACTIVITY — Adds a bounded exact-tenant immutable candidate event read with snapshot/PII redaction and canonical source revision.
+  HISTORICAL v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES — Adds tenant-first compound indexes for stage/requisition queues with deterministic created identity ordering.
   HISTORICAL v1.4.0-HR20-CANDIDATE-EXACT-SOURCE-FACETS — Adds tenant-filtered candidate_id, requisition_id and stage facets with stable totals and no PII.
   HISTORICAL v1.3.0-OFFER-EXACT-TERMS-FACETS — Adds source-exact requisition, position, location and employment type server filters; no inferred organizational claims or applicant PII.\n  HISTORICAL v1.2.0-OFFERS-SERVER-FILTERED-QUEUE — Adds exact status/identity filters and stable expiry sorting.
   HISTORICAL v1.1.0-TENANT-SCOPED-HIRING-PAGES — Adds bounded caller-transaction candidate and offer pages over existing collections with stable indexed ordering and strict hydration.
@@ -29,7 +30,7 @@ from tools.eos.saas.domain.hiring_lifecycle import (
     CandidateApplication, CandidateStage, EmploymentOffer, HiringLifecycleError, OfferStatus,
 )
 
-VERSION = "v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES"
+VERSION = "v1.5.0-HR20-CANDIDATE-IMMUTABLE-ACTIVITY"
 CANDIDATE_COLLECTION = "wilsy_hr_candidate_applications"
 OFFER_COLLECTION = "wilsy_hr_employment_offers"
 EVENT_COLLECTION = "wilsy_hr_hiring_lifecycle_events"
@@ -281,6 +282,45 @@ class HiringLifecycleRegistry:
             kind="CANDIDATE", filters=filters,
         )
 
+    def list_candidate_activity(self, *, tenant_id: str, candidate_id: str,
+                                limit: int, offset: int,
+                                session: object) -> tuple[list[dict[str, Any]], int]:
+        """Read authenticated tenant-matched immutable candidate event metadata.
+
+        The caller owns an active read transaction and must already possess
+        EOS candidate read authorization. Candidate existence is proven inside
+        the same tenant before events are selected; no personal profile,
+        snapshot, idempotency key or raw evidence bytes may be returned.
+        """
+        tenant = _scope(tenant_id, "HIRING_TENANT_INVALID")
+        candidate = _scope(candidate_id, "HIRING_CANDIDATE_ID_INVALID")
+        size, start = _page(limit, offset)
+        tx = _tx(session)
+        self.get_candidate(tenant_id=tenant, candidate_id=candidate, session=tx)
+        query = {
+            "tenant_id": tenant, "aggregate_type": "CANDIDATE",
+            "aggregate_id": candidate,
+        }
+        projection = {
+            "_id": 0, "event_id": 1, "action": 1, "revision": 1,
+            "occurred_at": 1, "fingerprint": 1,
+        }
+        try:
+            total = self._events.count_documents(query, session=tx)
+            rows = list(
+                self._events.find(query, projection, session=tx)
+                .sort([("revision", DESCENDING), ("event_id", ASCENDING)])
+                .skip(start).limit(size)
+            )
+        except PyMongoError as error:
+            raise HiringLifecycleRegistryError("HIRING_CANDIDATE_ACTIVITY_UNAVAILABLE") from error
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("action"), str) \
+               or type(row.get("revision")) is not int or row["revision"] < 1 \
+               or not isinstance(row.get("event_id"), str):
+                raise HiringLifecycleRegistryError("HIRING_CANDIDATE_ACTIVITY_CORRUPT")
+        return rows, total
+
     def list_offers(self, *, tenant_id: str, limit: int, offset: int,
                     session: object, status: str | None = None,
                     offer_id: str | None = None, candidate_id: str | None = None,
@@ -504,7 +544,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/hiring_lifecycle_registry.py
-# VERSION: v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES
+# VERSION: v1.5.0-HR20-CANDIDATE-IMMUTABLE-ACTIVITY
 # AUTHORITY BOUNDARY: Tenant-scoped lifecycle persistence only; caller authorizes.
 # TENANT POSTURE: Exact tenant query and caller-owned transaction on every page.
 # FAIL-CLOSED POSTURE: Invalid scope, page bounds, database reads, and records reject.
