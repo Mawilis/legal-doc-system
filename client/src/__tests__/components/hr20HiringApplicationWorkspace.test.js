@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT
+ * VERSION: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,7 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
+ * CHANGELOG: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT enforces director next-action ordering, role-specific interview-review navigation, compact verified-only metrics and collapsed source diagnostics, excluding legacy gold.\n * HISTORICAL CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
  * HISTORICAL CHANGELOG: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT certifies interview work appears immediately without empty readiness panels or redundant search under a small queue.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT certifies focused work surface replaces the candidate queue and disallows unsaveable booking when approved plans are missing.
  * HISTORICAL CHANGELOG: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT distinguishes stage candidates from actual scheduled interviews.
@@ -61,6 +61,45 @@ const linear = hex => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16) / 255)
 const brightness = hex => linear(hex).reduce((total,value,index) => total + value * [.2126,.7152,.0722][index],0);
 const contrast = (a,b) => (Math.max(brightness(a),brightness(b)) + .05) /
   (Math.min(brightness(a),brightness(b)) + .05);
+
+describe('HR Director verified task-first overview',()=>{
+  it('places actionable director work ahead of measures and collapses diagnostics',()=>{
+    const section=source.slice(source.indexOf("activeTab === 'overview' && ("),
+      source.indexOf("activeTab !== 'overview' && <React.Fragment>"));
+    expect(section).toContain('role="region" aria-label="Director interview review"');
+    expect(section).toContain('Review interview standards');
+    expect(section).toContain('Open interview reviews');
+    expect(section).toContain("navigate('/people/hiring?workspace=interviews')");
+    expect(section).toContain("currentCapacity === 'tenant_hr_director'");
+    expect(section).toContain('aria-expanded={overviewSourcesExpanded}');
+    expect(section).toContain('overviewSourcesExpanded && <div');
+    expect(section.indexOf('overviewDecisionLayout')).toBeLessThan(
+      section.indexOf('peopleKpiGrid'));
+    expect(section.indexOf('peopleKpiGrid')).toBeLessThan(
+      section.indexOf('overviewSourceDisclosure'));
+  });
+
+  it('never invents approval count or reveals denied source records',()=>{
+    expect(source).toContain('overviewHasAuthorizedSource && <React.Fragment>');
+    expect(source).toContain('isVerifiedReadState(datasetReadStates.jobOpenings)');
+    expect(source).toContain('isVerifiedReadState(datasetReadStates.offers)');
+    expect(source).toContain('isVerifiedReadState(datasetReadStates.candidates)');
+    expect(source).toContain('Only EOS can confirm whether you are authorized to decide.');
+    expect(source).toContain('Showing verified pages, not full history.');
+    expect(source).not.toContain('Interview standards · 1 pending');
+  });
+
+  it('protects navy and lavender text contrast with no overview gold',()=>{
+    const own=css.slice(css.lastIndexOf('/* HR Director task-first operating overview'));
+    expect(own).toContain('.overviewDirectorAttention');
+    expect(own).toContain('.overviewSourceDisclosure');
+    expect(own).toContain('text-transform:none !important');
+    expect(own).toContain('color:#6341a5 !important');
+    expect(own).not.toMatch(/#[a-f0-9]{0,2}(?:d2ae67|a57721|8b641d)/i);
+    expect(contrast('#4c1d95','#f5f3ff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#344460','#f5f3ff')).toBeGreaterThanOrEqual(4.5);
+  });
+});
 
 describe('HR20 source-backed candidate work queue', () => {
   it('initializes approved source roles ahead of role-aware candidate filtering', () => {
@@ -337,7 +376,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT
+ * VERSION: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
