@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS pinned provider calendar OAuth authorization-code exchange.
-VERSION: v1.0.0-HR21-PINNED-CALENDAR-OAUTH-EXCHANGE
+VERSION: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Generate fixed-host consent URLs and exchange one-use provider codes with
     PKCE, without allowing an HTTP caller to select endpoints or receive tokens.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated calendar connection router, protected
     calendar connection registry, KMS and principal-bound browser PKCE verifier.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-PINNED-CALENDAR-OAUTH-EXCHANGE implements pinned Google
+CHANGELOG: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY reads the authenticated Microsoft primary calendar ID from fixed Graph /me/calendar before registering consent; Google uses provider-defined primary alias.\nHISTORICAL CHANGELOG: v1.0.0-HR21-PINNED-CALENDAR-OAUTH-EXCHANGE implements pinned Google
     and Microsoft confidential-client code exchange with exact callback URI,
     RFC7636 PKCE challenge, bounded responses and no redirection or secret logs.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -126,6 +126,45 @@ class CalendarOAuthProvider:
             params["response_mode"] = "query"
         return self._authorize + "?" + urlencode(params)
 
+    def default_calendar_id(self, *, access_token: str) -> str:
+        """Resolve calendar identity using the provider's own account token.
+
+        Google Calendar API explicitly accepts the primary calendar alias.
+        Microsoft Graph requires the actual default calendar ID; never trust a
+        caller-submitted or invented ID to bind future provider event writes.
+        """
+        if (not isinstance(access_token, str) or not 1 <= len(access_token) <= 8192
+                or any(ord(char) < 33 for char in access_token)):
+            raise CalendarOAuthError("CALENDAR_OAUTH_TOKEN_INVALID")
+        if self.provider == "GOOGLE":
+            return "primary"
+        request = Request(
+            "https://graph.microsoft.com/v1.0/me/calendar",
+            method="GET", headers={
+                "Authorization": "Bearer " + access_token,
+                "Accept": "application/json",
+            })
+        try:
+            with self._opener.open(request, timeout=8) as response:
+                if response.status != 200:
+                    raise CalendarOAuthError("CALENDAR_OAUTH_CALENDAR_LOOKUP_FAILED")
+                if int(response.headers.get("Content-Length", 0)) > 32768:
+                    raise CalendarOAuthError("CALENDAR_OAUTH_RESPONSE_TOO_LARGE")
+                data = response.read(32769)
+                if len(data) > 32768:
+                    raise CalendarOAuthError("CALENDAR_OAUTH_RESPONSE_TOO_LARGE")
+            payload = json.loads(data)
+        except CalendarOAuthError:
+            raise
+        except (HTTPError, URLError, TimeoutError, OSError,
+                ValueError, TypeError) as error:
+            raise CalendarOAuthError("CALENDAR_OAUTH_CALENDAR_LOOKUP_FAILED") from error
+        identity = payload.get("id") if isinstance(payload, Mapping) else None
+        if (not isinstance(identity, str) or not 1 <= len(identity) <= 240
+                or any(ord(char) < 33 or ord(char) > 126 for char in identity)):
+            raise CalendarOAuthError("CALENDAR_OAUTH_CALENDAR_ID_UNVERIFIED")
+        return identity
+
     def exchange(self, *, code: str, code_verifier: str) -> dict[str, Any]:
         """Exchange code exactly once; require refresh token and granted scopes.
 
@@ -180,6 +219,11 @@ class CalendarOAuthProvider:
         if not isinstance(raw_scopes, str) or len(raw_scopes) > 4096:
             raise CalendarOAuthError("CALENDAR_OAUTH_SCOPES_UNVERIFIED")
         scopes = frozenset(raw_scopes.split())
+        # Microsoft commonly omits offline_access from the token response's
+        # "scope" string. Receipt of a real refresh_token proves the offline
+        # grant was issued; Calendars.ReadWrite must still be explicit.
+        if self.provider == "MICROSOFT" and refresh:
+            scopes = scopes | {"offline_access"}
         if not set(self._scopes).issubset(scopes):
             raise CalendarOAuthError("CALENDAR_OAUTH_REQUIRED_SCOPES_MISSING")
         return {
@@ -190,7 +234,7 @@ class CalendarOAuthProvider:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_oauth_provider.py
-# VERSION: v1.0.0-HR21-PINNED-CALENDAR-OAUTH-EXCHANGE
+# VERSION: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY
 # AUTHORITY BOUNDARY: No independent IAM; caller consumes state and KMS-seals credentials.
 # TENANT POSTURE: Tenant and principal bound only by external EOS state registry.
 # FAIL-CLOSED POSTURE: No redirects, partial scopes or missing refresh credentials.
