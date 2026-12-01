@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE
+ * VERSION: v1.1.0-HR19-SCOPE-SAFE-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
+ * CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
  *            candidate-bound appointment composer and revision-checked action
  *            register with exact EOS readback, source errors and scope resets.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -105,7 +105,9 @@ export default function HrInterviewOperationsWorkspace({
   }, [allowed, candidateId, candidate?.revision, tenantId, principalId, scopeKey]);
 
   const reload = async () => {
+    const generation = fence.current;
     const page = await hrService.getHiringInterviewSessions(candidateId, tenantId);
+    if (generation !== fence.current) return;
     setRecords(page.items);
     setStatus('VERIFIED');
   };
@@ -348,7 +350,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE
+ * VERSION: v1.1.0-HR19-SCOPE-SAFE-READBACK
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
