@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS canonical interview session registry.
-VERSION: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE
+VERSION: v1.2.0-HR19-BSON-UTC-PROJECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Transactional interview booking state, panel references and immutable
     exact-tenant command events without representing invitation delivery or selection.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: The separately authenticated interview API must verify
     candidate/requisition currentness and panel IAM before invoking this registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
+CHANGELOG: v1.2.0-HR19-BSON-UTC-PROJECTION — Normalizes trusted BSON UTC timestamps to consistent ISO-8601 source readback and replay.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
     tenant-first identities, revision-controlled scheduling, cancellation,
     attendance and completion, deterministic command fingerprints, atomic
     event writes, exact-tenant readback and bounded pagination.
@@ -36,7 +36,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE"
+VERSION = "v1.2.0-HR19-BSON-UTC-PROJECTION"
 COLLECTION = "wilsy_hr_interview_sessions"
 EVENT_COLLECTION = "wilsy_hr_interview_session_events"
 SCHEMA = "wilsy.hr.interview_session.v1"
@@ -368,7 +368,16 @@ class InterviewSessionRegistry:
             raise InterviewSessionError("INTERVIEW_SESSION_SOURCE_CORRUPT")
         if record["schema"] != SCHEMA or record["status"] not in STATUSES:
             raise InterviewSessionError("INTERVIEW_SESSION_SOURCE_CORRUPT")
-        return {field: record[field] for field in fields}
+        projection = {field: record[field] for field in fields}
+        for field in ("created_at", "updated_at"):
+            value = projection[field]
+            if not isinstance(value, datetime):
+                raise InterviewSessionError("INTERVIEW_SESSION_TIMESTAMP_CORRUPT")
+            # PyMongo returns naive UTC from the known canonical Mongo source;
+            # only this trusted read boundary may restore explicit timezone.
+            stamp = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+            projection[field] = stamp.isoformat()
+        return projection
 
     def get(
         self, *, tenant_id: str, interview_id: str, session: object,
@@ -421,7 +430,7 @@ class InterviewSessionRegistry:
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: tools/eos/saas/hr/interview_session_registry.py
-# VERSION: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE
+# VERSION: v1.2.0-HR19-BSON-UTC-PROJECTION
 # AUTHORITY BOUNDARY: Caller-owned authenticated panel and candidate currentness.
 # TENANT POSTURE: Exact-tenant transaction reads, CAS, events and replay.
 # FAIL-CLOSED POSTURE: No invented confirmation, delivery, hiring or test success.
