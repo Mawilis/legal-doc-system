@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP
- * CHANGELOG: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP routes missing approved interview standards to the existing governed interview plan workbench.
+ * VERSION: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION
+ * CHANGELOG: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION labels the applicant count as interview-stage candidates, never as created interview sessions.
+ * HISTORICAL CHANGELOG: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP routes missing approved interview standards to the existing governed interview plan workbench.
  * HISTORICAL CHANGELOG: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER places the decision record and generated assessment before the upload-and-verify action, keeping the stage review in task order.
  * HISTORICAL CHANGELOG: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK restores precise documentation ownership for independent report composition and provider custody verification.
  * HISTORICAL CHANGELOG: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK invalidates generated PDF evidence on any subsequent change to reviewer findings or the stated screening source; no stale report may authorize progression.
@@ -6348,7 +6349,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 {[
                   {id:'ALL',label:'All',count:hiringLoadedCandidates.length,ink:'#173c70',fill:'#eaf2ff'},
                   {id:'ACTIVE',label:'Needs action',count:['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].reduce((n,stage)=>n+(hiringLocalStageCounts[stage]||0),0),ink:'#92400e',fill:'#fff2d9'},
-                  {id:'INTERVIEW',label:'Interviews',count:hiringLocalStageCounts.INTERVIEW||0,ink:'#6b21a8',fill:'#f3e8ff'},
+                  {id:'INTERVIEW',label:'Interview stage',count:hiringLocalStageCounts.INTERVIEW||0,ink:'#6b21a8',fill:'#f3e8ff'},
                   {id:'SELECTED',label:'Selected',count:hiringLocalStageCounts.SELECTED||0,ink:'#166534',fill:'#e4f8e9'},
                 ].map(queue => <button key={queue.id} type="button" aria-pressed={hiringWorkFilter===queue.id}
                   onClick={()=>{setHiringWorkFilter(queue.id);setHiringFocusedCandidate(null);}}
@@ -8002,7 +8003,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP
+ * VERSION: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
