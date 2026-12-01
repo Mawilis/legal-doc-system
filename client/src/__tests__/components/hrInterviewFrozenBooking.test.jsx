@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT
+ * VERSION: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
+ * CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
+ * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE certifies the first-session scheduler auto-opens from the real empty register while approved plans and absent-plan denial remain mandatory.
  * HISTORICAL CHANGELOG: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE matches explicit local timezone labels instead of assuming unlabeled dates.
@@ -28,6 +29,7 @@ import * as service from '../../services/hrService.js';
 
 vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewSessions:vi.fn(),
+  getHiringInterviewCalendarEvents:vi.fn(),
   getHiringInterviewPlans:vi.fn(),
   createHiringInterviewSession:vi.fn(),
   getHiringInterviewSession:vi.fn(),
@@ -91,6 +93,7 @@ describe('HR19 frozen source-assessment booking',()=>{
       items:[],total:0,limit:20,offset:0,hasMore:false,
     });
     service.getHiringInterviewPlans.mockResolvedValue([plan]);
+    service.getHiringInterviewCalendarEvents.mockResolvedValue({scope:'CURRENT_INTERVIEW_EVENT_JOBS',limit:20,has_more:false,items:[]});
     service.createHiringInterviewSession.mockResolvedValue(sourceRecord);
     service.getHiringInterviewSession.mockResolvedValue(sourceRecord);
   });
@@ -144,7 +147,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT
+ * VERSION: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
