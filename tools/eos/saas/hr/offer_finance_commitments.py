@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed offer funding and vacancy commitment registry.
-VERSION: v1.0.0-HR18-FUNDING-RESERVATION
+VERSION: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION
 AUTHORITY: WILSY OS Core Governance; financial budget approval originates only
            from an independently authorized employer Finance source.
 EPITOME: Fail-closed, same-transaction source checks and atomic cash-free
@@ -8,7 +8,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring decision sources; consumes
                          Finance allocation/approval evidence, never provisions it.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR18-FUNDING-RESERVATION — Current approved allocation,
+CHANGELOG: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION — Normalize default PyMongo BSON UTC dates while rejecting ambiguous caller timestamps.\nHISTORICAL CHANGELOG: v1.0.0-HR18-FUNDING-RESERVATION — Current approved allocation,
            compensation, delegation and maker-checker checks; atomic budget
            and FTE CAS reservation; terminal-source-bound audited release.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -32,7 +32,7 @@ from typing import Any
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-HR18-FUNDING-RESERVATION"
+VERSION = "v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION"
 ALLOCATIONS = "wilsy_hr_offer_budget_allocations"
 FINANCE_DECISIONS = "wilsy_hr_offer_finance_decisions"
 RESERVATIONS = "wilsy_hr_offer_funding_reservations"
@@ -74,6 +74,18 @@ def _time(value: object, code: str) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise OfferFundingConflict(code)
     return value.astimezone(timezone.utc)
+
+
+def _persisted_utc(value: object, code: str) -> datetime:
+    """Normalize Mongo BSON UTC date values read by the default PyMongo client.
+
+    PyMongo's default tz_aware=False decodes BSON UTC into a naive datetime.
+    This is an established persistence representation, not an authorization to
+    accept ambiguous naive caller timestamps, which remain forbidden by _time.
+    """
+    if not isinstance(value, datetime):
+        raise OfferFundingConflict(code)
+    return _time(value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value, code)
 
 
 def annual_employer_cost(terms: Any, policy: dict[str, Any]) -> tuple[int, int]:
@@ -192,9 +204,9 @@ class OfferFinanceCommitmentRegistry:
             }, session=session)
             if allocation is None:
                 raise OfferFundingConflict("OFFER_FINANCE_APPROVED_ALLOCATION_REQUIRED")
-            if _time(allocation.get("valid_until"), "OFFER_FINANCE_ALLOCATION_EXPIRY_INVALID") <= now:
+            if _persisted_utc(allocation.get("valid_until"), "OFFER_FINANCE_ALLOCATION_EXPIRY_INVALID") <= now:
                 raise OfferFundingConflict("OFFER_FINANCE_ALLOCATION_EXPIRED")
-            if _time(decision.get("valid_until"), "OFFER_FINANCE_DECISION_EXPIRY_INVALID") <= now:
+            if _persisted_utc(decision.get("valid_until"), "OFFER_FINANCE_DECISION_EXPIRY_INVALID") <= now:
                 raise OfferFundingConflict("OFFER_FINANCE_DECISION_EXPIRED")
             if allocation.get("currency") != offer.terms.currency or decision.get("currency") != offer.terms.currency:
                 raise OfferFundingConflict("OFFER_FINANCE_CURRENCY_MISMATCH")
@@ -322,7 +334,7 @@ class OfferFinanceCommitmentRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_finance_commitments.py
-# VERSION: v1.0.0-HR18-FUNDING-RESERVATION
+# VERSION: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION
 # AUTHORITY BOUNDARY: Only independently authorized Finance approval evidence
 #                     can fund an approved offer; no Finance grants are minted.
 # TENANT POSTURE: Exact tenant for every allocation, decision, offer and event.
