@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.20.0-HR21-CALENDAR-UTILITY-HEADER
- * Changelog:      v2.20.0-HR21-CALENDAR-UTILITY-HEADER removes the large calendar enrollment slab and aligns the status/menu with other People header utilities without blocking decision activity.\n * Historical Changelog: v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE replaces oversized purple review strips with compact neutral task rows and forces legible sentence-case calendar status against inherited legacy styles.\n * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
+ * Version:        v2.20.1-HR21-ISOLATED-CALENDAR-CONTROLS
+ * Changelog:      v2.20.1-HR21-ISOLATED-CALENDAR-CONTROLS fences typography, paint and dimensions against inherited legacy selectors, retaining a compact menu and readable Calendar title.\n * Historical Changelog: v2.20.0-HR21-CALENDAR-UTILITY-HEADER removes the large calendar enrollment slab and aligns the status/menu with other People header utilities without blocking decision activity.\n * Historical Changelog: v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE replaces oversized purple review strips with compact neutral task rows and forces legible sentence-case calendar status against inherited legacy styles.\n * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
  * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
@@ -3220,8 +3220,124 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   }
 }
 
+
+/* HR21 browser regression: do not inherit oversized global header or button paint. */
+.overview .overviewHeaderUtilities .hr21-calendar-utility {
+  align-self:center;
+  font-family:inherit !important;
+  font-size:12px !important;
+  line-height:1.35 !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-summary {
+  display:flex !important;
+  align-items:center !important;
+  gap:7px !important;
+  flex-wrap:nowrap !important;
+  width:max-content;
+  max-width:100%;
+  margin:0 !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-title {
+  color:#17324d !important;
+  -webkit-text-fill-color:#17324d !important;
+  font-size:12px !important;
+  font-weight:700 !important;
+  line-height:1.3 !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  opacity:1 !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-status {
+  flex-shrink:0;
+  font-size:12px !important;
+  font-weight:650 !important;
+  line-height:1.3 !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  white-space:nowrap;
+  opacity:1 !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-toggle {
+  flex-shrink:0;
+  width:auto !important;
+  min-height:30px !important;
+  padding:5px 9px !important;
+  line-height:1.2 !important;
+  font-size:12px !important;
+  font-weight:650 !important;
+  border:1px solid #9db1ca !important;
+  border-radius:7px !important;
+  background:#fff !important;
+  color:#173b6b !important;
+  -webkit-text-fill-color:#173b6b !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-menu {
+  box-sizing:border-box !important;
+  width:300px !important;
+  max-width:min(300px,calc(100vw - 40px)) !important;
+  padding:12px !important;
+  gap:8px !important;
+  text-align:left !important;
+  font-size:12px !important;
+  line-height:1.4 !important;
+  color:#17324d !important;
+  -webkit-text-fill-color:#17324d !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-menu strong {
+  font-size:12px !important;
+  line-height:1.4 !important;
+  color:#17324d !important;
+  -webkit-text-fill-color:#17324d !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-menu button {
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-height:34px !important;
+  padding:7px 10px !important;
+  border:1px solid #9db1ca !important;
+  border-radius:7px !important;
+  background:#fff !important;
+  color:#173b6b !important;
+  -webkit-text-fill-color:#173b6b !important;
+  font-size:12px !important;
+  font-weight:650 !important;
+  line-height:1.3 !important;
+  text-align:left !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  box-shadow:none !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-menu button:hover {
+  background:#eff6ff !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-menu .hr21-calendar-message {
+  margin:0 !important;
+  color:#991b1b !important;
+  -webkit-text-fill-color:#991b1b !important;
+  font-size:12px !important;
+  line-height:1.45 !important;
+  font-weight:600 !important;
+  text-transform:none !important;
+}
+.overview .overviewHeaderUtilities .hr21-calendar-menu .hr21-calendar-explainer {
+  font-size:11px !important;
+  line-height:1.4 !important;
+  color:#475569 !important;
+  -webkit-text-fill-color:#475569 !important;
+  font-weight:400 !important;
+  text-transform:none !important;
+}
+
 /* ARTIFACT: client/src/components/hr/HrDashboard.module.css
- * VERSION: v2.20.0-HR21-CALENDAR-UTILITY-HEADER
+ * VERSION: v2.20.1-HR21-ISOLATED-CALENDAR-CONTROLS
  * AUTHORITY BOUNDARY: Presentation only; EOS retains reviewer permissions.
  * TENANT POSTURE: No tenant or principal data changes.
  * FAIL-CLOSED POSTURE: Pending and blocked states remain visible, not green.
