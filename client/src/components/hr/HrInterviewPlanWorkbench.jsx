@@ -1,0 +1,364 @@
+/**
+ * TITLE: WILSY OS governed interview standards workbench
+ * VERSION: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Productive role-question preparation, maker submission and independent
+ *   HR Director plan decisions visible even before any candidate is admitted.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
+ * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
+ * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CHANGELOG: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS implements actual job-based
+ *   source plan preparation, independently approved status/readback and role history.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No candidate PII or notes; no claimed rubric approval.
+ * TENANT BOUNDARY: Scoped role, tenant and signed-in capacity, all server rechecked.
+ * AUTHORITY BOUNDARY: Maker/checker distinct EOS routes; no inferred IAM grants.
+ * FINANCIAL AUTHORITY BOUNDARY: No candidate acceptance or financial execution.
+ */
+import React,{useEffect,useRef,useState} from 'react';
+import * as hrService from '../../services/hrService';
+
+const categories=[
+  ['role_competence','Role competence'],
+  ['problem_solving','Problem solving'],
+  ['communication','Communication'],
+  ['professional_conduct','Professional conduct'],
+];
+const ink='#143452';
+const subtle='#49617b';
+const control={
+  minHeight:42,border:'1px solid #aabfd8',borderRadius:8,
+  background:'#fff',color:ink,padding:'9px 11px',width:'100%',
+  fontSize:13,
+};
+const action={
+  minHeight:42,padding:'9px 13px',fontSize:13,fontWeight:750,
+  border:'1px solid #acc0d8',borderRadius:8,
+  background:'#fff',color:'#173c70',cursor:'pointer',
+};
+const paint={
+  DRAFT:['#e2e8f0','#334155'],SUBMITTED:['#fef3c7','#92400e'],
+  APPROVED:['#dcfce7','#166534'],REJECTED:['#fee2e2','#991b1b'],
+};
+const emptyCriteria=()=>categories.map(([code])=>({
+  code,question:'',anchors:{'1':'','3':'','5':''},weight_basis_points:2500,
+}));
+
+/**
+ * @description Show task-first source-issued interview assessment policies.
+ * @param {{tenantId:string,scopeKey:string,principalId:string,
+ *   capacity:string,approvedRoles:Array}} props - Exact authenticated HR context.
+ * @returns {React.ReactElement} Accessible sourced plan preparation and decisions.
+ */
+export default function HrInterviewPlanWorkbench({
+  tenantId,scopeKey,principalId,capacity,approvedRoles=[],
+}) {
+  const [roleId,setRoleId]=useState('');
+  const [plans,setPlans]=useState([]);
+  const [status,setStatus]=useState('SELECT_ROLE');
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  const [expanded,setExpanded]=useState(false);
+  const [selected,setSelected]=useState('');
+  const [jobAnalysis,setJobAnalysis]=useState('');
+  const [criteria,setCriteria]=useState(emptyCriteria);
+  const [decisionReason,setDecisionReason]=useState('');
+  const [decisionAction,setDecisionAction]=useState('APPROVE');
+  const operationKey=useRef(null);
+  const fence=useRef(0);
+  const approved=approvedRoles.filter(row=>row?.id&&row?.status==='APPROVED');
+  const isMaker=capacity==='tenant_hr_manager';
+  const isChecker=capacity==='tenant_hr_director';
+  const role=approved.find(row=>row.id===roleId);
+  const current=plans.find(row=>row.plan_id===selected);
+
+  useEffect(()=>{
+    fence.current+=1;
+    setRoleId('');
+    setPlans([]);
+    setSelected('');
+    setStatus('SELECT_ROLE');
+    setExpanded(false);
+    setMessage('');
+    operationKey.current=null;
+  },[tenantId,scopeKey,principalId,capacity]);
+
+  useEffect(()=>{
+    const generation=++fence.current;
+    setPlans([]);
+    setMessage('');
+    setSelected('');
+    setExpanded(false);
+    operationKey.current=null;
+    if(!roleId||!role||!tenantId){
+      setStatus('SELECT_ROLE');
+      return ()=>{fence.current+=1;};
+    }
+    setStatus('PENDING');
+    hrService.getHiringInterviewPlans(roleId,tenantId).then(rows=>{
+      if(generation!==fence.current)return;
+      setPlans(rows);
+      setStatus('VERIFIED');
+    }).catch(error=>{
+      if(generation!==fence.current)return;
+      setStatus(error?.response?.status===403?'DENIED':'UNAVAILABLE');
+    });
+    return ()=>{fence.current+=1;};
+  },[roleId,role?.id,tenantId,scopeKey]);
+
+  const refresh=async ()=>{
+    const generation=fence.current;
+    const rows=await hrService.getHiringInterviewPlans(roleId,tenantId);
+    if(generation!==fence.current)return;
+    setPlans(rows);
+    setStatus('VERIFIED');
+    return rows;
+  };
+  const patch=(index,field,value,anchor)=>{
+    setCriteria(previous=>previous.map((row,i)=>i!==index?row:anchor
+      ? {...row,anchors:{...row.anchors,[anchor]:value}}
+      : {...row,[field]:value}));
+    operationKey.current=null;
+  };
+  const nextVersion=plans.reduce((v,row)=>Math.max(v,Number(row.plan_version)||0),0)+1;
+  const submit=async event=>{
+    event.preventDefault();
+    if(busy||!isMaker||status!=='VERIFIED'||!role)return;
+    const generation=fence.current;
+    const payload={
+      plan_version:nextVersion,job_analysis_reference:jobAnalysis.trim(),
+      criteria:criteria.map(row=>({
+        code:row.code,question:row.question.trim(),
+        anchors:Object.fromEntries(Object.entries(row.anchors).map(([k,v])=>[k,v.trim()])),
+        weight_basis_points:Number(row.weight_basis_points),
+      })),
+    };
+    if(payload.criteria.reduce((v,x)=>v+x.weight_basis_points,0)!==10000){
+      setMessage('Weights must total 100%. No plan was submitted.');
+      return;
+    }
+    setBusy(true);setMessage('');
+    try{
+      if(!operationKey.current)operationKey.current=crypto.randomUUID();
+      const created=await hrService.createHiringInterviewPlan(
+        roleId,payload,tenantId,operationKey.current,
+      );
+      if(generation!==fence.current)return;
+      const rows=await refresh();
+      if(generation!==fence.current)return;
+      const verified=rows?.find(row=>row.plan_id===created?.plan_id
+        &&row.revision===created.revision&&row.rubric_fingerprint===created.rubric_fingerprint
+        &&row.status==='DRAFT');
+      if(!verified)throw new Error('Assessment plan source readback did not verify.');
+      setSelected(created.plan_id);
+      setExpanded(false);
+      operationKey.current=null;
+      setMessage('Job interview standard saved as a draft and verified in EOS. Independent approval is still required.');
+    }catch(error){
+      if(generation===fence.current)setMessage(
+        error?.response?.data?.detail||error?.message||'Assessment standard not saved.',
+      );
+    }finally{if(generation===fence.current)setBusy(false);}
+  };
+  const transition=async (row,actionName)=>{
+    if(busy||status!=='VERIFIED'||!decisionReason.trim())return;
+    const generation=fence.current;
+    setBusy(true);setMessage('');
+    try{
+      if(!operationKey.current)operationKey.current=crypto.randomUUID();
+      const saved=await hrService.transitionHiringInterviewPlan(
+        roleId,row.plan_id,{
+          expected_revision:row.revision,
+          action:actionName,reason_code:decisionReason.trim(),
+        },tenantId,operationKey.current,
+      );
+      if(generation!==fence.current)return;
+      const rows=await refresh();
+      if(generation!==fence.current)return;
+      const nextStatus=actionName==='SUBMIT'?'SUBMITTED':
+        actionName==='APPROVE'?'APPROVED':'REJECTED';
+      if(!rows?.some(source=>source.plan_id===row.plan_id
+        &&source.revision===saved.revision &&source.status===nextStatus
+        &&source.rubric_fingerprint===row.rubric_fingerprint)){
+        throw new Error('Assessment plan decision readback did not match EOS.');
+      }
+      setDecisionReason('');
+      operationKey.current=null;
+      setMessage('Interview standard decision verified in EOS: '+nextStatus+'.');
+    }catch(error){
+      if(generation===fence.current)setMessage(
+        error?.response?.data?.detail||error?.message||'Plan decision not recorded.',
+      );
+    }finally{if(generation===fence.current)setBusy(false);}
+  };
+
+  return <section aria-label="Interview standards" style={{
+    display:'grid',gap:12,padding:'14px 20px',
+    background:'#f8fbff',borderBottom:'1px solid #d5e0ed',color:ink,
+  }}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',
+      alignItems:'center'}}>
+      <div style={{display:'grid',gap:4}}>
+        <h3 style={{fontSize:16,fontWeight:800,color:ink}}>Interview standards</h3>
+        <p style={{fontSize:12,color:subtle}}>Prepare role-specific questions and scoring anchors before interviewing. Each standard requires a separate HR Director approval.</p>
+      </div>
+      {isMaker&&role&&status==='VERIFIED'&&<button type="button"
+        style={{...action,background:'#173c70',color:'#fff'}}
+        onClick={()=>{setExpanded(v=>!v);setSelected('');operationKey.current=null;}}>
+        {expanded?'Close preparation':'Prepare assessment plan'}
+      </button>}
+    </div>
+    <label style={{display:'grid',gap:5,fontSize:12,fontWeight:750,maxWidth:440,color:ink}}>
+      Approved role
+      <select aria-label="Approved role for interview standards" style={control}
+        value={roleId} onChange={e=>setRoleId(e.target.value)}>
+        <option value="">Choose an approved requisition</option>
+        {approved.map(row=><option key={row.id} value={row.id}>
+          {row.title||'Approved position'} · {row.id}
+        </option>)}
+      </select>
+    </label>
+    {approved.length===0&&<p role="status" style={{fontSize:12,color:'#9a6118'}}>
+      An approved requisition is required before creating an interview standard.
+    </p>}
+    {status==='PENDING'&&<p role="status" style={{fontSize:12,color:subtle}}>Checking approved job interview standards…</p>}
+    {['DENIED','UNAVAILABLE'].includes(status)&&<p role="alert" style={{fontSize:12,fontWeight:700,color:'#a12424'}}>
+      Interview plan source {status==='DENIED'?'access denied':'unavailable'}. No approved plan is inferred.
+    </p>}
+    {message&&<p role="status" style={{fontSize:12,padding:10,borderRadius:7,
+      color:'#173e65',background:'#e4edf8'}}>{message}</p>}
+    {expanded&&isMaker&&status==='VERIFIED'&&<form onSubmit={submit}
+      style={{display:'grid',gap:13,border:'1px solid #b9cbe0',
+        borderRadius:10,background:'#fff',padding:14}}>
+      <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+        <strong>Prepare role assessment · Version {nextVersion}</strong>
+        <span style={{fontSize:12,color:subtle}}>Draft → Submit → Independent decision</span>
+      </div>
+      <label style={{display:'grid',gap:5,fontSize:12,fontWeight:750}}>
+        Approved job-analysis evidence reference *
+        <input required minLength={10} maxLength={250} style={control}
+          placeholder="Job-analysis document or policy reference"
+          value={jobAnalysis} onChange={e=>setJobAnalysis(e.target.value)}/>
+      </label>
+      {criteria.map((criterion,index)=><fieldset key={criterion.code} style={{
+        display:'grid',gap:9,padding:13,borderRadius:9,
+        border:'1px solid #c6d7e9',minWidth:0,
+      }}>
+        <legend style={{fontSize:13,fontWeight:750,padding:'0 5px',color:ink}}>
+          {categories[index][1]}
+        </legend>
+        <label style={{display:'grid',gap:5,fontSize:12,color:ink}}>Role-related question *
+          <textarea required minLength={20} maxLength={600} rows={2} style={control}
+            placeholder="Enter the approved job-related interview question"
+            value={criterion.question}
+            onChange={e=>patch(index,'question',e.target.value)}/>
+        </label>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:8}}>
+          {[['1','Below expected'],['3','Meets expected'],['5','Exceptional evidence']].map(([key,label])=>
+            <label key={key} style={{display:'grid',gap:5,fontSize:12,color:ink}}>
+              Score {key} · {label} *
+              <textarea required minLength={12} maxLength={350} rows={2} style={control}
+                placeholder="Observable job-related behaviour"
+                value={criterion.anchors[key]}
+                onChange={e=>patch(index,'anchors',e.target.value,key)}/>
+            </label>)}
+        </div>
+        <label style={{display:'grid',gap:5,fontSize:12,color:ink,maxWidth:170}}>
+          Weight (basis points) *
+          <input type="number" required min={100} max={9700} step={100}
+            style={control} value={criterion.weight_basis_points}
+            onChange={e=>patch(index,'weight_basis_points',Number(e.target.value))}/>
+        </label>
+      </fieldset>)}
+      <p style={{fontSize:12,color:subtle}}>
+        Total weight: {(criteria.reduce((v,row)=>v+(Number(row.weight_basis_points)||0),0)/100).toFixed(0)}%.
+        Questions and anchors cannot be changed after approval; prepare a new version instead.
+      </p>
+      <button type="submit" disabled={busy}
+        style={{...action,background:'#173c70',color:'#fff',justifySelf:'start'}}>
+        {busy?'Saving…':'Save interview plan draft'}
+      </button>
+    </form>}
+    {status==='VERIFIED'&&role&&<div style={{display:'grid',gap:8}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+        <strong style={{fontSize:13}}>Role assessment plans · {plans.length}</strong>
+        <button type="button" style={action} disabled={busy}
+          onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>Refresh plans</button>
+      </div>
+      {plans.length===0&&<p style={{fontSize:12,color:subtle}}>
+        No source-approved standard exists for this role. An authorized HR Manager can prepare one for independent review.
+      </p>}
+      {plans.map(row=>{
+        const tone=paint[row.status]||paint.DRAFT;
+        return <article key={row.plan_id} style={{
+          border:'1px solid #c6d8e9',borderRadius:9,padding:12,
+          background:'#fff',display:'grid',gap:8,
+        }}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+            <div style={{display:'grid',gap:3}}>
+              <strong style={{fontSize:13,color:ink}}>Assessment plan v{row.plan_version}</strong>
+              <small style={{fontSize:11,color:subtle}}>Source {row.plan_id} · Revision {row.revision}</small>
+            </div>
+            <span style={{background:tone[0],color:tone[1],padding:'5px 9px',borderRadius:7,
+              fontSize:12,fontWeight:800}}>{row.status}</span>
+          </div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            <button type="button" style={action} onClick={()=>setSelected(v=>
+              v===row.plan_id?'':row.plan_id)}>
+              {selected===row.plan_id?'Close standards':'Review questions and anchors'}
+            </button>
+          </div>
+          {selected===row.plan_id&&<>
+            <p style={{fontSize:12,color:subtle}}>Job-analysis evidence: {row.job_analysis_reference}</p>
+            {row.criteria.map(c=><div key={c.code}
+              style={{display:'grid',gap:5,padding:10,border:'1px solid #d5e2ef',
+                borderRadius:8}}>
+              <strong style={{fontSize:13,color:ink}}>
+                {categories.find(x=>x[0]===c.code)?.[1]||c.code} · {c.weight_basis_points/100}%
+              </strong>
+              <p style={{fontSize:13,color:ink}}>{c.question}</p>
+              {['1','3','5'].map(mark=><p key={mark}
+                style={{fontSize:12,color:subtle}}><strong style={{color:ink}}>{mark}/5</strong> — {c.anchors[mark]}</p>)}
+            </div>)}
+            {((row.status==='DRAFT'&&isMaker&&row.created_by_principal_id===principalId)
+              ||(row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id!==principalId))&&
+              <div style={{display:'grid',gap:9}}>
+                <label style={{display:'grid',gap:5,fontSize:12,color:ink}}>
+                  {row.status==='DRAFT'?'Submission reason':'Decision reason'} *
+                  <input style={control} value={decisionReason}
+                    minLength={4} maxLength={120} required
+                    onChange={e=>{setDecisionReason(e.target.value);operationKey.current=null;}}/>
+                </label>
+                {row.status==='SUBMITTED'&&<label style={{display:'grid',gap:5,
+                  fontSize:12,color:ink}}>Independent decision
+                  <select style={control} value={decisionAction}
+                    onChange={e=>{setDecisionAction(e.target.value);operationKey.current=null;}}>
+                    <option value="APPROVE">Approve standard</option>
+                    <option value="REJECT">Reject standard</option>
+                  </select>
+                </label>}
+                <button type="button" style={{...action,background:'#173c70',color:'#fff',
+                  justifySelf:'start'}} disabled={busy||decisionReason.trim().length<4}
+                  onClick={()=>{void transition(row,row.status==='DRAFT'?'SUBMIT':decisionAction);}}>
+                  {busy?'Recording…':row.status==='DRAFT'?'Submit standard for approval':'Record independent decision'}
+                </button>
+              </div>}
+          </>}
+        </article>;
+      })}
+    </div>}
+    <small style={{fontSize:11,color:subtle}}>
+      A submitted standard is not approved. Role questions and weights do not automatically decide hiring;
+      reviewers still require assigned current interview authority and protected assessment evidence.
+    </small>
+  </section>;
+}
+
+/* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
+ * VERSION: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS
+ * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
+ * TENANT POSTURE: Exact current role, principal and scope readback.
+ * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
