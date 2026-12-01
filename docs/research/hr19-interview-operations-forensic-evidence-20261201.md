@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Operations Forensic Evidence and Implementation Contract
 
 TITLE: WILSY OS HR19 Interview Operations Forensic Evidence
-VERSION: v1.2.0-HR19-FULL-CHAIN-FORENSIC-RECONCILIATION
+VERSION: v1.3.0-HR19-DISCOVERABLE-INTERVIEW-OFFERS-UX
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Source-verified interview subsystem inventory and fail-closed implementation / certification boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-operations-forensic-evidence-20261201.md
 COLLABORATION / OWNERSHIP: HR Director, HR Manager, tenant-authorized interviewers; EOS hiring lifecycle, evidence custody, My Work, notification and candidate-facing clients.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.2.0-HR19-FULL-CHAIN-FORENSIC-RECONCILIATION — Reconciles new panel IAM, candidate enrollment/consent, private SES dispatch and delivery receipts, reviewer recommendations, independent selection, My Work and candidate browser operations with exact-head certification state.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE — Reconciles committed HR19 registry, API, UI, unit and real-replica certification gates against the six-stage business mandate.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-DISCOVER-MAP — Records exact HR18 interview implementation, missing operating commands, relationship matrix and certification plan without asserting unexecuted checks.
+CHANGELOG: v1.3.0-HR19-DISCOVERABLE-INTERVIEW-OFFERS-UX — Records browser-proven interview discoverability failure and source-backed Hiring/Offers workflow repair with mounted first-use regression.\nHISTORICAL CHANGELOG: v1.2.0-HR19-FULL-CHAIN-FORENSIC-RECONCILIATION — Reconciles new panel IAM, candidate enrollment/consent, private SES dispatch and delivery receipts, reviewer recommendations, independent selection, My Work and candidate browser operations with exact-head certification state.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE — Reconciles committed HR19 registry, API, UI, unit and real-replica certification gates against the six-stage business mandate.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-DISCOVER-MAP — Records exact HR18 interview implementation, missing operating commands, relationship matrix and certification plan without asserting unexecuted checks.
 COMPLIANCE: Repository AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA; tenant policy and separation of duties.
 SECURITY / PRIVACY POSTURE: Fail closed, protected candidate personal data, authorized readback; no false booking, delivery or verified-custody claims.
 TENANT BOUNDARY: All interview records, panel memberships, invitations, notes, reads and transitions require exact tenant scope.
@@ -178,6 +178,31 @@ This section supersedes historical implementation-state tables above. It does no
 - The recipient delivery event means provider delivery to the recipient mail server, not proof the message was read or that the person attended.
 - Browser acceptance remains blocked until an actual candidate is admitted and current consent, candidate login, worker/SES and independent HR Director source roles are available. No synthetic candidate/approval may substitute.
 
+## HR19 first-use production UX correction — 2026-12-01
+
+**Observed user browser evidence:** Authenticated HR Director at `http://localhost:5173/people/hiring`. Hiring pipeline displayed 2 approved roles, 0 candidates, 0 interviews and 0 authorized offers. The screenshot displayed only headcount/candidate/offer start actions and **no navigable interview work surface**. This is authoritative evidence of the visible UI state, not proof that the source registries lack records beyond the authorized page.
+
+**Root cause:** `HrInterviewOperationsWorkspace` was rendered only inside individual candidate rows at `INTERVIEW` stage, so no interview entry point existed when the candidate page was empty. The Offers workbench existed under `/people/offers` but first-use navigation and lifecycle steps were poorly discoverable.
+
+**Repair committed in source:**
+- `/people/hiring?workspace=interviews`: URL-addressable Hiring interview mode, with always-visible Interviews navigation, source-scoped interview queue and operator readiness actions. This does not invent candidates, session bookings or invitations.
+- `/people/hiring`: Candidate pipeline remains directly accessible, with new Interview and Offer workbench navigation.
+- `/people/offers`: Clearly exposed offer operating sequence and actual commands for draft submission, independent decision, approved dispatch and onboarding handoff, guarded by source-verified statuses. Initial offer preparation remains tied to a real `SELECTED` candidate and approved requisition; payment/approval/delivery is never inferred.
+- Screenshot-specific expected state: **No authorized candidates exists**, so Create Interview cannot yet be executed. The UI is not allowed to compensate by inserting a fake candidate.
+- Paging boundary: Interview counts and selection on this UI are **authorized page counts**, not guaranteed tenant-wide totals. Do not label a filtered page as a global absence.
+
+**React acceptance regression:** `client/src/__tests__/components/PeopleOverviewRuntime.test.jsx` adds a mounted empty-source journey asserting accessible Interviews navigation, URL `?workspace=interviews`, direct Offers navigation, lifecycle presentation and non-executable locked commands when no authorized source records exist. No mocked candidate or offer write is permitted.
+
+**Required live acceptance:**
+1. Synchronize branch exactly; inspect `/people/hiring` for visible Interview, Candidate pipeline and Offer workbench navigation without requiring a candidate row.
+2. Open `/people/hiring?workspace=interviews` via navigation and fresh address-bar load; verify route and empty-operating explanation, footer and keyboard focus.
+3. Open `/people/offers`, inspect lifecycle guide and source-backed eligibility; zero offers show blocked offer preparation, not a missing UX.
+4. As a real HR Manager with an approved requisition and current candidate, create and advance applicant into Interview through protected evidence, then schedule an EOS interview; verify durable session across refresh and exact tenant.
+5. Independently authorized reviewer acknowledges attendance, records scorecard and recommendation. HR Director separately decides; verified transition to SELECTED unlocks the Offer composer.
+6. Prepare offer and verify EOS ID/revision, then independent approval, Finance controls, legal dispatch evidence, candidate acceptance and separate employment admission; do not certify any provider delivery from a queue event.
+
+**Certification statement:** Committed UI and client test do not prove that the running Mac Vite/EOS process has pulled and loaded the branch. GitHub compile / client build and isolated tests are distinct from live-browser acceptance. At this revision, final exact-head CI results must be checked independently.
+
 ## Forensic execution disclosure
 
 GitHub source inspection and code modifications were committed on the HR19 branch and dedicated automated CI was introduced. Earlier HR19 Python unit/build/real-Mongo checks passed on an older commit; newer full-chain sources require their own exact-head GitHub Actions completion and live tenant proof. No Mac localhost connection, authenticated tenant browser journey, actual applicant/interview, invitation provider delivery, candidate RSVP, independent selection or employment admission was executed. No local Pyright, git diff or git status was executed. This is committed implementation and bounded research, **not live production certification**.
@@ -185,7 +210,7 @@ GitHub source inspection and code modifications were committed on the HR19 branc
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Operations Forensic Evidence
-VERSION: v1.2.0-HR19-FULL-CHAIN-FORENSIC-RECONCILIATION
+VERSION: v1.3.0-HR19-DISCOVERABLE-INTERVIEW-OFFERS-UX
 AUTHORITY BOUNDARY: EOS-only authorized source commands; independently governed selection and invitation delivery remain unverified
 TENANT POSTURE: Exact-tenant fail closed
 FAIL-CLOSED POSTURE: No invented interview booking, candidate, delivery or certification
