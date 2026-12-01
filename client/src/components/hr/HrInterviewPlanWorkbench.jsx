@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.4.0-HR20-GLOBAL-INTERVIEW-LIBRARY
+ * VERSION: v1.5.0-HR20-CALIBRATED-RATING-EDITOR
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.4.0-HR20-GLOBAL-INTERVIEW-LIBRARY integrates a searchable occupational-family template catalogue with selected-role recommendations, detached draft adoption and unchanged EOS approvals.
+ * CHANGELOG: v1.5.0-HR20-CALIBRATED-RATING-EDITOR distinguishes anchor preparation from candidate scoring with compact, accessible rating descriptions.
+ * HISTORICAL CHANGELOG: v1.4.0-HR20-GLOBAL-INTERVIEW-LIBRARY integrates a searchable occupational-family template catalogue with selected-role recommendations, detached draft adoption and unchanged EOS approvals.
  * HISTORICAL CHANGELOG: v1.3.0-HR19-ROLE-TEMPLATE-PRODUCTIVITY adds editable, non-authoritative job-specific interview templates, readable form text, percentage weights and a task-focused composer.
  * HISTORICAL CHANGELOG: v1.2.1-HR19-EMPTY-PLAN-JSX-CLOSURE closes conditional empty-plan JSX before mapping plan rows, restoring valid React syntax.
  * HISTORICAL CHANGELOG: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST fixes legacy text-fill and provides amber actionable missing-plan guidance.
@@ -244,6 +245,10 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards textarea { color: #143452 !important; background-color: #fff !important; text-transform: none !important; letter-spacing: normal !important; }
       .wilsyInterviewStandards select option { color: #143452 !important; background-color: #fff !important; }
       .wilsyInterviewStandards button { text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards form textarea {font-size:12px !important;font-weight:450 !important;line-height:1.5 !important;}
+      .wilsyInterviewStandards form summary {font-size:13px;color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;font-weight:700;cursor:pointer;}
+      .wilsyInterviewStandards form summary:focus-visible {outline:3px solid #2563eb;outline-offset:3px;}
+      .wilsyInterviewStandards .wilsyAnchorGuide {font-size:12px;color:#435b76 !important;-webkit-text-fill-color:#435b76 !important;font-weight:450 !important;}
       .wilsyInterviewStandards form button[style*='background'] { -webkit-text-fill-color: #fff !important; }
       .wilsyInterviewStandards form button[style*='background: rgb(255'] { -webkit-text-fill-color: #173c70 !important; }
       .wilsyInterviewStandards .wilsyStandardsContext { color: #405a73 !important; -webkit-text-fill-color: #405a73 !important; text-transform: none !important; letter-spacing: normal !important; }
@@ -293,7 +298,7 @@ export default function HrInterviewPlanWorkbench({
       <div style={{display:'grid',gap:8,padding:12,border:'1px solid #c1d2e5',borderRadius:9,background:'#f3f7fd'}}
         aria-label="Interview assessment template library">
         <strong style={{fontSize:13,color:ink}}>Interview library · {templates.length} occupational starters</strong>
-        <span style={{fontSize:12,color:subtle}}>Suggested for {role?.title||'selected role'}: {templates.find(item=>item.id===recommendedTemplateId)?.label}. Review before use.</span>
+        <span style={{fontSize:12,color:subtle}}>Recommended for {role?.title||'selected role'}: {templates.find(item=>item.id===recommendedTemplateId)?.label}. Review before use.</span>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:9}}>
           <label style={{display:'grid',gap:4,fontSize:13,color:ink}}>
             Find a template
@@ -309,6 +314,7 @@ export default function HrInterviewPlanWorkbench({
             </select>
           </label>
         </div>
+        {templateId!==recommendedTemplateId&&<p role="status" style={{fontSize:12,color:'#86540d',WebkitTextFillColor:'#86540d',background:'#fffbeb',padding:'7px 9px',borderRadius:6}}>Different job family selected. Confirm this assessment fits the approved role before loading.</p>}
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
           {recommendedTemplateId==='architect'&&<button type="button" style={action} onClick={()=>applyTemplate('architect')}>Use Senior Architect starter</button>}
           <button type="button" style={{...action,background:'#173c70',color:'#fff'}}
@@ -319,6 +325,13 @@ export default function HrInterviewPlanWorkbench({
         </div>
       </div>
       {templateNotice&&<p role="status" style={{color:'#166534',WebkitTextFillColor:'#166534',fontSize:13,fontWeight:650}}>{templateNotice}</p>}
+      <div aria-label="Rating anchor explanation" style={{display:'grid',gap:8,padding:'10px 12px',border:'1px solid #c6d8e9',borderRadius:8,background:'#f8fbff'}}>
+        <strong style={{fontSize:13,color:ink}}>Prepare the rating guide — do not score candidates here</strong>
+        <p className="wilsyAnchorGuide" style={{margin:0}}>HR defines observable examples for 1, 3 and 5. During the actual interview, the assigned reviewer chooses a score from 1–5 using evidence; 2 and 4 are intermediate levels.</p>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#854d0e','#fffbeb'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([number,label,color,bg])=><span key={number} style={{padding:'6px 9px',borderRadius:8,background:bg,border:'1px solid '+color,color,WebkitTextFillColor:color,fontSize:12,fontWeight:650}}>{number}/5 · {label}</span>)}
+        </div>
+      </div>
       <label style={{display:'grid',gap:5,fontSize:12,fontWeight:750}}>
         Approved job-analysis evidence reference *
         <input required minLength={10} maxLength={250} style={control}
@@ -333,21 +346,27 @@ export default function HrInterviewPlanWorkbench({
           {categories[index][1]}
         </legend>
         <label style={{display:'grid',gap:5,fontSize:12,color:ink}}>Role-related question *
-          <textarea required minLength={20} maxLength={600} rows={2} style={control}
-            placeholder="Enter the approved job-related interview question"
+          <textarea required minLength={20} maxLength={600} rows={2} style={{...control,fontSize:12,fontWeight:450,lineHeight:1.5,minHeight:62}}
+            placeholder="Enter a job-related interview question"
             value={criterion.question}
             onChange={e=>patch(index,'question',e.target.value)}/>
         </label>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:8}}>
-          {[['1','Below expected'],['3','Meets expected'],['5','Exceptional evidence']].map(([key,label])=>
-            <label key={key} style={{display:'grid',gap:5,fontSize:12,color:ink}}>
-              Score {key} · {label} *
-              <textarea required minLength={12} maxLength={350} rows={2} style={control}
-                placeholder="Observable job-related behaviour"
-                value={criterion.anchors[key]}
-                onChange={e=>patch(index,'anchors',e.target.value,key)}/>
-            </label>)}
-        </div>
+        <details style={{border:'1px solid #d7e2ed',borderRadius:8,padding:'9px 11px',background:'#f8fbff'}}>
+          <summary>Review and edit rating anchors · 1 below · 3 meets · 5 exceptional</summary>
+          <p className="wilsyAnchorGuide" style={{margin:'8px 0'}}>These describe job-related benchmarks, not candidate scores. Confirm them against the actual role.</p>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:9}}>
+            {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#854d0e','#fffbeb'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([key,label,tone,tint])=>
+              <label key={key} style={{display:'grid',gap:5,fontSize:12,color:ink,padding:9,background:tint,borderRadius:8,border:'1px solid '+tone}}>
+                <span style={{color:tone,WebkitTextFillColor:tone,fontWeight:750}}>{key}/5 · {label} *</span>
+                <textarea required minLength={12} maxLength={350} rows={3}
+                  aria-label={categories[index][1]+' score '+key+' anchor'}
+                  style={{...control,fontSize:12,fontWeight:450,lineHeight:1.5,minHeight:82}}
+                  placeholder="Observable job-related behaviour"
+                  value={criterion.anchors[key]}
+                  onChange={e=>patch(index,'anchors',e.target.value,key)}/>
+              </label>)}
+          </div>
+        </details>
         <label style={{display:'grid',gap:5,fontSize:12,color:ink,maxWidth:170}}>
           Weight (%) *
           <input type="number" required min={1} max={97} step={1}
@@ -454,7 +473,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.4.0-HR20-GLOBAL-INTERVIEW-LIBRARY
+ * VERSION: v1.5.0-HR20-CALIBRATED-RATING-EDITOR
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
