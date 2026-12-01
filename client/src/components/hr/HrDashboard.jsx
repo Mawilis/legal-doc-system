@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE
- * CHANGELOG: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE connects a task-first candidate work queue, role-aware search, accessible stage facets, and expandable source-backed application dossiers with interview decisions and offer actions.
+ * VERSION: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR
+ * CHANGELOG: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR places verified approved-role projection ahead of render-time candidate search to prevent temporal-dead-zone failures.
+ * HISTORICAL CHANGELOG: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE connects a task-first candidate work queue, role-aware search, accessible stage facets, and expandable source-backed application dossiers with interview decisions and offer actions.
  * HISTORICAL CHANGELOG: v2.64.0-HR20-ACTION-FIRST-HIRING-PIPELINE provides responsive task-first candidate actions, legible filters, and compact live source metrics without inventing authority.
  * HISTORICAL CHANGELOG: v2.63.9-HR20-APPLICANT-ENCRYPTION-PREFLIGHT checks protected applicant KMS configuration before allowing candidate form submission, without claiming encryption verified or weakening EOS.
  * HISTORICAL CHANGELOG: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL explains required encrypted custody setup on EOS 503 without blaming candidates or bypassing KMS.
@@ -5082,6 +5083,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const hiringRequisitionsVerified = isVerifiedReadState(datasetReadStates.jobOpenings);
   const hiringOffersVerified = isVerifiedReadState(datasetReadStates.offers);
   const hiringPipelineVerified = hiringCandidatesVerified && hiringRequisitionsVerified && hiringOffersVerified;
+  const hiringHasApprovedRequisition = hiringRequisitionsVerified
+    && !datasetReadStates.jobOpenings.revalidating
+    && datasets.jobOpenings.items.some(item => item.status === 'APPROVED');
+  const hiringApprovedRoles = hiringHasApprovedRequisition
+    ? datasets.jobOpenings.items.filter(item=>item.status==='APPROVED'
+      && typeof item.id==='string' && item.id.length>0) : [];
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
   // This is the authorized page, never an inferred tenant-wide stage total.
   const hiringLocalStageCounts = hiringLoadedCandidates.reduce((counts, item) => {
@@ -5117,12 +5124,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     submitted:organizationVerifiedRows.filter(item=>item.status==='SUBMITTED').length,
   };
   const canPrepareHiringCandidate = currentCapacity === 'tenant_hr_manager';
-  const hiringHasApprovedRequisition = hiringRequisitionsVerified
-    && !datasetReadStates.jobOpenings.revalidating
-    && datasets.jobOpenings.items.some(item => item.status === 'APPROVED');
-  const hiringApprovedRoles = hiringHasApprovedRequisition
-    ? datasets.jobOpenings.items.filter(item=>item.status==='APPROVED'
-      && typeof item.id==='string' && item.id.length>0) : [];
   // Offers are selected-candidate work, never free-floating or synthetic employment.
   // All counts and eligibility are explicitly scoped to verified EOS pages.
   const offersPageVerified=isVerifiedReadState(datasetReadStates.offers)
@@ -7711,7 +7712,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE
+ * VERSION: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
