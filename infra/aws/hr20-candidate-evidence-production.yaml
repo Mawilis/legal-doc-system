@@ -1,9 +1,10 @@
 # WILSY OS HR20 production candidate-evidence custody
-# VERSION: v1.2.0-HR20-EXACT-S3-KMS-ENFORCEMENT
+# VERSION: v1.2.1-HR20-AWS-S3-ACTION-REPAIR
 # DATE: 2026-12-01
 # AUTHORITY: Dedicated ECS workload role only; not Owner or local MFA.
 # SECURITY: Private, versioned, AWS KMS encryption, no IAM wildcard resources for workload.
-# CHANGELOG: v1.2.0-HR20-EXACT-S3-KMS-ENFORCEMENT rejects wrong KMS-key headers at the bucket policy, matching the adapter's exact versioned HEAD identity check.
+# CHANGELOG: v1.2.1-HR20-AWS-S3-ACTION-REPAIR uses the correct s3:GetEncryptionConfiguration IAM action for GetBucketEncryption.
+# HISTORICAL CHANGELOG: v1.2.0-HR20-EXACT-S3-KMS-ENFORCEMENT rejects wrong KMS-key headers at the bucket policy, matching the adapter's exact versioned HEAD identity check.
 # TENANT: Hashed tenant/candidate/evidence identifiers in object keys; IAM is storage boundary, EOS governs tenant authorization.
 # DELETION: Retain bucket and key for legal custody.
 AWSTemplateFormatVersion: '2010-09-09'
@@ -143,7 +144,7 @@ Resources:
                   - s3:GetBucketLocation
                   - s3:GetBucketVersioning
                   - s3:GetBucketPublicAccessBlock
-                  - s3:GetBucketEncryption
+                  - s3:GetEncryptionConfiguration
                   - s3:GetBucketPolicy
                 Resource: !GetAtt EvidenceBucket.Arn
               - Sid: DescribeDedicatedEvidenceKey
@@ -167,7 +168,7 @@ Outputs:
     Value: !GetAtt EvidenceTaskRole.Arn
 
 # ARTIFACT: infra/aws/hr20-candidate-evidence-production.yaml
-# VERSION: v1.2.0-HR20-EXACT-S3-KMS-ENFORCEMENT
+# VERSION: v1.2.1-HR20-AWS-S3-ACTION-REPAIR
 # AUTHORITY BOUNDARY: S3/KMS IAM is workload capability, not WILSY EOS authority.
 # TENANT POSTURE: Prefix only; exact tenant isolation enforced by authenticated EOS.
 # FAIL-CLOSED POSTURE: Encrypted versioned private storage; no plaintext fallback.
