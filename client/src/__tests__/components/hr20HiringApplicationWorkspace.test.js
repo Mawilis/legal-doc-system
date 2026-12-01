@@ -1,0 +1,105 @@
+/**
+ * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
+ * VERSION: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD
+ * AUTHORITY: WILSY OS Platform Engineering
+ * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
+ * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
+ *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
+ * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CHANGELOG: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD asserts governed task-first application operation,
+ *   page-local search truth, interview evidence mounts, contrast, mobile layout and no fabricated profile data.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Offline source assertions, no personal data or network calls.
+ * TENANT BOUNDARY: Exact tenant-scope guards and server authorization remain mandatory.
+ * AUTHORITY BOUNDARY: UI test never manufactures EOS authority or persisted candidate truth.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const source = readFileSync(resolve(process.cwd(), 'src/components/hr/HrDashboard.jsx'), 'utf8');
+const transport = readFileSync(resolve(process.cwd(), 'src/services/hrService.js'), 'utf8');
+const operations = readFileSync(resolve(process.cwd(), 'src/components/hr/HrInterviewOperationsWorkspace.jsx'), 'utf8');
+const decisions = readFileSync(resolve(process.cwd(), 'src/components/hr/HrInterviewDecisionWorkspace.jsx'), 'utf8');
+
+const linear = hex => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16) / 255)
+  .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+const brightness = hex => linear(hex).reduce((total,value,index) => total + value * [.2126,.7152,.0722][index],0);
+const contrast = (a,b) => (Math.max(brightness(a),brightness(b)) + .05) /
+  (Math.min(brightness(a),brightness(b)) + .05);
+
+describe('HR20 source-backed candidate work queue', () => {
+  it('initializes approved source roles ahead of role-aware candidate filtering', () => {
+    expect(source.indexOf('const hiringApprovedRoles =')).toBeGreaterThan(0);
+    expect(source.indexOf('const hiringApprovedRoles =')).toBeLessThan(source.indexOf('const hiringVisibleCandidates='));
+    expect(source).toContain('role?.title,role?.department,role?.location');
+    expect(source).toContain('const hiringLocalStageCounts = hiringLoadedCandidates.reduce');
+    expect(source).toContain('shownDataset.hasMore');
+    expect(source).toContain('current authorized page');
+    expect(transport).toContain("'/hr/hiring/candidates'");
+  });
+
+  it('keeps filter and search controls responsive, readable and accessible', () => {
+    expect(source).toContain('aria-label="Application work queues"');
+    expect(source).toContain('aria-pressed={hiringWorkFilter===queue.id}');
+    expect(source).toContain('onClick={()=>{setHiringWorkFilter(queue.id);setHiringFocusedCandidate(null);}}');
+    expect(source).toContain('aria-label="Find hiring applications"');
+    expect(source).toContain('aria-label="Filter candidate stage"');
+    expect(source).toContain("setHiringWorkFilter('ALL')");
+    expect(source).toContain("hiringView === 'pipeline' && hiringWorkFilter === 'SELECTED'");
+    expect(source).toContain('minmax(min(100%,280px),1fr)');
+    expect(source).toContain('focus-visible:outline-offset-2');
+    expect(contrast('#183451','#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#173c70','#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(source).toContain("WebkitTextFillColor:'#183451'");
+  });
+
+  it('opens only the authenticated source-matched candidate dossier and interview evidence', () => {
+    expect(source).toContain('hiringFocusedCandidate?.scopeKey === tenantScopeKey');
+    expect(source).toContain('hiringFocusedCandidate?.candidateId === item.candidate_id');
+    expect(source).toContain('aria-expanded={dossierOpen}');
+    expect(source).toContain('aria-controls={\'hiring-dossier-\'+item.candidate_id}');
+    expect(source).toContain("{dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified");
+    expect(source).toContain("{dossierOpen && ['INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && hiringCandidatesVerified");
+    expect(operations).toContain('getHiringInterviewSessions');
+    expect(decisions).toContain('getHiringInterviewRecommendations');
+    expect(decisions).toContain('getHiringInterviewRoundScorecards');
+    expect(source).toContain('Protected applicant identity remains in encrypted EOS custody');
+    expect(source).not.toContain('fakeCandidateProfile');
+  });
+
+  it('preserves guarded candidate, evidence, offer and decision actions', () => {
+    for (const name of ['candidateCreate','candidateTransition','candidateScorecard','offerCreate']) {
+      expect(source).toContain("beginHiringCommand('"+name+"'");
+    }
+    expect(source).toContain("currentCapacity !== 'tenant_hr_manager'");
+    expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
+    expect(source).toContain("item.stage!=='SELECTED'");
+    expect(source).toContain('hiringApprovedRoles.find(role=>role.id===item.requisition_id)');
+    expect(transport).toContain('transitionHiringCandidate');
+    expect(transport).toContain('recordHiringInterviewRoundScorecard');
+    expect(transport).toContain('createHiringOffer');
+  });
+
+  it('does not misrepresent source page counts, verification or applicant identity', () => {
+    expect(source).toContain('authorized applications ·');
+    expect(source).toContain('More pages available');
+    expect(source).toContain('Role not on this authorized page');
+    expect(source).toContain('Not exposed by source');
+    expect(source).toContain('Offers awaiting verification');
+    expect(source).toContain('No matching applications on this page');
+    expect(source).toContain('No candidate status has changed');
+  });
+});
+
+/**
+ * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
+ * VERSION: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD
+ * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
+ * TENANT POSTURE: No candidate data leaves test process.
+ * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
