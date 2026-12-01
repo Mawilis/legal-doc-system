@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS canonical interview session registry.
-VERSION: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH
+VERSION: v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Transactional interview booking state, panel references and immutable
     exact-tenant command events without representing invitation delivery or selection.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: The separately authenticated interview API must verify
     candidate/requisition currentness and panel IAM before invoking this registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH — Aligns command timestamps to MongoDB millisecond precision before persisted event receipts and replay.\nHISTORICAL CHANGELOG: v1.2.0-HR19-BSON-UTC-PROJECTION — Normalizes trusted BSON UTC timestamps to consistent ISO-8601 source readback and replay.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
+CHANGELOG: v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS — Persists optional exact approved-plan identity and digest in versioned session booking; actual new HTTP admission requires a nonempty independently approved basis.\nHISTORICAL CHANGELOG: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH — Aligns command timestamps to MongoDB millisecond precision before persisted event receipts and replay.\nHISTORICAL CHANGELOG: v1.2.0-HR19-BSON-UTC-PROJECTION — Normalizes trusted BSON UTC timestamps to consistent ISO-8601 source readback and replay.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
     tenant-first identities, revision-controlled scheduling, cancellation,
     attendance and completion, deterministic command fingerprints, atomic
     event writes, exact-tenant readback and bounded pagination.
@@ -36,7 +36,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH"
+VERSION = "v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS"
 COLLECTION = "wilsy_hr_interview_sessions"
 EVENT_COLLECTION = "wilsy_hr_interview_session_events"
 SCHEMA = "wilsy.hr.interview_session.v1"
@@ -127,11 +127,22 @@ def _booking(data: Mapping[str, object]) -> dict[str, object]:
     codes = [_scope(c, "INTERVIEW_COMPETENCY_INVALID", 64) for c in competencies]
     if len(set(codes)) != len(codes) or any(_CODE.fullmatch(c) is None for c in codes):
         raise InterviewSessionError("INTERVIEW_COMPETENCIES_INVALID")
+    plan_id = data.get("assessment_plan_id")
+    plan_digest = data.get("assessment_plan_fingerprint")
+    if (plan_id is None) != (plan_digest is None):
+        raise InterviewSessionError("INTERVIEW_ASSESSMENT_PLAN_PAIR_REQUIRED")
+    if plan_id is not None:
+        if not isinstance(plan_id, str) or re.fullmatch(r"IAP-[A-F0-9]{32}", plan_id) is None:
+            raise InterviewSessionError("INTERVIEW_ASSESSMENT_PLAN_ID_INVALID")
+        if not isinstance(plan_digest, str) or re.fullmatch(r"[a-f0-9]{128}", plan_digest) is None:
+            raise InterviewSessionError("INTERVIEW_ASSESSMENT_PLAN_DIGEST_INVALID")
     return {
         "interview_type": kind, "channel": channel,
         "location_reference": location,
         "starts_at": start.isoformat(), "ends_at": end.isoformat(),
         "panel_principal_ids": principals, "competency_codes": codes,
+        "assessment_plan_id": plan_id,
+        "assessment_plan_fingerprint": plan_digest,
     }
 
 
@@ -432,7 +443,7 @@ class InterviewSessionRegistry:
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: tools/eos/saas/hr/interview_session_registry.py
-# VERSION: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH
+# VERSION: v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS
 # AUTHORITY BOUNDARY: Caller-owned authenticated panel and candidate currentness.
 # TENANT POSTURE: Exact-tenant transaction reads, CAS, events and replay.
 # FAIL-CLOSED POSTURE: No invented confirmation, delivery, hiring or test success.
