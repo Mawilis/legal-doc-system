@@ -1,5 +1,5 @@
 # WILSY OS HR20 production candidate-evidence custody
-# VERSION: v1.0.1-HR20-CANDIDATE-EVIDENCE-PRODUCTION
+# VERSION: v1.1.0-HR20-METADATA-PREFLIGHT-SCOPE
 # DATE: 2026-12-01
 # AUTHORITY: Dedicated ECS workload role only; not Owner or local MFA.
 # SECURITY: Private, versioned, AWS KMS encryption, no IAM wildcard resources for workload.
@@ -128,6 +128,15 @@ Resources:
                 Condition:
                   StringLike:
                     s3:prefix: ['hr-candidate-evidence/v1/*']
+              - Sid: ReadOwnBucketSecurityMetadata
+                Effect: Allow
+                Action:
+                  - s3:GetBucketLocation
+                  - s3:GetBucketVersioning
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketEncryption
+                  - s3:GetBucketPolicy
+                Resource: !GetAtt EvidenceBucket.Arn
               - Sid: DescribeDedicatedEvidenceKey
                 Effect: Allow
                 Action: kms:DescribeKey
@@ -148,4 +157,10 @@ Outputs:
   EvidenceTaskRoleArn:
     Value: !GetAtt EvidenceTaskRole.Arn
 
-# END OF WILSY OS HR20 PRODUCTION CUSTODY CLOUD FORMATION
+# ARTIFACT: infra/aws/hr20-candidate-evidence-production.yaml
+# VERSION: v1.1.0-HR20-METADATA-PREFLIGHT-SCOPE
+# AUTHORITY BOUNDARY: S3/KMS IAM is workload capability, not WILSY EOS authority.
+# TENANT POSTURE: Prefix only; exact tenant isolation enforced by authenticated EOS.
+# FAIL-CLOSED POSTURE: Encrypted versioned private storage; no plaintext fallback.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
