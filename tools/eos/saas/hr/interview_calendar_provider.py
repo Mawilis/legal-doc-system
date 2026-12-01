@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview calendar provider verification boundary.
-VERSION: v1.2.2-HR21-ENCODED-PATH-TRAVERSAL-DENIAL
+VERSION: v1.3.0-HR21-BOUNDED-PANEL-SLOT-SUGGESTIONS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify Google / Microsoft calendar free-busy and exact event custody
     without equating an EOS interview draft or queued invitation to provider delivery.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future independently authenticated interview-calendar
     orchestration worker; interview_session_registry remains canonical for HR state.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.2-HR21-ENCODED-PATH-TRAVERSAL-DENIAL rejects decoded traversal in opaque provider paths while retaining percent-encoded legitimate Graph IDs.\nHISTORICAL CHANGELOG: v1.2.1-HR21-EXACT-CALENDAR-API-ALLOWLIST restricts bearer token usage to exact Google and Graph free-busy and event URL templates, and disallows non-ASCII opaque calendar path controls.\nHISTORICAL CHANGELOG: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT adds server-only HTTPS transport with pinned provider hosts, bearer-header isolation, no redirects/retries and bounded sanitized provider responses; tenant token-vault and OAuth consent must independently authorize.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES admits opaque Google/Graph calendar IDs while percent-encoding URL path components; rejects control characters and unbounded provider identities.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
+CHANGELOG: v1.3.0-HR21-BOUNDED-PANEL-SLOT-SUGGESTIONS provides a bounded panel availability suggestion contract using actual provider freebusy, never a reservation or candidate-confirmed time; requires authorized recheck.\nHISTORICAL CHANGELOG: v1.2.2-HR21-ENCODED-PATH-TRAVERSAL-DENIAL rejects decoded traversal in opaque provider paths while retaining percent-encoded legitimate Graph IDs.\nHISTORICAL CHANGELOG: v1.2.1-HR21-EXACT-CALENDAR-API-ALLOWLIST restricts bearer token usage to exact Google and Graph free-busy and event URL templates, and disallows non-ASCII opaque calendar path controls.\nHISTORICAL CHANGELOG: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT adds server-only HTTPS transport with pinned provider hosts, bearer-header isolation, no redirects/retries and bounded sanitized provider responses; tenant token-vault and OAuth consent must independently authorize.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES admits opaque Google/Graph calendar IDs while percent-encoding URL path components; rejects control characters and unbounded provider identities.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
     transport-injected Google/Microsoft availability and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No tokens, attendee names, emails, links or raw provider
@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Callable, Mapping
 import json
 from urllib.parse import quote, unquote, urlsplit
@@ -283,6 +283,45 @@ class CalendarProvider:
         return {"status":"FREE_VERIFIED_AT_CHECK", "provider":self.provider,
                 "calendar_count":len(calendars)}
 
+    def suggest_slots(self, *, calendar_ids: tuple[str,...],
+                      earliest: datetime, latest: datetime,
+                      duration_minutes: int = 60, step_minutes: int = 30,
+                      max_suggestions: int = 5) -> dict[str,object]:
+        """Find a bounded set of panel-only free windows.
+
+        These are observations, not holds, candidate availability or offered
+        meeting times. Caller must provide a consented candidate window and
+        recheck all sources before creating any EOS interview reservation.
+        """
+        if (not isinstance(earliest,datetime) or not isinstance(latest,datetime)
+                or earliest.tzinfo is None or latest.tzinfo is None
+                or earliest >= latest
+                or (latest-earliest)>timedelta(days=7)):
+            raise CalendarProviderError("CALENDAR_SEARCH_WINDOW_INVALID")
+        if (type(duration_minutes) is not int or duration_minutes not in {30,45,60,90,120}
+                or type(step_minutes) is not int or step_minutes not in {15,30,60}
+                or type(max_suggestions) is not int or not 1<=max_suggestions<=5):
+            raise CalendarProviderError("CALENDAR_SEARCH_POLICY_INVALID")
+        windows=[]
+        cursor=earliest.astimezone(timezone.utc)
+        upper=latest.astimezone(timezone.utc)
+        checked=0
+        while cursor+timedelta(minutes=duration_minutes)<=upper and checked<48:
+            end=cursor+timedelta(minutes=duration_minutes)
+            window=CalendarWindow(cursor.isoformat(),end.isoformat())
+            observed=self.check_availability(calendar_ids=calendar_ids,window=window)
+            checked+=1
+            if observed["status"]=="FREE_VERIFIED_AT_CHECK":
+                windows.append({"starts_at":window.start_utc,"ends_at":window.end_utc,
+                                "availability":"PANEL_FREE_AT_CHECK"})
+                if len(windows)>=max_suggestions:
+                    break
+            cursor=cursor+timedelta(minutes=step_minutes)
+        return {"status":"PANEL_SUGGESTIONS_UNCONFIRMED","provider":self.provider,
+                "windows":windows,"checked_windows":checked,
+                "requires_candidate_availability":True,
+                "requires_authorized_recheck":True}
+
     @staticmethod
     def correlation(*, tenant_id: str, interview_id: str, revision: int) -> str:
         """Opaque deterministic idempotency identity, excluding any candidate PII."""
@@ -447,7 +486,7 @@ class CalendarProvider:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_provider.py
-# VERSION: v1.2.2-HR21-ENCODED-PATH-TRAVERSAL-DENIAL
+# VERSION: v1.3.0-HR21-BOUNDED-PANEL-SLOT-SUGGESTIONS
 # AUTHORITY BOUNDARY: No externally authenticated provider call without caller.
 # TENANT POSTURE: Opaque correlation; exact-tenant admission performed by caller.
 # FAIL-CLOSED POSTURE: No calendar confirmed without exact event readback.
