@@ -4,6 +4,10 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
+ * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
  * VERSION: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION
  * CERTIFICATION / UPDATE DATE: 2026-12-01
