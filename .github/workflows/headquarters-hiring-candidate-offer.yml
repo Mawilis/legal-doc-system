@@ -5,7 +5,8 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.8.0-HR18-FINANCE-RESERVATION-REAL-MONGO-CERT compiles and runs approved Finance source, salary policy, real-Mongo reservation, capacity exhaustion and terminal release tests.\n# HISTORICAL CHANGELOG: v1.7.0-HR18-APPROVED-REQUISITION-OFFER-GATE compiles and runs HR18 offer-create current approved requisition and source-terms negative tests.
+# CHANGELOG: v1.8.0-HR18-FINANCE-RESERVATION-REAL-MONGO-CERT compiles and runs approved Finance source, salary policy, real-Mongo reservation, capacity exhaustion and terminal release tests.
+# HISTORICAL CHANGELOG: v1.7.0-HR18-APPROVED-REQUISITION-OFFER-GATE compiles and runs HR18 offer-create current approved requisition and source-terms negative tests.
 # HISTORICAL CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CERT certifies first-headcount contextual draft selection and contrast alongside existing EOS transaction tests.
 # CHANGELOG: v1.5.2-HR11-ORGANIZATION-CONTRAST-CERT watches Organization registry styling so readable labels/placeholders are CI-protected.
 # CHANGELOG: v1.5.1-HR11-MOUNTED-ONBOARDING-CERT separates test-file trigger declarations and actually invokes both mounted and static Vitest suites.
