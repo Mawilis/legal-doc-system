@@ -5,9 +5,9 @@ EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
-CERTIFICATION / UPDATE DATE: 2026-11-24.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG: v1.4.0-HR18-FINANCE-SOURCE-ADMISSION-TEST adds separately denied Finance-review context to existing direct/HTTP fixtures without bypassing any admission.
-CHANGELOG: v1.4.0-HR18-FINANCE-SOURCE-ADMISSION-TEST explicitly
+HISTORICAL CHANGELOG: v1.3.0-PROJECT-IAM-FASTAPI-TEST-FIXTURES explicitly
            supplies the current Projects read dependency in every direct
            route test and overrides it for isolated HTTP tests. Synthetic
            authenticated identity declares its tenant-token scope so canonical
