@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK
- * CHANGELOG: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK invalidates generated PDF evidence on any subsequent change to reviewer findings or the stated screening source; no stale report may authorize progression.
+ * VERSION: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK
+ * CHANGELOG: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK restores precise documentation ownership for independent report composition and provider custody verification.
+ * HISTORICAL CHANGELOG: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK invalidates generated PDF evidence on any subsequent change to reviewer findings or the stated screening source; no stale report may authorize progression.
  * HISTORICAL CHANGELOG: v2.76.0-HR20-GENERATED-SCREENING-RECORD generates reviewer-authored screening PDF from role-specific findings with exact EOS custody; no repeated CV upload required.
  * HISTORICAL CHANGELOG: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF guides role-relevant screening evidence and routes interview-stage candidates to their actual interview scheduler; no new candidate, booking, or evidence truth is invented.
  * HISTORICAL CHANGELOG: v2.74.1-HR20-MISSING-CUSTODY-HALT halts repeated custody GET after a definitive 404; allow fresh evidence selection without claiming registry data.
@@ -3810,11 +3811,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   };
 
   /**
-   * @description Uploads or re-reads one fixed evidence identity, verifies the binary digest and size, and binds it to this candidate draft.
-   * @param {{upload?:boolean}} [options] - Upload once when true; otherwise re-read the existing exact object after an uncertain acknowledgement.
-   * @returns {Promise<void>} Explicit verified or unavailable evidence state.
-   */
-  /**
    * @description Prepare a reviewer-authored, role-scoped screening record, never
    * an independent verification or automatically completed interview.
    */
@@ -3864,6 +3860,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     }
   };
 
+  /**
+   * @description Uploads or re-reads one fixed evidence identity, verifies the binary digest and size, and binds it to this candidate draft.
+   * @param {{upload?:boolean}} [options] - Upload once when true; otherwise re-read the existing exact object after an uncertain acknowledgement.
+   * @returns {Promise<void>} Explicit verified or unavailable evidence state.
+   */
   const verifyCandidateEvidence = async ({ upload = false } = {}) => {
     if (
       !tenantId || !tenantScopeKey || hiringCommand.scopeKey !== tenantScopeKey
@@ -7998,7 +7999,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK
+ * VERSION: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
