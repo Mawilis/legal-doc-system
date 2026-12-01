@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.24.4-HR20-EXPLICIT-422-FEEDBACK
+ * VERSION: v1.25.0-HR20-TASK-FIRST-HIRING-CONTRAST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.24.4-HR20-EXPLICIT-422-FEEDBACK certifies truthful candidate-create validation errors and signed-header transport preservation.
+ * CHANGELOG: v1.25.0-HR20-TASK-FIRST-HIRING-CONTRAST replaces retired KPI assertions with source-backed Hiring action toolbar and high-contrast readable filter acceptance.
+ * HISTORICAL CHANGELOG: v1.24.4-HR20-EXPLICIT-422-FEEDBACK certifies truthful candidate-create validation errors and signed-header transport preservation.
  * HISTORICAL CHANGELOG: v1.24.3-HR20-HIRING-422-TRANSPORT-REGRESSION protects strict applicant-body transport and forensic signed-header separation after 422 body.timestamp.
  * HISTORICAL CHANGELOG: v1.24.2-HR20-SCORING-GUIDANCE-TRUTH certifies current no-automatic-hiring reviewer guidance.
  * HISTORICAL CHANGELOG: v1.24.1-HR20-PRIVACY-NOTICE-TRUTH verifies actual protected-intake privacy copy instead of a retired repeated disclaimer.
@@ -506,25 +507,30 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('aria-label="Organization record filter"');
     expect(dashboard).toContain("setOrganizationRegistryQuery('');setOrganizationRegistryFilter('ALL')");
   });
-  it('prevents legacy gold on the Hiring metric strip and selected text',()=>{
+  it('keeps the actual Hiring work queue readable and source-backed on light surfaces',()=>{
     const scope='section[aria-labelledby="people-hiring-heading"]';
-    const lightCss=css.slice(css.indexOf('/* HR11: Hiring is a light workspace.'));
-    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > span');
-    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > strong');
-    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > small');
-    expect(lightCss).toContain('-webkit-text-fill-color: #334e6e !important;');
-    expect(lightCss).toContain('-webkit-text-fill-color: #102744 !important;');
-    expect(lightCss).toContain('-webkit-text-fill-color: #475569 !important;');
-    expect(lightCss).toContain(scope+' ::selection');
-    expect(lightCss).toContain('background: #173c70 !important;');
-    for(const color of ['#334e6e','#102744','#475569']){
-      expect(ratio(color,'#f9fbfe')).toBeGreaterThanOrEqual(4.5);
-    }
+    const candidateCss=css.slice(css.indexOf('/* HR20: The former KPI strip'));
+    expect(candidateCss).toContain('[aria-label="Filter candidate pipeline"] label');
+    expect(candidateCss).toContain('color: #183451 !important');
+    expect(candidateCss).toContain('-webkit-text-fill-color: #183451 !important');
+    expect(candidateCss).toContain('text-transform: none !important');
+    expect(candidateCss).toContain('input::placeholder');
+    expect(candidateCss).toContain('outline: 3px solid #1d4ed8 !important');
     expect(dashboard).toContain('id="people-hiring-heading"');
-    expect(dashboard).toContain("detail:'Approved seats on this page'");
-    expect(dashboard).toContain("detail:'Authorized candidate records'");
-    expect(dashboard).toContain("detail:'Candidates on this page'");
-    expect(dashboard).toContain("detail:'Authorized offer records'");
+    expect(dashboard).toContain('Hiring activity');
+    expect(dashboard).toContain("hiringCandidatesVerified ? datasets.candidates.total+' authorized applications'");
+    expect(dashboard).toContain("hiringOffersVerified?datasets.offers.total+' verified offers':'Offers awaiting verification'");
+    expect(dashboard).toContain('Search all authorized applications by reference');
+    expect(dashboard).toContain('aria-label="Filter candidate stage"');
+    expect(dashboard).toContain('role and department text filters apply only to the loaded result page');
+    expect(dashboard).toContain('beginHiringCommand(\'candidateCreate\')');
+    expect(dashboard).toContain('hiringApprovedRoles.length');
+    expect(dashboard).not.toContain("detail:'Approved seats on this page'");
+    expect(dashboard).not.toContain("detail:'Candidates on this page'");
+    expect(dashboard).toContain(scope.slice(8,-2));
+    for(const color of ['#183451','#173451','#475569']){
+      expect(ratio(color,'#ffffff')).toBeGreaterThanOrEqual(4.5);
+    }
   });
   it('keeps the real headcount composer readable on white, not gold',()=>{
     const scope='[data-testid="first-hr-headcount-command"]';
@@ -624,7 +630,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.24.4-HR20-EXPLICIT-422-FEEDBACK
+ * VERSION: v1.25.0-HR20-TASK-FIRST-HIRING-CONTRAST
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
