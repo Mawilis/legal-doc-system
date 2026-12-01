@@ -6,6 +6,7 @@
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
  * VERSION: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY
+ * CERTIFICATION / UPDATE DATE: 2026-12-01
  * CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
