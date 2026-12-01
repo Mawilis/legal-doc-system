@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT
+ * VERSION: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT protects tenant-exact candidate reference search through router, registry and client, including page-local text search distinction.
+ * CHANGELOG: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT certifies exact-tenant immutable event readback, source redaction, authorized timeline mounting and fail-closed statuses.
+ * HISTORICAL CHANGELOG: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT protects tenant-exact candidate reference search through router, registry and client, including page-local text search distinction.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION enforces the live Hiring label, input, placeholder and keyboard focus CSS contract against inherited gold.
  * HISTORICAL CHANGELOG: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY matches the case-sensitive source-no-mutation message.
  * HISTORICAL CHANGELOG: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD asserts governed task-first application operation,
@@ -27,6 +28,7 @@ const transport = readFileSync(resolve(process.cwd(), 'src/services/hrService.js
 const css = readFileSync(resolve(process.cwd(), 'src/components/hr/HrDashboard.module.css'), 'utf8');
 const router = readFileSync(resolve(process.cwd(), '../tools/eos/api/hiring_lifecycle_router.py'), 'utf8');
 const registry = readFileSync(resolve(process.cwd(), '../tools/eos/saas/hr/hiring_lifecycle_registry.py'), 'utf8');
+const activity = readFileSync(resolve(process.cwd(), 'src/components/hr/HrCandidateActivityTimeline.jsx'), 'utf8');
 const operations = readFileSync(resolve(process.cwd(), 'src/components/hr/HrInterviewOperationsWorkspace.jsx'), 'utf8');
 const decisions = readFileSync(resolve(process.cwd(), 'src/components/hr/HrInterviewDecisionWorkspace.jsx'), 'utf8');
 
@@ -116,6 +118,24 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('role and department text filters apply only to the loaded result page');
   });
 
+  it('reads immutable candidate stage events without decrypted profiles or invented chat', () => {
+    expect(registry).toContain('def list_candidate_activity(');
+    expect(registry).toContain('self.get_candidate(tenant_id=tenant, candidate_id=candidate, session=tx)');
+    expect(registry).toContain('"aggregate_type": "CANDIDATE"');
+    expect(registry).toContain('"event_id": 1, "action": 1, "revision": 1');
+    expect(router).toContain('@router.get("/candidates/{candidate_id}/activity")');
+    expect(router).toContain('context: TenantAuthorizationContext = Depends(_CANDIDATE_READ)');
+    expect(transport).toContain('export const getHiringCandidateActivity = async');
+    expect(transport).toContain('page.tenant_id!==tenant||page.candidate_id!==candidateId');
+    expect(source).toContain('<HrCandidateActivityTimeline tenantId={tenantId} scopeKey={tenantScopeKey} candidate={item}/>');
+    expect(activity).toContain('hrService.getHiringCandidateActivity(expectedCandidate,tenantId,{limit:20,offset})');
+    expect(activity).toContain("read.scopeKey===scopeKey&&read.candidateId===candidateId");
+    expect(activity).toContain("state==='DENIED'");
+    expect(activity).toContain("state==='UNAVAILABLE'");
+    expect(activity).toContain('Messages and interview conversations are separate protected records.');
+    expect(activity).not.toContain('fakeChatMessages');
+  });
+
   it('does not misrepresent source page counts, verification or applicant identity', () => {
     expect(source).toContain('authorized applications ·');
     expect(source).toContain('More pages available');
@@ -129,7 +149,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT
+ * VERSION: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
