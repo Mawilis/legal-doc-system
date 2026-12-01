@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH
- * CHANGELOG: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH distinguishes the body.timestamp transport 422 from invalid candidate data and identifies safe field-level validation failures.
+ * VERSION: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL
+ * CHANGELOG: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL explains required encrypted custody setup on EOS 503 without blaming candidates or bypassing KMS.
+ * HISTORICAL CHANGELOG: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH distinguishes the body.timestamp transport 422 from invalid candidate data and identifies safe field-level validation failures.
  * HISTORICAL CHANGELOG: v2.63.6-HR20-SCORECARD-RECEIPT-VISIBILITY exposes the genuine immutable EOS scorecard reference after successful source readback; never signals saved while readback is missing.
  * HISTORICAL CHANGELOG: v2.63.5-HR19-TASK-FIRST-INTERVIEW-OVERVIEW withholds read-only hiring metrics from interview assessment preparation and replaces repetitive scheduling disclaimers with concise task context.
  * HISTORICAL CHANGELOG: v2.63.4-HR19-EOS-DENIAL-TRUTH distinguishes a local capacity preflight from an actual EOS 403 and reports source error code and execution reference without inventing a denial reason.
@@ -4123,6 +4124,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const invalidApplicant = kind === 'candidateCreate' && error?.code === 'HR_APPLICANT_INPUT_INVALID';
       const denied = failureState === HR_READ_STATE.ACCESS_DENIED;
       const eosBody = error?.response?.data;
+      const custodySetupMissing = kind === 'candidateCreate'
+        && error?.response?.status === 503
+        && (eosBody?.detail === 'APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED'
+          || eosBody?.error_code === 'APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED');
       const eosCode = typeof eosBody?.error_code === 'string'
         && /^[A-Z][A-Z0-9_.:-]{2,99}$/.test(eosBody.error_code)
         ? eosBody.error_code : errorCode;
@@ -4144,6 +4149,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           ? 'The phone number does not match the selected country’s numbering rules. Correct the optional number or leave it blank. No applicant was created.'
           : invalidApplicant
           ? 'Choose a currently approved role and application source, then enter the applicant’s given name, family name and valid email address. Nothing was submitted.'
+          : custodySetupMissing
+            ? 'Candidate intake is blocked: protected applicant encryption is not configured in Python EOS (HTTP 503). An authorized platform operator must configure the dedicated applicant KMS key and AWS region, then restart EOS. No candidate or unencrypted profile was created.'
           : invalidForensicBody
             ? 'WILSY sent an unsupported forensic timestamp in the candidate command body (HTTP 422). This is a client transport-contract defect, not invalid applicant details. No candidate creation is verified; update the client and retry.'
           : fieldFailure
@@ -7584,7 +7591,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH
+ * VERSION: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
