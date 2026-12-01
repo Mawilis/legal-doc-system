@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.17.0-HR19-SELECTION-DECISION-GATE
+VERSION: v2.18.0-HR19-INTERVIEW-EXIT-GATE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.17.0-HR19-SELECTION-DECISION-GATE — Blocks candidate SELECTED transition without exact-source approved, independent, fingerprint-verified HR Director interview selection decision and completed source session.\n  v2.17.0-HR19-SELECTION-DECISION-GATE — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
+  v2.18.0-HR19-INTERVIEW-EXIT-GATE — Requires exactly source-completed, verified-current interview session before INTERVIEW-to-REFERENCE_CHECK candidate transition; recorded recommendation and selection remain independent.\n  v2.18.0-HR19-INTERVIEW-EXIT-GATE — Blocks candidate SELECTED transition without exact-source approved, independent, fingerprint-verified HR Director interview selection decision and completed source session.\n  v2.18.0-HR19-INTERVIEW-EXIT-GATE — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
@@ -156,7 +156,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.17.0-HR19-SELECTION-DECISION-GATE"
+VERSION = "v2.18.0-HR19-INTERVIEW-EXIT-GATE"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -998,6 +998,34 @@ async def transition_candidate(
                 status_code=409,
                 detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED",
             )
+        if body.target_stage is CandidateStage.REFERENCE_CHECK:
+            if current.stage is not CandidateStage.INTERVIEW:
+                raise HTTPException(status_code=409, detail="INTERVIEW_STAGE_CURRENTNESS_REQUIRED")
+            eligible = list(database.get_collection(
+                INTERVIEW_SESSIONS, **collection_options,
+            ).find({
+                "tenant_id": context.tenant_id,
+                "candidate_id": candidate_id,
+                "candidate_revision": current.revision,
+                "requisition_id": current.requisition_id,
+                "status": "COMPLETED",
+            }, session=tx).limit(2))
+            if len(eligible) != 1:
+                raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_REQUIRED")
+            session_registry = InterviewSessionRegistry(
+                database.get_collection(INTERVIEW_SESSIONS, **collection_options),
+                database.get_collection(INTERVIEW_SESSION_EVENTS, **collection_options),
+            )
+            try:
+                interview = session_registry.get(
+                    tenant_id=context.tenant_id,
+                    interview_id=eligible[0]["interview_id"], session=tx,
+                )
+            except (InterviewSessionError, KeyError) as error:
+                raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID") from error
+            if (interview["status"] != "COMPLETED"
+                or interview["candidate_revision"] != current.revision):
+                raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID")
         if body.target_stage is CandidateStage.SELECTED:
             if current.stage is not CandidateStage.REFERENCE_CHECK:
                 raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_CANDIDATE_STAGE_INVALID")
@@ -1761,7 +1789,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.17.0-HR19-SELECTION-DECISION-GATE
+# VERSION: v2.18.0-HR19-INTERVIEW-EXIT-GATE
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
