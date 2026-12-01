@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS source-owned interview My Work task projection.
-VERSION: v1.0.0-HR19-ASSIGNED-INTERVIEW-WORK
+VERSION: v1.1.0-HR19-EXACT-ROUND-SCORE-TASKS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Derive actual tenant-authorized reviewer and independent selection
     tasks from canonical interview/session/attendance/outcome truth.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Unified My Work read router; interview, candidate,
     panel attendance, consent and immutable outcome registries remain authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-ASSIGNED-INTERVIEW-WORK produces bounded exact-tenant
+CHANGELOG: v1.1.0-HR19-EXACT-ROUND-SCORE-TASKS produces bounded exact-tenant
     reviewer attendance, assessment, recommendation and HR Director checker
     tasks with verifiable principal ownership and no fake candidate rows.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -31,13 +31,13 @@ from tools.eos.saas.hr.interview_outcome_registry import (
     SELECTION_COLLECTION as SELECTIONS,
 )
 from tools.eos.saas.hr.interview_attendance_registry import COLLECTION as ATTENDANCE
-from tools.eos.saas.hr.interview_scorecard_registry import COLLECTION as SCORECARDS
+from tools.eos.saas.hr.interview_round_scorecard_registry import COLLECTION as ROUND_SCORECARDS
 from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistry,CANDIDATE_COLLECTION,OFFER_COLLECTION,
     EVENT_COLLECTION as HIRING_EVENTS,
 )
 
-VERSION="v1.0.0-HR19-ASSIGNED-INTERVIEW-WORK"
+VERSION="v1.1.0-HR19-EXACT-ROUND-SCORE-TASKS"
 
 
 class InterviewMyWorkError(RuntimeError):
@@ -138,8 +138,10 @@ def project_interview_my_work(
                     task(interview=row,task_type="ATTENDANCE",
                         title="Confirm interview participation",due=due)
             if row["status"]=="IN_PROGRESS":
-                card=database[SCORECARDS].find_one({
+                card=database[ROUND_SCORECARDS].find_one({
                     "tenant_id":tenant_id,"candidate_id":row["candidate_id"],
+                    "interview_id":row["interview_id"],
+                    "interview_revision":row["revision"],
                     "candidate_revision":candidate.revision,
                     "reviewer_principal_id":principal_id,
                 },session=session)
@@ -162,7 +164,7 @@ def project_interview_my_work(
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_my_work_projection.py
-# VERSION: v1.0.0-HR19-ASSIGNED-INTERVIEW-WORK
+# VERSION: v1.1.0-HR19-EXACT-ROUND-SCORE-TASKS
 # AUTHORITY BOUNDARY: Independently IAM-admitted reviewer/checker read only.
 # TENANT POSTURE: Exact source tenant, principal and session.
 # FAIL-CLOSED POSTURE: Missing, stale, excessive or corrupt sources reject.
