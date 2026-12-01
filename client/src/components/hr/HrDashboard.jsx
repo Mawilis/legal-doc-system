@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK
- * CHANGELOG: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK restores precise documentation ownership for independent report composition and provider custody verification.
+ * VERSION: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER
+ * CHANGELOG: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER places the decision record and generated assessment before the upload-and-verify action, keeping the stage review in task order.
+ * HISTORICAL CHANGELOG: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK restores precise documentation ownership for independent report composition and provider custody verification.
  * HISTORICAL CHANGELOG: v2.76.1-HR20-SCREENING-REPORT-STALENESS-LOCK invalidates generated PDF evidence on any subsequent change to reviewer findings or the stated screening source; no stale report may authorize progression.
  * HISTORICAL CHANGELOG: v2.76.0-HR20-GENERATED-SCREENING-RECORD generates reviewer-authored screening PDF from role-specific findings with exact EOS custody; no repeated CV upload required.
  * HISTORICAL CHANGELOG: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF guides role-relevant screening evidence and routes interview-stage candidates to their actual interview scheduler; no new candidate, booking, or evidence truth is invented.
@@ -7692,39 +7693,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       :hiringForm.target_stage==='WITHDRAWN'?'Only choose this if the candidate has withdrawn; retain the withdrawal instruction.'
                       :'Use evidence relevant to this decision. EOS verifies custody; advancing the candidate does not book an interview.'}</p>
                   </fieldset>}
-                  <div className="screeningEvidence md:col-span-2">
-                    <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
-                      <span data-verified={candidateEvidenceState.status==='VERIFIED'}>
-                        {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
-                      </span>
-                    </div>
-                    <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
-                      {hiringForm.target_stage==='SCREENING'
-                        ? 'Attach the CV, application or qualifications used to open screening. This does not prove screening is complete.'
-                        : hiringForm.target_stage==='INTERVIEW'
-                        ? 'Attach a completed screening checklist, skills assessment or shortlisting decision tied to the approved role criteria. The CV alone is not a screening outcome; you will schedule the interview next.'
-                        : hiringForm.target_stage==='REFERENCE_CHECK'
-                        ? 'Attach the completed interview assessment or panel decision. EOS also requires a recorded completed interview session.'
-                        : hiringForm.target_stage==='SELECTED'
-                        ? 'Attach a completed reference-check report or documented role-related selection assessment.'
-                        : 'Attach the withdrawal instruction or job-related decision record that supports closing the application.'}
-                    </p>
-                    <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
-                      <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
-                        disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
-                        onChange={selectCandidateEvidenceFile}/>
-                    </label>
-                    {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
-                    <div className="screeningEvidenceActions">
-                      <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
-                        onClick={()=>void verifyCandidateEvidence({upload:true})}>
-                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}</button>
-                      {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
-                        onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
-                      {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
-                    </div>
-                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
-                  </div>
                   {hiringCommand.kind==='candidateTransition' && <label className="screeningReason md:col-span-2">
                     <span>{hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'} *</span>
                     <textarea required maxLength={2000} rows={3} value={hiringForm.reason||''}
@@ -7768,6 +7736,39 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
                       <small style={{color:'#405a73'}}>Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
+                  <div className="screeningEvidence md:col-span-2">
+                    <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
+                      <span data-verified={candidateEvidenceState.status==='VERIFIED'}>
+                        {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
+                      </span>
+                    </div>
+                    <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
+                      {hiringForm.target_stage==='SCREENING'
+                        ? 'Attach the CV, application or qualifications used to open screening. This does not prove screening is complete.'
+                        : hiringForm.target_stage==='INTERVIEW'
+                        ? 'Attach a completed screening checklist, skills assessment or shortlisting decision tied to the approved role criteria. The CV alone is not a screening outcome; you will schedule the interview next.'
+                        : hiringForm.target_stage==='REFERENCE_CHECK'
+                        ? 'Attach the completed interview assessment or panel decision. EOS also requires a recorded completed interview session.'
+                        : hiringForm.target_stage==='SELECTED'
+                        ? 'Attach a completed reference-check report or documented role-related selection assessment.'
+                        : 'Attach the withdrawal instruction or job-related decision record that supports closing the application.'}
+                    </p>
+                    <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
+                      <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
+                        disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
+                        onChange={selectCandidateEvidenceFile}/>
+                    </label>
+                    {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
+                    <div className="screeningEvidenceActions">
+                      <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
+                        onClick={()=>void verifyCandidateEvidence({upload:true})}>
+                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}</button>
+                      {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
+                        onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
+                      {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
+                    </div>
+                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
+                  </div>
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
                   <p className="md:col-span-2 text-sm text-slate-700">
@@ -7999,7 +8000,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK
+ * VERSION: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
