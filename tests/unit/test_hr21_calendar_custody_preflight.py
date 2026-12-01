@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 metadata-only custody gate certification.
-VERSION: v1.1.0-HR21-STANDALONE-CUSTODY-PREFLIGHT-CERT
+VERSION: v1.2.0-HR21-KMS-DENIAL-DIAGNOSTIC-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Prove absent Mongo primary, non-replica source, missing KMS customer key
 and metadata-only positive readiness do not claim actual token persistence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_custody_preflight.py
 COLLABORATION / OWNERSHIP: interview_calendar_custody_preflight.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-STANDALONE-CUSTODY-PREFLIGHT-CERT checks canonical EOS bootstrap and separate diagnostic codes.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CUSTODY-PREFLIGHT-CERT tests exact fail-closed
+CHANGELOG: v1.2.0-HR21-KMS-DENIAL-DIAGNOSTIC-CERT verifies KMS metadata access denial is classified without echoing AWS exceptions.\nHISTORICAL CHANGELOG: v1.1.0-HR21-STANDALONE-CUSTODY-PREFLIGHT-CERT checks canonical EOS bootstrap and separate diagnostic codes.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CUSTODY-PREFLIGHT-CERT tests exact fail-closed
 read-only Mongo/KMS behavior with synthetic metadata.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: No credentials or network.
@@ -106,8 +106,29 @@ def test_standalone_preflight_classifies_mongo_connect_failure(monkeypatch, caps
     assert "sensitive-detail" not in output
 
 
+def test_kms_access_denied_is_classified_without_aws_details():
+    from botocore.exceptions import ClientError
+
+    class Denied:
+        def describe_key(self, *, KeyId):
+            raise ClientError({"Error": {
+                "Code": "AccessDeniedException",
+                "Message": "private principal and key details",
+            }}, "DescribeKey")
+
+    result = inspect_custody(
+        database=FakeDatabase({"isWritablePrimary": True, "setName": "rs0"}),
+        kms_client=Denied(),
+        key_id="alias/wilsy/hr21-calendar-oauth",
+    )
+    assert result["status"] == "NOT_READY"
+    assert result["failures"] == ["CALENDAR_KMS_ACCESS_DENIED"]
+    assert "private" not in str(result)
+
+
+
 # ARTIFACT: tests/unit/test_hr21_calendar_custody_preflight.py
-# VERSION: v1.1.0-HR21-STANDALONE-CUSTODY-PREFLIGHT-CERT
+# VERSION: v1.2.0-HR21-KMS-DENIAL-DIAGNOSTIC-CERT
 # AUTHORITY BOUNDARY: No live AWS or Mongo claims.
 # TENANT POSTURE: No tenant records.
 # FAIL-CLOSED POSTURE: Missing source refuses readiness.
