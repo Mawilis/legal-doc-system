@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.62.1-HR19-STRICT-ROUND-COMMAND-SHAPE
- * CHANGELOG: v2.62.1-HR19-STRICT-ROUND-COMMAND-SHAPE sends interview ID only in canonical URL, never as forbidden extra body field; source plan and revision remain explicit.\n * HISTORICAL CHANGELOG: v2.62.0-HR19-PLAN-BOUND-CANDIDATE-SCORING submits exact interview round/approved plan assessment instead of legacy candidate-revision scorecard, with source-specific immutable readback.\n * HISTORICAL CHANGELOG: v2.61.0-HR19-APPROVED-ROLE-ASSESSMENT-WORKBENCH mounts task-first requisition interview standards preparation and independent approval even with zero candidates.\n * HISTORICAL CHANGELOG: v2.60.0-HR19-SOURCE-BOUND-RUBRIC-WORKSPACE replaces unanchored score dropdowns with real candidate interview ID/revision selection and accessible interactive 1–5 scoring controls, with EOS readback.\n * HISTORICAL CHANGELOG: v2.59.2-HR19-OFFER-HEADING-CONTRACT preserves legacy offer heading hierarchy while exposing operative lifecycle guidance; no extra h3 introduced inside task container.\nHISTORICAL CHANGELOG: v2.59.1-HR19-INTERVIEW-FILTER-ISOLATION isolates interview-mode listing from stale pipeline stage filters and keeps its status filter out of the interview work queue.\nHISTORICAL CHANGELOG: v2.59.0-HR19-PRODUCTIVE-OFFER-LIFECYCLE-ENTRY exposes actionable offer lifecycle readiness and governed state commands above the Offers register; no synthetic offers or finance authority.\nHISTORICAL CHANGELOG: v2.58.0-HR19-DISCOVERABLE-INTERVIEW-AND-OFFER-WORKSPACES adds persistent URL-addressable Interviews navigation, actual candidate-stage readiness and direct Offers navigation without fabricating interview records.\nHISTORICAL CHANGELOG: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR closes the source-gated reviewer/checker JSX expression so the full Hiring pipeline compiles.\n * CHANGELOG: v2.57.0-HR19-REVIEWER-SELECTION-UI mounts verified scorecard-based recommendations and independent HR Director selection for current interview/reference-check candidate rows.\n * HISTORICAL CHANGELOG: v2.56.0-HR19-INTERVIEW-OPERATIONS-UI mounts exact-candidate interview scheduling and management with source readback, guarded commands and unchanged footer/navigation.\n * CHANGELOG: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS carries the source-approved employment type into the selected candidate offer composer to avoid manual rewriting or mismatched offer drafts.\n  * HISTORICAL CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.\n * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
+ * VERSION: v2.63.0-HR19-GLOBAL-CANDIDATE-INTAKE-UX
+ * CHANGELOG: v2.63.0-HR19-GLOBAL-CANDIDATE-INTAKE-UX upgrades responsive applicant intake, adds searchable global calling codes with libphonenumber validation and protected E.164 contact writes, keeping phone optional.\n * CHANGELOG: v2.62.1-HR19-STRICT-ROUND-COMMAND-SHAPE sends interview ID only in canonical URL, never as forbidden extra body field; source plan and revision remain explicit.\n * HISTORICAL CHANGELOG: v2.62.0-HR19-PLAN-BOUND-CANDIDATE-SCORING submits exact interview round/approved plan assessment instead of legacy candidate-revision scorecard, with source-specific immutable readback.\n * HISTORICAL CHANGELOG: v2.61.0-HR19-APPROVED-ROLE-ASSESSMENT-WORKBENCH mounts task-first requisition interview standards preparation and independent approval even with zero candidates.\n * HISTORICAL CHANGELOG: v2.60.0-HR19-SOURCE-BOUND-RUBRIC-WORKSPACE replaces unanchored score dropdowns with real candidate interview ID/revision selection and accessible interactive 1–5 scoring controls, with EOS readback.\n * HISTORICAL CHANGELOG: v2.59.2-HR19-OFFER-HEADING-CONTRACT preserves legacy offer heading hierarchy while exposing operative lifecycle guidance; no extra h3 introduced inside task container.\nHISTORICAL CHANGELOG: v2.59.1-HR19-INTERVIEW-FILTER-ISOLATION isolates interview-mode listing from stale pipeline stage filters and keeps its status filter out of the interview work queue.\nHISTORICAL CHANGELOG: v2.59.0-HR19-PRODUCTIVE-OFFER-LIFECYCLE-ENTRY exposes actionable offer lifecycle readiness and governed state commands above the Offers register; no synthetic offers or finance authority.\nHISTORICAL CHANGELOG: v2.58.0-HR19-DISCOVERABLE-INTERVIEW-AND-OFFER-WORKSPACES adds persistent URL-addressable Interviews navigation, actual candidate-stage readiness and direct Offers navigation without fabricating interview records.\nHISTORICAL CHANGELOG: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR closes the source-gated reviewer/checker JSX expression so the full Hiring pipeline compiles.\n * CHANGELOG: v2.57.0-HR19-REVIEWER-SELECTION-UI mounts verified scorecard-based recommendations and independent HR Director selection for current interview/reference-check candidate rows.\n * HISTORICAL CHANGELOG: v2.56.0-HR19-INTERVIEW-OPERATIONS-UI mounts exact-candidate interview scheduling and management with source readback, guarded commands and unchanged footer/navigation.\n * CHANGELOG: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS carries the source-approved employment type into the selected candidate offer composer to avoid manual rewriting or mismatched offer drafts.\n  * HISTORICAL CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.\n * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
  * HISTORICAL CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects mismatched source offer IDs, revisions and non-executable receipt.
  * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
@@ -201,6 +201,7 @@ import OrganizationAssignmentWorkspace from './OrganizationAssignmentWorkspace.j
 import HrOnboardingPreparationWorkspace from './HrOnboardingPreparationWorkspace.jsx';
 import HrInterviewOperationsWorkspace from './HrInterviewOperationsWorkspace.jsx';
 import HrInterviewScoreInput from './HrInterviewScoreInput.jsx';
+import HrApplicantPhoneField, {normalizeApplicantPhone} from './HrApplicantPhoneField.jsx';
 import HrInterviewPlanWorkbench from './HrInterviewPlanWorkbench.jsx';
 import HrInterviewDecisionWorkspace from './HrInterviewDecisionWorkspace.jsx';
 import { workStatusClasses, workStatusTone } from '../../theme/workStatus.js';
@@ -3660,7 +3661,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       REFERENCE_CHECK: ['SELECTED', 'DECLINED', 'WITHDRAWN'],
     };
     const defaults = {
-      candidateCreate: { requisition_id: '', source: '', legal_given_name: '', legal_family_name: '', contact_email: '', contact_phone: '' },
+      candidateCreate: { requisition_id: '', source: '', legal_given_name: '', legal_family_name: '', contact_email: '', contact_phone_country: 'ZA', contact_phone: '' },
       candidateScorecard: {
         expected_candidate_revision: item?.revision || 0,
         interview_id: '', expected_interview_revision: 0, plan_id:'',
@@ -3863,8 +3864,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           legal_family_name: String(form.legal_family_name || '').trim(),
           contact_email: String(form.contact_email || '').trim(),
         };
-        const phone = String(form.contact_phone || '').trim();
-        if (phone) profileFields.contact_phone = phone;
+        const phone = normalizeApplicantPhone(form.contact_phone,form.contact_phone_country||'ZA');
+        if(phone===null){
+          throw Object.assign(new Error('HR_APPLICANT_PHONE_INVALID'),{code:'HR_APPLICANT_PHONE_INVALID'});
+        }
+        if(phone)profileFields.contact_phone=phone;
         if (!hiringApprovedRoles.some(role => role.id === payload.requisition_id)
           || !payload.requisition_id || !payload.source || !profileFields.legal_given_name
           || !profileFields.legal_family_name
@@ -7183,6 +7187,44 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyCandidateIntake .wilsyCandidatePrivacy svg {color:#17457d;flex:none;margin-top:2px;}
           .wilsyCandidateIntake .wilsyCandidatePrivacy p {font-size:12px;line-height:1.55;margin:0;color:#405b79 !important;-webkit-text-fill-color:#405b79 !important;}
           .wilsyCandidateIntake .wilsyCandidatePrivacy strong {color:#183d64 !important;-webkit-text-fill-color:#183d64 !important;}
+
+          .wilsyCandidateIntake {width:min(1000px,calc(100vw - 36px)) !important;max-height:min(90dvh,860px) !important;padding:0 !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;border-radius:16px !important;box-shadow:0 24px 80px #081a3460 !important;}
+          .wilsyCandidateIntake > header {flex-shrink:0;margin:0 !important;padding:16px 24px !important;border-bottom:1px solid #d7e2f0 !important;background:#f7faff;}
+          .wilsyCandidateIntake > header span {color:#285991 !important;-webkit-text-fill-color:#285991 !important;}
+          .wilsyCandidateIntake > header button {color:#1b3555 !important;border:1px solid #b6c8db !important;}
+          .wilsyCandidateIntake > form {display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;column-gap:20px !important;row-gap:12px !important;overflow-y:auto !important;overscroll-behavior:contain !important;min-height:0 !important;padding:18px 24px 0 !important;align-content:start !important;}
+          .wilsyCandidateIntake .wilsyCandidateIntro,.wilsyCandidateIntake .wilsyCandidateRole,
+          .wilsyCandidateIntake .wilsyCandidateSectionTitle,.wilsyCandidateIntake .wilsyCandidatePrivacy,
+          .wilsyCandidateIntake .wilsyApplicantPhone,.wilsyCandidateIntake > form > footer {grid-column:1/-1 !important;}
+          .wilsyCandidateIntake .wilsyCandidateIntro {gap:3px !important;padding-bottom:10px !important;}
+          .wilsyCandidateIntake .wilsyCandidateIntro h3 {font-size:20px !important;color:#163452 !important;}
+          .wilsyCandidateIntake .wilsyCandidateIntro p {font-size:13px !important;max-width:75ch;}
+          .wilsyCandidateIntake .wilsyCandidateSectionTitle {padding-top:0 !important;}
+          .wilsyCandidateIntake .wilsyCandidateRole {gap:6px !important;}
+          .wilsyCandidateIntake .wilsyCandidateRoleDetail {padding:8px 10px !important;}
+          .wilsyCandidateIntake .wilsyCandidateField {min-width:0 !important;}
+          .wilsyCandidateIntake .wilsyApplicantPhone {display:grid;gap:7px;margin:0;padding:13px 15px;background:#f5f8fc;border:1px solid #cad8e9;border-radius:11px;}
+          .wilsyCandidateIntake .wilsyApplicantPhoneHeading {display:flex;align-items:baseline;gap:10px;}
+          .wilsyCandidateIntake .wilsyApplicantPhoneHeading strong {font-size:14px;color:#163452;}
+          .wilsyCandidateIntake .wilsyApplicantPhoneHeading span {font-size:11px;color:#49617b;}
+          .wilsyCandidateIntake .wilsyApplicantPhoneControls {display:grid;grid-template-columns:minmax(240px,0.92fr) minmax(260px,1.08fr);gap:14px;}
+          .wilsyCandidateIntake .wilsyApplicantCountry,.wilsyCandidateIntake .wilsyApplicantNumber {display:grid;gap:5px;min-width:0;}
+          .wilsyCandidateIntake .wilsyApplicantCountry label,.wilsyCandidateIntake .wilsyApplicantNumber label {font-size:12px;font-weight:750;color:#173451;}
+          .wilsyCandidateIntake .wilsyApplicantCountry input,.wilsyCandidateIntake .wilsyApplicantCountry select,
+          .wilsyCandidateIntake .wilsyApplicantNumber input {height:42px;width:100%;border:1px solid #9eb3cf;border-radius:8px;background:white;color:#17304f;-webkit-text-fill-color:#17304f;padding:9px 11px;min-width:0;}
+          .wilsyCandidateIntake .wilsyApplicantCountry {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);}
+          .wilsyCandidateIntake .wilsyApplicantCountry label {grid-column:1/-1;}
+          .wilsyCandidateIntake .wilsyApplicantNumberGroup {display:flex;align-items:center;gap:0;min-height:42px;}
+          .wilsyCandidateIntake .wilsyApplicantNumberGroup span {padding:11px 12px;border:1px solid #9eb3cf;border-radius:8px 0 0 8px;background:#e4edf8;color:#173451;font-size:13px;font-weight:800;white-space:nowrap;}
+          .wilsyCandidateIntake .wilsyApplicantNumberGroup input {border-radius:0 8px 8px 0;border-left:0;}
+          .wilsyCandidateIntake .wilsyApplicantPhoneHelp {font-size:12px;color:#49617b;line-height:1.45;}
+          .wilsyCandidateIntake .wilsyApplicantPhoneError {font-size:12px;color:#a12424;font-weight:750;line-height:1.45;}
+          .wilsyCandidateIntake .wilsyApplicantPhone input:focus-visible,.wilsyCandidateIntake .wilsyApplicantPhone select:focus-visible {outline:3px solid #2563eb;outline-offset:2px;}
+          .wilsyCandidateIntake .wilsyCandidatePrivacy {margin-top:1px !important;}
+          .wilsyCandidateIntake > form > footer {position:sticky !important;bottom:0 !important;z-index:3 !important;background:#fff !important;margin:0 -24px !important;padding:13px 24px !important;border-top:1px solid #d7e2f0 !important;box-shadow:0 -7px 15px #102f5412;}
+          .wilsyCandidateIntake > form > footer button:not([data-primary=true]) {background:#fff !important;color:#173451 !important;border-color:#b2c5d9 !important;}
+          .wilsyCandidateIntake [role=alert] {color:#a12424 !important;-webkit-text-fill-color:#a12424 !important;}
+          @media(max-width:680px){.wilsyCandidateIntake {max-height:96dvh !important;width:calc(100vw - 16px) !important;}.wilsyCandidateIntake > form {grid-template-columns:1fr !important;padding:12px 15px 0 !important;}.wilsyCandidateIntake .wilsyApplicantPhoneControls {grid-template-columns:1fr;}.wilsyCandidateIntake .wilsyApplicantCountry{grid-template-columns:1fr 1fr;}.wilsyCandidateIntake > form > footer {margin:0 -15px !important;padding:10px 15px !important;}}
           .wilsyCandidateIntake > form {gap:14px !important;padding-top:15px !important;}
           .wilsyCandidateIntake > form > footer button {min-height:43px;font-size:13px !important;text-transform:none !important;letter-spacing:normal !important;}
           .wilsyCandidateIntake > form > footer [data-primary=true] {background:#1c46a7 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;}
@@ -7202,9 +7244,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <form className={styles.hrFormGrid} onSubmit={(event) => { event.preventDefault(); void saveHiringCommand(); }}>
                 {hiringCommand.kind === 'candidateCreate' && <>
                   <div className="wilsyCandidateIntro md:col-span-2">
-                    <p className="wilsyCandidateStep">New application · Step 1 of 1</p>
-                    <h3>Add an applicant to an approved role</h3>
-                    <p>Choose the approved role, record how the person applied, then add their contact details. The application begins at Applied; screening and employment decisions happen separately.</p>
+                    <p className="wilsyCandidateStep">Candidate intake · New application</p>
+                    <h3>Register applicant</h3>
+                    <p>Link an approved role, capture the applicant’s details and submit to the protected candidate register.</p>
                   </div>
                   <div className="wilsyCandidateRole md:col-span-2">
                     <label className="wilsyCandidateField" htmlFor="wilsy-candidate-requisition">
@@ -7227,8 +7269,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <p className="wilsyCandidateHelper">Only currently verified approved requisitions for this employer are available.</p>
                   </div>
                   <div className="wilsyCandidateSectionTitle md:col-span-2">
-                    <h3>Application details</h3>
-                    <p>Enter information supplied by the applicant. Nothing is prefilled or submitted until you choose Add candidate.</p>
+                    <h3>Applicant details</h3>
+                    <p>Record only information supplied by this applicant.</p>
                   </div>
                   <label className="wilsyCandidateField md:col-span-2" htmlFor="wilsy-candidate-source">
                     <span>How did this person apply? <span aria-hidden="true">*</span></span>
@@ -7245,7 +7287,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         ['OTHER','Other source'],
                       ].map(([value,label])=><option key={value} value={value}>{label}</option>)}
                     </select>
-                    <small>Source records how the application arrived; it is not evidence of screening or consent.</small>
+                    <small>Application source is recorded for audit.</small>
                   </label>
                   <label className="wilsyCandidateField" htmlFor="wilsy-candidate-given">
                     <span>Given name <span aria-hidden="true">*</span></span>
@@ -7268,16 +7310,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       value={hiringForm.contact_email||''}
                       onChange={event=>setHiringForm(previous=>({...previous,contact_email:event.target.value}))}/>
                   </label>
-                  <label className="wilsyCandidateField" htmlFor="wilsy-candidate-phone">
-                    <span>Phone number <small>Optional</small></span>
-                    <input id="wilsy-candidate-phone" type="tel" autoComplete="off" maxLength={240}
-                      placeholder="Include country code when available"
-                      value={hiringForm.contact_phone||''}
-                      onChange={event=>setHiringForm(previous=>({...previous,contact_phone:event.target.value}))}/>
-                  </label>
+                  <HrApplicantPhoneField country={hiringForm.contact_phone_country||'ZA'}
+                    value={hiringForm.contact_phone||''}
+                    onCountryChange={code=>setHiringForm(previous=>({...previous,contact_phone_country:code}))}
+                    onChange={value=>setHiringForm(previous=>({...previous,contact_phone:value}))}/>
                   <div className="wilsyCandidatePrivacy md:col-span-2">
                     <ShieldCheck size={17} aria-hidden />
-                    <p><strong>Applicant information</strong> is encrypted by Python EOS and linked to this requisition. Before collecting information, follow your employer's recruitment privacy-notice and lawful-processing procedures. Creating an application does not verify identity, approve an offer or establish employment.</p>
+                    <p><strong>Protected candidate record.</strong> EOS encrypts personal details. Confirm that the employer’s recruitment privacy notice and lawful collection requirements have been met.</p>
                   </div>
                 </>}
                 {['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && <>
@@ -7494,7 +7533,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.62.1-HR19-STRICT-ROUND-COMMAND-SHAPE
+ * VERSION: v2.63.0-HR19-GLOBAL-CANDIDATE-INTAKE-UX
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
