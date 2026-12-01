@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed offer funding and vacancy commitment registry.
-VERSION: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION
+VERSION: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY
 AUTHORITY: WILSY OS Core Governance; financial budget approval originates only
            from an independently authorized employer Finance source.
 EPITOME: Fail-closed, same-transaction source checks and atomic cash-free
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring decision sources; consumes
                          Finance allocation/approval evidence, never provisions it.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION — Normalize default PyMongo BSON UTC dates while rejecting ambiguous caller timestamps.
+CHANGELOG: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY — Enforce active budget reservations and nonrevoked Finance approval on dispatch.
+HISTORICAL CHANGELOG: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION — Normalize default PyMongo BSON UTC dates while rejecting ambiguous caller timestamps.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FUNDING-RESERVATION — Current approved allocation,
            compensation, delegation and maker-checker checks; atomic budget
            and FTE CAS reservation; terminal-source-bound audited release.
@@ -33,7 +34,7 @@ from typing import Any
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION"
+VERSION = "v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY"
 ALLOCATIONS = "wilsy_hr_offer_budget_allocations"
 FINANCE_DECISIONS = "wilsy_hr_offer_finance_decisions"
 RESERVATIONS = "wilsy_hr_offer_funding_reservations"
@@ -266,6 +267,48 @@ class OfferFinanceCommitmentRegistry:
         except PyMongoError as error:
             raise OfferFundingError("OFFER_FINANCE_PERSISTENCE_UNAVAILABLE") from error
 
+    def require_active(
+        self, *, tenant_id: str, offer: Any, session: Any, occurred_at: datetime,
+    ) -> dict[str, Any]:
+        """Admit dispatch only with a current reserved financial commitment.
+
+        Existing approved offers without reservation remain blocked. Finance
+        approval revocation or expiry prevents subsequent legal dispatch.
+        No additional funds or FTE are reserved by this read-only gate.
+        """
+        tenant = _id(tenant_id, "OFFER_FINANCE_TENANT_INVALID")
+        now = _time(occurred_at, "OFFER_FINANCE_TIMESTAMP_REQUIRED")
+        if session is None:
+            raise OfferFundingError("OFFER_FINANCE_TRANSACTION_REQUIRED")
+        if offer.tenant_id != tenant or offer.status.value != "APPROVED":
+            raise OfferFundingConflict("OFFER_FINANCE_APPROVED_SOURCE_REQUIRED")
+        scope = {"tenant_id": tenant, "offer_id": _id(offer.offer_id, "OFFER_FINANCE_OFFER_INVALID")}
+        try:
+            row = self.reservations.find_one({**scope, "status": "RESERVED"}, session=session)
+            if row is None or row.get("offer_revision") != offer.revision - 1:
+                raise OfferFundingConflict("OFFER_FINANCE_ACTIVE_RESERVATION_REQUIRED")
+            approval = self.decisions.find_one({
+                **scope, "offer_revision": row["offer_revision"],
+                "allocation_id": row["allocation_id"], "status": "APPROVED",
+            }, session=session)
+            if approval is None:
+                raise OfferFundingConflict("OFFER_FINANCE_APPROVAL_REVOKED")
+            if _persisted_utc(approval.get("valid_until"), "OFFER_FINANCE_DECISION_EXPIRY_INVALID") <= now:
+                raise OfferFundingConflict("OFFER_FINANCE_DECISION_EXPIRED")
+            allocation = self.allocations.find_one({
+                "tenant_id": tenant, "allocation_id": row["allocation_id"],
+                "requisition_id": row["requisition_id"], "status": "APPROVED",
+            }, session=session)
+            if allocation is None or allocation.get("policy_version") != row.get("policy_version"):
+                raise OfferFundingConflict("OFFER_FINANCE_ALLOCATION_REVOKED")
+            if approval.get("currency") != row.get("currency") or offer.terms.currency != row.get("currency"):
+                raise OfferFundingConflict("OFFER_FINANCE_CURRENCY_MISMATCH")
+            return {key: value for key, value in row.items() if key != "_id"}
+        except OfferFundingError:
+            raise
+        except PyMongoError as error:
+            raise OfferFundingError("OFFER_FINANCE_PERSISTENCE_UNAVAILABLE") from error
+
     def release(
         self, *, tenant_id: str, offer_id: str, session: Any, occurred_at: datetime,
     ) -> dict[str, Any]:
@@ -335,7 +378,7 @@ class OfferFinanceCommitmentRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_finance_commitments.py
-# VERSION: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION
+# VERSION: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY
 # AUTHORITY BOUNDARY: Only independently authorized Finance approval evidence
 #                     can fund an approved offer; no Finance grants are minted.
 # TENANT POSTURE: Exact tenant for every allocation, decision, offer and event.
