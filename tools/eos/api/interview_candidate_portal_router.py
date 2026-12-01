@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate interview consent HTTP boundary.
-VERSION: v1.1.0-HR19-IDENTITY-BOUND-RSVP
+VERSION: v1.2.0-HR19-SOURCE-DISCOVERABLE-CANDIDATE-PORTAL
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit only current independently enrolled candidate sessions to
     opt into or withdraw interview notices, with immutable EOS consent custody.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Canonical /hr/hiring router, candidate enrollment,
     protected applicant source and interview contact consent registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-IDENTITY-BOUND-RSVP records candidate-only interview confirmation/decline after independent enrollment, consent, exact interview revision and verified recipient-delivery receipt.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ENROLLED-CANDIDATE-CONSENT adds candidate-only
+CHANGELOG: v1.2.0-HR19-SOURCE-DISCOVERABLE-CANDIDATE-PORTAL adds candidate-only enrollment discovery and bounded source-backed interview inbox, avoiding manual candidate ID input.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IDENTITY-BOUND-RSVP records candidate-only interview confirmation/decline after independent enrollment, consent, exact interview revision and verified recipient-delivery receipt.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ENROLLED-CANDIDATE-CONSENT adds candidate-only
     exact-tenant read and command bound to pre-existing maker-checker enrolled
     candidate identity; no browser-supplied principal, subject or approval.
 COMPLIANCE: AGENTS.md; POPIA sections 11, 13, 19; GDPR Article 32.
@@ -55,7 +55,7 @@ from tools.eos.saas.hr.interview_contact_consent_registry import (
     EVENT_COLLECTION as CONSENT_EVENTS,
 )
 
-VERSION = "v1.1.0-HR19-IDENTITY-BOUND-RSVP"
+VERSION = "v1.2.0-HR19-SOURCE-DISCOVERABLE-CANDIDATE-PORTAL"
 router = APIRouter(prefix="/candidate-portal/interviews", tags=["Candidate Interview Consent"])
 
 
@@ -259,8 +259,84 @@ async def respond_to_interview_invitation(
     return _transaction(command, mutate=True)
 
 
+@router.get("/my")
+async def read_my_interview_candidate_enrollments(
+    tenant_id: Annotated[str, Header(alias="X-Tenant-ID")],
+    identity: SovereignIdentity = Depends(get_current_identity),
+) -> dict[str, object]:
+    """Discover only current separately approved candidate enrollment identities."""
+
+    def query(db, lifecycle, consents, tx):
+        if identity.tenant_id != tenant_id or identity.roles != ["CANDIDATE"]:
+            raise HTTPException(status_code=403, detail="INTERVIEW_CANDIDATE_NOT_ADMITTED")
+        rows = db[CandidatePortalSessionAdmission.COLLECTION].find({
+            "tenant_id":tenant_id, "principal_id":identity.identity_id,
+            "role":"CANDIDATE", "state":"ACTIVE", "revoked_at":None,
+            "approval_state":"APPROVED",
+        },session=tx).sort("candidate_id",1).limit(26)
+        candidates=[]
+        for row in rows:
+            if len(candidates)>=25:
+                raise HTTPException(status_code=409,detail="INTERVIEW_CANDIDATE_ENROLLMENT_PAGE_REQUIRED")
+            candidate_id=row.get("candidate_id")
+            if not isinstance(candidate_id,str):
+                raise HTTPException(status_code=403,detail="INTERVIEW_CANDIDATE_NOT_ADMITTED")
+            _candidate_identity(db=db,lifecycle=lifecycle,tenant=tenant_id,
+                                candidate_id=candidate_id,identity=identity,tx=tx)
+            candidates.append({"candidate_id":candidate_id})
+        return {"tenant_id":tenant_id,"items":candidates,
+                "total":len(candidates)}
+
+    return _transaction(query,mutate=False)
+
+
+@router.get("/candidates/{candidate_id}/invitations")
+async def read_my_interview_inbox(
+    candidate_id: str,
+    tenant_id: Annotated[str, Header(alias="X-Tenant-ID")],
+    identity: SovereignIdentity = Depends(get_current_identity),
+) -> dict[str, object]:
+    """Read current interview invitations only for independently enrolled candidate."""
+
+    def query(db,lifecycle,consents,tx):
+        _candidate_identity(db=db,lifecycle=lifecycle,tenant=tenant_id,
+                            candidate_id=candidate_id,identity=identity,tx=tx)
+        sessions=db[INTERVIEW_COLLECTION].find({
+            "tenant_id":tenant_id,"candidate_id":candidate_id,
+        },session=tx).sort([("created_at",-1),("interview_id",1)]).limit(26)
+        outbox=InterviewInvitationOutbox(db[INVITATION_COLLECTION],db[INVITATION_EVENTS])
+        items=[]
+        for row in sessions:
+            if len(items)>=25:
+                raise HTTPException(status_code=409,detail="INTERVIEW_CANDIDATE_INBOX_PAGE_REQUIRED")
+            current=InterviewSessionRegistry(
+                db[INTERVIEW_COLLECTION],db[INTERVIEW_EVENTS],
+            ).get(tenant_id=tenant_id,interview_id=row["interview_id"],session=tx)
+            invitation=outbox.get_for_revision(
+                tenant_id=tenant_id,interview_id=current["interview_id"],
+                interview_revision=current["revision"],session=tx,
+            )
+            if invitation is None:
+                continue
+            if invitation["candidate_id"] != candidate_id:
+                raise HTTPException(status_code=503,detail="INTERVIEW_CANDIDATE_INBOX_CORRUPT")
+            items.append({
+                "candidate_id":candidate_id,"interview_id":current["interview_id"],
+                "interview_revision":current["revision"],
+                "interview_status":current["status"],
+                "booking":current["booking"],
+                "invitation_id":invitation["invitation_id"],
+                "invitation_revision":invitation["revision"],
+                "invitation_status":invitation["status"],
+            })
+        return {"tenant_id":tenant_id,"candidate_id":candidate_id,
+                "items":items,"total":len(items)}
+
+    return _transaction(query,mutate=False)
+
+
 # ARTIFACT: tools/eos/api/interview_candidate_portal_router.py
-# VERSION: v1.1.0-HR19-IDENTITY-BOUND-RSVP
+# VERSION: v1.2.0-HR19-SOURCE-DISCOVERABLE-CANDIDATE-PORTAL
 # AUTHORITY BOUNDARY: Candidate-only identity-bound preference, no HR proxy.
 # TENANT POSTURE: Exact authenticated candidate enrollment and source custody.
 # FAIL-CLOSED POSTURE: Unenrolled sessions cannot invent contact consent.
