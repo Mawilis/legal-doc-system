@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.2.0-HR19-CONFIRMATION-TRUTH
+ * VERSION: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
+ * CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
  *            candidate-bound appointment composer and revision-checked action
  *            register with exact EOS readback, source errors and scope resets.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -43,6 +43,13 @@ const tones = {
 const initialForm = {
   interview_type: 'STRUCTURED', channel: 'VIDEO', location_reference: '',
   starts_at: '', ends_at: '', competency_codes: 'role_competence,problem_solving,communication,professional_conduct',
+};
+
+const localDateTime = value => {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 16);
 };
 
 const validReceipt = (record, tenantId, candidateId, interviewId) =>
@@ -315,6 +322,15 @@ export default function HrInterviewOperationsWorkspace({
           {choices.length > 0 && <div style={{marginTop:10,display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" style={button} disabled={busy}
               onClick={() => {setActiveId(v=>v===record.interview_id?'':record.interview_id);
+                setForm({
+                  interview_type: record.booking.interview_type || 'STRUCTURED',
+                  channel: record.booking.channel || 'VIDEO',
+                  location_reference: record.booking.location_reference || '',
+                  starts_at: localDateTime(record.booking.starts_at),
+                  ends_at: localDateTime(record.booking.ends_at),
+                  competency_codes: Array.isArray(record.booking.competency_codes)
+                    ? record.booking.competency_codes.join(',') : '',
+                });
                 setEditMode(false);setReason('');commandKey.current=null;}}>
               Manage interview
             </button>
@@ -350,7 +366,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.2.0-HR19-CONFIRMATION-TRUTH
+ * VERSION: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
