@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview calendar provider verification boundary.
-VERSION: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES
+VERSION: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify Google / Microsoft calendar free-busy and exact event custody
     without equating an EOS interview draft or queued invitation to provider delivery.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future independently authenticated interview-calendar
     orchestration worker; interview_session_registry remains canonical for HR state.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES admits opaque Google/Graph calendar IDs while percent-encoding URL path components; rejects control characters and unbounded provider identities.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
+CHANGELOG: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT adds server-only HTTPS transport with pinned provider hosts, bearer-header isolation, no redirects/retries and bounded sanitized provider responses; tenant token-vault and OAuth consent must independently authorize.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES admits opaque Google/Graph calendar IDs while percent-encoding URL path components; rejects control characters and unbounded provider identities.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
     transport-injected Google/Microsoft availability and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No tokens, attendee names, emails, links or raw provider
@@ -24,7 +24,10 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable, Mapping
-from urllib.parse import quote
+import json
+from urllib.parse import quote, urlsplit
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
 
 _GOOGLE = "https://www.googleapis.com/calendar/v3"
 _GRAPH = "https://graph.microsoft.com/v1.0"
@@ -106,6 +109,88 @@ def _calendar_window(value: object) -> tuple[datetime, datetime]:
 
 def _utc(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+class _NoExternalRedirect(HTTPRedirectHandler):
+    """Forbid bearer-token forwarding across any HTTP redirect."""
+
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        raise CalendarProviderError("CALENDAR_PROVIDER_REDIRECT_DENIED")
+
+
+class AuthenticatedCalendarHTTPTransport:
+    """Pinned HTTPS connector, never a credential store or authorization grant.
+
+    Construct only after EOS verifies exact tenant, active calendar consent,
+    delegated provider scope and credentials from its encrypted token vault.
+    The access token is held in process memory and never returned to clients.
+    No redirect, user-defined host, arbitrary HTTP method, auth-header
+    override or unbounded response is permitted.
+    """
+
+    def __init__(self, *, provider: str, access_token: str, opener=None):
+        if provider not in _PROVIDER:
+            raise CalendarProviderError("CALENDAR_PROVIDER_UNSUPPORTED")
+        if (not isinstance(access_token, str) or not access_token
+                or len(access_token) > 8192 or any(ord(ch) < 33 for ch in access_token)):
+            raise CalendarProviderError("CALENDAR_PROVIDER_TOKEN_REQUIRED")
+        self.provider=provider
+        self._access_token=access_token
+        self._opener=opener if opener is not None else build_opener(_NoExternalRedirect())
+
+    def __call__(self, method: str, url: str, *,
+                 body: Mapping[str, object] | None = None,
+                 headers: Mapping[str, str] | None = None) -> Mapping[str, object]:
+        """Execute exactly one authorized provider operation, no auto-retry."""
+        if method not in {"GET","POST","PATCH","DELETE"}:
+            raise CalendarProviderError("CALENDAR_PROVIDER_METHOD_DENIED")
+        if headers:
+            raise CalendarProviderError("CALENDAR_PROVIDER_HEADER_OVERRIDE_DENIED")
+        parts=urlsplit(url)
+        expected="www.googleapis.com" if self.provider=="GOOGLE" else "graph.microsoft.com"
+        if (parts.scheme!="https" or parts.netloc!=expected or
+                parts.username is not None or parts.password is not None or
+                parts.fragment or not isinstance(parts.path,str)):
+            raise CalendarProviderError("CALENDAR_PROVIDER_HOST_DENIED")
+        prefix="/calendar/v3/" if self.provider=="GOOGLE" else "/v1.0/"
+        if not parts.path.startswith(prefix):
+            raise CalendarProviderError("CALENDAR_PROVIDER_PATH_DENIED")
+        route=parts.path[len(prefix):]
+        valid=(route=="freeBusy" or route.startswith("calendars/")) if self.provider=="GOOGLE" else (
+            route=="me/calendar/getSchedule" or route.startswith("me/calendars/"))
+        if not valid or "//" in route or ".." in route:
+            raise CalendarProviderError("CALENDAR_PROVIDER_PATH_DENIED")
+        if parts.query not in {"","sendUpdates=none"}:
+            raise CalendarProviderError("CALENDAR_PROVIDER_QUERY_DENIED")
+        if method in {"GET","DELETE"} and body is not None:
+            raise CalendarProviderError("CALENDAR_PROVIDER_BODY_DENIED")
+        try:
+            encoded=json.dumps(body,separators=(",",":"),ensure_ascii=True).encode("utf-8") if body is not None else None
+            if encoded is not None and len(encoded)>65536:
+                raise CalendarProviderError("CALENDAR_PROVIDER_BODY_TOO_LARGE")
+            request=Request(url,data=encoded,method=method,headers={
+                "Authorization":"Bearer "+self._access_token,
+                "Accept":"application/json",
+                **({"Content-Type":"application/json"} if encoded is not None else {}),
+            })
+            with self._opener.open(request,timeout=10) as response:
+                raw=response.read(131073)
+                if len(raw)>131072:
+                    raise CalendarProviderError("CALENDAR_PROVIDER_RESPONSE_TOO_LARGE")
+                if not raw:
+                    return {}
+                return _response(json.loads(raw.decode("utf-8")))
+        except CalendarProviderError:
+            raise
+        except HTTPError as error:
+            # Never forward external response bodies, URL, token or PII to EOS/UI.
+            if error.code in {401,403}:
+                raise CalendarProviderError("CALENDAR_PROVIDER_AUTHORIZATION_DENIED") from error
+            if error.code in {404,409,412,429}:
+                raise CalendarProviderError("CALENDAR_PROVIDER_RECONCILIATION_REQUIRED") from error
+            raise CalendarProviderError("CALENDAR_PROVIDER_UNAVAILABLE") from error
+        except (URLError,TimeoutError,OSError,ValueError,UnicodeError) as error:
+            raise CalendarProviderError("CALENDAR_PROVIDER_UNAVAILABLE") from error
 
 
 class CalendarProvider:
@@ -358,7 +443,7 @@ class CalendarProvider:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_provider.py
-# VERSION: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES
+# VERSION: v1.2.0-HR21-PINNED-OAUTH-TRANSPORT
 # AUTHORITY BOUNDARY: No externally authenticated provider call without caller.
 # TENANT POSTURE: Opaque correlation; exact-tenant admission performed by caller.
 # FAIL-CLOSED POSTURE: No calendar confirmed without exact event readback.
