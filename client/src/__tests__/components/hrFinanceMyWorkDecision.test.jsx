@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR18 Finance My Work decision component certification.
- * VERSION: v1.1.0-HR18-UNFUNDED-REJECTION-CERT
+ * VERSION: v1.2.0-HR18-PERSISTED-FINANCE-DECISION-READBACK-CERT
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Real task-first React form tests for Finance decision admission,
  *          revision preservation, source readback and missing-budget denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrFinanceMyWorkDecision.test.jsx
  * COLLABORATION / OWNERSHIP: HrFinanceMyWorkDecision source actions.
  * CERTIFICATION / UPDATE DATE: 2026-12-01.
- * CHANGELOG: v1.1.0-HR18-UNFUNDED-REJECTION-CERT verifies unfunded offers allow rejection but never approval.
+ * CHANGELOG: v1.2.0-HR18-PERSISTED-FINANCE-DECISION-READBACK-CERT enforces source-persisted Finance actor, revision, decision status and reason digest readback before verified completion.
+ * HISTORICAL CHANGELOG: v1.1.0-HR18-UNFUNDED-REJECTION-CERT verifies unfunded offers allow rejection but never approval.
  * HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-UX-READBACK introduces verified Finance review
  *    render, decision/refresh reconciliation and fail-closed missing-budget tests.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -54,6 +55,12 @@ describe('HR18 Finance review workbench', () => {
     const onVerified = vi.fn().mockResolvedValue(true);
     api.get.mockResolvedValueOnce({ data: page([budget]) })
       .mockResolvedValueOnce({ data: page([budget]) })
+      .mockResolvedValueOnce({ data: {
+        tenant_id: tenant, allocation_id: 'FBUD-1',
+        source: 'EOS_OFFER_FINANCE_APPROVED_ALLOCATION',
+        revision: 2, decision_by_principal_id: 'finance-principal',
+        status: 'APPROVED', decision_reason_sha3_512: 'a'.repeat(128),
+      } })
       .mockResolvedValueOnce({ data: page([]) });
     api.post.mockResolvedValue({ data: {
       allocation_id: 'FBUD-1', status: 'APPROVED', revision: 2,
@@ -72,6 +79,10 @@ describe('HR18 Finance review workbench', () => {
       { expected_revision: 1, approved: true,
         reason: 'Independent verified hiring budget is within our delegated authority.' },
       { headers: { 'X-Tenant-ID': tenant } },
+    ));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(
+      '/hr/hiring/finance/budgets/FBUD-1',
+      { headers: { 'X-Tenant-ID': tenant }, forceNetworkRetry: true },
     ));
     await waitFor(() => expect(onVerified).toHaveBeenCalledTimes(1));
   });
@@ -110,7 +121,7 @@ describe('HR18 Finance review workbench', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrFinanceMyWorkDecision.test.jsx
- * VERSION: v1.1.0-HR18-UNFUNDED-REJECTION-CERT
+ * VERSION: v1.2.0-HR18-PERSISTED-FINANCE-DECISION-READBACK-CERT
  * AUTHORITY BOUNDARY: Form tests do not bypass EOS IAM.
  * TENANT POSTURE: Wrong tenant denies.
  * FAIL-CLOSED POSTURE: Missing funding or source readback never approves.
