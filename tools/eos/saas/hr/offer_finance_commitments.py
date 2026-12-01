@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed offer funding and vacancy commitment registry.
-VERSION: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS
+VERSION: v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE
 AUTHORITY: WILSY OS Core Governance; financial budget approval originates only
            from an independently authorized employer Finance source.
 EPITOME: Fail-closed, same-transaction source checks and atomic cash-free
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring decision sources; consumes
                          Finance allocation/approval evidence, never provisions it.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS — Bind one allocation per current approved headcount requisition and prevent release beyond authorized budget and FTE ceilings.
+CHANGELOG: v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE — Bind policy SHA3-512 to reserved terms and block changed or expired allocation at dispatch.
+HISTORICAL CHANGELOG: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS — Bind one allocation per current approved headcount requisition and prevent release beyond authorized budget and FTE ceilings.
 HISTORICAL CHANGELOG: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY — Enforce active budget reservations and nonrevoked Finance approval on dispatch.
 HISTORICAL CHANGELOG: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION — Normalize default PyMongo BSON UTC dates while rejecting ambiguous caller timestamps.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FUNDING-RESERVATION — Current approved allocation,
@@ -42,7 +43,7 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistryError,
 )
 
-VERSION = "v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS"
+VERSION = "v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE"
 ALLOCATIONS = "wilsy_hr_offer_budget_allocations"
 FINANCE_DECISIONS = "wilsy_hr_offer_finance_decisions"
 RESERVATIONS = "wilsy_hr_offer_funding_reservations"
@@ -258,6 +259,9 @@ class OfferFinanceCommitmentRegistry:
             max_delegation = _amount(decision.get("delegated_limit_minor"), "OFFER_FINANCE_DELEGATION_LIMIT_REQUIRED", positive=True)
             lower = _amount(policy.get("base_annual_min_minor"), "OFFER_FINANCE_BAND_MIN_REQUIRED", positive=True)
             upper = _amount(policy.get("base_annual_max_minor"), "OFFER_FINANCE_BAND_MAX_REQUIRED", positive=True)
+            policy_sha3_512 = sha3_512(json.dumps(
+                policy, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            ).encode("utf-8")).hexdigest()
             base, total = annual_employer_cost(offer.terms, policy)
             if lower > upper or base < lower or base > upper:
                 raise OfferFundingConflict("OFFER_FINANCE_OUTSIDE_APPROVED_SALARY_BAND")
@@ -283,6 +287,7 @@ class OfferFinanceCommitmentRegistry:
                 "currency": offer.terms.currency, "base_annual_minor": base,
                 "reserved_total_minor": total, "reserved_fte": 1,
                 "policy_version": allocation["policy_version"],
+                "compensation_policy_sha3_512": policy_sha3_512,
                 "finance_approver_principal_id": finance,
                 "checker_principal_id": checker,
                 "finance_approval_id": _id(decision.get("approval_id"), "OFFER_FINANCE_APPROVAL_ID_REQUIRED"),
@@ -332,6 +337,16 @@ class OfferFinanceCommitmentRegistry:
             }, session=session)
             if allocation is None or allocation.get("policy_version") != row.get("policy_version"):
                 raise OfferFundingConflict("OFFER_FINANCE_ALLOCATION_REVOKED")
+            if _persisted_utc(allocation.get("valid_until"), "OFFER_FINANCE_ALLOCATION_EXPIRY_INVALID") <= now:
+                raise OfferFundingConflict("OFFER_FINANCE_ALLOCATION_EXPIRED")
+            current_policy = allocation.get("compensation_policy")
+            if not isinstance(current_policy, dict):
+                raise OfferFundingConflict("OFFER_FINANCE_COMPENSATION_POLICY_REQUIRED")
+            current_hash = sha3_512(json.dumps(
+                current_policy, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            ).encode("utf-8")).hexdigest()
+            if current_hash != row.get("compensation_policy_sha3_512"):
+                raise OfferFundingConflict("OFFER_FINANCE_POLICY_CHANGED_AFTER_RESERVATION")
             if approval.get("currency") != row.get("currency") or offer.terms.currency != row.get("currency"):
                 raise OfferFundingConflict("OFFER_FINANCE_CURRENCY_MISMATCH")
             return {key: value for key, value in row.items() if key != "_id"}
@@ -421,7 +436,7 @@ class OfferFinanceCommitmentRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_finance_commitments.py
-# VERSION: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS
+# VERSION: v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE
 # AUTHORITY BOUNDARY: Only independently authorized Finance approval evidence
 #                     can fund an approved offer; no Finance grants are minted.
 # TENANT POSTURE: Exact tenant for every allocation, decision, offer and event.
