@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS canonical interview session registry.
-VERSION: v1.2.0-HR19-BSON-UTC-PROJECTION
+VERSION: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Transactional interview booking state, panel references and immutable
     exact-tenant command events without representing invitation delivery or selection.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: The separately authenticated interview API must verify
     candidate/requisition currentness and panel IAM before invoking this registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR19-BSON-UTC-PROJECTION — Normalizes trusted BSON UTC timestamps to consistent ISO-8601 source readback and replay.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
+CHANGELOG: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH — Aligns command timestamps to MongoDB millisecond precision before persisted event receipts and replay.\nHISTORICAL CHANGELOG: v1.2.0-HR19-BSON-UTC-PROJECTION — Normalizes trusted BSON UTC timestamps to consistent ISO-8601 source readback and replay.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
     tenant-first identities, revision-controlled scheduling, cancellation,
     attendance and completion, deterministic command fingerprints, atomic
     event writes, exact-tenant readback and bounded pagination.
@@ -36,7 +36,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.2.0-HR19-BSON-UTC-PROJECTION"
+VERSION = "v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH"
 COLLECTION = "wilsy_hr_interview_sessions"
 EVENT_COLLECTION = "wilsy_hr_interview_session_events"
 SCHEMA = "wilsy.hr.interview_session.v1"
@@ -248,7 +248,8 @@ class InterviewSessionRegistry:
             if replay is not None:
                 return replay
             interview_id = "IVS-" + secrets.token_hex(16).upper()
-            now = datetime.now(timezone.utc)
+            source_now = datetime.now(timezone.utc)
+            now = source_now.replace(microsecond=(source_now.microsecond // 1000) * 1000)
             record = {
                 "tenant_id": tenant, "interview_id": interview_id,
                 "candidate_id": candidate, "requisition_id": requisition,
@@ -326,7 +327,8 @@ class InterviewSessionRegistry:
                 raise InterviewSessionConflict("INTERVIEW_SESSION_BOOKING_CHANGE_FORBIDDEN")
             if rebooking and booking == current.get("booking"):
                 raise InterviewSessionConflict("INTERVIEW_SESSION_BOOKING_UNCHANGED")
-            now = datetime.now(timezone.utc)
+            source_now = datetime.now(timezone.utc)
+            now = source_now.replace(microsecond=(source_now.microsecond // 1000) * 1000)
             changes: dict[str, object] = {
                 "status": target_status, "revision": expected_revision + 1,
                 "updated_at": now,
@@ -430,7 +432,7 @@ class InterviewSessionRegistry:
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: tools/eos/saas/hr/interview_session_registry.py
-# VERSION: v1.2.0-HR19-BSON-UTC-PROJECTION
+# VERSION: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH
 # AUTHORITY BOUNDARY: Caller-owned authenticated panel and candidate currentness.
 # TENANT POSTURE: Exact-tenant transaction reads, CAS, events and replay.
 # FAIL-CLOSED POSTURE: No invented confirmation, delivery, hiring or test success.
