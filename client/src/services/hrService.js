@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.23.0-HR19-CONSENTED-INVITE-QUEUE-TRANSPORT
+ * VERSION: v1.24.0-HR19-DISPATCH-LEASE-STATE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
- *   v1.23.0-HR19-CONSENTED-INVITE-QUEUE-TRANSPORT exposes strict source-consent-gated intent and truthful not-queued/queued/proven provider state without fake delivery.\n *   v1.23.0-HR19-CONSENTED-INVITE-QUEUE-TRANSPORT binds independently authenticated panel self-confirmation and attendance to exact source revision/readback; never candidate RSVP.\n *   v1.23.0-HR19-CONSENTED-INVITE-QUEUE-TRANSPORT adds scorecard-linked reviewer recommendations, read-only panel evidence and separately authorized selection decision/readback transport.\n *   v1.23.0-HR19-CONSENTED-INVITE-QUEUE-TRANSPORT adds guarded create, state change, exact record and page reads without network command retry or invitation claims.
+ *   v1.24.0-HR19-DISPATCH-LEASE-STATE includes source-verifiable IN_FLIGHT state without equating it with provider acceptance.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE exposes strict source-consent-gated intent and truthful not-queued/queued/proven provider state without fake delivery.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE binds independently authenticated panel self-confirmation and attendance to exact source revision/readback; never candidate RSVP.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE adds scorecard-linked reviewer recommendations, read-only panel evidence and separately authorized selection decision/readback transport.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE adds guarded create, state change, exact record and page reads without network command retry or invitation claims.
  *   HISTORICAL v1.19.0-HR18-ALWAYS-NETWORK-OFFERS-GET ensures every authenticated canonical offers-page GET is attempted against EOS even if the local operational circuit is open; other HR circuits and all server IAM/tenant checks remain intact, and failed source responses still reject.\n *   HISTORICAL v1.18.1-HR18-CANONICAL-SOURCE-RETRY-TRANSPORT disables redundant legacy Axios backoff only on authenticated canonical hiring Offers/Candidates GET; isolated hiring circuit and explicit operator retry continue to control request attempts without IAM, tenant, command or response-contract bypass.\n *   HISTORICAL v1.18.0-HR18-ISOLATED-HIRING-SOURCE-CIRCUITS keeps protected candidate and offers GET reads independently retryable from legacy HR source outages while the deliberate Offers recovery resets only hiring source backoffs.\n *   HISTORICAL v1.17.1-HR18-EXPLICIT-OFFERS-SOURCE-RETRY allows user-initiated retry after a local Offers read backoff, without changing unrelated HR transport or overriding EOS IAM/source truth.\n *   HISTORICAL v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION keeps canonical offers GET recovery independent of unrelated legacy HR transport outages, retaining exact tenant, HTTP denial and strict page validation.\n *   HISTORICAL v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
  *   HISTORICAL v1.15.0-HR18-OFFERS-SOURCE-FACETS exposes source-only offer facets.\n *   HISTORICAL v1.14.0-HR18-OFFERS-QUERY-FILTERS supports status, offer/candidate identity and sorting.\n *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
  *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
@@ -916,7 +916,7 @@ export const getHiringInterviewInvitation = async (candidateId, interviewId, ten
   if (!row || row.tenant_id!==tenant || row.candidate_id!==candidateId
       || row.interview_id!==interviewId
       || !Number.isSafeInteger(row.interview_revision)
-      || !['NOT_QUEUED','QUEUED','PROVIDER_ACCEPTED','RECIPIENT_DELIVERED',
+      || !['NOT_QUEUED','QUEUED','IN_FLIGHT','PROVIDER_ACCEPTED','RECIPIENT_DELIVERED',
         'DELIVERY_FAILED','CANDIDATE_CONFIRMED','CANDIDATE_DECLINED',
         'RECONCILIATION_REQUIRED','CANCELLED'].includes(row.status)
       || (row.status!=='NOT_QUEUED' && !/^IVI-[A-F0-9]{32}$/.test(row.invitation_id||''))) {
@@ -1553,7 +1553,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.23.0-HR19-CONSENTED-INVITE-QUEUE-TRANSPORT
+ * VERSION: v1.24.0-HR19-DISPATCH-LEASE-STATE
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
