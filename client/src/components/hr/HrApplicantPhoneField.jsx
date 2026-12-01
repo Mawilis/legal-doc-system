@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS International Applicant Telephone Control
- * VERSION: v1.0.0-HR19-INTERNATIONAL-APPLICANT-CONTACT
+ * VERSION: v1.0.1-HR19-COUNTRY-DIAL-CONSISTENCY
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Accessible worldwide country calling-code selection and valid E.164 applicant contact.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrApplicantPhoneField.jsx
  * COLLABORATION / OWNERSHIP: Hiring applicant intake and protected EOS applicant profile.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-INTERNATIONAL-APPLICANT-CONTACT adds searchable ISO countries,
+ * CHANGELOG: v1.0.1-HR19-COUNTRY-DIAL-CONSISTENCY rejects a nonmatching international calling code instead of silently accepting a different selected country.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERNATIONAL-APPLICANT-CONTACT adds searchable ISO countries,
  * native calling-code metadata, strict E.164 normalization and readable inline validation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA; ITU-T E.164.
  * SECURITY / PRIVACY POSTURE: Does not transmit phone to lookup providers or log PII.
@@ -35,7 +35,9 @@ export function normalizeApplicantPhone(raw, region) {
   if(!input)return '';
   if(!/^[+\d\s().-]+$/.test(input)||!countries.some(country=>country.code===region))return null;
   const parsed=parsePhoneNumberFromString(input,region,{extract:false});
-  return parsed?.isValid()&&/^\+[1-9]\d{1,14}$/.test(parsed.number)
+  return parsed?.isValid()
+    && parsed.countryCallingCode===getCountryCallingCode(region)
+    && /^\+[1-9]\d{1,14}$/.test(parsed.number)
     ? parsed.number : null;
 }
 
@@ -106,7 +108,7 @@ export default function HrApplicantPhoneField({country,value,onCountryChange,onC
 }
 
 /* ARTIFACT: client/src/components/hr/HrApplicantPhoneField.jsx
- * VERSION: v1.0.0-HR19-INTERNATIONAL-APPLICANT-CONTACT
+ * VERSION: v1.0.1-HR19-COUNTRY-DIAL-CONSISTENCY
  * AUTHORITY BOUNDARY: Telephone input is contact data, never identity or consent proof.
  * TENANT POSTURE: EOS performs all source-backed tenant authorization and storage.
  * FAIL-CLOSED POSTURE: Invalid nonempty number is blocked instead of silently discarded.
