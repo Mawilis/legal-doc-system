@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME
+ * VERSION: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
+ * CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
+ * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
  * HISTORICAL CHANGELOG: v1.26.1-HR19-NAMED-OFFER-READ-EXPORT exposes the existing exact-tenant offers reader to the onboarding preparation workspace, without changing EOS routes or IAM.
@@ -887,6 +888,40 @@ export const transitionHiringInterviewSession = (candidateId, interviewId, body,
     `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/transition`,
     body, tenantId, idempotencyKey,
   );
+
+/**
+ * @description Read one interview with exact source tenant/candidate/session scope.
+ * @param {string} candidateId - Authorized candidate.
+ * @param {string} interviewId - Source-issued interview.
+ * @param {string} tenantId - Authenticated tenant.
+ * @returns {Promise<Object>} Verified identity-scoped record, not external RSVP.
+ */
+export const getHiringInterviewCalendarEvents = async (candidateId, interviewId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  if (!/^IVS-[A-F0-9]{32}$/.test(interviewId || '') || !candidateId) {
+    throw createHrTransportError('HR_CALENDAR_SOURCE_ID_INVALID', 422);
+  }
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/calendar-events`,
+    {headers:{'X-Tenant-ID':tenant}},
+  );
+  const page = response?.data;
+  const allowedStatuses = ['QUEUED','IN_FLIGHT','PROVIDER_VERIFIED','UNCERTAIN'];
+  if (!page || page.scope !== 'CURRENT_INTERVIEW_EVENT_JOBS'
+      || !Array.isArray(page.items) || page.items.length > 20
+      || typeof page.has_more !== 'boolean' || page.has_more && page.items.length !== 20
+      || !Number.isSafeInteger(page.limit) || page.limit !== 20
+      || page.items.some(row => row.tenant_id !== tenant || row.interview_id !== interviewId
+        || !Number.isSafeInteger(row.interview_revision) || row.interview_revision < 1
+        || !Number.isSafeInteger(row.revision) || row.revision < 1
+        || typeof row.job_id !== 'string' || !row.job_id
+        || !['GOOGLE','MICROSOFT'].includes(row.provider)
+        || !allowedStatuses.includes(row.status)
+        || (row.status === 'PROVIDER_VERIFIED' && !row.provider_event_id))) {
+    throw createHrTransportError('HR_CALENDAR_EVENT_READBACK_INVALID', 502);
+  }
+  return page;
+};
 
 /**
  * @description Read one interview with exact source tenant/candidate/session scope.
