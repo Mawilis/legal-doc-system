@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.12.0-HR20-GENERATED-SCREENING-INTERVIEW-CERT
+ * VERSION: v1.12.1-HR20-INTERVIEW-STANDARDS-ONRAMP-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.12.0-HR20-GENERATED-SCREENING-INTERVIEW-CERT verifies reviewer-authored screening generation, staleness invalidation and session-first interview scheduling.
+ * CHANGELOG: v1.12.1-HR20-INTERVIEW-STANDARDS-ONRAMP-CERT certifies the governed approved-plan onramp when no standards permit interview booking.
+ * HISTORICAL CHANGELOG: v1.12.0-HR20-GENERATED-SCREENING-INTERVIEW-CERT verifies reviewer-authored screening generation, staleness invalidation and session-first interview scheduling.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT verifies evidence type guidance and source-backed session-first interview scheduling.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-MISSING-CUSTODY-STOP verifies a registered-custody 404 halts repeated GET and keeps the document unverified.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-STOP-PUT-GET-404 certifies failed and provisional upload responses never trigger speculative custody GET, with clear provider diagnostics.
@@ -218,6 +219,9 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(operations).toContain("record.status==='IN_PROGRESS'");
     expect(operations).toContain("typeof onRecordScorecard==='function'");
     expect(operations).toContain('Book the session, confirm participation, conduct it');
+    expect(operations).toContain('Approved interview standards are required before a booking can be saved.');
+    expect(operations).toContain("typeof onOpenStandards==='function'");
+    expect(source).toContain("onOpenStandards={()=>navigate('/people/hiring?workspace=interviews')}");
   });
 
   it('stops at the original PUT failure rather than inventing an unregistered custody GET', () => {
