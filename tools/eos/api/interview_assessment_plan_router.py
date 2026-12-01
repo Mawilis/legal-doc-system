@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS role-specific interview plan HTTP authority.
-VERSION: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS
+VERSION: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prepare, submit and independently approve job-specific interview
     questions, behavioural anchors, weights and their immutable source version.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Mounted beneath /hr/hiring; canonical headcount,
     IAM and interview assessment plan registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
+CHANGELOG: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS exposes independently checker-authorized bounded submitted role standards tasks, verifies each current approved requisition and signals same-principal conflict without deciding.\nHISTORICAL CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
 HISTORICAL CHANGELOG: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES — Splits submit and approve/reject into independently authenticated HTTP routes, preventing a forced intersection of maker/checker permissions.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP — Exposes authenticated
     exact-tenant requisition plan creation, submission, independent HR Director
     approval/rejection and source readback without inventing role standards.
@@ -205,6 +205,46 @@ async def prepare_interview_plan(
     return _transaction(command, mutate=True)
 
 
+@router.get("/interview-plans/pending-decisions")
+async def list_pending_interview_plan_decisions(
+    limit: int = Query(default=12,ge=1,le=20),
+    context: TenantAuthorizationContext = Depends(_CHECKER),
+) -> dict[str,object]:
+    """Read Director's exact-tenant submitted plan queue in one source query.
+
+    The output is a bounded, source-checked task list, not permission to
+    approve. Same-principal submissions are marked nonactionable; the
+    original independent checker command retains final EOS authority.
+    """
+    def query(plans,requisitions,tx):
+        page=plans.list_submitted(
+            tenant_id=context.tenant_id,limit=limit,session=tx)
+        tasks=[]
+        for plan in page["items"]:
+            try:
+                role=requisitions.get(
+                    tenant_id=context.tenant_id,
+                    requisition_id=plan["requisition_id"],session=tx)
+            except HeadcountRequisitionNotFound:
+                # Do not manufacture a current role for a withdrawn source.
+                continue
+            if role.status is not RequisitionStatus.APPROVED:
+                continue
+            tasks.append({
+                "plan_id":plan["plan_id"],
+                "requisition_id":plan["requisition_id"],
+                "position_title":role.position_title,
+                "revision":plan["revision"],
+                "status":plan["status"],
+                "submitted_at":plan["updated_at"],
+                "can_request_decision":(
+                    plan["created_by_principal_id"]!=context.identity.identity_id),
+            })
+        return {"items":tasks,"limit":limit,"has_more":page["has_more"],
+                "scope":"CURRENT_APPROVED_REQUISITIONS"}
+    return _transaction(query,mutate=False)
+
+
 @router.get("/requisitions/{requisition_id}/interview-plans")
 async def list_interview_plans(
     requisition_id: str, limit: int = Query(default=25, ge=1, le=100),
@@ -293,7 +333,7 @@ async def decide_interview_plan(
 
 
 # ARTIFACT: tools/eos/api/interview_assessment_plan_router.py
-# VERSION: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS
+# VERSION: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS
 # AUTHORITY BOUNDARY: Maker and checker distinct authenticated capabilities.
 # TENANT POSTURE: Exact authenticated source, approved requisition check.
 # FAIL-CLOSED POSTURE: No free approval, no mocked questions or weight policy.

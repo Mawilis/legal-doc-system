@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed role-specific interview assessment plan registry.
-VERSION: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION
+VERSION: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Versioned, independently approved requisition-specific structured
     interview questions, behaviour anchors and weighting policy.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: HR Manager prepares plan; independent HR Director
     approves only against a current approved requisition in EOS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION — Requires exact tenant/requisition/version unique index so concurrent plans cannot reuse an approved revision.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY — Creates
+CHANGELOG: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE adds bounded exact-tenant SUBMITTED assessment source read for Director decision queue without treating it as independent checker admission.\nHISTORICAL CHANGELOG: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION — Requires exact tenant/requisition/version unique index so concurrent plans cannot reuse an approved revision.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY — Creates
     source-issued plan, frozen rubric fingerprint, strict four-competency
     job-linked questions and anchors, maker-checker revisioned decision events.
 COMPLIANCE: AGENTS.md; POPIA sections 14/19; Employment Equity Act.
@@ -357,6 +357,28 @@ class InterviewAssessmentPlanRegistry:
         except PyMongoError as error:
             raise InterviewPlanError("INTERVIEW_PLAN_READ_UNAVAILABLE") from error
 
+    def list_submitted(self, *, tenant_id: str, limit: int,
+                       session: object) -> dict[str,object]:
+        """Bound complete-source query of submitted role plans for checker queue.
+
+        A result contains no candidate personal data, and does not grant
+        authority to decide: the independent checker command still verifies
+        live requisition and maker-checker source before changing status.
+        """
+        tenant=_text(tenant_id,"INTERVIEW_PLAN_TENANT_REQUIRED")
+        if session is None or type(limit) is not int or not 1<=limit<=20:
+            raise InterviewPlanError("INTERVIEW_PLAN_PAGE_INVALID")
+        try:
+            rows=list(self.records.find(
+                {"tenant_id":tenant,"status":"SUBMITTED"},session=session,
+            ).sort([("updated_at",-1),("plan_id",1)]).limit(limit+1))
+            return {"items":[_public(row) for row in rows[:limit]],
+                    "limit":limit,"has_more":len(rows)>limit}
+        except InterviewPlanError:
+            raise
+        except PyMongoError as error:
+            raise InterviewPlanError("INTERVIEW_PLAN_READ_UNAVAILABLE") from error
+
     def list_requisition(self, *, tenant_id: str, requisition_id: str,
                          limit: int, session: object) -> list[dict[str, object]]:
         """Bound authorized requisition plan history without implying approval."""
@@ -375,7 +397,7 @@ class InterviewAssessmentPlanRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_assessment_plan_registry.py
-# VERSION: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION
+# VERSION: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE
 # AUTHORITY BOUNDARY: Maker/checker commands separated by independently authenticated API.
 # TENANT POSTURE: Exact tenant, approved requisition checked by caller, immutable rubric.
 # FAIL-CLOSED POSTURE: No approved policy inferred from draft or client.

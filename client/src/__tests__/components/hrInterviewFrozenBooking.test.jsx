@@ -1,12 +1,15 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE
+ * VERSION: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE matches explicit local timezone labels instead of assuming unlabeled dates.
+ * CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
+ * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
+ * HISTORICAL CHANGELOG: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE certifies the first-session scheduler auto-opens from the real empty register while approved plans and absent-plan denial remain mandatory.
+ * HISTORICAL CHANGELOG: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE matches explicit local timezone labels instead of assuming unlabeled dates.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER exercises role plan
  * selection, source receipt, no-plans denial and no fabricated booking.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -16,9 +19,11 @@
  * FINANCIAL AUTHORITY BOUNDARY: No compensation, finance or employment actions.
  */
 import React from 'react';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {describe,it,beforeEach,expect,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';
-import HrInterviewOperationsWorkspace from '../../components/hr/HrInterviewOperationsWorkspace.jsx';
+import HrInterviewOperationsWorkspace,{describeInterviewSchedulingFailure} from '../../components/hr/HrInterviewOperationsWorkspace.jsx';
 import * as service from '../../services/hrService.js';
 
 vi.mock('../../services/hrService.js',()=>({
@@ -44,6 +49,41 @@ const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',
 const mount=()=>render(<HrInterviewOperationsWorkspace tenantId={tenant}
   principalId="manager-A" scopeKey="TENANT-A:manager-A" candidate={candidate}/>);
 
+const invitationSource=readFileSync(resolve(process.cwd(),
+  'src/components/hr/HrInterviewInvitationStatus.jsx'),'utf8');
+
+describe('HR21 invitation state contrast and source truth',()=>{
+  it('rejects legacy gold and distinguishes queued, accepted, delivered and RSVP states',()=>{
+    expect(invitationSource).not.toContain('#92400e');
+    expect(invitationSource).not.toContain('#fef3c7');
+    expect(invitationSource).toContain("QUEUED:['Awaiting dispatch worker','#6b21a8']");
+    expect(invitationSource).toContain("PROVIDER_ACCEPTED:['Provider accepted · Delivery pending','#6b21a8']");
+    expect(invitationSource).toContain("RECIPIENT_DELIVERED:['Provider delivery receipt verified','#166534']");
+    expect(invitationSource).toContain("CANDIDATE_CONFIRMED:['Candidate response verified','#166534']");
+    expect(invitationSource).toContain('Next action · Verify dispatch and delivery evidence.');
+  });
+});
+
+describe('HR21 actionable calendar collision and capacity error semantics',()=>{
+  it('maps occupied reviewer slot to a clear next action without asserting delivery',()=>{
+    for(const code of ['INTERVIEW_PANEL_SLOT_ALREADY_RESERVED',
+      'INTERVIEW_PANEL_SLOT_LEGACY_CONFLICT',
+      'INTERVIEW_PANEL_SLOT_CONCURRENT_RESERVATION']){
+      const value=describeInterviewSchedulingFailure({response:{status:409,data:{detail:code}}});
+      expect(value).toContain('overlapping WILSY interview');
+      expect(value).toContain('Choose another time');
+      expect(value).toContain('No appointment was changed');
+    }
+    expect(describeInterviewSchedulingFailure({
+      response:{status:403,data:{detail:'FORBIDDEN'}},
+    })).toContain('EOS denied');
+    expect(describeInterviewSchedulingFailure({
+      response:{status:503,data:{detail:'INTERVIEW_PANEL_SLOT_SOURCE_UNAVAILABLE'}},
+    })).toContain('could not be verified');
+    expect(describeInterviewSchedulingFailure({response:{status:409}})).toContain('Refresh');
+  });
+});
+
 describe('HR19 frozen source-assessment booking',()=>{
   beforeEach(()=>{
     vi.clearAllMocks();
@@ -57,9 +97,10 @@ describe('HR19 frozen source-assessment booking',()=>{
 
   it('sends the exact approved plan ID and immutable digest in a real booking command',async()=>{
     mount();
-    await screen.findByText('No interview sessions recorded for this candidate yet.');
-    fireEvent.click(screen.getByRole('button',{name:'Create interview'}));
-    fireEvent.change(screen.getByLabelText('Approved interview assessment plan *'),{
+    await screen.findByText(/No interview is booked yet/);
+    expect(screen.getByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Approved interview assessment plan/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Approved interview assessment plan/),{
       target:{value:plan.plan_id},
     });
     fireEvent.change(screen.getByLabelText(/^Start ·/),{
@@ -86,20 +127,24 @@ describe('HR19 frozen source-assessment booking',()=>{
     await screen.findByText(/Interview draft created and verified in EOS/);
   });
 
-  it('cannot create an interview without approved scoring standards',async()=>{
+  it('offers approval as the first action without an unsaveable scheduler',async()=>{
     service.getHiringInterviewPlans.mockResolvedValue([]);
-    mount();
-    await screen.findByText('No interview sessions recorded for this candidate yet.');
-    fireEvent.click(screen.getByRole('button',{name:'Create interview'}));
-    expect(screen.getByText(/Prepare and independently approve the role/))
-      .toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    const onOpenStandards=vi.fn();
+    render(<HrInterviewOperationsWorkspace tenantId={tenant}
+      principalId="manager-A" scopeKey="TENANT-A:manager-A"
+      candidate={candidate} onOpenStandards={onOpenStandards}/>);
+    await screen.findByText('Complete the approved interview standard first');
+    expect(screen.getByRole('region',{name:'Interview booking prerequisite'})).toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Save interview draft'})).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Approved interview assessment plan/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Prepare interview standards'}));
+    expect(onOpenStandards).toHaveBeenCalledTimes(1);
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE
+ * VERSION: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.

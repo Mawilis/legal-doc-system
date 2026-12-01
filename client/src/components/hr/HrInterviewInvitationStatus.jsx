@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.0.0-HR19-CONSENT-GATED-QUEUE
+ * VERSION: v1.1.0-HR21-SEMANTIC-INVITATION-HANDOFF
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
+ * CHANGELOG: v1.1.0-HR21-SEMANTIC-INVITATION-HANDOFF replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
  *            invitation intent, exact readback, distinct unproven/pending statuses.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No applicant email, token, meeting secret or identity.
@@ -25,9 +25,9 @@ const action={
   fontWeight:750,cursor:'pointer',
 };
 const stateText={
-  NOT_QUEUED:['Not queued','#92400e'],
-  QUEUED:['Awaiting dispatch worker','#92400e'],
-  PROVIDER_ACCEPTED:['Provider accepted; delivery unverified','#92400e'],
+  NOT_QUEUED:['Invitation not queued','#405975'],
+  QUEUED:['Awaiting dispatch worker','#6b21a8'],
+  PROVIDER_ACCEPTED:['Provider accepted · Delivery pending','#6b21a8'],
   RECIPIENT_DELIVERED:['Provider delivery receipt verified','#166534'],
   CANDIDATE_CONFIRMED:['Candidate response verified','#166534'],
   CANDIDATE_DECLINED:['Candidate declined','#991b1b'],
@@ -132,7 +132,7 @@ export default function HrInterviewInvitationStatus({
       border:'1px solid #d3deeb',borderRadius:8,background:'#f8fbff',marginTop:8}}>
     <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
       <strong style={{color:'#173654',fontSize:12}}>Candidate invitation</strong>
-      <span style={{fontSize:12,color:detail?.[1]||(state==='DENIED'||state==='UNAVAILABLE'?'#991b1b':'#92400e')}}>
+      <span style={{fontSize:12,color:detail?.[1]||(state==='DENIED'||state==='UNAVAILABLE'?'#991b1b':'#405975')}}>
         {detail?.[0]||(state==='PENDING'?'Checking invitation source…':
           state==='DENIED'?'Source access denied':'Source unavailable')}
       </span>
@@ -143,17 +143,31 @@ export default function HrInterviewInvitationStatus({
         {busy?'Queuing…':'Queue candidate invitation'}
       </button>}
     {message&&<p role="status" style={{fontSize:12,color:'#173654'}}>{message}</p>}
-    <p style={{fontSize:11,color:'#516782'}}>
-      Queueing requires current opt-in from a separately authenticated candidate. An EOS
-      queue receipt is not proof of provider acceptance, recipient delivery or candidate RSVP.
-    </p>
+    <div style={{fontSize:12,color:'#405975',WebkitTextFillColor:'#405975'}}>
+      {state==='VERIFIED'&&source?.status==='QUEUED'
+        ? 'Next action · Verify dispatch and delivery evidence.'
+        : state==='VERIFIED'&&source?.status==='PROVIDER_ACCEPTED'
+          ? 'Next action · Verify recipient delivery before requesting confirmation.'
+          : state==='VERIFIED'&&source?.status==='RECIPIENT_DELIVERED'
+            ? 'Next action · Await a verified candidate response.'
+            : state==='VERIFIED'&&source?.status==='CANDIDATE_CONFIRMED'
+              ? 'Candidate response verified. Interview participation remains separately governed.'
+              : state==='VERIFIED'&&source?.status==='DELIVERY_FAILED'
+                ? 'Delivery failed. Review the authorized delivery recovery process.'
+                : null}
+    </div>
+    <details style={{fontSize:12,color:'#405975'}}>
+      <summary style={{cursor:'pointer',fontWeight:650}}>Delivery evidence and consent</summary>
+      Candidate opt-in must be verified independently. A queued intent does not prove
+      provider acceptance, recipient delivery or candidate RSVP.
+    </details>
     <button type="button" style={{...action,justifySelf:'start'}} disabled={busy}
       onClick={()=>void load().catch(()=>setState('UNAVAILABLE'))}>Refresh invitation</button>
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.0.0-HR19-CONSENT-GATED-QUEUE
+ * VERSION: v1.1.0-HR21-SEMANTIC-INVITATION-HANDOFF
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.

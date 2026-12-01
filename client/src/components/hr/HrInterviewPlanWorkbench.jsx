@@ -1,13 +1,20 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION
+ * VERSION: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION removes manual source-reference entry and binds approved requisition evidence server-side; no independent job-analysis approval is inferred.
+ * CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
+ * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
+ * HISTORICAL CHANGELOG: v1.10.1-HR20-REASON-LENGTH-BOUND bounds the role-aware reason strings within the existing 120-character EOS decision reason contract without changing the API.
+ * HISTORICAL CHANGELOG: v1.10.0-HR20-ROLE-AWARE-REASON-SUGGESTIONS replaces inherited pale-gold plan metadata with readable navy and gives draft-makers three role-aware editable submission reasons plus an explicit Other option; all reasons remain intentional user selections and EOS remains authoritative.
+ * HISTORICAL CHANGELOG: v1.9.1-HR20-DARK-TEXT-LIGHT-PURPLE-ACTION keeps primary approval action dark-purple ink on a light-purple background and readable dark ink when disabled.
+ * HISTORICAL CHANGELOG: v1.9.0-HR20-APPROVAL-ACTION-FIRST-ACCESSIBLE surfaces the draft submission or checker action before rubric details, collapses long source IDs and per-competency anchors, and enforces readable button/text states without altering EOS maker-checker.
+ * HISTORICAL CHANGELOG: v1.8.0-HR20-COMPACT-STANDARDS-TASK-STRIP makes interview standards a concise, functional inline role-picker strip rather than a full-width static header, preserving governed preparation and decisions.
+ * HISTORICAL CHANGELOG: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION removes manual source-reference entry and binds approved requisition evidence server-side; no independent job-analysis approval is inferred.
  * HISTORICAL CHANGELOG: v1.6.0-HR20-ONE-STEP-TEMPLATE-PREPARATION loads editable drafts on preparation/family choice, removes duplicate load buttons, and links only source-backed job-analysis references.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-CALIBRATED-RATING-EDITOR distinguishes anchor preparation from candidate scoring with compact, accessible rating descriptions.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-GLOBAL-INTERVIEW-LIBRARY integrates a searchable occupational-family template catalogue with selected-role recommendations, detached draft adoption and unchanged EOS approvals.
@@ -47,8 +54,38 @@ const action={
   background:'#fff',color:'#173c70',cursor:'pointer',
 };
 const paint={
-  DRAFT:['#e2e8f0','#334155'],SUBMITTED:['#fef3c7','#92400e'],
+  DRAFT:['#e2e8f0','#334155'],SUBMITTED:['#ede9fe','#5b21b6'],
   APPROVED:['#dcfce7','#166534'],REJECTED:['#fee2e2','#991b1b'],
+};
+/**
+ * @description Generate three role-aware reviewer suggestions, never a factual
+ * claim of completed review. User selection is explicit and remains editable.
+ * @param {string} title - Approved requisition title (not an applicant attribute).
+ * @returns {string[]} Three bounded, neutral submission reasons.
+ */
+export const suggestInterviewStandardSubmissionReasons=(title='')=>{
+  const normalized=String(title).toLocaleLowerCase();
+  const role=normalized.includes('architect')?'architecture':
+    /engineer|develop|software|technical|it /.test(normalized)?'technical':
+    /sales|account|business development/.test(normalized)?'commercial':
+    /finance|accountant|audit/.test(normalized)?'financial':
+    /hr|people|recruit|talent/.test(normalized)?'people':
+    /operation|logistics|supply/.test(normalized)?'operations':'role';
+  const contexts={
+    architecture:['architecture decisions and control trade-offs','solution reliability and operational risk','stakeholder communication and design accountability'],
+    technical:['technical competence and quality controls','problem diagnosis and verified delivery','collaboration and maintainable engineering'],
+    commercial:['customer outcomes and ethical selling','commercial judgement and pipeline discipline','cross-functional customer communication'],
+    financial:['financial controls and accountable reporting','risk assessment and evidence-based decisions','professional judgement and compliance'],
+    people:['fair, job-related candidate evaluation','people policy and employment compliance','stakeholder communication and confidentiality'],
+    operations:['service continuity and process improvement','operational incident response and control','cross-team execution and measurable outcomes'],
+    role:['role-related capability and work outcomes','problem solving and professional judgement','communication and accountable conduct'],
+  };
+  const [one,two,three]=contexts[role];
+  return [
+    'Submit scoring anchors for independent review of '+one+'.',
+    'Request HR Director validation of role-based criteria for '+two+'.',
+    'Seek independent confirmation that the assessment fairly evaluates '+three+'.',
+  ];
 };
 const emptyCriteria=()=>categories.map(([code])=>({
   code,question:'',anchors:{'1':'','3':'','5':''},weight_basis_points:2500,
@@ -75,6 +112,7 @@ export default function HrInterviewPlanWorkbench({
   const [templateId,setTemplateId]=useState('general');
   const [templateSearch,setTemplateSearch]=useState('');
   const [decisionReason,setDecisionReason]=useState('');
+  const [reasonMode,setReasonMode]=useState('');
   const [decisionAction,setDecisionAction]=useState('APPROVE');
   const operationKey=useRef(null);
   const fence=useRef(0);
@@ -87,6 +125,7 @@ export default function HrInterviewPlanWorkbench({
   const submittedPlans=plans.filter(row=>row.status==='SUBMITTED');
   const templates=listInterviewTemplates();
   const recommendedTemplateId=recommendInterviewTemplate(role?.title);
+  const submissionSuggestions=suggestInterviewStandardSubmissionReasons(role?.title);
   const applyStarter=(key)=>{
     const draft=createInterviewTemplateDraft(key);
     if(!draft||!isMaker||!role||busy)return;
@@ -104,6 +143,7 @@ export default function HrInterviewPlanWorkbench({
     setRoleId('');
     setPlans([]);
     setSelected('');
+    setDecisionReason('');setReasonMode('');
     setStatus('SELECT_ROLE');
     setExpanded(false);
     setMessage('');
@@ -115,10 +155,20 @@ export default function HrInterviewPlanWorkbench({
   },[tenantId,scopeKey,principalId,capacity]);
 
   useEffect(()=>{
+    // A director's Overview may supply a requisition pointer, but it is
+    // selected only after current authorized approvedRoles contains it.
+    // URL parameters never grant approval, tenant scope or checker authority.
+    const requested=new URLSearchParams(window.location.search).get('requisitionId');
+    if(!requested || !approvedRoles.some(option=>option.id===requested))return;
+    setRoleId(current=>current||requested);
+  },[approvedRoles,tenantId,scopeKey,principalId,capacity]);
+
+  useEffect(()=>{
     const generation=++fence.current;
     setPlans([]);
     setMessage('');
     setSelected('');
+    setDecisionReason('');setReasonMode('');
     setExpanded(false);
     setCriteria(emptyCriteria());
     setTemplateNotice('');
@@ -133,6 +183,13 @@ export default function HrInterviewPlanWorkbench({
     hrService.getHiringInterviewPlans(roleId,tenantId).then(rows=>{
       if(generation!==fence.current)return;
       setPlans(rows);
+      const params=new URLSearchParams(window.location.search);
+      const requestedPlan=params.get('planId');
+      const requestedRole=params.get('requisitionId');
+      if(requestedRole===roleId && requestedPlan &&
+        rows.some(plan=>plan.plan_id===requestedPlan && plan.status==='SUBMITTED')) {
+        setSelected(requestedPlan);
+      }
       setStatus('VERIFIED');
     }).catch(error=>{
       if(generation!==fence.current)return;
@@ -189,6 +246,7 @@ export default function HrInterviewPlanWorkbench({
         &&row.status==='DRAFT');
       if(!verified)throw new Error('Assessment plan source readback did not verify.');
       setSelected(created.plan_id);
+      setDecisionReason('');setReasonMode('');
       setExpanded(false);
       operationKey.current=null;
       setMessage('Job interview standard saved as a draft and verified in EOS. Independent approval is still required.');
@@ -220,9 +278,13 @@ export default function HrInterviewPlanWorkbench({
         &&source.rubric_fingerprint===row.rubric_fingerprint)){
         throw new Error('Assessment plan decision readback did not match EOS.');
       }
-      setDecisionReason('');
+      setDecisionReason('');setReasonMode('');
       operationKey.current=null;
-      setMessage('Interview standard decision verified in EOS: '+nextStatus+'.');
+      setMessage(nextStatus==='SUBMITTED'
+         ? 'Assessment submitted and verified in EOS. Independent HR Director decision required.'
+         : nextStatus==='APPROVED'
+           ? 'Assessment approved and verified in EOS. Interview booking may now proceed.'
+           : 'Assessment rejected and verified in EOS. HR Manager must prepare a corrected version.');
     }catch(error){
       if(generation===fence.current)setMessage(
         error?.response?.data?.detail||error?.message||'Plan decision not recorded.',
@@ -231,7 +293,7 @@ export default function HrInterviewPlanWorkbench({
   };
 
   return <section className="wilsyInterviewStandards" aria-label="Interview standards" style={{
-    display:'grid',gap:12,padding:'14px 20px',
+    display:'grid',gap:8,padding:'10px 14px',
     background:'#f8fbff',borderBottom:'1px solid #d5e0ed',color:ink,
   }}>
     <style>{`
@@ -252,24 +314,66 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards form summary:focus-visible {outline:3px solid #2563eb;outline-offset:3px;}
       .wilsyInterviewStandards .wilsyAnchorGuide {font-size:12px;color:#435b76 !important;-webkit-text-fill-color:#435b76 !important;font-weight:450 !important;}
       .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="1"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
-      .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="3"] {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
+      .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="3"] {color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;}
       .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="5"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
-      .wilsyInterviewStandards form button[style*='background'] { -webkit-text-fill-color: #fff !important; }
-      .wilsyInterviewStandards form button[style*='background: rgb(255'] { -webkit-text-fill-color: #173c70 !important; }
+      .wilsyInterviewStandards .wilsyPlanPrimaryAction:not(:disabled) { background:#ede9fe !important; color:#4c1d95 !important; -webkit-text-fill-color:#4c1d95 !important; border:1px solid #8b5cf6 !important; }
+      .wilsyInterviewStandards .wilsyPlanPrimaryAction:disabled { background:#e5e7eb !important; color:#334155 !important; -webkit-text-fill-color:#334155 !important; opacity:1 !important; cursor:not-allowed; }
+      .wilsyInterviewStandards .wilsyPlanNextAction :is(label,input,summary,strong,span) { text-transform:none !important; letter-spacing:normal !important; }
+      .wilsyInterviewStandards .wilsyPlanNextAction input { background:#fff !important; color:#173451 !important; -webkit-text-fill-color:#173451 !important; }
+      .wilsyInterviewStandards .wilsyPlanEvidenceDetails summary { color:#173c70 !important; -webkit-text-fill-color:#173c70 !important; }
+      .wilsyInterviewStandards .wilsyPlanEvidenceDetails p { color:#334155 !important; -webkit-text-fill-color:#334155 !important; }
+      .wilsyInterviewStandards .wilsyPlanRevision { color:#405975 !important; -webkit-text-fill-color:#405975 !important; text-transform:none !important; letter-spacing:normal !important; opacity:1 !important; }
+      .wilsyInterviewStandards .wilsyReasonSuggestion {color:#243b53 !important; -webkit-text-fill-color:#243b53 !important; opacity:1 !important; text-transform:none !important; letter-spacing:normal !important; }
+      .wilsyInterviewStandards .wilsyReasonSuggestion[aria-pressed=true] {background:#ede9fe !important;border-color:#7c3aed !important;}
+      .wilsyInterviewStandards .wilsyReasonSuggestion:focus-visible {outline:3px solid #2563eb !important;outline-offset:2px !important;}
+      /* Scoped text contract: never inherit giant, spaced-out uppercase helper text. */
+      .wilsyInterviewStandards .wilsyPlanNextAction :is(p,small,label,span),
+      .wilsyInterviewStandards .wilsyPlanNextAction [role="group"] :is(small,button) {
+        text-transform:none !important;letter-spacing:normal !important;
+        font-size:12px !important;line-height:1.45 !important;font-weight:500 !important;
+        color:#334155 !important;-webkit-text-fill-color:#334155 !important;
+        opacity:1 !important;text-shadow:none !important;
+      }
+      .wilsyInterviewStandards .wilsyPlanNextAction .wilsyReasonSuggestion {
+        font-size:12px !important;font-weight:650 !important;line-height:1.45 !important;
+        color:#243b53 !important;-webkit-text-fill-color:#243b53 !important;
+      }
+      .wilsyInterviewStandards .wilsyPlanNextAction .wilsyPlanPrimaryAction {
+        font-size:13px !important;font-weight:750 !important;
+      }
+      .wilsyInterviewStandards :is(button,summary,input,select):focus-visible { outline:3px solid #2563eb !important; outline-offset:3px !important; }
       .wilsyInterviewStandards .wilsyStandardsContext { color: #405a73 !important; -webkit-text-fill-color: #405a73 !important; text-transform: none !important; letter-spacing: normal !important; }
       .wilsyInterviewStandards .wilsyStandardRoleLabel { color: #143452 !important; -webkit-text-fill-color: #143452 !important; opacity: 1 !important; }
-      .wilsyInterviewStandards .wilsyStandardAttention, .wilsyInterviewStandards .wilsyStandardAttention * { color: #86540d !important; -webkit-text-fill-color: #86540d !important; text-transform: none !important; letter-spacing: normal !important; }
-      .wilsyInterviewStandards .wilsyStandardAttention { background: #fffbeb !important; border: 1px solid #e6bd65 !important; }
+      .wilsyInterviewStandards .wilsyStandardAttention, .wilsyInterviewStandards .wilsyStandardAttention * { color: #5b21b6 !important; -webkit-text-fill-color: #5b21b6 !important; text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards .wilsyStandardAttention { background: #f5f3ff !important; border: 1px solid #c4b5fd !important; }
       .wilsyInterviewStandards .wilsyStandardApproved { color: #166534 !important; -webkit-text-fill-color: #166534 !important; }
+      .wilsyInterviewStandards .wilsyStandardHandoff :is(strong,span) {
+        text-transform:none !important;letter-spacing:normal !important;
+        line-height:1.45 !important;opacity:1 !important;
+      }
+      .wilsyInterviewStandards .wilsyStandardHandoff .wilsyHandoffPending {
+        color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;
+        background:#ede9fe !important;
+      }
     `}</style>
-    <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',
-      alignItems:'center'}}>
-      <div style={{display:'grid',gap:4}}>
-        <h3 style={{fontSize:16,fontWeight:800,color:ink}}>Interview standards</h3>
-        <p className="wilsyStandardsContext" style={{fontSize:13,color:subtle}}>Set questions and scoring criteria for an approved role.</p>
+    <div style={{display:'flex',alignItems:'end',gap:12,flexWrap:'wrap'}}>
+      <div style={{display:'grid',gap:2,minWidth:155,flex:'0 1 210px'}}>
+        <h3 style={{fontSize:14,fontWeight:800,color:ink,margin:0}}>Interview standards</h3>
+        <span className="wilsyStandardsContext" style={{fontSize:12,color:subtle}}>Role-specific scoring authority</span>
       </div>
+      <label style={{display:'grid',gap:4,fontSize:12,fontWeight:750,
+        flex:'1 1 290px',maxWidth:480,minWidth:220,color:ink}}>
+        <span className="wilsyStandardRoleLabel" style={{color:ink,WebkitTextFillColor:ink}}>Approved role</span>
+        <select aria-label="Approved role for interview standards" style={{...control,minHeight:38,padding:'7px 10px'}}
+          value={roleId} onChange={e=>setRoleId(e.target.value)}>
+          <option value="">Choose an approved requisition</option>
+          {approved.map(row=><option key={row.id} value={row.id}>
+            {row.title||'Approved position'} · {row.id}
+          </option>)}
+        </select>
+      </label>
       {isMaker&&role&&status==='VERIFIED'&&<button type="button"
-        style={{...action,background:'#173c70',color:'#fff'}}
+        style={{...action,background:'#173c70',color:'#fff',minHeight:38}}
         onClick={()=>{
           if(!expanded)applyStarter(recommendedTemplateId);
           setExpanded(v=>!v);setSelected('');operationKey.current=null;
@@ -277,17 +381,7 @@ export default function HrInterviewPlanWorkbench({
         {expanded?'Close preparation':'Prepare assessment plan'}
       </button>}
     </div>
-    <label style={{display:'grid',gap:5,fontSize:13,fontWeight:750,maxWidth:480,color:ink}}>
-      <span className="wilsyStandardRoleLabel" style={{color:ink,WebkitTextFillColor:ink}}>Approved role</span>
-      <select aria-label="Approved role for interview standards" style={control}
-        value={roleId} onChange={e=>setRoleId(e.target.value)}>
-        <option value="">Choose an approved requisition</option>
-        {approved.map(row=><option key={row.id} value={row.id}>
-          {row.title||'Approved position'} · {row.id}
-        </option>)}
-      </select>
-    </label>
-    {approved.length===0&&<p role="status" style={{fontSize:13,color:'#86540d'}}>
+    {approved.length===0&&<p role="status" style={{fontSize:13,color:'#5b21b6'}}>
       An approved requisition is required before creating an interview standard.
     </p>}
     {status==='PENDING'&&<p role="status" style={{fontSize:13,color:subtle}}>Loading role interview standards…</p>}
@@ -296,6 +390,45 @@ export default function HrInterviewPlanWorkbench({
     </p>}
     {message&&<p role="status" style={{fontSize:12,padding:10,borderRadius:7,
       color:'#173e65',background:'#e4edf8'}}>{message}</p>}
+    {status==='VERIFIED'&&role&&submittedPlans.length>0&&
+      <div role="region" aria-label="Interview standard approval handoff" className="wilsyStandardHandoff"
+        style={{display:'flex',gap:12,alignItems:'center',justifyContent:'space-between',
+          flexWrap:'wrap',padding:'10px 13px',background:'#f5f3ff',
+          border:'1px solid #c4b5fd',borderRadius:9}}>
+        <div style={{display:'grid',gap:3,flex:'1 1 360px'}}>
+          <strong style={{fontSize:14,color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}>
+            {isChecker?'Your next action · Review submitted interview standard':
+              'Next action · Independent HR Director approval'}
+          </strong>
+          <span style={{fontSize:13,color:'#334155',WebkitTextFillColor:'#334155'}}>
+            {isChecker
+              ? 'Open the submitted assessment, review its job-related questions, then approve or reject it with a recorded reason.'
+              : 'The HR Manager submission is complete. An independently authorized HR Director must approve or reject this assessment before the interview can be booked.'}
+          </span>
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+          <span className="wilsyHandoffPending" style={{padding:'6px 10px',
+            background:'#ede9fe',color:'#5b21b6',WebkitTextFillColor:'#5b21b6',
+            borderRadius:999,fontWeight:750,fontSize:12}}>Awaiting decision · {submittedPlans.length}</span>
+          {isChecker&&<button type="button" style={{...action,background:'#ede9fe',
+            color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}
+            onClick={()=>{setSelected(submittedPlans[0].plan_id);setDecisionReason('');
+              setReasonMode('');operationKey.current=null;}}>
+            Review and decide
+          </button>}
+          <button type="button" style={action} disabled={busy}
+            onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>
+            Check approval status
+          </button>
+        </div>
+      </div>}
+    {status==='VERIFIED'&&role&&approvedPlans.length>0&&
+      <div role="status" className="wilsyStandardApproved" style={{
+        display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',padding:'10px 13px',
+        background:'#f0fdf4',border:'1px solid #86efac',borderRadius:9,
+        color:'#166534',WebkitTextFillColor:'#166534',fontSize:13,fontWeight:700}}>
+        Assessment approved · Interview scheduling is now available for the authorized candidate.
+      </div>}
     {expanded&&isMaker&&status==='VERIFIED'&&<form onSubmit={submit}
       style={{display:'grid',gap:13,border:'1px solid #b9cbe0',
         borderRadius:10,background:'#fff',padding:14}}>
@@ -322,7 +455,7 @@ export default function HrInterviewPlanWorkbench({
             </select>
           </label>
         </div>
-        {templateId!==recommendedTemplateId&&<p role="status" style={{fontSize:12,color:'#86540d',WebkitTextFillColor:'#86540d',background:'#fffbeb',padding:'7px 9px',borderRadius:6}}>Different job family selected. Confirm this assessment fits the approved role before loading.</p>}
+        {templateId!==recommendedTemplateId&&<p role="status" style={{fontSize:12,color:'#5b21b6',WebkitTextFillColor:'#5b21b6',background:'#f5f3ff',padding:'7px 9px',borderRadius:6}}>Different job family selected. Confirm this assessment fits the approved role before loading.</p>}
         <p style={{fontSize:12,color:subtle,margin:0}}>Choosing a family fills an editable draft immediately. Nothing persists until Save interview plan draft and verified EOS readback.</p>
       </div>
       {templateNotice&&<p role="status" style={{color:'#244564',WebkitTextFillColor:'#244564',background:'#eff6ff',border:'1px solid #bfd5f0',padding:'8px 10px',borderRadius:8,fontSize:12,fontWeight:550}}>{templateNotice}</p>}
@@ -330,7 +463,7 @@ export default function HrInterviewPlanWorkbench({
         <strong style={{fontSize:13,color:ink}}>Prepare the rating guide — do not score candidates here</strong>
         <p className="wilsyAnchorGuide" style={{margin:0}}>HR defines observable examples for 1, 3 and 5. During the actual interview, the assigned reviewer chooses a score from 1–5 using evidence; 2 and 4 are intermediate levels.</p>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-          {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#854d0e','#fffbeb'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([number,label,color,bg])=><span key={number} style={{padding:'6px 9px',borderRadius:8,background:bg,border:'1px solid '+color,color,WebkitTextFillColor:color,fontSize:12,fontWeight:650}}>{number}/5 · {label}</span>)}
+          {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#5b21b6','#f5f3ff'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([number,label,color,bg])=><span key={number} style={{padding:'6px 9px',borderRadius:8,background:bg,border:'1px solid '+color,color,WebkitTextFillColor:color,fontSize:12,fontWeight:650}}>{number}/5 · {label}</span>)}
         </div>
       </div>
       <div role="status" aria-label="Approved role source" style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',border:'1px solid #bad7c8',background:'#f0fdf4',borderRadius:8,padding:'8px 10px'}}>
@@ -355,7 +488,7 @@ export default function HrInterviewPlanWorkbench({
           <summary>Review and edit rating anchors · 1 below · 3 meets · 5 exceptional</summary>
           <p className="wilsyAnchorGuide" style={{margin:'8px 0'}}>These describe job-related benchmarks, not candidate scores. Confirm them against the actual role.</p>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:9}}>
-            {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#854d0e','#fffbeb'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([key,label,tone,tint])=>
+            {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#5b21b6','#f5f3ff'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([key,label,tone,tint])=>
               <label key={key} style={{display:'grid',gap:5,fontSize:12,color:ink,padding:9,background:tint,borderRadius:8,border:'1px solid '+tone}}>
                 <span className="wilsyAnchorLevel" data-score={key} style={{color:tone,WebkitTextFillColor:tone,fontWeight:750}}>{key}/5 · {label} *</span>
                 <textarea required minLength={12} maxLength={350} rows={3}
@@ -391,7 +524,7 @@ export default function HrInterviewPlanWorkbench({
           onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>Refresh plans</button>
       </div>
       {plans.length===0&&<div className="wilsyStandardAttention" role="status" aria-live="polite"
-        style={{fontSize:13,color:'#86540d',padding:'11px 13px',borderRadius:8,display:'grid',gap:5}}>
+        style={{fontSize:13,color:'#5b21b6',padding:'11px 13px',borderRadius:8,display:'grid',gap:5}}>
         <strong>Action required · Interview assessment plan missing</strong>
         <span>{isMaker
           ? 'Next: select Prepare assessment plan, enter the role questions and score anchors, save the draft, then submit it for independent HR Director approval.'
@@ -408,52 +541,120 @@ export default function HrInterviewPlanWorkbench({
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
             <div style={{display:'grid',gap:3}}>
               <strong style={{fontSize:13,color:ink}}>Assessment plan v{row.plan_version}</strong>
-              <small style={{fontSize:11,color:subtle}}>Source {row.plan_id} · Revision {row.revision}</small>
+              <small className="wilsyPlanRevision" style={{fontSize:12,color:'#405975',WebkitTextFillColor:'#405975'}}>Revision {row.revision} · {row.criteria.length} job-related competencies</small>
             </div>
             <span style={{background:tone[0],color:tone[1],padding:'5px 9px',borderRadius:7,
               fontSize:12,fontWeight:800}}>{row.status}</span>
           </div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-            <button type="button" style={action} onClick={()=>setSelected(v=>
-              v===row.plan_id?'':row.plan_id)}>
-              {selected===row.plan_id?'Close standards':'Review questions and anchors'}
+            <button type="button" style={action} onClick={()=>{
+              setSelected(v=>v===row.plan_id?'':row.plan_id);
+              setDecisionReason('');setReasonMode('');operationKey.current=null;
+            }}>
+              {selected===row.plan_id?'Close plan':'Open plan actions'}
             </button>
           </div>
           {selected===row.plan_id&&<>
-            <p style={{fontSize:12,color:subtle}}>Job-analysis evidence: {row.job_analysis_reference}</p>
-            {row.criteria.map(c=><div key={c.code}
-              style={{display:'grid',gap:5,padding:10,border:'1px solid #d5e2ef',
-                borderRadius:8}}>
-              <strong style={{fontSize:13,color:ink}}>
-                {categories.find(x=>x[0]===c.code)?.[1]||c.code} · {c.weight_basis_points/100}%
-              </strong>
-              <p style={{fontSize:13,color:ink}}>{c.question}</p>
-              {['1','3','5'].map(mark=><p key={mark}
-                style={{fontSize:12,color:subtle}}><strong style={{color:ink}}>{mark}/5</strong> — {c.anchors[mark]}</p>)}
-            </div>)}
             {((row.status==='DRAFT'&&isMaker&&row.created_by_principal_id===principalId)
               ||(row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id!==principalId))&&
-              <div style={{display:'grid',gap:9}}>
-                <label style={{display:'grid',gap:5,fontSize:12,color:ink}}>
-                  {row.status==='DRAFT'?'Submission reason':'Decision reason'} *
-                  <input style={control} value={decisionReason}
-                    minLength={4} maxLength={120} required
-                    onChange={e=>{setDecisionReason(e.target.value);operationKey.current=null;}}/>
-                </label>
-                {row.status==='SUBMITTED'&&<label style={{display:'grid',gap:5,
-                  fontSize:12,color:ink}}>Independent decision
-                  <select style={control} value={decisionAction}
-                    onChange={e=>{setDecisionAction(e.target.value);operationKey.current=null;}}>
-                    <option value="APPROVE">Approve standard</option>
-                    <option value="REJECT">Reject standard</option>
-                  </select>
-                </label>}
-                <button type="button" style={{...action,background:'#173c70',color:'#fff',
-                  justifySelf:'start'}} disabled={busy||decisionReason.trim().length<4}
-                  onClick={()=>{void transition(row,row.status==='DRAFT'?'SUBMIT':decisionAction);}}>
-                  {busy?'Recording…':row.status==='DRAFT'?'Submit standard for approval':'Record independent decision'}
-                </button>
+              <div className="wilsyPlanNextAction" role="region" aria-label="Assessment plan next action"
+                style={{display:'grid',gap:10,padding:'13px',border:'1px solid #c4b5fd',
+                  borderRadius:9,background:'#f5f3ff'}}>
+                <div style={{display:'grid',gap:3}}>
+                  <strong style={{fontSize:14,color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}>
+                    {row.status==='DRAFT'?'Next action · Submit for independent approval':'Next action · Independent decision'}
+                  </strong>
+                  <span style={{fontSize:12,color:'#344054'}}>
+                    {row.status==='DRAFT'
+                      ? 'The assessment draft is saved. Enter a business reason and submit it to the HR Director for independent review.'
+                      : 'Review the approved-role scoring criteria before recording a separate checker decision.'}
+                  </span>
+                </div>
+                <div style={{display:'flex',alignItems:'end',gap:10,flexWrap:'wrap'}}>
+                  <div style={{display:'grid',gap:8,flex:'1 1 360px',minWidth:230}}>
+                    {row.status==='DRAFT'&&<div role="group" aria-label="Suggested submission reasons"
+                      style={{display:'grid',gap:7}}>
+                      <strong style={{fontSize:13,color:'#173451',WebkitTextFillColor:'#173451'}}>
+                        Suggested reasons for {role?.title||'this role'}
+                      </strong>
+                      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(225px,1fr))',gap:7}}>
+                        {submissionSuggestions.map((suggestion,index)=><button
+                          type="button" key={suggestion} className="wilsyReasonSuggestion"
+                          aria-pressed={reasonMode==='suggestion-'+index}
+                          style={{padding:'9px 11px',textAlign:'left',minHeight:48,fontSize:12,fontWeight:650,
+                            border:'1px solid '+(reasonMode==='suggestion-'+index?'#7c3aed':'#b7c5db'),
+                            background:reasonMode==='suggestion-'+index?'#ede9fe':'#fff',
+                            color:'#243b53',WebkitTextFillColor:'#243b53',borderRadius:8}}
+                          onClick={()=>{setReasonMode('suggestion-'+index);setDecisionReason(suggestion);
+                            operationKey.current=null;}}>{index+1}. {suggestion}</button>)}
+                        <button type="button" className="wilsyReasonSuggestion"
+                          aria-pressed={reasonMode==='other'}
+                          style={{padding:'9px 11px',textAlign:'left',minHeight:48,fontSize:12,
+                            border:'1px solid '+(reasonMode==='other'?'#7c3aed':'#b7c5db'),
+                            background:reasonMode==='other'?'#ede9fe':'#fff',
+                            color:'#243b53',WebkitTextFillColor:'#243b53',borderRadius:8}}
+                          onClick={()=>{setReasonMode('other');setDecisionReason('');operationKey.current=null;}}>
+                          Other · Write your own reason
+                        </button>
+                      </div>
+                      
+                    </div>}
+                    <label style={{display:'grid',gap:5,fontSize:13,color:ink}}>
+                      {row.status==='DRAFT'?'Submission reason':'Decision reason'} *
+                      <input aria-label={row.status==='DRAFT'?'Submission reason':'Decision reason'}
+                        style={control} value={decisionReason} minLength={4} maxLength={120} required
+                        onChange={e=>{setDecisionReason(e.target.value);
+                          setReasonMode(current=>current==='other'?'other':'edited');
+                          operationKey.current=null;}}
+                        placeholder={row.status==='DRAFT'?'Select a suggestion or enter another reason'
+                          :'Record the evidence-based reason for this decision'}/>
+                    </label>
+                  </div>
+                  {row.status==='SUBMITTED'&&<label style={{display:'grid',gap:5,fontSize:13,color:ink}}>
+                    Independent decision
+                    <select style={control} value={decisionAction}
+                      onChange={e=>{setDecisionAction(e.target.value);operationKey.current=null;}}>
+                      <option value="APPROVE">Approve standard</option>
+                      <option value="REJECT">Reject standard</option>
+                    </select>
+                  </label>}
+                  <button type="button" className="wilsyPlanPrimaryAction"
+                    style={{...action,background:'#ede9fe',color:'#4c1d95',WebkitTextFillColor:'#4c1d95',
+                      justifySelf:'start',minHeight:44}}
+                    disabled={busy||decisionReason.trim().length<4}
+                    onClick={()=>{void transition(row,row.status==='DRAFT'?'SUBMIT':decisionAction);}}>
+                    {busy?'Recording…':row.status==='DRAFT'?'Submit for approval':'Record independent decision'}
+                  </button>
+                </div>
               </div>}
+            <details className="wilsyPlanEvidenceDetails"
+              style={{border:'1px solid #d5e2ef',borderRadius:9,padding:'10px 12px'}}>
+              <summary style={{cursor:'pointer',color:'#173c70',fontSize:13,fontWeight:750}}>
+                Review role questions, scoring anchors and source evidence · {row.criteria.length} competencies
+              </summary>
+              <div style={{display:'grid',gap:8,marginTop:12}}>
+                <details style={{fontSize:12,color:'#405a73',overflowWrap:'anywhere'}}>
+                  <summary style={{cursor:'pointer',fontWeight:700,color:'#173c70'}}>Source and audit reference</summary>
+                  <p style={{overflowWrap:'anywhere'}}>Job-analysis evidence: {row.job_analysis_reference}</p>
+                  <p>Assessment plan: {row.plan_id} · Revision {row.revision}</p>
+                </details>
+                {row.criteria.map(c=><div key={c.code}
+                  style={{display:'grid',gap:5,padding:'9px 10px',border:'1px solid #d5e2ef',
+                    borderRadius:8}}>
+                  <strong style={{fontSize:13,color:ink}}>
+                    {categories.find(x=>x[0]===c.code)?.[1]||c.code} · {c.weight_basis_points/100}%
+                  </strong>
+                  <p style={{fontSize:13,color:ink}}>{c.question}</p>
+                  <details>
+                    <summary style={{fontSize:12,color:'#173c70',cursor:'pointer',fontWeight:700}}>
+                      View 1/5, 3/5 and 5/5 rating anchors
+                    </summary>
+                    {['1','3','5'].map(mark=><p key={mark}
+                      style={{fontSize:12,color:subtle}}><strong style={{color:ink}}>{mark}/5</strong> — {c.anchors[mark]}</p>)}
+                  </details>
+                </div>)}
+              </div>
+            </details>
           </>}
         </article>;
       })}
@@ -463,18 +664,18 @@ export default function HrInterviewPlanWorkbench({
       {approvedPlans.length>0
         ? <span className="wilsyStandardApproved" style={{color:'#166534',fontWeight:750}}>Approved assessment ready · {approvedPlans.length}</span>
         : submittedPlans.length>0
-          ? <span style={{color:'#86540d',fontWeight:750}}>Awaiting independent approval · {submittedPlans.length}</span>
+          ? null
           : plans.some(row=>row.status==='DRAFT')
-            ? <span style={{color:'#86540d',fontWeight:750}}>Draft assessment needs submission</span>
+            ? <span style={{color:'#5b21b6',WebkitTextFillColor:'#5b21b6',fontWeight:750}}>Draft ready to submit</span>
             : null}
-      {submittedPlans.length>0&&isChecker&&<span>Open the submitted plan to record your decision.</span>}
+
       {plans.some(row=>row.status==='DRAFT')&&isMaker&&<span>Open the draft to submit it for approval.</span>}
     </div>}
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION
+ * VERSION: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.

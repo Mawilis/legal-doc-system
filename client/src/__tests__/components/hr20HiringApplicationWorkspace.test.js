@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.10.1-HR20-MISSING-CUSTODY-STOP
+ * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,14 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.10.1-HR20-MISSING-CUSTODY-STOP verifies a registered-custody 404 halts repeated GET and keeps the document unverified.
+ * CHANGELOG: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE requires independently checker-authorized real EOS Director pending plans, source fail-closed states, bounded pagination and role-validated deep links.\n * HISTORICAL CHANGELOG: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY protects a single director review entry instead of duplicated header and handoff CTAs.\n * HISTORICAL CHANGELOG: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT enforces director next-action ordering, role-specific interview-review navigation, compact verified-only metrics and collapsed source diagnostics, excluding legacy gold.\n * HISTORICAL CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
+ * HISTORICAL CHANGELOG: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT certifies interview work appears immediately without empty readiness panels or redundant search under a small queue.
+ * HISTORICAL CHANGELOG: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT certifies focused work surface replaces the candidate queue and disallows unsaveable booking when approved plans are missing.
+ * HISTORICAL CHANGELOG: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT distinguishes stage candidates from actual scheduled interviews.
+ * HISTORICAL CHANGELOG: v1.12.1-HR20-INTERVIEW-STANDARDS-ONRAMP-CERT certifies the governed approved-plan onramp when no standards permit interview booking.
+ * HISTORICAL CHANGELOG: v1.12.0-HR20-GENERATED-SCREENING-INTERVIEW-CERT verifies reviewer-authored screening generation, staleness invalidation and session-first interview scheduling.
+ * HISTORICAL CHANGELOG: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT verifies evidence type guidance and source-backed session-first interview scheduling.
+ * HISTORICAL CHANGELOG: v1.10.1-HR20-MISSING-CUSTODY-STOP verifies a registered-custody 404 halts repeated GET and keeps the document unverified.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-STOP-PUT-GET-404 certifies failed and provisional upload responses never trigger speculative custody GET, with clear provider diagnostics.
  * HISTORICAL CHANGELOG: v1.9.1-HR20-403-EXACT-REGRESSION aligns existing evidence success/error assertions with the new explicit 403 denial state.
  * HISTORICAL CHANGELOG: v1.9.0-HR20-403-DENIAL-RETRY-CERT protects denied candidate evidence against re-upload/recheck and preserves exact EOS IAM authority.
@@ -54,6 +61,55 @@ const linear = hex => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16) / 255)
 const brightness = hex => linear(hex).reduce((total,value,index) => total + value * [.2126,.7152,.0722][index],0);
 const contrast = (a,b) => (Math.max(brightness(a),brightness(b)) + .05) /
   (Math.min(brightness(a),brightness(b)) + .05);
+
+describe('HR Director verified task-first overview',()=>{
+  it('places actionable director work ahead of measures and collapses diagnostics',()=>{
+    const section=source.slice(source.indexOf("activeTab === 'overview' && ("),
+      source.indexOf("activeTab !== 'overview' && <React.Fragment>"));
+    expect(section).toContain('role="region" aria-label="Director interview review"');
+    expect(section).toContain('Open interview reviews');
+    expect(section).toContain('directorPlanQueue.status');
+    expect(section).toContain('directorPlanQueue.items.map(plan=>');
+    expect(section).toContain('plan.can_request_decision');
+    expect(section).toContain('requisitionId=');
+
+    expect(section).not.toContain('Review interview standards <ArrowUpRight');
+    expect(section).toContain("navigate('/people/hiring?workspace=interviews')");
+    expect(section).toContain("currentCapacity === 'tenant_hr_director'");
+    expect(section).toContain('aria-expanded={overviewSourcesExpanded}');
+    expect(section).toContain('overviewSourcesExpanded && <div');
+    expect(section.indexOf('overviewDecisionLayout')).toBeLessThan(
+      section.indexOf('peopleKpiGrid'));
+    expect(section.indexOf('peopleKpiGrid')).toBeLessThan(
+      section.indexOf('overviewSourceDisclosure'));
+  });
+
+  it('never invents approval count or reveals denied source records',()=>{
+    expect(source).toContain('overviewHasAuthorizedSource && <React.Fragment>');
+    expect(source).toContain('isVerifiedReadState(datasetReadStates.jobOpenings)');
+    expect(source).toContain('isVerifiedReadState(datasetReadStates.offers)');
+    expect(source).toContain('isVerifiedReadState(datasetReadStates.candidates)');
+    expect(source).toContain('Only EOS can confirm whether you are authorized to decide.');
+    expect(source).toContain('Showing verified pages, not full history.');
+    expect(source).toContain("'/hr/hiring/interview-plans/pending-decisions'");
+    expect(source).toContain("status:error?.response?.status===403?'DENIED':'UNAVAILABLE'");
+    expect(source).toContain("body.scope");
+    expect(source).toContain("body.has_more");
+
+    expect(source).not.toContain('Interview standards · 1 pending');
+  });
+
+  it('protects navy and lavender text contrast with no overview gold',()=>{
+    const own=css.slice(css.lastIndexOf('/* HR Director task-first operating overview'));
+    expect(own).toContain('.overviewDirectorAttention');
+    expect(own).toContain('.overviewSourceDisclosure');
+    expect(own).toContain('text-transform:none !important');
+    expect(own).toContain('color:#6341a5 !important');
+    expect(own).not.toMatch(/#[a-f0-9]{0,2}(?:d2ae67|a57721|8b641d)/i);
+    expect(contrast('#4c1d95','#f5f3ff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#344460','#f5f3ff')).toBeGreaterThanOrEqual(4.5);
+  });
+});
 
 describe('HR20 source-backed candidate work queue', () => {
   it('initializes approved source roles ahead of role-aware candidate filtering', () => {
@@ -101,7 +157,9 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('hiringFocusedCandidate?.candidateId === item.candidate_id');
     expect(source).toContain('aria-expanded={dossierOpen}');
     expect(source).toContain('aria-controls={\'hiring-dossier-\'+item.candidate_id}');
-    expect(source).toContain("{dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified");
+    expect(source).toContain('data-testid="focused-interview-scheduler"');
+    expect(source).toContain("hiringSchedulerCandidate.scopeKey===tenantScopeKey");
+    expect(source).toContain("row.candidate_id===hiringSchedulerCandidate.candidateId && row.stage==='INTERVIEW'");
     expect(source).toContain("{dossierOpen && ['INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && hiringCandidatesVerified");
     expect(operations).toContain('getHiringInterviewSessions');
     expect(decisions).toContain('getHiringInterviewRecommendations');
@@ -160,7 +218,7 @@ describe('HR20 source-backed candidate work queue', () => {
   });
 
   it('uses a guided screening decision instead of a raw next-stage dropdown', () => {
-    expect(source).toContain("hiringCommand.kind === 'candidateTransition' ? 'Review application'");
+    expect(source).toContain("hiringCommand.kind === 'candidateTransition' ? (hiringCommand.item?.stage==='APPLIED'");
     expect(source).toContain("'wilsyScreeningDecision'");
     expect(source).toContain('What should happen next?');
     expect(source).toContain("{hiringCommand.kind==='candidateTransition' && <>");
@@ -175,7 +233,10 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("DECLINED:'Decline application'");
     expect(source).toContain("WITHDRAWN:'Record withdrawal'");
     expect(source).toContain("hiringForm.target_stage==='DECLINED'");
-    expect(source).toContain('Assessment evidence');
+    expect(source).toContain("'Screening assessment'");
+    expect(source).toContain('Attach a completed screening checklist, skills assessment or shortlisting decision');
+    expect(source).toContain('The CV alone is not a screening outcome');
+    expect(source).toContain("'Completed interview assessment'");
     expect(source).toContain('Document verified');
     expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
     expect(source).toContain("required maxLength={2000} rows={3}");
@@ -186,6 +247,62 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("beginHiringCommand('candidateTransition',item)");
     expect(source).toContain('hrService.transitionHiringCandidate(aggregateId, payload, tenantId, idempotencyKey)');
     expect(source).not.toContain('<label><span>Next stage *</span>');
+  });
+
+  it('composes an honest screening assessment from reviewer findings instead of requiring the CV again', () => {
+    expect(source).toContain("import { jsPDF } from 'jspdf'");
+    expect(source).toContain('const generateScreeningReport = () => {');
+    expect(source).toContain("screening_source: ''");
+    expect(source).toContain('notes.length<60');
+    expect(source).toContain("new jsPDF({unit:'pt',format:'a4'})");
+    expect(source).toContain('Reviewer-authored record only.');
+    expect(source).toContain("selectCandidateEvidenceFile({target:{files:[file],value:''}})");
+    expect(source).toContain('screening_report_reason:notes');
+    expect(source).toContain('evidence_reference:hiringForm.screening_report_reason?');
+    expect(source).toContain('generateScreeningReport');
+    expect(source).toContain('Upload and verify');
+  });
+
+  it('opens the real interview scheduler before offering an outcome or scorecard', () => {
+    expect(source).toContain("INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Schedule interview'}");
+    expect(source).toContain("item.stage==='INTERVIEW'");
+    expect(source).toContain("setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id})");
+    expect(source).toContain("onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}");
+    expect(source).not.toContain("next:'Record interview outcome'");
+    expect(source).toContain("id:'INTERVIEW',label:'Interview stage',count:hiringLocalStageCounts.INTERVIEW||0");
+    expect(source).not.toContain("id:'INTERVIEW',label:'Interviews',count:");
+    expect(operations).toContain('setExpanded(page.items.length===0)');
+    expect(operations).toContain('No interview is booked yet.');
+    expect(operations).toContain("record.status==='IN_PROGRESS'");
+    expect(operations).toContain("typeof onRecordScorecard==='function'");
+    expect(operations).toContain('Book the session, confirm participation, conduct it');
+    expect(operations).toContain('Complete the approved interview standard first');
+    expect(operations).toContain("typeof onOpenStandards==='function'");
+    expect(source).toContain("onOpenStandards={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews');}}");
+  });
+
+  it('places interview activity above the fold without static readiness cards or unnecessary search', () => {
+    expect(source).not.toContain('aria-label="Interview operating readiness"');
+    expect(source).toContain("(hiringView!=='interviews'||shownDataset.total>5||Boolean(hiringCandidateSearch.trim()))");
+    expect(source).toContain("hiringView==='interviews' && hiringRequisitionsVerified");
+    expect(operations).toContain('data-wilsy-interview-scheduler');
+  });
+
+  it('renders canonical candidate source labels in proper case without mutating EOS source codes', () => {
+    expect(source).toContain("item.source.replaceAll('_',' ').toLowerCase().replace(/\\b\\w/g,character=>character.toUpperCase())");
+    expect(source).not.toContain("{item.source.replaceAll('_',' ').toLowerCase()}</span>");
+  });
+
+  it('replaces applicant search with a focused, tenant-bound scheduling surface', () => {
+    expect(source).toContain('data-testid="focused-interview-scheduler"');
+    expect(source).toContain('hiringLoadedCandidates.find(row=>');
+    expect(source).toContain("row.stage==='INTERVIEW'");
+    expect(source).toContain("key={'focus:'+tenantScopeKey+':'+candidate.candidate_id}");
+    expect(source).toContain('Back to applicants');
+    expect(source).toContain('(!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey!==tenantScopeKey)');
+    expect(source).not.toContain("{dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified");
+    expect(operations).toContain("expanded && status === 'VERIFIED' && plans.length===0");
+    expect(operations).toContain("expanded && status === 'VERIFIED' && plans.length>0");
   });
 
   it('stops at the original PUT failure rather than inventing an unregistered custody GET', () => {
@@ -269,7 +386,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.10.1-HR20-MISSING-CUSTODY-STOP
+ * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.

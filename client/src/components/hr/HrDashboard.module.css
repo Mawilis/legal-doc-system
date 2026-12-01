@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.17.0-HR20-CANDIDATE-LIST-INK
- * Changelog:      v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
+ * Version:        v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS
+ * Changelog:      v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
  * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
@@ -2839,3 +2839,154 @@ FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 END OF WILSY OS SOVEREIGN ARTIFACT
 */
+
+
+/* HR Director task-first operating overview — source-backed and gold-free. */
+.overview {
+  gap: 13px;
+  max-width: 1600px;
+}
+.overviewIntro {
+  min-height: 72px;
+  padding: 10px 14px;
+  background: linear-gradient(105deg,#eff6ff 0%,#f5f3ff 68%,#fff 100%);
+  border:1px solid #d3dff0;
+  border-radius:12px;
+}
+.overviewIntro h2,
+.overviewIntro h2 em {
+  color:#142e50 !important;
+  -webkit-text-fill-color:#142e50 !important;
+  font-style:normal;
+  text-transform:none !important;
+  letter-spacing:-.025em !important;
+}
+.overviewIntro .eyebrow,
+.overviewSection .eyebrow {
+  color:#6341a5 !important;
+  -webkit-text-fill-color:#6341a5 !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overviewActions .overviewPrimaryAction {
+  background:#5b21b6;
+  border-color:#5b21b6;
+  color:#fff;
+  -webkit-text-fill-color:#fff;
+}
+.overviewActions .overviewPrimaryAction:hover {background:#4c1d95;border-color:#4c1d95}
+.overviewDirectorAttention {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  border:1px solid #c4b5fd;
+  border-left:4px solid #7c3aed;
+  border-radius:11px;
+  background:#f5f3ff;
+  padding:12px 15px;
+}
+.overviewDirectorAttentionText {display:grid;gap:3;flex:1 1 350px}
+.overviewDirectorAttentionText strong {font-size:14px;color:#4c1d95;font-weight:760}
+.overviewDirectorAttentionText span {font-size:12px;line-height:1.45;color:#344460}
+.overviewDirectorAttention button {
+  border:1px solid #5b21b6;
+  background:#5b21b6;
+  color:#fff;
+  font-size:12px;
+  font-weight:750;
+  border-radius:8px;
+  padding:9px 13px;
+}
+.overviewDecisionLayout {display:block;min-width:0}
+.overviewSectionHead {margin-bottom:8px;align-items:center}
+.overviewSectionHead h3 {font-size:17px !important;color:#142e50 !important}
+.overview .peopleQueue {gap:7px}
+.overview .peopleQueueRow {padding:10px 13px;gap:10px;border-left:3px solid #8b5cf6}
+.overview .peopleQueueRow strong {font-size:13px !important}
+.overview .peopleQueueRow p {font-size:12px;line-height:1.4;margin-top:3px}
+.overview .peopleKpiGrid {border-color:#cbd7e6}
+.overview .peopleKpi {
+  min-height:82px !important;
+  padding:11px 15px !important;
+}
+.overview .peopleKpi>span {
+  font-size:12px;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  color:#344c69 !important;
+  -webkit-text-fill-color:#344c69 !important;
+}
+.overview .peopleKpi>strong {font-size:22px !important;color:#142e50 !important}
+.overview .peopleKpi>small {
+  font-size:12px !important;
+  color:#4b607a !important;
+  -webkit-text-fill-color:#4b607a !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overviewSourceDisclosure {border:1px solid #d5e0ef;border-radius:10px;background:#fff}
+.overviewSourceToggle {
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:11px 15px;
+  border:0;
+  border-radius:10px;
+  background:#f8fafc;
+  color:#1b3a5d;
+  font-size:12px;
+  font-weight:720;
+  text-align:left;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overviewSourceToggle span {color:#5b21b6;font-size:12px}
+.overviewSourceInner {padding:12px 14px}
+.overviewRecovery {border-left-color:#7c3aed !important}
+.overviewRecovery button:focus-visible,
+.overviewDirectorAttention button:focus-visible,
+.overviewSourceToggle:focus-visible,
+.overviewActions button:focus-visible {
+  outline:3px solid #2563eb !important;
+  outline-offset:2px !important;
+}
+@media (max-width:680px) {
+  .overviewIntro {align-items:flex-start}
+  .overviewDirectorAttention button {width:100%}
+  .overview .peopleKpiGrid {grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
+
+
+.overviewDirectorPlanRows {
+  width:100%;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap:7px;
+}
+.overviewDirectorPlanRow {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:space-between;
+  text-align:left;
+  background:#fff;
+  border:1px solid #c4b5fd;
+  border-radius:8px;
+  padding:10px 12px;
+  color:#172f4c;
+}
+.overviewDirectorPlanRow span {display:grid;gap:4px;min-width:0}
+.overviewDirectorPlanRow strong {font-size:13px;color:#172f4c}
+.overviewDirectorPlanRow small {
+  font-size:12px;
+  color:#5b21b6;
+  -webkit-text-fill-color:#5b21b6;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  line-height:1.4;
+}
+.overviewDirectorPlanRow:focus-visible {outline:3px solid #2563eb;outline-offset:2px}
