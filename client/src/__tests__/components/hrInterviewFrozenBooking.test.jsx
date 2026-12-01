@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL
+ * VERSION: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
+ * CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
+ * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE certifies the first-session scheduler auto-opens from the real empty register while approved plans and absent-plan denial remain mandatory.
  * HISTORICAL CHANGELOG: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE matches explicit local timezone labels instead of assuming unlabeled dates.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER exercises role plan
@@ -59,7 +60,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 
   it('sends the exact approved plan ID and immutable digest in a real booking command',async()=>{
     mount();
-    await screen.findByText(/No interview has been initiated/);
+    await screen.findByText(/No interview is booked yet/);
     expect(screen.getByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
     expect(screen.getByLabelText(/^Approved interview assessment plan/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^Approved interview assessment plan/),{
@@ -89,21 +90,24 @@ describe('HR19 frozen source-assessment booking',()=>{
     await screen.findByText(/Interview draft created and verified in EOS/);
   });
 
-  it('cannot create an interview without approved scoring standards',async()=>{
+  it('offers approval as the first action without an unsaveable scheduler',async()=>{
     service.getHiringInterviewPlans.mockResolvedValue([]);
-    mount();
-    await screen.findByText(/No interview has been initiated/);
-    expect(screen.getByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Approved interview assessment plan/)).toBeInTheDocument();
-    expect(screen.getByText(/Prepare and independently approve the role/))
-      .toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    const onOpenStandards=vi.fn();
+    render(<HrInterviewOperationsWorkspace tenantId={tenant}
+      principalId="manager-A" scopeKey="TENANT-A:manager-A"
+      candidate={candidate} onOpenStandards={onOpenStandards}/>);
+    await screen.findByText('Complete the approved interview standard first');
+    expect(screen.getByRole('region',{name:'Interview booking prerequisite'})).toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Save interview draft'})).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Approved interview assessment plan/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Prepare interview standards'}));
+    expect(onOpenStandards).toHaveBeenCalledTimes(1);
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL
+ * VERSION: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
