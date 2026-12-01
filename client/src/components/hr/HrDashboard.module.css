@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.2-HR-DIRECTOR-ALERT-CONTRAST
- * Changelog:      v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
+ * Version:        v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE
+ * Changelog:      v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE replaces oversized purple review strips with compact neutral task rows and forces legible sentence-case calendar status against inherited legacy styles.\n * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
  * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
@@ -3008,3 +3008,155 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   line-height:1.4;
 }
 .overviewDirectorPlanRow:focus-visible {outline:3px solid #2563eb;outline-offset:2px}
+
+
+/* HR21 Director task-first appearance: neutral source surface, amber pending only. */
+.overview .overviewDirectorAttention {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px 16px;
+  padding:12px 15px !important;
+  background:#ffffff !important;
+  border:1px solid #cbd5e1 !important;
+  border-left:3px solid #a16207 !important;
+  box-shadow:none !important;
+  border-radius:10px !important;
+}
+.overview .overviewDirectorAttentionText {
+  min-width:0;
+  display:grid;
+  gap:3px;
+}
+.overview .overviewDirectorAttentionText strong {
+  color:#17324d !important;
+  -webkit-text-fill-color:#17324d !important;
+  font-size:14px !important;
+  line-height:1.35 !important;
+  font-weight:750 !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewDirectorAttentionText span {
+  color:#475569 !important;
+  -webkit-text-fill-color:#475569 !important;
+  font-size:12px !important;
+  line-height:1.4 !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewDirectorAttention > button {
+  min-height:36px;
+  max-width:100%;
+  align-self:center;
+  padding:7px 11px !important;
+  border:1px solid #9db1ca !important;
+  border-radius:7px !important;
+  background:#ffffff !important;
+  color:#17436f !important;
+  -webkit-text-fill-color:#17436f !important;
+  font-size:12px !important;
+  box-shadow:none !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewDirectorAttention > button:hover {
+  background:#eff6ff !important;
+  border-color:#376da3 !important;
+}
+.overview .overviewDirectorPlanRows {
+  grid-column:1 / -1;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:0;
+  border-top:1px solid #e2e8f0;
+  width:100%;
+}
+.overview .overviewDirectorPlanRow {
+  display:flex;
+  min-height:46px;
+  width:100%;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 4px !important;
+  border:0 !important;
+  border-bottom:1px solid #e2e8f0 !important;
+  border-radius:0 !important;
+  background:#ffffff !important;
+  color:#17324d !important;
+  -webkit-text-fill-color:#17324d !important;
+  text-align:left;
+  box-shadow:none !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewDirectorPlanRow:last-child {border-bottom:0 !important}
+.overview .overviewDirectorPlanRow:hover {background:#f5f9ff !important}
+.overview .overviewDirectorPlanRow > span {display:grid;gap:2px;min-width:0}
+.overview .overviewDirectorPlanRow strong {
+  color:#17324d !important;
+  -webkit-text-fill-color:#17324d !important;
+  font-size:13px !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewDirectorPlanRow small {
+  color:#92400e !important;
+  -webkit-text-fill-color:#92400e !important;
+  opacity:1 !important;
+  font-size:12px !important;
+  line-height:1.35;
+  font-weight:650;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overview .overviewDirectorPlanRow:focus-visible,
+.overview .overviewDirectorAttention > button:focus-visible {
+  outline:3px solid #2563eb !important;
+  outline-offset:2px !important;
+}
+/* Calendar enrollment is a task control, not a full-width legal disclaimer. */
+.overview section[aria-label="Interview calendar connections"] {
+  background:#ffffff !important;
+  border:1px solid #cbd5e1 !important;
+  color:#17324d !important;
+  padding:12px 15px !important;
+  gap:7px !important;
+}
+.overview section[aria-label="Interview calendar connections"] strong,
+.overview section[aria-label="Interview calendar connections"] span,
+.overview section[aria-label="Interview calendar connections"] small,
+.overview section[aria-label="Interview calendar connections"] p {
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  text-shadow:none !important;
+  opacity:1 !important;
+}
+.overview section[aria-label="Interview calendar connections"] small {
+  color:#475569 !important;
+  -webkit-text-fill-color:#475569 !important;
+  font-size:12px !important;
+  font-weight:450 !important;
+  display:block;
+}
+.overview section[aria-label="Interview calendar connections"] p[role="status"] {
+  color:#92400e !important;
+  -webkit-text-fill-color:#92400e !important;
+}
+.overview section[aria-label="Interview calendar connections"] p[role="alert"] {
+  color:#991b1b !important;
+  -webkit-text-fill-color:#991b1b !important;
+}
+.overview section[aria-label="Interview calendar connections"] button {
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  -webkit-text-fill-color:#173b6b !important;
+}
+.overview section[aria-label="Interview calendar connections"] button:focus-visible {
+  outline:3px solid #2563eb !important;
+  outline-offset:2px !important;
+}
+@media (max-width:680px) {
+  .overview .overviewDirectorAttention {grid-template-columns:minmax(0,1fr)}
+  .overview .overviewDirectorAttention > button {width:auto;justify-self:start}
+}
