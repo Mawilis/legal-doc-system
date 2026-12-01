@@ -1,5 +1,5 @@
 """TITLE: WILSY HR21 read-only OAuth custody readiness check.
-VERSION: v1.2.0-HR21-KMS-ERROR-PRECISION
+VERSION: v1.2.1-HR21-PYTHON-SYNTAX-REPAIR
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Check actual MongoDB majority-write capability and KMS key metadata
 without creating calendar records, retrieving OAuth secrets or claiming consent.
@@ -18,7 +18,8 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution.
 from __future__ import annotations
 
 import os
-from typing import Any\nfrom tools.eos.saas.hr.interview_calendar_kms_roundtrip import classify_aws_kms_error
+from typing import Any
+from tools.eos.saas.hr.interview_calendar_kms_roundtrip import classify_aws_kms_error
 
 
 def inspect_custody(*, database: Any, kms_client: Any, key_id: str
@@ -118,7 +119,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_custody_preflight.py
-# VERSION: v1.2.0-HR21-KMS-ERROR-PRECISION
+# VERSION: v1.2.1-HR21-PYTHON-SYNTAX-REPAIR
 # AUTHORITY BOUNDARY: Read-only diagnostics; live custody remains independent.
 # TENANT POSTURE: No tenant reads, no database mutation.
 # FAIL-CLOSED POSTURE: Missing replica set/key blocks readiness.
