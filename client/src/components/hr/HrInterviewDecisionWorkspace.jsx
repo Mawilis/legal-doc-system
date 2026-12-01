@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS
+ * VERSION: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: HrDashboard, exact-tenant hrService and EOS
  *                           interview evidence/decision router.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
+ * CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
  *            stage-aware reviewer and checker tasks with immutable proof readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque candidate/scorecard references only;
@@ -122,11 +122,13 @@ export default function HrInterviewDecisionWorkspace({
         hrService.getHiringInterviewRecommendations(candidateId, nextId, tenantId),
         hrService.getHiringInterviewScorecards(candidateId, tenantId,
           {limit:100,offset:0}),
+        hrService.getHiringInterviewRoundScorecards(candidateId, tenantId,
+          {limit:100,offset:0}),
       ];
       const results = await Promise.all(requests);
       if (generation !== fence.current) return;
       setReviews(results[0].items);
-      setScorecards(results[1].items);
+      setScorecards([...results[1].items,...results[2].items]);
       let prior = null;
       if (source.status === 'COMPLETED') {
         try {
@@ -340,8 +342,10 @@ export default function HrInterviewDecisionWorkspace({
               <select required style={base} value={scorecardId}
                 onChange={e=>{setScorecardId(e.target.value);commandKey.current=null;}}>
                 <option value="">Select recorded scorecard</option>
-                {scored.map(row=><option key={row.scorecard_id} value={row.scorecard_id}>
-                  {row.scorecard_id}
+                {scored.filter(row=>!row.interview_id||(
+                  row.interview_id===selectedId && row.interview_revision===selected?.revision
+                )).map(row=><option key={row.scorecard_id} value={row.scorecard_id}>
+                  {row.scorecard_id} {row.plan_id?'· Approved plan v'+row.plan_version:''}
                 </option>)}
               </select>
             </label>
@@ -404,7 +408,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS
+ * VERSION: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
