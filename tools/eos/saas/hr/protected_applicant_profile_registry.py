@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected applicant profile custody registry.
-VERSION: v1.2.0-REQUISITION-BOUND-PII-CUSTODY
+VERSION: v1.3.1-HR19-STRICT-E164-REGEX-REPAIR
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Store encrypted applicant identity/contact records with exact-tenant
          transaction and immutable non-PII command evidence.
@@ -8,7 +8,7 @@ COLLABORATION / OWNERSHIP: Python EOS hiring lifecycle router owns authenticatio
     authorization, approved-headcount admission and command transaction.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v1.2.0-REQUISITION-BOUND-PII-CUSTODY — Binds encrypted applicant profiles, event replays and cryptographic scope to the exact approved requisition; cross-requisition candidates fail closed.
+  v1.3.1-HR19-STRICT-E164-REGEX-REPAIR — Binds encrypted applicant profiles, event replays and cryptographic scope to the exact approved requisition; cross-requisition candidates fail closed.
   v1.1.0-CRYPTOGRAPHIC-BINDING-CERT — Requires KMS decrypt and canonical payload validation before binding a profile to a candidate; hashes tenant/profile identifiers in KMS context to avoid exposing raw scope metadata in CloudTrail.
   v1.0.0-ENCRYPTED-APPLICANT-CUSTODY — Introduces KMS-encrypted applicant profile
   custody and exact-tenant, event-backed idempotent creation and binding reads.
@@ -38,7 +38,7 @@ from bson.binary import Binary
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.2.0-REQUISITION-BOUND-PII-CUSTODY"
+VERSION = "v1.3.1-HR19-STRICT-E164-REGEX-REPAIR"
 PROFILE_COLLECTION = "wilsy_hr_protected_applicant_profiles"
 PROFILE_EVENT_COLLECTION = "wilsy_hr_protected_applicant_profile_events"
 SCHEMA = "wilsy.hr.applicant_profile.v1"
@@ -91,6 +91,10 @@ def _profile_bytes(fields: object) -> bytes:
             raise ApplicantProfileError("APPLICANT_PROFILE_FIELDS_INVALID")
         if any(ord(character) < 32 for character in value):
             raise ApplicantProfileError("APPLICANT_PROFILE_FIELDS_INVALID")
+    # When a telephone is supplied, all clients must send canonical E.164.
+    # No country/identity is inferred and an omitted phone remains valid.
+    if "contact_phone" in fields and re.fullmatch(r"\+[1-9]\d{1,14}", fields["contact_phone"]) is None:
+        raise ApplicantProfileError("APPLICANT_PROFILE_PHONE_E164_REQUIRED")
     email = fields["contact_email"]
     if (
         len(email) > 254 or "@" not in email or
@@ -330,7 +334,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/protected_applicant_profile_registry.py
-# VERSION: v1.2.0-REQUISITION-BOUND-PII-CUSTODY
+# VERSION: v1.3.1-HR19-STRICT-E164-REGEX-REPAIR
 # AUTHORITY BOUNDARY: Caller-owned EOS IAM and transaction; registry never grants access.
 # TENANT POSTURE: Exact-tenant idempotent writes, reads, KMS context and binding checks.
 # FAIL-CLOSED POSTURE: Missing KMS, malformed ciphertext, diverging replays or absent custody reject.

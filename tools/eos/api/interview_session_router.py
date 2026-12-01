@@ -1,0 +1,1067 @@
+"""TITLE: WILSY EOS governed interview session HTTP operations.
+VERSION: v1.11.1-HR20-LEGACY-CLOSURE-PROOF
+AUTHORITY: Wilsy OS Core Governance.
+EPITOME: Authorize exact-tenant interview booking commands against current
+    candidate and approved requisition truth and preserve scorecard separation.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/interview_session_router.py
+COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
+    reuses canonical candidate, headcount and interview session registries.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.11.1-HR20-LEGACY-CLOSURE-PROOF inspects the exact recommendation scorecard ID for legacy versus round schema, preserving verified exact-lookup and fingerprint checks without requiring an absent legacy field.
+HISTORICAL CHANGELOG: v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION requires an independently approved frozen job plan at new booking, preserves plan on reschedule, and rejects round scoring against any substituted plan version.\nHISTORICAL CHANGELOG: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS rejects new reviewer recommendations from historic ISC scorecards; only approved-plan exact-round IRS evidence can authorize new decision.\nHISTORICAL CHANGELOG: v1.10.1-HR19-STRICT-ROUND-RATINGS rejects float, string, bool and out-of-band round ratings at Pydantic HTTP admission.\nHISTORICAL CHANGELOG: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF validates exact-session V2 scorecard proof for reviewer recommendations and all-panel completion while retaining historical V1 receipts.\nHISTORICAL CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.\nHISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.\nHISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.\nHISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+    detail, paged read, status and reschedule commands with exact tenant,
+    revision, evidence and independent source currentness checks.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No exposed applicant PII, meeting credentials,
+    narrative notes or artificial notification receipts.
+TENANT BOUNDARY: All authentication, registry transactions and source reads
+    use the caller's exact tenant and never accept tenant IDs from request body.
+AUTHORITY BOUNDARY: Existing canonical candidate transition/read capabilities
+    guard operations. Current panel sources must independently verify active eligibility and grants;
+    panel membership must be current and independently IAM-granted;
+    otherwise fail closed. A schedule is not a delivered invitation,
+    confirmation is an internal assertion, and completion is not selection.
+FINANCIAL AUTHORITY BOUNDARY: No FTE/monetary commitment or execution.
+TRANSACTION BOUNDARY: Caller-owned majority/snapshot Mongo transactions.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from hashlib import sha3_512
+import json
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+from pymongo.read_concern import ReadConcern
+from pymongo.read_preferences import ReadPreference
+from pymongo.write_concern import WriteConcern
+
+from tools.eos.api.tenant_authorization_http import (
+    RequireTenantAuthorization, TenantAuthorizationContext,
+)
+from tools.eos.kernel.db import get_client, get_database
+from tools.eos.saas.domain.hiring_lifecycle import CandidateStage
+from tools.eos.saas.domain.headcount_requisition import RequisitionStatus
+from tools.eos.saas.hr.hiring_lifecycle_registry import (
+    HiringLifecycleRegistry, HiringLifecycleNotFound, HiringLifecycleRegistryError,
+    CANDIDATE_COLLECTION, OFFER_COLLECTION, EVENT_COLLECTION,
+)
+from tools.eos.saas.hr.headcount_requisition_registry import (
+    HeadcountRequisitionRegistry, HeadcountRequisitionNotFound,
+    HeadcountRequisitionRegistryError, COLLECTION as HEADCOUNT_COLLECTION,
+    EVENT_COLLECTION as HEADCOUNT_EVENTS,
+)
+from tools.eos.saas.hr.interview_contact_consent_registry import (
+    InterviewContactConsentRegistry, InterviewConsentError,
+    COLLECTION as CONTACT_CONSENTS,
+    EVENT_COLLECTION as CONTACT_CONSENT_EVENTS,
+)
+from tools.eos.saas.hr.interview_invitation_outbox import (
+    InterviewInvitationOutbox, InterviewInvitationError,
+    InterviewInvitationConflict, InterviewInvitationNotFound,
+    COLLECTION as INVITATION_COLLECTION,
+    EVENT_COLLECTION as INVITATION_EVENTS,
+)
+from tools.eos.saas.hr.offer_candidate_session_admission import (
+    CandidatePortalSessionAdmission,
+)
+from tools.eos.saas.hr.interview_attendance_registry import (
+    InterviewPanelAttendanceRegistry, InterviewAttendanceError,
+    InterviewAttendanceConflict, COLLECTION as ATTENDANCE_COLLECTION,
+    EVENT_COLLECTION as ATTENDANCE_EVENTS,
+)
+from tools.eos.saas.hr.interview_outcome_registry import (
+    InterviewOutcomeRegistry, InterviewOutcomeConflict, InterviewOutcomeError,
+    InterviewOutcomeNotFound,
+    REVIEW_COLLECTION, SELECTION_COLLECTION, EVENT_COLLECTION as OUTCOME_EVENTS,
+)
+from tools.eos.saas.hr.interview_panel_authority import (
+    verify_interview_panel, InterviewPanelDenied, InterviewPanelUnavailable,
+)
+from tools.eos.saas.hr.interview_scorecard_registry import (
+    InterviewScorecardRegistry, InterviewScorecardError,
+    COLLECTION as SCORECARD_COLLECTION, EVENT_COLLECTION as SCORECARD_EVENTS,
+)
+from tools.eos.saas.domain.candidate_evidence import CandidateEvidenceKind
+from tools.eos.saas.hr.candidate_evidence_registry import (
+    CandidateEvidenceRegistry, CandidateEvidenceRegistryNotFound,
+    COLLECTION as CANDIDATE_EVIDENCE_COLLECTION,
+    EVENT_COLLECTION as CANDIDATE_EVIDENCE_EVENTS,
+)
+from tools.eos.saas.hr.interview_assessment_plan_registry import (
+    InterviewAssessmentPlanRegistry, InterviewPlanError, InterviewPlanNotFound,
+    COLLECTION as ASSESSMENT_PLANS, EVENT_COLLECTION as ASSESSMENT_PLAN_EVENTS,
+)
+from tools.eos.saas.hr.interview_round_scorecard_registry import (
+    InterviewRoundScorecardRegistry, InterviewRoundScorecardError,
+    InterviewRoundScorecardConflict, InterviewRoundScorecardNotFound,
+    COLLECTION as ROUND_SCORECARDS, EVENT_COLLECTION as ROUND_SCORECARD_EVENTS,
+)
+from tools.eos.saas.hr.interview_session_registry import (
+    InterviewSessionRegistry, InterviewSessionError, InterviewSessionConflict,
+    InterviewSessionNotFound, COLLECTION as SESSION_COLLECTION,
+    EVENT_COLLECTION as SESSION_EVENTS,
+)
+
+VERSION = "v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION"
+router = APIRouter(tags=["Hiring Interviews"])
+
+_READ = RequireTenantAuthorization(
+    "hr:hiring_candidate:read", "hr_hiring_candidate_read",
+    platform_employer_permission_id="platform_employer:hiring_candidate:read",
+    platform_employer_operation="platform_employer_hiring_candidate_read",
+)
+_WRITE = RequireTenantAuthorization(
+    "hr:hiring_candidate:transition", "hr_hiring_candidate_transition",
+    platform_employer_permission_id="platform_employer:hiring_candidate:transition",
+    platform_employer_operation="platform_employer_hiring_candidate_transition",
+)
+
+_SELECTION_DECIDE = RequireTenantAuthorization(
+    "hr:interview_selection:decide", "hr_interview_selection_decide",
+    platform_employer_permission_id="platform_employer:interview_selection:decide",
+    platform_employer_operation="platform_employer_interview_selection_decide",
+)
+
+
+class StrictBody(BaseModel):
+    """Reject extra command fields, especially forged tenant, actor or time."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class InterviewBooking(StrictBody):
+    """Client booking proposal; only EOS persists its authoritative source ID."""
+
+    interview_type: str = Field(min_length=1, max_length=80)
+    channel: Literal["VIDEO", "PHONE", "ONSITE"]
+    location_reference: str = Field(min_length=1, max_length=180)
+    starts_at: datetime
+    ends_at: datetime
+    panel_principal_ids: list[str] = Field(min_length=1, max_length=12)
+    competency_codes: list[str] = Field(min_length=1, max_length=24)
+    assessment_plan_id: str | None = Field(
+        default=None, pattern=r"^IAP-[A-F0-9]{32}$",
+    )
+    assessment_plan_fingerprint: str | None = Field(
+        default=None, pattern=r"^[a-f0-9]{128}$",
+    )
+
+
+class InterviewCreate(StrictBody):
+    """Requisition and candidate revision must match exact current source."""
+
+    requisition_id: str = Field(min_length=1, max_length=180)
+    expected_candidate_revision: int = Field(strict=True, ge=1)
+    booking: InterviewBooking
+
+
+class InterviewTransition(StrictBody):
+    """Revision/CAS protected transition; no externally asserted delivery."""
+
+    expected_revision: int = Field(strict=True, ge=1)
+    target_status: Literal[
+        "SCHEDULED", "CONFIRMED", "IN_PROGRESS", "COMPLETED",
+        "CANCELLED", "NO_SHOW",
+    ]
+    reason_code: str = Field(min_length=1, max_length=120)
+    replacement_booking: InterviewBooking | None = None
+
+
+class PanelAttendanceBody(StrictBody):
+    """Own attendance status, never candidate RSVP or another actor's response."""
+
+    expected_interview_revision: int = Field(strict=True, ge=1)
+    expected_attendance_revision: int | None = Field(default=None, strict=True, ge=1)
+    status: Literal["CONFIRMED", "DECLINED", "ATTENDED", "NO_SHOW"]
+    reason_code: str = Field(min_length=1, max_length=120)
+
+
+class RoundScorecardCreate(StrictBody):
+    """Source-plan-bound per-interview review with protected assessment evidence."""
+
+    expected_candidate_revision: int = Field(strict=True, ge=1)
+    expected_interview_revision: int = Field(strict=True, ge=1)
+    plan_id: str = Field(pattern=r"^IAP-[A-F0-9]{32}$")
+    scores: dict[str, Annotated[int, Field(strict=True, ge=1, le=5)]]
+    evidence_reference: str = Field(
+        pattern=r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
+    )
+    evidence_fingerprint: str = Field(pattern=r"^[a-f0-9]{128}$")
+
+
+class InterviewRecommendationBody(StrictBody):
+    """A reviewer judgment backed by exact verified immutable scorecard."""
+
+    scorecard_id: str = Field(min_length=1, max_length=100)
+    recommendation: Literal["ADVANCE", "HOLD", "DECLINE"]
+    reason_code: str = Field(min_length=1, max_length=120)
+
+
+class InterviewSelectionBody(StrictBody):
+    """Independent HR Director decision with current candidate source revision."""
+
+    expected_candidate_revision: int = Field(strict=True, ge=1)
+    decision: Literal["APPROVE", "REJECT"]
+    reason_code: str = Field(min_length=1, max_length=120)
+
+
+def _source_transaction(callback, *, mutate: bool) -> object:
+    """Own one snapshot transaction with stable structured failures.
+
+    Index DDL occurs outside transactions. No untrusted tenant/actor parameters
+    can be substituted into the authenticated request context.
+    """
+    client, db = get_client(), get_database()
+    if client is None or db is None:
+        raise HTTPException(status_code=503, detail="INTERVIEW_DATABASE_UNAVAILABLE")
+    options = {
+        "write_concern": WriteConcern(w="majority", j=True),
+        "read_concern": ReadConcern("majority"),
+    }
+    sessions = InterviewSessionRegistry(
+        db.get_collection(SESSION_COLLECTION, **options),
+        db.get_collection(SESSION_EVENTS, **options),
+    )
+    hiring = HiringLifecycleRegistry(
+        db.get_collection(CANDIDATE_COLLECTION, **options),
+        db.get_collection(OFFER_COLLECTION, **options),
+        db.get_collection(EVENT_COLLECTION, **options),
+    )
+    requisitions = HeadcountRequisitionRegistry(
+        db.get_collection(HEADCOUNT_COLLECTION, **options),
+        db.get_collection(HEADCOUNT_EVENTS, **options),
+    )
+    try:
+        if mutate:
+            InterviewSessionRegistry.ensure_indexes(
+                db.get_collection(SESSION_COLLECTION),
+                db.get_collection(SESSION_EVENTS),
+            )
+            InterviewOutcomeRegistry.ensure_indexes(
+                db.get_collection(REVIEW_COLLECTION),
+                db.get_collection(SELECTION_COLLECTION),
+                db.get_collection(OUTCOME_EVENTS),
+            )
+            InterviewPanelAttendanceRegistry.ensure_indexes(
+                db.get_collection(ATTENDANCE_COLLECTION),
+                db.get_collection(ATTENDANCE_EVENTS),
+            )
+            InterviewInvitationOutbox.ensure_indexes(
+                db.get_collection(INVITATION_COLLECTION),
+                db.get_collection(INVITATION_EVENTS),
+            )
+            InterviewRoundScorecardRegistry.ensure_indexes(
+                db.get_collection(ROUND_SCORECARDS),
+                db.get_collection(ROUND_SCORECARD_EVENTS),
+            )
+        with client.start_session() as session:
+            return session.with_transaction(
+                lambda tx: callback(sessions, hiring, requisitions, tx),
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+    except InterviewInvitationConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except InterviewInvitationNotFound as error:
+        raise HTTPException(status_code=404, detail=error.code) from error
+    except (InterviewInvitationError, InterviewConsentError) as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+    except InterviewAttendanceConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except InterviewAttendanceError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+    except InterviewRoundScorecardNotFound as error:
+        raise HTTPException(status_code=404, detail=error.code) from error
+    except InterviewRoundScorecardConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except InterviewRoundScorecardError as error:
+        status = 422 if error.code.endswith(("_INVALID","_INCOMPLETE","_REQUIRED")) else 503
+        raise HTTPException(status_code=status, detail=error.code) from error
+    except (InterviewPlanError, CandidateEvidenceRegistryNotFound) as error:
+        raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_PLAN_OR_EVIDENCE_INVALID") from error
+    except InterviewOutcomeConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except InterviewOutcomeError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+    except InterviewSessionNotFound as error:
+        raise HTTPException(status_code=404, detail=error.code) from error
+    except (HiringLifecycleNotFound, HeadcountRequisitionNotFound) as error:
+        raise HTTPException(status_code=404, detail="INTERVIEW_SOURCE_NOT_FOUND") from error
+    except InterviewSessionConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except InterviewSessionError as error:
+        status = 422 if error.code.endswith((
+            "_INVALID", "_REQUIRED", "_DUPLICATE",
+        )) else 503
+        raise HTTPException(status_code=status, detail=error.code) from error
+    except (HiringLifecycleRegistryError, HeadcountRequisitionRegistryError) as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="INTERVIEW_TRANSACTION_UNAVAILABLE") from error
+
+
+def _admit_candidate(
+    hiring: HiringLifecycleRegistry,
+    requisitions: HeadcountRequisitionRegistry,
+    *, tenant: str, candidate_id: str, expected_revision: int,
+    requisition_id: str, tx: object,
+) -> None:
+    """Enforce actual INTERVIEW-stage candidate and approved headcount source."""
+    candidate = hiring.get_candidate(
+        tenant_id=tenant, candidate_id=candidate_id, session=tx,
+    )
+    if (candidate.stage is not CandidateStage.INTERVIEW
+            or candidate.revision != expected_revision
+            or candidate.requisition_id != requisition_id):
+        raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_SOURCE_NOT_CURRENT")
+    requisition = requisitions.get(
+        tenant_id=tenant, requisition_id=requisition_id, session=tx,
+    )
+    if requisition.status is not RequisitionStatus.APPROVED:
+        raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_REQUISITION_REQUIRED")
+
+
+def _admit_panel(booking: InterviewBooking, actor: str) -> None:
+    """Verify request shape; durable panel authority requires caller transaction."""
+    if not isinstance(actor, str) or not actor:
+        raise HTTPException(status_code=403, detail="INTERVIEW_PANEL_AUTHORITY_REQUIRED")
+    if (len(set(booking.panel_principal_ids)) != len(booking.panel_principal_ids)
+        or not booking.panel_principal_ids):
+        raise HTTPException(status_code=422, detail="INTERVIEW_PANEL_INVALID")
+
+
+def _verify_panel_current(booking: InterviewBooking, tenant: str, tx: object) -> None:
+    """Recheck every exact-tenant principal's active membership/capacity/grant."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_SOURCE_UNAVAILABLE")
+    try:
+        verify_interview_panel(
+            database=db, tenant_id=tenant,
+            principal_ids=booking.panel_principal_ids, session=tx,
+            platform_employer=tenant == "WILSYTENANT-4CD2FZ4O",
+        )
+    except InterviewPanelDenied as error:
+        raise HTTPException(status_code=403, detail="INTERVIEW_PANEL_AUTHORITY_DENIED") from error
+    except InterviewPanelUnavailable as error:
+        raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_SOURCE_UNAVAILABLE") from error
+
+
+def _verified_scorecard(*, db, tenant: str, candidate: str,
+                        scorecard_id: str, tx: object) -> dict[str, object]:
+    """Verify exact immutable V2 round or historical V1 record without inference."""
+    if scorecard_id.startswith("IRS-"):
+        return InterviewRoundScorecardRegistry(
+            db[ROUND_SCORECARDS], db[ROUND_SCORECARD_EVENTS],
+        ).get(tenant_id=tenant, candidate_id=candidate, scorecard_id=scorecard_id,
+              session=tx)
+    if scorecard_id.startswith("ISC-"):
+        return InterviewScorecardRegistry(
+            db[SCORECARD_COLLECTION], db[SCORECARD_EVENTS],
+        ).get(tenant_id=tenant, candidate_id=candidate,
+              scorecard_id=scorecard_id, session=tx)
+    raise HTTPException(status_code=422, detail="INTERVIEW_SCORECARD_ID_INVALID")
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/round-scorecards", status_code=201)
+async def record_interview_round_scorecard(
+    candidate_id: str, interview_id: str, body: RoundScorecardCreate,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Record per-round scores only under current panel and approved job policy.
+
+    This command is independent from generic candidate-stage transition. It
+    cannot select, offer, employ or grant interviewer access. All source checks
+    and protected evidence read occur inside the same EOS transaction.
+    """
+
+    def command(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_ROUND_SESSION_NOT_FOUND")
+        if (interview["status"] != "IN_PROGRESS"
+            or interview["candidate_revision"] != body.expected_candidate_revision
+            or interview["revision"] != body.expected_interview_revision):
+            raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_SOURCE_NOT_CURRENT")
+        actor = context.identity.identity_id
+        if actor not in interview["booking"]["panel_principal_ids"]:
+            raise HTTPException(status_code=403, detail="INTERVIEW_ROUND_REVIEWER_NOT_ASSIGNED")
+        _verify_panel_current(
+            InterviewBooking.model_validate(interview["booking"]), context.tenant_id, tx,
+        )
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=body.expected_candidate_revision,
+            requisition_id=interview["requisition_id"], tx=tx,
+        )
+        db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_ROUND_SOURCE_UNAVAILABLE")
+        approved = InterviewAssessmentPlanRegistry(
+            db[ASSESSMENT_PLANS],db[ASSESSMENT_PLAN_EVENTS],
+        ).get(tenant_id=context.tenant_id,plan_id=body.plan_id,session=tx)
+        if (approved["status"] != "APPROVED"
+            or approved["requisition_id"] != interview["requisition_id"]
+            or interview["booking"].get("assessment_plan_id") != approved["plan_id"]
+            or interview["booking"].get("assessment_plan_fingerprint") != approved["rubric_fingerprint"]):
+            raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ROLE_PLAN_REQUIRED")
+        if set(interview["booking"]["competency_codes"]) != {
+            entry["code"] for entry in approved["criteria"]
+        }:
+            raise HTTPException(status_code=409, detail="INTERVIEW_PLAN_COMPETENCIES_MISMATCH")
+        identity = body.evidence_reference.removeprefix("candidate-evidence://")
+        evidence_id,_,evidence_version_id=identity.partition("/")
+        custody=CandidateEvidenceRegistry(
+            db[CANDIDATE_EVIDENCE_COLLECTION],db[CANDIDATE_EVIDENCE_EVENTS],
+        ).get(
+            tenant_id=context.tenant_id,candidate_id=candidate_id,
+            evidence_id=evidence_id,evidence_version_id=evidence_version_id,session=tx,
+        )
+        if (custody.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
+            or custody.content_digest_sha3_512 != body.evidence_fingerprint):
+            raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_EVIDENCE_NOT_VERIFIED")
+        return InterviewRoundScorecardRegistry(
+            db[ROUND_SCORECARDS],db[ROUND_SCORECARD_EVENTS],
+        ).record(
+            tenant_id=context.tenant_id,candidate_id=candidate_id,
+            requisition_id=interview["requisition_id"],
+            candidate_revision=body.expected_candidate_revision,
+            interview_id=interview_id,
+            interview_revision=body.expected_interview_revision,
+            reviewer_principal_id=actor,approved_plan=approved,
+            scores=body.scores,evidence_reference=body.evidence_reference,
+            evidence_fingerprint=body.evidence_fingerprint,
+            idempotency_key=idempotency_key,session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interview-round-scorecards")
+async def list_interview_round_scorecards(
+    candidate_id: str, limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1000000),
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read bounded exact-tenant per-round candidate scorecards with readback."""
+
+    def query(sessions,hiring,requisitions,tx):
+        hiring.get_candidate(tenant_id=context.tenant_id,candidate_id=candidate_id,session=tx)
+        db=get_database()
+        if db is None:
+            raise HTTPException(status_code=503,detail="INTERVIEW_ROUND_SOURCE_UNAVAILABLE")
+        return InterviewRoundScorecardRegistry(
+            db[ROUND_SCORECARDS],db[ROUND_SCORECARD_EVENTS],
+        ).list_candidate(
+            tenant_id=context.tenant_id,candidate_id=candidate_id,
+            limit=limit,offset=offset,session=tx,
+        )
+
+    return _source_transaction(query,mutate=False)
+
+
+@router.get("/candidates/{candidate_id}/interview-round-scorecards/{scorecard_id}")
+async def read_interview_round_scorecard(
+    candidate_id: str, scorecard_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read a fingerprint-sealed exact interview assessment without PII."""
+
+    def query(sessions,hiring,requisitions,tx):
+        hiring.get_candidate(tenant_id=context.tenant_id,candidate_id=candidate_id,session=tx)
+        db=get_database()
+        if db is None:
+            raise HTTPException(status_code=503,detail="INTERVIEW_ROUND_SOURCE_UNAVAILABLE")
+        return InterviewRoundScorecardRegistry(
+            db[ROUND_SCORECARDS],db[ROUND_SCORECARD_EVENTS],
+        ).get(
+            tenant_id=context.tenant_id,candidate_id=candidate_id,
+            scorecard_id=scorecard_id,session=tx,
+        )
+
+    return _source_transaction(query,mutate=False)
+
+
+def _require_booking_approved_plan(
+    booking: InterviewBooking, *, db, tenant: str, requisition_id: str, tx: object,
+) -> dict[str, object]:
+    """Admit only approved exact-source job standards frozen on the session."""
+    if not booking.assessment_plan_id or not booking.assessment_plan_fingerprint:
+        raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ASSESSMENT_PLAN_REQUIRED")
+    try:
+        approved = InterviewAssessmentPlanRegistry(
+            db[ASSESSMENT_PLANS],db[ASSESSMENT_PLAN_EVENTS],
+        ).get(tenant_id=tenant,plan_id=booking.assessment_plan_id,session=tx)
+    except (InterviewPlanError, InterviewPlanNotFound) as error:
+        raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ASSESSMENT_PLAN_NOT_CURRENT") from error
+    if (approved["requisition_id"] != requisition_id
+        or approved["status"] != "APPROVED"
+        or approved["rubric_fingerprint"] != booking.assessment_plan_fingerprint
+        or set(booking.competency_codes) != {x["code"] for x in approved["criteria"]}):
+        raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ASSESSMENT_PLAN_MISMATCH")
+    return approved
+
+
+@router.post("/candidates/{candidate_id}/interviews", status_code=201)
+async def create_interview(
+    candidate_id: str,
+    body: InterviewCreate,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Create source-backed DRAFT; no invitations or candidate acceptance."""
+    _admit_panel(body.booking, context.identity.identity_id)
+
+    def command(sessions, hiring, requisitions, tx):
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=body.expected_candidate_revision,
+            requisition_id=body.requisition_id, tx=tx,
+        )
+        _verify_panel_current(body.booking, context.tenant_id, tx)
+        db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_PLAN_SOURCE_UNAVAILABLE")
+        _require_booking_approved_plan(
+            body.booking,db=db,tenant=context.tenant_id,
+            requisition_id=body.requisition_id,tx=tx,
+        )
+        return sessions.create(
+            tenant_id=context.tenant_id, candidate_id=candidate_id,
+            requisition_id=body.requisition_id,
+            candidate_revision=body.expected_candidate_revision,
+            created_by_principal_id=context.identity.identity_id,
+            booking=body.booking.model_dump(), idempotency_key=idempotency_key,
+            session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interviews")
+async def list_interviews(
+    candidate_id: str,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1000000),
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read current-tenant bounded interview list for an authorized candidate."""
+
+    def query(sessions, hiring, requisitions, tx):
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        return sessions.list_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id,
+            limit=limit, offset=offset, session=tx,
+        )
+
+    return _source_transaction(query, mutate=False)
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}")
+async def read_interview(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read exact session only if its candidate matches authorized context."""
+
+    def query(sessions, hiring, requisitions, tx):
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        row = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if row["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_SESSION_NOT_FOUND")
+        return row
+
+    return _source_transaction(query, mutate=False)
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/transition")
+async def transition_interview(
+    candidate_id: str, interview_id: str, body: InterviewTransition,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Mutate only the authenticated actor's assigned source-backed interview.
+
+    SCHEDULED means internally scheduled, not invitation sent. CONFIRMED is
+    an internal operator status, not an externally verified candidate RSVP.
+    Completion cannot automatically select the candidate or draft an offer.
+    """
+    if body.replacement_booking is not None:
+        _admit_panel(body.replacement_booking, context.identity.identity_id)
+
+    def command(sessions, hiring, requisitions, tx):
+        current = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_SESSION_NOT_FOUND")
+        if (context.identity.identity_id != current["created_by_principal_id"]
+            and context.identity.identity_id not in current["booking"]["panel_principal_ids"]):
+            raise HTTPException(status_code=403, detail="INTERVIEW_PANEL_AUTHORITY_REQUIRED")
+        if (body.target_status == "COMPLETED"
+            and context.identity.identity_id not in current["booking"]["panel_principal_ids"]):
+            raise HTTPException(status_code=403, detail="INTERVIEW_REVIEWER_REQUIRED")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=current["candidate_revision"],
+            requisition_id=current["requisition_id"], tx=tx,
+        )
+        if body.replacement_booking is not None:
+            _verify_panel_current(body.replacement_booking, context.tenant_id, tx)
+            if (body.replacement_booking.assessment_plan_id != current["booking"].get("assessment_plan_id")
+                or body.replacement_booking.assessment_plan_fingerprint != current["booking"].get("assessment_plan_fingerprint")):
+                raise HTTPException(status_code=409, detail="INTERVIEW_FROZEN_ASSESSMENT_PLAN_CHANGE_FORBIDDEN")
+            db = get_database()
+            if db is None:
+                raise HTTPException(status_code=503, detail="INTERVIEW_PLAN_SOURCE_UNAVAILABLE")
+            _require_booking_approved_plan(
+                body.replacement_booking,db=db,tenant=context.tenant_id,
+                requisition_id=current["requisition_id"],tx=tx,
+            )
+        if body.target_status == "COMPLETED":
+            db = get_database()
+            if db is None:
+                raise HTTPException(status_code=503, detail="INTERVIEW_SCORECARD_SOURCE_UNAVAILABLE")
+            recommendations = _outcomes().panel(
+                tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+            )
+            panel = current["booking"]["panel_principal_ids"]
+            by_reviewer = {row["reviewer_principal_id"]: row for row in recommendations}
+            if len(recommendations) != len(panel) or set(by_reviewer) != set(panel):
+                raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED")
+            # Avoid opening scorecard custody before the canonical panel
+            # evidence establishes that an assessment lookup is meaningful.
+            for reviewer in panel:
+                source = by_reviewer[reviewer]
+                try:
+                    checked = _verified_scorecard(
+                        db=db,tenant=context.tenant_id,candidate=candidate_id,
+                        scorecard_id=source["scorecard_id"],tx=tx,
+                    )
+                except (InterviewScorecardError, InterviewRoundScorecardError, KeyError) as error:
+                    raise HTTPException(
+                        status_code=409, detail="INTERVIEW_PANEL_SCORECARD_PROOF_INVALID",
+                    ) from error
+                if (source["candidate_id"] != candidate_id
+                    or source["candidate_revision"] != current["candidate_revision"]
+                    or source["interview_id"] != interview_id
+                    or checked["candidate_revision"] != current["candidate_revision"]
+                    or checked["reviewer_principal_id"] != reviewer
+                    or checked["fingerprint"] != source["scorecard_fingerprint"]
+                    or (source["scorecard_id"].startswith("IRS-") and (
+                        checked["interview_id"] != interview_id
+                        or checked["interview_revision"] != current["revision"]
+                        or checked["requisition_id"] != current["requisition_id"]
+                    ))):
+                    raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_SCORECARD_MISMATCH")
+        return sessions.transition(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            expected_revision=body.expected_revision,
+            target_status=body.target_status, actor_principal_id=context.identity.identity_id,
+            reason_code=body.reason_code, idempotency_key=idempotency_key,
+            replacement_booking=(
+                body.replacement_booking.model_dump()
+                if body.replacement_booking is not None else None
+            ),
+            session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+def _outcomes() -> InterviewOutcomeRegistry:
+    """Bind canonical recommendation and selection collections without new authority."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="INTERVIEW_OUTCOME_SOURCE_UNAVAILABLE")
+    return InterviewOutcomeRegistry(
+        db[REVIEW_COLLECTION], db[SELECTION_COLLECTION], db[OUTCOME_EVENTS],
+    )
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/recommendations", status_code=201)
+async def record_interview_recommendation(
+    candidate_id: str, interview_id: str, body: InterviewRecommendationBody,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Save authenticated panel review only after exact verified scorecard readback."""
+
+    def command(sessions, hiring, requisitions, tx):
+        current = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        if (current["status"] != "IN_PROGRESS"
+            or context.identity.identity_id not in current["booking"]["panel_principal_ids"]):
+            raise HTTPException(status_code=403, detail="INTERVIEW_REVIEWER_NOT_ASSIGNED_OR_ACTIVE")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id, candidate_id=candidate_id,
+            expected_revision=current["candidate_revision"],
+            requisition_id=current["requisition_id"], tx=tx,
+        )
+        if not body.scorecard_id.startswith("IRS-"):
+            raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ROUND_SCORECARD_REQUIRED")
+        db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_SCORECARD_SOURCE_UNAVAILABLE")
+        try:
+            scorecard = _verified_scorecard(
+                db=db,tenant=context.tenant_id,candidate=candidate_id,
+                scorecard_id=body.scorecard_id,tx=tx,
+            )
+        except (InterviewScorecardError, InterviewRoundScorecardError) as error:
+            raise HTTPException(status_code=409, detail="INTERVIEW_SCORECARD_NOT_VERIFIED") from error
+        if (scorecard["candidate_revision"] != current["candidate_revision"]
+            or scorecard["reviewer_principal_id"] != context.identity.identity_id
+            or (body.scorecard_id.startswith("IRS-") and (
+                scorecard["interview_id"] != interview_id
+                or scorecard["interview_revision"] != current["revision"]
+                or scorecard["requisition_id"] != current["requisition_id"]
+            ))):
+            raise HTTPException(status_code=409, detail="INTERVIEW_REVIEWER_SCORECARD_MISMATCH")
+        return _outcomes().recommend(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            candidate_id=candidate_id, interview_revision=current["revision"],
+            candidate_revision=current["candidate_revision"],
+            reviewer_principal_id=context.identity.identity_id,
+            scorecard_id=body.scorecard_id,
+            scorecard_fingerprint=scorecard["fingerprint"],
+            recommendation=body.recommendation, reason_code=body.reason_code,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/recommendations")
+async def list_interview_recommendations(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read real reviewer evidence, no aggregate or AI-inferred verdict."""
+
+    def query(sessions, hiring, requisitions, tx):
+        source = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if source["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        return {"items": _outcomes().panel(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )}
+    return _source_transaction(query, mutate=False)
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/selection", status_code=201)
+async def decide_interview_selection(
+    candidate_id: str, interview_id: str, body: InterviewSelectionBody,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_SELECTION_DECIDE),
+) -> dict[str, object]:
+    """Record independent HR Director selection; never automatically advance candidate."""
+
+    def command(sessions, hiring, requisitions, tx):
+        source = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if source["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        if source["status"] != "COMPLETED":
+            raise HTTPException(status_code=409, detail="INTERVIEW_NOT_COMPLETED")
+        selector = context.identity.identity_id
+        if (selector == source["created_by_principal_id"]
+            or selector in source["booking"]["panel_principal_ids"]):
+            raise HTTPException(status_code=403, detail="INTERVIEW_SELECTION_MAKER_CHECKER")
+        candidate = hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        if (candidate.stage is not CandidateStage.REFERENCE_CHECK
+            or candidate.revision != body.expected_candidate_revision
+            or candidate.requisition_id != source["requisition_id"]):
+            raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_CANDIDATE_NOT_CURRENT")
+        requisition = requisitions.get(
+            tenant_id=context.tenant_id, requisition_id=source["requisition_id"],
+            session=tx,
+        )
+        if requisition.status is not RequisitionStatus.APPROVED:
+            raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_HEADCOUNT_NOT_APPROVED")
+        return _outcomes().decide(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            candidate_id=candidate_id, candidate_revision=candidate.revision,
+            selector_principal_id=selector,
+            panel_principal_ids=source["booking"]["panel_principal_ids"],
+            decision=body.decision, reason_code=body.reason_code,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/selection")
+async def read_interview_selection(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read persisted decision for a source-matched candidate and interview."""
+
+    def query(sessions, hiring, requisitions, tx):
+        source = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if source["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        try:
+            return _outcomes().get_selection(
+                tenant_id=context.tenant_id, interview_id=interview_id,
+                session=tx,
+            )
+        except InterviewOutcomeNotFound as error:
+            raise HTTPException(status_code=404, detail="INTERVIEW_SELECTION_NOT_FOUND") from error
+
+    return _source_transaction(query, mutate=False)
+
+
+def _attendance() -> InterviewPanelAttendanceRegistry:
+    """Bind current and immutable panel attendance source without IAM grant."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="INTERVIEW_ATTENDANCE_SOURCE_UNAVAILABLE")
+    return InterviewPanelAttendanceRegistry(
+        db[ATTENDANCE_COLLECTION], db[ATTENDANCE_EVENTS],
+    )
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/panel-attendance")
+async def acknowledge_interview_panel_attendance(
+    candidate_id: str, interview_id: str, body: PanelAttendanceBody,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Record the signed-in reviewer only; no proxy RSVP or physical presence proof."""
+
+    def command(sessions, hiring, requisitions, tx):
+        current = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        actor = context.identity.identity_id
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        if actor not in current["booking"]["panel_principal_ids"]:
+            raise HTTPException(status_code=403, detail="INTERVIEW_PANEL_MEMBER_REQUIRED")
+        if current["revision"] != body.expected_interview_revision:
+            raise HTTPException(status_code=409, detail="INTERVIEW_ATTENDANCE_INTERVIEW_STALE")
+        if current["status"] not in ("SCHEDULED", "CONFIRMED", "IN_PROGRESS"):
+            raise HTTPException(status_code=409, detail="INTERVIEW_ATTENDANCE_STAGE_INVALID")
+        if body.status in ("ATTENDED", "NO_SHOW") and current["status"] != "IN_PROGRESS":
+            raise HTTPException(status_code=409, detail="INTERVIEW_ATTENDANCE_ACTUAL_STAGE_REQUIRED")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=current["candidate_revision"],
+            requisition_id=current["requisition_id"], tx=tx,
+        )
+        _verify_panel_current(InterviewBooking(**current["booking"]), context.tenant_id, tx)
+        return _attendance().acknowledge(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            candidate_id=candidate_id, interview_revision=current["revision"],
+            principal_id=actor, target_status=body.status,
+            reason_code=body.reason_code,
+            expected_revision=body.expected_attendance_revision,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/panel-attendance")
+async def read_interview_panel_attendance(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Project only recorded current-revision panel self-acknowledgements."""
+
+    def query(sessions, hiring, requisitions, tx):
+        current = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        rows = _attendance().list_panel(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        return {"items": [row for row in rows
+                if row["interview_revision"] == current["revision"]
+                and row["principal_id"] in current["booking"]["panel_principal_ids"]],
+                "interview_revision": current["revision"]}
+
+    return _source_transaction(query, mutate=False)
+
+
+def _invitation() -> InterviewInvitationOutbox:
+    """Bind canonical dispatch intent without claiming provider send."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="INTERVIEW_INVITATION_SOURCE_UNAVAILABLE")
+    return InterviewInvitationOutbox(
+        db[INVITATION_COLLECTION], db[INVITATION_EVENTS],
+    )
+
+
+def _require_current_contact_consent(*, db, hiring, tenant: str,
+                                     candidate_id: str, tx) -> dict[str, object]:
+    """Admit only explicit current enrolled candidate opt-in, never contact possession."""
+    candidate = hiring.get_candidate(
+        tenant_id=tenant, candidate_id=candidate_id, session=tx,
+    )
+    consent = InterviewContactConsentRegistry(
+        db[CONTACT_CONSENTS], db[CONTACT_CONSENT_EVENTS],
+    ).get(tenant_id=tenant, candidate_id=candidate_id, session=tx)
+    if (consent is None or consent["status"] != "OPTED_IN"
+        or not isinstance(consent.get("principal_id"), str)):
+        raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_CONTACT_CONSENT_REQUIRED")
+    current = datetime.now(timezone.utc)
+    enrollment = db[CandidatePortalSessionAdmission.COLLECTION].find_one({
+        "tenant_id": tenant, "candidate_id": candidate_id,
+        "principal_id": consent["principal_id"], "role":"CANDIDATE",
+        "state":"ACTIVE", "revoked_at": None,
+        "approval_state":"APPROVED",
+        "subject_binding_sha3_512": consent["source_subject_sha3_512"],
+        "valid_from":{"$lte": current}, "valid_until":{"$gt": current},
+    }, session=tx)
+    if (not isinstance(enrollment, dict)
+        or enrollment.get("approved_by_principal_id")
+           in (enrollment.get("enrolled_by_principal_id"),consent["principal_id"],None)
+        or enrollment.get("enrolled_by_principal_id") == consent["principal_id"]):
+        raise HTTPException(status_code=409, detail="INTERVIEW_CURRENT_CANDIDATE_ENROLLMENT_REQUIRED")
+    return {
+        "candidate_profile_reference": candidate.candidate_profile_reference,
+        "consent_reference": consent["consent_reference"],
+        "consent_revision": consent["revision"],
+        "source_subject_sha3_512": consent["source_subject_sha3_512"],
+    }
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/invitations", status_code=201)
+async def queue_interview_invitation(
+    candidate_id: str, interview_id: str,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Queue a consent-bound notification intent, not a sent invitation."""
+
+    def command(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        if context.identity.identity_id != interview["created_by_principal_id"]:
+            raise HTTPException(status_code=403, detail="INTERVIEW_INVITATION_CREATOR_AUTHORITY_REQUIRED")
+        if interview["status"] != "SCHEDULED":
+            raise HTTPException(status_code=409, detail="INTERVIEW_INVITATION_SCHEDULE_REQUIRED")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=interview["candidate_revision"],
+            requisition_id=interview["requisition_id"], tx=tx,
+        )
+        db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_CONSENT_SOURCE_UNAVAILABLE")
+        consent = _require_current_contact_consent(
+            db=db, hiring=hiring, tenant=context.tenant_id,
+            candidate_id=candidate_id, tx=tx,
+        )
+        source = {
+            "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "interview_id": interview_id,
+            "interview_revision": interview["revision"],
+            "booking": interview["booking"],
+            "consent_reference": consent["consent_reference"],
+            "consent_revision": consent["consent_revision"],
+            "candidate_profile_reference": consent["candidate_profile_reference"],
+            "subject_binding": consent["source_subject_sha3_512"],
+        }
+        digest = sha3_512(json.dumps(
+            source, sort_keys=True, separators=(",", ":"),
+        ).encode()).hexdigest()
+        return _invitation().queue(
+            tenant_id=context.tenant_id,
+            interview_id=interview_id, candidate_id=candidate_id,
+            interview_revision=interview["revision"],
+            source_fingerprint=digest,
+            actor_principal_id=context.identity.identity_id,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/invitations")
+async def read_interview_invitation(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read exact revision notification state, never assume successful delivery."""
+
+    def query(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        current = _invitation().get_for_revision(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            interview_revision=interview["revision"], session=tx,
+        )
+        if current is None:
+            return {"tenant_id":context.tenant_id, "candidate_id":candidate_id,
+                    "interview_id":interview_id, "interview_revision":interview["revision"],
+                    "status":"NOT_QUEUED"}
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=503, detail="INTERVIEW_INVITATION_SOURCE_MISMATCH")
+        return current
+
+    return _source_transaction(query, mutate=False)
+
+
+# =============================================================================
+# ARTIFACT: tools/eos/api/interview_session_router.py
+# VERSION: v1.11.1-HR20-LEGACY-CLOSURE-PROOF
+# AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
+#   to the actor pending an independent interviewer IAM implementation.
+# TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
+# FAIL-CLOSED POSTURE: No fabricated booking confirmations or invitation delivery.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

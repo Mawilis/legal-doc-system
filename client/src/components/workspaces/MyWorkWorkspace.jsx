@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS
+ * VERSION: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,14 +13,14 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
+ * CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
  * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
  * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION retires the fixed CRM/Operations/Legal task modal in favor of a source-verified in-place full-canvas execution region, with normal document focus/scroll and unchanged EOS commands, revision checks, draft guard and audit readback.
  * CHANGELOG: v1.42.0-MY-WORK-FULL-CANVAS-NAVIGATION provides an explicit return to the canonical Headquarters home from the full My Work application, without changing independently authorized source commands.
  * CHANGELOG: v1.41.0-MY-WORK-READABILITY-AND-HR-HANDOFF improves source-filtered empty state with HR handoff, replaces faded draft actions with legible contrast, and allows full width within the application canvas.
  * CHANGELOG: v1.40.0-HR03-APPROVAL-WORK-DESTINATION routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
- * CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
+ * CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
  * CHANGELOG: v1.38.0-ATTENTION-REVERIFIED-SOURCE-KEY routes source-key-only Projects attention handoffs through an independently EOS-verified My Work record before entering the canonical Projects task, never inferring a project ID from a paginated attention result.
  * CHANGELOG: v1.37.0-ROLE-AWARE-CANONICAL-SOURCE-ROUTING opens verified Projects tasks in their source-owned Projects panel. Fixes modal title contrast and duplicate due-date prefix; source commands and IAM remain unchanged.
  * CHANGELOG: v1.36.0-UNIFIED-SOURCE-NEUTRAL-DETAILS applies the shared Projects readiness component to all admitted My Work sources, retiring the remaining duplicate legacy metadata/provenance panel; source-specific completion commands remain governed in EOS.
@@ -1227,6 +1227,17 @@ export default function MyWorkWorkspace(props = {}) {
                 </section>
               )}
 
+              {selectedItem.source === 'HR'
+                && selectedItem.kind === 'HR_INTERVIEW_TASK'
+                && /^INTERVIEW:(ATTENDANCE|SCORECARD|RECOMMEND|SELECTION):IVS-[A-F0-9]{32}:[A-Za-z0-9._:-]+$/.test(selectedItem.work_item_id)
+                && <section aria-label="Interview task action" className="rounded-lg border border-sky-200 bg-sky-50 p-3">
+                  <h3 className="text-sm font-semibold text-slate-900">{selectedItem.title}</h3>
+                  <p className="mt-1 text-xs text-slate-700">This work is owned by the current EOS interview session. Review and record the action in Hiring.</p>
+                  <button type="button" className="mt-3 min-h-10 rounded-lg bg-blue-800 px-3 text-xs font-bold text-white"
+                    onClick={()=>navigate({pathname:'/people/hiring',search:'?interview='+encodeURIComponent(selectedItem.work_item_id.split(':')[2])})}>
+                    Open interview in Hiring
+                  </button>
+                </section>}
               {selectedItem.source === 'HR' && (
                 (selectedItem.kind === 'HR_FINANCE_BUDGET_DECISION'
                   && selectedItem.work_item_id.startsWith('FINANCE:BUDGET:'))
@@ -1827,7 +1838,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS
+ * VERSION: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.

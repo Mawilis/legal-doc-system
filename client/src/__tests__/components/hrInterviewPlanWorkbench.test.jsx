@@ -1,0 +1,140 @@
+/**
+ * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
+ * VERSION: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Verify maker draft and independent checker source-readback tasks.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
+ * COLLABORATION / OWNERSHIP: HrInterviewPlanWorkbench and exact tenant HR service.
+ * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CHANGELOG: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS certifies role-basis references originate only from EOS, not manual client values.
+ * HISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-STANDARDS-RENDERED-CERT certifies operational
+ *   role plan preparation, questions, weights, submission and decision boundaries.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: Synthetic approved role and no applicant records.
+ * TENANT BOUNDARY: Authenticated capacity and exact approved requisition.
+ * AUTHORITY BOUNDARY: Maker and HR Director checker never share commands.
+ * FINANCIAL AUTHORITY BOUNDARY: No funding or offer decision.
+ */
+import React from 'react';
+import {beforeEach,describe,expect,it,vi} from 'vitest';
+import {render,screen,fireEvent,waitFor} from '@testing-library/react';
+import HrInterviewPlanWorkbench from '../../components/hr/HrInterviewPlanWorkbench.jsx';
+import * as service from '../../services/hrService.js';
+
+vi.mock('../../services/hrService.js',()=>({
+  getHiringInterviewPlans:vi.fn(),
+  createHiringInterviewPlan:vi.fn(),
+  transitionHiringInterviewPlan:vi.fn(),
+}));
+const tenant='TENANT-A';
+const role={id:'REQ-A',title:'Senior Architect',status:'APPROVED'};
+const rubric=[
+  'role_competence','problem_solving','communication','professional_conduct',
+].map(code=>({
+  code,question:'Describe a job-related example demonstrating '+code+'.',
+  weight_basis_points:2500,
+  anchors:{
+    '1':'No observable job-related evidence demonstrated.',
+    '3':'Adequate job-related evidence demonstrated.',
+    '5':'Strong consistent evidence of relevant work.',
+  },
+}));
+const draft={
+  tenant_id:tenant,requisition_id:'REQ-A',plan_id:'IAP-'+'A'.repeat(32),
+  plan_version:1,job_analysis_reference:'approved-requisition://REQ-A/revision/3/fingerprint/'+'f'.repeat(128),
+  criteria:rubric,rubric_fingerprint:'f'.repeat(128),
+  status:'DRAFT',revision:1,created_by_principal_id:'manager-A',
+};
+const submitted={...draft,status:'SUBMITTED',revision:2};
+const approved={...draft,status:'APPROVED',revision:3,
+  decided_by_principal_id:'director-B'};
+
+const mount=(capacity='tenant_hr_manager',principal='manager-A')=>
+  render(<HrInterviewPlanWorkbench tenantId={tenant} scopeKey={'tenant:'+principal}
+    principalId={principal} capacity={capacity} approvedRoles={[role]}/>);
+
+describe('HR19 role-specific assessment standards workbench',()=>{
+  beforeEach(()=>{
+    vi.clearAllMocks();
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+  });
+
+  it('prepares job questions and requires a verified source draft before declaring success',async()=>{
+    service.createHiringInterviewPlan.mockResolvedValue(draft);
+    service.getHiringInterviewPlans.mockResolvedValueOnce([])
+      .mockResolvedValueOnce([draft]);
+    mount();
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    await screen.findByText('Role assessment plans · 0');
+    fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    expect(screen.getByLabelText('Approved role source')).toHaveTextContent('REQ-A');
+    const questions=screen.getAllByLabelText('Role-related question *');
+    questions.forEach((node,i)=>fireEvent.change(node,{target:{value:rubric[i].question}}));
+    for(const key of ['1','3','5']){
+      for(const [index,label] of ['Role competence','Problem solving','Communication','Professional conduct'].entries()){
+        const panel=screen.getByLabelText(label+' score '+key+' anchor');
+        panel.closest('details').open=true;
+        fireEvent.change(panel,{target:{value:rubric[index].anchors[key]}});
+      }
+    }
+    fireEvent.click(screen.getByRole('button',{name:'Save interview plan draft'}));
+    await waitFor(()=>expect(service.createHiringInterviewPlan).toHaveBeenCalledWith(
+      'REQ-A',expect.objectContaining({
+        plan_version:1,criteria:expect.arrayContaining([
+          expect.objectContaining({code:'role_competence'}),
+        ]),
+      }),tenant,expect.any(String),
+    ));
+    const actual=service.createHiringInterviewPlan.mock.calls[0][1];
+    expect(actual).not.toHaveProperty('job_analysis_reference');
+    expect(await screen.findByText(/saved as a draft and verified in EOS/)).toBeInTheDocument();
+    expect(screen.getByText('Role assessment plans · 1')).toBeInTheDocument();
+    expect(screen.getByText('DRAFT')).toBeInTheDocument();
+  });
+
+  it('allows independent checker to inspect and decide a submitted plan',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValueOnce([submitted])
+      .mockResolvedValueOnce([approved]);
+    service.transitionHiringInterviewPlan.mockResolvedValue(approved);
+    mount('tenant_hr_director','director-B');
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    await screen.findByText('SUBMITTED');
+    expect(screen.queryByRole('button',{name:'Prepare assessment plan'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Review questions and anchors'}));
+    expect(screen.getByText(rubric[0].question)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Decision reason *'),{
+      target:{value:'calibrated job requirements confirmed'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Record independent decision'}));
+    await waitFor(()=>expect(service.transitionHiringInterviewPlan).toHaveBeenCalledWith(
+      'REQ-A',draft.plan_id,{
+        expected_revision:2,action:'APPROVE',
+        reason_code:'calibrated job requirements confirmed',
+      },tenant,expect.any(String),
+    ));
+    expect(await screen.findByText(/decision verified in EOS: APPROVED/)).toBeInTheDocument();
+  });
+
+  it('does not infer approval from denied plan source',async()=>{
+    service.getHiringInterviewPlans.mockRejectedValue({response:{status:403}});
+    mount();
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent('access denied');
+    expect(screen.queryByRole('button',{name:'Save interview plan draft'})).not.toBeInTheDocument();
+  });
+});
+
+/* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
+ * VERSION: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS
+ * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
+ * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
+ * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

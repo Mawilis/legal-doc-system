@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS tenant-scoped hiring lifecycle registry.
-VERSION: v1.3.0-OFFER-EXACT-TERMS-FACETS
+VERSION: v1.5.0-HR20-CANDIDATE-IMMUTABLE-ACTIVITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persists candidate and employment-offer lifecycle evidence and serves
          deterministic, tenant-scoped read pages from those same canonical records.
@@ -7,7 +7,10 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring and candidate-evidence routers.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
 CHANGELOG:
-  v1.3.0-OFFER-EXACT-TERMS-FACETS — Adds source-exact requisition, position, location and employment type server filters; no inferred organizational claims or applicant PII.\n  HISTORICAL v1.2.0-OFFERS-SERVER-FILTERED-QUEUE — Adds exact status/identity filters and stable expiry sorting.
+  v1.5.0-HR20-CANDIDATE-IMMUTABLE-ACTIVITY — Adds a bounded exact-tenant immutable candidate event read with snapshot/PII redaction and canonical source revision.
+  HISTORICAL v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES — Adds tenant-first compound indexes for stage/requisition queues with deterministic created identity ordering.
+  HISTORICAL v1.4.0-HR20-CANDIDATE-EXACT-SOURCE-FACETS — Adds tenant-filtered candidate_id, requisition_id and stage facets with stable totals and no PII.
+  HISTORICAL v1.3.0-OFFER-EXACT-TERMS-FACETS — Adds source-exact requisition, position, location and employment type server filters; no inferred organizational claims or applicant PII.\n  HISTORICAL v1.2.0-OFFERS-SERVER-FILTERED-QUEUE — Adds exact status/identity filters and stable expiry sorting.
   HISTORICAL v1.1.0-TENANT-SCOPED-HIRING-PAGES — Adds bounded caller-transaction candidate and offer pages over existing collections with stable indexed ordering and strict hydration.
   v1.0.0 — Establishes caller-transaction candidate and offer lifecycle persistence.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -24,10 +27,10 @@ from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from tools.eos.saas.domain.hiring_lifecycle import (
-    CandidateApplication, EmploymentOffer, HiringLifecycleError, OfferStatus,
+    CandidateApplication, CandidateStage, EmploymentOffer, HiringLifecycleError, OfferStatus,
 )
 
-VERSION = "v1.3.0-OFFER-EXACT-TERMS-FACETS"
+VERSION = "v1.5.0-HR20-CANDIDATE-IMMUTABLE-ACTIVITY"
 CANDIDATE_COLLECTION = "wilsy_hr_candidate_applications"
 OFFER_COLLECTION = "wilsy_hr_employment_offers"
 EVENT_COLLECTION = "wilsy_hr_hiring_lifecycle_events"
@@ -95,6 +98,16 @@ class HiringLifecycleRegistry:
             candidates.create_index(
                 [("tenant_id", ASCENDING), ("created_at", DESCENDING), ("candidate_id", ASCENDING)],
                 name="ix_hiring_candidate_tenant_created_identity",
+            )
+            candidates.create_index(
+                [("tenant_id", ASCENDING), ("stage", ASCENDING),
+                 ("created_at", DESCENDING), ("candidate_id", ASCENDING)],
+                name="ix_hiring_candidate_tenant_stage_queue",
+            )
+            candidates.create_index(
+                [("tenant_id", ASCENDING), ("requisition_id", ASCENDING),
+                 ("created_at", DESCENDING), ("candidate_id", ASCENDING)],
+                name="ix_hiring_candidate_tenant_requisition_queue",
             )
             offers.create_index(
                 [("tenant_id", ASCENDING), ("offer_id", ASCENDING)],
@@ -239,12 +252,25 @@ class HiringLifecycleRegistry:
         return self._get(self._offers, tenant_id, offer_id, session, EmploymentOffer.from_dict, "OFFER")
 
     def list_candidates(self, *, tenant_id: str, limit: int, offset: int,
-                        session: object) -> tuple[list[CandidateApplication], int]:
-        """Return a stable page and total for one exact tenant.
+                        session: object, candidate_id: str | None = None,
+                        requisition_id: str | None = None,
+                        stage: str | None = None) -> tuple[list[CandidateApplication], int]:
+        """Return exact-tenant filtered candidate pages from the canonical ledger.
 
-        Tenant scope is included in both reads. The caller owns an active
-        transaction so ``total`` and page contents share one snapshot.
+        Search never decrypts applicant identities, uses regex, or changes
+        the caller-owned transaction and access-control boundaries.
         """
+        filters: dict[str, str] = {}
+        for field, value in (("candidate_id", candidate_id), ("requisition_id", requisition_id)):
+            if value is not None:
+                if not isinstance(value, str) or not 1 <= len(value) <= 180 or value != value.strip():
+                    raise HiringLifecycleRegistryError("HIRING_CANDIDATE_ID_FILTER_INVALID")
+                filters[field] = _scope(value, "HIRING_CANDIDATE_ID_FILTER_INVALID")
+        if stage is not None:
+            try:
+                filters["stage"] = CandidateStage(stage).value
+            except (ValueError, TypeError) as exc:
+                raise HiringLifecycleRegistryError("HIRING_CANDIDATE_STAGE_FILTER_INVALID") from exc
         return self._list(
             collection=self._candidates,
             tenant_id=tenant_id,
@@ -253,8 +279,47 @@ class HiringLifecycleRegistry:
             session=session,
             identity_field="candidate_id",
             hydrate=CandidateApplication.from_dict,
-            kind="CANDIDATE",
+            kind="CANDIDATE", filters=filters,
         )
+
+    def list_candidate_activity(self, *, tenant_id: str, candidate_id: str,
+                                limit: int, offset: int,
+                                session: object) -> tuple[list[dict[str, Any]], int]:
+        """Read authenticated tenant-matched immutable candidate event metadata.
+
+        The caller owns an active read transaction and must already possess
+        EOS candidate read authorization. Candidate existence is proven inside
+        the same tenant before events are selected; no personal profile,
+        snapshot, idempotency key or raw evidence bytes may be returned.
+        """
+        tenant = _scope(tenant_id, "HIRING_TENANT_INVALID")
+        candidate = _scope(candidate_id, "HIRING_CANDIDATE_ID_INVALID")
+        size, start = _page(limit, offset)
+        tx = _tx(session)
+        self.get_candidate(tenant_id=tenant, candidate_id=candidate, session=tx)
+        query = {
+            "tenant_id": tenant, "aggregate_type": "CANDIDATE",
+            "aggregate_id": candidate,
+        }
+        projection = {
+            "_id": 0, "event_id": 1, "action": 1, "revision": 1,
+            "occurred_at": 1, "fingerprint": 1,
+        }
+        try:
+            total = self._events.count_documents(query, session=tx)
+            rows = list(
+                self._events.find(query, projection, session=tx)
+                .sort([("revision", DESCENDING), ("event_id", ASCENDING)])
+                .skip(start).limit(size)
+            )
+        except PyMongoError as error:
+            raise HiringLifecycleRegistryError("HIRING_CANDIDATE_ACTIVITY_UNAVAILABLE") from error
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("action"), str) \
+               or type(row.get("revision")) is not int or row["revision"] < 1 \
+               or not isinstance(row.get("event_id"), str):
+                raise HiringLifecycleRegistryError("HIRING_CANDIDATE_ACTIVITY_CORRUPT")
+        return rows, total
 
     def list_offers(self, *, tenant_id: str, limit: int, offset: int,
                     session: object, status: str | None = None,
@@ -314,7 +379,7 @@ class HiringLifecycleRegistry:
         tx = _tx(session)
         query = {"tenant_id": tenant}
         if filters:
-            if not set(filters).issubset({"status", "offer_id", "candidate_id", "requisition_id",
+            if not set(filters).issubset({"status", "stage", "offer_id", "candidate_id", "requisition_id",
                                           "terms.position_title", "terms.work_location",
                                           "terms.employment_type"}):
                 raise HiringLifecycleRegistryError("HIRING_LIST_FILTER_INVALID")
@@ -479,7 +544,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/hiring_lifecycle_registry.py
-# VERSION: v1.3.0-OFFER-EXACT-TERMS-FACETS
+# VERSION: v1.5.0-HR20-CANDIDATE-IMMUTABLE-ACTIVITY
 # AUTHORITY BOUNDARY: Tenant-scoped lifecycle persistence only; caller authorizes.
 # TENANT POSTURE: Exact tenant query and caller-owned transaction on every page.
 # FAIL-CLOSED POSTURE: Invalid scope, page bounds, database reads, and records reject.

@@ -275,7 +275,11 @@ async def upload_candidate_evidence(
         # failure leaves PROVIDER_VERIFIED evidence unregistered for recovery.
         verified = await asyncio.to_thread(storage.inspect, intent, provider_evidence)
     except CandidateEvidenceUploadOrchestrationError as error:
-        status = 202 if error.uncertain else 422
+        # An S3 provider rejection is a service/custody availability failure,
+        # not invalid recruiter input. Never disguise it as 202, and never
+        # authorize a candidate stage transition from this failed upload.
+        status = (202 if error.uncertain else
+                  503 if error.code == "UPLOAD_PROVIDER_INITIATION_REJECTED" else 422)
         raise HTTPException(status_code=status, detail=error.code) from error
     except CandidateEvidenceS3Error as error:
         status = 202 if error.uncertain else 503

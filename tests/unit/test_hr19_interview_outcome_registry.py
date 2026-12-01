@@ -1,0 +1,152 @@
+"""TITLE: WILSY HR19 immutable interview outcome and checker regression.
+VERSION: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT
+AUTHORITY: Wilsy OS Core Governance.
+EPITOME: Verify distinct reviewer recommendations, independent selection,
+    disagreement and immutable event readback under tenant scope.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_outcome_registry.py
+COLLABORATION / OWNERSHIP: InterviewOutcomeRegistry canonical transaction source.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT exercises duplicate scorer,
+    replay, missing panel, maker-checker and source tampering rejection.
+COMPLIANCE: AGENTS.md; POPIA section 19.
+SECURITY / PRIVACY POSTURE: Only opaque synthetic scorecard IDs; no applicant PII.
+TENANT BOUNDARY: Exact tenant read and event keys.
+AUTHORITY BOUNDARY: Registry tests; authenticated IAM tests separately required.
+FINANCIAL AUTHORITY BOUNDARY: No settlement or offer authorization.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+
+import pytest
+
+from tools.eos.saas.hr.interview_outcome_registry import (
+    InterviewOutcomeRegistry, InterviewOutcomeConflict, InterviewOutcomeError,
+)
+
+
+class Collection:
+    """Minimal strict in-transaction source, never a fake authority service."""
+
+    def __init__(self):
+        """Initialize empty in-memory Mongo-shaped rows."""
+        self.rows = []
+
+    def create_index(self, *args, **kwargs):
+        """Accept declared deterministic tenant indexes."""
+        assert args and kwargs.get("name")
+
+    def find_one(self, query, *, session):
+        """Find only rows matching every exact source predicate."""
+        assert session is not None
+        return next((deepcopy(r) for r in self.rows if all(
+            r.get(k) == v for k, v in query.items()
+        )), None)
+
+    def insert_one(self, row, *, session):
+        """Persist a copy so mutation of receipts cannot change evidence."""
+        assert session is not None
+        self.rows.append(deepcopy(row))
+
+    def find(self, query, *, session):
+        """Return all and only exact interview/reviewer source records."""
+        assert session is not None
+        return [deepcopy(r) for r in self.rows if all(
+            r.get(k) == v for k, v in query.items()
+        )]
+
+
+def sources():
+    """Provide isolated exact-tenant outcome and immutable event collections."""
+    a, b, c = Collection(), Collection(), Collection()
+    InterviewOutcomeRegistry.ensure_indexes(a, b, c)
+    return InterviewOutcomeRegistry(a, b, c), a, b, c, object()
+
+
+def recommendation(registry, session, reviewer, outcome, *, key=None, interview="IVS-A"):
+    """Persist one synthetic independent current reviewer assessment."""
+    return registry.recommend(
+        tenant_id="tenant-A", interview_id=interview,
+        candidate_id="CND-A", interview_revision=5, candidate_revision=3,
+        reviewer_principal_id=reviewer, scorecard_id="ISC-" + reviewer,
+        scorecard_fingerprint="a" * 128,
+        recommendation=outcome, reason_code="competency-evidence-recorded",
+        idempotency_key=key or "review-" + reviewer,
+        session=session,
+    )
+
+
+def decision(registry, session, *, checker="hr-director", reviewers=None, key="decide-1"):
+    """Submit a separate HR Director source decision without candidate transition."""
+    return registry.decide(
+        tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+        candidate_revision=4, selector_principal_id=checker,
+        panel_principal_ids=reviewers or ["manager-1", "manager-2"],
+        decision="APPROVE", reason_code="approved-evidence-panel",
+        idempotency_key=key, session=session,
+    )
+
+
+def test_two_reviewer_disagreement_and_independent_decision_readback():
+    """Compare reviewer evidence and preserve dissent as a distinct fact."""
+    registry, reviews, selections, events, tx = sources()
+    first = recommendation(registry, tx, "manager-1", "ADVANCE")
+    second = recommendation(registry, tx, "manager-2", "HOLD")
+    assert first == recommendation(registry, tx, "manager-1", "ADVANCE")
+    assert len(reviews.rows) == 2
+    assert {r["reviewer_principal_id"] for r in registry.panel(
+        tenant_id="tenant-A", interview_id="IVS-A", session=tx,
+    )} == {"manager-1", "manager-2"}
+    verdict = decision(registry, tx)
+    assert verdict["decision"] == "APPROVE"
+    assert verdict["panel_disagreement"] is True
+    assert verdict == decision(registry, tx)
+    assert verdict == registry.get_selection(
+        tenant_id="tenant-A", interview_id="IVS-A", session=tx,
+    )
+    assert len(selections.rows) == 1 and len(events.rows) == 3
+    with pytest.raises(InterviewOutcomeConflict, match="DIVERGENT_REPLAY"):
+        decision(registry, tx, key="review-manager-1")
+
+
+def test_missing_panel_and_self_checker_are_denied():
+    """Never approve before all interviewers submit or by their own reviewer."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "manager-1", "ADVANCE")
+    with pytest.raises(InterviewOutcomeConflict, match="INCOMPLETE"):
+        decision(registry, tx)
+    recommendation(registry, tx, "manager-2", "ADVANCE")
+    with pytest.raises(InterviewOutcomeConflict, match="INDEPENDENCE"):
+        decision(registry, tx, checker="manager-1")
+    assert not selections.rows
+
+
+def test_reused_scorecard_and_tampered_selection_are_rejected():
+    """No candidate scorecard evidence may be recycled or silently edited."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "manager-1", "ADVANCE")
+    with pytest.raises(InterviewOutcomeConflict, match="SCORECARD_ALREADY_BOUND"):
+        recommendation(registry, tx, "manager-1", "ADVANCE", interview="IVS-B", key="other-interview")
+    recommendation(registry, tx, "manager-2", "ADVANCE")
+    decision(registry, tx)
+    selections.rows[0]["decision"] = "REJECT"
+    with pytest.raises(InterviewOutcomeError, match="FINGERPRINT_MISMATCH"):
+        registry.get_selection(tenant_id="tenant-A", interview_id="IVS-A", session=tx)
+
+
+def test_other_tenant_cannot_see_reviewers_or_selection():
+    """Cross-tenant absence remains non-enumerating."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "manager-1", "ADVANCE")
+    assert registry.panel(
+        tenant_id="tenant-B", interview_id="IVS-A", session=tx,
+    ) == []
+
+
+# ARTIFACT: tests/unit/test_hr19_interview_outcome_registry.py
+# VERSION: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT
+# AUTHORITY BOUNDARY: No invented IAM grant or candidate stage mutation.
+# TENANT POSTURE: Exact-scope source and replay denial.
+# FAIL-CLOSED POSTURE: Missing review, self-checker and tampering reject.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

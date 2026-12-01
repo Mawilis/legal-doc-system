@@ -1,0 +1,266 @@
+# TITLE: WILSY HR19 Interview Operations Exact-Head Certification
+# VERSION: v1.24.0-HR20-CUSTODY-READINESS-GATE
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
+#   and certify the exact mounted hiring client with production Vite build.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
+# COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-01
+# CHANGELOG: v1.24.0-HR20-CUSTODY-READINESS-GATE certifies KMS configuration fail-closed readiness and source-approved role basis on exact head.
+# HISTORICAL CHANGELOG: v1.23.0-HR20-SOURCE-OWNED-ROLE-BASIS verifies approved requisition source-derived reference, rejected forged job-analysis IDs and revised assessment UX in CI.
+# HISTORICAL CHANGELOG: v1.22.0-HR20-PROTECTED-APPLICANT-STRICT-TRANSPORT runs the actual Axios canonical hiring-body test and rejects forbidden timestamp injection in protected applicant creation.
+# HISTORICAL CHANGELOG: v1.21.0-HR20-OCCUPATIONAL-LIBRARY-CERT includes the 26-profile library, matching tests and mounted cross-industry HR assessment template journey in exact-head CI.
+# HISTORICAL CHANGELOG: v1.20.0-HR19-INTERNATIONAL-CONTACT-EOS-CERT runs protected E.164 admission Python tests alongside global calling-code React and exact-head production build.\n# HISTORICAL CHANGELOG: v1.19.0-HR19-GLOBAL-APPLICANT-PHONE-CERT executes international calling-code candidate intake validation, optional E.164 controls, browser RTL test and production build on exact head.\n# CHANGELOG: v1.20.0-HR19-INTERNATIONAL-CONTACT-EOS-CERT runs multi-round terminal/interrupted candidate stage admission regression and complete mounted scorer/browser-like workbench tests.\n# HISTORICAL CHANGELOG: v1.17.2-HR19-FULL-MOUNTED-UI-TESTS executes role-standard maker/checker and frozen-booking mounted React tests, not only path-trigger detection.\n# HISTORICAL CHANGELOG: v1.17.1-HR19-WORKFLOW-PATH-FILTER-REPAIR fixes invalid combined workflow path filter entries; separate source files now individually trigger exact-head CI.\n# HISTORICAL CHANGELOG: v1.17.0-HR19-FROZEN-BOOKING-RENDER-CERT tests mounted interview booking with frozen approved plan, no-plan denial, and exact source ID/digest on candidate command.\n# HISTORICAL CHANGELOG: v1.16.0-HR19-REAL-ROUND-AND-ROLE-UI-ACCEPTANCE runs real Mongo approved-plan/multi-round persistence and source-backed role standard maker/checker React tests.\n# HISTORICAL CHANGELOG: v1.15.0-HR19-ROUND-API-AND-LEGACY-RETIREMENT certifies active-panel approved-plan scorecard HTTP gates, legacy-scorecard 410 retirement, multi-round registry and React evidence journey.\n# HISTORICAL CHANGELOG: v1.14.0-HR19-ROUND-PLAN-TRANSACTION-CERT compiles and tests multi-round approved-plan scorecard registry, exact candidate readback, reviewer scoring UI and role-standard workbench.\n# HISTORICAL CHANGELOG: v1.13.0-HR19-ROLE-PLAN-MAKER-CHECKER-CERT compiles authenticated assessment plan routes and source registry, tests four anchored competencies and maker-checker plan lifecycle, builds mounted role standards workspace.\n# HISTORICAL CHANGELOG: v1.12.0-HR19-SCORE-RENDER-CONTRACT runs mounted five-point scorer React access/denial tests in addition to role-bound Python scorecard regression and Vite build.\n# HISTORICAL CHANGELOG: v1.11.0-HR19-PANEL-WRITE-AND-RATING-VISUAL-CERT compiles and executes source-bound scoring authorization regressions, and includes 1–5 candidate score UX in exact-head production build.\n# HISTORICAL CHANGELOG: v1.10.0-HR19-MY-WORK-READBACK-CERT adds assigned reviewer/independent checker source My Work unit regression to full-chain Python/React gate.\n# HISTORICAL CHANGELOG: v1.9.0-HR19-FULL-OPERATING-CHAIN-CERT compiles exact-head consent, SES single-send worker, delivery consumer, My Work projection, and candidate portal; runs source trust and panel tests before build.\n# HISTORICAL CHANGELOG: v1.8.0-HR19-CANDIDATE-CONSENT-CERT compiles candidate-only interview notice consent and tests source-controlled queue/attendance lifecycle.\n# HISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-RENDERED-ACCEPTANCE adds actual React panel-confirmation, denied and stale revision tests to existing candidate/reviewer CI.\n# HISTORICAL CHANGELOG: v1.6.0-HR19-ATTENDANCE-INVITATION-CERT tests actor-only panel attendance and separate invitation intent/receipt trust states, plus their actual mounted React sources.\n# HISTORICAL CHANGELOG: v1.5.0-HR19-REVIEWER-BROWSERLIKE-CERT includes source-bound reviewer/checker React test and complete HR19 outcome transport on exact head.\n# HISTORICAL CHANGELOG: v1.4.0-HR19-OUTCOME-IAM-CERT compiles outcome source, independently bound IAM files and scores/recommendations/selection tests.\n# HISTORICAL CHANGELOG: v1.3.0-HR19-REVIEWER-AUTHORITY-CERT includes exact-tenant panel IAM, invitation source compile and read-only authority denial tests.\n# HISTORICAL CHANGELOG: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT starts a MongoDB replica set and requires persisted HR19 replay, CAS, rollback, and UTC readback.\n# HISTORICAL CHANGELOG: v1.1.0-HR19-AUTHENTICATED-POST-GATE-TEST adds direct post-IAM completion and panel-authority denial regressions.\n# HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE adds exact-head
+#   Python compile and contract tests plus locked client production build.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+# SECURITY / PRIVACY POSTURE: Synthetic identities; no live tenant/PDF/candidate data.
+# TENANT BOUNDARY: Unit registry cross-tenant denial; live tenant IAM not proven here.
+# AUTHORITY BOUNDARY: No interview scheduling, offer decision or employee admission.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution.
+name: WILSY HR19 Interview Operations Certification
+
+on:
+  push:
+    branches:
+      - eos/hr19-interview-operations-forensic-20261201
+    paths:
+      - tools/eos/api/interview_session_router.py
+      - tools/eos/api/interview_assessment_plan_router.py
+      - tools/eos/saas/hr/interview_assessment_plan_registry.py
+      - tools/eos/saas/hr/interview_round_scorecard_registry.py
+      - tests/unit/test_hr19_interview_round_scorecard.py
+      - tests/unit/test_hr19_round_scorecard_http.py
+      - tests/unit/test_hr19_candidate_multi_round_gate.py
+      - tests/integration/test_hr19_assessment_plan_round_real_mongo.py
+      - tests/unit/test_hr19_interview_assessment_plan_registry.py
+      - tests/unit/test_hr20_approved_role_basis_http.py
+      - tools/eos/saas/hr/interview_panel_authority.py
+      - tools/eos/saas/hr/interview_invitation_outbox.py
+      - tools/eos/saas/hr/interview_attendance_registry.py
+      - tools/eos/saas/hr/interview_contact_consent_registry.py
+      - tools/eos/api/interview_candidate_portal_router.py
+      - tools/eos/saas/hr/interview_invitation_ses_worker.py
+      - tools/eos/saas/hr/interview_ses_receipt_consumer.py
+      - tools/eos/saas/hr/interview_my_work_projection.py
+      - tools/eos/api/unified_my_work_router.py
+      - client/src/App.jsx
+      - client/src/components/hr/HrCandidateInterviewPortal.jsx
+      - client/src/components/workspaces/MyWorkWorkspace.jsx
+      - tests/unit/test_hr19_interview_consent_worker.py
+      - tests/unit/test_hr19_interview_my_work_projection.py
+      - tools/eos/saas/hr/interview_outcome_registry.py
+      - tools/eos/auth/permission_namespace.py
+      - tools/eos/auth/roles.py
+      - tools/eos/auth/tenant_authorization.py
+      - tools/eos/auth/tenant_authority_policy.py
+      - tools/eos/api/hiring_lifecycle_router.py
+      - tools/eos/saas/hr/protected_applicant_profile_registry.py
+      - tests/unit/test_hr19_applicant_e164.py
+      - tests/unit/test_hr20_applicant_kms_readiness.py
+      - tools/eos/saas/hr/interview_session_registry.py
+      - tests/unit/test_hr19_interview_session_registry.py
+      - tests/unit/test_hr19_interview_http.py
+      - tests/unit/test_hr19_scorecard_panel_write.py
+      - tests/unit/test_hr19_interview_panel_authority.py
+      - tests/unit/test_hr19_interview_outcome_registry.py
+      - tests/unit/test_hr19_interview_attendance_invitation.py
+      - tests/integration/test_hr19_interview_sessions_real_mongo.py
+      - client/src/components/hr/HrDashboard.jsx
+      - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
+      - client/src/components/hr/HrInterviewScoreInput.jsx
+      - client/src/components/hr/HrApplicantPhoneField.jsx
+      - client/src/__tests__/components/hrApplicantPhoneField.test.jsx
+      - client/src/__tests__/components/hrHiringStrictBodyTransport.test.js
+      - client/src/services/api.js
+      - client/src/__tests__/components/hrHiringContrast.test.js
+      - client/src/components/hr/HrInterviewPlanWorkbench.jsx
+      - client/src/components/hr/interviewTemplateLibrary.js
+      - client/src/__tests__/components/hrInterviewTemplateLibrary.test.js
+      - client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
+      - client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
+      - client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
+      - client/src/__tests__/components/hrInterviewScoreInput.test.jsx
+      - client/src/components/hr/HrInterviewPanelAttendance.jsx
+      - client/src/components/hr/HrInterviewInvitationStatus.jsx
+      - client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
+      - client/src/__tests__/components/hrInterviewPanelAttendance.test.jsx
+      - client/src/services/hrService.js
+      - .github/workflows/hr19-interview-operations-certification.yml
+  pull_request:
+    paths:
+      - tools/eos/api/interview_session_router.py
+      - tools/eos/api/interview_assessment_plan_router.py
+      - tools/eos/saas/hr/interview_assessment_plan_registry.py
+      - tools/eos/saas/hr/interview_round_scorecard_registry.py
+      - tests/unit/test_hr19_interview_round_scorecard.py
+      - tests/unit/test_hr19_round_scorecard_http.py
+      - tests/unit/test_hr19_candidate_multi_round_gate.py
+      - tests/integration/test_hr19_assessment_plan_round_real_mongo.py
+      - tests/unit/test_hr19_interview_assessment_plan_registry.py
+      - tests/unit/test_hr20_approved_role_basis_http.py
+      - tools/eos/saas/hr/interview_panel_authority.py
+      - tools/eos/saas/hr/interview_invitation_outbox.py
+      - tools/eos/saas/hr/interview_attendance_registry.py
+      - tools/eos/saas/hr/interview_contact_consent_registry.py
+      - tools/eos/api/interview_candidate_portal_router.py
+      - tools/eos/saas/hr/interview_invitation_ses_worker.py
+      - tools/eos/saas/hr/interview_ses_receipt_consumer.py
+      - tools/eos/saas/hr/interview_my_work_projection.py
+      - tools/eos/api/unified_my_work_router.py
+      - client/src/App.jsx
+      - client/src/components/hr/HrCandidateInterviewPortal.jsx
+      - client/src/components/workspaces/MyWorkWorkspace.jsx
+      - tests/unit/test_hr19_interview_consent_worker.py
+      - tests/unit/test_hr19_interview_my_work_projection.py
+      - tools/eos/saas/hr/interview_outcome_registry.py
+      - tools/eos/auth/permission_namespace.py
+      - tools/eos/auth/roles.py
+      - tools/eos/auth/tenant_authorization.py
+      - tools/eos/auth/tenant_authority_policy.py
+      - tools/eos/api/hiring_lifecycle_router.py
+      - tools/eos/saas/hr/protected_applicant_profile_registry.py
+      - tests/unit/test_hr19_applicant_e164.py
+      - tests/unit/test_hr20_applicant_kms_readiness.py
+      - tools/eos/saas/hr/interview_session_registry.py
+      - tests/unit/test_hr19_interview_session_registry.py
+      - tests/unit/test_hr19_interview_http.py
+      - tests/unit/test_hr19_scorecard_panel_write.py
+      - tests/unit/test_hr19_interview_panel_authority.py
+      - tests/unit/test_hr19_interview_outcome_registry.py
+      - tests/unit/test_hr19_interview_attendance_invitation.py
+      - tests/integration/test_hr19_interview_sessions_real_mongo.py
+      - client/src/components/hr/HrDashboard.jsx
+      - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
+      - client/src/components/hr/HrInterviewScoreInput.jsx
+      - client/src/components/hr/HrApplicantPhoneField.jsx
+      - client/src/__tests__/components/hrApplicantPhoneField.test.jsx
+      - client/src/__tests__/components/hrHiringStrictBodyTransport.test.js
+      - client/src/services/api.js
+      - client/src/__tests__/components/hrHiringContrast.test.js
+      - client/src/components/hr/HrInterviewPlanWorkbench.jsx
+      - client/src/components/hr/interviewTemplateLibrary.js
+      - client/src/__tests__/components/hrInterviewTemplateLibrary.test.js
+      - client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
+      - client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
+      - client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
+      - client/src/__tests__/components/hrInterviewScoreInput.test.jsx
+      - client/src/components/hr/HrInterviewPanelAttendance.jsx
+      - client/src/components/hr/HrInterviewInvitationStatus.jsx
+      - client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
+      - client/src/__tests__/components/hrInterviewPanelAttendance.test.jsx
+      - client/src/services/hrService.js
+      - .github/workflows/hr19-interview-operations-certification.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  interview-python:
+    name: Interview Python source and lifecycle contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HIRING_TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install exact governed dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest==9.1.1
+      - name: Start disposable MongoDB 7 replica set
+        run: docker run --detach --name hr19-mongo --publish 27017:27017 mongo:7.0 --replSet rs0 --bind_ip_all
+      - name: Initialize MongoDB transaction primary
+        run: |
+          for attempt in $(seq 1 30); do
+            if docker exec hr19-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q 1; then break; fi
+            sleep 2
+          done
+          docker exec hr19-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 30); do
+            if docker exec hr19-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; then exit 0; fi
+            sleep 2
+          done
+          echo 'MongoDB replica set unavailable' >&2
+          exit 1
+      - name: Compile new and mounted Python EOS modules
+        run: |
+          python -m py_compile \
+            tools/eos/saas/hr/interview_session_registry.py \
+            tools/eos/api/interview_session_router.py \
+            tools/eos/api/interview_assessment_plan_router.py \
+            tools/eos/saas/hr/interview_assessment_plan_registry.py \
+            tools/eos/saas/hr/interview_round_scorecard_registry.py \
+            tools/eos/saas/hr/interview_panel_authority.py \
+            tools/eos/saas/hr/interview_invitation_outbox.py \
+            tools/eos/saas/hr/interview_attendance_registry.py \
+            tools/eos/saas/hr/interview_contact_consent_registry.py \
+            tools/eos/api/interview_candidate_portal_router.py \
+            tools/eos/saas/hr/interview_invitation_ses_worker.py \
+            tools/eos/saas/hr/interview_ses_receipt_consumer.py \
+            tools/eos/saas/hr/interview_my_work_projection.py \
+            tools/eos/api/unified_my_work_router.py \
+            tests/unit/test_hr19_interview_consent_worker.py \
+            tests/unit/test_hr19_interview_my_work_projection.py \
+            tools/eos/saas/hr/interview_outcome_registry.py \
+            tools/eos/auth/permission_namespace.py \
+            tools/eos/auth/roles.py \
+            tools/eos/auth/tenant_authorization.py \
+            tools/eos/auth/tenant_authority_policy.py \
+            tools/eos/api/hiring_lifecycle_router.py \
+            tools/eos/saas/hr/protected_applicant_profile_registry.py \
+            tests/unit/test_hr19_applicant_e164.py \
+            tests/unit/test_hr19_interview_session_registry.py \
+            tests/unit/test_hr19_interview_http.py \
+            tests/unit/test_hr19_scorecard_panel_write.py \
+            tests/unit/test_hr19_interview_assessment_plan_registry.py \
+            tests/unit/test_hr19_interview_round_scorecard.py \
+            tests/unit/test_hr19_round_scorecard_http.py \
+            tests/unit/test_hr19_candidate_multi_round_gate.py \
+            tests/integration/test_hr19_assessment_plan_round_real_mongo.py \
+            tests/unit/test_hr19_interview_panel_authority.py \
+            tests/unit/test_hr19_interview_outcome_registry.py \
+            tests/unit/test_hr19_interview_attendance_invitation.py \
+            tests/unit/test_hr19_interview_consent_worker.py \
+            tests/integration/test_hr19_interview_sessions_real_mongo.py
+      - name: Run deterministic interview registry contracts
+        run: python -m pytest -q tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr20_approved_role_basis_http.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/unit/test_hr19_candidate_multi_round_gate.py tests/integration/test_hr19_assessment_plan_round_real_mongo.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py tests/unit/test_hr19_applicant_e164.py tests/unit/test_hr20_applicant_kms_readiness.py
+
+  interview-client:
+    name: Interview task-first production client build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install reproducible client dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test reviewer/checker task-first React source and denial states
+        run: npm run test:run -- src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx src/__tests__/components/hrInterviewPanelAttendance.test.jsx src/__tests__/components/hrInterviewScoreInput.test.jsx src/__tests__/components/hrInterviewPlanWorkbench.test.jsx src/__tests__/components/hrInterviewPlanTemplates.test.jsx src/__tests__/components/hrInterviewTemplateLibrary.test.js src/__tests__/components/hrInterviewFrozenBooking.test.jsx src/__tests__/components/hrApplicantPhoneField.test.jsx src/__tests__/components/hrHiringStrictBodyTransport.test.js src/__tests__/components/hrHiringContrast.test.js
+      - name: Build exact-head React interview workspace
+        run: npm run build
+
+# ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
+# VERSION: v1.24.0-HR20-CUSTODY-READINESS-GATE
+# AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
+# TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
+# FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

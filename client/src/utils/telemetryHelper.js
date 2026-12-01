@@ -4,7 +4,7 @@
  * ║ WILSY OS - SOVEREIGN TELEMETRY HELPER [V73.0.0-OMEGA-PHASE5]                                                                          ║
  * ║ [OFFLINE‑FIRST TELEMETRY | FORENSIC SEALING | SPAM SHIELD | KENNEL EOS AWARE]                                                        ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 73.0.0-OMEGA-PHASE5 | PRODUCTION READY                                                                                       ║
+ * ║ VERSION: 73.1.0-HR20-DENIED-TELEMETRY-CIRCUIT | FAIL-CLOSED                                                                                       ║
  * ║ EPITOME: TELEMETRY WITHOUT PROOF IS NOISE – SOVEREIGN, AUDITABLE, AND RESILIENT                                                      ║
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/utils/telemetryHelper.js                                             ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
@@ -374,6 +374,20 @@ const hasCanonicalTenantScope = (tenantId) => (
 );
 let transportFailureCount = 0;
 let lastTransportWarningAt = 0;
+// A denied tenant/JWT cannot succeed by automatic replay. Hold queued records
+// without discarding them; a new session token re-opens the transport.
+const deniedTelemetryAuth = new Map();
+const telemetryAuthContext = (ev) => {
+  const headers = buildForensicHeaders(ev);
+  if (!headers) return null;
+  return { tenantId: ev.tenantId, authorization: headers.Authorization || '', headers };
+};
+const isDeniedTelemetryAuth = (context) => !!context
+  && deniedTelemetryAuth.has(context.tenantId)
+  && deniedTelemetryAuth.get(context.tenantId) === context.authorization;
+const markDeniedTelemetryAuth = (context) => {
+  if (context) deniedTelemetryAuth.set(context.tenantId, context.authorization);
+};
 
 /**
  * Pauses transport transmission upon network degradation or rate limiting.
@@ -417,17 +431,30 @@ async function sendBatch(events) {
   const headers = buildForensicHeaders(firstEvent);
   if (!headers) return { success: true, failedIds: [] };
   let failedIds = [];
+  let authorizationDenied = false;
 
   for (const ev of scopedEvents) {
     try {
+      const context = telemetryAuthContext(ev);
+      if (!context || isDeniedTelemetryAuth(context)) {
+        failedIds.push(ev.id);
+        authorizationDenied = true;
+        continue;
+      }
       const base = api.defaults?.baseURL || 'http://localhost:5050/api';
       const url = `${base.replace(/\/$/, '')}/telemetry/event`;
       const response = await fetch(url, {
         method: 'POST',
-        headers,
+        headers: context.headers,
         body: JSON.stringify(ev)
       });
       if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          markDeniedTelemetryAuth(context);
+          authorizationDenied = true;
+          failedIds.push(ev.id);
+          continue;
+        }
         if (response.status === 429) {
           pauseTransport('RATE_LIMITED');
           failedIds.push(ev.id);
@@ -446,7 +473,7 @@ async function sendBatch(events) {
     }
   }
 
-  return { success: failedIds.length === 0, failedIds };
+  return { success: failedIds.length === 0, failedIds, authorizationDenied };
 }
 
 /**
@@ -467,7 +494,7 @@ async function flushQueue(attempt = 0) {
       return;
     }
 
-    const { success, failedIds } = await sendBatch(events);
+    const { success, failedIds, authorizationDenied } = await sendBatch(events);
     if (success) {
       await removeQueuedEvents(events.map(e => e.id));
       isSending = false;
@@ -478,6 +505,11 @@ async function flushQueue(attempt = 0) {
         await removeQueuedEvents(succeededIds);
       }
 
+      if (authorizationDenied) {
+        // Preserve the queue, but do not resubmit under denied IAM.
+        isSending = false;
+        return;
+      }
       if (Date.now() < transportPausedUntil) {
         retryTimer = setTimeout(() => {
           retryTimer = null;
@@ -581,7 +613,8 @@ export async function broadcastTelemetry(tenantId, category, event, source, meta
 
   // 3. Attempt immediate transmission if online
   const isOnline = typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean' ? navigator.onLine : true;
-  if (isOnline && Date.now() >= transportPausedUntil) {
+  const currentContext = telemetryAuthContext(telemetryEvent);
+  if (isOnline && Date.now() >= transportPausedUntil && !isDeniedTelemetryAuth(currentContext)) {
     try {
       const base = api.defaults?.baseURL || 'http://localhost:5050/api';
       const url = `${base.replace(/\/$/, '')}/telemetry/event`;
@@ -595,6 +628,9 @@ export async function broadcastTelemetry(tenantId, category, event, source, meta
       if (response.ok) {
         resetTransportPause();
         return { success: true, traceId, queued: false };
+      }
+      if (response.status === 401 || response.status === 403) {
+        markDeniedTelemetryAuth(currentContext);
       }
       if (response.status === 429) {
         pauseTransport('RATE_LIMITED');
@@ -610,7 +646,7 @@ export async function broadcastTelemetry(tenantId, category, event, source, meta
 
   // 4. Queue for offline persistence / background delivery
   await queueEvent(telemetryEvent);
-  if (isOnline && Date.now() >= transportPausedUntil) {
+  if (isOnline && Date.now() >= transportPausedUntil && !isDeniedTelemetryAuth(currentContext)) {
     flushQueue().catch(() => {});
   }
   return { success: true, traceId, queued: true };

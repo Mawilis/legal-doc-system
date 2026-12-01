@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.17.2-PEOPLE-ONBOARDING-DEEP-LINK
+ * VERSION: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,7 +24,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
- * CHANGELOG: v20.17.2-PEOPLE-ONBOARDING-DEEP-LINK admits exact authenticated People onboarding route from the Offers workflow, without extending employee admission authority.
+ * CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL routes authenticated candidate interview self-service without HR/Owner IAM inheritance; EOS still independently validates enrolled candidate session.\n * CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL admits exact authenticated People onboarding route from the Offers workflow, without extending employee admission authority.
  * HISTORICAL CHANGELOG: v20.17.1-EOS-SELF-ACCESS-REFRESH adds an explicit bounded current-session refresh for My access without persisting permission verdicts or re-authenticating.
  * CHANGELOG: v20.17.0-EOS-SELF-ACCESS-PROFILE replaces static My access with exact-tenant authenticated Owner role and permission inspection without IAM grants.
  * CHANGELOG: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE admits only the authenticated canonical WILSY HR Director capacity to the independently authorized CIPC reviewer workspace; EOS still enforces distinct principal maker-checker and current review IAM.
@@ -168,6 +168,7 @@ import MyWorkWorkspace from './components/workspaces/MyWorkWorkspace.jsx';
 import FounderOrganizationApprovals from './components/workspaces/FounderOrganizationApprovals.jsx';
 import FounderHeadcountApprovals from './components/workspaces/FounderHeadcountApprovals.jsx';
 import FounderCorporateEvidenceReview from './components/workspaces/FounderCorporateEvidenceReview.jsx';
+import HrCandidateInterviewPortal from './components/hr/HrCandidateInterviewPortal.jsx';
 import { resolveUnifiedWorkRoute } from './services/unifiedMyWorkProjection.js';
 import api from './services/api';
 import {
@@ -1092,6 +1093,14 @@ const SovereignRouter = () => {
             : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
           : <Navigate to="/" replace />
       } />
+      <Route path="/candidate-portal/interviews" element={
+        isAuthenticated && user && !systemServicesSession
+          ? <ErrorBoundary><HrCandidateInterviewPortal
+              tenantId={user.tenantId} principalId={user.id}
+              scopeKey={[user.id,user.tenantId,user.role,user.workspaceId,
+                sessionGeneration].map(part=>String(part||'')).join(':')}/></ErrorBoundary>
+          : <Navigate to="/login" replace />
+      } />
       <Route path="/people/hiring" element={
         isAuthenticated && user && !systemServicesSession
           ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
@@ -1501,7 +1510,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.17.2-PEOPLE-ONBOARDING-DEEP-LINK
+ * VERSION: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime

@@ -121,9 +121,20 @@ class CandidateEvidenceUploadOrchestrator:
 
         try:
             session = await asyncio.to_thread(self._storage.begin, intent)
+        except CandidateEvidenceS3Error as error:
+            # A provider-reported definitive rejection (e.g. S3 AccessDenied)
+            # cannot have registered candidate custody. Do not manufacture an
+            # ambiguous acknowledgement that causes a speculative GET 404.
+            # Preserve INITIATING for durable audit/recovery without claiming
+            # the provider accepted a multipart session.
+            raise CandidateEvidenceUploadOrchestrationError(
+                "UPLOAD_PROVIDER_INITIATION_UNCERTAIN" if error.uncertain
+                else "UPLOAD_PROVIDER_INITIATION_REJECTED",
+                uncertain=error.uncertain,
+            ) from error
         except Exception as error:
-            # Keep INITIATING: provider initiation may have succeeded despite a
-            # lost response. Reconciliation must inspect provider state.
+            # A lost transport acknowledgement genuinely may be ambiguous.
+            # Preserve INITIATING and require operator reconciliation.
             raise CandidateEvidenceUploadOrchestrationError(
                 "UPLOAD_PROVIDER_INITIATION_UNCERTAIN", uncertain=True,
             ) from error

@@ -1,0 +1,54 @@
+# TITLE: WILSY HR20 Production Evidence Infrastructure Readiness CI
+# VERSION: v1.0.0-HR20-PRODUCTION-CUSTODY-PREFLIGHT-CI
+# AUTHORITY: WILSY OS CI governance, non-deployment.
+# EPITOME: Certify read-only exact-account, private S3/KMS preflight guards.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr20-candidate-evidence-production-readiness.yml
+# COLLABORATION: infra/aws/hr20-candidate-evidence-production.yaml; scripts/hr20_candidate_evidence_preflight.py.
+# DATE: 2026-12-01
+# CHANGELOG: v1.0.0-HR20-PRODUCTION-CUSTODY-PREFLIGHT-CI adds offline unit checks; never applies AWS infrastructure.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY: No AWS credentials, OIDC, candidate bytes or secret access.
+# TENANT: No tenant state read or mutated.
+# AUTHORITY: Does not certify AWS deployment, custody or applicant lifecycle.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+name: WILSY HR20 Evidence Storage Readiness
+on:
+  pull_request:
+    paths:
+      - "infra/aws/hr20-candidate-evidence-production.yaml"
+      - "scripts/hr20_candidate_evidence_preflight.py"
+      - "tests/unit/test_hr20_candidate_evidence_preflight.py"
+      - ".github/workflows/hr20-candidate-evidence-production-readiness.yml"
+  push:
+    branches:
+      - "eos/hr19-interview-operations-forensic-20261201"
+    paths:
+      - "infra/aws/hr20-candidate-evidence-production.yaml"
+      - "scripts/hr20_candidate_evidence_preflight.py"
+      - "tests/unit/test_hr20_candidate_evidence_preflight.py"
+      - ".github/workflows/hr20-candidate-evidence-production-readiness.yml"
+permissions:
+  contents: read
+jobs:
+  read-only-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install pytest==9.1.1 boto3 python-dotenv
+      - name: Compile preflight and regression suite
+        run: python -m py_compile scripts/hr20_candidate_evidence_preflight.py tests/unit/test_hr20_candidate_evidence_preflight.py
+      - name: Validate fail-closed AWS metadata handling
+        run: python -m pytest -q tests/unit/test_hr20_candidate_evidence_preflight.py
+
+# ARTIFACT: .github/workflows/hr20-candidate-evidence-production-readiness.yml
+# VERSION: v1.0.0-HR20-PRODUCTION-CUSTODY-PREFLIGHT-CI
+# AUTHORITY BOUNDARY: Read-only unit CI; no AWS access.
+# TENANT POSTURE: No tenant data.
+# FAIL-CLOSED POSTURE: Failed source checks block readiness, not release authority.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

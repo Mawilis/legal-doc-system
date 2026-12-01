@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE
+VERSION: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,7 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
+CHANGELOG: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY preserves existing direct-call My Work tests by normalizing only unresolved optional interview dependency descriptors to absent, without weakening explicit IAM contexts.\nHISTORICAL CHANGELOG: v1.10.0-HR19-INTERVIEW-PRODUCTIVE-WORK projects independently IAM-authorized exact-principal panel attendance, reviewer scorecards and HR Director selection into unified My Work from source-owned transactional interview records.\nHISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
 HISTORICAL CHANGELOG: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK adds only separately IAM-admitted, verified source-graph approval rows to existing HR My Work; no independent command or fabricated assignee edge.
 CHANGELOG: v1.7.0-EXACT-PROJECT-ATTENTION-ADMISSION admits Project work only
            through independent participant:read IAM and one EOS source-owned
@@ -75,7 +75,11 @@ from datetime import datetime, timezone
 from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.params import Depends as DependsParameter
 from pymongo.errors import ConnectionFailure, PyMongoError
+from pymongo.read_concern import ReadConcern
+from pymongo.read_preferences import ReadPreference
+from pymongo.write_concern import WriteConcern
 from starlette.concurrency import run_in_threadpool
 
 from tools.eos.api.tenant_authorization_http import (
@@ -96,8 +100,9 @@ from tools.eos.api import legal_operations_router as legal_source
 from tools.eos.api import headcount_requisition_router as headcount_source
 from tools.eos.api import hiring_lifecycle_router as hiring_source
 from tools.eos.api import offer_finance_router as finance_source
+from tools.eos.saas.hr.interview_my_work_projection import project_interview_my_work, InterviewMyWorkError
 from tools.eos.api import hr_approval_work_graph as approval_graph_source
-from tools.eos.kernel.db import get_database
+from tools.eos.kernel.db import get_database, get_client
 from tools.eos.api import owner_commercial_workspace_router as crm_source
 from tools.eos.api import tenant_module_workspace_router as module_source
 
@@ -161,6 +166,22 @@ _OFFER_SEND = OptionalTenantAuthorization(
     "hr:hiring_offer:send", "hr_hiring_offer_send",
     platform_employer_permission_id="platform_employer:hiring_offer:send",
     platform_employer_operation="platform_employer_hiring_offer_send",
+)
+
+_INTERVIEW_READ = OptionalTenantAuthorization(
+    "hr:hiring_candidate:read", "hr_hiring_candidate_read",
+    platform_employer_permission_id="platform_employer:hiring_candidate:read",
+    platform_employer_operation="platform_employer_hiring_candidate_read",
+)
+_INTERVIEW_REVIEW = OptionalTenantAuthorization(
+    "hr:hiring_candidate:transition", "hr_hiring_candidate_transition",
+    platform_employer_permission_id="platform_employer:hiring_candidate:transition",
+    platform_employer_operation="platform_employer_hiring_candidate_transition",
+)
+_INTERVIEW_SELECTION = OptionalTenantAuthorization(
+    "hr:interview_selection:decide", "hr_interview_selection_decide",
+    platform_employer_permission_id="platform_employer:interview_selection:decide",
+    platform_employer_operation="platform_employer_interview_selection_decide",
 )
 
 _FINANCE_REVIEW = OptionalTenantAuthorization(
@@ -355,6 +376,9 @@ def _read_hr(
     organization_read: TenantAuthorizationContext | None = None,
     organization_decide: TenantAuthorizationContext | None = None,
     finance_review: TenantAuthorizationContext | None = None,
+    interview_read: TenantAuthorizationContext | None = None,
+    interview_review: TenantAuthorizationContext | None = None,
+    interview_selection: TenantAuthorizationContext | None = None,
 ) -> dict[str, Any] | None:
     """Read only safe HR action projections after independent IAM admission.
 
@@ -442,6 +466,33 @@ def _read_hr(
                 "revision": row["revision"],
                 "owner_principal_id": principal_id,
             })
+    if interview_read is not None:
+        admitted = True
+        for context in (interview_read, interview_review, interview_selection):
+            if context is not None and (
+                context.tenant_id != tenant_id
+                or context.identity.identity_id != principal_id
+            ):
+                raise HTTPException(403, "MY_WORK_INTERVIEW_AUTHORITY_MISMATCH")
+        client, db = get_client(), get_database()
+        if client is None or db is None:
+            raise HTTPException(503, "MY_WORK_INTERVIEW_SOURCE_UNAVAILABLE")
+        try:
+            with client.start_session() as session:
+                source = session.with_transaction(
+                    lambda tx: project_interview_my_work(
+                        database=db, tenant_id=tenant_id, principal_id=principal_id,
+                        may_review=interview_review is not None,
+                        may_decide=interview_selection is not None,
+                        session=tx, now=datetime.now(timezone.utc),
+                    ),
+                    read_concern=ReadConcern("snapshot"),
+                    write_concern=WriteConcern(w="majority", j=True),
+                    read_preference=ReadPreference.PRIMARY,
+                )
+            items.extend(_safe_hr_items(source, tenant_id=tenant_id))
+        except InterviewMyWorkError as error:
+            raise HTTPException(503, error.code) from error
     return {"tenant_id": tenant_id, "items": items} if admitted else None
 
 
@@ -544,6 +595,9 @@ async def read_my_work(
     finance_review_context: TenantAuthorizationContext | None = Depends(_FINANCE_REVIEW),
     organization_read_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_READ),
     organization_decide_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_DECIDE),
+    interview_read_context: TenantAuthorizationContext | None = Depends(_INTERVIEW_READ),
+    interview_review_context: TenantAuthorizationContext | None = Depends(_INTERVIEW_REVIEW),
+    interview_selection_context: TenantAuthorizationContext | None = Depends(_INTERVIEW_SELECTION),
 ) -> dict[str, Any]:
     """Return an exact-scope aggregate from separately admitted source reads.
 
@@ -551,6 +605,15 @@ async def read_my_work(
     transaction or cross-source atomicity claim. The route awaits all admitted
     reads and fails closed if any one source fails. No work or IAM is mutated.
     """
+    # Direct non-ASGI callers can leave new optional interview dependencies
+    # at FastAPI's unresolved default descriptor. Treat only that descriptor
+    # as absent; malformed supplied contexts are never silently admitted.
+    if isinstance(interview_read_context, DependsParameter):
+        interview_read_context = None
+    if isinstance(interview_review_context, DependsParameter):
+        interview_review_context = None
+    if isinstance(interview_selection_context, DependsParameter):
+        interview_selection_context = None
     request_started_ns = time.perf_counter_ns()
     if not isinstance(tenant_id, str) or not tenant_id or tenant_id != tenant_id.strip():
         raise HTTPException(status_code=403, detail="TENANT_SCOPE_REQUIRED")
@@ -572,6 +635,9 @@ async def read_my_work(
         finance_review_context,
         organization_read_context,
         organization_decide_context,
+        interview_read_context,
+        interview_review_context,
+        interview_selection_context,
     )
     for context in contexts:
         _assert_context(context, tenant_id=tenant_id, principal_id=principal_id)
@@ -615,7 +681,8 @@ async def read_my_work(
         ))
     if (headcount_read_context is not None or offer_read_context is not None
             or finance_review_context is not None
-            or (organization_read_context is not None and organization_decide_context is not None)):
+            or (organization_read_context is not None and organization_decide_context is not None)
+            or interview_read_context is not None):
         source_reads.append((
             "HR",
             lambda: _read_hr(
@@ -631,6 +698,9 @@ async def read_my_work(
                 organization_read=organization_read_context,
                 organization_decide=organization_decide_context,
                 finance_review=finance_review_context,
+                interview_read=interview_read_context,
+                interview_review=interview_review_context,
+                interview_selection=interview_selection_context,
             ),
         ))
 
@@ -691,7 +761,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE
+# VERSION: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.

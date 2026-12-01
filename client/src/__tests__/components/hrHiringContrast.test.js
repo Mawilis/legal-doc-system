@@ -1,13 +1,23 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.23.0-HR18-DIRECT-OFFERS-GET-PROOF
+ * VERSION: v1.27.0-HR20-GUIDED-SCREENING-UX
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.23.0-HR18-DIRECT-OFFERS-GET-PROOF protects direct authenticated Offers register GET, bounded canonical page validation and no unverified records, avoiding any intermediary client circuit suppressing this source.\n * HISTORICAL CHANGELOG: v1.22.0-HR18-CANONICAL-RETRY-TRANSPORT-CERT guards against dual Axios/HR backoff blocking explicit offer/candidate source retry; canonical hiring GETs bypass only the redundant Axios cache while bearer, exact-tenant header, source proof, isolated breaker and independent command guards remain mandatory.\n * HISTORICAL CHANGELOG: v1.21.2-HR18-WCAG-HEX-CALCULATOR-REPAIR normalizes new red/amber contrast fixtures to the existing six-digit CSS luminance test helper, retaining WCAG AA thresholds and scoped gold-inheritance checks.\n * HISTORICAL CHANGELOG: v1.21.1-HR18-TASK-FIRST-INHERITANCE-REGRESSION checks scoped CSS !important override of inherited gold/uppercase selected-candidate labels, WCAG red unavailable and amber pending, no raw error code, with semantic state and authorisation unchanged.\n * HISTORICAL CHANGELOG: v1.21.0-HR18-SEMANTIC-STATUS-CONTRAST-CERT protects high-contrast candidate labels, red denied/unavailable versus amber pending, scope-specific source explanation and no exposed backend code in the Offers workbench.\n * HISTORICAL CHANGELOG: v1.20.3-HR18-SOURCE-RETRY-AND-NO-INFERENCE-CERT certifies explicit user-requested source retry and the actual fail-closed source-readiness explanation, not retired static copy.\n * HISTORICAL CHANGELOG: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT binds source-authorization denial to exact displayed EOS copy while keeping denied creation disabled.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-CURRENT-SELECTOR-AUTHORITY-CERT asserts actual guarded selected-candidate command and the current EOS-denial/verified-page UI copy, without loosening source or maker-checker checks.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT certifies the primary candidate picker remains locked until independent authoritative offers, candidate and approved requisition reads; preserves source paging, denial and maker-checker assertions.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
+ * HISTORICAL CHANGELOG: v1.26.0-HR20-COMPACT-HIRING-CERT preserved previous compact Hiring test expectations.
+ * CHANGELOG: v1.27.0-HR20-GUIDED-SCREENING-UX verifies high-contrast, outcome-specific candidate screening with evidence-gated EOS stage commands.
+ * HISTORICAL CHANGELOG: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR protects consolidated Hiring navigation, source-backed candidate commands and contrast-safe compact stage filters.
+ * HISTORICAL CHANGELOG: v1.25.1-HR20-COMPACT-ACTIVITY-CONTRAST protects recruiter-first copy and compact candidate action surfaces; removes brittle retired backend-facing label expectations.
+ * HISTORICAL CHANGELOG: v1.25.0-HR20-TASK-FIRST-HIRING-CONTRAST replaces retired KPI assertions with source-backed Hiring action toolbar and high-contrast readable filter acceptance.
+ * HISTORICAL CHANGELOG: v1.24.4-HR20-EXPLICIT-422-FEEDBACK certifies truthful candidate-create validation errors and signed-header transport preservation.
+ * HISTORICAL CHANGELOG: v1.24.3-HR20-HIRING-422-TRANSPORT-REGRESSION protects strict applicant-body transport and forensic signed-header separation after 422 body.timestamp.
+ * HISTORICAL CHANGELOG: v1.24.2-HR20-SCORING-GUIDANCE-TRUTH certifies current no-automatic-hiring reviewer guidance.
+ * HISTORICAL CHANGELOG: v1.24.1-HR20-PRIVACY-NOTICE-TRUTH verifies actual protected-intake privacy copy instead of a retired repeated disclaimer.
+ * HISTORICAL CHANGELOG: v1.24.0-HR20-MOUNTED-SCORING-PHONE-SPLIT certifies current round scorecard readback and extracted accessible international applicant phone control rather than retired inline fields.
+ * HISTORICAL CHANGELOG: v1.23.0-HR18-DIRECT-OFFERS-GET-PROOF protects direct authenticated Offers register GET, bounded canonical page validation and no unverified records, avoiding any intermediary client circuit suppressing this source.\n * HISTORICAL CHANGELOG: v1.22.0-HR18-CANONICAL-RETRY-TRANSPORT-CERT guards against dual Axios/HR backoff blocking explicit offer/candidate source retry; canonical hiring GETs bypass only the redundant Axios cache while bearer, exact-tenant header, source proof, isolated breaker and independent command guards remain mandatory.\n * HISTORICAL CHANGELOG: v1.21.2-HR18-WCAG-HEX-CALCULATOR-REPAIR normalizes new red/amber contrast fixtures to the existing six-digit CSS luminance test helper, retaining WCAG AA thresholds and scoped gold-inheritance checks.\n * HISTORICAL CHANGELOG: v1.21.1-HR18-TASK-FIRST-INHERITANCE-REGRESSION checks scoped CSS !important override of inherited gold/uppercase selected-candidate labels, WCAG red unavailable and amber pending, no raw error code, with semantic state and authorisation unchanged.\n * HISTORICAL CHANGELOG: v1.21.0-HR18-SEMANTIC-STATUS-CONTRAST-CERT protects high-contrast candidate labels, red denied/unavailable versus amber pending, scope-specific source explanation and no exposed backend code in the Offers workbench.\n * HISTORICAL CHANGELOG: v1.20.3-HR18-SOURCE-RETRY-AND-NO-INFERENCE-CERT certifies explicit user-requested source retry and the actual fail-closed source-readiness explanation, not retired static copy.\n * HISTORICAL CHANGELOG: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT binds source-authorization denial to exact displayed EOS copy while keeping denied creation disabled.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-CURRENT-SELECTOR-AUTHORITY-CERT asserts actual guarded selected-candidate command and the current EOS-denial/verified-page UI copy, without loosening source or maker-checker checks.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT certifies the primary candidate picker remains locked until independent authoritative offers, candidate and approved requisition reads; preserves source paging, denial and maker-checker assertions.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
  * HISTORICAL CHANGELOG: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT certifies ten-stage source truth and distinct verification semantics.\n * HISTORICAL CHANGELOG: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST certifies source filters across EOS transport.\n * HISTORICAL CHANGELOG: v1.17.0-HR18-EXACT-BUSINESS-FACETS-CERT certifies supported real offer facets.\n * HISTORICAL CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT distinguishes denial, authentication and unavailable source.
  * HISTORICAL CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT rejects same-person offer approval UI.
  * HISTORICAL CHANGELOG: v1.15.1-HR18-CANONICAL-OFFER-TERMS-CERT reads nested EOS offer.terms.
@@ -50,6 +60,9 @@ import {resolve} from 'node:path';
 const css=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.module.css'),'utf8');
 const headcount=readFileSync(resolve(process.cwd(),'src/components/hr/FounderHeadcountStart.jsx'),'utf8');
 const dashboard=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
+const apiTransport=readFileSync(resolve(process.cwd(),'src/services/api.js'),'utf8');
+const scoreInput=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewScoreInput.jsx'),'utf8');
+const phoneControl=readFileSync(resolve(process.cwd(),'src/components/hr/HrApplicantPhoneField.jsx'),'utf8');
 const service=readFileSync(resolve(process.cwd(),'src/services/hrService.js'),'utf8');
 const app=readFileSync(resolve(process.cwd(),'src/App.jsx'),'utf8');
 
@@ -498,25 +511,32 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('aria-label="Organization record filter"');
     expect(dashboard).toContain("setOrganizationRegistryQuery('');setOrganizationRegistryFilter('ALL')");
   });
-  it('prevents legacy gold on the Hiring metric strip and selected text',()=>{
+  it('keeps the actual Hiring work queue readable and source-backed on light surfaces',()=>{
     const scope='section[aria-labelledby="people-hiring-heading"]';
-    const lightCss=css.slice(css.indexOf('/* HR11: Hiring is a light workspace.'));
-    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > span');
-    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > strong');
-    expect(lightCss).toContain(scope+' > div:nth-child(2) > div > small');
-    expect(lightCss).toContain('-webkit-text-fill-color: #334e6e !important;');
-    expect(lightCss).toContain('-webkit-text-fill-color: #102744 !important;');
-    expect(lightCss).toContain('-webkit-text-fill-color: #475569 !important;');
-    expect(lightCss).toContain(scope+' ::selection');
-    expect(lightCss).toContain('background: #173c70 !important;');
-    for(const color of ['#334e6e','#102744','#475569']){
-      expect(ratio(color,'#f9fbfe')).toBeGreaterThanOrEqual(4.5);
-    }
+    const candidateCss=css.slice(css.indexOf('/* HR20: The former KPI strip'));
+    expect(candidateCss).toContain('[aria-label="Filter candidate pipeline"] label');
+    expect(candidateCss).toContain('color: #183451 !important');
+    expect(candidateCss).toContain('-webkit-text-fill-color: #183451 !important');
+    expect(candidateCss).toContain('text-transform: none !important');
+    expect(candidateCss).toContain('input::placeholder');
+    expect(candidateCss).toContain('outline: 3px solid #1d4ed8 !important');
     expect(dashboard).toContain('id="people-hiring-heading"');
-    expect(dashboard).toContain("detail:'Approved seats on this page'");
-    expect(dashboard).toContain("detail:'Authorized candidate records'");
-    expect(dashboard).toContain("detail:'Candidates on this page'");
-    expect(dashboard).toContain("detail:'Authorized offer records'");
+    expect(dashboard).toContain('Applicant queue');
+    expect(dashboard).toContain('aria-label="Hiring workspaces"');
+    expect(dashboard).toContain("background:'linear-gradient(90deg,#edf4ff,#fff 65%)'");
+    expect(dashboard).toContain("hiringVisibleCandidates.length} shown");
+    expect(dashboard).toContain("onClick={()=>changeTab('offers')}");
+    expect(dashboard).toContain('Advanced reference search');
+    expect(dashboard).toContain('aria-label="Filter candidate stage"');
+    expect(dashboard).toContain('General search filters the currently loaded results.');
+    expect(dashboard).toContain('beginHiringCommand(\'candidateCreate\')');
+    expect(dashboard).toContain('hiringHasApprovedRequisition');
+    expect(dashboard).not.toContain("detail:'Approved seats on this page'");
+    expect(dashboard).not.toContain("detail:'Candidates on this page'");
+    expect(dashboard).toContain(scope.slice(8,-2));
+    for(const color of ['#183451','#173451','#475569']){
+      expect(ratio(color,'#ffffff')).toBeGreaterThanOrEqual(4.5);
+    }
   });
   it('keeps the real headcount composer readable on white, not gold',()=>{
     const scope='[data-testid="first-hr-headcount-command"]';
@@ -564,18 +584,20 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("item.stage==='INTERVIEW' && <button");
     expect(dashboard).toContain("beginHiringCommand('candidateScorecard',item)");
     expect(dashboard).toContain("kind === 'candidateScorecard'");
-    expect(dashboard).toContain("hrService.recordHiringInterviewScorecard(");
-    expect(dashboard).toContain("hrService.getHiringInterviewScorecard(");
+    expect(dashboard).toContain("hrService.recordHiringInterviewRoundScorecard(");
+    expect(dashboard).toContain("hrService.getHiringInterviewRoundScorecard(");
     expect(dashboard).toContain("candidateEvidenceState.status !== 'VERIFIED'");
     for(const label of ['Role competence','Problem solving','Communication','Professional conduct']){
-      expect(dashboard).toContain(label);
+      expect(scoreInput).toContain(label);
     }
-    expect(dashboard).toContain('Scores do not approve offers or advance the candidate.');
+    expect(scoreInput).toContain('Scores alone never decide hiring.');
   });
   it('uses governed encrypted applicant intake without manufacturing identities or accepting manual record IDs',()=>{
     expect(dashboard).toContain('<ShieldCheck size={16} /> People · Hiring</span>');
     expect(dashboard).toContain("candidateCreate:'Add candidate'");
-    expect(dashboard).toContain("candidateTransition:'Record candidate stage'");
+    expect(dashboard).toContain("candidateTransition:({SCREENING:'Start screening'");
+    expect(dashboard).toContain("className=\"screeningOutcomes md:col-span-2\"");
+    expect(dashboard).toContain("'wilsyScreeningDecision'");
     expect(dashboard).toContain("offerSubmit:'Submit for approval'");
     expect(dashboard).not.toContain('Run EOS command');
     expect(dashboard).toContain('htmlFor="wilsy-candidate-given"');
@@ -584,8 +606,22 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('value={hiringForm.legal_family_name||\'\'}');
     expect(dashboard).toContain('htmlFor="wilsy-candidate-email"');
     expect(dashboard).toContain('type="email" required');
-    expect(dashboard).toContain('htmlFor="wilsy-candidate-phone"');
-    expect(dashboard).toContain('<span>Phone number <small>Optional</small></span>');
+    expect(dashboard).toContain('<HrApplicantPhoneField country={hiringForm.contact_phone_country');
+    expect(phoneControl).toContain('htmlFor="wilsy-candidate-phone"');
+    expect(phoneControl).toContain('<strong id="wilsy-applicant-phone-title">Phone number</strong>');
+    expect(phoneControl).toContain('<span>Optional</span>');
+    // Regression for the observed EOS 422 body.timestamp extra_forbidden.
+    // The interceptor must preserve exact strict hiring JSON and seal forensic
+    // timestamps exclusively in transport headers; no Pydantic/IAM relaxation.
+    expect(apiTransport).toContain('Hiring profile, candidate, assessment, interview and offer commands');
+    expect(apiTransport).toContain(String.raw`|| (/^\/hr\/hiring(?:\/|$)/i.test(config.url)`);
+    expect(apiTransport).toContain("['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase())");
+    expect(apiTransport).toContain('!preservesCanonicalRequestBody');
+    expect(apiTransport).toContain("config.headers['x-forensic-timestamp'] = timestamp;");
+    expect(apiTransport).toContain('config.data.timestamp = timestamp;');
+    expect(dashboard).toContain("detail?.field==='body.timestamp'");
+    expect(dashboard).toContain('client transport-contract defect, not invalid applicant details');
+    expect(dashboard).toContain('No candidate creation is verified');
     expect(dashboard).toContain('hrService.createHiringApplicantProfile(');
     expect(dashboard).toContain('{ ...profileFields, requisition_id: payload.requisition_id }');
     expect(dashboard).toContain('hrService.intakeHiringCandidate(');
@@ -594,14 +630,15 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).not.toContain('Candidate record ID *');
     expect(dashboard).not.toContain('Protected profile reference *');
     expect(dashboard).not.toContain('candidate_profile_reference: String(form.candidate_profile_reference');
-    expect(dashboard).toContain('Creating an application does not verify identity, approve an offer or establish employment.');
+    expect(dashboard).toContain('<strong>Protected candidate record.</strong> EOS encrypts personal details.');
+    expect(dashboard).toContain('employer’s recruitment privacy notice and lawful collection requirements');
     expect(dashboard).toContain('ACKNOWLEDGED_READBACK_UNAVAILABLE');
   });
 });
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.23.0-HR18-DIRECT-OFFERS-GET-PROOF
+ * VERSION: v1.27.0-HR20-GUIDED-SCREENING-UX
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.

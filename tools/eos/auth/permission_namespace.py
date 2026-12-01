@@ -1,20 +1,20 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS
+VERSION: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
+CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
 HISTORICAL CHANGELOG: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION adds a dedicated nonpossessory canonical employer permission for independent corporate evidence review, without assigning it to the Founder.
 CHANGELOG: v1.67.0-FOUNDER-CORPORATE-EVIDENCE-PERMISSIONS adds bounded read/upload rights for private Founder CIPC evidence, not corporate identity proof or employment admission.
-CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS gives draft and submitted organization records a dedicated tenant/platform-employer read permission; directory visibility is no longer sufficient to inspect staffing proposals.
-CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS defines exact tenant and canonical platform-employer organization create/decide metadata only, without granting possession, admission, financial execution or bypass authority.
-CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds separate own-tenant,
+CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION gives draft and submitted organization records a dedicated tenant/platform-employer read permission; directory visibility is no longer sufficient to inspect staffing proposals.
+CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION defines exact tenant and canonical platform-employer organization create/decide metadata only, without granting possession, admission, financial execution or bypass authority.
+CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds separate own-tenant,
 project-record-gated reader and contributor permission metadata. Neither
 implies project-owner scope, participant possession, employee admission,
 financial authority or access without current authenticated IAM.
-CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS defines a separate own-tenant
+CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION defines a separate own-tenant
            CRM task-edit permission; metadata alone grants no assignment,
            entitlement, command, transaction or cross-tenant access.
 CHANGELOG: v1.63.0-PROJECT-PERMISSION-VOCABULARY — Preserves exact permission namespace semantics.
@@ -286,7 +286,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS"
+VERSION = "v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION"
 
 
 class PermissionDisposition(StrEnum):
@@ -1426,6 +1426,22 @@ _PERMISSIONS: Final = MappingProxyType(
 )
 
 
+# HR19 independent selection is nonpossessory vocabulary. Actor must still
+# hold an ACTIVE separately assigned role and eligible business capacity.
+_PERMISSIONS = MappingProxyType({
+    **_PERMISSIONS,
+    "hr:interview_selection:decide": _meta(
+        "hr:interview_selection:decide", "TENANT", "TENANT",
+        "independently decide own-tenant structured interview selection",
+        tenant=True,
+    ),
+    "platform_employer:interview_selection:decide": _meta(
+        "platform_employer:interview_selection:decide", "TENANT", "TENANT",
+        "independently decide canonical WILSY employer interview selection",
+        tenant=True,
+    ),
+})
+
 def permission_metadata(
     permission_id: str,
 ) -> PermissionMetadata:
@@ -1509,7 +1525,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS
+# VERSION: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority

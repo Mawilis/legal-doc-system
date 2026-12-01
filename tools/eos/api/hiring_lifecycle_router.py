@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.15.0-HR18-FINANCE-COMMAND-ROUTES
+VERSION: v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,10 +7,18 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
-  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
-  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
-  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
+  v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
+  HISTORICAL v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
+  HISTORICAL v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
+  v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE — Permits multiple independently verified terminal interview rounds at one candidate revision, but denies reference-check progression with any unfinished round, duplicates or incomplete bounded source.
+  v2.22.0-HR19-RETIRE-UNAPPROVED-LEGACY-SCORING — Retires unapproved legacy candidate-revision scorecard POST with 410; keeps historical immutable GET and uses approved-plan per-interview round scoring for new records.
+  v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES — Mounts tenant-scoped requisition interview plans with separate HR maker and independent HR Director checker commands.
+  v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY — Requires exact current interview ID/revision, IN_PROGRESS stage and active assigned panel IAM before any legacy rubric write; candidate-stage grant alone is insufficient.
+  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT mounts candidate-only interview consent behind current separate authenticated portal enrollment; no email delivery authorization is inferred.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Requires exactly source-completed, verified-current interview session before INTERVIEW-to-REFERENCE_CHECK candidate transition; recorded recommendation and selection remain independent.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Blocks candidate SELECTED transition without exact-source approved, independent, fingerprint-verified HR Director interview selection decision and completed source session.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
+  HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
+  HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
+  HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
+  HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
   v2.11.0-POST-DISPATCH-RESCISSION-MOUNT — Mounts independently IAM-gated reason-bound post-dispatch rescission, preserving sent delivery truth and no legal notice claim.
   v2.10.0-RECONCILED-EXPIRY-MOUNT — Mounts independently IAM-guarded sent-offer expiration requiring reconciled terminal provider receipt and revocation of active candidate invitation.\n  HISTORICAL v2.9.0-WITHDRAWAL-EXCEPTION-MOUNT — Adds pre-dispatch approved withdrawal.\n  HISTORICAL v2.8.0-CANONICAL-OFFER-FACET-FILTERS — Adds canonical requisition, position, location and employment type filters.\n  HISTORICAL v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts IAM-separate read-only batch preview.
   HISTORICAL v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts candidate-only protected offer review, retaining disabled acceptance.
@@ -62,6 +70,20 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from tools.eos.api.tenant_authorization_http import RequireTenantAuthorization, TenantAuthorizationContext
+from tools.eos.saas.hr.interview_outcome_registry import (
+    InterviewOutcomeRegistry, InterviewOutcomeError, InterviewOutcomeNotFound,
+    REVIEW_COLLECTION as INTERVIEW_REVIEWS,
+    SELECTION_COLLECTION as INTERVIEW_SELECTIONS,
+    EVENT_COLLECTION as INTERVIEW_OUTCOME_EVENTS,
+)
+from tools.eos.saas.hr.interview_session_registry import (
+    InterviewSessionRegistry, InterviewSessionError, InterviewSessionNotFound,
+    COLLECTION as INTERVIEW_SESSIONS,
+    EVENT_COLLECTION as INTERVIEW_SESSION_EVENTS,
+)
+from tools.eos.api.interview_session_router import router as interview_session_router
+from tools.eos.api.interview_assessment_plan_router import router as interview_assessment_plan_router
+from tools.eos.api.interview_candidate_portal_router import router as interview_candidate_portal_router
 from tools.eos.api.offer_finance_router import router as offer_finance_router
 from tools.eos.api.candidate_offer_portal_router import router as candidate_offer_portal_router
 from tools.eos.api.offer_bulk_preflight_router import router as offer_bulk_preflight_router
@@ -143,7 +165,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.15.0-HR18-FINANCE-COMMAND-ROUTES"
+VERSION = "v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -235,6 +257,8 @@ class InterviewScorecardCreate(StrictModel):
     """A source-custody-backed assessment, never a hiring decision."""
 
     expected_candidate_revision: int = Field(ge=1, strict=True)
+    interview_id: str = Field(pattern=r"^IVS-[A-F0-9]{32}$")
+    expected_interview_revision: int = Field(strict=True, ge=1)
     scores: dict[str, Annotated[int, Field(strict=True, ge=1, le=5)]]
     evidence_reference: str = Field(
         pattern=r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
@@ -541,6 +565,26 @@ def _verify_profile(
         raise HTTPException(status_code=status, detail=error.code) from error
 
 
+@router.get("/profiles/readiness")
+async def applicant_profile_readiness(
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_CREATE),
+) -> dict[str, object]:
+    """Fail-closed capacity-authorized configuration preflight, not KMS proof."""
+    key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
+    region = os.environ.get("AWS_REGION", "").strip()
+    if not key_id or not region:
+        return {
+            "state": "BLOCKED",
+            "reason": "APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED",
+            "encryption_verified": False,
+        }
+    return {
+        "state": "CONFIGURED_UNVERIFIED",
+        "reason": None,
+        "encryption_verified": False,
+    }
+
+
 @router.post("/profiles", status_code=201)
 async def create_applicant_profile(
     body: ApplicantProfileCreate,
@@ -760,11 +804,20 @@ async def intake_candidate(
 async def list_candidates(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE_LIMIT),
     offset: int = Query(default=0, ge=0, le=MAX_PAGE_OFFSET),
+    candidate_id: str | None = Query(default=None, min_length=1, max_length=180),
+    requisition_id: str | None = Query(default=None, min_length=1, max_length=180),
+    stage: CandidateStage | None = Query(default=None),
     context: TenantAuthorizationContext = Depends(_CANDIDATE_READ),
 ):
-    """Read one bounded candidate page for the exact authorized tenant."""
+    """Read authorized exact-tenant candidate facets without applicant PII.
+
+    Identity, requisition and stage filter values never control tenant scope.
+    No broad text, regex or decrypted profile search is authorized here.
+    """
     items, total = _transaction(lambda registry, tx: registry.list_candidates(
         tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
+        candidate_id=candidate_id, requisition_id=requisition_id,
+        stage=stage.value if stage is not None else None,
     ), read_only=True)
     return {
         "items": [item.to_dict() for item in items],
@@ -781,6 +834,28 @@ async def read_candidate(candidate_id: str, context: TenantAuthorizationContext 
     return _transaction(lambda registry, tx: registry.get_candidate(
         tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
     ), read_only=True).to_dict()
+
+
+@router.get("/candidates/{candidate_id}/activity")
+async def list_candidate_activity(
+    candidate_id: str,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=MAX_PAGE_OFFSET),
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_READ),
+) -> dict[str, object]:
+    """Read an exact authorized candidate's immutable event metadata.
+
+    Ledger snapshots, applicant profiles and communications stay concealed.
+    """
+    rows, total = _transaction(lambda registry, tx: registry.list_candidate_activity(
+        tenant_id=context.tenant_id, candidate_id=candidate_id,
+        limit=limit, offset=offset, session=tx,
+    ), read_only=True)
+    return {
+        "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+        "items": rows, "total": total, "limit": limit,
+        "offset": offset, "hasMore": offset + len(rows) < total,
+    }
 
 
 def _interview_registry(database: Any) -> InterviewScorecardRegistry:
@@ -805,66 +880,17 @@ async def record_interview_scorecard(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
     context: TenantAuthorizationContext = Depends(_CANDIDATE_TRANSITION),
 ):
-    """Record an immutable rubric only while the current candidate is in INTERVIEW.
+    """Retire legacy candidate-revision scoring writes; preserve historical reads.
 
-    The existing authenticated candidate-transition capability is required.
-    This limited record of review does not assert interviewer assignment, change
-    candidate stage, approve an offer, or create a workforce relationship.
-    Evidence must be an existing exact-candidate, digest-verified custody record.
+    Source verified round scorecards require current assigned interview, frozen
+    independently approved job-specific plan and KMS evidence under the v2
+    interview scoring route. Returning 410 before opening any source prevents
+    direct API callers from evading that independently governed assessment.
     """
-    database = get_database()
-    if database is None:
-        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
-    scorecards = _interview_registry(database)
-    settings = {
-        "write_concern": WriteConcern(w="majority", j=True),
-        "read_concern": ReadConcern("majority"),
-    }
-    evidence = CandidateEvidenceRegistry(
-        database.get_collection(CANDIDATE_EVIDENCE_COLLECTION, **settings),
-        database.get_collection(CANDIDATE_EVIDENCE_EVENT_COLLECTION, **settings),
+    raise HTTPException(
+        status_code=410,
+        detail="INTERVIEW_APPROVED_ROUND_SCORECARD_REQUIRED",
     )
-    identity = body.evidence_reference.removeprefix("candidate-evidence://")
-    evidence_id, _, evidence_version_id = identity.partition("/")
-
-    def command(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, object]:
-        candidate = registry.get_candidate(
-            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
-        )
-        if candidate.stage is not CandidateStage.INTERVIEW or candidate.revision != body.expected_candidate_revision:
-            raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_STAGE_OR_REVISION_NOT_CURRENT")
-        try:
-            custody = evidence.get(
-                tenant_id=context.tenant_id, candidate_id=candidate_id,
-                evidence_id=evidence_id, evidence_version_id=evidence_version_id,
-                session=tx,
-            )
-        except CandidateEvidenceRegistryNotFound as error:
-            raise HTTPException(status_code=409, detail="INTERVIEW_EVIDENCE_CUSTODY_REQUIRED") from error
-        if (
-            custody.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
-            or custody.content_digest_sha3_512 != body.evidence_fingerprint
-        ):
-            raise HTTPException(status_code=409, detail="INTERVIEW_EVIDENCE_CUSTODY_INVALID")
-        try:
-            return scorecards.record(
-                tenant_id=context.tenant_id, candidate_id=candidate_id,
-                candidate_revision=candidate.revision,
-                reviewer_principal_id=context.identity.identity_id,
-                idempotency_key=idempotency_key,
-                scores=body.scores, evidence_reference=body.evidence_reference,
-                evidence_fingerprint=body.evidence_fingerprint, session=tx,
-            )
-        except InterviewScorecardConflict as error:
-            raise HTTPException(status_code=409, detail=error.code) from error
-        except InterviewScorecardError as error:
-            status = 422 if error.code in {
-                "INTERVIEW_RUBRIC_INCOMPLETE", "INTERVIEW_RUBRIC_SCORE_INVALID",
-                "INTERVIEW_EVIDENCE_REFERENCE_INVALID", "INTERVIEW_EVIDENCE_DIGEST_INVALID",
-            } else 503
-            raise HTTPException(status_code=status, detail=error.code) from error
-
-    return _transaction(command)
 
 
 @router.get("/candidates/{candidate_id}/interview-scorecards")
@@ -928,6 +954,59 @@ async def read_interview_scorecard(
     return _transaction(read)
 
 
+def _verify_completed_interview_rounds(
+    *, database: Any, collection_options: dict[str, object], tenant_id: str,
+    candidate_id: str, candidate_revision: int, requisition_id: str, tx: Any,
+) -> None:
+    """Admit reference checks only after all current source interview rounds are terminal.
+
+    At least one real completed interview is required. Cancelled and no-show
+    rounds are permitted as exceptions; open rounds, duplicates, foreign
+    candidates and excessive unbounded history deny progression.
+    """
+    # Multiple source-backed rounds may belong to one candidate revision.
+    # A bounded, complete scan prevents hidden/paged unfinished rounds
+    # from being bypassed during progression to reference checks.
+    rounds = list(database.get_collection(
+        INTERVIEW_SESSIONS, **collection_options,
+    ).find({
+        "tenant_id": tenant_id,
+        "candidate_id": candidate_id,
+        "candidate_revision": candidate_revision,
+        "requisition_id": requisition_id,
+    }, session=tx).limit(101))
+    if not rounds or len(rounds) > 100:
+        raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_REQUIRED")
+    if not any(row.get("status") == "COMPLETED" for row in rounds):
+        raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_REQUIRED")
+    if any(row.get("status") not in {"COMPLETED", "CANCELLED", "NO_SHOW"}
+           for row in rounds):
+        raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_STILL_OPEN")
+    session_registry = InterviewSessionRegistry(
+        database.get_collection(INTERVIEW_SESSIONS, **collection_options),
+        database.get_collection(INTERVIEW_SESSION_EVENTS, **collection_options),
+    )
+    distinct_ids = set()
+    try:
+        for row in rounds:
+            interview_id = row["interview_id"]
+            if interview_id in distinct_ids:
+                raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_DUPLICATE")
+            distinct_ids.add(interview_id)
+            interview = session_registry.get(
+                tenant_id=tenant_id,
+                interview_id=interview_id, session=tx,
+            )
+            if (interview["status"] != row["status"]
+                or interview["candidate_id"] != candidate_id
+                or interview["requisition_id"] != requisition_id
+                or interview["candidate_revision"] != candidate_revision):
+                raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID")
+    except (InterviewSessionError, KeyError) as error:
+        raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID") from error
+
+
+
 @router.post("/candidates/{candidate_id}/transition")
 async def transition_candidate(
     candidate_id: str, body: CandidateTransition,
@@ -985,6 +1064,57 @@ async def transition_candidate(
                 status_code=409,
                 detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED",
             )
+        if body.target_stage is CandidateStage.REFERENCE_CHECK:
+            if current.stage is not CandidateStage.INTERVIEW:
+                raise HTTPException(status_code=409, detail="INTERVIEW_STAGE_CURRENTNESS_REQUIRED")
+            _verify_completed_interview_rounds(
+                database=database, collection_options=collection_options,
+                tenant_id=context.tenant_id, candidate_id=candidate_id,
+                candidate_revision=current.revision,
+                requisition_id=current.requisition_id, tx=tx,
+            )
+        if body.target_stage is CandidateStage.SELECTED:
+            if current.stage is not CandidateStage.REFERENCE_CHECK:
+                raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_CANDIDATE_STAGE_INVALID")
+            approved = list(database.get_collection(
+                INTERVIEW_SELECTIONS, **collection_options,
+            ).find({
+                "tenant_id": context.tenant_id,
+                "candidate_id": candidate_id,
+                "candidate_revision": current.revision,
+                "decision": "APPROVE",
+            }, session=tx).limit(2))
+            if len(approved) != 1:
+                raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_APPROVAL_REQUIRED")
+            decision_row = approved[0]
+            outcomes = InterviewOutcomeRegistry(
+                database.get_collection(INTERVIEW_REVIEWS, **collection_options),
+                database.get_collection(INTERVIEW_SELECTIONS, **collection_options),
+                database.get_collection(INTERVIEW_OUTCOME_EVENTS, **collection_options),
+            )
+            try:
+                decision = outcomes.get_selection(
+                    tenant_id=context.tenant_id,
+                    interview_id=decision_row["interview_id"], session=tx,
+                )
+                session_registry = InterviewSessionRegistry(
+                    database.get_collection(INTERVIEW_SESSIONS, **collection_options),
+                    database.get_collection(INTERVIEW_SESSION_EVENTS, **collection_options),
+                )
+                interview = session_registry.get(
+                    tenant_id=context.tenant_id,
+                    interview_id=decision["interview_id"], session=tx,
+                )
+            except (InterviewOutcomeError, InterviewSessionError, KeyError) as error:
+                raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_SOURCE_INVALID") from error
+            if (decision["decision"] != "APPROVE"
+                or decision["candidate_id"] != candidate_id
+                or decision["candidate_revision"] != current.revision
+                or decision["selector_principal_id"] == context.identity.identity_id
+                or interview["candidate_id"] != candidate_id
+                or interview["status"] != "COMPLETED"
+                or interview["requisition_id"] != current.requisition_id):
+                raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_APPROVAL_NOT_CURRENT")
         evidence = CandidateStageEvidence(
             actor_principal_id=context.identity.identity_id,
             target_stage=body.target_stage, reason=body.reason,
@@ -1700,12 +1830,15 @@ router.include_router(offer_bulk_preflight_router)
 router.include_router(offer_pre_dispatch_withdrawal_router)
 router.include_router(offer_reconciled_expiration_router)
 router.include_router(offer_post_dispatch_rescission_router)
+router.include_router(interview_session_router)
+router.include_router(interview_assessment_plan_router)
+router.include_router(interview_candidate_portal_router)
 
 __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.15.0-HR18-FINANCE-COMMAND-ROUTES
+# VERSION: v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.

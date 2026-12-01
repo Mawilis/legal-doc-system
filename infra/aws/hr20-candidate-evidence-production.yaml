@@ -1,0 +1,176 @@
+# WILSY OS HR20 production candidate-evidence custody
+# VERSION: v1.2.1-HR20-AWS-S3-ACTION-REPAIR
+# DATE: 2026-12-01
+# AUTHORITY: Dedicated ECS workload role only; not Owner or local MFA.
+# SECURITY: Private, versioned, AWS KMS encryption, no IAM wildcard resources for workload.
+# CHANGELOG: v1.2.1-HR20-AWS-S3-ACTION-REPAIR uses the correct s3:GetEncryptionConfiguration IAM action for GetBucketEncryption.
+# HISTORICAL CHANGELOG: v1.2.0-HR20-EXACT-S3-KMS-ENFORCEMENT rejects wrong KMS-key headers at the bucket policy, matching the adapter's exact versioned HEAD identity check.
+# TENANT: Hashed tenant/candidate/evidence identifiers in object keys; IAM is storage boundary, EOS governs tenant authorization.
+# DELETION: Retain bucket and key for legal custody.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: WILSY HR20 isolated production candidate evidence custody
+Parameters:
+  BucketName:
+    Type: String
+    Default: wilsy-hr-candidate-evidence-121014832643-af-south-1
+Resources:
+  EvidenceKmsKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: Dedicated production HR candidate evidence S3 key
+      EnableKeyRotation: true
+      PendingWindowInDays: 30
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountIAMDelegation
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+            Action: kms:*
+            Resource: '*'
+      Tags:
+        - {Key: Application, Value: WILSY-OS}
+        - {Key: DataClass, Value: ProtectedCandidateEvidence}
+        - {Key: Environment, Value: production}
+  EvidenceKmsAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/wilsy/hr-candidate-evidence-production
+      TargetKeyId: !Ref EvidenceKmsKey
+  EvidenceBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref BucketName
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt EvidenceKmsKey.Arn
+            BucketKeyEnabled: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - {Key: Application, Value: WILSY-OS}
+        - {Key: DataClass, Value: ProtectedCandidateEvidence}
+        - {Key: Environment, Value: production}
+  EvidenceBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref EvidenceBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt EvidenceBucket.Arn
+              - !Sub '${EvidenceBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+          - Sid: DenyUnencryptedObjects
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${EvidenceBucket.Arn}/*'
+            Condition:
+              StringNotEquals:
+                s3:x-amz-server-side-encryption: aws:kms
+          - Sid: DenyWrongEvidenceKmsKey
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${EvidenceBucket.Arn}/*'
+            Condition:
+              StringNotEquals:
+                s3:x-amz-server-side-encryption-aws-kms-key-id: !GetAtt EvidenceKmsKey.Arn
+  EvidenceTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Production EOS candidate-evidence custody only. No local-user trust.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EcsTasksOnly
+            Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:*
+      Policies:
+        - PolicyName: candidate-evidence-prefix-and-kms
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ObjectVersionedCustody
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:AbortMultipartUpload
+                  - s3:ListMultipartUploadParts
+                Resource: !Sub '${EvidenceBucket.Arn}/hr-candidate-evidence/v1/*'
+              - Sid: ListOnlyEvidencePrefix
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:ListBucketVersions
+                  - s3:ListBucketMultipartUploads
+                Resource: !GetAtt EvidenceBucket.Arn
+                Condition:
+                  StringLike:
+                    s3:prefix: ['hr-candidate-evidence/v1/*']
+              - Sid: ReadOwnBucketSecurityMetadata
+                Effect: Allow
+                Action:
+                  - s3:GetBucketLocation
+                  - s3:GetBucketVersioning
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetBucketPolicy
+                Resource: !GetAtt EvidenceBucket.Arn
+              - Sid: DescribeDedicatedEvidenceKey
+                Effect: Allow
+                Action: kms:DescribeKey
+                Resource: !GetAtt EvidenceKmsKey.Arn
+              - Sid: UseDedicatedKeyViaS3
+                Effect: Allow
+                Action: [kms:GenerateDataKey, kms:Decrypt]
+                Resource: !GetAtt EvidenceKmsKey.Arn
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub s3.${AWS::Region}.amazonaws.com
+                    kms:CallerAccount: !Ref AWS::AccountId
+Outputs:
+  EvidenceBucketName:
+    Value: !Ref EvidenceBucket
+  EvidenceKmsKeyArn:
+    Value: !GetAtt EvidenceKmsKey.Arn
+  EvidenceTaskRoleArn:
+    Value: !GetAtt EvidenceTaskRole.Arn
+
+# ARTIFACT: infra/aws/hr20-candidate-evidence-production.yaml
+# VERSION: v1.2.1-HR20-AWS-S3-ACTION-REPAIR
+# AUTHORITY BOUNDARY: S3/KMS IAM is workload capability, not WILSY EOS authority.
+# TENANT POSTURE: Prefix only; exact tenant isolation enforced by authenticated EOS.
+# FAIL-CLOSED POSTURE: Encrypted versioned private storage; no plaintext fallback.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

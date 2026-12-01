@@ -1,0 +1,80 @@
+# TITLE: WILSY HR20 Dedicated Applicant Profile KMS Key
+# VERSION: v1.0.0-HR20-DEDICATED-CUSTODY-KEY
+# AUTHORITY: WILSY OS Core Governance / Platform Infrastructure
+# EPITOME: Optional explicitly deployed KMS infrastructure for encrypted HR
+#   applicant profile custody, separate from corporate evidence and MFA.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infrastructure/aws/hr20-applicant-profile-kms.yaml
+# COLLABORATION / OWNERSHIP: protected_applicant_profile_registry.py
+# CERTIFICATION / UPDATE DATE: 2026-12-01
+# CHANGELOG: v1.0.0-HR20-DEDICATED-CUSTODY-KEY binds Encrypt/Decrypt to
+#   approved runtime role and applicant schema context, with rotation enabled.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No credentials or applicant PII. No grants to browsers.
+# TENANT BOUNDARY: Registry enforces tenant/profile/requisition KMS context hashes.
+# AUTHORITY BOUNDARY: Provisioning requires approved runtime role and separate
+#   deployment authorization; this file does not execute cloud changes.
+# FINANCIAL AUTHORITY BOUNDARY: Deployment creates a billable customer-managed key.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Dedicated WILSY HR applicant KMS encryption key; explicitly deployed only
+Parameters:
+  RuntimeRoleArn:
+    Type: String
+    Description: Approved EOS server execution role ARN. Never supply a browser or developer principal.
+    AllowedPattern: '^arn:aws:iam::[0-9]{12}:role/.+$'
+Resources:
+  ApplicantProfileKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: WILSY HR protected applicant profile custody (not Founder CIPC or MFA)
+      Enabled: true
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      MultiRegion: false
+      PendingWindowInDays: 30
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RootKeyAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+            Action: kms:*
+            Resource: '*'
+          - Sid: EosApplicantProfileEncryptDecrypt
+            Effect: Allow
+            Principal:
+              AWS: !Ref RuntimeRoleArn
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+            Resource: '*'
+            Condition:
+              StringEquals:
+                'kms:EncryptionContext:schema': wilsy.hr.applicant_profile.v1
+          - Sid: EosApplicantKeyHealth
+            Effect: Allow
+            Principal:
+              AWS: !Ref RuntimeRoleArn
+            Action: kms:DescribeKey
+            Resource: '*'
+  ApplicantProfileAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/wilsy/hr-applicant-profiles
+      TargetKeyId: !Ref ApplicantProfileKey
+Outputs:
+  ApplicantProfileKeyArn:
+    Description: EOS WILSY_HR_APPLICANT_KMS_KEY_ID may use this ARN
+    Value: !GetAtt ApplicantProfileKey.Arn
+  ApplicantProfileKeyAlias:
+    Value: !Ref ApplicantProfileAlias
+# ARTIFACT: infrastructure/aws/hr20-applicant-profile-kms.yaml
+# VERSION: v1.0.0-HR20-DEDICATED-CUSTODY-KEY
+# AUTHORITY BOUNDARY: Requires independent deployment authorization.
+# TENANT POSTURE: No tenant privileges or HR IAM conferred.
+# FAIL-CLOSED POSTURE: Missing key/permissions causes protected intake denial.
+# FINANCIAL EXECUTION AUTHORITY: No deployment here; stack has AWS cost if deployed.
+# END OF WILSY OS SOVEREIGN ARTIFACT
