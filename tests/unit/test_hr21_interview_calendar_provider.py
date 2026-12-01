@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 Interview Calendar Provider Isolation Certificate.
-VERSION: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT
+VERSION: v1.2.1-HR21-ACTUAL-CONTROL-CHARACTER-NEGATIVE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise deterministic provider contracts without OAuth credentials,
     live internet, real candidate identity or fabricated scheduling.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_interview_calendar_provider.py
 COLLABORATION / OWNERSHIP: interview_calendar_provider and HR19 workflow CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT asserts real Python HTTP transport pins hosts/routes, isolates OAuth bearer tokens, disallows redirects/headers and never emits credentials.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT tests Graph opaque calendar identity URL quoting and rejects control/newline provider IDs.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
+CHANGELOG: v1.2.1-HR21-ACTUAL-CONTROL-CHARACTER-NEGATIVE supplies a real control-character candidate for the opaque calendar ID denial, not a literal escaped backslash.\nHISTORICAL CHANGELOG: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT asserts real Python HTTP transport pins hosts/routes, isolates OAuth bearer tokens, disallows redirects/headers and never emits credentials.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT tests Graph opaque calendar identity URL quoting and rejects control/newline provider IDs.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
     Google/Graph freebusy and event readback positive/negative trust.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque values, no OAuth, PII or network.
@@ -148,7 +148,7 @@ def test_opaque_graph_calendar_identity_url_encoded_and_control_denied():
     assert result["status"]=="PROVIDER_EVENT_READBACK_VERIFIED"
     assert "%2B" in seen[1] and "%2F" in seen[1] and "%3D" in seen[1]
     with pytest.raises(CalendarProviderError,match="CALENDAR_ID_INVALID"):
-        provider.check_availability(calendar_ids=("bad\\ncalendar",),window=WINDOW)
+        provider.check_availability(calendar_ids=("bad"+chr(10)+"calendar",),window=WINDOW)
 
 
 def test_microsoft_event_exact_opaque_identity_utc_and_transaction():
@@ -332,7 +332,7 @@ def test_http_transport_never_allows_token_override_or_unsupported_method():
 
 
 # ARTIFACT: tests/unit/test_hr21_interview_calendar_provider.py
-# VERSION: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT
+# VERSION: v1.2.1-HR21-ACTUAL-CONTROL-CHARACTER-NEGATIVE
 # AUTHORITY BOUNDARY: Synthetic verified provider semantics only, not OAuth or live.
 # TENANT POSTURE: No live candidate or real calendar data.
 # FAIL-CLOSED POSTURE: Network, missing IDs and spoofed readbacks denied.
