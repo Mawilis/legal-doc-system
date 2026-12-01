@@ -165,7 +165,6 @@
                   "Effect": "Allow",
                   "Action": [
                     "s3:ListBucket",
-                    "s3:ListBucketMultipartUploads",
                     "s3:ListBucketVersions"
                   ],
                   "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1",
@@ -229,6 +228,12 @@
                   "Sid": "BucketRegionLookup",
                   "Effect": "Allow",
                   "Action": "s3:GetBucketLocation",
+                  "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1"
+                },
+                {
+                  "Sid": "MultipartDiscoveryForReconciliation",
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucketMultipartUploads",
                   "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1"
                 }
               ]
