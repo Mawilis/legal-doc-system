@@ -1,21 +1,21 @@
-"""Sovereign HR business-role vocabulary.
-
-This module defines immutable HR/People business-role identifiers
-only. HR18 adds a separate offer Finance controller vocabulary without
-creating an assignment, spending mandate or access permission. It is deliberately NON-AUTHORIZING.
-
-A role appearing here grants no permission, creates no membership,
-creates no role assignment, and authorizes no operation.
-
-Canonical authorization remains owned by:
-  - tools.eos.auth.roles
-  - tools.eos.auth.permission_namespace
-  - tools.eos.auth.tenant_authority_policy
-  - tools.eos.auth.tenant_authorization
-
-Job title, department, manager relationship and employee metadata
-remain business data and do not confer IAM authority.
+"""TITLE: WILSY OS sovereign HR business-role vocabulary.
+VERSION: v1.1.0-HR18-SEPARATE-FINANCE-CONTROLLER-ROLE
+AUTHORITY: WILSY OS Core Governance; vocabulary-only, not an IAM grant.
+EPITOME: Non-authorizing HR role families, including a distinct offer Finance controller.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/hr_business_role_catalog.py
+COLLABORATION / OWNERSHIP: Consumed by tenant business-role eligibility policy.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.1.0-HR18-SEPARATE-FINANCE-CONTROLLER-ROLE introduces a dedicated
+           offer Finance controller business capacity without assigning anyone.
+HISTORICAL CHANGELOG: v1.0.0-P0-C12E4B2-HR-BUSINESS-ROLE-CATALOG defines
+                     immutable HR business-role vocabulary.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No employees, principals, token or delegation records.
+TENANT BOUNDARY: Eligibility remains exact-tenant and independently resolved.
+AUTHORITY BOUNDARY: Job title, family membership and role names confer no IAM.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
 """
+
 
 from __future__ import annotations
 
