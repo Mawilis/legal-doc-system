@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.1.1-HR19-JSX-PARSE-REPAIR
+ * VERSION: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.1-HR19-JSX-PARSE-REPAIR removes unmatched JSX expression brace after pending source status.
+ * CHANGELOG: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST fixes legacy text-fill and provides amber actionable missing-plan guidance.
+ * HISTORICAL CHANGELOG: v1.1.1-HR19-JSX-PARSE-REPAIR removes unmatched JSX expression brace after pending source status.
  * HISTORICAL CHANGELOG: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS restores strong contrast, removes permanent disclaimer and surfaces next actions.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS implements actual job-based
  *   source plan preparation, independently approved status/readback and role history.
@@ -211,7 +212,11 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards textarea { color: #143452 !important; background-color: #fff !important; text-transform: none !important; letter-spacing: normal !important; }
       .wilsyInterviewStandards select option { color: #143452 !important; background-color: #fff !important; }
       .wilsyInterviewStandards button { text-transform: none !important; letter-spacing: normal !important; }
-      .wilsyInterviewStandards .wilsyStandardsContext { color: #405a73 !important; text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards .wilsyStandardsContext { color: #405a73 !important; -webkit-text-fill-color: #405a73 !important; text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards .wilsyStandardRoleLabel { color: #143452 !important; -webkit-text-fill-color: #143452 !important; opacity: 1 !important; }
+      .wilsyInterviewStandards .wilsyStandardAttention, .wilsyInterviewStandards .wilsyStandardAttention * { color: #86540d !important; -webkit-text-fill-color: #86540d !important; text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards .wilsyStandardAttention { background: #fffbeb !important; border: 1px solid #e6bd65 !important; }
+      .wilsyInterviewStandards .wilsyStandardApproved { color: #166534 !important; -webkit-text-fill-color: #166534 !important; }
     `}</style>
     <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',
       alignItems:'center'}}>
@@ -226,7 +231,7 @@ export default function HrInterviewPlanWorkbench({
       </button>}
     </div>
     <label style={{display:'grid',gap:5,fontSize:13,fontWeight:750,maxWidth:480,color:ink}}>
-      Approved role
+      <span className="wilsyStandardRoleLabel" style={{color:ink,WebkitTextFillColor:ink}}>Approved role</span>
       <select aria-label="Approved role for interview standards" style={control}
         value={roleId} onChange={e=>setRoleId(e.target.value)}>
         <option value="">Choose an approved requisition</option>
@@ -302,9 +307,15 @@ export default function HrInterviewPlanWorkbench({
         <button type="button" style={action} disabled={busy}
           onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>Refresh plans</button>
       </div>
-      {plans.length===0&&<p className="wilsyStandardsContext" role="status" style={{fontSize:13,color:subtle}}>
-        No interview plan yet. {isMaker?'Prepare the role assessment plan to begin.':isChecker?'An HR Manager must prepare and submit an assessment plan.':'An authorized HR Manager must prepare the assessment plan.'}
-      </p>}
+      {plans.length===0&&<div className="wilsyStandardAttention" role="status" aria-live="polite"
+        style={{fontSize:13,color:'#86540d',padding:'11px 13px',borderRadius:8,display:'grid',gap:5}}>
+        <strong>Action required · Interview assessment plan missing</strong>
+        <span>{isMaker
+          ? 'Next: select Prepare assessment plan, enter the role questions and score anchors, save the draft, then submit it for independent HR Director approval.'
+          : isChecker
+            ? 'Next: an independently authorized HR Manager must create and submit this role’s assessment plan. Return here as HR Director, refresh plans, review the questions and record your independent decision.'
+            : 'Next: an authorized HR Manager must submit the assessment plan, then an independent HR Director must approve it before booking.'}</span>
+      </div>
       {plans.map(row=>{
         const tone=paint[row.status]||paint.DRAFT;
         return <article key={row.plan_id} style={{
@@ -367,7 +378,7 @@ export default function HrInterviewPlanWorkbench({
     {status==='VERIFIED'&&role&&<div className="wilsyStandardsContext" role="status"
       style={{fontSize:13,color:subtle,display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
       {approvedPlans.length>0
-        ? <span style={{color:'#166534',fontWeight:750}}>Approved assessment ready · {approvedPlans.length}</span>
+        ? <span className="wilsyStandardApproved" style={{color:'#166534',fontWeight:750}}>Approved assessment ready · {approvedPlans.length}</span>
         : submittedPlans.length>0
           ? <span style={{color:'#86540d',fontWeight:750}}>Awaiting independent approval · {submittedPlans.length}</span>
           : plans.some(row=>row.status==='DRAFT')
@@ -380,7 +391,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.1.1-HR19-JSX-PARSE-REPAIR
+ * VERSION: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
