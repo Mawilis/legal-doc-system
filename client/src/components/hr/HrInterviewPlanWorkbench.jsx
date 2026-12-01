@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS
+ * VERSION: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS implements actual job-based
+ * CHANGELOG: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS restores strong contrast, removes permanent disclaimer and surfaces next actions.
+ * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS implements actual job-based
  *   source plan preparation, independently approved status/readback and role history.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No candidate PII or notes; no claimed rubric approval.
@@ -71,6 +72,8 @@ export default function HrInterviewPlanWorkbench({
   const isChecker=capacity==='tenant_hr_director';
   const role=approved.find(row=>row.id===roleId);
   const current=plans.find(row=>row.plan_id===selected);
+  const approvedPlans=plans.filter(row=>row.status==='APPROVED');
+  const submittedPlans=plans.filter(row=>row.status==='SUBMITTED');
 
   useEffect(()=>{
     fence.current+=1;
@@ -192,15 +195,28 @@ export default function HrInterviewPlanWorkbench({
     }finally{if(generation===fence.current)setBusy(false);}
   };
 
-  return <section aria-label="Interview standards" style={{
+  return <section className="wilsyInterviewStandards" aria-label="Interview standards" style={{
     display:'grid',gap:12,padding:'14px 20px',
     background:'#f8fbff',borderBottom:'1px solid #d5e0ed',color:ink,
   }}>
+    <style>{`
+      .wilsyInterviewStandards { color: #143452 !important; }
+      .wilsyInterviewStandards h3,
+      .wilsyInterviewStandards label,
+      .wilsyInterviewStandards strong,
+      .wilsyInterviewStandards legend { color: #143452 !important; text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards select,
+      .wilsyInterviewStandards input,
+      .wilsyInterviewStandards textarea { color: #143452 !important; background-color: #fff !important; text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards select option { color: #143452 !important; background-color: #fff !important; }
+      .wilsyInterviewStandards button { text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards .wilsyStandardsContext { color: #405a73 !important; text-transform: none !important; letter-spacing: normal !important; }
+    `}</style>
     <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',
       alignItems:'center'}}>
       <div style={{display:'grid',gap:4}}>
         <h3 style={{fontSize:16,fontWeight:800,color:ink}}>Interview standards</h3>
-        <p style={{fontSize:12,color:subtle}}>Prepare role-specific questions and scoring anchors before interviewing. Each standard requires a separate HR Director approval.</p>
+        <p className="wilsyStandardsContext" style={{fontSize:13,color:subtle}}>Set questions and scoring criteria for an approved role.</p>
       </div>
       {isMaker&&role&&status==='VERIFIED'&&<button type="button"
         style={{...action,background:'#173c70',color:'#fff'}}
@@ -208,7 +224,7 @@ export default function HrInterviewPlanWorkbench({
         {expanded?'Close preparation':'Prepare assessment plan'}
       </button>}
     </div>
-    <label style={{display:'grid',gap:5,fontSize:12,fontWeight:750,maxWidth:440,color:ink}}>
+    <label style={{display:'grid',gap:5,fontSize:13,fontWeight:750,maxWidth:480,color:ink}}>
       Approved role
       <select aria-label="Approved role for interview standards" style={control}
         value={roleId} onChange={e=>setRoleId(e.target.value)}>
@@ -218,10 +234,10 @@ export default function HrInterviewPlanWorkbench({
         </option>)}
       </select>
     </label>
-    {approved.length===0&&<p role="status" style={{fontSize:12,color:'#9a6118'}}>
+    {approved.length===0&&<p role="status" style={{fontSize:13,color:'#86540d'}}>
       An approved requisition is required before creating an interview standard.
     </p>}
-    {status==='PENDING'&&<p role="status" style={{fontSize:12,color:subtle}}>Checking approved job interview standards…</p>}
+    {status==='PENDING'&&<p role="status" style={{fontSize:13,color:subtle}}>Loading role interview standards…</p>}}
     {['DENIED','UNAVAILABLE'].includes(status)&&<p role="alert" style={{fontSize:12,fontWeight:700,color:'#a12424'}}>
       Interview plan source {status==='DENIED'?'access denied':'unavailable'}. No approved plan is inferred.
     </p>}
@@ -285,8 +301,8 @@ export default function HrInterviewPlanWorkbench({
         <button type="button" style={action} disabled={busy}
           onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>Refresh plans</button>
       </div>
-      {plans.length===0&&<p style={{fontSize:12,color:subtle}}>
-        No source-approved standard exists for this role. An authorized HR Manager can prepare one for independent review.
+      {plans.length===0&&<p className="wilsyStandardsContext" role="status" style={{fontSize:13,color:subtle}}>
+        No interview plan yet. {isMaker?'Prepare the role assessment plan to begin.':isChecker?'An HR Manager must prepare and submit an assessment plan.':'An authorized HR Manager must prepare the assessment plan.'}
       </p>}
       {plans.map(row=>{
         const tone=paint[row.status]||paint.DRAFT;
@@ -347,15 +363,23 @@ export default function HrInterviewPlanWorkbench({
         </article>;
       })}
     </div>}
-    <small style={{fontSize:11,color:subtle}}>
-      A submitted standard is not approved. Role questions and weights do not automatically decide hiring;
-      reviewers still require assigned current interview authority and protected assessment evidence.
-    </small>
+    {status==='VERIFIED'&&role&&<div className="wilsyStandardsContext" role="status"
+      style={{fontSize:13,color:subtle,display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
+      {approvedPlans.length>0
+        ? <span style={{color:'#166534',fontWeight:750}}>Approved assessment ready · {approvedPlans.length}</span>
+        : submittedPlans.length>0
+          ? <span style={{color:'#86540d',fontWeight:750}}>Awaiting independent approval · {submittedPlans.length}</span>
+          : plans.some(row=>row.status==='DRAFT')
+            ? <span style={{color:'#86540d',fontWeight:750}}>Draft assessment needs submission</span>
+            : null}
+      {submittedPlans.length>0&&isChecker&&<span>Open the submitted plan to record your decision.</span>}
+      {plans.some(row=>row.status==='DRAFT')&&isMaker&&<span>Open the draft to submit it for approval.</span>}
+    </div>}
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS
+ * VERSION: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
