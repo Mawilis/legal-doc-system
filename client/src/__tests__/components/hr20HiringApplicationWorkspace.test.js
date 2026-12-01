@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT
+ * VERSION: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT certifies exact-tenant immutable event readback, source redaction, authorized timeline mounting and fail-closed statuses.
+ * CHANGELOG: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST verifies the exact server-search light-surface label/select/focus styles cannot inherit gold.
+ * HISTORICAL CHANGELOG: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT certifies exact-tenant immutable event readback, source redaction, authorized timeline mounting and fail-closed statuses.
  * HISTORICAL CHANGELOG: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT protects tenant-exact candidate reference search through router, registry and client, including page-local text search distinction.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION enforces the live Hiring label, input, placeholder and keyboard focus CSS contract against inherited gold.
  * HISTORICAL CHANGELOG: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY matches the case-sensitive source-no-mutation message.
@@ -74,6 +75,8 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(searchCss).toContain('color: #475569 !important');
     expect(searchCss).toContain('outline: 3px solid #1d4ed8 !important');
     expect(searchCss).toContain('outline-offset: 2px !important');
+    expect(searchCss).toContain('form[aria-label="Search all authorized candidate references"] label');
+    expect(searchCss).toContain('form[aria-label="Search all authorized candidate references"] select');
     expect(contrast('#475569','#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -149,7 +152,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT
+ * VERSION: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
