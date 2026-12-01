@@ -605,6 +605,14 @@ const postHiringCommand = async (
  * @returns {Promise<Object>} Opaque protected-profile reference, not proof of identity.
  * @throws {Error} Any authorization, KMS, network or custody failure.
  */
+/** Authorized preflight: configuration only, not a successful KMS encryption test. */
+export const getHiringApplicantProfileReadiness = async (tenantId) => {
+  const response = await api.get('/hr/hiring/profiles/readiness', {
+    headers: {'X-Tenant-ID': requireTenantScope(tenantId)},
+  });
+  return response?.data;
+};
+
 export const createHiringApplicantProfile = (data, tenantId, idempotencyKey) =>
   postHiringCommand('/hr/hiring/profiles', data, tenantId, idempotencyKey);
 
