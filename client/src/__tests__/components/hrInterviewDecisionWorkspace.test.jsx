@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.2.0-HR19-CURRENT-ROUND-ONLY-RECOMMENDATION-TEST
+ * VERSION: v1.2.1-HR19-REPEATED-REVIEWER-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
  *          selection with explicit current source, 403 and non-checker posture.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewDecisionWorkspace; hrService mock only.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR19-CURRENT-ROUND-ONLY-RECOMMENDATION-TEST tests reviewer recommendations only with current IRS source scorecards; V1 history is separate read-only evidence.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-ROUND-SCORECARD-MERGED-READBACK verifies combined source-scoped V1 history and V2 interview-round scoring read while preserving maker/checker UX.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-TASK-FIRST-SOURCE-READBACK certifies reviewer/readback,
+ * CHANGELOG: v1.2.1-HR19-REPEATED-REVIEWER-READBACK accepts the same reviewer name shown in both session context and immutable recommendation evidence.
+ * HISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-ROUND-ONLY-RECOMMENDATION-TEST tests reviewer recommendations only with current IRS source scorecards; V1 history is separate read-only evidence.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-ROUND-SCORECARD-MERGED-READBACK verifies combined source-scoped V1 history and V2 interview-round scoring read while preserving maker/checker UX.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-TASK-FIRST-SOURCE-READBACK certifies reviewer/readback,
  *            independent checker, non-checker and denied source boundaries.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic opaque IDs without applicant PII.
@@ -97,7 +98,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
         reason_code:'ROLE_COMPETENCIES_ASSESSED',
       },tenant,expect.any(String)));
     await screen.findByText('Reviewer recommendation verified by immutable EOS evidence.');
-    expect(screen.getByText(/Reviewer manager-A/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Reviewer manager-A/).length).toBeGreaterThan(0);
   });
 
   it('shows independent HR Director selection only after completed evidence',async()=>{
@@ -145,7 +146,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.2.0-HR19-CURRENT-ROUND-ONLY-RECOMMENDATION-TEST
+ * VERSION: v1.2.1-HR19-REPEATED-REVIEWER-READBACK
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
