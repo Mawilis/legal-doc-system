@@ -7339,6 +7339,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       &&<button type="button" style={{marginLeft:10,padding:'5px 9px',border:'1px solid #9bb0c8',borderRadius:6,color:'#173c70',background:'#fff'}}
                         onClick={()=>setApplicantReadinessRefresh(x=>x+1)}>Recheck encryption</button>}
                   </div>
+                  {applicantReadiness.state==='CONFIGURED_UNVERIFIED'&&<>
                   <div className="wilsyCandidateIntro md:col-span-2">
                     <p className="wilsyCandidateStep">Candidate intake · New application</p>
                     <h3>Register applicant</h3>
@@ -7414,6 +7415,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <ShieldCheck size={17} aria-hidden />
                     <p><strong>Protected candidate record.</strong> EOS encrypts personal details. Confirm that the employer’s recruitment privacy notice and lawful collection requirements have been met.</p>
                   </div>
+                  </>}
                 </>}
                 {['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && <>
                   <p className="md:col-span-2 text-sm text-slate-700">Candidate {hiringCommand.item?.candidate_id} · current revision {hiringCommand.item?.revision}. Upload and verify an assessment document before recording the {hiringCommand.kind === 'candidateScorecard' ? 'interview rubric' : 'stage transition'}. Evidence bytes remain in EOS custody.</p>
