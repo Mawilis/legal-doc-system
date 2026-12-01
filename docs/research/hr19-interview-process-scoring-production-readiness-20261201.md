@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Process, Scoring and Production-Readiness Forensic Audit
 
 TITLE: WILSY OS HR19 Interview Process, Scoring and Production Readiness
-VERSION: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS
+VERSION: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Source-verified assessment of the complete interview lifecycle and scoring controls with exact-head evidence, acceptance gates, and unapologetic non-certification where source proof is absent.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-process-scoring-production-readiness-20261201.md
 COLLABORATION / OWNERSHIP: People HR, independently admitted reviewers, HR Director, candidate portal, Privacy/Legal, IAM, My Work, offer and finance authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
+CHANGELOG: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE — Reconciles committed plan-approved role questions, exact assigned scorer authority, full multi-round registry, candidate scoring UI, and historical V1 retirement against production go-live gates.\nHISTORICAL CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
 HISTORICAL CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.
 HISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
 COMPLIANCE: AGENTS.md; POPIA; South African employment-selection fairness requirements subject to Legal interpretation; WCAG 2.2 AA; source-governed human hiring decisions.
@@ -138,6 +138,37 @@ This audit used the branch source files, GitHub Actions run metadata, and user's
 - Information Regulator of South Africa, https://inforegulator.org.za/ — relevant POPIA privacy/security and processing obligations.
 - CIPD, *Inclusive recruitment: guide for employers*, https://prod.cipd.org/en/knowledge/guides/inclusive-employers/ — assessor calibration and anchored criteria.
 
+## 7A. Remediation addendum — implemented production source, acceptance still pending
+
+This section supersedes the original P0 source gaps where code has now been committed. Historical forensic findings above remain preserved as pre-remediation evidence.
+
+| Original P0 blocker | Committed exact-source change | Certification status |
+| --- | --- | --- |
+| General candidate-transition scorer bypass | Legacy `POST /candidates/{id}/interview-scorecards` now returns HTTP 410 without querying a candidate; new `POST /candidates/{id}/interviews/{interview_id}/round-scorecards` requires active assigned current panel membership/IAM, source interview/revision and independently approved plan | Code changed; new exact-head HTTP tests and CI pending |
+| Same reviewer cannot score two interview rounds | `interview_round_scorecard_registry.py` uses unique tenant + interview ID + interview revision + reviewer, preserving separate candidate revision and immutable SHA3-512 source receipts; historical V1 scorecards retained READ-ONLY | Registry + unit and disposable real-Mongo tests added; exact-head CI pending |
+| No role-specific approved job standards | `interview_assessment_plan_registry.py` and `interview_assessment_plan_router.py`: exact tenant/requisition, job-analysis ref, 4 role questions, 1/3/5 behavioural anchors, approved 100% weights, DRAFT→SUBMITTED→independent HR Director APPROVE/REJECT and versioned fingerprint | Backend and tests committed; live human HR calibration signoff NOT proven |
+| Generic dropdowns and hidden candidate ratings | `HrInterviewScoreInput.jsx` displays interactive 1–5 controls with approved plan question/anchor text; `HrInterviewDecisionWorkspace.jsx` shows source-linked rating bars per candidate and reviewer; `HrInterviewPlanWorkbench.jsx` gives HR productive preparation/review with zero candidates | UI and mounted React tests committed; latest client build/localhost browser remains unverified |
+| Stale My Work scoring task | Interview My Work projection checks exact interview ID/revision and reviewer in V2 scorecard ledger rather than candidate revision alone | Unit test updated; exact-head CI pending |
+| Independent outcomes | New reviewer recommendations require V2 `IRS-` approved-plan scores; completion verifies exact round/reviewer fingerprints. Historical V1 stored evidence remains readable. No offer/employee decision is inferred | Source changes committed; end-to-end authenticated maker/checker browser pending |
+
+### Source identity/protection map
+
+- Plan: `IAP-` issued by EOS, tenant + approved requisition + plan version; frozen approved question/anchor/weight fingerprint.
+- Interview: `IVS-` source candidate/requisition/reviewer panel/current revision.
+- Scorecard: `IRS-` source exact interview ID/revision, plan ID/version/fingerprint, candidate ID/revision, reviewer, 4 numeric scores, protected evidence reference/digest and command event; V1 `ISC-` is read-only.
+- Outcome: `IRV-` reviewer record tied to exact source scorecard fingerprint and interview; checker `ISD-` separately approved with panel disagreements retained.
+- Status/authority: No scored candidate exists in the user-supplied browser screenshot; do not fabricate ratings to demonstrate UX.
+
+### Remaining P0 production gates (not papered over)
+
+1. **Frozen plan at interview-booking boundary.** Current V2 scorer requires an approved job plan at score submission; the interview session booking does **not** yet reserve an immutable approved plan ID/digest on schedule. For a true comparable structured process, lock a plan when scheduling and reject late, substituted or post-hoc approved plan versions.
+2. **Human approval and suitability evidence.** Maker/checker may govern role plan status but have not verified professionally reviewed question validity, calibration, reasonable accommodations or job analysis in a live tenant.
+3. **Migration/cross-service consistency.** Authenticate existing V1 historic scorecards and active interviews on real tenant, including reverse compatibility; old write retired with 410, but all deployed clients and transitions must use the new V2 path.
+4. **Live acceptance.** Current exact-head Python and client tests must finish SUCCESS. Then authenticated HR Manager→HR Director→candidate browser, real Mongo readback, multi-round assignment and SES delivery/RVSP/Finance custody evidence required.
+5. **Retention and privacy.** Controlled POPIA retention/deletion/hold, assessment confidentiality, evidence access/export and candidate rights must be certified separately.
+
+This is **committed implementation with pending integration certification**, not a declaration that a real candidate was assessed or that production is ready.
+
 ## 8. Separation of evidence from work not yet performed
 
 This is an **audited report, not a claim of production remediation**. No interview scoring source, schema migration, deployed SES infrastructure, live application data, principal assignment or employee record was changed by this report. No Mac localhost browser automation, candidate emails, mobile portal response, real production AWS deployment or production Mongo transaction was executed from this conversation. The exact authenticated live screenshot is an empty-state acceptance only.
@@ -149,7 +180,7 @@ This is an **audited report, not a claim of production remediation**. No intervi
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Process, Scoring and Production-Readiness Forensic Audit
-VERSION: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS
+VERSION: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE
 AUTHORITY BOUNDARY: Documentation only; source-owned workflows and independent IAM/selection unchanged.
 TENANT POSTURE: Exact-tenant, privacy-minimal audit evidence only.
 FAIL-CLOSED POSTURE: Never replace a missing real interaction or score with a synthetic success.
