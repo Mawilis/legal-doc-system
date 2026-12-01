@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER
+ * VERSION: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER exercises role plan
+ * CHANGELOG: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE matches explicit local timezone labels instead of assuming unlabeled dates.
+ * HISTORICAL CHANGELOG: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER exercises role plan
  * selection, source receipt, no-plans denial and no fabricated booking.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic candidate/reviewer IDs, no PII.
@@ -61,10 +62,10 @@ describe('HR19 frozen source-assessment booking',()=>{
     fireEvent.change(screen.getByLabelText('Approved interview assessment plan *'),{
       target:{value:plan.plan_id},
     });
-    fireEvent.change(screen.getByLabelText('Start'),{
+    fireEvent.change(screen.getByLabelText(/^Start ·/),{
       target:{value:'2027-01-10T09:00'},
     });
-    fireEvent.change(screen.getByLabelText('End'),{
+    fireEvent.change(screen.getByLabelText(/^End ·/),{
       target:{value:'2027-01-10T10:00'},
     });
     fireEvent.change(screen.getByLabelText(/Location or meeting reference/),{
@@ -98,7 +99,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER
+ * VERSION: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
