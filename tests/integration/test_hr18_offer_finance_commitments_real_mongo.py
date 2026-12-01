@@ -1,12 +1,13 @@
 """TITLE: WILSY HR18 real-Mongo employer-cost and FTE reservation tests.
-VERSION: v1.3.0-HR18-CURRENT-DELEGATION-CERT
+VERSION: v1.4.0-HR18-CONCURRENT-FTE-RESERVATION-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Contract-test source-bounded Finance decisions, salary bands, capacity
          CAS, tenant isolation, terminal release and same-session event evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_finance_commitments_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 offer funding source registry and Mongo replica-set CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.3.0-HR18-CURRENT-DELEGATION-CERT seeds independent Finance delegation and rejects revoked authority on both reservation and dispatch.
+CHANGELOG: v1.4.0-HR18-CONCURRENT-FTE-RESERVATION-CERT verifies simultaneously submitted real Mongo reservations cannot double-spend one funded FTE.
+HISTORICAL CHANGELOG: v1.3.0-HR18-CURRENT-DELEGATION-CERT seeds independent Finance delegation and rejects revoked authority on both reservation and dispatch.
 HISTORICAL CHANGELOG: v1.2.0-HR18-DISPATCH-REVOCATION-GATE-CERT validates missing and revoked funding during dispatch and rejects allocation FTE beyond approved headcount.
 HISTORICAL CHANGELOG: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT seeds immutable approved headcount authority and checks budget/FTE ceiling against it.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-REAL-MONGO-CERT introduces fail-closed unit cost
@@ -21,6 +22,8 @@ FINANCIAL AUTHORITY BOUNDARY: No payroll, bank payments or settlement claims.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 import os
 from types import SimpleNamespace
 from uuid import uuid4
@@ -314,8 +317,44 @@ def test_revoked_finance_delegation_denies_reservation_and_dispatch(harness):
             ))
 
 
+def test_concurrent_offers_cannot_double_reserve_same_fte_and_funding(harness):
+    """Two actual concurrent Mongo transactions cannot spend one funded seat."""
+    client, db, registry = harness
+    _seed(db)
+    db[FINANCE_DECISIONS].insert_one({
+        "tenant_id": TENANT, "offer_id": "OFFER-B", "offer_revision": 2,
+        "status": "APPROVED", "allocation_id": "ALLOC-A", "currency": "ZAR",
+        "policy_version": "P1", "valid_until": NOW + timedelta(days=30),
+        "approver_principal_id": "finance-controller",
+        "delegation_reference": "finance-delegation-A", "delegated_limit_minor": COST,
+        "authorized_total_minor": COST, "approval_id": "FIN-B",
+    })
+    barrier = Barrier(2)
+
+    def attempt(offer_id):
+        barrier.wait(timeout=10)
+        try:
+            row = _reserve(client, registry, offer=_offer(offer_id=offer_id))
+            return row["offer_id"]
+        except OfferFundingConflict:
+            return "DENIED"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [
+            pool.submit(attempt, "OFFER-A"),
+            pool.submit(attempt, "OFFER-B"),
+        ]
+        outcomes = [future.result(timeout=30) for future in futures]
+    assert outcomes.count("DENIED") == 1
+    assert sum(offer_id in outcomes for offer_id in ("OFFER-A", "OFFER-B")) == 1
+    assert db[RESERVATIONS].count_documents({"tenant_id": TENANT, "status": "RESERVED"}) == 1
+    current = db[ALLOCATIONS].find_one({"tenant_id": TENANT})
+    assert current["available_fte"] == 0
+    assert current["available_minor"] == 0
+
+
 # ARTIFACT: tests/integration/test_hr18_offer_finance_commitments_real_mongo.py
-# VERSION: v1.3.0-HR18-CURRENT-DELEGATION-CERT
+# VERSION: v1.4.0-HR18-CONCURRENT-FTE-RESERVATION-CERT
 # AUTHORITY BOUNDARY: No test-created policy represents live Finance authority.
 # TENANT POSTURE: Exact scoped source and event assertions use disposable data.
 # FAIL-CLOSED POSTURE: Missing Finance source, capacity and terminal state deny.
