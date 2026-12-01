@@ -1,11 +1,12 @@
 """TITLE: WILSY EOS HR18 authenticated candidate signing-to-offer decision orchestrator.
-VERSION: v1.0.0-CANDIDATE-CUSTODY-COMPOSED-DECISION
+VERSION: v1.1.0-CANDIDATE-DECLINE-FUNDING-RECONCILIATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Compose current candidate session enrollment, independently verified protected signer custody, signed-offer review and canonical accept/decline in one authenticated tenant transaction.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_candidate_response_orchestration.py
 COLLABORATION / OWNERSHIP: EOS candidate session authority, offer_candidate_signing_custody, candidate portal review, HiringLifecycleRegistry and external signing trust admission.
-CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-CANDIDATE-CUSTODY-COMPOSED-DECISION couples exact candidate capacity, independently approved enrollment, real signing artifact readback and canonical signed offer response without exposing production acceptance.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.1.0-CANDIDATE-DECLINE-FUNDING-RECONCILIATION requires canonical Finance registry in custodied response orchestration and releases funding on verified signed decline in the same transaction, never on acceptance.
+HISTORICAL CHANGELOG: v1.0.0-CANDIDATE-CUSTODY-COMPOSED-DECISION couples exact candidate capacity, independently approved enrollment, real signing artifact readback and canonical signed offer response without exposing production acceptance.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECT Act.
 SECURITY / PRIVACY POSTURE: No browser-supplied signer trust, response body or candidate principal can substitute for independently retrieved EOS source; no protected artifact bytes returned.
 TENANT BOUNDARY: Authenticated tenant/role/workspace, approved candidate enrollment, signed offer, provider artifact and immutable event are exact-source bound.
@@ -26,6 +27,7 @@ from tools.eos.saas.hr.offer_candidate_portal_review import VerifiedCandidateRev
 from tools.eos.saas.hr.offer_candidate_session_admission import CandidatePortalSessionAdmission
 from tools.eos.saas.hr.offer_candidate_signing_custody import CandidateSigningCustodyResolver
 from tools.eos.saas.hr.offer_candidate_response_command import apply_verified_candidate_response
+from tools.eos.saas.hr.offer_finance_commitments import OfferFinanceCommitmentRegistry
 
 
 class CandidateResponseOrchestrationError(PermissionError):
@@ -41,6 +43,7 @@ def apply_custodied_candidate_response(
     enrollment: CandidatePortalSessionAdmission,
     signer_custody: CandidateSigningCustodyResolver,
     registry: HiringLifecycleRegistry,
+    finance_commitment_registry: OfferFinanceCommitmentRegistry,
     invitation_registry: OfferPortalInvitationRegistry,
     invitation_token: str,
     signing_evidence_reference: str,
@@ -74,6 +77,7 @@ def apply_custodied_candidate_response(
     if (not isinstance(enrollment, CandidatePortalSessionAdmission)
         or not isinstance(signer_custody, CandidateSigningCustodyResolver)
         or not isinstance(registry, HiringLifecycleRegistry)
+        or not isinstance(finance_commitment_registry, OfferFinanceCommitmentRegistry)
         or not isinstance(invitation_registry, OfferPortalInvitationRegistry)):
         raise CandidateResponseOrchestrationError("HR18_RESPONSE_CANONICAL_SERVICES_REQUIRED")
     admitted = enrollment.authorize(
@@ -94,7 +98,7 @@ def apply_custodied_candidate_response(
     )
     if signing.response.signature_evidence_sha3_512 != signing.artifact_sha3_512:
         raise CandidateResponseOrchestrationError("HR18_RESPONSE_CUSTODY_DIGEST_CONFLICT")
-    return apply_verified_candidate_response(
+    persisted = apply_verified_candidate_response(
         registry=registry,
         invitation_registry=invitation_registry,
         source=source,
@@ -109,10 +113,19 @@ def apply_custodied_candidate_response(
         idempotency_key=idempotency_key,
         now=now, session=session,
     )
+    if persisted.status.value == "DECLINED":
+        # This is the SAME caller-owned majority transaction as the exact
+        # candidate response and immutable offer transition. A failed release
+        # aborts the entire response; an identical replay is release-idempotent.
+        finance_commitment_registry.release(
+            tenant_id=source.tenant_id, offer_id=source.offer_id,
+            occurred_at=now, session=session,
+        )
+    return persisted
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_candidate_response_orchestration.py
-# VERSION: v1.0.0-CANDIDATE-CUSTODY-COMPOSED-DECISION
+# VERSION: v1.1.0-CANDIDATE-DECLINE-FUNDING-RECONCILIATION
 # AUTHORITY BOUNDARY: Private authenticated EOS composition; unadmitted external signer or candidate sessions cannot enter production.
 # TENANT POSTURE: Candidate capacity, enrolled principal, document source, custody bytes and immutable offer event are exact tenant matched.
 # FAIL-CLOSED POSTURE: Missing/stale/revoked enrollment, fake signed artifact, incorrect principal or signer blocks transition.
