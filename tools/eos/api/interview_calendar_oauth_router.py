@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated HR interview-calendar OAuth enrollment.
-VERSION: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER
+VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Start and finish principal-bound Google/Microsoft calendar consent,
     KMS-seal verified tokens, inspect own connections, and revoke by revision.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Canonical hiring router, tenant authorization,
     pinned OAuth provider, protected Mongo registry and KMS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
+CHANGELOG: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY exposes bounded exact authenticated principal calendar connections so UX can recover enrollment across browser sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
     principal-scoped consent start/complete/read/revoke with one-use state, PKCE,
     configured exact HTTPS redirect, pinned exchange and KMS encrypted custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -198,6 +198,17 @@ async def finish_calendar_authorization(
     return connection
 
 
+@router.get("/calendar-connections")
+async def list_own_calendar_connections(
+    context: TenantAuthorizationContext=Depends(_READ),
+) -> dict[str,object]:
+    """Read only current actor's exact tenant calendar connection metadata."""
+    client,registry=_sources(mutate=False)
+    return _transaction(client,lambda tx:registry.list_own(
+        tenant_id=context.tenant_id,
+        principal_id=context.identity.identity_id,session=tx))
+
+
 @router.get("/calendar-connections/{connection_id}")
 async def read_calendar_connection(
     connection_id: str,context: TenantAuthorizationContext=Depends(_READ),
@@ -231,7 +242,7 @@ async def revoke_calendar_connection(
 
 
 # ARTIFACT: tools/eos/api/interview_calendar_oauth_router.py
-# VERSION: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER
+# VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
 # AUTHORITY BOUNDARY: Existing EOS IAM and own-principal connection constraints.
 # TENANT POSTURE: State, token custody, read and revocation exact-tenant.
 # FAIL-CLOSED POSTURE: No state replay, unverified provider token or synthetic consent.
