@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS tenant-scoped hiring lifecycle registry.
-VERSION: v1.4.0-HR20-CANDIDATE-EXACT-SOURCE-FACETS
+VERSION: v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persists candidate and employment-offer lifecycle evidence and serves
          deterministic, tenant-scoped read pages from those same canonical records.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring and candidate-evidence routers.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
 CHANGELOG:
-  v1.4.0-HR20-CANDIDATE-EXACT-SOURCE-FACETS — Adds tenant-filtered candidate_id, requisition_id and stage facets with stable totals and no PII.
+  v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES — Adds tenant-first compound indexes for stage/requisition queues with deterministic created identity ordering.
+  HISTORICAL v1.4.0-HR20-CANDIDATE-EXACT-SOURCE-FACETS — Adds tenant-filtered candidate_id, requisition_id and stage facets with stable totals and no PII.
   HISTORICAL v1.3.0-OFFER-EXACT-TERMS-FACETS — Adds source-exact requisition, position, location and employment type server filters; no inferred organizational claims or applicant PII.\n  HISTORICAL v1.2.0-OFFERS-SERVER-FILTERED-QUEUE — Adds exact status/identity filters and stable expiry sorting.
   HISTORICAL v1.1.0-TENANT-SCOPED-HIRING-PAGES — Adds bounded caller-transaction candidate and offer pages over existing collections with stable indexed ordering and strict hydration.
   v1.0.0 — Establishes caller-transaction candidate and offer lifecycle persistence.
@@ -28,7 +29,7 @@ from tools.eos.saas.domain.hiring_lifecycle import (
     CandidateApplication, CandidateStage, EmploymentOffer, HiringLifecycleError, OfferStatus,
 )
 
-VERSION = "v1.4.0-HR20-CANDIDATE-EXACT-SOURCE-FACETS"
+VERSION = "v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES"
 CANDIDATE_COLLECTION = "wilsy_hr_candidate_applications"
 OFFER_COLLECTION = "wilsy_hr_employment_offers"
 EVENT_COLLECTION = "wilsy_hr_hiring_lifecycle_events"
@@ -96,6 +97,16 @@ class HiringLifecycleRegistry:
             candidates.create_index(
                 [("tenant_id", ASCENDING), ("created_at", DESCENDING), ("candidate_id", ASCENDING)],
                 name="ix_hiring_candidate_tenant_created_identity",
+            )
+            candidates.create_index(
+                [("tenant_id", ASCENDING), ("stage", ASCENDING),
+                 ("created_at", DESCENDING), ("candidate_id", ASCENDING)],
+                name="ix_hiring_candidate_tenant_stage_queue",
+            )
+            candidates.create_index(
+                [("tenant_id", ASCENDING), ("requisition_id", ASCENDING),
+                 ("created_at", DESCENDING), ("candidate_id", ASCENDING)],
+                name="ix_hiring_candidate_tenant_requisition_queue",
             )
             offers.create_index(
                 [("tenant_id", ASCENDING), ("offer_id", ASCENDING)],
@@ -493,7 +504,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/hiring_lifecycle_registry.py
-# VERSION: v1.4.0-HR20-CANDIDATE-EXACT-SOURCE-FACETS
+# VERSION: v1.4.1-HR20-CANDIDATE-QUEUE-INDEXES
 # AUTHORITY BOUNDARY: Tenant-scoped lifecycle persistence only; caller authorizes.
 # TENANT POSTURE: Exact tenant query and caller-owned transaction on every page.
 # FAIL-CLOSED POSTURE: Invalid scope, page bounds, database reads, and records reject.
