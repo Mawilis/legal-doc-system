@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC
+ * VERSION: v1.3.0-HR20-GUIDED-REVIEWER-SCORING
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Operative five-point competency scoring tied to an authorized current interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewScoreInput.jsx
  * COLLABORATION / OWNERSHIP: Hiring candidate evidence modal, source-backed interview service.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC displays only the independently approved assessment plan frozen to the exact interview at scheduling; rejects late rubric substitutions.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX requires an independently approved role-specific plan and shows its exact questions, weight and observable 1/3/5 behaviour anchors for each score.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT adds source-bound interview selection,
+ * CHANGELOG: v1.3.0-HR20-GUIDED-REVIEWER-SCORING gives assigned interviewers labeled accessible 1–5 evidence ratings and color cues.
+ * HISTORICAL CHANGELOG: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC displays only the independently approved assessment plan frozen to the exact interview at scheduling; rejects late rubric substitutions.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX requires an independently approved role-specific plan and shows its exact questions, weight and observable 1/3/5 behaviour anchors for each score.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT adds source-bound interview selection,
  *   keyboard-operable 1–5 score controls and accessible status / score visualizations.
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No candidate PII or notes; no simulated scores or reviewer grants.
@@ -24,7 +25,8 @@ const criteria = [
   ['professional_conduct','Professional conduct'],
 ];
 const ink = '#142e4a';
-const shade = n => n >= 4 ? '#137044' : n >= 3 ? '#23539a' : '#a45c18';
+const shade = n => n >= 4 ? '#166534' : n===3 ? '#854d0e' : '#991b1b';
+const scoreLabels=['Below','Developing','Meets','Strong','Exceptional'];
 
 /**
  * @description Bind an interview assessment to an active session and render real score controls.
@@ -90,7 +92,7 @@ export default function HrInterviewScoreInput({
   }}>
     <div style={{display:'grid',gap:3}}>
       <strong style={{fontSize:16,color:ink}}>Interview assessment</strong>
-      <span style={{fontSize:12,color:'#435b76'}}>Choose your assigned interview, then score the four criteria. EOS saves each assessment with verified evidence. Scores alone never select a candidate.</span>
+      <span style={{fontSize:12,color:'#435b76'}}>Choose your assigned interview and rate each criterion from 1–5 using observed evidence. The approved anchors define 1, 3 and 5; use 2 and 4 for intermediate evidence. Scores alone never decide hiring.</span>
     </div>
     {read==='PENDING'&&<p role="status" style={{color:'#435b76'}}>Verifying your assigned interview…</p>}
     {['DENIED','UNAVAILABLE'].includes(read)&&<p role="alert" style={{color:'#9f2424',fontWeight:700}}>Interview source {read==='DENIED'?'access denied':'unavailable'}. Scoring is blocked.</p>}
@@ -143,23 +145,23 @@ export default function HrInterviewScoreInput({
               <small style={{fontSize:11,color:'#52677d'}}>Approved weight: {c.weight_basis_points/100}%</small>
               <div style={{display:'grid',gap:3,padding:9,borderRadius:7,
                 background:'#f1f5fa',fontSize:11,color:'#354c64'}}>
-                <span><strong>1 / 5</strong> · {c.anchors['1']}</span>
-                <span><strong>3 / 5</strong> · {c.anchors['3']}</span>
-                <span><strong>5 / 5</strong> · {c.anchors['5']}</span>
+                {['1','3','5'].map(key=><span key={key} style={{display:'grid',gridTemplateColumns:'42px 1fr',gap:7,lineHeight:1.5}}>
+                  <strong style={{color:shade(Number(key)),WebkitTextFillColor:shade(Number(key))}}>{key}/5</strong><span>{c.anchors[key]}</span>
+                </span>)}
               </div>
             </div>)}
             <div role="radiogroup" aria-label={title+' rating'} style={{display:'flex',gap:7,flexWrap:'wrap'}}>
               {[1,2,3,4,5].map(v=><label key={v} style={{
                 display:'inline-flex',alignItems:'center',justifyContent:'center',gap:5,
-                minWidth:50,minHeight:42,padding:'7px 10px',borderRadius:8,cursor:'pointer',
+                minWidth:64,minHeight:50,padding:'6px 9px',borderRadius:8,cursor:'pointer',flexDirection:'column',
                 border:'2px solid '+(n===v?shade(v):'#a6bbd4'),
-                background:n===v?'#e7f0fc':'#fff',color:ink,fontWeight:750,
+                background:n===v?(v>=4?'#f0fdf4':v===3?'#fffbeb':'#fff1f2'):'#fff',color:ink,fontWeight:750,
               }}>
-                <input type="radio" name={'hr-score-'+code} value={v} required
+                <input type="radio" aria-label={String(v)} name={'hr-score-'+code} value={v} required
                   checked={n===v} onChange={()=>onChange(previous=>({
                     ...previous,scores:{...previous.scores,[code]:String(v)},
                   }))} style={{accentColor:'#224f88'}}/>
-                {v}
+                <strong>{v}</strong><small style={{fontSize:10,fontWeight:500,color:'#435b76'}}>{scoreLabels[v-1]}</small>
               </label>)}
             </div>
             <div aria-hidden="true" style={{display:'flex',gap:4,height:9}}>
@@ -179,7 +181,7 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC
+ * VERSION: v1.3.0-HR20-GUIDED-REVIEWER-SCORING
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
  * FAIL-CLOSED POSTURE: Denied, stale, or missing interview blocks scoring.
