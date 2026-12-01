@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 structured assessment template operations certification
- * VERSION: v1.1.1-HR20-REPOSITORY-GOVERNANCE-HEADER
+ * VERSION: v1.1.2-HR20-MULTI-ANCHOR-ASSERTION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify non-authoritative starter templates reduce manual drafting
  *   without inventing approved job-analysis evidence or making EOS mutations.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: HR20 occupational template catalogue and HrInterviewPlanWorkbench mounted certification.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * SECURITY / PRIVACY POSTURE: Synthetic approved job titles only; no candidate data or live tenants.
- * CHANGELOG: v1.1.1-HR20-REPOSITORY-GOVERNANCE-HEADER supplies the mandatory sovereign header fields without weakening coverage.
+ * CHANGELOG: v1.1.2-HR20-MULTI-ANCHOR-ASSERTION confirms three distinct legal score anchors rather than assuming one matching value.
+ * HISTORICAL CHANGELOG: v1.1.1-HR20-REPOSITORY-GOVERNANCE-HEADER supplies the mandatory sovereign header fields without weakening coverage.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-MULTISECTOR-MOUNTED validates real multi-sector catalogue selection, original source-appropriate anchors and no synthetic EOS writes.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-TEMPLATE-PRODUCTIVITY-MOUNTED verifies the Senior Architect-only source editing path.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -48,7 +49,7 @@ describe('HR19 task-first interview assessment starters',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Use Senior Architect starter'}));
     expect(screen.getByText(/loaded as an editable suggestion/)).toBeInTheDocument();
     expect(screen.getByDisplayValue(/Walk through an architecture you designed/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/architecture trade-offs, controls and validated outcomes/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/architecture trade-offs, controls and validated outcomes/)).toHaveLength(3);
     const evidence=screen.getByPlaceholderText('Job-analysis document or policy reference');
     expect(evidence).toHaveValue('');
     expect(evidence).toBeRequired();
@@ -91,7 +92,7 @@ describe('HR19 task-first interview assessment starters',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
- * VERSION: v1.1.1-HR20-REPOSITORY-GOVERNANCE-HEADER
+ * VERSION: v1.1.2-HR20-MULTI-ANCHOR-ASSERTION
  * AUTHORITY BOUNDARY: No approval or source evidence inferred.
  * TENANT POSTURE: Synthetic exact-scope inputs.
  * FAIL-CLOSED POSTURE: Templates cannot mutate EOS on selection.
