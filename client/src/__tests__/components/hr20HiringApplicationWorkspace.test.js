@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.5.0-HR20-ON-DEMAND-ACTIVITY-UX-CERT
+ * VERSION: v1.5.1-HR20-ROLE-INK-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.5.0-HR20-ON-DEMAND-ACTIVITY-UX-CERT protects compact candidate details and on-demand source status diagnostics without inventing activity.
+ * CHANGELOG: v1.5.1-HR20-ROLE-INK-CERT certifies candidate-list title contrast against inherited legacy text fill.
+ * HISTORICAL CHANGELOG: v1.5.0-HR20-ON-DEMAND-ACTIVITY-UX-CERT protects compact candidate details and on-demand source status diagnostics without inventing activity.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-RECRUITER-FIRST-CONTRACT protects recruiter-facing labels, hidden backend IDs and advanced exact-search disclosure without weakening canonical source actions.
  * HISTORICAL CHANGELOG: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST verifies the exact server-search light-surface label/select/focus styles cannot inherit gold.
  * HISTORICAL CHANGELOG: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT certifies exact-tenant immutable event readback, source redaction, authorized timeline mounting and fail-closed statuses.
@@ -145,6 +146,14 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(activity).not.toContain('fakeChatMessages');
   });
 
+  it('keeps the candidate job title readable on the live compact row', () => {
+    expect(source).toContain('data-hiring-candidate-row="true"');
+    expect(source).toContain("WebkitTextFillColor:'#143351'");
+    expect(css).toContain('article[data-hiring-candidate-row="true"] strong');
+    expect(css).toContain('-webkit-text-fill-color: #143351 !important');
+    expect(contrast('#143351','#ffffff')).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('keeps application activity compact and on-demand rather than static', () => {
     expect(source).toContain('borderTop:\'1px solid #dce5ef\'');
     expect(source).not.toContain('Application workspace</strong>');
@@ -185,7 +194,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.5.0-HR20-ON-DEMAND-ACTIVITY-UX-CERT
+ * VERSION: v1.5.1-HR20-ROLE-INK-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
