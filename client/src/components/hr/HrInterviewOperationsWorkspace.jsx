@@ -627,7 +627,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING
+ * VERSION: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
