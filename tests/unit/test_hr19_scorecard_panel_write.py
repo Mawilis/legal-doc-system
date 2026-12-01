@@ -24,7 +24,7 @@ from fastapi import HTTPException
 
 from tools.eos.api import hiring_lifecycle_router as route
 from tools.eos.saas.domain.hiring_lifecycle import CandidateStage
-from tools.eos.saas.hr.candidate_evidence_registry import CandidateEvidenceKind
+from tools.eos.saas.domain.candidate_evidence import CandidateEvidenceKind
 
 TENANT = "tenant-A"
 CID = "CND-A"
