@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE
- * CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
+ * VERSION: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP
+ * CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
+ * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
  * HISTORICAL CHANGELOG: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE lifts interview scheduling out of applicant disclosure and advanced reference search, replacing the queue with a focused, source-bound work surface and a return action; authorization, EOS session and role-plan authority are unchanged.
  * HISTORICAL CHANGELOG: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION labels the applicant count as interview-stage candidates, never as created interview sessions.
  * HISTORICAL CHANGELOG: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP routes missing approved interview standards to the existing governed interview plan workbench.
@@ -2524,6 +2525,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [hiringAuditOpen,setHiringAuditOpen] = useState(null);
   const [hiringFocusedCandidate,setHiringFocusedCandidate] = useState(null);
   const [hiringSchedulerCandidate,setHiringSchedulerCandidate] = useState(null);
+  const hiringSchedulerSurfaceRef = useRef(null);
+  useEffect(() => {
+    if (!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey !== tenantScopeKey) return;
+    const surface = hiringSchedulerSurfaceRef.current;
+    if (!surface) return;
+    surface.focus({preventScroll:true});
+    surface.scrollIntoView({behavior:'smooth',block:'start'});
+  }, [hiringSchedulerCandidate,tenantScopeKey]);
   const [hiringWorkFilter,setHiringWorkFilter] = useState('ALL');
   const [hiringExactSearchType,setHiringExactSearchType] = useState('candidate_id');
   const [hiringServerFilters,setHiringServerFilters] = useState({candidate_id:'',requisition_id:''});
@@ -6354,8 +6363,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     style={{marginLeft:12,padding:'8px 12px',border:'1px solid #9aafd0',background:'#fff',color:'#173c70',borderRadius:8}}>Return to applicants</button>
                 </div>;
                 const approvedRole=hiringApprovedRoles.find(role=>role.id===candidate.requisition_id);
-                return <section role="region" aria-label="Focused interview scheduling" data-testid="focused-interview-scheduler"
-                  style={{padding:'12px 16px 20px',display:'grid',gap:12,background:'#f8faff'}}>
+                return <section ref={hiringSchedulerSurfaceRef} tabIndex={-1} role="region"
+                  aria-label="Focused interview scheduling" data-testid="focused-interview-scheduler"
+                  style={{padding:'12px 16px 20px',display:'grid',gap:12,
+                    background:'#f8faff',scrollMarginTop:110,outline:'none'}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',
                     flexWrap:'wrap',gap:12,borderBottom:'1px solid #dbe2f0',paddingBottom:12}}>
                     <div style={{display:'grid',gap:4}}>
@@ -8037,7 +8048,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE
+ * VERSION: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
