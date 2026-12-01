@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed offer funding and vacancy commitment registry.
-VERSION: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY
+VERSION: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS
 AUTHORITY: WILSY OS Core Governance; financial budget approval originates only
            from an independently authorized employer Finance source.
 EPITOME: Fail-closed, same-transaction source checks and atomic cash-free
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring decision sources; consumes
                          Finance allocation/approval evidence, never provisions it.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY — Enforce active budget reservations and nonrevoked Finance approval on dispatch.
+CHANGELOG: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS — Bind one allocation per current approved headcount requisition and prevent release beyond authorized budget and FTE ceilings.
+HISTORICAL CHANGELOG: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY — Enforce active budget reservations and nonrevoked Finance approval on dispatch.
 HISTORICAL CHANGELOG: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION — Normalize default PyMongo BSON UTC dates while rejecting ambiguous caller timestamps.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FUNDING-RESERVATION — Current approved allocation,
            compensation, delegation and maker-checker checks; atomic budget
@@ -34,7 +35,14 @@ from typing import Any
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY"
+from tools.eos.saas.domain.headcount_requisition import RequisitionStatus
+from tools.eos.saas.hr.headcount_requisition_registry import (
+    COLLECTION as HEADCOUNT_COLLECTION, EVENT_COLLECTION as HEADCOUNT_EVENTS,
+    HeadcountRequisitionRegistry, HeadcountRequisitionNotFound,
+    HeadcountRequisitionRegistryError,
+)
+
+VERSION = "v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS"
 ALLOCATIONS = "wilsy_hr_offer_budget_allocations"
 FINANCE_DECISIONS = "wilsy_hr_offer_finance_decisions"
 RESERVATIONS = "wilsy_hr_offer_funding_reservations"
@@ -138,6 +146,7 @@ class OfferFinanceCommitmentRegistry:
         self.reservations = database[RESERVATIONS]
         self.events = database[EVENTS]
         self.offers = database[OFFERS]
+        self.headcount = HeadcountRequisitionRegistry(database[HEADCOUNT_COLLECTION], database[HEADCOUNT_EVENTS])
 
     def ensure_indexes(self) -> None:
         """Create uniqueness constraints outside the caller's transaction."""
@@ -145,6 +154,10 @@ class OfferFinanceCommitmentRegistry:
             self.allocations.create_index(
                 [("tenant_id", ASCENDING), ("allocation_id", ASCENDING)],
                 unique=True, name="uq_offer_finance_allocation",
+            )
+            self.allocations.create_index(
+                [("tenant_id", ASCENDING), ("requisition_id", ASCENDING)],
+                unique=True, name="uq_offer_finance_one_allocation_per_requisition",
             )
             self.decisions.create_index(
                 [("tenant_id", ASCENDING), ("offer_id", ASCENDING), ("offer_revision", ASCENDING)],
@@ -206,6 +219,24 @@ class OfferFinanceCommitmentRegistry:
             }, session=session)
             if allocation is None:
                 raise OfferFundingConflict("OFFER_FINANCE_APPROVED_ALLOCATION_REQUIRED")
+            try:
+                requisition = self.headcount.get(
+                    tenant_id=tenant, requisition_id=requisition_id, session=session,
+                )
+            except HeadcountRequisitionNotFound as error:
+                raise OfferFundingConflict("OFFER_FINANCE_HEADCOUNT_REQUIRED") from error
+            except HeadcountRequisitionRegistryError as error:
+                raise OfferFundingError(error.code) from error
+            if requisition.status is not RequisitionStatus.APPROVED:
+                raise OfferFundingConflict("OFFER_FINANCE_HEADCOUNT_NOT_APPROVED")
+            authorized_fte = _amount(allocation.get("authorized_fte"), "OFFER_FINANCE_AUTHORIZED_FTE_REQUIRED", positive=True)
+            if authorized_fte != requisition.headcount:
+                raise OfferFundingConflict("OFFER_FINANCE_ALLOCATION_HEADCOUNT_MISMATCH")
+            budget_ceiling = _amount(allocation.get("approved_budget_minor"), "OFFER_FINANCE_APPROVED_BUDGET_REQUIRED", positive=True)
+            if _amount(allocation.get("available_minor"), "OFFER_FINANCE_BALANCE_INVALID") > budget_ceiling:
+                raise OfferFundingConflict("OFFER_FINANCE_BALANCE_EXCEEDS_APPROVAL")
+            if _amount(allocation.get("available_fte"), "OFFER_FINANCE_FTE_BALANCE_INVALID") > authorized_fte:
+                raise OfferFundingConflict("OFFER_FINANCE_FTE_EXCEEDS_APPROVAL")
             if _persisted_utc(allocation.get("valid_until"), "OFFER_FINANCE_ALLOCATION_EXPIRY_INVALID") <= now:
                 raise OfferFundingConflict("OFFER_FINANCE_ALLOCATION_EXPIRED")
             if _persisted_utc(decision.get("valid_until"), "OFFER_FINANCE_DECISION_EXPIRY_INVALID") <= now:
@@ -344,8 +375,20 @@ class OfferFinanceCommitmentRegistry:
                 "tenant_id": tenant, "allocation_id": reservation["allocation_id"],
                 "requisition_id": reservation["requisition_id"],
             }
+            original_allocation = self.allocations.find_one(allocation_scope, session=session)
+            if original_allocation is None:
+                raise OfferFundingError("OFFER_FINANCE_ALLOCATION_RELEASE_UNAVAILABLE")
+            budget_ceiling = _amount(original_allocation.get("approved_budget_minor"), "OFFER_FINANCE_APPROVED_BUDGET_REQUIRED", positive=True)
+            fte_ceiling = _amount(original_allocation.get("authorized_fte"), "OFFER_FINANCE_AUTHORIZED_FTE_REQUIRED", positive=True)
+            if (_amount(original_allocation.get("available_minor"), "OFFER_FINANCE_BALANCE_INVALID") + reservation["reserved_total_minor"] > budget_ceiling
+                or _amount(original_allocation.get("available_fte"), "OFFER_FINANCE_FTE_BALANCE_INVALID") + reservation["reserved_fte"] > fte_ceiling):
+                raise OfferFundingError("OFFER_FINANCE_RELEASE_OVERFLOW")
             allocation = self.allocations.find_one_and_update(
-                allocation_scope, {"$inc": {
+                {**allocation_scope,
+                 "revision": original_allocation.get("revision"),
+                 "available_minor": {"$lte": budget_ceiling - reservation["reserved_total_minor"]},
+                 "available_fte": {"$lte": fte_ceiling - reservation["reserved_fte"]}},
+                {"$inc": {
                     "available_minor": reservation["reserved_total_minor"],
                     "available_fte": reservation["reserved_fte"], "revision": 1,
                 }}, session=session, return_document=ReturnDocument.AFTER,
@@ -378,7 +421,7 @@ class OfferFinanceCommitmentRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_finance_commitments.py
-# VERSION: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY
+# VERSION: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS
 # AUTHORITY BOUNDARY: Only independently authorized Finance approval evidence
 #                     can fund an approved offer; no Finance grants are minted.
 # TENANT POSTURE: Exact tenant for every allocation, decision, offer and event.
