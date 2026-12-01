@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.5.1-HR20-ROLE-INK-CERT
+ * VERSION: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.5.1-HR20-ROLE-INK-CERT certifies candidate-list title contrast against inherited legacy text fill.
+ * CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT certifies condensed navigation, accessible stage colors and capitalized department names.
+ * HISTORICAL CHANGELOG: v1.5.1-HR20-ROLE-INK-CERT certifies candidate-list title contrast against inherited legacy text fill.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-ON-DEMAND-ACTIVITY-UX-CERT protects compact candidate details and on-demand source status diagnostics without inventing activity.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-RECRUITER-FIRST-CONTRACT protects recruiter-facing labels, hidden backend IDs and advanced exact-search disclosure without weakening canonical source actions.
  * HISTORICAL CHANGELOG: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST verifies the exact server-search light-surface label/select/focus styles cannot inherit gold.
@@ -173,7 +174,15 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('hiringAdvancedOpen && <div id="hiring-advanced-search"');
     expect(source).toContain("?'Hide audit':'Audit'");
     expect(source).toContain('hiringAuditOpen===item.candidate_id && <dl');
-    expect(source).toContain('Search applicants');
+    expect(source).toContain('aria-label="Hiring workspaces"');
+    expect(source).toContain('Applicant queue');
+    expect(source).toContain("label:'Needs action'");
+    expect(source).toContain("ink:'#92400e'");
+    expect(source).toContain("ink:'#6b21a8'");
+    expect(source).toContain("ink:'#166534'");
+    expect(source).toContain("character=>character.toUpperCase()");
+    expect(source).toContain("beginHiringCommand('candidateTransition',item)");
+    expect(source).toContain('aria-label="Find hiring applications"');
     expect(source).toContain('Search by job, department or stage');
     expect(source).toContain("beginHiringCommand('candidateTransition',item)");
     expect(source).toContain("beginHiringCommand('offerCreate',item)");
@@ -182,7 +191,7 @@ describe('HR20 source-backed candidate work queue', () => {
   });
 
   it('does not misrepresent source page counts, verification or applicant identity', () => {
-    expect(source).toContain('Applications</span>');
+    expect(source).toContain('Applicant queue');
     expect(source).toContain('More applicants available');
     expect(source).toContain("recruitingRole?.title||'Not available'");
     expect(source).toContain('Source revision');
@@ -194,7 +203,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.5.1-HR20-ROLE-INK-CERT
+ * VERSION: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
