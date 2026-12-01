@@ -1,11 +1,12 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT
+# VERSION: v1.13.0-HR18-FINANCE-REVISION-CERT
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT adds My Work Finance approval/rejection action component and authenticated queue readback UI tests.
+# CHANGELOG: v1.13.0-HR18-FINANCE-REVISION-CERT compiles and runs exact Finance task revision ownership and client projection validation alongside the task-first decision UI.
+# HISTORICAL CHANGELOG: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT adds My Work Finance approval/rejection action component and authenticated queue readback UI tests.
 # HISTORICAL CHANGELOG: v1.11.0-HR18-FINANCE-HTTP-IAM-DENIAL-CERT adds anonymous-denial HTTP tests for budget, delegation, offer decision and Finance queue routes.
 # HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-MY-WORK-INTEGRATION-CERT adds independently authorized Finance My Work source checks and isolated real Mongo regression tests.
 # HISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-IAM-AND-HTTP-CERT includes Finance router and authenticated approval, budget ledger and workqueue tests against real Mongo.
@@ -51,6 +52,9 @@ on:
       - "tools/eos/saas/hr/interview_scorecard_registry.py"
       - "tools/eos/saas/hr/offer_approval_work_graph.py"
       - "tools/eos/saas/hr/onboarding_preparation_registry.py"
+      - "client/src/services/unifiedMyWorkProjection.js"
+      - "tools/eos/workspaces/service/unified_my_work_projection.py"
+      - "tests/unit/test_unified_my_work_projection.py"
       - "client/src/components/workspaces/HrFinanceMyWorkDecision.jsx"
       - "client/src/components/workspaces/MyWorkWorkspace.jsx"
       - "client/src/__tests__/components/hrFinanceMyWorkDecision.test.jsx"
@@ -129,6 +133,8 @@ jobs:
             tools/eos/saas/hr/interview_scorecard_registry.py \
             tools/eos/saas/hr/offer_approval_work_graph.py \
             tools/eos/saas/hr/onboarding_preparation_registry.py \
+            tools/eos/workspaces/service/unified_my_work_projection.py \
+            tests/unit/test_unified_my_work_projection.py \
             tools/eos/api/unified_my_work_router.py \
             tests/unit/test_hr18_offer_finance_authenticated_http.py \
             tests/unit/test_unified_my_work_router.py \
@@ -152,7 +158,7 @@ jobs:
             tests/integration/test_hiring_lifecycle_authenticated_real_http.py \
             tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Run lifecycle, authenticated denial, IAM and real replica-set tests
-        run: python -m pytest -q tests/unit/test_hr18_offer_finance_authenticated_http.py tests/unit/test_unified_my_work_router.py tests/integration/test_unified_my_work_real_mongo.py tests/integration/test_hr18_offer_finance_authority_real_mongo.py tests/integration/test_hr18_offer_finance_commitments_real_mongo.py tests/unit/test_hr18_offer_create_requisition_gate.py tests/unit/test_hiring_lifecycle_domain.py tests/unit/test_protected_applicant_profile_registry.py tests/unit/test_interview_scorecard_registry.py tests/unit/test_offer_approval_work_graph.py tests/unit/test_onboarding_preparation_registry.py tests/integration/test_onboarding_preparation_registry_real_mongo.py tests/integration/test_offer_approval_work_graph_real_mongo.py tests/integration/test_interview_scorecard_registry_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
+        run: python -m pytest -q tests/unit/test_unified_my_work_projection.py tests/unit/test_hr18_offer_finance_authenticated_http.py tests/unit/test_unified_my_work_router.py tests/integration/test_unified_my_work_real_mongo.py tests/integration/test_hr18_offer_finance_authority_real_mongo.py tests/integration/test_hr18_offer_finance_commitments_real_mongo.py tests/unit/test_hr18_offer_create_requisition_gate.py tests/unit/test_hiring_lifecycle_domain.py tests/unit/test_protected_applicant_profile_registry.py tests/unit/test_interview_scorecard_registry.py tests/unit/test_offer_approval_work_graph.py tests/unit/test_onboarding_preparation_registry.py tests/integration/test_onboarding_preparation_registry_real_mongo.py tests/integration/test_offer_approval_work_graph_real_mongo.py tests/integration/test_interview_scorecard_registry_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Prepare HR UI certification runner
         uses: actions/setup-node@v4
         with:
@@ -168,7 +174,7 @@ jobs:
         run: docker rm --force hiring-mongo || true
 
 # ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
-# VERSION: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT
+# VERSION: v1.13.0-HR18-FINANCE-REVISION-CERT
 # AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
 # TENANT POSTURE: Synthetic exact-tenant cases; no production data.
 # FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.
