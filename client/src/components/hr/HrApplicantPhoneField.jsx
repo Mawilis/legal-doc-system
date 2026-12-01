@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS International Applicant Telephone Control
- * VERSION: v1.0.2-HR19-SHARED-DIAL-REGION-GUARD
+ * VERSION: v1.0.3-HR19-UK-NUMBERING-PLAN-REPAIR
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Accessible worldwide country calling-code selection and valid E.164 applicant contact.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrApplicantPhoneField.jsx
  * COLLABORATION / OWNERSHIP: Hiring applicant intake and protected EOS applicant profile.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.2-HR19-SHARED-DIAL-REGION-GUARD rejects cross-region numbers sharing a calling prefix and retains selected country while searching.
+ * CHANGELOG: v1.0.3-HR19-UK-NUMBERING-PLAN-REPAIR recognizes Guernsey, Jersey and Isle of Man numbers within the UK +44 numbering plan without weakening other country-region checks.
+ * HISTORICAL CHANGELOG: v1.0.2-HR19-SHARED-DIAL-REGION-GUARD rejects cross-region numbers sharing a calling prefix and retains selected country while searching.
  * HISTORICAL CHANGELOG: v1.0.1-HR19-COUNTRY-DIAL-CONSISTENCY rejects nonmatching international calling codes.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERNATIONAL-APPLICANT-CONTACT adds searchable ISO countries,
  * native calling-code metadata, strict E.164 normalization and readable inline validation.
@@ -39,7 +40,8 @@ export function normalizeApplicantPhone(raw, region) {
   const parsed=parsePhoneNumberFromString(input,region,{extract:false});
   return parsed?.isValid()
     && parsed.countryCallingCode===getCountryCallingCode(region)
-    && (!parsed.country || parsed.country===region)
+    && (!parsed.country || parsed.country===region
+      || (region==='GB' && ['GG','JE','IM'].includes(parsed.country)))
     && /^\+[1-9]\d{1,14}$/.test(parsed.number)
     ? parsed.number : null;
 }
@@ -112,7 +114,7 @@ export default function HrApplicantPhoneField({country,value,onCountryChange,onC
 }
 
 /* ARTIFACT: client/src/components/hr/HrApplicantPhoneField.jsx
- * VERSION: v1.0.2-HR19-SHARED-DIAL-REGION-GUARD
+ * VERSION: v1.0.3-HR19-UK-NUMBERING-PLAN-REPAIR
  * AUTHORITY BOUNDARY: Telephone input is contact data, never identity or consent proof.
  * TENANT POSTURE: EOS performs all source-backed tenant authorization and storage.
  * FAIL-CLOSED POSTURE: Invalid nonempty number is blocked instead of silently discarded.
