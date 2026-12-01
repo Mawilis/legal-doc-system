@@ -518,7 +518,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.9.0-HR20-APPROVAL-ACTION-FIRST-ACCESSIBLE
+ * VERSION: v1.9.1-HR20-DARK-TEXT-LIGHT-PURPLE-ACTION
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
