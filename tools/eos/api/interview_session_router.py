@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES
+VERSION: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -67,7 +67,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as SESSION_EVENTS,
 )
 
-VERSION = "v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES"
+VERSION = "v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -367,29 +367,34 @@ async def transition_interview(
             db = get_database()
             if db is None:
                 raise HTTPException(status_code=503, detail="INTERVIEW_SCORECARD_SOURCE_UNAVAILABLE")
-            row = db[SCORECARD_COLLECTION].find_one({
-                "tenant_id": context.tenant_id,
-                "candidate_id": candidate_id,
-                "candidate_revision": current["candidate_revision"],
-                "reviewer_principal_id": context.identity.identity_id,
-            }, session=tx)
-            if row is None:
-                raise HTTPException(status_code=409, detail="INTERVIEW_CURRENT_REVIEWER_SCORECARD_REQUIRED")
             scorecards = InterviewScorecardRegistry(
                 db[SCORECARD_COLLECTION], db[SCORECARD_EVENTS],
             )
-            try:
-                verified = scorecards.get(
-                    tenant_id=context.tenant_id, candidate_id=candidate_id,
-                    scorecard_id=row["scorecard_id"], session=tx,
-                )
-            except (InterviewScorecardError, KeyError) as error:
-                raise HTTPException(
-                    status_code=409, detail="INTERVIEW_SCORECARD_PROOF_INVALID",
-                ) from error
-            if (verified["candidate_revision"] != current["candidate_revision"]
-                    or verified["reviewer_principal_id"] != context.identity.identity_id):
-                raise HTTPException(status_code=409, detail="INTERVIEW_SCORECARD_SOURCE_MISMATCH")
+            recommendations = _outcomes().panel(
+                tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+            )
+            panel = current["booking"]["panel_principal_ids"]
+            by_reviewer = {row["reviewer_principal_id"]: row for row in recommendations}
+            if len(recommendations) != len(panel) or set(by_reviewer) != set(panel):
+                raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED")
+            for reviewer in panel:
+                source = by_reviewer[reviewer]
+                try:
+                    checked = scorecards.get(
+                        tenant_id=context.tenant_id, candidate_id=candidate_id,
+                        scorecard_id=source["scorecard_id"], session=tx,
+                    )
+                except (InterviewScorecardError, KeyError) as error:
+                    raise HTTPException(
+                        status_code=409, detail="INTERVIEW_PANEL_SCORECARD_PROOF_INVALID",
+                    ) from error
+                if (source["candidate_id"] != candidate_id
+                    or source["candidate_revision"] != current["candidate_revision"]
+                    or source["interview_id"] != interview_id
+                    or checked["candidate_revision"] != current["candidate_revision"]
+                    or checked["reviewer_principal_id"] != reviewer
+                    or checked["fingerprint"] != source["scorecard_fingerprint"]):
+                    raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_SCORECARD_MISMATCH")
         return sessions.transition(
             tenant_id=context.tenant_id, interview_id=interview_id,
             expected_revision=body.expected_revision,
@@ -429,7 +434,7 @@ async def record_interview_recommendation(
         )
         if current["candidate_id"] != candidate_id:
             raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
-        if (current["status"] not in ("IN_PROGRESS", "COMPLETED")
+        if (current["status"] != "IN_PROGRESS"
             or context.identity.identity_id not in current["booking"]["panel_principal_ids"]):
             raise HTTPException(status_code=403, detail="INTERVIEW_REVIEWER_NOT_ASSIGNED_OR_ACTIVE")
         _admit_candidate(
@@ -563,7 +568,7 @@ async def read_interview_selection(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES
+# VERSION: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
