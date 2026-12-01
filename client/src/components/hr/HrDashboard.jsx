@@ -5068,36 +5068,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               )}
               {overviewHasAuthorizedSource && <React.Fragment>
               <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,470px),1fr))',gap:24,alignItems:'start'}}>
-                <section className={styles.overviewSection} aria-labelledby="people-brief-heading">
-                <div className={styles.overviewSectionHead}>
-                  <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Workforce snapshot</p><h3 id="people-brief-heading">People lifecycle at a glance</h3></div>
-                  <span>Select a measure to open its source</span>
-                </div>
-                <div className={styles.peopleKpiGrid} style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,225px),1fr))',gap:0,border:'1px solid #cbd7e6',borderRadius:12,overflow:'hidden',background:'#fff'}}>
-                  {[
-                    { title: 'Active workforce', state: snapshotReadState, total: snapshot.summary?.employee?.total, action: 'employees', note: 'Employee authority', empty: 'No active employees yet' },
-                    { title: 'Hiring candidates', state: datasetReadStates.candidates, total: datasets.candidates.total, action: 'candidates', note: 'Candidate pipeline', empty: 'No candidates yet' },
-                    { title: 'Employment offers', state: datasetReadStates.offers, total: datasets.offers.total, action: 'offers', note: 'Offer governance', empty: 'No offers yet' },
-                    { title: 'Headcount requests', state: datasetReadStates.jobOpenings, total: datasets.jobOpenings.total, action: 'jobOpenings', note: 'Position request authority', empty: 'Ready to plan a position' },
-                  ].map(metric => {
-                    const verified = isVerifiedReadState(metric.state);
-                    const empty = verified && metric.total === 0;
-                    return <button key={metric.title} type="button" className={styles.peopleKpi}
-                      onClick={() => changeTab(metric.action)}
-                      aria-label={`${metric.title}: ${verified ? metric.total : 'not currently verified'}. Open ${metric.note}`}
-                      style={{minHeight:96,outlineOffset:-3,border:'none',borderRight:'1px solid #e1e8f1',borderRadius:0,background:'transparent',boxShadow:'none',padding:'16px 18px',transition:'background 150ms ease'}}>
-                      <span style={{color:'#243e60'}}>{metric.title}</span>
-                      <strong style={{color:'#112f53'}}>{verified ? metric.total : '—'}</strong>
-                      <small style={{color:'#4b607a',fontSize:12,lineHeight:1.45,textTransform:'none',letterSpacing:0,fontWeight:500}}>
-                        {empty ? metric.empty : verified ? metric.note
-                          : metric.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'Access denied · inspect source'
-                          : metric.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Source unavailable · inspect'
-                          : 'Verification pending'}
-                      </small>
-                    </button>;
-                  })}
-                </div>
-              </section>
               <section className={styles.overviewSection} aria-labelledby="people-queue-heading" style={{minWidth:0}}>
                   <div className={styles.overviewSectionHead}>
                     <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Today's work · independent decisions</p><h3 id="people-queue-heading">Decisions & next actions</h3></div>
@@ -5231,6 +5201,36 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </div>
                 </aside>
               </div>
+                <section className={styles.overviewSection} aria-labelledby="people-brief-heading">
+                <div className={styles.overviewSectionHead}>
+                  <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Workforce snapshot</p><h3 id="people-brief-heading">People lifecycle at a glance</h3></div>
+                  <span>Select a measure to open its source</span>
+                </div>
+                <div className={styles.peopleKpiGrid} style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,225px),1fr))',gap:0,border:'1px solid #cbd7e6',borderRadius:12,overflow:'hidden',background:'#fff'}}>
+                  {[
+                    { title: 'Active workforce', state: snapshotReadState, total: snapshot.summary?.employee?.total, action: 'employees', note: 'Employee authority', empty: 'No active employees yet' },
+                    { title: 'Hiring candidates', state: datasetReadStates.candidates, total: datasets.candidates.total, action: 'candidates', note: 'Candidate pipeline', empty: 'No candidates yet' },
+                    { title: 'Employment offers', state: datasetReadStates.offers, total: datasets.offers.total, action: 'offers', note: 'Offer governance', empty: 'No offers yet' },
+                    { title: 'Headcount requests', state: datasetReadStates.jobOpenings, total: datasets.jobOpenings.total, action: 'jobOpenings', note: 'Position request authority', empty: 'Ready to plan a position' },
+                  ].map(metric => {
+                    const verified = isVerifiedReadState(metric.state);
+                    const empty = verified && metric.total === 0;
+                    return <button key={metric.title} type="button" className={styles.peopleKpi}
+                      onClick={() => changeTab(metric.action)}
+                      aria-label={`${metric.title}: ${verified ? metric.total : 'not currently verified'}. Open ${metric.note}`}
+                      style={{minHeight:96,outlineOffset:-3,border:'none',borderRight:'1px solid #e1e8f1',borderRadius:0,background:'transparent',boxShadow:'none',padding:'16px 18px',transition:'background 150ms ease'}}>
+                      <span style={{color:'#243e60'}}>{metric.title}</span>
+                      <strong style={{color:'#112f53'}}>{verified ? metric.total : '—'}</strong>
+                      <small style={{color:'#4b607a',fontSize:12,lineHeight:1.45,textTransform:'none',letterSpacing:0,fontWeight:500}}>
+                        {empty ? metric.empty : verified ? metric.note
+                          : metric.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'Access denied · inspect source'
+                          : metric.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Source unavailable · inspect'
+                          : 'Verification pending'}
+                      </small>
+                    </button>;
+                  })}
+                </div>
+              </section>
               </React.Fragment>}
 
             </div>
