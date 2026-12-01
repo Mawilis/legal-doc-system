@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.16.1-HR19-INTERVIEW-QUEUE-VISIBLE-ASSERTION
+ * VERSION: v1.16.2-HR20-HR-DIRECTOR-INTAKE-PREFLIGHT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,7 +8,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.16.1-HR19-INTERVIEW-QUEUE-VISIBLE-ASSERTION asserts the visible source-owned interview work queue heading rather than relying on browser-dependent section landmark classification.\nHISTORICAL CHANGELOG: v1.16.0-HR19-DISCOVERABLE-EMPTY-INTERVIEW-OFFERS mounts zero-candidate Hiring and verifies the URL-addressable Interview queue, direct Offers workbench, and disabled source-gated lifecycle actions without creating records.\nHISTORICAL CHANGELOG: v1.15.0-HR18-ROLE-CONDITIONAL-SECONDARY-NAV verifies the always-present authorized People navigation and conditional secondary module disclosure; does not mandate More functions for a role without secondary modules.\n * HISTORICAL CHANGELOG: v1.7.0-ROUTER-HISTORY-BROWSER-CERT uses BrowserRouter in navigation tests so route persistence assertions check real window history across remounts, rather than an isolated MemoryRouter that cannot update window.location.
+ * CHANGELOG: v1.16.2-HR20-HR-DIRECTOR-INTAKE-PREFLIGHT requires one disabled candidate intake action in HR Director's verified empty state and correct capacity guidance without inventing permission.
+ * HISTORICAL CHANGELOG: v1.16.1-HR19-INTERVIEW-QUEUE-VISIBLE-ASSERTION asserts the visible source-owned interview work queue heading rather than relying on browser-dependent section landmark classification.\nHISTORICAL CHANGELOG: v1.16.0-HR19-DISCOVERABLE-EMPTY-INTERVIEW-OFFERS mounts zero-candidate Hiring and verifies the URL-addressable Interview queue, direct Offers workbench, and disabled source-gated lifecycle actions without creating records.\nHISTORICAL CHANGELOG: v1.15.0-HR18-ROLE-CONDITIONAL-SECONDARY-NAV verifies the always-present authorized People navigation and conditional secondary module disclosure; does not mandate More functions for a role without secondary modules.\n * HISTORICAL CHANGELOG: v1.7.0-ROUTER-HISTORY-BROWSER-CERT uses BrowserRouter in navigation tests so route persistence assertions check real window history across remounts, rather than an isolated MemoryRouter that cannot update window.location.
  * CHANGELOG:
  *   v1.7.1-HR15-ROUTED-PEOPLE-TEST-HARNESS provides the real Router required by current Hiring navigation, retaining all existing source/authority and command assertions.
  *   v1.6.0-HR06-VERIFIED-REQUISITION-FIRST-USE confirms empty first-use Hiring cannot open candidate creation before a source-verified approved requisition and routes the operator directly to Headcount without an EOS write.
@@ -524,11 +525,11 @@ describe('production People Overview source contracts', () => {
     expect(await screen.findByRole('heading', {name: 'Hiring pipeline'})).toBeInTheDocument();
     expect(screen.getByText('No candidates yet')).toBeInTheDocument();
     const candidateActions=screen.getAllByRole('button',{name:'Add candidate',exact:true});
-    expect(candidateActions).toHaveLength(2);
+    expect(candidateActions).toHaveLength(1);
     candidateActions.forEach(action=>expect(action).toBeDisabled());
     expect(screen.queryByRole('dialog',{name:'Python EOS hiring command'})).not.toBeInTheDocument();
     expect(mockState.candidateCreate).not.toHaveBeenCalled();
-    expect(screen.getByText(/An approved recruiting role must be loaded first/)).toBeInTheDocument();
+    expect(screen.getByText(/Candidate intake requires HR Manager capacity/)).toBeInTheDocument();
     expect(screen.getByRole('button', {name: 'Request headcount'})).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', {name: 'Request headcount'}));
     expect(await screen.findByRole('heading', {name: /Headcount & roles/})).toBeInTheDocument();
@@ -800,7 +801,7 @@ describe('production People Overview source contracts', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
- * VERSION: v1.16.1-HR19-INTERVIEW-QUEUE-VISIBLE-ASSERTION
+ * VERSION: v1.16.2-HR20-HR-DIRECTOR-INTAKE-PREFLIGHT
  * AUTHORITY BOUNDARY: Source-read regression; Python EOS owns IAM and workforce truth.
  * TENANT POSTURE: Synthetic tenant and employee examples only.
  * FAIL-CLOSED POSTURE: Denied source never materializes false workforce counts.
