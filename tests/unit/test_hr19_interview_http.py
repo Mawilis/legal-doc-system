@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.0.0-HR19-AUTHORITY-HTTP-UNIT
+VERSION: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
+CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
     and current reviewer scorecard conditions without pretending to test IAM.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic identity and source records; no applicant PII.
@@ -54,9 +54,10 @@ class FakeRequisitions:
 class FakeSessions:
     """Provide a fixed source-owned interview record for transition tests."""
 
-    def __init__(self, panel=None):
+    def __init__(self, panel=None, creator="reviewer-A"):
         """Initialize a source record without email, credentials or PII."""
         self.panel = panel or ["reviewer-A"]
+        self.creator = creator
         self.transitions = []
 
     def get(self, *, tenant_id, interview_id, session):
@@ -66,6 +67,7 @@ class FakeSessions:
             "tenant_id": tenant_id, "interview_id": interview_id,
             "candidate_id": "CND-A", "requisition_id": "REQ-A",
             "candidate_revision": 3,
+            "created_by_principal_id": self.creator,
             "booking": {"panel_principal_ids": self.panel},
             "revision": 4, "status": "IN_PROGRESS",
         }
@@ -156,7 +158,7 @@ def test_complete_accepts_verified_current_reviewer_scorecard(monkeypatch):
 
 def test_panel_member_cannot_mutate_another_panel(monkeypatch):
     """Candidate transition IAM cannot bypass interview panel assignment."""
-    sessions = FakeSessions(panel=["reviewer-B"])
+    sessions = FakeSessions(panel=["reviewer-B"], creator="reviewer-B")
 
     def execute(callback, *, mutate):
         """Supply current role-bound source to the post-auth command."""
@@ -173,8 +175,8 @@ def test_panel_member_cannot_mutate_another_panel(monkeypatch):
     assert not sessions.transitions
 
 
-def test_reject_other_principal_before_candidate_lookup():
-    """A browser cannot nominate an unverified second interviewer."""
+def test_reject_unverified_panel_source_before_any_create(monkeypatch):
+    """A browser cannot assign unverified second principals by request body."""
     start = datetime(2027, 1, 2, 10, tzinfo=timezone.utc)
     proposal = route.InterviewBooking(
         interview_type="STRUCTURED", channel="VIDEO",
@@ -183,13 +185,24 @@ def test_reject_other_principal_before_candidate_lookup():
         panel_principal_ids=["reviewer-B"],
         competency_codes=["role_competence"],
     )
+    route._admit_panel(proposal, IDENTITY.identity_id)
+    monkeypatch.setattr(route, "get_database", lambda: object())
+
+    def deny(**kwargs):
+        """Reject missing independently held IAM without inserting assignments."""
+        assert kwargs["tenant_id"] == "tenant-A"
+        assert kwargs["principal_ids"] == ["reviewer-B"]
+        raise route.InterviewPanelDenied()
+
+    monkeypatch.setattr(route, "verify_interview_panel", deny)
     with pytest.raises(HTTPException) as error:
-        route._admit_panel(proposal, IDENTITY.identity_id)
+        route._verify_panel_current(proposal, "tenant-A", object())
     assert error.value.status_code == 403
+    assert error.value.detail == "INTERVIEW_PANEL_AUTHORITY_DENIED"
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.0.0-HR19-AUTHORITY-HTTP-UNIT
+# VERSION: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
