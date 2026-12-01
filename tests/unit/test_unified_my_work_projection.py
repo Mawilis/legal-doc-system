@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT
+VERSION: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT asserts exact Finance task revision/owner propagation without inventing audience classification.
+CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
+HISTORICAL CHANGELOG: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT asserts exact Finance task revision/owner propagation without inventing audience classification.
 HISTORICAL CHANGELOG: v1.2.0-PREDECESSOR-EVIDENCE-CERT verifies
          exact-source predecessor readiness and denial of conflicting counts.
 CHANGELOG: v1.1.1-LEGACY-SOURCE-AUDIENCE-COMPATIBILITY-CERT
@@ -322,15 +323,15 @@ def test_finance_work_preserves_only_exact_source_revision_and_assignee():
     assert payload["items"][0]["kind"] == "HR_FINANCE_BUDGET_DECISION"
     assert payload["items"][0]["audience"] == "UNCLASSIFIED"
     wrong = {**row, "owner_principal_id": "foreign-principal"}
-    invalid = build_unified_my_work(
-        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
-        hr={"tenant_id": TENANT, "items": [wrong]},
-    )
-    assert invalid["items"][0]["revision"] is None
+    with pytest.raises(UnifiedMyWorkProjectionError, match="HR_FINANCE_SOURCE_IDENTITY_INVALID"):
+        build_unified_my_work(
+            tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+            hr={"tenant_id": TENANT, "items": [wrong]},
+        )
 
 
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT
+# VERSION: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
