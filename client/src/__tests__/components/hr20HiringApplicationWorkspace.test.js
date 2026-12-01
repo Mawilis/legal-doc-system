@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY
+ * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,7 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY protects a single director review entry instead of duplicated header and handoff CTAs.\n * HISTORICAL CHANGELOG: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT enforces director next-action ordering, role-specific interview-review navigation, compact verified-only metrics and collapsed source diagnostics, excluding legacy gold.\n * HISTORICAL CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
+ * CHANGELOG: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE requires independently checker-authorized real EOS Director pending plans, source fail-closed states, bounded pagination and role-validated deep links.\n * HISTORICAL CHANGELOG: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY protects a single director review entry instead of duplicated header and handoff CTAs.\n * HISTORICAL CHANGELOG: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT enforces director next-action ordering, role-specific interview-review navigation, compact verified-only metrics and collapsed source diagnostics, excluding legacy gold.\n * HISTORICAL CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
  * HISTORICAL CHANGELOG: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT certifies interview work appears immediately without empty readiness panels or redundant search under a small queue.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT certifies focused work surface replaces the candidate queue and disallows unsaveable booking when approved plans are missing.
  * HISTORICAL CHANGELOG: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT distinguishes stage candidates from actual scheduled interviews.
@@ -68,6 +68,11 @@ describe('HR Director verified task-first overview',()=>{
       source.indexOf("activeTab !== 'overview' && <React.Fragment>"));
     expect(section).toContain('role="region" aria-label="Director interview review"');
     expect(section).toContain('Open interview reviews');
+    expect(section).toContain('directorPlanQueue.status');
+    expect(section).toContain('directorPlanQueue.items.map(plan=>');
+    expect(section).toContain('plan.can_request_decision');
+    expect(section).toContain('requisitionId=');
+
     expect(section).not.toContain('Review interview standards <ArrowUpRight');
     expect(section).toContain("navigate('/people/hiring?workspace=interviews')");
     expect(section).toContain("currentCapacity === 'tenant_hr_director'");
@@ -86,6 +91,11 @@ describe('HR Director verified task-first overview',()=>{
     expect(source).toContain('isVerifiedReadState(datasetReadStates.candidates)');
     expect(source).toContain('Only EOS can confirm whether you are authorized to decide.');
     expect(source).toContain('Showing verified pages, not full history.');
+    expect(source).toContain("'/hr/hiring/interview-plans/pending-decisions'");
+    expect(source).toContain("status:error?.response?.status===403?'DENIED':'UNAVAILABLE'");
+    expect(source).toContain("body.scope");
+    expect(source).toContain("body.has_more");
+
     expect(source).not.toContain('Interview standards · 1 pending');
   });
 
@@ -376,7 +386,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY
+ * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
