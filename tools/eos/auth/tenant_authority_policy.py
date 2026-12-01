@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.72.0-CORPORATE-REVIEW-ELIGIBILITY
+VERSION: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -18,7 +18,8 @@ exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.72.0-CORPORATE-REVIEW-ELIGIBILITY makes corporate evidence independent review eligible only under the separately authorized HR Director business capacity, without permitting the Founder Owner to self-certify or relaxing tenant admission.
+CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY restricts offer budget preparation to Owner and offer budget authorization/review to a separate Finance controller capacity, without granting IAM possession.
+CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY makes corporate evidence independent review eligible only under the separately authorized HR Director business capacity, without permitting the Founder Owner to self-certify or relaxing tenant admission.
 CHANGELOG: v1.71.0-FOUNDER-CORPORATE-EVIDENCE-ELIGIBILITY introduces two independent, exact-WILSY Owner corporate evidence permissions; eligibility does not grant possession, company verification, employee admission or any customer right.
 CHANGELOG: v1.70.0-WILSY-OWNER-HEADCOUNT-ELIGIBILITY makes canonical Owner eligible for separately assigned platform employer headcount read and decision IAM. No automatic grant; other tenant permissions remain unchanged.
 CHANGELOG: v1.69.1-ORGANIZATION-READ-ELIGIBILITY separates HR Manager/Director organization-register read from ordinary employee-directory access; exact company fencing and current authorization remain mandatory.
@@ -254,7 +255,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.69.1-ORGANIZATION-READ-ELIGIBILITY"
+VERSION = "v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -1490,8 +1491,35 @@ ELIGIBILITY = MappingProxyType({
     for role, operations in _project_eligibility.items()
 })
 
+# HR18 Finance decisions are independently eligible and never inherited by HR
+# Manager, HR Director or Owner. A role's eligibility does not assign IAM.
+_HR18_FINANCE_OPS = {
+    "hr_offer_budget_prepare": "hr:offer_budget:prepare",
+    "hr_offer_budget_authorize": "hr:offer_budget:authorize",
+    "hr_offer_finance_review": "hr:offer_finance:review",
+}
+OPERATIONS = frozenset((*OPERATIONS, *_HR18_FINANCE_OPS))
+BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
+    **BUSINESS_ROLE_OPERATION_PERMISSIONS, **_HR18_FINANCE_OPS,
+})
+_hr18_finance_eligibility = {
+    role: dict(operations) for role, operations in ELIGIBILITY.items()
+}
+_hr18_finance_eligibility.setdefault("tenant_offer_finance_controller", {})
+for _role, _row in _hr18_finance_eligibility.items():
+    for _op in _HR18_FINANCE_OPS:
+        _row[_op] = ELIGIBLE if (
+            (_role == "tenant_owner" and _op == "hr_offer_budget_prepare")
+            or (_role == "tenant_offer_finance_controller"
+                and _op in {"hr_offer_budget_authorize", "hr_offer_finance_review"})
+        ) else DENY
+ELIGIBILITY = MappingProxyType({
+    role: MappingProxyType(operations)
+    for role, operations in _hr18_finance_eligibility.items()
+})
+
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.72.0-CORPORATE-REVIEW-ELIGIBILITY
+# VERSION: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
