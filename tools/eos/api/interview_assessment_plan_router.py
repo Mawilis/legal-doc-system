@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS role-specific interview plan HTTP authority.
-VERSION: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES
+VERSION: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prepare, submit and independently approve job-specific interview
     questions, behavioural anchors, weights and their immutable source version.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Mounted beneath /hr/hiring; canonical headcount,
     IAM and interview assessment plan registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES — Splits submit and approve/reject into independently authenticated HTTP routes, preventing a forced intersection of maker/checker permissions.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP — Exposes authenticated
+CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
+HISTORICAL CHANGELOG: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES — Splits submit and approve/reject into independently authenticated HTTP routes, preventing a forced intersection of maker/checker permissions.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP — Exposes authenticated
     exact-tenant requisition plan creation, submission, independent HR Director
     approval/rejection and source readback without inventing role standards.
 COMPLIANCE: AGENTS.md; POPIA; Employment Equity Act.
@@ -45,7 +46,7 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     InterviewPlanConflict, InterviewPlanNotFound,
 )
 
-VERSION = "v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES"
+VERSION = "v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS"
 router = APIRouter(tags=["Hiring Assessment Plans"])
 
 _READ = RequireTenantAuthorization(
@@ -86,7 +87,7 @@ class PlanProposal(Strict):
     """Job-analysis-backed plan proposal, not a hiring decision."""
 
     plan_version: int = Field(strict=True, ge=1)
-    job_analysis_reference: str = Field(min_length=10, max_length=250)
+    job_analysis_reference: str | None = Field(default=None, min_length=10, max_length=250)
     criteria: list[Criterion] = Field(min_length=4, max_length=4)
 
 
@@ -152,6 +153,34 @@ def _approved(requisitions, *, tenant: str, requisition_id: str, tx):
     return record
 
 
+def _approved_role_basis(record) -> str:
+    """Source-owned approved requisition snapshot, NOT independent job analysis."""
+    return (
+        f"approved-requisition://{record.requisition_id}/revision/"
+        f"{record.revision}/fingerprint/{record.fingerprint}"
+    )
+
+
+@router.get("/requisitions/{requisition_id}/interview-plan-basis")
+async def read_interview_plan_basis(
+    requisition_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read an actual approved source-basis without inventing job analysis."""
+
+    def query(plans, requisitions, tx):
+        record = _approved(requisitions, tenant=context.tenant_id, requisition_id=requisition_id, tx=tx)
+        return {
+            "requisition_id": record.requisition_id,
+            "revision": record.revision,
+            "source_kind": "APPROVED_REQUISITION",
+            "source_reference": _approved_role_basis(record),
+            "independent_job_analysis_verified": False,
+        }
+
+    return _transaction(query, mutate=False)
+
+
 @router.post("/requisitions/{requisition_id}/interview-plans", status_code=201)
 async def prepare_interview_plan(
     requisition_id: str, body: PlanProposal,
@@ -161,10 +190,13 @@ async def prepare_interview_plan(
     """Prepare a source-frozen role-specific rubric; no approval inferred."""
 
     def command(plans, requisitions, tx):
-        _approved(requisitions, tenant=context.tenant_id, requisition_id=requisition_id, tx=tx)
+        approved = _approved(requisitions, tenant=context.tenant_id, requisition_id=requisition_id, tx=tx)
+        source_reference = _approved_role_basis(approved)
+        if body.job_analysis_reference is not None and body.job_analysis_reference != source_reference:
+            raise HTTPException(status_code=409, detail="INTERVIEW_PLAN_UNVERIFIED_JOB_ANALYSIS_REFERENCE")
         return plans.create(
             tenant_id=context.tenant_id, requisition_id=requisition_id,
-            plan_version=body.plan_version, job_analysis_reference=body.job_analysis_reference,
+            plan_version=body.plan_version, job_analysis_reference=source_reference,
             criteria=[criterion.model_dump() for criterion in body.criteria],
             actor_principal_id=context.identity.identity_id,
             idempotency_key=idempotency_key, session=tx,
@@ -261,7 +293,7 @@ async def decide_interview_plan(
 
 
 # ARTIFACT: tools/eos/api/interview_assessment_plan_router.py
-# VERSION: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES
+# VERSION: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS
 # AUTHORITY BOUNDARY: Maker and checker distinct authenticated capabilities.
 # TENANT POSTURE: Exact authenticated source, approved requisition check.
 # FAIL-CLOSED POSTURE: No free approval, no mocked questions or weight policy.
