@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.11.0-POST-DISPATCH-RESCISSION-MOUNT
+VERSION: v2.12.0-CANONICAL-READ-TRANSACTION-ISOLATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v2.12.0-CANONICAL-READ-TRANSACTION-ISOLATION — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
   v2.11.0-POST-DISPATCH-RESCISSION-MOUNT — Mounts independently IAM-gated reason-bound post-dispatch rescission, preserving sent delivery truth and no legal notice claim.
   v2.10.0-RECONCILED-EXPIRY-MOUNT — Mounts independently IAM-guarded sent-offer expiration requiring reconciled terminal provider receipt and revocation of active candidate invitation.\n  HISTORICAL v2.9.0-WITHDRAWAL-EXCEPTION-MOUNT — Adds pre-dispatch approved withdrawal.\n  HISTORICAL v2.8.0-CANONICAL-OFFER-FACET-FILTERS — Adds canonical requisition, position, location and employment type filters.\n  HISTORICAL v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts IAM-separate read-only batch preview.
   HISTORICAL v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts candidate-only protected offer review, retaining disabled acceptance.
@@ -135,7 +136,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.11.0-POST-DISPATCH-RESCISSION-MOUNT"
+VERSION = "v2.12.0-CANONICAL-READ-TRANSACTION-ISOLATION"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -334,7 +335,7 @@ def _registry(db: Any) -> HiringLifecycleRegistry:
     )
 
 
-def _transaction(callback):
+def _transaction(callback, *, read_only: bool = False):
     """Run one registry operation in the existing caller-owned snapshot transaction.
 
     This boundary ensures indexes before use, translates persistence failures to
@@ -345,23 +346,26 @@ def _transaction(callback):
         raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
     try:
         registry = _registry(db)
-        HiringLifecycleRegistry.ensure_indexes(
-            db.get_collection(CANDIDATE_COLLECTION),
-            db.get_collection(OFFER_COLLECTION),
-            db.get_collection(EVENT_COLLECTION),
-        )
-        CandidateEvidenceRegistry.ensure_indexes(
-            db.get_collection(CANDIDATE_EVIDENCE_COLLECTION),
-            db.get_collection(CANDIDATE_EVIDENCE_EVENT_COLLECTION),
-        )
-        InstitutionalSignatureEvidenceRegistry.ensure_indexes(
-            db[INSTITUTIONAL_SIGNATURE_COLLECTION],
-            db[INSTITUTIONAL_SIGNATURE_EVENT_COLLECTION],
-        )
-        InstitutionalSignerEnrollmentRegistry.ensure_indexes(
-            db[INSTITUTIONAL_SIGNER_COLLECTION],
-            db[INSTITUTIONAL_SIGNER_EVENT_COLLECTION],
-        )
+        # Authorized GETs must not require unrelated signature/evidence index DDL.
+        # Mutations retain all existing index and majority transaction checks.
+        if not read_only:
+            HiringLifecycleRegistry.ensure_indexes(
+                db.get_collection(CANDIDATE_COLLECTION),
+                db.get_collection(OFFER_COLLECTION),
+                db.get_collection(EVENT_COLLECTION),
+            )
+            CandidateEvidenceRegistry.ensure_indexes(
+                db.get_collection(CANDIDATE_EVIDENCE_COLLECTION),
+                db.get_collection(CANDIDATE_EVIDENCE_EVENT_COLLECTION),
+            )
+            InstitutionalSignatureEvidenceRegistry.ensure_indexes(
+                db[INSTITUTIONAL_SIGNATURE_COLLECTION],
+                db[INSTITUTIONAL_SIGNATURE_EVENT_COLLECTION],
+            )
+            InstitutionalSignerEnrollmentRegistry.ensure_indexes(
+                db[INSTITUTIONAL_SIGNER_COLLECTION],
+                db[INSTITUTIONAL_SIGNER_EVENT_COLLECTION],
+            )
         with client.start_session() as session:
             return session.with_transaction(
                 lambda tx: callback(registry, tx),
@@ -754,7 +758,7 @@ async def list_candidates(
     """Read one bounded candidate page for the exact authorized tenant."""
     items, total = _transaction(lambda registry, tx: registry.list_candidates(
         tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
-    ))
+    ), read_only=True)
     return {
         "items": [item.to_dict() for item in items],
         "total": total,
@@ -769,7 +773,7 @@ async def read_candidate(candidate_id: str, context: TenantAuthorizationContext 
     """Read one candidate only within the authenticated tenant."""
     return _transaction(lambda registry, tx: registry.get_candidate(
         tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
-    )).to_dict()
+    ), read_only=True).to_dict()
 
 
 def _interview_registry(database: Any) -> InterviewScorecardRegistry:
@@ -1069,7 +1073,7 @@ async def list_offers(
             data.append(row)
         return data, total
 
-    data, total = _transaction(query)
+    data, total = _transaction(query, read_only=True)
     page = {
         "items": data,
         "total": total,
@@ -1111,7 +1115,7 @@ async def read_offer(offer_id: str, context: TenantAuthorizationContext = Depend
                 "provider_accepted": bool(delivery and delivery.get("provider_accepted_at")),
                 "recipient_delivered": bool(delivery and delivery.get("recipient_delivered_at"))}
 
-    return _transaction(query)
+    return _transaction(query, read_only=True)
 
 
 def _offer_work_graph(db: Any) -> OfferApprovalWorkGraph:
@@ -1636,7 +1640,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.11.0-POST-DISPATCH-RESCISSION-MOUNT
+# VERSION: v2.12.0-CANONICAL-READ-TRANSACTION-ISOLATION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
