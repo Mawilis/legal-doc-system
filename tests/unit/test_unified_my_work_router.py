@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.4.0-HR18-FINANCE-SOURCE-ADMISSION-TEST
+VERSION: v1.5.0-HR18-FINANCE-WORK-SOURCE-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.4.0-HR18-FINANCE-SOURCE-ADMISSION-TEST adds separately denied Finance-review context to existing direct/HTTP fixtures without bypassing any admission.
+CHANGELOG: v1.5.0-HR18-FINANCE-WORK-SOURCE-CERT proves Finance-only action source identity, ownership and denial without Finance permission.
+HISTORICAL CHANGELOG: v1.4.0-HR18-FINANCE-SOURCE-ADMISSION-TEST adds separately denied Finance-review context to existing direct/HTTP fixtures without bypassing any admission.
 HISTORICAL CHANGELOG: v1.3.0-PROJECT-IAM-FASTAPI-TEST-FIXTURES explicitly
            supplies the current Projects read dependency in every direct
            route test and overrides it for isolated HTTP tests. Synthetic
@@ -387,6 +388,7 @@ def test_route_includes_only_safe_hr_actions_after_source_specific_read_admissio
         offer_submit_context=None,
         offer_decide_context=_context(),
         offer_send_context=None,
+        finance_review_context=None,
     ))
 
     assert result["sources_included"] == ["HR"]
@@ -461,8 +463,52 @@ def test_hr_source_owners_emit_only_action_metadata_not_administrative_records(m
     }
 
 
+def test_finance_controller_receives_only_source_verified_budget_and_offer_tasks(monkeypatch):
+    """Finance work appears only under independently admitted finance review."""
+    principal = "principal-a"
+    tenant = "tenant-a"
+    def queue(*, limit, offset, context):
+        assert (limit, offset) == (100, 0)
+        assert context.tenant_id == tenant
+        assert context.identity.identity_id == principal
+        return {
+            "tenant_id": tenant, "source": "EOS_OFFER_FINANCE_AUTHORITY",
+            "total": 1, "hasMore": False,
+            "items": [{
+                "work_item_id": "FINANCE:OFFER:offer-a",
+                "kind": "HR_FINANCE_OFFER_REVIEW", "status": "PENDING_ACTION",
+                "priority": "HIGH", "next_action": "Verify budget and remuneration",
+                "due_at": "2026-12-04T10:00:00+00:00", "revision": 2,
+            }],
+        }
+    monkeypatch.setattr(route.finance_source, "finance_work_queue", queue)
+    payload = route._read_hr(
+        tenant_id=tenant, principal_id=principal,
+        headcount_read=None, headcount_submit=None, headcount_decide=None,
+        offer_read=None, offer_submit=None, offer_decide=None,
+        offer_send=None, finance_review=_context(),
+    )
+    assert payload["items"] == [{
+        "tenant_id": tenant,
+        "work_item_id": "FINANCE:OFFER:offer-a",
+        "title": "Verify budget and remuneration",
+        "status": "PENDING_ACTION", "priority": "HIGH",
+        "kind": "HR_FINANCE_OFFER_REVIEW",
+        "due_at": "2026-12-04T10:00:00+00:00",
+        "revision": 2, "owner_principal_id": principal,
+    }]
+    denied = route._read_hr(
+        tenant_id=tenant, principal_id=principal,
+        headcount_read=None, headcount_submit=None, headcount_decide=None,
+        offer_read=None, offer_submit=None, offer_decide=None,
+        offer_send=None,
+    )
+    assert denied is None
+
+
+
 # ARTIFACT: test_unified_my_work_router.py
-# VERSION: v1.4.0-HR18-FINANCE-SOURCE-ADMISSION-TEST
+# VERSION: v1.5.0-HR18-FINANCE-WORK-SOURCE-CERT
 # AUTHORITY BOUNDARY: Source read admission and metadata projection only.
 # TENANT POSTURE: Exact tenant and principal contexts are mandatory in each case.
 # FAIL-CLOSED POSTURE: Denial and source errors never become an empty success.
