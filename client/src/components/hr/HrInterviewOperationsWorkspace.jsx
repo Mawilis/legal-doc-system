@@ -418,7 +418,7 @@ export default function HrInterviewOperationsWorkspace({
     <section data-wilsy-interview-scheduler="true" aria-label="Interview operations"
       style={{gridColumn:'1 / -1',border:'1px solid #bfd0e2',borderRadius:10,
         padding:14,background:'#f8fbff',display:'grid',gap:12,color:ink}}>
-      <style>{\`
+      <style>{`
         /* HR20: Strictly scoped scheduler; inherited brand gold must never affect task labels. */
         [data-wilsy-interview-scheduler] { color:#173451 !important; -webkit-text-fill-color:#173451 !important; }
         [data-wilsy-interview-scheduler] :is(label, label *, h3, h4, p, strong, small, summary) {
@@ -487,7 +487,7 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewSubmit button{min-height:44px !important;}
         @media(max-width:680px){.wilsyInterviewTwoColumns{grid-template-columns:minmax(0,1fr);}
           .wilsyInterviewStep{padding:12px;}.wilsyInterviewSubmit{align-items:stretch;}}
-      \`}</style>
+      `}</style>
       <div className="wilsyInterviewHeader" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
         <div>
           <h3 style={{fontSize:15,fontWeight:800,color:ink}}>Interview operations</h3>
@@ -614,7 +614,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS
+ * VERSION: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
