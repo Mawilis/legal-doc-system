@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.1.0-HR19-SCORECARD-NONREUSE
+VERSION: v1.2.0-HR19-DECISION-INTEGRITY-READBACK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated interview HTTP router, scorecard registry,
     canonical candidate stage transition and offer admission.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-SCORECARD-NONREUSE makes each immutable scorecard belong to one exact-tenant interview recommendation, preventing recycling a prior interview assessment.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SEPARATED-OUTCOMES defines tenant/revision-bound
+CHANGELOG: v1.2.0-HR19-DECISION-INTEGRITY-READBACK recalculates selection and reviewer semantic fingerprints, verifies immutable source events, and rejects tampered or incomplete readback.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-NONREUSE makes each immutable scorecard belong to one exact-tenant interview recommendation, preventing recycling a prior interview assessment.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SEPARATED-OUTCOMES defines tenant/revision-bound
     reviewer and selector evidence, immutable decisions, source fingerprint,
     reviewer disagreement and cross-principal maker-checker enforcement.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from hashlib import sha3_512
+import hmac
 import json
 import secrets
 from typing import Any, Mapping
@@ -31,7 +32,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.1.0-HR19-SCORECARD-NONREUSE"
+VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
 SELECTION_COLLECTION = "wilsy_hr_interview_selection_decisions"
 EVENT_COLLECTION = "wilsy_hr_interview_outcome_events"
@@ -223,6 +224,36 @@ class InterviewOutcomeRegistry:
         except PyMongoError as error:
             raise InterviewOutcomeError("INTERVIEW_RECOMMENDATION_WRITE_UNAVAILABLE") from error
 
+    def _verify(self, row: Mapping[str, object], action: str, session: object) -> dict[str, object]:
+        """Verify immutable source-event receipt and full semantic fingerprint."""
+        if action == "RECOMMEND":
+            fields = (
+                "tenant_id", "interview_id", "candidate_id", "interview_revision",
+                "candidate_revision", "reviewer_principal_id", "scorecard_id",
+                "scorecard_fingerprint", "recommendation", "reason_code",
+            )
+        else:
+            fields = (
+                "tenant_id", "interview_id", "candidate_id", "candidate_revision",
+                "selector_principal_id", "panel_basis", "panel_disagreement",
+                "decision", "reason_code",
+            )
+        if (any(field not in row for field in fields)
+            or row.get("schema") != SCHEMA or row.get("version") != VERSION
+            or not isinstance(row.get("fingerprint"), str)):
+            raise InterviewOutcomeError("INTERVIEW_OUTCOME_SOURCE_CORRUPT")
+        expected = _digest({"action": action, **{field: row[field] for field in fields}})
+        if not hmac.compare_digest(expected, row["fingerprint"]):
+            raise InterviewOutcomeError("INTERVIEW_OUTCOME_FINGERPRINT_MISMATCH")
+        event = self.events.find_one({
+            "tenant_id": row["tenant_id"], "interview_id": row["interview_id"],
+            "action": action, "command_fingerprint": expected,
+        }, session=session)
+        if (event is None or not isinstance(event.get("receipt"), dict)
+            or event["receipt"].get("fingerprint") != expected):
+            raise InterviewOutcomeError("INTERVIEW_OUTCOME_EVENT_MISMATCH")
+        return _projection(row)
+
     def panel(self, *, tenant_id: str, interview_id: str, session: object) -> list[dict[str, object]]:
         """Return all source-stored reviewer recommendations for one interview."""
         tenant = _exact(tenant_id, "INTERVIEW_OUTCOME_TENANT_INVALID")
@@ -230,7 +261,7 @@ class InterviewOutcomeRegistry:
         if session is None:
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_TRANSACTION_REQUIRED")
         try:
-            return [_projection(row) for row in self.reviews.find(
+            return [self._verify(row, "RECOMMEND", session) for row in self.reviews.find(
                 {"tenant_id": tenant, "interview_id": interview}, session=session,
             )]
         except PyMongoError as error:
@@ -311,7 +342,7 @@ class InterviewOutcomeRegistry:
             )
             if row is None:
                 raise InterviewOutcomeNotFound("INTERVIEW_SELECTION_NOT_FOUND")
-            return _projection(row)
+            return self._verify(row, "DECIDE", session)
         except InterviewOutcomeError:
             raise
         except PyMongoError as error:
@@ -319,7 +350,7 @@ class InterviewOutcomeRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_outcome_registry.py
-# VERSION: v1.1.0-HR19-SCORECARD-NONREUSE
+# VERSION: v1.2.0-HR19-DECISION-INTEGRITY-READBACK
 # AUTHORITY BOUNDARY: Authenticated review and independent selector admission only.
 # TENANT POSTURE: Exact-tenant, reviewer/decision identity, immutable event keys.
 # FAIL-CLOSED POSTURE: No incomplete panel, self-checking or fabricated offer authority.
