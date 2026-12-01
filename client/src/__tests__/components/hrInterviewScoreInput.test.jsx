@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
- * VERSION: v1.2.1-HR19-ABSENT-LABEL-QUERY
+ * VERSION: v1.3.0-HR20-FIVE-RATING-MATRIX
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewScoreInput.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewScoreInput, exact tenant HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.1-HR19-ABSENT-LABEL-QUERY uses a nonthrowing absent-text query to verify the obsolete static disclaimer is not rendered.
+ * CHANGELOG: v1.3.0-HR20-FIVE-RATING-MATRIX verifies every actual 1–5 reviewer choice, intermediate ratings, and unchanged bound interview and plan identity.
+ * HISTORICAL CHANGELOG: v1.2.1-HR19-ABSENT-LABEL-QUERY uses a nonthrowing absent-text query to verify the obsolete static disclaimer is not rendered.
  * HISTORICAL CHANGELOG: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK ensures interactive scoring is bound to the approved plan fingerprint frozen in scheduled interview source.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST verifies source-approved job plan selection and anchored questions precede actual round scoring controls.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
  *   interview selection, accessible score controls and no-unverified-session state.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA Section 19.
@@ -91,6 +92,31 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     expect(screen.queryByText(/Scores are source-verified interview evidence/i)).not.toBeInTheDocument();
   });
 
+  it.each([
+    [1,'Not demonstrated'],[2,'Limited evidence'],[3,'Evidence demonstrated'],
+    [4,'Strong evidence'],[5,'Consistently demonstrated'],
+  ])('records reviewer-selected rating %i without inventing a candidate decision',async(rating,meaning)=>{
+    render(<Harness/>);
+    fireEvent.change(await screen.findByLabelText('Assigned interview *'),{
+      target:{value:interview.interview_id},
+    });
+    fireEvent.change(screen.getByLabelText('Independently approved job assessment plan *'),{
+      target:{value:plan.plan_id},
+    });
+    const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
+    const radio=within(group).getByRole('radio',{name:String(rating)});
+    fireEvent.click(radio);
+    expect(radio).toBeChecked();
+    expect(screen.getByText(rating+' / 5 · '+meaning)).toBeInTheDocument();
+    const result=JSON.parse(screen.getByTestId('source-body').textContent);
+    expect(result.scores.role_competence).toBe(String(rating));
+    expect(result.scores.problem_solving).toBe('');
+    expect(result.interview_id).toBe(interview.interview_id);
+    expect(result.plan_id).toBe(plan.plan_id);
+    expect(result.expected_interview_revision).toBe(interview.revision);
+    expect(screen.getByText(/Scores alone never decide hiring/)).toBeInTheDocument();
+  });
+
   it('does not present another principal an interview as an authorized scoring session',async()=>{
     render(<Harness principalId="manager-B"/>);
     expect(await screen.findByText(/No active interview assigned to your current principal/))
@@ -107,7 +133,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewScoreInput.test.jsx
- * VERSION: v1.2.1-HR19-ABSENT-LABEL-QUERY
+ * VERSION: v1.3.0-HR20-FIVE-RATING-MATRIX
  * AUTHORITY BOUNDARY: No panel authority inferred from client state.
  * TENANT POSTURE: Exact source-scoped assigned reviewer tests.
  * FAIL-CLOSED POSTURE: Missing/denied source renders no rating operation.
