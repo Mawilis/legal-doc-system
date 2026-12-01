@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 read-only OAuth custody readiness check.
-VERSION: v1.1.0-HR21-STANDALONE-SOURCE-CLASSIFICATION
+VERSION: v1.2.0-HR21-KMS-ERROR-PRECISION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Check actual MongoDB majority-write capability and KMS key metadata
 without creating calendar records, retrieving OAuth secrets or claiming consent.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_calendar_custody_preflight.py
 COLLABORATION / OWNERSHIP: EOS DB kernel, HR21 connection registry and AWS KMS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-STANDALONE-SOURCE-CLASSIFICATION initializes canonical EOS Mongo in standalone invocation and distinguishes missing boto3, AWS region, Mongo and KMS without exposing source data.\nHISTORICAL CHANGELOG: v1.0.0-HR21-MONGO-KMS-CUSTODY-PREFLIGHT adds non-mutating
+CHANGELOG: v1.2.0-HR21-KMS-ERROR-PRECISION surfaces safe KMS service error category instead of undifferentiated key unavailable, retaining isolated source and tenant checks.\nHISTORICAL CHANGELOG: v1.1.0-HR21-STANDALONE-SOURCE-CLASSIFICATION initializes canonical EOS Mongo in standalone invocation and distinguishes missing boto3, AWS region, Mongo and KMS without exposing source data.\nHISTORICAL CHANGELOG: v1.0.0-HR21-MONGO-KMS-CUSTODY-PREFLIGHT adds non-mutating
 source diagnostics and emits bounded, non-sensitive readiness codes.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Never prints Mongo URI, AWS key ARN, tokens,
@@ -18,7 +18,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution.
 from __future__ import annotations
 
 import os
-from typing import Any
+from typing import Any\nfrom tools.eos.saas.hr.interview_calendar_kms_roundtrip import classify_aws_kms_error
 
 
 def inspect_custody(*, database: Any, kms_client: Any, key_id: str
@@ -54,8 +54,8 @@ def inspect_custody(*, database: Any, kms_client: Any, key_id: str
                 failures.append("CALENDAR_KMS_KEY_USAGE_INVALID")
             if result.get("KeyManager") != "CUSTOMER":
                 failures.append("CALENDAR_KMS_CUSTOMER_KEY_REQUIRED")
-        except Exception:
-            failures.append("CALENDAR_KMS_KEY_UNAVAILABLE")
+        except Exception as error:
+            failures.append(classify_aws_kms_error(error))
     return {
         "status": "READY_FOR_AUTHORIZED_CUSTODY_TEST" if not failures else "NOT_READY",
         "failures": sorted(set(failures)),
@@ -118,7 +118,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_custody_preflight.py
-# VERSION: v1.1.0-HR21-STANDALONE-SOURCE-CLASSIFICATION
+# VERSION: v1.2.0-HR21-KMS-ERROR-PRECISION
 # AUTHORITY BOUNDARY: Read-only diagnostics; live custody remains independent.
 # TENANT POSTURE: No tenant reads, no database mutation.
 # FAIL-CLOSED POSTURE: Missing replica set/key blocks readiness.
