@@ -1,0 +1,189 @@
+"""TITLE: WILSY HR21 Interview Calendar Provider Isolation Certificate.
+VERSION: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT
+AUTHORITY: Wilsy OS Core Governance.
+EPITOME: Exercise deterministic provider contracts without OAuth credentials,
+    live internet, real candidate identity or fabricated scheduling.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_interview_calendar_provider.py
+COLLABORATION / OWNERSHIP: interview_calendar_provider and HR19 workflow CI.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
+    Google/Graph freebusy and event readback positive/negative trust.
+COMPLIANCE: AGENTS.md; POPIA section 19.
+SECURITY / PRIVACY POSTURE: Synthetic opaque values, no OAuth, PII or network.
+TENANT BOUNDARY: Provider bridge must never create authorization.
+AUTHORITY BOUNDARY: Cannot equate calendar event readback with interview admission.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from datetime import timedelta
+import pytest
+
+from tools.eos.saas.hr.interview_calendar_provider import (
+    CalendarProvider, CalendarProviderError, CalendarWindow,
+)
+
+WINDOW = CalendarWindow("2026-12-10T08:00:00+02:00",
+                        "2026-12-10T09:00:00+02:00")
+CORRELATION = CalendarProvider.correlation(
+    tenant_id="TENANT-1",interview_id="IVS-ABCDEF",revision=2)
+
+
+def test_window_requires_real_offset_bounded_interview():
+    for start,end in (
+        ("2026-12-10T08:00:00","2026-12-10T09:00:00"),
+        ("2026-12-10T09:00:00+02:00","2026-12-10T08:00:00+02:00"),
+        ("2026-12-10T08:00:00+02:00","2026-12-11T09:00:00+02:00"),
+    ):
+        with pytest.raises(CalendarProviderError):
+            CalendarWindow(start,end)
+    assert WINDOW.start_utc == "2026-12-10T06:00:00Z"
+    assert WINDOW.end_utc == "2026-12-10T07:00:00Z"
+
+
+def test_google_all_calendars_must_return_free():
+    calls=[]
+    def transport(method,url,*,body=None,headers=None):
+        calls.append((method,url,body))
+        return {"calendars":{
+            "reviewer@example.invalid":{"busy":[]},
+            "panel@example.invalid":{"busy":[]},
+        }}
+    provider=CalendarProvider(provider="GOOGLE",transport=transport)
+    result=provider.check_availability(
+        calendar_ids=("reviewer@example.invalid","panel@example.invalid"),window=WINDOW)
+    assert result == {"status":"FREE_VERIFIED_AT_CHECK","provider":"GOOGLE","calendar_count":2}
+    assert calls[0][0]=="POST"
+    assert calls[0][1]=="https://www.googleapis.com/calendar/v3/freeBusy"
+    assert calls[0][2]["timeMin"]=="2026-12-10T06:00:00Z"
+
+
+def test_google_busy_or_incomplete_or_errors_fail_closed():
+    def call(payload):
+        return CalendarProvider(provider="GOOGLE",transport=lambda *args,**kw:payload
+        ).check_availability(calendar_ids=("p@example.invalid",),window=WINDOW)
+    assert call({"calendars":{"p@example.invalid":{"busy":[
+        {"start":"2026-12-10T06:30:00Z","end":"2026-12-10T06:40:00Z"}]}}})["status"]=="BUSY"
+    for value in ({"calendars":{}},
+                  {"calendars":{"p@example.invalid":{"errors":[{"reason":"notFound"}]}}},
+                  {"calendars":{"p@example.invalid":{}}}):
+        with pytest.raises(CalendarProviderError):
+            call(value)
+
+
+def test_microsoft_schedule_requires_exact_and_free_response():
+    calls=[]
+    def free(method,url,*,body=None,headers=None):
+        calls.append((method,url,body))
+        return {"value":[{"scheduleId":"reviewer@example.invalid","scheduleItems":[]}]}
+    provider=CalendarProvider(provider="MICROSOFT",transport=free)
+    assert provider.check_availability(calendar_ids=("reviewer@example.invalid",),window=WINDOW
+        )["status"]=="FREE_VERIFIED_AT_CHECK"
+    assert calls[0][1]=="https://graph.microsoft.com/v1.0/me/calendar/getSchedule"
+    provider_busy=CalendarProvider(provider="MICROSOFT",transport=lambda *a,**k:{
+        "value":[{"scheduleId":"reviewer@example.invalid",
+                  "scheduleItems":[{"status":"busy"}]}]})
+    assert provider_busy.check_availability(
+        calendar_ids=("reviewer@example.invalid",),window=WINDOW)["status"]=="BUSY"
+    provider_unknown=CalendarProvider(provider="MICROSOFT",transport=lambda *a,**k:{
+        "value":[{"scheduleId":"other@example.invalid","scheduleItems":[]}]})
+    with pytest.raises(CalendarProviderError,match="CALENDAR_AVAILABILITY_UNVERIFIED"):
+        provider_unknown.check_availability(
+            calendar_ids=("reviewer@example.invalid",),window=WINDOW)
+
+
+def test_unavailable_provider_does_not_claim_free():
+    provider=CalendarProvider(provider="GOOGLE",transport=lambda *a,**k:
+        (_ for _ in ()).throw(TimeoutError("synthetic failure")))
+    with pytest.raises(CalendarProviderError,match="CALENDAR_PROVIDER_UNAVAILABLE"):
+        provider.check_availability(calendar_ids=("panel@example.invalid",),window=WINDOW)
+
+
+def test_calendar_identity_is_tenant_and_revision_bound():
+    assert CORRELATION != CalendarProvider.correlation(
+        tenant_id="TENANT-2",interview_id="IVS-ABCDEF",revision=2)
+    assert CORRELATION != CalendarProvider.correlation(
+        tenant_id="TENANT-1",interview_id="IVS-ABCDEF",revision=3)
+    with pytest.raises(CalendarProviderError):
+        CalendarProvider.correlation(tenant_id="TENANT-1",interview_id="IVS-ABCDEF",revision=True)
+
+
+def test_google_create_requires_exact_event_readback_and_no_notifications():
+    calls=[]
+    def transport(method,url,*,body=None,headers=None):
+        calls.append((method,url,body))
+        event_id=CORRELATION[:32]
+        if method=="POST":
+            return {"id":event_id}
+        return {"id":event_id,"status":"confirmed",
+                "start":{"dateTime":WINDOW.start_utc},
+                "end":{"dateTime":WINDOW.end_utc}}
+    provider=CalendarProvider(provider="GOOGLE",transport=transport)
+    result=provider.create_and_readback(
+        calendar_id="reviewer@example.invalid",window=WINDOW,correlation=CORRELATION)
+    assert result["status"]=="PROVIDER_EVENT_READBACK_VERIFIED"
+    assert result["event_id"]==CORRELATION[:32]
+    assert "sendUpdates=none" in calls[0][1]
+    assert calls[0][2]["attendees"]==[]
+    assert calls[0][2]["visibility"]=="private"
+
+
+def test_microsoft_event_exact_opaque_identity_utc_and_transaction():
+    event_id="AAAs+abc/def=="
+    def transport(method,url,*,body=None,headers=None):
+        if method=="POST":
+            assert body["transactionId"]==CORRELATION
+            assert body["attendees"]==[]
+            return {"id":event_id}
+        assert "%2B" in url and "%2F" in url and "%3D" in url
+        return {"id":event_id,"transactionId":CORRELATION,
+                "start":{"dateTime":"2026-12-10T06:00:00","timeZone":"UTC"},
+                "end":{"dateTime":"2026-12-10T07:00:00","timeZone":"UTC"}}
+    result=CalendarProvider(provider="MICROSOFT",transport=transport).create_and_readback(
+        calendar_id="reviewer@example.invalid",window=WINDOW,correlation=CORRELATION)
+    assert result["status"]=="PROVIDER_EVENT_READBACK_VERIFIED"
+
+
+@pytest.mark.parametrize("provider,response",[
+    ("GOOGLE",{"id":"spoof","start":{"dateTime":WINDOW.start_utc},
+               "end":{"dateTime":WINDOW.end_utc}}),
+    ("GOOGLE",{"id":CORRELATION[:32],"start":{"dateTime":WINDOW.start_utc},
+               "end":{"dateTime":"2026-12-10T08:00:00Z"}}),
+    ("MICROSOFT",{"id":"opaque","transactionId":"wrong",
+                  "start":{"dateTime":WINDOW.start_utc},
+                  "end":{"dateTime":WINDOW.end_utc}}),
+])
+def test_event_mismatch_never_claims_readback(provider,response):
+    def transport(method,url,*,body=None,headers=None):
+        if method=="POST":
+            return {"id":CORRELATION[:32] if provider=="GOOGLE" else "opaque"}
+        return response
+    with pytest.raises(CalendarProviderError):
+        CalendarProvider(provider=provider,transport=transport).create_and_readback(
+            calendar_id="reviewer@example.invalid",window=WINDOW,correlation=CORRELATION)
+
+
+def test_uncertain_create_remains_undelivered_and_not_retried():
+    calls=[]
+    def transport(method,url,*,body=None,headers=None):
+        calls.append(method)
+        raise TimeoutError("provider acknowledgement lost")
+    provider=CalendarProvider(provider="GOOGLE",transport=transport)
+    with pytest.raises(CalendarProviderError,match="CALENDAR_PROVIDER_UNCERTAIN_RECONCILE"):
+        provider.create_and_readback(calendar_id="reviewer@example.invalid",
+                                     window=WINDOW,correlation=CORRELATION)
+    assert calls==["POST"]
+
+
+def test_forbidden_client_summary_prevents_candidate_pii_disclosure():
+    provider=CalendarProvider(provider="GOOGLE",transport=lambda *a,**k:{})
+    with pytest.raises(CalendarProviderError,match="CALENDAR_EVENT_TITLE_UNSAFE"):
+        provider.create_and_readback(calendar_id="reviewer@example.invalid",
+            window=WINDOW,correlation=CORRELATION,summary="Candidate full name")
+
+
+# ARTIFACT: tests/unit/test_hr21_interview_calendar_provider.py
+# VERSION: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT
+# AUTHORITY BOUNDARY: Synthetic verified provider semantics only, not OAuth or live.
+# TENANT POSTURE: No live candidate or real calendar data.
+# FAIL-CLOSED POSTURE: Network, missing IDs and spoofed readbacks denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
