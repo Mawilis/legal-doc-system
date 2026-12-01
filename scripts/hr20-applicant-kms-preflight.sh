@@ -7,6 +7,7 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr20-applicant-kms-preflight.sh
 # COLLABORATION / OWNERSHIP: tools/eos/api/hiring_lifecycle_router.py
 # CERTIFICATION / UPDATE DATE: 2026-12-01
+# CHANGELOG: v1.0.0-HR20-KMS-READINESS checks dedicated KMS configuration without key creation, plaintext fallback or tenant/IAM grants.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Prints no data keys, credentials or applicant details.
 # TENANT BOUNDARY: A configured key does not itself confer tenant permission.
