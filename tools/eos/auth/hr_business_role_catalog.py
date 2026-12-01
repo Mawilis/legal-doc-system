@@ -1,7 +1,8 @@
 """Sovereign HR business-role vocabulary.
 
 This module defines immutable HR/People business-role identifiers
-only. It is deliberately NON-AUTHORIZING.
+only. HR18 adds a separate offer Finance controller vocabulary without
+creating an assignment, spending mandate or access permission. It is deliberately NON-AUTHORIZING.
 
 A role appearing here grants no permission, creates no membership,
 creates no role assignment, and authorizes no operation.
@@ -23,7 +24,7 @@ from typing import Final
 
 
 VERSION: Final[str] = (
-    "v1.0.0-P0-C12E4B2-HR-BUSINESS-ROLE-CATALOG"
+    "v1.1.0-HR18-SEPARATE-FINANCE-CONTROLLER-ROLE"
 )
 
 
@@ -87,6 +88,10 @@ HR_ROLE_FAMILIES: Final = MappingProxyType({
         "tenant_payroll_processor",
         "tenant_payroll_reviewer",
         "tenant_payroll_auditor",
+    }),
+
+    "OFFER_FINANCE_CONTROL": frozenset({
+        "tenant_offer_finance_controller",
     }),
 
     "COMPENSATION": frozenset({
@@ -234,3 +239,11 @@ __all__ = [
     "PAYROLL_ROLE_CANDIDATES",
     "PAYROLL_FINANCIAL_EXECUTION_AUTHORITY",
 ]
+
+# ARTIFACT: tools/eos/auth/hr_business_role_catalog.py
+# VERSION: v1.1.0-HR18-SEPARATE-FINANCE-CONTROLLER-ROLE
+# AUTHORITY BOUNDARY: Vocabulary only; capacity is never self-authorizing.
+# TENANT POSTURE: No cross-tenant privilege.
+# FAIL-CLOSED POSTURE: No role assignment is created.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
