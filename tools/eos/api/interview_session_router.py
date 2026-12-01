@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD
+VERSION: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.\nHISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.\nHISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.\nHISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+CHANGELOG: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF validates exact-session V2 scorecard proof for reviewer recommendations and all-panel completion while retaining historical V1 receipts.\nHISTORICAL CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.\nHISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.\nHISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.\nHISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -103,7 +103,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as SESSION_EVENTS,
 )
 
-VERSION = "v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD"
+VERSION = "v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -602,17 +602,14 @@ async def transition_interview(
                 raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED")
             # Avoid opening scorecard custody before the canonical panel
             # evidence establishes that an assessment lookup is meaningful.
-            scorecards = InterviewScorecardRegistry(
-                db[SCORECARD_COLLECTION], db[SCORECARD_EVENTS],
-            )
             for reviewer in panel:
                 source = by_reviewer[reviewer]
                 try:
-                    checked = scorecards.get(
-                        tenant_id=context.tenant_id, candidate_id=candidate_id,
-                        scorecard_id=source["scorecard_id"], session=tx,
+                    checked = _verified_scorecard(
+                        db=db,tenant=context.tenant_id,candidate=candidate_id,
+                        scorecard_id=source["scorecard_id"],tx=tx,
                     )
-                except (InterviewScorecardError, KeyError) as error:
+                except (InterviewScorecardError, InterviewRoundScorecardError, KeyError) as error:
                     raise HTTPException(
                         status_code=409, detail="INTERVIEW_PANEL_SCORECARD_PROOF_INVALID",
                     ) from error
@@ -621,7 +618,12 @@ async def transition_interview(
                     or source["interview_id"] != interview_id
                     or checked["candidate_revision"] != current["candidate_revision"]
                     or checked["reviewer_principal_id"] != reviewer
-                    or checked["fingerprint"] != source["scorecard_fingerprint"]):
+                    or checked["fingerprint"] != source["scorecard_fingerprint"]
+                    or (checked["scorecard_id"].startswith("IRS-") and (
+                        checked["interview_id"] != interview_id
+                        or checked["interview_revision"] != current["revision"]
+                        or checked["requisition_id"] != current["requisition_id"]
+                    ))):
                     raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_SCORECARD_MISMATCH")
         return sessions.transition(
             tenant_id=context.tenant_id, interview_id=interview_id,
@@ -673,18 +675,20 @@ async def record_interview_recommendation(
         db = get_database()
         if db is None:
             raise HTTPException(status_code=503, detail="INTERVIEW_SCORECARD_SOURCE_UNAVAILABLE")
-        source = InterviewScorecardRegistry(
-            db[SCORECARD_COLLECTION], db[SCORECARD_EVENTS],
-        )
         try:
-            scorecard = source.get(
-                tenant_id=context.tenant_id, candidate_id=candidate_id,
-                scorecard_id=body.scorecard_id, session=tx,
+            scorecard = _verified_scorecard(
+                db=db,tenant=context.tenant_id,candidate=candidate_id,
+                scorecard_id=body.scorecard_id,tx=tx,
             )
-        except InterviewScorecardError as error:
+        except (InterviewScorecardError, InterviewRoundScorecardError) as error:
             raise HTTPException(status_code=409, detail="INTERVIEW_SCORECARD_NOT_VERIFIED") from error
         if (scorecard["candidate_revision"] != current["candidate_revision"]
-            or scorecard["reviewer_principal_id"] != context.identity.identity_id):
+            or scorecard["reviewer_principal_id"] != context.identity.identity_id
+            or (body.scorecard_id.startswith("IRS-") and (
+                scorecard["interview_id"] != interview_id
+                or scorecard["interview_revision"] != current["revision"]
+                or scorecard["requisition_id"] != current["requisition_id"]
+            ))):
             raise HTTPException(status_code=409, detail="INTERVIEW_REVIEWER_SCORECARD_MISMATCH")
         return _outcomes().recommend(
             tenant_id=context.tenant_id, interview_id=interview_id,
@@ -1006,7 +1010,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD
+# VERSION: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
