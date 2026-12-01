@@ -1,12 +1,12 @@
 # TITLE: WILSY HR19 Interview Operations Exact-Head Certification
-# VERSION: v1.15.0-HR19-ROUND-API-AND-LEGACY-RETIREMENT
+# VERSION: v1.16.0-HR19-REAL-ROUND-AND-ROLE-UI-ACCEPTANCE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
 #   and certify the exact mounted hiring client with production Vite build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
 # COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.15.0-HR19-ROUND-API-AND-LEGACY-RETIREMENT certifies active-panel approved-plan scorecard HTTP gates, legacy-scorecard 410 retirement, multi-round registry and React evidence journey.\n# HISTORICAL CHANGELOG: v1.14.0-HR19-ROUND-PLAN-TRANSACTION-CERT compiles and tests multi-round approved-plan scorecard registry, exact candidate readback, reviewer scoring UI and role-standard workbench.\n# HISTORICAL CHANGELOG: v1.13.0-HR19-ROLE-PLAN-MAKER-CHECKER-CERT compiles authenticated assessment plan routes and source registry, tests four anchored competencies and maker-checker plan lifecycle, builds mounted role standards workspace.\n# HISTORICAL CHANGELOG: v1.12.0-HR19-SCORE-RENDER-CONTRACT runs mounted five-point scorer React access/denial tests in addition to role-bound Python scorecard regression and Vite build.\n# HISTORICAL CHANGELOG: v1.11.0-HR19-PANEL-WRITE-AND-RATING-VISUAL-CERT compiles and executes source-bound scoring authorization regressions, and includes 1–5 candidate score UX in exact-head production build.\n# HISTORICAL CHANGELOG: v1.10.0-HR19-MY-WORK-READBACK-CERT adds assigned reviewer/independent checker source My Work unit regression to full-chain Python/React gate.\n# HISTORICAL CHANGELOG: v1.9.0-HR19-FULL-OPERATING-CHAIN-CERT compiles exact-head consent, SES single-send worker, delivery consumer, My Work projection, and candidate portal; runs source trust and panel tests before build.\n# HISTORICAL CHANGELOG: v1.8.0-HR19-CANDIDATE-CONSENT-CERT compiles candidate-only interview notice consent and tests source-controlled queue/attendance lifecycle.\n# HISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-RENDERED-ACCEPTANCE adds actual React panel-confirmation, denied and stale revision tests to existing candidate/reviewer CI.\n# HISTORICAL CHANGELOG: v1.6.0-HR19-ATTENDANCE-INVITATION-CERT tests actor-only panel attendance and separate invitation intent/receipt trust states, plus their actual mounted React sources.\n# HISTORICAL CHANGELOG: v1.5.0-HR19-REVIEWER-BROWSERLIKE-CERT includes source-bound reviewer/checker React test and complete HR19 outcome transport on exact head.\n# HISTORICAL CHANGELOG: v1.4.0-HR19-OUTCOME-IAM-CERT compiles outcome source, independently bound IAM files and scores/recommendations/selection tests.\n# HISTORICAL CHANGELOG: v1.3.0-HR19-REVIEWER-AUTHORITY-CERT includes exact-tenant panel IAM, invitation source compile and read-only authority denial tests.\n# HISTORICAL CHANGELOG: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT starts a MongoDB replica set and requires persisted HR19 replay, CAS, rollback, and UTC readback.\n# HISTORICAL CHANGELOG: v1.1.0-HR19-AUTHENTICATED-POST-GATE-TEST adds direct post-IAM completion and panel-authority denial regressions.\n# HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE adds exact-head
+# CHANGELOG: v1.16.0-HR19-REAL-ROUND-AND-ROLE-UI-ACCEPTANCE runs real Mongo approved-plan/multi-round persistence and source-backed role standard maker/checker React tests.\n# HISTORICAL CHANGELOG: v1.15.0-HR19-ROUND-API-AND-LEGACY-RETIREMENT certifies active-panel approved-plan scorecard HTTP gates, legacy-scorecard 410 retirement, multi-round registry and React evidence journey.\n# HISTORICAL CHANGELOG: v1.14.0-HR19-ROUND-PLAN-TRANSACTION-CERT compiles and tests multi-round approved-plan scorecard registry, exact candidate readback, reviewer scoring UI and role-standard workbench.\n# HISTORICAL CHANGELOG: v1.13.0-HR19-ROLE-PLAN-MAKER-CHECKER-CERT compiles authenticated assessment plan routes and source registry, tests four anchored competencies and maker-checker plan lifecycle, builds mounted role standards workspace.\n# HISTORICAL CHANGELOG: v1.12.0-HR19-SCORE-RENDER-CONTRACT runs mounted five-point scorer React access/denial tests in addition to role-bound Python scorecard regression and Vite build.\n# HISTORICAL CHANGELOG: v1.11.0-HR19-PANEL-WRITE-AND-RATING-VISUAL-CERT compiles and executes source-bound scoring authorization regressions, and includes 1–5 candidate score UX in exact-head production build.\n# HISTORICAL CHANGELOG: v1.10.0-HR19-MY-WORK-READBACK-CERT adds assigned reviewer/independent checker source My Work unit regression to full-chain Python/React gate.\n# HISTORICAL CHANGELOG: v1.9.0-HR19-FULL-OPERATING-CHAIN-CERT compiles exact-head consent, SES single-send worker, delivery consumer, My Work projection, and candidate portal; runs source trust and panel tests before build.\n# HISTORICAL CHANGELOG: v1.8.0-HR19-CANDIDATE-CONSENT-CERT compiles candidate-only interview notice consent and tests source-controlled queue/attendance lifecycle.\n# HISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-RENDERED-ACCEPTANCE adds actual React panel-confirmation, denied and stale revision tests to existing candidate/reviewer CI.\n# HISTORICAL CHANGELOG: v1.6.0-HR19-ATTENDANCE-INVITATION-CERT tests actor-only panel attendance and separate invitation intent/receipt trust states, plus their actual mounted React sources.\n# HISTORICAL CHANGELOG: v1.5.0-HR19-REVIEWER-BROWSERLIKE-CERT includes source-bound reviewer/checker React test and complete HR19 outcome transport on exact head.\n# HISTORICAL CHANGELOG: v1.4.0-HR19-OUTCOME-IAM-CERT compiles outcome source, independently bound IAM files and scores/recommendations/selection tests.\n# HISTORICAL CHANGELOG: v1.3.0-HR19-REVIEWER-AUTHORITY-CERT includes exact-tenant panel IAM, invitation source compile and read-only authority denial tests.\n# HISTORICAL CHANGELOG: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT starts a MongoDB replica set and requires persisted HR19 replay, CAS, rollback, and UTC readback.\n# HISTORICAL CHANGELOG: v1.1.0-HR19-AUTHENTICATED-POST-GATE-TEST adds direct post-IAM completion and panel-authority denial regressions.\n# HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE adds exact-head
 #   Python compile and contract tests plus locked client production build.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 # SECURITY / PRIVACY POSTURE: Synthetic identities; no live tenant/PDF/candidate data.
@@ -26,6 +26,7 @@ on:
       - tools/eos/saas/hr/interview_round_scorecard_registry.py
       - tests/unit/test_hr19_interview_round_scorecard.py
       - tests/unit/test_hr19_round_scorecard_http.py
+      - tests/integration/test_hr19_assessment_plan_round_real_mongo.py
       - tests/unit/test_hr19_interview_assessment_plan_registry.py
       - tools/eos/saas/hr/interview_panel_authority.py
       - tools/eos/saas/hr/interview_invitation_outbox.py
@@ -60,7 +61,8 @@ on:
       - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
       - client/src/components/hr/HrInterviewScoreInput.jsx
       - client/src/components/hr/HrInterviewPlanWorkbench.jsx
-      - client/src/__tests__/components/hrInterviewScoreInput.test.jsx
+      - client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
+      - client/src/__tests__/components/hrInterviewScoreInput.test.jsx src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
       - client/src/components/hr/HrInterviewPanelAttendance.jsx
       - client/src/components/hr/HrInterviewInvitationStatus.jsx
       - client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
@@ -75,6 +77,7 @@ on:
       - tools/eos/saas/hr/interview_round_scorecard_registry.py
       - tests/unit/test_hr19_interview_round_scorecard.py
       - tests/unit/test_hr19_round_scorecard_http.py
+      - tests/integration/test_hr19_assessment_plan_round_real_mongo.py
       - tests/unit/test_hr19_interview_assessment_plan_registry.py
       - tools/eos/saas/hr/interview_panel_authority.py
       - tools/eos/saas/hr/interview_invitation_outbox.py
@@ -109,6 +112,7 @@ on:
       - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
       - client/src/components/hr/HrInterviewScoreInput.jsx
       - client/src/components/hr/HrInterviewPlanWorkbench.jsx
+      - client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
       - client/src/__tests__/components/hrInterviewScoreInput.test.jsx
       - client/src/components/hr/HrInterviewPanelAttendance.jsx
       - client/src/components/hr/HrInterviewInvitationStatus.jsx
@@ -188,13 +192,14 @@ jobs:
             tests/unit/test_hr19_interview_assessment_plan_registry.py \
             tests/unit/test_hr19_interview_round_scorecard.py \
             tests/unit/test_hr19_round_scorecard_http.py \
+            tests/integration/test_hr19_assessment_plan_round_real_mongo.py \
             tests/unit/test_hr19_interview_panel_authority.py \
             tests/unit/test_hr19_interview_outcome_registry.py \
             tests/unit/test_hr19_interview_attendance_invitation.py \
             tests/unit/test_hr19_interview_consent_worker.py \
             tests/integration/test_hr19_interview_sessions_real_mongo.py
       - name: Run deterministic interview registry contracts
-        run: python -m pytest -q tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py
+        run: python -m pytest -q tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/integration/test_hr19_assessment_plan_round_real_mongo.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py
 
   interview-client:
     name: Interview task-first production client build
@@ -218,7 +223,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
-# VERSION: v1.15.0-HR19-ROUND-API-AND-LEGACY-RETIREMENT
+# VERSION: v1.16.0-HR19-REAL-ROUND-AND-ROLE-UI-ACCEPTANCE
 # AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
 # TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
 # FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
