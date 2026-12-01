@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected interview invitation and RSVP outbox.
-VERSION: v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING
+VERSION: v1.3.0-HR19-EXACT-OUTBOX-CORRELATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist source-bound interview invitation dispatch intents and distinguish
     provider acceptance, recipient delivery, candidate RSVP and cancellation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated interview-session EOS router and
     separately admitted invitation worker/verified candidate portal.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING indexes source-generated opaque SES correlation and provider message ID after accepted receipt, enabling non-enumerating worker-only receipt routing.\nHISTORICAL CHANGELOG: v1.1.0-HR19-NO-DUPLICATE-DISPATCH adds an immutable worker-owned IN_FLIGHT lease gate, blocking duplicate provider submits and quarantining uncertain send outcomes.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INVITATION-RECEIPT-CHAIN establishes tenant-scoped
+CHANGELOG: v1.3.0-HR19-EXACT-OUTBOX-CORRELATION aligns the opaque SES correlation identifier with the immutable source-issued invitation ID used in dispatch tags.\nHISTORICAL CHANGELOG: v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING indexes source-generated opaque SES correlation and provider message ID after accepted receipt, enabling non-enumerating worker-only receipt routing.\nHISTORICAL CHANGELOG: v1.1.0-HR19-NO-DUPLICATE-DISPATCH adds an immutable worker-owned IN_FLIGHT lease gate, blocking duplicate provider submits and quarantining uncertain send outcomes.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INVITATION-RECEIPT-CHAIN establishes tenant-scoped
     idempotent dispatch intent, immutable status evidence, externally sourced
     delivery and candidate confirmation receipts, with monotonic trust boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -32,7 +32,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING"
+VERSION = "v1.3.0-HR19-EXACT-OUTBOX-CORRELATION"
 COLLECTION = "wilsy_hr_interview_invitation_outbox"
 EVENT_COLLECTION = "wilsy_hr_interview_invitation_events"
 SCHEMA = "wilsy.hr.interview_invitation.v1"
@@ -221,13 +221,14 @@ class InterviewInvitationOutbox:
             if existing is not None:
                 raise InterviewInvitationConflict("INVITATION_ALREADY_QUEUED_FOR_REVISION")
             now = _now()
+            invitation_id = "IVI-" + secrets.token_hex(16).upper()
             record = {
-                "tenant_id": tenant, "invitation_id": "IVI-" + secrets.token_hex(16).upper(),
+                "tenant_id": tenant, "invitation_id": invitation_id,
                 "interview_id": interview, "candidate_id": candidate,
                 "interview_revision": interview_revision,
                 "source_fingerprint": source_fingerprint, "status": "QUEUED",
                 "receipt_correlation": sha3_512(
-                    (tenant + "|" + interview + "|" + str(interview_revision)).encode(),
+                    (tenant + "|" + invitation_id).encode(),
                 ).hexdigest()[:32],
                 "provider_message_id": None,
                 "revision": 1, "created_at": now, "updated_at": now,
@@ -386,7 +387,7 @@ class InterviewInvitationOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_invitation_outbox.py
-# VERSION: v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING
+# VERSION: v1.3.0-HR19-EXACT-OUTBOX-CORRELATION
 # AUTHORITY BOUNDARY: Trusted EOS worker/portal caller must independently admit receipts.
 # TENANT POSTURE: Exact tenant sources, indexes, events and idempotent replay.
 # FAIL-CLOSED POSTURE: QUEUED is not sent; no unverified delivery or RSVP.
