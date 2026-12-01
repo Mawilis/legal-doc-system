@@ -1,0 +1,87 @@
+/**
+ * TITLE: WILSY OS Interview Calendar Provider Status
+ * VERSION: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Present current exact-interview EOS calendar execution custody.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
+ * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
+ * CERTIFICATION OR UPDATE DATE: 2026-12-01
+ * CHANGELOG: v1.0.0 creates bounded, accessible exact-source calendar event readback and retry.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No credentials, event URLs, emails, candidate PII or invitation claims.
+ * TENANT BOUNDARY: Session fence and exact tenant/candidate/interview source IDs.
+ * AUTHORITY BOUNDARY: Existing EOS read IAM; provider verification is not candidate RSVP.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial authority.
+ */
+import React, {useCallback,useEffect,useRef,useState} from 'react';
+import {getHiringInterviewCalendarEvents} from '../../services/hrService';
+
+const palette = {
+  QUEUED:{bg:'#ede9fe',ink:'#5b21b6',label:'Awaiting provider sync'},
+  IN_FLIGHT:{bg:'#dbeafe',ink:'#1e40af',label:'Provider sync in progress'},
+  PROVIDER_VERIFIED:{bg:'#dcfce7',ink:'#166534',label:'Calendar event verified'},
+  UNCERTAIN:{bg:'#fee2e2',ink:'#991b1b',label:'Provider reconciliation required'},
+};
+export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey,interview}) {
+  const [state,setState]=useState({status:'PENDING',items:[],hasMore:false});
+  const fence=useRef(0);
+  const interviewId=interview?.interview_id;
+  const revision=interview?.revision;
+  const read=useCallback(async () => {
+    const generation=++fence.current;
+    setState({status:'PENDING',items:[],hasMore:false});
+    try {
+      const page=await getHiringInterviewCalendarEvents(candidateId,interviewId,tenantId);
+      if(generation===fence.current) setState({
+        status:'VERIFIED',items:page.items.filter(item=>item.interview_revision<=revision),
+        hasMore:page.has_more,
+      });
+    } catch(error) {
+      if(generation===fence.current) setState({
+        status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[],hasMore:false,
+      });
+    }
+  },[tenantId,candidateId,interviewId,revision,scopeKey]);
+  useEffect(()=>{
+    if(tenantId&&candidateId&&scopeKey&&/^IVS-[A-F0-9]{32}$/.test(interviewId||'')) {
+      read();
+    }
+    return ()=>{fence.current+=1;};
+  },[read,tenantId,candidateId,scopeKey,interviewId]);
+  return <section aria-label="Calendar provider verification"
+    style={{marginTop:10,border:'1px solid #c4d4e6',background:'#f8fbff',
+      color:'#163654',borderRadius:9,padding:12,display:'grid',gap:8}}>
+    <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}>
+      <strong style={{fontSize:13,color:'#163654'}}>Calendar synchronization</strong>
+      <button type="button" onClick={read} disabled={state.status==='PENDING'}
+        style={{background:'#fff',color:'#173c70',border:'1px solid #9eb4cd',
+          borderRadius:7,padding:'7px 11px',minHeight:36,fontSize:12,fontWeight:750}}>
+        {state.status==='PENDING'?'Verifying…':'Refresh calendar status'}
+      </button>
+    </div>
+    {state.status==='DENIED' ? <p role="alert" style={{color:'#991b1b',fontSize:13}}>
+      Calendar source access denied by EOS for this operating capacity.</p>
+    : state.status==='UNAVAILABLE' ? <p role="status" style={{color:'#92400e',fontSize:13}}>
+      Calendar source unavailable. No provider state can be confirmed.</p>
+    : state.status==='PENDING' ? <p role="status" style={{color:'#475569',fontSize:13}}>
+      Checking authorized calendar event custody…</p>
+    : state.items.length===0 ? <p role="status" style={{color:'#475569',fontSize:13}}>
+      No calendar provider event is recorded for this interview. The WILSY booking
+      alone does not send invitations.</p>
+    : state.items.map(item=>{
+      const tone=palette[item.status];
+      return <div key={item.job_id} style={{display:'flex',alignItems:'center',gap:9,
+        flexWrap:'wrap',paddingTop:8,borderTop:'1px solid #dbe4f0'}}>
+        <span style={{background:tone.bg,color:tone.ink,borderRadius:7,padding:'5px 9px',
+          fontWeight:750,fontSize:12}}>{tone.label}</span>
+        <span style={{color:'#415a77',fontSize:12}}>{item.provider} · interview revision {item.interview_revision}</span>
+      </div>;
+    })}
+    {state.status==='VERIFIED' && state.hasMore &&
+      <p style={{fontSize:12,color:'#475569'}}>More historical calendar jobs exist; this view shows the latest 20.</p>}
+    <small style={{fontSize:12,color:'#51647d'}}>
+      Provider event verification does not establish candidate invitation delivery, RSVP or attendance.
+    </small>
+  </section>;
+}
+/* END OF WILSY OS SOVEREIGN ARTIFACT */
