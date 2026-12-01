@@ -1,11 +1,12 @@
 """TITLE: WILSY EOS HR18 independent offer withdrawal API.
-VERSION: v1.0.1-ALREADY-EXPOSED-CONFLICT
+VERSION: v1.1.0-ATOMIC-FINANCE-RELEASE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Offer exception command that requires a dedicated EOS withdraw capability before a reason-bound exact-revision atomic approved-offer withdrawal.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/offer_pre_dispatch_withdrawal_router.py
 COLLABORATION / OWNERSHIP: Mounted by hiring_lifecycle_router, TenantAuthorizationContext, offer_pre_dispatch_withdrawal, HiringLifecycleRegistry, PortalInvitationRegistry and delivery outbox.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-ALREADY-EXPOSED-CONFLICT maps suspicious existing sent/accepted source evidence to safe 409 alongside outbox/portal conflicts.\nHISTORICAL CHANGELOG: v1.0.0-PRE-DISPATCH-WITHDRAWAL-IAM introduced independent EOS withdrawal HTTP.
+CHANGELOG: v1.1.0-ATOMIC-FINANCE-RELEASE couples authorized withdrawal and source-confirmed Finance budget/FTE release in one transaction.
+HISTORICAL CHANGELOG: v1.0.1-ALREADY-EXPOSED-CONFLICT maps suspicious existing sent/accepted source evidence to safe 409 alongside outbox/portal conflicts.\nHISTORICAL CHANGELOG: v1.0.0-PRE-DISPATCH-WITHDRAWAL-IAM introduced independent EOS withdrawal HTTP.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Browser cannot select tenant, principal or delivery state; no external send, public candidate or PII access.
 TENANT BOUNDARY: Tenant/principal derived exclusively from independently authorized current EOS context.
@@ -32,6 +33,9 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
 )
 from tools.eos.saas.hr.offer_candidate_portal_invitation import OfferPortalInvitationRegistry
 from tools.eos.saas.hr.offer_delivery_outbox import OfferDeliveryOutbox
+from tools.eos.saas.hr.offer_finance_commitments import (
+    OfferFinanceCommitmentRegistry, OfferFundingConflict, OfferFundingError,
+)
 from tools.eos.saas.hr.offer_pre_dispatch_withdrawal import (
     OfferWithdrawalError, ensure_offer_withdrawal_indexes,
     withdraw_approved_undispatched_offer,
@@ -75,10 +79,15 @@ def withdraw_approved_offer_before_delivery(
         ensure_offer_withdrawal_indexes(audit)
     except Exception as exc:
         raise HTTPException(status_code=503, detail="HR18_WITHDRAW_AUDIT_INDEX_UNAVAILABLE") from exc
+    finance = OfferFinanceCommitmentRegistry(db)
     try:
-        with client.start_session() as session:
-            persisted, receipt = session.with_transaction(
-                lambda tx: withdraw_approved_undispatched_offer(
+        finance.ensure_indexes()
+    except OfferFundingError as exc:
+        raise HTTPException(503, exc.code) from exc
+
+    def command(tx):
+        now = datetime.now(timezone.utc)
+        persisted, receipt = withdraw_approved_undispatched_offer(
                     registry=HiringLifecycleRegistry(
                         db[CANDIDATE_COLLECTION], db[OFFER_COLLECTION],
                         db[EVENT_COLLECTION],
@@ -97,12 +106,26 @@ def withdraw_approved_offer_before_delivery(
                     expected_revision=body.expected_revision,
                     reason=body.reason,
                     idempotency_key=idempotency_key,
-                    now=datetime.now(timezone.utc), session=tx,
-                ),
+                    now=now, session=tx,
+                )
+        finance.release(
+            tenant_id=context.tenant_id, offer_id=offer_id,
+            session=tx, occurred_at=now,
+        )
+        return persisted, receipt
+
+    try:
+        with client.start_session() as session:
+            persisted, receipt = session.with_transaction(
+                command,
                 read_concern=ReadConcern("snapshot"),
                 write_concern=WriteConcern(w="majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except OfferFundingConflict as exc:
+        raise HTTPException(409, exc.code) from exc
+    except OfferFundingError as exc:
+        raise HTTPException(503, exc.code) from exc
     except HiringLifecycleNotFound as exc:
         raise HTTPException(status_code=403, detail="HR18_WITHDRAW_SOURCE_NOT_ADMITTED") from exc
     except (HiringLifecycleRegistryConflict, OfferWithdrawalError) as exc:
@@ -134,7 +157,7 @@ def withdraw_approved_offer_before_delivery(
 
 
 # ARTIFACT: tools/eos/api/offer_pre_dispatch_withdrawal_router.py
-# VERSION: v1.0.1-ALREADY-EXPOSED-CONFLICT
+# VERSION: v1.1.0-ATOMIC-FINANCE-RELEASE
 # AUTHORITY BOUNDARY: Requires newly independently admitted withdraw IAM; not a maker-checker substitute or provider rescission.
 # TENANT POSTURE: Current authenticated tenant/principal only; all persistence queries remain exact tenant.
 # FAIL-CLOSED POSTURE: Sending intent, invitation, stale offer or unapproved permission denies; no production fallback.
