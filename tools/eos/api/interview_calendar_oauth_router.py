@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated HR interview-calendar OAuth enrollment.
-VERSION: v1.2.0-HR21-SELF-CALENDAR-AUTHORITY
+VERSION: v1.3.0-HR21-DEV-LOOPBACK-CALLBACK-GATE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Start and finish principal-bound Google/Microsoft calendar consent,
     KMS-seal verified tokens, inspect own connections, and revoke by revision.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Canonical hiring router, tenant authorization,
     pinned OAuth provider, protected Mongo registry and KMS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR21-SELF-CALENDAR-AUTHORITY binds personal provider consent/revoke to existing HR candidate read authority instead of candidate-stage transition, preserving exact principal/tenant, one-use OAuth and KMS custody.\nHISTORICAL CHANGELOG: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY exposes bounded exact authenticated principal calendar connections so UX can recover enrollment across browser sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
+CHANGELOG: v1.3.0-HR21-DEV-LOOPBACK-CALLBACK-GATE permits a local 127.0.0.1:5173 callback only under explicit nonproduction configuration; production HTTPS remains mandatory.\nHISTORICAL CHANGELOG: v1.2.0-HR21-SELF-CALENDAR-AUTHORITY binds personal provider consent/revoke to existing HR candidate read authority instead of candidate-stage transition, preserving exact principal/tenant, one-use OAuth and KMS custody.\nHISTORICAL CHANGELOG: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY exposes bounded exact authenticated principal calendar connections so UX can recover enrollment across browser sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
     principal-scoped consent start/complete/read/revoke with one-use state, PKCE,
     configured exact HTTPS redirect, pinned exchange and KMS encrypted custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -83,12 +83,18 @@ def _provider_config(provider: str) -> CalendarOAuthProvider:
     """Fail closed when real provider application configuration is absent."""
     prefix="WILSY_HR21_CALENDAR_"+provider+"_"
     redirect=os.environ.get("WILSY_HR21_CALENDAR_REDIRECT_URI","")
+    environment=os.environ.get("WILSY_ENV","").strip().lower()
+    allow_local=(
+        environment in {"development","dev","local","test"}
+        and os.environ.get("WILSY_HR21_CALENDAR_ALLOW_LOCAL_CALLBACK","").lower()=="true"
+    )
     try:
         return CalendarOAuthProvider(
             provider=provider,
             client_id=os.environ.get(prefix+"CLIENT_ID",""),
             client_secret=os.environ.get(prefix+"CLIENT_SECRET",""),
             redirect_uri=redirect,
+            allow_local_loopback=allow_local,
         )
     except CalendarOAuthError as error:
         raise HTTPException(status_code=503,detail=error.code) from error
@@ -242,7 +248,7 @@ async def revoke_calendar_connection(
 
 
 # ARTIFACT: tools/eos/api/interview_calendar_oauth_router.py
-# VERSION: v1.2.0-HR21-SELF-CALENDAR-AUTHORITY
+# VERSION: v1.3.0-HR21-DEV-LOOPBACK-CALLBACK-GATE
 # AUTHORITY BOUNDARY: Existing EOS IAM and own-principal connection constraints.
 # TENANT POSTURE: State, token custody, read and revocation exact-tenant.
 # FAIL-CLOSED POSTURE: No state replay, unverified provider token or synthetic consent.
