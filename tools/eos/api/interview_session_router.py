@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES
+VERSION: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -25,7 +25,9 @@ TRANSACTION BOUNDARY: Caller-owned majority/snapshot Mongo transactions.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
+from hashlib import sha3_512
+import json
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -48,6 +50,20 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistry, HeadcountRequisitionNotFound,
     HeadcountRequisitionRegistryError, COLLECTION as HEADCOUNT_COLLECTION,
     EVENT_COLLECTION as HEADCOUNT_EVENTS,
+)
+from tools.eos.saas.hr.interview_contact_consent_registry import (
+    InterviewContactConsentRegistry, InterviewConsentError,
+    COLLECTION as CONTACT_CONSENTS,
+    EVENT_COLLECTION as CONTACT_CONSENT_EVENTS,
+)
+from tools.eos.saas.hr.interview_invitation_outbox import (
+    InterviewInvitationOutbox, InterviewInvitationError,
+    InterviewInvitationConflict, InterviewInvitationNotFound,
+    COLLECTION as INVITATION_COLLECTION,
+    EVENT_COLLECTION as INVITATION_EVENTS,
+)
+from tools.eos.saas.hr.offer_candidate_session_admission import (
+    CandidatePortalSessionAdmission,
 )
 from tools.eos.saas.hr.interview_attendance_registry import (
     InterviewPanelAttendanceRegistry, InterviewAttendanceError,
@@ -72,7 +88,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as SESSION_EVENTS,
 )
 
-VERSION = "v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES"
+VERSION = "v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -197,6 +213,10 @@ def _source_transaction(callback, *, mutate: bool) -> object:
                 db.get_collection(ATTENDANCE_COLLECTION),
                 db.get_collection(ATTENDANCE_EVENTS),
             )
+            InterviewInvitationOutbox.ensure_indexes(
+                db.get_collection(INVITATION_COLLECTION),
+                db.get_collection(INVITATION_EVENTS),
+            )
         with client.start_session() as session:
             return session.with_transaction(
                 lambda tx: callback(sessions, hiring, requisitions, tx),
@@ -204,6 +224,12 @@ def _source_transaction(callback, *, mutate: bool) -> object:
                 write_concern=WriteConcern(w="majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except InterviewInvitationConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except InterviewInvitationNotFound as error:
+        raise HTTPException(status_code=404, detail=error.code) from error
+    except (InterviewInvitationError, InterviewConsentError) as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
     except InterviewAttendanceConflict as error:
         raise HTTPException(status_code=409, detail=error.code) from error
     except InterviewAttendanceError as error:
@@ -667,9 +693,140 @@ async def read_interview_panel_attendance(
     return _source_transaction(query, mutate=False)
 
 
+def _invitation() -> InterviewInvitationOutbox:
+    """Bind canonical dispatch intent without claiming provider send."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="INTERVIEW_INVITATION_SOURCE_UNAVAILABLE")
+    return InterviewInvitationOutbox(
+        db[INVITATION_COLLECTION], db[INVITATION_EVENTS],
+    )
+
+
+def _require_current_contact_consent(*, db, hiring, tenant: str,
+                                     candidate_id: str, tx) -> dict[str, object]:
+    """Admit only explicit current enrolled candidate opt-in, never contact possession."""
+    candidate = hiring.get_candidate(
+        tenant_id=tenant, candidate_id=candidate_id, session=tx,
+    )
+    consent = InterviewContactConsentRegistry(
+        db[CONTACT_CONSENTS], db[CONTACT_CONSENT_EVENTS],
+    ).get(tenant_id=tenant, candidate_id=candidate_id, session=tx)
+    if (consent is None or consent["status"] != "OPTED_IN"
+        or not isinstance(consent.get("principal_id"), str)):
+        raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_CONTACT_CONSENT_REQUIRED")
+    current = datetime.now(timezone.utc)
+    enrollment = db[CandidatePortalSessionAdmission.COLLECTION].find_one({
+        "tenant_id": tenant, "candidate_id": candidate_id,
+        "principal_id": consent["principal_id"], "role":"CANDIDATE",
+        "state":"ACTIVE", "revoked_at": None,
+        "approval_state":"APPROVED",
+        "subject_binding_sha3_512": consent["source_subject_sha3_512"],
+        "valid_from":{"$lte": current}, "valid_until":{"$gt": current},
+    }, session=tx)
+    if (not isinstance(enrollment, dict)
+        or enrollment.get("approved_by_principal_id")
+           in (enrollment.get("enrolled_by_principal_id"),consent["principal_id"],None)
+        or enrollment.get("enrolled_by_principal_id") == consent["principal_id"]):
+        raise HTTPException(status_code=409, detail="INTERVIEW_CURRENT_CANDIDATE_ENROLLMENT_REQUIRED")
+    return {
+        "candidate_profile_reference": candidate.candidate_profile_reference,
+        "consent_reference": consent["consent_reference"],
+        "consent_revision": consent["revision"],
+        "source_subject_sha3_512": consent["source_subject_sha3_512"],
+    }
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/invitations", status_code=201)
+async def queue_interview_invitation(
+    candidate_id: str, interview_id: str,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Queue a consent-bound notification intent, not a sent invitation."""
+
+    def command(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        if context.identity.identity_id != interview["created_by_principal_id"]:
+            raise HTTPException(status_code=403, detail="INTERVIEW_INVITATION_CREATOR_AUTHORITY_REQUIRED")
+        if interview["status"] != "SCHEDULED":
+            raise HTTPException(status_code=409, detail="INTERVIEW_INVITATION_SCHEDULE_REQUIRED")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=interview["candidate_revision"],
+            requisition_id=interview["requisition_id"], tx=tx,
+        )
+        db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_CONSENT_SOURCE_UNAVAILABLE")
+        consent = _require_current_contact_consent(
+            db=db, hiring=hiring, tenant=context.tenant_id,
+            candidate_id=candidate_id, tx=tx,
+        )
+        source = {
+            "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "interview_id": interview_id,
+            "interview_revision": interview["revision"],
+            "booking": interview["booking"],
+            "consent_reference": consent["consent_reference"],
+            "consent_revision": consent["consent_revision"],
+            "candidate_profile_reference": consent["candidate_profile_reference"],
+            "subject_binding": consent["source_subject_sha3_512"],
+        }
+        digest = sha3_512(json.dumps(
+            source, sort_keys=True, separators=(",", ":"),
+        ).encode()).hexdigest()
+        return _invitation().queue(
+            tenant_id=context.tenant_id,
+            interview_id=interview_id, candidate_id=candidate_id,
+            interview_revision=interview["revision"],
+            source_fingerprint=digest,
+            actor_principal_id=context.identity.identity_id,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/invitations")
+async def read_interview_invitation(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read exact revision notification state, never assume successful delivery."""
+
+    def query(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        current = _invitation().get_for_revision(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            interview_revision=interview["revision"], session=tx,
+        )
+        if current is None:
+            return {"tenant_id":context.tenant_id, "candidate_id":candidate_id,
+                    "interview_id":interview_id, "interview_revision":interview["revision"],
+                    "status":"NOT_QUEUED"}
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=503, detail="INTERVIEW_INVITATION_SOURCE_MISMATCH")
+        return current
+
+    return _source_transaction(query, mutate=False)
+
+
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES
+# VERSION: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
