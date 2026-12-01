@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 real-Mongo interviewer slot conflict certification.
-VERSION: v1.0.0-HR21-MAJORITY-PANEL-COLLISION-TEST
+VERSION: v1.1.0-HR21-CONCURRENT-AND-LEGACY-COLLISION-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify tenant-first slot collision, successful release, independent
     tenant isolation and atomic rollback under real Mongo replica-set transactions.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr21_panel_slots_real_mongo.py
 COLLABORATION / OWNERSHIP: InterviewPanelSlotRegistry and interview session registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-MAJORITY-PANEL-COLLISION-TEST requires live
+CHANGELOG: v1.1.0-HR21-CONCURRENT-AND-LEGACY-COLLISION-CERT synchronizes two majority snapshot transactions to prove one interviewer slot winner and covers historical pre-reservation sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-MAJORITY-PANEL-COLLISION-TEST requires live
     Mongo snapshot/majority transaction outcomes for exact tenant panel slots.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque reviewers and interview identities.
@@ -19,6 +19,8 @@ from __future__ import annotations
 from datetime import datetime,timezone,timedelta
 import os
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 from pymongo import MongoClient
@@ -27,7 +29,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from tools.eos.saas.hr.interview_panel_slot_registry import (
-    InterviewPanelSlotRegistry,InterviewPanelSlotConflict,
+    InterviewPanelSlotRegistry,InterviewPanelSlotConflict,InterviewPanelSlotError,
     SLOT_COLLECTION,LOCK_COLLECTION,
 )
 from tools.eos.saas.hr.interview_session_registry import (
@@ -128,13 +130,62 @@ def test_majority_panel_slot_collision_rebooking_release_and_tenant_isolation():
             "tenant_id":"tenant-A","interview_id":two["interview_id"],
             "status":"ACTIVE"})==1
         assert locks.count_documents({"tenant_id":"tenant-A","principal_id":"panel-A"})==1
+        # Migration guard: old scheduled interviews have no reservation record,
+        # but their canonical session still blocks a newly scheduled overlap.
+        legacy=create("tenant-L","legacy")
+        assert transact(lambda tx: registry.transition(
+            tenant_id="tenant-L",interview_id=legacy["interview_id"],
+            expected_revision=1,target_status="SCHEDULED",
+            actor_principal_id="panel-A",reason_code="legacy",
+            idempotency_key="legacy-scheduled",session=tx))["status"]=="SCHEDULED"
+        incoming=create("tenant-L","incoming")
+        with pytest.raises(InterviewPanelSlotConflict,match="LEGACY_CONFLICT"):
+            schedule(incoming,"tenant-L","incoming")
+
+        # Two separate candidate sessions race for the same tenant/panel/time.
+        # Each transaction pins a snapshot before both proceed. Mongo's shared
+        # reviewer lock must produce exactly one scheduled session.
+        left=create("tenant-C","left")
+        right=create("tenant-C","right")
+        barrier=Barrier(2)
+        def competing(item,key):
+            first=[True]
+            def attempt(tx):
+                registry.get(tenant_id="tenant-C",
+                             interview_id=item["interview_id"],session=tx)
+                if first[0]:
+                    first[0]=False
+                    barrier.wait(timeout=10)
+                slots.reserve(tenant_id="tenant-C",interview_id=item["interview_id"],
+                              booking=item["booking"],revision=2,session=tx)
+                return registry.transition(
+                    tenant_id="tenant-C",interview_id=item["interview_id"],
+                    expected_revision=1,target_status="SCHEDULED",
+                    actor_principal_id="panel-A",reason_code="race-safe",
+                    idempotency_key="schedule-"+key,session=tx)
+            try:
+                return transact(attempt)["status"]
+            except InterviewPanelSlotConflict:
+                return "BLOCKED"
+            except InterviewPanelSlotError:
+                return "BLOCKED"
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures=[executor.submit(competing,left,"left"),
+                     executor.submit(competing,right,"right")]
+            states=[future.result(timeout=25) for future in futures]
+        assert states.count("SCHEDULED")==1,states
+        assert states.count("BLOCKED")==1,states
+        assert reservations.count_documents({"tenant_id":"tenant-C","status":"ACTIVE"})==1
+        assert sessions.count_documents({"tenant_id":"tenant-C","status":"SCHEDULED"})==1
+
     finally:
         client.drop_database(name)
         client.close()
 
 
 # ARTIFACT: tests/integration/test_hr21_panel_slots_real_mongo.py
-# VERSION: v1.0.0-HR21-MAJORITY-PANEL-COLLISION-TEST
+# VERSION: v1.1.0-HR21-CONCURRENT-AND-LEGACY-COLLISION-CERT
 # AUTHORITY BOUNDARY: Registry API tests, not live tenant admission.
 # TENANT POSTURE: Synthetic isolation and snapshot transactions.
 # FAIL-CLOSED POSTURE: Cannot book overlapping panel or persist rollback side effects.
