@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS hiring registry tenant-scoped page regressions.
-VERSION: v1.0.1-BOUNDED-TENANT-PAGES-CERT
+VERSION: v1.1.0-HR20-TENANT-FILTERS-EVENT-READ-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves candidate and offer list reads remain tenant-scoped,
          deterministic, bounded, transaction-bound, and fail closed.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hiring_lifecycle_registry_pages.py
 COLLABORATION / OWNERSHIP: Direct regression coverage for hiring_lifecycle_registry.py.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
-CHANGELOG: v1.0.1-BOUNDED-TENANT-PAGES-CERT aligns the first certified header, changelog and seal versions; test assertions are unchanged. v1.0.0-BOUNDED-TENANT-PAGES establishes page isolation, order, bounds, corruption, and database-failure tests.
+CHANGELOG: v1.1.0-HR20-TENANT-FILTERS-EVENT-READ-CERT certifies exact tenant candidate identity/stage filters and PII-redacted immutable activity reads using caller-owned transactions.
+HISTORICAL CHANGELOG: v1.0.1-BOUNDED-TENANT-PAGES-CERT aligns the first certified header, changelog and seal versions; test assertions are unchanged. v1.0.0-BOUNDED-TENANT-PAGES establishes page isolation, order, bounds, corruption, and database-failure tests.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant and aggregate identifiers only; no network or database writes.
 TENANT BOUNDARY: Each page must filter by one exact tenant and ignore other-tenant records.
@@ -76,13 +77,24 @@ class _Collection:
             raise PyMongoError("test database unavailable")
         return sum(all(row.get(key) == value for key, value in query.items()) for row in self.rows)
 
-    def find(self, query: dict[str, object], *, session: object) -> _Cursor:
+    def find(self, query: dict[str, object],
+             projection: dict[str, int] | None = None,
+             *, session: object) -> _Cursor:
         self.calls.append(("find", query, session))
         matched = [
             dict(row) for row in self.rows
             if all(row.get(key) == value for key, value in query.items())
         ]
+        if projection is not None:
+            included = {key for key, keep in projection.items() if keep == 1}
+            matched = [{key: value for key, value in row.items() if key in included}
+                       for row in matched]
         return _Cursor(matched)
+
+    def find_one(self, query: dict[str, object], *, session: object) -> dict[str, Any] | None:
+        self.calls.append(("find_one", query, session))
+        return next((dict(row) for row in self.rows
+                     if all(row.get(key) == value for key, value in query.items())), None)
 
 
 def _candidate(tenant_id: str, candidate_id: str, created_at: datetime) -> CandidateApplication:
@@ -224,8 +236,106 @@ def test_candidate_pages_fail_closed_on_corrupt_records_and_database_errors() ->
     assert read_error.value.code == "HIRING_LIST_READ_UNAVAILABLE"
 
 
+def test_candidate_exact_identity_and_stage_filters_are_tenant_bound() -> None:
+    """Even matching IDs in another tenant cannot affect exact candidate searches."""
+    tenant = "tenant-hiring-page-a"
+    session = object()
+    applied = _candidate(tenant, "CAN-APPLIED", NOW)
+    screened = _candidate(tenant, "CAN-SCREENED", NOW - timedelta(minutes=5))
+    other = _candidate("tenant-hiring-page-b", "CAN-APPLIED", NOW)
+    screened.stage = "SCREENING"
+    collection = _Collection([applied.to_dict(), screened.to_dict(), other.to_dict()])
+    registry = _registry(candidates=collection)
+
+    results, total = registry.list_candidates(
+        tenant_id=tenant, limit=20, offset=0, session=session,
+        candidate_id="CAN-APPLIED", stage="APPLIED", requisition_id="REQ-TEST-1",
+    )
+    assert results == [applied]
+    assert total == 1
+    expected = {"tenant_id": tenant, "candidate_id": "CAN-APPLIED",
+                "requisition_id": "REQ-TEST-1", "stage": "APPLIED"}
+    assert collection.calls == [
+        ("count", expected, session), ("find", expected, session),
+    ]
+
+
+@pytest.mark.parametrize(("candidate_id", "stage", "code"), [
+    ("", None, "HIRING_CANDIDATE_ID_FILTER_INVALID"),
+    (" CAN-TEST ", None, "HIRING_CANDIDATE_ID_FILTER_INVALID"),
+    (None, "UNKNOWN", "HIRING_CANDIDATE_STAGE_FILTER_INVALID"),
+])
+def test_candidate_filters_reject_malformed_values_before_read(
+    candidate_id: str | None, stage: str | None, code: str,
+) -> None:
+    """Malformed candidate filters never broaden the tenant query."""
+    collection = _Collection()
+    with pytest.raises(HiringLifecycleRegistryError) as raised:
+        _registry(candidates=collection).list_candidates(
+            tenant_id="tenant-hiring-page-a", limit=20, offset=0, session=object(),
+            candidate_id=candidate_id, stage=stage,
+        )
+    assert raised.value.code == code
+    assert collection.calls == []
+
+
+def test_immutable_candidate_activity_redacts_snapshot_and_stays_tenant_scoped() -> None:
+    """The activity reader verifies a same-tenant candidate and projects no private data."""
+    tenant = "tenant-hiring-page-a"
+    session = object()
+    selected = _candidate(tenant, "CAN-TRACE", NOW)
+    other = _candidate("tenant-hiring-page-b", "CAN-TRACE", NOW)
+    candidates = _Collection([selected.to_dict(), other.to_dict()])
+    events = _Collection([
+        {"tenant_id": tenant, "aggregate_type": "CANDIDATE",
+         "aggregate_id": selected.candidate_id, "revision": 1,
+         "action": "CANDIDATE_CREATED", "event_id": "E1",
+         "occurred_at": NOW, "fingerprint": "a"*128,
+         "snapshot": {"contact_email": "must-not-leak@example.test"},
+         "idempotency_key": "secret-command"},
+        {"tenant_id": "tenant-hiring-page-b", "aggregate_type": "CANDIDATE",
+         "aggregate_id": selected.candidate_id, "revision": 2,
+         "action": "CANDIDATE_SCREENING", "event_id": "E2",
+         "occurred_at": NOW, "fingerprint": "b"*128,
+         "snapshot": {"contact_email": "cross-tenant@example.test"}},
+    ])
+    registry = HiringLifecycleRegistry(candidates, _Collection(), events)
+    rows, total = registry.list_candidate_activity(
+        tenant_id=tenant, candidate_id="CAN-TRACE", limit=20,
+        offset=0, session=session,
+    )
+    assert total == 1
+    assert len(rows) == 1
+    assert rows[0]["event_id"] == "E1"
+    assert "snapshot" not in rows[0]
+    assert "idempotency_key" not in rows[0]
+    assert all("email" not in key for key in rows[0])
+    assert candidates.calls == [("find_one", {"tenant_id": tenant,
+                                              "candidate_id": "CAN-TRACE"}, session)]
+    assert events.calls == [
+        ("count", {"tenant_id": tenant, "aggregate_type": "CANDIDATE",
+                   "aggregate_id": "CAN-TRACE"}, session),
+        ("find", {"tenant_id": tenant, "aggregate_type": "CANDIDATE",
+                  "aggregate_id": "CAN-TRACE"}, session),
+    ]
+
+
+def test_immutable_activity_rejects_cross_tenant_candidate_before_event_read() -> None:
+    """An absent candidate cannot reveal whether another tenant has activity."""
+    session = object()
+    candidates = _Collection([_candidate("tenant-b", "CAN-HIDDEN", NOW).to_dict()])
+    events = _Collection()
+    registry = HiringLifecycleRegistry(candidates, _Collection(), events)
+    with pytest.raises(Exception):
+        registry.list_candidate_activity(
+            tenant_id="tenant-a", candidate_id="CAN-HIDDEN",
+            limit=10, offset=0, session=session,
+        )
+    assert events.calls == []
+
+
 # ARTIFACT: tests/unit/test_hiring_lifecycle_registry_pages.py
-# VERSION: v1.0.1-BOUNDED-TENANT-PAGES-CERT
+# VERSION: v1.1.0-HR20-TENANT-FILTERS-EVENT-READ-CERT
 # AUTHORITY BOUNDARY: Registry page behavior only; HTTP authorization is outside this test.
 # TENANT POSTURE: Synthetic exact-tenant scope and records only.
 # FAIL-CLOSED POSTURE: Invalid bounds, corrupt records, and database errors reject.
