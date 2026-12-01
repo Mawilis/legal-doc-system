@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT
+VERSION: v1.3.0-HR21-TERMINAL-PANEL-RELEASE-HTTP
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
+CHANGELOG: v1.3.0-HR21-TERMINAL-PANEL-RELEASE-HTTP certifies successful authenticated completion releases the exact tenant's panel reservation within the same source transaction; rejects premature slot claim.\nHISTORICAL CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
     and current reviewer scorecard conditions without pretending to test IAM.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic identity and source records; no applicant PII.
@@ -59,6 +59,7 @@ class FakeSessions:
         self.panel = panel or ["reviewer-A"]
         self.creator = creator
         self.transitions = []
+        self.slot_releases = []
 
     def get(self, *, tenant_id, interview_id, session):
         """Project only exact tenant/candidate source evidence."""
@@ -92,6 +93,19 @@ def _invoke(monkeypatch, sessions, db):
         assert mutate is True
         return callback(sessions, FakeHiring(), FakeRequisitions(), object())
 
+    class VerifiedPanelSlots:
+        """Observe exact tenant transactional slot releases, not fake approval."""
+
+        def release(self, *, tenant_id, interview_id, session):
+            assert tenant_id=="tenant-A"
+            assert interview_id=="IVS-"+"A"*32
+            assert session is not None
+            sessions.slot_releases.append(interview_id)
+
+        def reserve(self, **kwargs):
+            raise AssertionError("completion cannot claim a new appointment")
+
+    monkeypatch.setattr(route, "_panel_slot_registry", lambda db: VerifiedPanelSlots())
     monkeypatch.setattr(route, "_source_transaction", execute)
     monkeypatch.setattr(route, "get_database", lambda: db)
     return asyncio.run(route.transition_interview(
@@ -158,6 +172,7 @@ def test_complete_accepts_every_verified_reviewer_scorecard(monkeypatch):
     assert response["status"] == "COMPLETED"
     assert len(sessions.transitions) == 1
     assert sessions.transitions[0]["tenant_id"] == "tenant-A"
+    assert sessions.slot_releases==['IVS-'+'A'*32]
 
 
 def test_complete_rejects_scorecard_digest_mismatch(monkeypatch):
@@ -245,7 +260,7 @@ def test_reject_unverified_panel_source_before_any_create(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT
+# VERSION: v1.3.0-HR21-TERMINAL-PANEL-RELEASE-HTTP
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
