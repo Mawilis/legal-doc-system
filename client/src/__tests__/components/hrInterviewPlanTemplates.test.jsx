@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 structured assessment template operations certification
- * VERSION: v1.2.0-HR20-ONE-STEP-STARTERS
+ * VERSION: v1.3.0-HR20-SERVER-LINKED-ROLE-BASIS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify non-authoritative starter templates reduce manual drafting
  *   without inventing approved job-analysis evidence or making EOS mutations.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: HR20 occupational template catalogue and HrInterviewPlanWorkbench mounted certification.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * SECURITY / PRIVACY POSTURE: Synthetic approved job titles only; no candidate data or live tenants.
- * CHANGELOG: v1.2.0-HR20-ONE-STEP-STARTERS certifies template auto-fill from role and family selection with no EOS write until explicit save.
+ * CHANGELOG: v1.3.0-HR20-SERVER-LINKED-ROLE-BASIS verifies no manual evidence ID and truthful server-linked approved requisition basis.
+ * HISTORICAL CHANGELOG: v1.2.0-HR20-ONE-STEP-STARTERS certifies template auto-fill from role and family selection with no EOS write until explicit save.
  * HISTORICAL CHANGELOG: v1.1.4-HR20-MISMATCH-AWARENESS verifies mismatched occupational families remain visibly flagged and do not prefill evidence or execute EOS writes.
  * HISTORICAL CHANGELOG: v1.1.3-HR20-RATING-GUIDE-ACCESSIBILITY verifies preparation guidance, collapsed anchor editing and individually labeled rating anchors.
  * HISTORICAL CHANGELOG: v1.1.2-HR20-MULTI-ANCHOR-ASSERTION confirms three distinct legal score anchors rather than assuming one matching value.
@@ -59,9 +60,8 @@ describe('HR19 task-first interview assessment starters',()=>{
       .toContain('architecture trade-offs');
     expect(screen.getAllByText('1/5 · Below expectations').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByDisplayValue(/architecture trade-offs, controls and validated outcomes/)).toHaveLength(3);
-    const evidence=screen.getByPlaceholderText('Approved job-analysis record ID');
-    expect(evidence).toHaveValue('');
-    expect(evidence).toBeRequired();
+    expect(screen.getByLabelText('Approved role source')).toHaveTextContent('Approved requisition linked automatically');
+    expect(screen.queryByPlaceholderText('Approved job-analysis record ID')).not.toBeInTheDocument();
     expect(screen.getAllByRole('spinbutton')).toHaveLength(4);
     expect(screen.getAllByRole('spinbutton')[0]).toHaveValue(25);
     expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
@@ -84,11 +84,11 @@ describe('HR19 task-first interview assessment starters',()=>{
     expect(screen.getByText(/Different job family selected/)).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Load selected template'})).not.toBeInTheDocument();
     expect(screen.getByDisplayValue(/Describe a clinical decision within your scope of practice/)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Approved job-analysis record ID')).toHaveValue('');
+    expect(screen.getByLabelText('Approved role source')).toHaveTextContent('EOS freezes its actual approved revision');
     expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
   });
 
-  it('prefills only a genuinely source-approved job-analysis reference and never synthesizes one',async()=>{
+  it('shows approved role provenance without manufacturing job-analysis approval',async()=>{
     vi.clearAllMocks();
     service.getHiringInterviewPlans.mockResolvedValue([]);
     mount('tenant_hr_manager',{
@@ -100,9 +100,9 @@ describe('HR19 task-first interview assessment starters',()=>{
     });
     await screen.findByText('Role assessment plans · 0');
     fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
-    expect(screen.getByPlaceholderText('Approved job-analysis record ID'))
-      .toHaveValue('JOB-ANALYSIS-VERIFIED-2026');
-    expect(screen.getByText(/Reference populated from approved role source/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Approved role source')).toHaveTextContent('REQ-EVIDENCED');
+    expect(screen.getByLabelText('Approved role source')).toHaveTextContent('not separate job-analysis approval');
+    expect(screen.queryByPlaceholderText('Approved job-analysis record ID')).not.toBeInTheDocument();
     expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
   });
 
@@ -121,7 +121,7 @@ describe('HR19 task-first interview assessment starters',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
- * VERSION: v1.2.0-HR20-ONE-STEP-STARTERS
+ * VERSION: v1.3.0-HR20-SERVER-LINKED-ROLE-BASIS
  * AUTHORITY BOUNDARY: No approval or source evidence inferred.
  * TENANT POSTURE: Synthetic exact-scope inputs.
  * FAIL-CLOSED POSTURE: Templates cannot mutate EOS on selection.
