@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR
- * CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
+ * VERSION: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST
+ * CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
  * HISTORICAL CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects mismatched source offer IDs, revisions and non-executable receipt.
  * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
@@ -4998,6 +4998,23 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const offerCreationSelection=offerReadyCandidates.find(row=>row.candidate_id===offerCreationCandidateId)||null;
   const offerCreationRole=offerCreationSelection?hiringApprovedRoles.find(role=>role.id===offerCreationSelection.requisition_id)||null:null;
   const offerCreationReady=offersPageVerified&&offerCandidatesPageVerified&&offerRolesPageVerified;
+  const offerCreationSources=[
+    {label:'Offers',state:datasetReadStates.offers},
+    {label:'Selected candidates',state:datasetReadStates.candidates},
+    {label:'Approved positions',state:datasetReadStates.jobOpenings},
+  ];
+  const offerSourceDenied=offerCreationSources.filter(source=>source.state?.status===HR_READ_STATE.ACCESS_DENIED);
+  const offerSourceAuthentication=offerCreationSources.filter(source=>source.state?.status===HR_READ_STATE.AUTHENTICATION_REQUIRED);
+  const offerSourceUnavailable=offerCreationSources.filter(source=>source.state?.status===HR_READ_STATE.SOURCE_UNAVAILABLE);
+  const offerCreationFailed=offerSourceDenied.length>0||offerSourceAuthentication.length>0||offerSourceUnavailable.length>0;
+  const offerCreationBlockReason=offerSourceAuthentication.length>0
+    ? 'Your session needs to be verified again before preparing an offer.'
+    : offerSourceDenied.length>0
+      ? 'Access to '+offerSourceDenied.map(source=>source.label).join(', ')+' is denied for this capacity.'
+      : offerSourceUnavailable.length>0
+        ? offerSourceUnavailable.map(source=>source.label).join(', ')+' could not be loaded. Retry the source to continue.'
+        : 'Offer creation is locked until offers, candidates and approved requisitions are verified.';
+
   const offerVisibleRows=offersPageVerified?datasets.offers.items:[];
   const selectedOfferBatch=offersPageVerified&&offerBatchSelection.scope===tenantScopeKey
     ?offerVisibleRows.filter(row=>offerBatchSelection.rows[row.offer_id]===row.revision
@@ -6208,13 +6225,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </button>
                 </div>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
-                  <label htmlFor="wilsy-offer-selected-candidate" className="grid gap-1 text-xs font-bold text-[#173c70]">
-                    Selected candidate
+                  <label htmlFor="wilsy-offer-selected-candidate" className="grid gap-1 text-xs font-bold" style={{color:'#173c70',WebkitTextFillColor:'#173c70'}}>
+                    <span className="text-xs font-bold normal-case tracking-normal" style={{color:'#173c70',WebkitTextFillColor:'#173c70'}}>Selected candidate</span>
                     <select id="wilsy-offer-selected-candidate" data-testid="offer-candidate-picker"
                       value={offerCreationSelection?.candidate_id||''}
                       disabled={!offerCreationReady||offerReadyCandidates.length===0}
                       onChange={event=>setOfferCreationCandidateId(event.target.value)}
-                      className="min-h-11 w-full rounded-lg border border-[#a8bad2] bg-white px-3 text-sm font-semibold text-[#102a43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:bg-[#edf2f7] disabled:text-[#526982]">
+                      className="min-h-11 w-full rounded-lg border border-[#a8bad2] bg-white px-3 text-sm font-semibold text-[#102a43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:bg-[#edf2f7] disabled:text-[#526982]" style={{color:'#102a43',WebkitTextFillColor:'#102a43',opacity:1}}>
                       <option value="">Choose a selected candidate</option>
                       {offerCreationReady&&offerReadyCandidates.map(candidate=>{
                         const role=hiringApprovedRoles.find(row=>row.id===candidate.requisition_id);
@@ -6223,20 +6240,40 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </select>
                   </label>
                   <div className="rounded-lg border border-[#c8d7e8] bg-[#f3f7fc] px-3 py-2" aria-live="polite" data-testid="offer-approved-position">
-                    <p className="text-[11px] font-bold text-[#315a84]">Approved position</p>
-                    <p className="mt-1 text-sm font-bold text-[#102a43]">{offerCreationRole?.title||'Select an eligible candidate'}</p>
+                    <p className="text-xs font-bold normal-case tracking-normal" style={{color:'#173c70',WebkitTextFillColor:'#173c70'}}>Approved position</p>
+                    <p className="mt-1 text-sm font-bold" style={{color:offerCreationRole?'#102a43':offerCreationFailed?'#9f1239':'#425a73',WebkitTextFillColor:offerCreationRole?'#102a43':offerCreationFailed?'#9f1239':'#425a73'}}>
+                      {offerCreationRole?.title||(offerCreationFailed?'Position verification unavailable':'Choose a selected candidate')}
+                    </p>
                     {offerCreationRole&&<p className="mt-1 break-all text-xs text-[#425a73]">Requisition {offerCreationRole.id} · Approved by EOS</p>}
                   </div>
                 </div>
                 {!offerCreationReady
-                  ? <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
-                      <p className="text-xs font-semibold text-amber-950">{datasetReadStates.offers?.status===HR_READ_STATE.ACCESS_DENIED?'Offer read denied by EOS.'
-                        :datasetReadStates.offers?.status===HR_READ_STATE.AUTHENTICATION_REQUIRED?'Sign in to verify offers.'
-                        :'Offer creation is locked until offers, candidates and approved requisitions are verified.'}</p>
-                      {datasetReadStates.offers?.errorCode&&<span className="text-[11px] font-bold text-amber-950">EOS: {datasetReadStates.offers.errorCode}</span>}
-                      {![HR_READ_STATE.ACCESS_DENIED,HR_READ_STATE.AUTHENTICATION_REQUIRED].includes(datasetReadStates.offers?.status)&&
+                  ? <div role={offerCreationFailed?'alert':'status'} data-testid="offer-source-status" data-tone={offerCreationFailed?'unavailable':'pending'}
+                      className={'mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 '+(offerCreationFailed
+                        ?'border-rose-300 bg-rose-50 text-rose-950'
+                        :'border-amber-300 bg-amber-50 text-amber-950')}>
+                      <div className="flex min-w-0 flex-1 items-start gap-2">
+                        <span aria-hidden="true" className="mt-0.5 shrink-0 text-sm font-bold"
+                          style={{color:offerCreationFailed?'#9f1239':'#92400e',WebkitTextFillColor:offerCreationFailed?'#9f1239':'#92400e'}}>
+                          {offerCreationFailed?'!':'…'}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold"
+                            style={{color:offerCreationFailed?'#881337':'#78350f',WebkitTextFillColor:offerCreationFailed?'#881337':'#78350f'}}>
+                            {offerCreationFailed?'Offer preparation unavailable':'Checking offer sources'}
+                          </p>
+                          <p className="mt-0.5 text-xs font-medium"
+                            style={{color:offerCreationFailed?'#881337':'#78350f',WebkitTextFillColor:offerCreationFailed?'#881337':'#78350f'}}>
+                            {offerCreationBlockReason}
+                          </p>
+                        </div>
+                      </div>
+                      {offerSourceDenied.length===0&&offerSourceAuthentication.length===0&&
                         <button type="button" onClick={()=>{hrService.retryHiringOffersSource();void loadDashboard();}} disabled={isRefreshing}
-                          className="min-h-9 rounded-lg border border-amber-700 bg-white px-3 text-xs font-bold text-amber-950 disabled:opacity-50">{isRefreshing?'Checking…':'Retry sources'}</button>}
+                          className={'min-h-9 rounded-lg border bg-white px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 '+(offerCreationFailed?'border-rose-500 text-rose-900 focus-visible:outline-rose-700':'border-amber-700 text-amber-950 focus-visible:outline-amber-700')}
+                          style={{color:offerCreationFailed?'#881337':'#78350f',WebkitTextFillColor:offerCreationFailed?'#881337':'#78350f'}}>
+                          {isRefreshing?'Checking…':'Retry sources'}
+                        </button>}
                     </div>
                   : offerReadyCandidates.length===0
                     ? <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#c8d7e8] bg-[#f6f9fd] px-3 py-2">
@@ -6255,13 +6292,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <div className="min-w-0">
                     <h4 className="text-base font-bold text-[#102a43]">Offer register</h4>
                     <p className="mt-1 text-xs font-medium leading-5 text-[#425a73]">Select an offer to inspect its governed lifecycle, source evidence and next permitted action.</p>
-                    <p className="mt-0.5 text-xs text-[#425a73]">
+                    <p className="mt-0.5 text-xs font-semibold" style={{color:offersPageVerified?'#425a73':offerCreationFailed?'#9f1239':'#425a73',WebkitTextFillColor:offersPageVerified?'#425a73':offerCreationFailed?'#9f1239':'#425a73'}}>
                       {offersPageVerified
                         ?`${datasets.offers.total} matching authorized ${datasets.offers.total===1?'offer':'offers'} · ${offerVisibleRows.length} on this page`
                         :datasetReadStates.offers?.status===HR_READ_STATE.ACCESS_DENIED?'Offer records denied by EOS'
                           :datasetReadStates.offers?.status===HR_READ_STATE.AUTHENTICATION_REQUIRED?'Sign in to view offers'
-                          :datasetReadStates.offers?.status===HR_READ_STATE.SOURCE_UNAVAILABLE?'Offer source unavailable'
-                          :'Verifying authorized offer records…'}
+                          :datasetReadStates.offers?.status===HR_READ_STATE.SOURCE_UNAVAILABLE?'Offer records unavailable'
+                          :'Verifying offer records…'}
                     </p>
                   </div>
                   {offersPageVerified&&<div className="flex max-w-full items-center gap-2 overflow-x-auto whitespace-nowrap pb-1" aria-label="Offer status filters">
@@ -6513,7 +6550,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                             }} className="mt-3 min-h-10 rounded-lg border border-[#b8cbe0] px-4 text-xs font-bold text-[#173c70] hover:bg-blue-50">Clear filters</button>
                           : null}
                       </div>
-                    : <p role="status" className="px-4 py-5 text-xs font-semibold text-[#425a73]">Awaiting authorized EOS offer readback. No offer records are inferred.</p>}
+                    : <p role="status" className="px-4 py-5 text-xs font-semibold text-[#425a73]">Offer records will appear here when the source is available.</p>}
                 {offersPageVerified && (datasets.offers.total>0||activeDataset.offset>0||activeDataset.hasMore) &&
                   <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-[#f8fafc] px-4 py-3" aria-label="Offer page navigation">
                     <p className="text-xs text-[#425a73]">Page {currentPage} of {totalPages} · {offerVisibleRows.length} visible of {datasets.offers.total} matching authorized records</p>
@@ -7338,7 +7375,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR
+ * VERSION: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
