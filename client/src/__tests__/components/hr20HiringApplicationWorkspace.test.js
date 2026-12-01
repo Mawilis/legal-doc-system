@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT
+ * VERSION: v1.6.1-HR20-COMPACT-SOURCE-ASSERTIONS
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT certifies condensed navigation, accessible stage colors and capitalized department names.
+ * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
+ * CHANGELOG: v1.6.1-HR20-COMPACT-SOURCE-ASSERTIONS certifies condensed navigation, accessible stage colors and capitalized department names.
  * HISTORICAL CHANGELOG: v1.5.1-HR20-ROLE-INK-CERT certifies candidate-list title contrast against inherited legacy text fill.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-ON-DEMAND-ACTIVITY-UX-CERT protects compact candidate details and on-demand source status diagnostics without inventing activity.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-RECRUITER-FIRST-CONTRACT protects recruiter-facing labels, hidden backend IDs and advanced exact-search disclosure without weakening canonical source actions.
@@ -195,7 +196,7 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('More applicants available');
     expect(source).toContain("recruitingRole?.title||'Not available'");
     expect(source).toContain('Source revision');
-    expect(source).toContain('Offers not yet available');
+    expect(source).toContain("onClick={()=>changeTab('offers')}");
     expect(source).toContain('No matching applications on this page');
     expect(source).toContain('no candidate status has changed');
   });
@@ -203,7 +204,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT
+ * VERSION: v1.6.1-HR20-COMPACT-SOURCE-ASSERTIONS
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
