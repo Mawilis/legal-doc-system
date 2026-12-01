@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed offer funding and vacancy commitment registry.
-VERSION: v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE
+VERSION: v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK
 AUTHORITY: WILSY OS Core Governance; financial budget approval originates only
            from an independently authorized employer Finance source.
 EPITOME: Fail-closed, same-transaction source checks and atomic cash-free
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring decision sources; consumes
                          Finance allocation/approval evidence, never provisions it.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE — Bind policy SHA3-512 to reserved terms and block changed or expired allocation at dispatch.
+CHANGELOG: v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK — Bind every approval and dispatch to a current independently issued Finance controller delegation and deny revocation or expiry.
+HISTORICAL CHANGELOG: v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE — Bind policy SHA3-512 to reserved terms and block changed or expired allocation at dispatch.
 HISTORICAL CHANGELOG: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS — Bind one allocation per current approved headcount requisition and prevent release beyond authorized budget and FTE ceilings.
 HISTORICAL CHANGELOG: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY — Enforce active budget reservations and nonrevoked Finance approval on dispatch.
 HISTORICAL CHANGELOG: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION — Normalize default PyMongo BSON UTC dates while rejecting ambiguous caller timestamps.
@@ -43,12 +44,13 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistryError,
 )
 
-VERSION = "v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE"
+VERSION = "v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK"
 ALLOCATIONS = "wilsy_hr_offer_budget_allocations"
 FINANCE_DECISIONS = "wilsy_hr_offer_finance_decisions"
 RESERVATIONS = "wilsy_hr_offer_funding_reservations"
 EVENTS = "wilsy_hr_offer_funding_events"
 OFFERS = "wilsy_hr_employment_offers"
+DELEGATIONS = "wilsy_hr_offer_finance_delegations"
 TERMINAL_RELEASE_STATUSES = frozenset({"REJECTED", "DECLINED", "WITHDRAWN", "EXPIRED"})
 _PERIODS = {"MONTHLY": 12, "ANNUAL": 1, "WEEKLY": 52, "FORTNIGHTLY": 26}
 
@@ -147,6 +149,7 @@ class OfferFinanceCommitmentRegistry:
         self.reservations = database[RESERVATIONS]
         self.events = database[EVENTS]
         self.offers = database[OFFERS]
+        self.delegations = database[DELEGATIONS]
         self.headcount = HeadcountRequisitionRegistry(database[HEADCOUNT_COLLECTION], database[HEADCOUNT_EVENTS])
 
     def ensure_indexes(self) -> None:
@@ -256,7 +259,23 @@ class OfferFinanceCommitmentRegistry:
                 raise OfferFundingConflict("OFFER_FINANCE_DECISION_MAKER_CHECKER_CONFLICT")
             _id(decision.get("delegation_reference"), "OFFER_FINANCE_DELEGATION_REQUIRED")
             _id(allocation.get("budget_authority_reference"), "OFFER_FINANCE_BUDGET_EVIDENCE_REQUIRED")
+            delegation = self.delegations.find_one({
+                "tenant_id": tenant,
+                "delegation_id": decision.get("delegation_reference"),
+                "controller_principal_id": finance,
+                "currency": offer.terms.currency,
+                "status": "ACTIVE",
+            }, session=session)
+            if delegation is None or _persisted_utc(
+                delegation.get("valid_until"), "OFFER_FINANCE_DELEGATION_EXPIRY_INVALID",
+            ) <= now:
+                raise OfferFundingConflict("OFFER_FINANCE_DELEGATION_REVOKED_OR_EXPIRED")
             max_delegation = _amount(decision.get("delegated_limit_minor"), "OFFER_FINANCE_DELEGATION_LIMIT_REQUIRED", positive=True)
+            if max_delegation > _amount(
+                delegation.get("delegated_limit_minor"),
+                "OFFER_FINANCE_CURRENT_DELEGATION_LIMIT_INVALID", positive=True,
+            ):
+                raise OfferFundingConflict("OFFER_FINANCE_DELEGATION_LIMIT_REVOKED")
             lower = _amount(policy.get("base_annual_min_minor"), "OFFER_FINANCE_BAND_MIN_REQUIRED", positive=True)
             upper = _amount(policy.get("base_annual_max_minor"), "OFFER_FINANCE_BAND_MAX_REQUIRED", positive=True)
             policy_sha3_512 = sha3_512(json.dumps(
@@ -329,6 +348,16 @@ class OfferFinanceCommitmentRegistry:
             }, session=session)
             if approval is None:
                 raise OfferFundingConflict("OFFER_FINANCE_APPROVAL_REVOKED")
+            delegation = self.delegations.find_one({
+                "tenant_id": tenant,
+                "delegation_id": approval.get("delegation_reference"),
+                "controller_principal_id": approval.get("approver_principal_id"),
+                "currency": row.get("currency"), "status": "ACTIVE",
+            }, session=session)
+            if delegation is None or _persisted_utc(
+                delegation.get("valid_until"), "OFFER_FINANCE_DELEGATION_EXPIRY_INVALID",
+            ) <= now:
+                raise OfferFundingConflict("OFFER_FINANCE_DELEGATION_REVOKED_OR_EXPIRED")
             if _persisted_utc(approval.get("valid_until"), "OFFER_FINANCE_DECISION_EXPIRY_INVALID") <= now:
                 raise OfferFundingConflict("OFFER_FINANCE_DECISION_EXPIRED")
             allocation = self.allocations.find_one({
@@ -436,7 +465,7 @@ class OfferFinanceCommitmentRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_finance_commitments.py
-# VERSION: v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE
+# VERSION: v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK
 # AUTHORITY BOUNDARY: Only independently authorized Finance approval evidence
 #                     can fund an approved offer; no Finance grants are minted.
 # TENANT POSTURE: Exact tenant for every allocation, decision, offer and event.
