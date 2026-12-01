@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed offer funding and vacancy commitment registry.
-VERSION: v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK
+VERSION: v1.3.1-HR18-FULL-TRANSACTION-WRITE-CONFLICT-RETRY
 AUTHORITY: WILSY OS Core Governance; financial budget approval originates only
            from an independently authorized employer Finance source.
 EPITOME: Fail-closed, same-transaction source checks and atomic cash-free
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring decision sources; consumes
                          Finance allocation/approval evidence, never provisions it.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK — Bind every approval and dispatch to a current independently issued Finance controller delegation and deny revocation or expiry.
+CHANGELOG: v1.3.1-HR18-FULL-TRANSACTION-WRITE-CONFLICT-RETRY — Preserve PyMongo transient labels so caller-owned with_transaction retries the entire funding/headcount/offer source transaction, not just an update.
+HISTORICAL CHANGELOG: v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK — Bind every approval and dispatch to a current independently issued Finance controller delegation and deny revocation or expiry.
 HISTORICAL CHANGELOG: v1.2.1-HR18-POLICY-FINGERPRINT-DISPATCH-GATE — Bind policy SHA3-512 to reserved terms and block changed or expired allocation at dispatch.
 HISTORICAL CHANGELOG: v1.2.0-HR18-HEADCOUNT-AND-BUDGET-CEILINGS — Bind one allocation per current approved headcount requisition and prevent release beyond authorized budget and FTE ceilings.
 HISTORICAL CHANGELOG: v1.1.0-HR18-ACTIVE-RELEASE-BOUNDARY — Enforce active budget reservations and nonrevoked Finance approval on dispatch.
@@ -44,7 +45,7 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistryError,
 )
 
-VERSION = "v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK"
+VERSION = "v1.3.1-HR18-FULL-TRANSACTION-WRITE-CONFLICT-RETRY"
 ALLOCATIONS = "wilsy_hr_offer_budget_allocations"
 FINANCE_DECISIONS = "wilsy_hr_offer_finance_decisions"
 RESERVATIONS = "wilsy_hr_offer_funding_reservations"
@@ -320,6 +321,10 @@ class OfferFinanceCommitmentRegistry:
         except DuplicateKeyError as error:
             raise OfferFundingConflict("OFFER_FINANCE_CONCURRENT_RESERVATION_CONFLICT") from error
         except PyMongoError as error:
+            # Mongo with_transaction must see the original transient label
+            # and restart the ENTIRE source+Finance decision transaction.
+            if error.has_error_label("TransientTransactionError") or error.has_error_label("UnknownTransactionCommitResult"):
+                raise
             raise OfferFundingError("OFFER_FINANCE_PERSISTENCE_UNAVAILABLE") from error
 
     def require_active(
@@ -382,6 +387,10 @@ class OfferFinanceCommitmentRegistry:
         except OfferFundingError:
             raise
         except PyMongoError as error:
+            # Mongo with_transaction must see the original transient label
+            # and restart the ENTIRE source+Finance decision transaction.
+            if error.has_error_label("TransientTransactionError") or error.has_error_label("UnknownTransactionCommitResult"):
+                raise
             raise OfferFundingError("OFFER_FINANCE_PERSISTENCE_UNAVAILABLE") from error
 
     def release(
@@ -445,6 +454,10 @@ class OfferFinanceCommitmentRegistry:
         except OfferFundingError:
             raise
         except PyMongoError as error:
+            # Mongo with_transaction must see the original transient label
+            # and restart the ENTIRE source+Finance decision transaction.
+            if error.has_error_label("TransientTransactionError") or error.has_error_label("UnknownTransactionCommitResult"):
+                raise
             raise OfferFundingError("OFFER_FINANCE_PERSISTENCE_UNAVAILABLE") from error
 
     def _event(self, *, evidence: dict[str, Any], action: str,
@@ -465,7 +478,7 @@ class OfferFinanceCommitmentRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_finance_commitments.py
-# VERSION: v1.3.0-HR18-LIVE-FINANCE-DELEGATION-RECHECK
+# VERSION: v1.3.1-HR18-FULL-TRANSACTION-WRITE-CONFLICT-RETRY
 # AUTHORITY BOUNDARY: Only independently authorized Finance approval evidence
 #                     can fund an approved offer; no Finance grants are minted.
 # TENANT POSTURE: Exact tenant for every allocation, decision, offer and event.
