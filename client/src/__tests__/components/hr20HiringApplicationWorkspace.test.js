@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.12.1-HR20-INTERVIEW-STANDARDS-ONRAMP-CERT
+ * VERSION: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.12.1-HR20-INTERVIEW-STANDARDS-ONRAMP-CERT certifies the governed approved-plan onramp when no standards permit interview booking.
+ * CHANGELOG: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT distinguishes stage candidates from actual scheduled interviews.
+ * HISTORICAL CHANGELOG: v1.12.1-HR20-INTERVIEW-STANDARDS-ONRAMP-CERT certifies the governed approved-plan onramp when no standards permit interview booking.
  * HISTORICAL CHANGELOG: v1.12.0-HR20-GENERATED-SCREENING-INTERVIEW-CERT verifies reviewer-authored screening generation, staleness invalidation and session-first interview scheduling.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT verifies evidence type guidance and source-backed session-first interview scheduling.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-MISSING-CUSTODY-STOP verifies a registered-custody 404 halts repeated GET and keeps the document unverified.
@@ -214,6 +215,8 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("setHiringFocusedCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id})");
     expect(source).toContain("onRecordScorecard={()=>beginHiringCommand('candidateScorecard',item)}");
     expect(source).not.toContain("next:'Record interview outcome'");
+    expect(source).toContain("id:'INTERVIEW',label:'Interview stage',count:hiringLocalStageCounts.INTERVIEW||0");
+    expect(source).not.toContain("id:'INTERVIEW',label:'Interviews',count:");
     expect(operations).toContain('setExpanded(page.items.length===0)');
     expect(operations).toContain('No interview has been initiated.');
     expect(operations).toContain("record.status==='IN_PROGRESS'");
