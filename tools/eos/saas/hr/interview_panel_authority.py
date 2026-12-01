@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview panel current-authority preflight.
-VERSION: v1.1.0-HR19-CAPACITY-GRANT-CONJUNCTION
+VERSION: v1.2.0-HR19-SCORER-ROLE-CURRENTNESS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify each panel principal's current exact-tenant global principal,
     membership, business capacity, and independently held read-grant assignment.
@@ -8,7 +8,7 @@ COLLABORATION / OWNERSHIP: Interview HTTP router within the same source Mongo
     transaction; canonical principal, membership, business-capacity and role
     assignment repositories remain read-only institutional authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-CAPACITY-GRANT-CONJUNCTION links compatible current capacity to the corresponding active granting role, refusing cross-capacity leakage.\nHISTORICAL CHANGELOG: v1.0.0-HR19-PANEL-IAM-ADMISSION adds exact tenant and source
+CHANGELOG: v1.2.0-HR19-SCORER-ROLE-CURRENTNESS admits only current HR Manager reviewers who actually hold the existing candidate-interview transition permission; HR Director remains independent checker, not implicitly a scorer.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CAPACITY-GRANT-CONJUNCTION links compatible current capacity to the corresponding active granting role, refusing cross-capacity leakage.\nHISTORICAL CHANGELOG: v1.0.0-HR19-PANEL-IAM-ADMISSION adds exact tenant and source
     capacity/assignment validation for admitted HR reviewer assignments without
     inventing tenant_interviewer IAM grants or broadening current permissions.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -47,10 +47,9 @@ from tools.eos.auth.role_assignment_repository import (
 from tools.eos.auth.role_assignment import RoleAssignmentStatus
 from tools.eos.auth.roles import get_roles_granting_permission
 
-VERSION = "v1.1.0-HR19-CAPACITY-GRANT-CONJUNCTION"
+VERSION = "v1.2.0-HR19-SCORER-ROLE-CURRENTNESS"
 _ROLE_CAPACITY = {
     "HR_MANAGER": frozenset({"tenant_hr_manager"}),
-    "HR_DIRECTOR": frozenset({"tenant_hr_director"}),
 }
 # Only currently defined static roles with an explicit candidate read grant
 # may be considered. New interviewer role capabilities require separate IAM
@@ -136,7 +135,7 @@ def verify_interview_panel(
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_panel_authority.py
-# VERSION: v1.1.0-HR19-CAPACITY-GRANT-CONJUNCTION
+# VERSION: v1.2.0-HR19-SCORER-ROLE-CURRENTNESS
 # AUTHORITY BOUNDARY: Read-only current role/capacity/assignment preflight, no grants.
 # TENANT POSTURE: Exact-tenant current source lookups and caller transaction.
 # FAIL-CLOSED POSTURE: Missing/revoked/foreign reviewer denies without disclosure.
