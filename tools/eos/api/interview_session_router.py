@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.0.0-HR19-INTERVIEW-ROUTES
+VERSION: v1.1.0-HR19-SCORECARD-GATED-COMPLETION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -49,13 +49,17 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistryError, COLLECTION as HEADCOUNT_COLLECTION,
     EVENT_COLLECTION as HEADCOUNT_EVENTS,
 )
+from tools.eos.saas.hr.interview_scorecard_registry import (
+    InterviewScorecardRegistry, InterviewScorecardError,
+    COLLECTION as SCORECARD_COLLECTION, EVENT_COLLECTION as SCORECARD_EVENTS,
+)
 from tools.eos.saas.hr.interview_session_registry import (
     InterviewSessionRegistry, InterviewSessionError, InterviewSessionConflict,
     InterviewSessionNotFound, COLLECTION as SESSION_COLLECTION,
     EVENT_COLLECTION as SESSION_EVENTS,
 )
 
-VERSION = "v1.0.0-HR19-INTERVIEW-ROUTES"
+VERSION = "v1.1.0-HR19-SCORECARD-GATED-COMPLETION"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -293,6 +297,33 @@ async def transition_interview(
             expected_revision=current["candidate_revision"],
             requisition_id=current["requisition_id"], tx=tx,
         )
+        if body.target_status == "COMPLETED":
+            db = get_database()
+            if db is None:
+                raise HTTPException(status_code=503, detail="INTERVIEW_SCORECARD_SOURCE_UNAVAILABLE")
+            row = db[SCORECARD_COLLECTION].find_one({
+                "tenant_id": context.tenant_id,
+                "candidate_id": candidate_id,
+                "candidate_revision": current["candidate_revision"],
+                "reviewer_principal_id": context.identity.identity_id,
+            }, session=tx)
+            if row is None:
+                raise HTTPException(status_code=409, detail="INTERVIEW_CURRENT_REVIEWER_SCORECARD_REQUIRED")
+            scorecards = InterviewScorecardRegistry(
+                db[SCORECARD_COLLECTION], db[SCORECARD_EVENTS],
+            )
+            try:
+                verified = scorecards.get(
+                    tenant_id=context.tenant_id, candidate_id=candidate_id,
+                    scorecard_id=row["scorecard_id"], session=tx,
+                )
+            except (InterviewScorecardError, KeyError) as error:
+                raise HTTPException(
+                    status_code=409, detail="INTERVIEW_SCORECARD_PROOF_INVALID",
+                ) from error
+            if (verified["candidate_revision"] != current["candidate_revision"]
+                    or verified["reviewer_principal_id"] != context.identity.identity_id):
+                raise HTTPException(status_code=409, detail="INTERVIEW_SCORECARD_SOURCE_MISMATCH")
         return sessions.transition(
             tenant_id=context.tenant_id, interview_id=interview_id,
             expected_revision=body.expected_revision,
@@ -310,7 +341,7 @@ async def transition_interview(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.0.0-HR19-INTERVIEW-ROUTES
+# VERSION: v1.1.0-HR19-SCORECARD-GATED-COMPLETION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
