@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.21.0-HR18-SEMANTIC-STATUS-CONTRAST-CERT
+ * VERSION: v1.21.1-HR18-TASK-FIRST-INHERITANCE-REGRESSION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.21.0-HR18-SEMANTIC-STATUS-CONTRAST-CERT protects high-contrast candidate labels, red denied/unavailable versus amber pending, scope-specific source explanation and no exposed backend code in the Offers workbench.\n * HISTORICAL CHANGELOG: v1.20.3-HR18-SOURCE-RETRY-AND-NO-INFERENCE-CERT certifies explicit user-requested source retry and the actual fail-closed source-readiness explanation, not retired static copy.\n * HISTORICAL CHANGELOG: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT binds source-authorization denial to exact displayed EOS copy while keeping denied creation disabled.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-CURRENT-SELECTOR-AUTHORITY-CERT asserts actual guarded selected-candidate command and the current EOS-denial/verified-page UI copy, without loosening source or maker-checker checks.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT certifies the primary candidate picker remains locked until independent authoritative offers, candidate and approved requisition reads; preserves source paging, denial and maker-checker assertions.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
+ * CHANGELOG: v1.21.1-HR18-TASK-FIRST-INHERITANCE-REGRESSION checks scoped CSS !important override of inherited gold/uppercase selected-candidate labels, WCAG red unavailable and amber pending, no raw error code, with semantic state and authorisation unchanged.\n * HISTORICAL CHANGELOG: v1.21.0-HR18-SEMANTIC-STATUS-CONTRAST-CERT protects high-contrast candidate labels, red denied/unavailable versus amber pending, scope-specific source explanation and no exposed backend code in the Offers workbench.\n * HISTORICAL CHANGELOG: v1.20.3-HR18-SOURCE-RETRY-AND-NO-INFERENCE-CERT certifies explicit user-requested source retry and the actual fail-closed source-readiness explanation, not retired static copy.\n * HISTORICAL CHANGELOG: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT binds source-authorization denial to exact displayed EOS copy while keeping denied creation disabled.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-CURRENT-SELECTOR-AUTHORITY-CERT asserts actual guarded selected-candidate command and the current EOS-denial/verified-page UI copy, without loosening source or maker-checker checks.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT certifies the primary candidate picker remains locked until independent authoritative offers, candidate and approved requisition reads; preserves source paging, denial and maker-checker assertions.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
  * HISTORICAL CHANGELOG: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT certifies ten-stage source truth and distinct verification semantics.\n * HISTORICAL CHANGELOG: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST certifies source filters across EOS transport.\n * HISTORICAL CHANGELOG: v1.17.0-HR18-EXACT-BUSINESS-FACETS-CERT certifies supported real offer facets.\n * HISTORICAL CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT distinguishes denial, authentication and unavailable source.
  * HISTORICAL CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT rejects same-person offer approval UI.
  * HISTORICAL CHANGELOG: v1.15.1-HR18-CANONICAL-OFFER-TERMS-CERT reads nested EOS offer.terms.
@@ -63,6 +63,34 @@ const ratio=(foreground,background)=>{
   const a=luminosity(foreground),b=luminosity(background);
   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
 };
+
+describe('HR18 task-first offer selection status and WebKit contrast',()=>{
+  it('does not allow inherited gold on the actual selected-candidate label and disabled picker',()=>{
+    const label=css.match(/\.peopleSurface \[data-testid="offer-next-task"\] label\[for="wilsy-offer-selected-candidate"\] > span \{([^}]+)\}/)?.[1];
+    const disabled=css.match(/\.peopleSurface \[data-testid="offer-next-task"\] #wilsy-offer-selected-candidate:disabled \{([^}]+)\}/)?.[1];
+    expect(label).toBeTruthy();
+    expect(disabled).toBeTruthy();
+    expect(label).toContain('color: #173451 !important');
+    expect(label).toContain('-webkit-text-fill-color: #173451 !important');
+    expect(disabled).toContain('-webkit-text-fill-color: #334155 !important');
+    expect(label).toContain('text-transform: none !important');
+    expect(ratio('#173451','#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('#334155','#eaf0f7')).toBeGreaterThanOrEqual(4.5);
+  });
+  it('renders unavailable/denied in readable red and pending verification in amber, never backend codes',()=>{
+    expect(dashboard).toContain("data-tone={offerCreationFailed?'unavailable':'pending'}");
+    expect(dashboard).toContain("role={offerCreationFailed?'alert':'status'}");
+    const red=css.match(/\[data-testid="offer-source-status"\]\[data-tone="unavailable"\] :is\(p,span\) \{([^}]+)\}/)?.[1];
+    const amber=css.match(/\[data-testid="offer-source-status"\]\[data-tone="pending"\] :is\(p,span\) \{([^}]+)\}/)?.[1];
+    expect(red).toContain('-webkit-text-fill-color: #881337 !important');
+    expect(amber).toContain('-webkit-text-fill-color: #78350f !important');
+    expect(ratio('#881337','#fff')).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('#78350f','#fff')).toBeGreaterThanOrEqual(4.5);
+    expect(dashboard).not.toContain('EOS: {datasetReadStates.offers.errorCode}');
+    expect(dashboard).toContain('offerSourceUnavailable.map(source=>source.label)');
+    expect(dashboard).toContain('offerSourceDenied.map(source=>source.label)');
+  });
+});
 
 describe('HR18 Offers light-surface high contrast regression',()=>{
   it('preserves readable navy heading and form labels against white, never inherited gold',()=>{
@@ -549,7 +577,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.21.0-HR18-SEMANTIC-STATUS-CONTRAST-CERT
+ * VERSION: v1.21.1-HR18-TASK-FIRST-INHERITANCE-REGRESSION
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
