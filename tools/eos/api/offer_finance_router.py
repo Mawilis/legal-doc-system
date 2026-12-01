@@ -1,5 +1,5 @@
 """TITLE: WILSY HR18 authenticated employer-offer Finance authority API.
-VERSION: v1.0.1-HR18-CANONICAL-SOURCE-UTC
+VERSION: v1.1.0-HR18-FINANCE-TASK-ALLOCATION-READBACK
 AUTHORITY: WILSY OS Core Governance; exact EOS tenant/role IAM at every operation.
 EPITOME: Source-backed delegation, budget preparation/independent approval,
          offer affordability decision, revocation and actionable Finance queue.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/of
 COLLABORATION / OWNERSHIP: Mounted only by EOS hiring_lifecycle_router; produces
                          sources consumed by OfferFinanceCommitmentRegistry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.1-HR18-CANONICAL-SOURCE-UTC normalizes canonical offer ISO timestamps and shares Finance delegation collection identifier with the commitment registry.
+CHANGELOG: v1.1.0-HR18-FINANCE-TASK-ALLOCATION-READBACK attaches current exact-requisition approved allocation identity to Finance offer review task; absent funding stays visibly blocked.
+HISTORICAL CHANGELOG: v1.0.1-HR18-CANONICAL-SOURCE-UTC normalizes canonical offer ISO timestamps and shares Finance delegation collection identifier with the commitment registry.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-AUTHORITY-WORKSPACE introduces three distinct
            authenticated authority gates, majority-transacted Finance evidence
            and bounded, source-owned action queue.
@@ -556,11 +557,16 @@ def finance_work_queue(
                 "tenant_id": tenant, "offer_id": o["offer_id"], "offer_revision": o["revision"],
             }, {"_id": 1}, session=tx):
                 continue
+            allocation = db[ALLOCATIONS].find_one({
+                "tenant_id": tenant, "requisition_id": o["requisition_id"],
+                "status": "APPROVED",
+            }, {"_id": 0, "allocation_id": 1}, session=tx)
             due = _source_time(o["submitted_at"]) if o.get("submitted_at") else now
             items.append({
                 "work_item_id": "FINANCE:OFFER:" + o["offer_id"],
                 "kind": "HR_FINANCE_OFFER_REVIEW", "status": "PENDING_ACTION",
                 "offer_id": o["offer_id"], "requisition_id": o["requisition_id"],
+                "allocation_id": allocation["allocation_id"] if allocation else None,
                 "revision": o["revision"],
                 "submitted_at": due.isoformat(),
                 "due_at": (due + timedelta(days=2)).isoformat(),
@@ -577,7 +583,7 @@ def finance_work_queue(
 
 
 # ARTIFACT: tools/eos/api/offer_finance_router.py
-# VERSION: v1.0.1-HR18-CANONICAL-SOURCE-UTC
+# VERSION: v1.1.0-HR18-FINANCE-TASK-ALLOCATION-READBACK
 # AUTHORITY BOUNDARY: Owner budget proposal/delegation and independently assigned
 #                     Finance controller budget/offer decisions never merge.
 # TENANT POSTURE: Exact active authenticated tenant; no caller-controlled scope.
