@@ -1,11 +1,12 @@
 """TITLE: WILSY HR18 candidate signing custody and response real-Mongo certification.
-VERSION: v1.1.0-COMPOSED-CANDIDATE-CUSTODY-CERT
+VERSION: v1.2.0-SIGNED-DECLINE-REAL-MONGO-FUNDING-RELEASE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify independently approved signer, protected response bytes, exact tenant and signed accept/decline persisted EOS event.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_candidate_signing_custody_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 signing custody, canonical offer registry, signed candidate response command and real replica-set CI.
-CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.1.0-COMPOSED-CANDIDATE-CUSTODY-CERT verifies the candidate-capacity enrollment and protected signer artifact in the SAME real Mongo transaction as canonical offer accept/decline and event persistence.\nHISTORICAL CHANGELOG: v1.0.2-SIGNER-FIXTURE-SCOPE fixes ephemeral signer fixture scope.\nHISTORICAL CHANGELOG: v1.0.1-BOTH-SIGNED-DECISIONS-CERT certifies both signed response decisions.\nHISTORICAL CHANGELOG: v1.0.0-SIGNING-CUSTODY-TRANSACTION-CERT established signer trust, tenant and object digest checks.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.2.0-SIGNED-DECLINE-REAL-MONGO-FUNDING-RELEASE tests signed candidate decline and source-funded FTE and money release in the same Mongo majority transaction, and no release on acceptance or unauthorized Owner.
+HISTORICAL CHANGELOG: v1.1.0-COMPOSED-CANDIDATE-CUSTODY-CERT verifies the candidate-capacity enrollment and protected signer artifact in the SAME real Mongo transaction as canonical offer accept/decline and event persistence.\nHISTORICAL CHANGELOG: v1.0.2-SIGNER-FIXTURE-SCOPE fixes ephemeral signer fixture scope.\nHISTORICAL CHANGELOG: v1.0.1-BOTH-SIGNED-DECISIONS-CERT certifies both signed response decisions.\nHISTORICAL CHANGELOG: v1.0.0-SIGNING-CUSTODY-TRANSACTION-CERT established signer trust, tenant and object digest checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECT Act.
 SECURITY / PRIVACY POSTURE: Ephemeral keys; no production emails, identity records, external signing provider or candidate signatures.
 TENANT BOUNDARY: Exact tenant, offer revision, candidate principal, signer source and protected response artifact digest.
@@ -37,6 +38,9 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
 )
 from tools.eos.saas.hr.offer_candidate_portal_invitation import OfferPortalInvitationRegistry
 from tools.eos.saas.hr import offer_candidate_response_command as response_module
+from tools.eos.saas.hr.offer_finance_commitments import (
+    OfferFinanceCommitmentRegistry, ALLOCATIONS, RESERVATIONS, EVENTS as FINANCE_EVENTS,
+)
 
 HELPERS = runpy.run_path("tests/unit/test_hr18_offer_candidate_response_command.py")
 NOW = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
@@ -187,6 +191,28 @@ def test_signed_provider_custody_certifies_canonical_transaction(custody, monkey
     assert evidence.response.decision == decision
     monkeypatch.setattr(response_module, "authorize_candidate_offer_review",
         lambda **kwargs: {"review_admitted": True, "candidate_id": source.candidate_id})
+    # Decline must release a genuine currently RESERVED funding encumbrance.
+    # Synthetic Finance records are deliberately scoped to this disposable DB;
+    # no real company budget or IAM is created.
+    finance = OfferFinanceCommitmentRegistry(database)
+    finance.ensure_indexes()
+    if decision == "DECLINE":
+        database[ALLOCATIONS].insert_one({
+            "tenant_id": source.tenant_id,
+            "allocation_id": "ALLOC-SIGNER-CUSTODY",
+            "requisition_id": "REQ-SIGNER-CUSTODY",
+            "approved_budget_minor": 12000, "authorized_fte": 1,
+            "available_minor": 0, "available_fte": 0, "revision": 1,
+            "status": "APPROVED",
+        })
+        database[RESERVATIONS].insert_one({
+            "tenant_id": source.tenant_id, "offer_id": source.offer_id,
+            "allocation_id": "ALLOC-SIGNER-CUSTODY",
+            "requisition_id": "REQ-SIGNER-CUSTODY",
+            "offer_revision": source.offer_revision - 1,
+            "currency": "ZAR", "reserved_total_minor": 12000,
+            "reserved_fte": 1, "status": "RESERVED", "revision": 1,
+        })
     invitations = OfferPortalInvitationRegistry(
         database[OfferPortalInvitationRegistry.COLLECTION],
     )
@@ -198,7 +224,8 @@ def test_signed_provider_custody_certifies_canonical_transaction(custody, monkey
                 database[CandidatePortalSessionAdmission.COLLECTION],
             ),
             signer_custody=resolver,
-            registry=registry, invitation_registry=invitations,
+            registry=registry, finance_commitment_registry=finance,
+            invitation_registry=invitations,
             invitation_token="SYNTHETIC-NO-AUTH-TOKEN-000000001",
             signing_evidence_reference=REFERENCE,
             independent_identity_attestation={},
@@ -214,6 +241,23 @@ def test_signed_provider_custody_certifies_canonical_transaction(custody, monkey
     assert stored["status"] == ("ACCEPTED" if decision == "ACCEPT" else "DECLINED")
     payload = stored["acceptance"] if decision == "ACCEPT" else stored["decline_evidence"]
     assert payload["evidence_fingerprint"] == DIGEST
+    if decision == "DECLINE":
+        assert database[RESERVATIONS].find_one({
+            "tenant_id": source.tenant_id, "offer_id": source.offer_id,
+        })["status"] == "RELEASED"
+        assert database[ALLOCATIONS].find_one({
+            "tenant_id": source.tenant_id,
+        })["available_minor"] == 12000
+        assert database[ALLOCATIONS].find_one({
+            "tenant_id": source.tenant_id,
+        })["available_fte"] == 1
+        assert database[FINANCE_EVENTS].count_documents({
+            "tenant_id": source.tenant_id, "action": "RELEASED",
+        }) == 1
+    else:
+        assert database[RESERVATIONS].count_documents({
+            "tenant_id": source.tenant_id,
+        }) == 0
     assert database[EVENT_COLLECTION].count_documents({
         "tenant_id": source.tenant_id, "aggregate_id": source.offer_id,
         "action": "OFFER_ACCEPTED" if decision == "ACCEPT" else "OFFER_DECLINED",
@@ -281,6 +325,7 @@ def test_owner_capacity_is_denied_even_with_valid_signer_and_enrollment(custody,
                 ),
                 signer_custody=resolver,
                 registry=registry,
+                finance_commitment_registry=OfferFinanceCommitmentRegistry(database),
                 invitation_registry=OfferPortalInvitationRegistry(
                     database[OfferPortalInvitationRegistry.COLLECTION],
                 ),
@@ -298,7 +343,7 @@ def test_owner_capacity_is_denied_even_with_valid_signer_and_enrollment(custody,
     }) == 0
 
 # ARTIFACT: tests/integration/test_hr18_candidate_signing_custody_real_mongo.py
-# VERSION: v1.1.0-COMPOSED-CANDIDATE-CUSTODY-CERT
+# VERSION: v1.2.0-SIGNED-DECLINE-REAL-MONGO-FUNDING-RELEASE
 # AUTHORITY BOUNDARY: Synthetic keys and artifact bytes do not represent an admitted external signer or real candidate.
 # TENANT POSTURE: Foreign tenant and candidate principal denied; response source and immutable bytes exact-match.
 # FAIL-CLOSED POSTURE: Tampered/revoked/missing evidence or expired/self-approved trust never admits signing.
