@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 Interview Calendar Provider Isolation Certificate.
-VERSION: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT
+VERSION: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise deterministic provider contracts without OAuth credentials,
     live internet, real candidate identity or fabricated scheduling.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_interview_calendar_provider.py
 COLLABORATION / OWNERSHIP: interview_calendar_provider and HR19 workflow CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
+CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
     Google/Graph freebusy and event readback positive/negative trust.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque values, no OAuth, PII or network.
@@ -180,8 +180,72 @@ def test_forbidden_client_summary_prevents_candidate_pii_disclosure():
             window=WINDOW,correlation=CORRELATION,summary="Candidate full name")
 
 
+def test_google_reschedule_checks_prior_identity_and_new_readback():
+    next_window=CalendarWindow("2026-12-10T10:00:00+02:00",
+                               "2026-12-10T11:00:00+02:00")
+    calls=[]
+    def transport(method,url,*,body=None,headers=None):
+        calls.append((method,url))
+        if method=="PATCH":
+            assert "sendUpdates=none" in url
+            return {"id":CORRELATION[:32]}
+        window=WINDOW if not any(row[0]=="PATCH" for row in calls) else next_window
+        return {"id":CORRELATION[:32],"start":{"dateTime":window.start_utc},
+                "end":{"dateTime":window.end_utc}}
+    result=CalendarProvider(provider="GOOGLE",transport=transport).reschedule_and_readback(
+        calendar_id="reviewer@example.invalid",event_id=CORRELATION[:32],
+        correlation=CORRELATION,prior_window=WINDOW,next_window=next_window)
+    assert result["status"]=="PROVIDER_RESCHEDULE_READBACK_VERIFIED"
+    assert [x[0] for x in calls]==["GET","PATCH","GET"]
+
+
+def test_stale_reschedule_never_writes_over_provider_time():
+    calls=[]
+    def transport(method,url,*,body=None,headers=None):
+        calls.append(method)
+        return {"id":CORRELATION[:32],
+                "start":{"dateTime":"2026-12-10T05:00:00Z"},
+                "end":{"dateTime":"2026-12-10T06:00:00Z"}}
+    with pytest.raises(CalendarProviderError,match="CALENDAR_EVENT_STALE_REVISION"):
+        CalendarProvider(provider="GOOGLE",transport=transport).reschedule_and_readback(
+            calendar_id="reviewer@example.invalid",event_id=CORRELATION[:32],
+            correlation=CORRELATION,prior_window=WINDOW,next_window=WINDOW)
+    assert calls==["GET"]
+
+
+def test_microsoft_cancellation_never_claims_provider_deleted():
+    calls=[]
+    def transport(method,url,*,body=None,headers=None):
+        calls.append((method,url))
+        if method=="GET":
+            return {"id":"Opaque+Id/==","transactionId":CORRELATION}
+        return None
+    result=CalendarProvider(provider="MICROSOFT",transport=transport).request_cancellation(
+        calendar_id="reviewer@example.invalid",event_id="Opaque+Id/==",
+        correlation=CORRELATION)
+    assert result["status"]=="CANCELLATION_REQUESTED_RECONCILIATION_REQUIRED"
+    assert [row[0] for row in calls]==["GET","DELETE"]
+    assert "%2F" in calls[1][1]
+
+
+def test_google_cancellation_issues_no_attendee_notifications():
+    calls=[]
+    def transport(method,url,*,body=None,headers=None):
+        calls.append((method,url,body))
+        if method=="GET":
+            return {"id":CORRELATION[:32]}
+        return {"id":CORRELATION[:32]}
+    result=CalendarProvider(provider="GOOGLE",transport=transport).request_cancellation(
+        calendar_id="reviewer@example.invalid",event_id=CORRELATION[:32],
+        correlation=CORRELATION)
+    assert result["status"]=="CANCELLATION_REQUESTED_RECONCILIATION_REQUIRED"
+    assert calls[1][0]=="PATCH"
+    assert calls[1][2]=={"status":"cancelled"}
+    assert "sendUpdates=none" in calls[1][1]
+
+
 # ARTIFACT: tests/unit/test_hr21_interview_calendar_provider.py
-# VERSION: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT
+# VERSION: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT
 # AUTHORITY BOUNDARY: Synthetic verified provider semantics only, not OAuth or live.
 # TENANT POSTURE: No live candidate or real calendar data.
 # FAIL-CLOSED POSTURE: Network, missing IDs and spoofed readbacks denied.
