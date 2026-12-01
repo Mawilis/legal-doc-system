@@ -9,9 +9,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS
+ * VERSION: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
+ * CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
  * HISTORICAL CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
@@ -2516,6 +2516,43 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [peopleQueueFilter, setPeopleQueueFilter] = useState('all');
   const [peopleVerificationHelpOpen, setPeopleVerificationHelpOpen] = useState(false);
   const [overviewSourcesExpanded,setOverviewSourcesExpanded] = useState(false);
+  const [directorPlanQueue,setDirectorPlanQueue] = useState({
+    status:'IDLE',items:[],hasMore:false,
+  });
+
+  useEffect(() => {
+    let cancelled=false;
+    if (activeTab!=='overview' || currentCapacity!=='tenant_hr_director' || !tenantId) {
+      setDirectorPlanQueue({status:'IDLE',items:[],hasMore:false});
+      return () => {cancelled=true;};
+    }
+    setDirectorPlanQueue({status:'PENDING',items:[],hasMore:false});
+    api.get('/hr/hiring/interview-plans/pending-decisions',{
+      headers:{'X-Tenant-ID':tenantId},params:{limit:12},
+    }).then(response=>{
+      if(cancelled)return;
+      const body=response?.data;
+      if(!Array.isArray(body?.items) || body.limit!==12 || typeof body.has_more!=='boolean'
+        || body.scope!=='CURRENT_APPROVED_REQUISITIONS'
+        || body.items.some(item=>item.status!=='SUBMITTED'
+          || typeof item.plan_id!=='string'
+          || typeof item.requisition_id!=='string'
+          || typeof item.position_title!=='string'
+          || typeof item.can_request_decision!=='boolean')) {
+        setDirectorPlanQueue({status:'UNAVAILABLE',items:[],hasMore:false});
+        return;
+      }
+      setDirectorPlanQueue({status:'VERIFIED',items:body.items,hasMore:body.has_more});
+    }).catch(error=>{
+      if(cancelled)return;
+      setDirectorPlanQueue({
+        status:error?.response?.status===403?'DENIED':'UNAVAILABLE',
+        items:[],hasMore:false,
+      });
+    });
+    return ()=>{cancelled=true;};
+  },[activeTab,currentCapacity,tenantId]);
+
   const [workforceView, setWorkforceView] = useState(() => window.location.pathname === '/people/workforce/organization' ? 'organization' : 'directory');
   const [workforceOrganization, setWorkforceOrganization] = useState(null);
   const [workforceOrganizationState, setWorkforceOrganizationState] = useState('IDLE');
@@ -5481,13 +5518,38 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               {currentCapacity === 'tenant_hr_director' && <div className={styles.overviewDirectorAttention}
                 role="region" aria-label="Director interview review">
                 <div className={styles.overviewDirectorAttentionText}>
-                  <strong>Interview standards awaiting a decision?</strong>
-                  <span>Open the governed interview workspace to inspect submitted plans. Only EOS can confirm whether you are authorized to decide.</span>
+                  <strong>{directorPlanQueue.status==='VERIFIED'
+                    ? directorPlanQueue.items.length>0
+                      ? `Interview standards to review · ${directorPlanQueue.items.length}${directorPlanQueue.hasMore?'+':''}`
+                      : 'No submitted interview standards in the verified page'
+                    : directorPlanQueue.status==='DENIED' ? 'Interview approval access denied'
+                    : directorPlanQueue.status==='UNAVAILABLE' ? 'Interview approval source unavailable'
+                    : 'Checking submitted interview standards'}</strong>
+                  <span>{directorPlanQueue.status==='VERIFIED'
+                    ? directorPlanQueue.items.length>0
+                      ? 'Open a submitted standard below. Independent authorization is checked by EOS on each decision.'
+                      : 'Open interviews to prepare or inspect role standards. Verified queue scope is limited to 12 current records.'
+                    : directorPlanQueue.status==='DENIED'
+                      ? 'The current Director session is not authorized to read interview decisions. No results are disclosed.'
+                      : directorPlanQueue.status==='UNAVAILABLE'
+                        ? 'EOS could not verify pending decisions. Nothing is represented as empty.'
+                        : 'Reading the independent assessment decision queue from EOS.'}</span>
                 </div>
                 <button type="button"
                   onClick={() => {changeTab('candidates');navigate('/people/hiring?workspace=interviews');}}>
                   Open interview reviews <ArrowUpRight size={15} aria-hidden />
                 </button>
+                {directorPlanQueue.status==='VERIFIED' && directorPlanQueue.items.length>0 &&
+                  <div className={styles.overviewDirectorPlanRows}>
+                    {directorPlanQueue.items.map(plan=><button key={plan.plan_id} type="button"
+                      className={styles.overviewDirectorPlanRow}
+                      onClick={()=>{changeTab('candidates');navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(plan.requisition_id));}}>
+                      <span><strong>{plan.position_title}</strong>
+                        <small>Submitted · Revision {plan.revision} · {plan.can_request_decision?'Independent review required':'Another authorized principal must decide'}</small>
+                      </span>
+                      <ArrowUpRight size={16} aria-hidden />
+                    </button>)}
+                  </div>}
               </div>}
               <div className={styles.overviewDecisionLayout}>
                 <section className={styles.overviewSection} aria-labelledby="people-queue-heading" style={{minWidth:0}}>
@@ -8073,7 +8135,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS
+ * VERSION: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
