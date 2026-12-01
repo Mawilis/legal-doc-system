@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS hiring registry tenant-scoped page regressions.
-VERSION: v1.1.0-HR20-TENANT-FILTERS-EVENT-READ-CERT
+VERSION: v1.1.1-HR20-IMMUTABLE-CANDIDATE-FIXTURE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves candidate and offer list reads remain tenant-scoped,
          deterministic, bounded, transaction-bound, and fail closed.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hiring_lifecycle_registry_pages.py
 COLLABORATION / OWNERSHIP: Direct regression coverage for hiring_lifecycle_registry.py.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
-CHANGELOG: v1.1.0-HR20-TENANT-FILTERS-EVENT-READ-CERT certifies exact tenant candidate identity/stage filters and PII-redacted immutable activity reads using caller-owned transactions.
+CHANGELOG: v1.1.1-HR20-IMMUTABLE-CANDIDATE-FIXTURE preserves frozen canonical candidate fixture integrity while testing negative stage matches.
+HISTORICAL CHANGELOG: v1.1.0-HR20-TENANT-FILTERS-EVENT-READ-CERT certifies exact tenant candidate identity/stage filters and PII-redacted immutable activity reads using caller-owned transactions.
 HISTORICAL CHANGELOG: v1.0.1-BOUNDED-TENANT-PAGES-CERT aligns the first certified header, changelog and seal versions; test assertions are unchanged. v1.0.0-BOUNDED-TENANT-PAGES establishes page isolation, order, bounds, corruption, and database-failure tests.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant and aggregate identifiers only; no network or database writes.
@@ -243,7 +244,6 @@ def test_candidate_exact_identity_and_stage_filters_are_tenant_bound() -> None:
     applied = _candidate(tenant, "CAN-APPLIED", NOW)
     screened = _candidate(tenant, "CAN-SCREENED", NOW - timedelta(minutes=5))
     other = _candidate("tenant-hiring-page-b", "CAN-APPLIED", NOW)
-    screened.stage = "SCREENING"
     collection = _Collection([applied.to_dict(), screened.to_dict(), other.to_dict()])
     registry = _registry(candidates=collection)
 
@@ -258,6 +258,12 @@ def test_candidate_exact_identity_and_stage_filters_are_tenant_bound() -> None:
     assert collection.calls == [
         ("count", expected, session), ("find", expected, session),
     ]
+    unmatched, unmatched_total = registry.list_candidates(
+        tenant_id=tenant, limit=20, offset=0, session=session,
+        stage="SCREENING",
+    )
+    assert unmatched == []
+    assert unmatched_total == 0
 
 
 @pytest.mark.parametrize(("candidate_id", "stage", "code"), [
@@ -335,7 +341,7 @@ def test_immutable_activity_rejects_cross_tenant_candidate_before_event_read() -
 
 
 # ARTIFACT: tests/unit/test_hiring_lifecycle_registry_pages.py
-# VERSION: v1.1.0-HR20-TENANT-FILTERS-EVENT-READ-CERT
+# VERSION: v1.1.1-HR20-IMMUTABLE-CANDIDATE-FIXTURE
 # AUTHORITY BOUNDARY: Registry page behavior only; HTTP authorization is outside this test.
 # TENANT POSTURE: Synthetic exact-tenant scope and records only.
 # FAIL-CLOSED POSTURE: Invalid bounds, corrupt records, and database errors reject.
