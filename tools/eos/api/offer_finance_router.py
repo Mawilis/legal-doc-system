@@ -1,5 +1,5 @@
 """TITLE: WILSY HR18 authenticated employer-offer Finance authority API.
-VERSION: v1.2.0-HR18-UNFUNDED-OFFER-REJECTION
+VERSION: v1.3.0-HR18-AUTHORITATIVE-FINANCE-DECISION-READBACK
 AUTHORITY: WILSY OS Core Governance; exact EOS tenant/role IAM at every operation.
 EPITOME: Source-backed delegation, budget preparation/independent approval,
          offer affordability decision, revocation and actionable Finance queue.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/of
 COLLABORATION / OWNERSHIP: Mounted only by EOS hiring_lifecycle_router; produces
                          sources consumed by OfferFinanceCommitmentRegistry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR18-UNFUNDED-OFFER-REJECTION lets authorized Finance controllers reject unfunded or out-of-band offers with audited reason, while approval still requires approved allocation and salary cost.
+CHANGELOG: v1.3.0-HR18-AUTHORITATIVE-FINANCE-DECISION-READBACK adds exact tenant Finance budget and offer persisted revision, actor, policy and decision evidence reads without granting approval or settlement.
+HISTORICAL CHANGELOG: v1.2.0-HR18-UNFUNDED-OFFER-REJECTION lets authorized Finance controllers reject unfunded or out-of-band offers with audited reason, while approval still requires approved allocation and salary cost.
 HISTORICAL CHANGELOG: v1.1.0-HR18-FINANCE-TASK-ALLOCATION-READBACK attaches current exact-requisition approved allocation identity to Finance offer review task; absent funding stays visibly blocked.
 HISTORICAL CHANGELOG: v1.0.1-HR18-CANONICAL-SOURCE-UTC normalizes canonical offer ISO timestamps and shares Finance delegation collection identifier with the commitment registry.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-AUTHORITY-WORKSPACE introduces three distinct
@@ -529,6 +530,79 @@ def decide_offer_finance(
     return _transaction(command)
 
 
+@router.get("/budgets/{allocation_id}")
+def read_offer_budget_decision(
+    allocation_id: str,
+    context: TenantAuthorizationContext = Depends(_FINANCE_REVIEW),
+) -> dict[str, Any]:
+    """Read authoritative persisted budget decision with exact revision and actor."""
+    if context.decision.business_role != "tenant_offer_finance_controller":
+        raise HTTPException(403, "HR18_FINANCE_CONTROLLER_CAPACITY_REQUIRED")
+
+    def read(db: Any, tx: Any) -> dict[str, Any]:
+        record = db[ALLOCATIONS].find_one({
+            "tenant_id": context.tenant_id, "allocation_id": allocation_id,
+        }, session=tx)
+        if record is None:
+            raise HTTPException(404, "HR18_FINANCE_BUDGET_NOT_FOUND")
+        return {
+            "tenant_id": context.tenant_id,
+            "allocation_id": allocation_id,
+            "status": record["status"],
+            "revision": record["revision"],
+            "decision_by_principal_id": record.get("decision_by_principal_id"),
+            "decision_at": (
+                _source_time(record["decision_at"]).isoformat()
+                if record.get("decision_at") else None
+            ),
+            "decision_reason_sha3_512": record.get("decision_reason_sha3_512"),
+            "approved_budget_minor": record["approved_budget_minor"],
+            "available_minor": record["available_minor"],
+            "authorized_fte": record["authorized_fte"],
+            "available_fte": record["available_fte"],
+            "currency": record["currency"],
+            "policy_version": record["policy_version"],
+            "source": "EOS_OFFER_FINANCE_APPROVED_ALLOCATION",
+        }
+
+    return _transaction(read)
+
+
+@router.get("/offers/{offer_id}/decision")
+def read_offer_finance_decision(
+    offer_id: str,
+    expected_offer_revision: int = Query(ge=1),
+    context: TenantAuthorizationContext = Depends(_FINANCE_REVIEW),
+) -> dict[str, Any]:
+    """Read durable independent Finance decision, never a browser receipt."""
+    if context.decision.business_role != "tenant_offer_finance_controller":
+        raise HTTPException(403, "HR18_FINANCE_CONTROLLER_CAPACITY_REQUIRED")
+
+    def read(db: Any, tx: Any) -> dict[str, Any]:
+        record = db[FINANCE_DECISIONS].find_one({
+            "tenant_id": context.tenant_id, "offer_id": offer_id,
+            "offer_revision": expected_offer_revision,
+        }, session=tx)
+        if record is None:
+            raise HTTPException(404, "HR18_FINANCE_OFFER_DECISION_NOT_FOUND")
+        return {
+            "tenant_id": context.tenant_id,
+            "offer_id": offer_id,
+            "offer_revision": record["offer_revision"],
+            "status": record["status"],
+            "allocation_id": record.get("allocation_id"),
+            "approver_principal_id": record["approver_principal_id"],
+            "approval_id": record["approval_id"],
+            "decision_reason_sha3_512": record["reason_sha3_512"],
+            "decided_at": _source_time(record["decided_at"]).isoformat(),
+            "authorized_total_minor": record["authorized_total_minor"],
+            "currency": record["currency"],
+            "source": "EOS_OFFER_FINANCE_INDEPENDENT_DECISION",
+        }
+
+    return _transaction(read)
+
+
 @router.get("/queue")
 def finance_work_queue(
     limit: int = Query(default=50, ge=1, le=100),
@@ -600,7 +674,7 @@ def finance_work_queue(
 
 
 # ARTIFACT: tools/eos/api/offer_finance_router.py
-# VERSION: v1.2.0-HR18-UNFUNDED-OFFER-REJECTION
+# VERSION: v1.3.0-HR18-AUTHORITATIVE-FINANCE-DECISION-READBACK
 # AUTHORITY BOUNDARY: Owner budget proposal/delegation and independently assigned
 #                     Finance controller budget/offer decisions never merge.
 # TENANT POSTURE: Exact active authenticated tenant; no caller-controlled scope.
