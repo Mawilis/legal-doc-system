@@ -1,0 +1,143 @@
+# WILSY OS HR19 — Interview Process, Scoring and Production-Readiness Forensic Audit
+
+TITLE: WILSY OS HR19 Interview Process, Scoring and Production Readiness
+VERSION: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT
+AUTHORITY: WILSY OS Core Governance
+EPITOME: Source-verified assessment of the complete interview lifecycle and scoring controls with exact-head evidence, acceptance gates, and unapologetic non-certification where source proof is absent.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-process-scoring-production-readiness-20261201.md
+COLLABORATION / OWNERSHIP: People HR, independently admitted reviewers, HR Director, candidate portal, Privacy/Legal, IAM, My Work, offer and finance authorities.
+CERTIFICATION / UPDATE DATE: 2026-12-01
+CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
+COMPLIANCE: AGENTS.md; POPIA; South African employment-selection fairness requirements subject to Legal interpretation; WCAG 2.2 AA; source-governed human hiring decisions.
+SECURITY / PRIVACY POSTURE: Evidence-limited and fail-closed; do not expose protected candidate information or invent recorded interviews.
+TENANT BOUNDARY: All candidate, scorecard, panel, invitation, review, decision, offer, and candidate portal actions must enforce exact tenant.
+AUTHORITY BOUNDARY: Reviewer evidence never grants selection, offer approval, finance release, candidate acceptance, employment admission, or IAM.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains the exclusive financial execution authority.
+
+## 1. Executive production verdict
+
+**NOT YET PRODUCTION-READY / NOT LIVE END-TO-END CERTIFIED.** The authenticated HR Director browser screenshot dated 2026-12-01 at approximately 09:12 Johannesburg time proves that `/people/hiring?workspace=interviews` renders a discoverable Interview operations surface with an authorized candidate page containing zero candidates in Interview stage, and two approved seats on the displayed requisitions page. It does **not** prove zero interview sessions globally; the UI's metric is explicitly candidate-stage based and the page is bounded. The Offers metric shows a dash / awaiting verification rather than a verified zero in this screenshot. Neither a live interview nor an actual scorecard, external invitation, RSVP, selection, financial reservation, or signed employment agreement was created or read back in the observed browser screenshot.
+
+**Exact GitHub head reviewed:** `7dda046ae8f8c7888c49adc2ef44e1cd34788e2a` on `eos/hr19-interview-operations-forensic-20261201`, draft PR #475. At this head the following GitHub workflows reported COMPLETED / SUCCESS (automated certification only):
+- WILSY Repository Integrity: run 46596032178
+- WILSY HR19 Interview Operations Certification: run 46596032268
+- WILSY Headquarters Candidate and Offer Lifecycle: run 46596032336
+- WILSY Daily Execution Client Certification: run 46596032187
+
+CI compilation, isolated mock HTTP tests, simulated React flows and a disposable Mongo replica-set transaction test do **not** establish the true external SES/portal lifecycle or an authenticated production tenant cross-capacity browser journey.
+
+## 2. Source map (actually read in repository)
+
+| Service/authority | Exact source | Observed implementation | Proof limit |
+|---|---|---|---|
+| Hiring navigation | `client/src/components/hr/HrDashboard.jsx` | Always-visible Candidate pipeline, Interviews, Offer workbench; candidate intake only after approved requisition | Browser screenshot verifies Interviews empty view only |
+| Interview session | `tools/eos/saas/hr/interview_session_registry.py` | DRAFT → SCHEDULED → CONFIRMED → IN_PROGRESS → COMPLETED, cancellation, no-show, revision CAS, idempotency and event receipts | Real Mongo unit integration verifies registry contract, not application workflow |
+| HTTP and authority | `tools/eos/api/interview_session_router.py` | Candidate/requisition currentness; authorized panel; scorecard-and-recommendation gate at completion; independent selection | Dedicated tests do not replace running cross-capacity browser tests |
+| Panel membership IAM | `tools/eos/saas/hr/interview_panel_authority.py` | Current exact-tenant role, membership, capacity and relevant score/transition permission | Verified against mocks; current real IAM assignments not attested |
+| Interview rubric | `tools/eos/saas/hr/interview_scorecard_registry.py` | Four required numeric scores 1–5, candidate-revision evidence binding, immutable SHA3-512 receipt, one reviewer assessment per candidate revision | NOT a governed job-specific question bank or validated anchored rubric |
+| Reviewer judgment | `tools/eos/saas/hr/interview_outcome_registry.py` | Separate ADVANCE/HOLD/DECLINE recommendation, panel disagreement flag, immutable event matching, independent APPROVE/REJECT decision | No validation that all reviewers used identical approved question sets |
+| Reviewer and checker UX | `client/src/components/hr/HrInterviewDecisionWorkspace.jsx` | Source-driven reviewer recommendation and independent HR Director decision; checks readback and checker visibility | Not observed in screenshot because there are no eligible candidate rows |
+| Attendance | `tools/eos/saas/hr/interview_attendance_registry.py`, `client/src/components/hr/HrInterviewPanelAttendance.jsx` | Panel member's own attendance confirmation/decline and attended/absent evidence | Internal panel response is NOT candidate RSVP |
+| Invitation outbox | `tools/eos/saas/hr/interview_invitation_outbox.py` | Exactly scoped queue, guarded delivery receipts and replay; avoids false queued→delivered transition | No actual tenant invitation provider event verified |
+| Provider worker | `tools/eos/saas/hr/interview_invitation_ses_worker.py` | Dedicated STS worker IAM, sender/portal configuration, contact consent and protected recipient checks; SES submission quarantines uncertain sends | Worker code exists; no deployed live SES call evidence |
+| Provider receipt | `tools/eos/saas/hr/interview_ses_receipt_consumer.py` | Dedicated role/EventBridge SES delivery/bounce evidence and correlation | No actual EventBridge receipt proven |
+| Candidate-only consent/RSVP | `tools/eos/api/interview_candidate_portal_router.py`, `tools/eos/saas/hr/interview_contact_consent_registry.py` | Independently enrolled candidate session, candidate-authored opt-in, response after verified delivery | No authenticated real applicant portal acceptance proven |
+| Candidate stage handoff | `tools/eos/api/hiring_lifecycle_router.py` | INTERVIEW→REFERENCE_CHECK requires exactly one current completed interview; REFERENCE_CHECK→SELECTED requires one current approved independent decision, verified outcome and separate acting identity | Guards present; real authenticated multi-principal end-to-end journey absent |
+| My Work | `tools/eos/saas/hr/interview_my_work_projection.py` | Panel attendance/assessment/recommendation and independent checker projections from canonical interview data | Not verified with real subscribed tenant and inbox |
+| Offer/Finance | Existing HR18 governed offer and financial authority services | Candidate selection and approved requisition precede offer; interview does not grant budget or FTE authority | Separate finance/offer live contractual certification required |
+
+## 3. Scoring forensic findings
+
+### What is implemented and defensible
+- Exact current rubric: `role_competence`, `problem_solving`, `communication`, `professional_conduct`. **All four required**, each a strict integer **1–5**. Partial, noninteger, out-of-band and extraneous-score payloads are rejected.
+- Scorecards refer to the current exact tenant, candidate, candidate revision, authenticated reviewer and protected evidence reference/digest; records have immutable SHA3-512 fingerprints and corresponding source events.
+- A scorecard cannot independently select the candidate or create an offer.
+- An independent recommendation links a verified scorecard to a particular interview session and cannot recycle the same scorecard for another interview recommendation.
+- Interview completion checks every panel reviewer has a persisted recommendation with verified matching scorecard fingerprint before admitting `COMPLETED`.
+- Reviewer differences are preserved as individual recommendations; a disagreement flag is computed and persisted in the separate selection evidence.
+- Selection can only be issued by an independently authorized HR Director who was neither the session creator nor a reviewer. The recorded selection alone does not change candidate stage.
+
+### P0 methodological / structural deficiencies
+1. **Missing approved role-specific question sets and behaviourally anchored scoring descriptions.** Four integer categories are not a fair, reproducible assessment protocol by themselves. No source-verified question IDs, required job competencies, versioned benchmark answer anchors for 1/3/5, or calibration evidence were demonstrated.
+2. **Scorecard identity is candidate-revision scoped, not interview-session scoped.** The unique index is `(tenant_id,candidate_id,candidate_revision,reviewer_principal_id)`; two distinct sessions for one candidate at the same revision cannot each receive the same reviewer's independent scorecard. This is a real multiple-round workflow block, not a cosmetic problem.
+3. **No immutable rubric version/weight policy per requisition/interview.** Existing rubric label `WILSY-INTERVIEW-RUBRIC/V1` is fixed, with no source-approved weighting, threshold, critical competency rule, round type or job-derived measurement model. Do **not** infer an aggregate suitability percentage or hiring recommendation from the four numbers.
+4. **No captured question-by-question evidence or anchored score rationale in the scorecard ledger.** Only numerical scores and an opaque candidate evidence reference are stored; the evidence custody layer could hold an attached document, but the rubric has no verified per-question linkage or quality gate. Interviewer consistency and post-decision audit therefore remain unproven.
+5. **Selection disagreement is recorded, not independently resolved.** A boolean disagreement flag preserves that opinions differ, but no specific reconciliation meeting, adjudication comment, calibrated variance threshold, second-checker escalation, or source-bound rationale is demonstrated.
+6. **Subjectivity / discrimination risk.** `professional_conduct` and `communication` must be tied to essential job-related behaviours and accommodations, not accent, personality, appearance or protected characteristics. No enforceable job-analysis validation evidence was demonstrated.
+
+### Recommended governed scoring policy, NOT already implemented
+Define one **approved, versioned requisition-linked interview plan** before first candidate interview: question bank entries with IDs, skill/competency mapping, structured identical core questions, assessment round, job-analysis link, 1–5 behaviour anchors, objective evidence prompts, permitted accommodations, evaluator eligibility and training. Freeze the plan when interviews begin and require a versioned change proposal for subsequent adjustments. Each independently authenticated panel member scores each question/competency with a role-relevant anchored rationale, optionally attaches protected work-sample evidence, then signs the source record. Calculate weighted summaries **only from a source-approved policy**; show score dispersion and missing evidence, never auto-select. Reconciliation and decision are independent approvals with reasons; do not let an AI-generated score become the decision.
+
+## 4. Lifecycle control matrix
+
+| Boundary | Expected operation | Current source-backed code | Production verdict |
+|---|---|---|---|
+| Headcount and requisition | Current approved role/seat and funds | Yes, separate EOS sources | Code verified; tenant live not proved |
+| Candidate intake | Lawful protected profile, identity-bound applicant | Yes, canonical source service | No real candidate in screenshot |
+| Screening | Structured screening evidence | Candidate stage/evidence commands | Approved screening policy and scoring proof not established |
+| Interview create | Source-issued ID, timezone-aware schedule, role | Yes | Automated tests passed |
+| Panel and conflict | Verify assignments and conflicts before booking | Current panel IAM checks | Personal conflict attestation and governance not proven |
+| Invitation/consent | Candidate-authored preference, durable single-send | Consent registry, outbox, SES worker | Deployed SES and delivery proof missing |
+| RSVP | Candidate identity-bound actual response | Candidate portal API | Real candidate acceptance not demonstrated |
+| Panel attendance | Each reviewer confirms, attends/absent | Registry and React controls | Source-backed code; not live verified |
+| Conduct/score | Standard question set, validated anchors and evidence | Four generic 1–5 numeric scores | **P0 scoring methodology gap** |
+| Recommendations | Independent per-reviewer signed/evidenced assessment | Scorecard-linked ledger | Code exists, real reviewers not exercised |
+| Completion | Complete panel evidence, immutable readback | Yes, current session router | Tests passed; live not exercised |
+| Selection | HR Director maker-checker, disagreement/reason | Yes, independent outcome registry | No real selection/appeal review |
+| Candidate handoff | Reference check → SELECTED gate | Yes, verified decision in candidate router | Code verified, not live executed |
+| Offer | Compensation, financial budget/FTE, legal approval | Existing HR18 services separate | Finance and signing live proof outstanding |
+| Employment | Identity-bound acceptance and distinct admission | Separate corporate HR process | Outside interview certification |
+| Monitoring/privacy | Failure detection, retention, audit and access review | Some event/readback, source task projections | Retention/deletion, access logs and alerts not demonstrated |
+
+## 5. Quantified evidence and limitations
+
+**Automated:** At the exact GitHub SHA above, 4 of 4 relevant targeted workflows returned success. Their tests include a synthetic real Mongo replica set for booking/replay/revisions/rollback, unit-level interview completion and panel checks, and React build / component validations. No claim of a production cluster, SES sending or authenticated principal acceptance follows from these results.
+
+**User-observed browser:** 1 authenticated HR Director screenshot validates the route, UX entrance, navigation and observed empty case. It does not demonstrate the interactive states of candidate entry, scheduling, scores, recommendations or the governing selection decision.
+
+**External/provider:** 0 real SES/verified EventBridge delivery receipts, 0 real candidate RSVPs, 0 live interviewer approval journeys and 0 fully reconciled offer/employment contracts were supplied or verified in this forensic audit. These numbers describe **evidence observed**, not a tenant-wide database fact.
+
+**Operational pass rate:** NOT MEASURABLE: no real populated journey. Do not report a percentage of production readiness or 100% acceptance from green CI.
+
+## 6. Production go-live gates (must all be evidenced)
+
+- **G1 — Immutable policy:** Approved and versioned role-specific job-analysis questions, anchored scoring, optional validated weights/thresholds and reasonable accommodation protocol; human Legal/HR signature.
+- **G2 — Multi-round model:** Source-issued scorecards bind exact interview ID + interview revision + candidate revision + reviewer + rubric version. Correct unique indexes, migration/readback compatibility, replay conflicts and multi-round tests. Scores cannot be reused across rounds.
+- **G3 — Cross-capacity security:** Authenticated HR Manager reviewer, different HR Director checker, separately admitted candidate; exact tenant, refusal of foreign/stale principals, role revocation mid-session, maker-checker conflict.
+- **G4 — Operative scheduling:** Book, confirm, reschedule, decline, no-show, cancel and complete with calendar-conflict awareness, timezone correctness and audit trail.
+- **G5 — Notification proof:** Approved sender, SES production worker, nonce/correlation/receipt, bounce/retry/ambiguous-send quarantine; candidate identity-bound invitation response. Demonstrate provider acceptance ≠ delivery ≠ candidate RSVP.
+- **G6 — Score completion:** Each panel member completes current approved questions/anchors and signs evidence. Block incomplete sets, stale revisions, missing immutable support, scorecard reuse and unauthorized access.
+- **G7 — Independent selection:** Panel disagreement and adjudication evidence, candidate stage strict transition, negative/rejection and appeal/override auditing, no silent candidate-stage jumps.
+- **G8 — Offer/finance/legal:** Real selected candidate → governed offer → approved pay/budget/FTE and maker-checker → verified legal custody/signatures → accepted candidate → separate employee admission.
+- **G9 — Data protection:** POPIA purpose, notice, minimization, restricted access, security incident process, candidate rights, retention/deletion schedule, controlled audit exports, legal holds and defensible records.
+- **G10 — Production acceptance:** Exact-head CI + real deployed database transaction/concurrency + SES/portal integration + authenticated browser with real consenting candidate and different HR principals, repeat across tenant isolation and accessibility; retain references, redacted HTTP response IDs, timestamps, source revisions and independent observer signoff.
+
+### Suggested minimal execution evidence per stage
+For each action record: exact Git SHA; tenant-scoped opaque candidate/requisition/interview IDs; actor role & capacity (not private identity); command and corresponding readback references; source revision; before/after status; timestamp UTC; source evidence digest; screenshots; 403/409 deny case; and CI/run ID. For invitations include receipt source and separately classified status. For finance include approved budget authority and reservation ID (not salary in public reports). For rubric include plan version, question IDs, anchors, reviewer attestations and checker decision ID.
+
+## 7. Research basis and method
+
+This audit used the branch source files, GitHub Actions run metadata, and user's current screenshot. Independent external guidance was consulted for **standards of good assessment design**, not to claim WILSY implementation:
+- CIPD, *Selection methods*, 2026, https://www.cipd.org/en/knowledge/factsheets/selection-factsheet/ — structured job-related questions, standard scoring, consistency and interview training.
+- U.S. OPM, *Structured interviews*, https://www.opm.gov/policy-data-oversight/assessment-and-selection/other-assessment-methods/structured-interviews/ — job analysis, standardized questions and anchored assessment.
+- SIOPSA, *Guidelines for the Validation and Use of Assessment Procedures for the Workplace*, https://www.siopsa.org.za/wp-content/uploads/2021/11/Guidelines-for-the-Validation-and-Use-of-Assessment-Procedures-for-the-Workplace-PAI.pdf — evidence for job relatedness and validity, South African assessment context.
+- Information Regulator of South Africa, https://inforegulator.org.za/ — relevant POPIA privacy/security and processing obligations.
+- CIPD, *Inclusive recruitment: guide for employers*, https://prod.cipd.org/en/knowledge/guides/inclusive-employers/ — assessor calibration and anchored criteria.
+
+## 8. Separation of evidence from work not yet performed
+
+This is an **audited report, not a claim of production remediation**. No interview scoring source, schema migration, deployed SES infrastructure, live application data, principal assignment or employee record was changed by this report. No Mac localhost browser automation, candidate emails, mobile portal response, real production AWS deployment or production Mongo transaction was executed from this conversation. The exact authenticated live screenshot is an empty-state acceptance only.
+
+### Final verdict
+
+**UI discoverability: accepted in screenshot. Session/outcome/consent/provider code: present and CI tested. Validated structured multi-round interview scoring: NOT READY. Real end-to-end human hiring, candidate RSVP and finance/legal continuity: NOT CERTIFIED.**
+
+---
+
+ARTIFACT: WILSY OS HR19 Interview Process, Scoring and Production-Readiness Forensic Audit
+VERSION: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT
+AUTHORITY BOUNDARY: Documentation only; source-owned workflows and independent IAM/selection unchanged.
+TENANT POSTURE: Exact-tenant, privacy-minimal audit evidence only.
+FAIL-CLOSED POSTURE: Never replace a missing real interaction or score with a synthetic success.
+FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+END OF WILSY OS SOVEREIGN ARTIFACT
