@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT
+ * VERSION: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Operative five-point competency scoring tied to an authorized current interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewScoreInput.jsx
  * COLLABORATION / OWNERSHIP: Hiring candidate evidence modal, source-backed interview service.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT adds source-bound interview selection,
+ * CHANGELOG: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX requires an independently approved role-specific plan and shows its exact questions, weight and observable 1/3/5 behaviour anchors for each score.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT adds source-bound interview selection,
  *   keyboard-operable 1–5 score controls and accessible status / score visualizations.
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No candidate PII or notes; no simulated scores or reviewer grants.
@@ -37,20 +37,26 @@ export default function HrInterviewScoreInput({
 }) {
   const [read, setRead] = useState('PENDING');
   const [sessions, setSessions] = useState([]);
+  const [plans, setPlans] = useState([]);
   useEffect(() => {
     let active = true;
     setRead('PENDING');
     setSessions([]);
+    setPlans([]);
     const id = candidate?.candidate_id;
     if (!tenantId || !id || !scopeKey || !principalId || candidate?.stage !== 'INTERVIEW') {
       setRead('DENIED');
       return () => { active = false; };
     }
-    hrService.getHiringInterviewSessions(id, tenantId, {limit:100,offset:0})
-      .then(page => {
+    Promise.all([
+      hrService.getHiringInterviewSessions(id, tenantId, {limit:100,offset:0}),
+      hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId),
+    ]).then(([page, plans]) => {
         if (!active) return;
         setSessions(page.items.filter(row => row.candidate_revision === candidate.revision
           && row.status === 'IN_PROGRESS' && row.booking?.panel_principal_ids?.includes(principalId)));
+        setPlans(plans.filter(plan => plan.status === 'APPROVED'
+          && plan.requisition_id === candidate.requisition_id));
         setRead('VERIFIED');
       })
       .catch(error => {
@@ -58,15 +64,20 @@ export default function HrInterviewScoreInput({
         setRead(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
       });
     return () => {active = false;};
-  }, [tenantId,candidate?.candidate_id,candidate?.revision,candidate?.stage,principalId,scopeKey]);
+  }, [tenantId,candidate?.candidate_id,candidate?.requisition_id,candidate?.revision,candidate?.stage,principalId,scopeKey]);
 
   const current = sessions.find(row => row.interview_id === value.interview_id);
+  const compatiblePlans = plans.filter(plan => !current ||
+    current.booking?.competency_codes?.length === 4 &&
+    plan.criteria.every(c => current.booking.competency_codes.includes(c.code)));
+  const selectedPlan = compatiblePlans.find(plan=>plan.plan_id===value.plan_id);
   const choose = id => {
     const session = sessions.find(row => row.interview_id === id);
     onChange(previous => ({
       ...previous,
       interview_id: session?.interview_id || '',
       expected_interview_revision: session?.revision || 0,
+      plan_id:'',
       scores:{role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
     }));
   };
@@ -97,13 +108,44 @@ export default function HrInterviewScoreInput({
         No active interview assigned to your current principal. Schedule an interview,
         confirm participation and start the session before recording a scorecard.
       </p>}
-      {current&&<div style={{display:'grid',gap:14}}>
+      {current&&<>
+        <label style={{display:'grid',gap:5,fontSize:13,fontWeight:700,color:ink}}>
+          Independently approved job assessment plan *
+          <select required value={selectedPlan?.plan_id||''}
+            style={{padding:10,border:'1px solid #9eb4cd',borderRadius:8,color:ink,background:'#fff'}}
+            onChange={event=>onChange(previous=>({...previous,
+              plan_id:event.target.value,
+              scores:{role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
+            }))}>
+            <option value="">Choose approved role assessment plan</option>
+            {compatiblePlans.map(plan=><option key={plan.plan_id} value={plan.plan_id}>
+              Version {plan.plan_version} · {plan.plan_id}
+            </option>)}
+          </select>
+        </label>
+        {compatiblePlans.length===0&&<p role="status" style={{fontSize:12,fontWeight:700,color:'#9a6118'}}>
+          No approved assessment plan matches this interview. An authorized HR Manager
+          must prepare a job-related plan, and an independent HR Director must approve it.
+        </p>}
+      </>}
+      {current&&selectedPlan&&<div style={{display:'grid',gap:14}}>
         <small style={{color:'#435b76'}}>Scores are recorded against {current.interview_id} (revision {current.revision}). Use job-related evidence; do not rate accent, appearance or other unrelated characteristics.</small>
         {criteria.map(([code,title])=>{
           const n = Number(value.scores?.[code]||0);
           return <fieldset key={code} style={{margin:0,padding:'12px',border:'1px solid #c5d5e7',
             borderRadius:10,background:'#fff',display:'grid',gap:9}}>
             <legend style={{fontSize:13,fontWeight:750,padding:'0 4px',color:ink}}>{title} *</legend>
+            {selectedPlan.criteria.filter(c=>c.code===code).map(c=><div key={c.code}
+              style={{display:'grid',gap:7}}>
+              <strong style={{fontSize:12,color:ink}}>{c.question}</strong>
+              <small style={{fontSize:11,color:'#52677d'}}>Approved weight: {c.weight_basis_points/100}%</small>
+              <div style={{display:'grid',gap:3,padding:9,borderRadius:7,
+                background:'#f1f5fa',fontSize:11,color:'#354c64'}}>
+                <span><strong>1 / 5</strong> · {c.anchors['1']}</span>
+                <span><strong>3 / 5</strong> · {c.anchors['3']}</span>
+                <span><strong>5 / 5</strong> · {c.anchors['5']}</span>
+              </div>
+            </div>)}
             <div role="radiogroup" aria-label={title+' rating'} style={{display:'flex',gap:7,flexWrap:'wrap'}}>
               {[1,2,3,4,5].map(v=><label key={v} style={{
                 display:'inline-flex',alignItems:'center',justifyContent:'center',gap:5,
@@ -128,14 +170,14 @@ export default function HrInterviewScoreInput({
             </small>
           </fieldset>;
         })}
-        <p style={{fontSize:11,color:'#52677d'}}>Rating labels are descriptive aids, not an approved role-specific calibration policy. No overall score or automated hire recommendation is generated.</p>
+        <p style={{fontSize:11,color:'#52677d'}}>Ratings use the separately approved role-specific questions and anchors. No overall score or automated hire recommendation is generated.</p>
       </div>}
     </>}
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT
+ * VERSION: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
  * FAIL-CLOSED POSTURE: Denied, stale, or missing interview blocks scoring.
