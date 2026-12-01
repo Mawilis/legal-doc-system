@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST
+ * VERSION: v1.2.1-HR19-EMPTY-PLAN-JSX-CLOSURE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST fixes legacy text-fill and provides amber actionable missing-plan guidance.
+ * CHANGELOG: v1.2.1-HR19-EMPTY-PLAN-JSX-CLOSURE closes conditional empty-plan JSX before mapping plan rows, restoring valid React syntax.
+ * HISTORICAL CHANGELOG: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST fixes legacy text-fill and provides amber actionable missing-plan guidance.
  * HISTORICAL CHANGELOG: v1.1.1-HR19-JSX-PARSE-REPAIR removes unmatched JSX expression brace after pending source status.
  * HISTORICAL CHANGELOG: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS restores strong contrast, removes permanent disclaimer and surfaces next actions.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS implements actual job-based
@@ -315,7 +316,7 @@ export default function HrInterviewPlanWorkbench({
           : isChecker
             ? 'Next: an independently authorized HR Manager must create and submit this role’s assessment plan. Return here as HR Director, refresh plans, review the questions and record your independent decision.'
             : 'Next: an authorized HR Manager must submit the assessment plan, then an independent HR Director must approve it before booking.'}</span>
-      </div>
+      </div>}
       {plans.map(row=>{
         const tone=paint[row.status]||paint.DRAFT;
         return <article key={row.plan_id} style={{
@@ -391,7 +392,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST
+ * VERSION: v1.2.1-HR19-EMPTY-PLAN-JSX-CLOSURE
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
