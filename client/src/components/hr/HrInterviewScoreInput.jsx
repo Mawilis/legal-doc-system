@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX
+ * VERSION: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Operative five-point competency scoring tied to an authorized current interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewScoreInput.jsx
  * COLLABORATION / OWNERSHIP: Hiring candidate evidence modal, source-backed interview service.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX requires an independently approved role-specific plan and shows its exact questions, weight and observable 1/3/5 behaviour anchors for each score.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT adds source-bound interview selection,
+ * CHANGELOG: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC displays only the independently approved assessment plan frozen to the exact interview at scheduling; rejects late rubric substitutions.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX requires an independently approved role-specific plan and shows its exact questions, weight and observable 1/3/5 behaviour anchors for each score.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT adds source-bound interview selection,
  *   keyboard-operable 1–5 score controls and accessible status / score visualizations.
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No candidate PII or notes; no simulated scores or reviewer grants.
@@ -67,7 +67,9 @@ export default function HrInterviewScoreInput({
   }, [tenantId,candidate?.candidate_id,candidate?.requisition_id,candidate?.revision,candidate?.stage,principalId,scopeKey]);
 
   const current = sessions.find(row => row.interview_id === value.interview_id);
-  const compatiblePlans = plans.filter(plan => !current ||
+  const compatiblePlans = plans.filter(plan => current &&
+    current.booking?.assessment_plan_id === plan.plan_id &&
+    current.booking?.assessment_plan_fingerprint === plan.rubric_fingerprint &&
     current.booking?.competency_codes?.length === 4 &&
     plan.criteria.every(c => current.booking.competency_codes.includes(c.code)));
   const selectedPlan = compatiblePlans.find(plan=>plan.plan_id===value.plan_id);
@@ -177,7 +179,7 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX
+ * VERSION: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
  * FAIL-CLOSED POSTURE: Denied, stale, or missing interview blocks scoring.
