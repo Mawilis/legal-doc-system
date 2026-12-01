@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Calendar Connection Enrollment
- * VERSION: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK
+ * VERSION: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Operator-managed Google/Microsoft calendar consent with browser PKCE,
  *   independently authenticated EOS token custody and own-principal readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCalendarConnectionEnrollment.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard overview, hrService OAuth and Python EOS.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
+ * CHANGELOG: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT removes the repeated long consent disclaimer, shows short actionable status copy and preserves distinct denied/pending/verified semantics.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
  *   bound PKCE redirect and callback, source verified connections and revocation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Access/refresh tokens never enter browser; the
@@ -50,7 +50,7 @@ const errorText=error=>{
     return 'Calendar provider enrollment is not configured in EOS. Provider credentials and the HTTPS callback must be provisioned.';
   if(error?.response?.status>=500)
     return 'Calendar connection could not be verified. No provider consent or synchronization is claimed.';
-  return 'Calendar authorization could not be confirmed. Restart consent using your current WILSY session.';
+  return 'Connection not verified. Check EOS authorization and restart provider consent.';
 };
 
 /**
@@ -187,7 +187,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       <div style={{display:'grid',gap:3}}>
         <strong style={{fontSize:14,color:'#163654'}}>Interview calendars</strong>
         <span style={{fontSize:12,color:secondary}}>
-          Connect your own calendar to enable separately governed provider availability.
+          Connect a calendar for interviewer availability.
         </span>
       </div>
       <button type="button" onClick={reload} disabled={locked} style={button}>
@@ -211,11 +211,11 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       <button type="button" disabled={locked} style={button}
         onClick={()=>revoke(row)}>Disconnect</button>
     </div>)}
-    {view.message && <p role={view.status==='DENIED'?'alert':'status'}
-      style={{color:view.status==='DENIED'?'#991b1b':'#374b64',
-        fontSize:12,lineHeight:1.5,fontWeight:650}}>{view.message}</p>}
+    {view.message && <p role={['DENIED','UNAVAILABLE'].includes(view.status)?'alert':'status'}
+      style={{margin:0,color:['DENIED','UNAVAILABLE'].includes(view.status)?'#991b1b':'#166534',
+        fontSize:12,lineHeight:1.45,fontWeight:650,textTransform:'none',letterSpacing:'normal'}}>{view.message}</p>}
     <small style={{fontSize:12,color:secondary}}>
-      Connection consent is not proof of a synchronized event, delivered invitation or candidate RSVP.
+      Calendar connection only. Interview invitations and responses are tracked separately.
     </small>
   </section>;
 }
