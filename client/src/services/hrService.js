@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT
+ * VERSION: v1.33.0-HR21-CALENDAR-REDIRECT-ORIGIN-FENCE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
+ * CHANGELOG: v1.33.0-HR21-CALENDAR-REDIRECT-ORIGIN-FENCE verifies the provider's configured redirect is exactly this app's calendar enrollment return path before leaving the authenticated session.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
@@ -918,8 +918,21 @@ export const beginHiringCalendarAuthorization = async (provider, challenge, tena
   if(target.protocol!=='https:' || target.hostname!==host
     || target.username || target.password || target.hash
     || target.searchParams.get('code_challenge')!==challenge
+    || target.searchParams.get('code_challenge_method')!=='S256'
+    || target.searchParams.get('response_type')!=='code'
     || !/^[A-Za-z0-9_-]{40,256}$/.test(target.searchParams.get('state')||'')) {
     throw createHrTransportError('HR_CALENDAR_OAUTH_PROVIDER_URL_UNVERIFIED',502);
+  }
+  let callback;
+  try {
+    callback=new URL(target.searchParams.get('redirect_uri')||'');
+  } catch {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_REDIRECT_MISMATCH',409);
+  }
+  if(callback.origin!==window.location.origin
+    || callback.pathname!=='/people/overview'
+    || callback.search || callback.hash || callback.username || callback.password) {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_REDIRECT_MISMATCH',409);
   }
   return {...result,state:target.searchParams.get('state')};
 };
@@ -1899,7 +1912,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT
+ * VERSION: v1.33.0-HR21-CALENDAR-REDIRECT-ORIGIN-FENCE
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
