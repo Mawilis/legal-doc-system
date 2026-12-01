@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS
+VERSION: v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS rejects new reviewer recommendations from historic ISC scorecards; only approved-plan exact-round IRS evidence can authorize new decision.\nHISTORICAL CHANGELOG: v1.10.1-HR19-STRICT-ROUND-RATINGS rejects float, string, bool and out-of-band round ratings at Pydantic HTTP admission.\nHISTORICAL CHANGELOG: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF validates exact-session V2 scorecard proof for reviewer recommendations and all-panel completion while retaining historical V1 receipts.\nHISTORICAL CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.\nHISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.\nHISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.\nHISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+CHANGELOG: v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION requires an independently approved frozen job plan at new booking, preserves plan on reschedule, and rejects round scoring against any substituted plan version.\nHISTORICAL CHANGELOG: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS rejects new reviewer recommendations from historic ISC scorecards; only approved-plan exact-round IRS evidence can authorize new decision.\nHISTORICAL CHANGELOG: v1.10.1-HR19-STRICT-ROUND-RATINGS rejects float, string, bool and out-of-band round ratings at Pydantic HTTP admission.\nHISTORICAL CHANGELOG: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF validates exact-session V2 scorecard proof for reviewer recommendations and all-panel completion while retaining historical V1 receipts.\nHISTORICAL CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.\nHISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.\nHISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.\nHISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -103,7 +103,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as SESSION_EVENTS,
 )
 
-VERSION = "v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS"
+VERSION = "v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -140,6 +140,12 @@ class InterviewBooking(StrictBody):
     ends_at: datetime
     panel_principal_ids: list[str] = Field(min_length=1, max_length=12)
     competency_codes: list[str] = Field(min_length=1, max_length=24)
+    assessment_plan_id: str | None = Field(
+        default=None, pattern=r"^IAP-[A-F0-9]{32}$",
+    )
+    assessment_plan_fingerprint: str | None = Field(
+        default=None, pattern=r"^[a-f0-9]{128}$",
+    )
 
 
 class InterviewCreate(StrictBody):
@@ -403,7 +409,9 @@ async def record_interview_round_scorecard(
             db[ASSESSMENT_PLANS],db[ASSESSMENT_PLAN_EVENTS],
         ).get(tenant_id=context.tenant_id,plan_id=body.plan_id,session=tx)
         if (approved["status"] != "APPROVED"
-            or approved["requisition_id"] != interview["requisition_id"]):
+            or approved["requisition_id"] != interview["requisition_id"]
+            or interview["booking"].get("assessment_plan_id") != approved["plan_id"]
+            or interview["booking"].get("assessment_plan_fingerprint") != approved["rubric_fingerprint"]):
             raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ROLE_PLAN_REQUIRED")
         if set(interview["booking"]["competency_codes"]) != {
             entry["code"] for entry in approved["criteria"]
@@ -482,6 +490,26 @@ async def read_interview_round_scorecard(
     return _source_transaction(query,mutate=False)
 
 
+def _require_booking_approved_plan(
+    booking: InterviewBooking, *, db, tenant: str, requisition_id: str, tx: object,
+) -> dict[str, object]:
+    """Admit only approved exact-source job standards frozen on the session."""
+    if not booking.assessment_plan_id or not booking.assessment_plan_fingerprint:
+        raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ASSESSMENT_PLAN_REQUIRED")
+    try:
+        approved = InterviewAssessmentPlanRegistry(
+            db[ASSESSMENT_PLANS],db[ASSESSMENT_PLAN_EVENTS],
+        ).get(tenant_id=tenant,plan_id=booking.assessment_plan_id,session=tx)
+    except (InterviewPlanError, InterviewPlanNotFound) as error:
+        raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ASSESSMENT_PLAN_NOT_CURRENT") from error
+    if (approved["requisition_id"] != requisition_id
+        or approved["status"] != "APPROVED"
+        or approved["rubric_fingerprint"] != booking.assessment_plan_fingerprint
+        or set(booking.competency_codes) != {x["code"] for x in approved["criteria"]}):
+        raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_ASSESSMENT_PLAN_MISMATCH")
+    return approved
+
+
 @router.post("/candidates/{candidate_id}/interviews", status_code=201)
 async def create_interview(
     candidate_id: str,
@@ -500,6 +528,13 @@ async def create_interview(
             requisition_id=body.requisition_id, tx=tx,
         )
         _verify_panel_current(body.booking, context.tenant_id, tx)
+        db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_PLAN_SOURCE_UNAVAILABLE")
+        _require_booking_approved_plan(
+            body.booking,db=db,tenant=context.tenant_id,
+            requisition_id=body.requisition_id,tx=tx,
+        )
         return sessions.create(
             tenant_id=context.tenant_id, candidate_id=candidate_id,
             requisition_id=body.requisition_id,
@@ -589,6 +624,16 @@ async def transition_interview(
         )
         if body.replacement_booking is not None:
             _verify_panel_current(body.replacement_booking, context.tenant_id, tx)
+            if (body.replacement_booking.assessment_plan_id != current["booking"].get("assessment_plan_id")
+                or body.replacement_booking.assessment_plan_fingerprint != current["booking"].get("assessment_plan_fingerprint")):
+                raise HTTPException(status_code=409, detail="INTERVIEW_FROZEN_ASSESSMENT_PLAN_CHANGE_FORBIDDEN")
+            db = get_database()
+            if db is None:
+                raise HTTPException(status_code=503, detail="INTERVIEW_PLAN_SOURCE_UNAVAILABLE")
+            _require_booking_approved_plan(
+                body.replacement_booking,db=db,tenant=context.tenant_id,
+                requisition_id=current["requisition_id"],tx=tx,
+            )
         if body.target_status == "COMPLETED":
             db = get_database()
             if db is None:
@@ -1012,7 +1057,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS
+# VERSION: v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
