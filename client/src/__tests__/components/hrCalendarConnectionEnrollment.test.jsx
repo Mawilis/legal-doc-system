@@ -68,10 +68,9 @@ describe('HR21 calendar enrollment source truth',()=>{
       .toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Calendar unavailable.');
     fireEvent.click(screen.getByRole('button',{name:/^Connect/}));
-    expect(screen.getByRole('alert')).toHaveTextContent(/EOS denied calendar enrollment/);
+    expect(screen.getByRole('status')).toHaveTextContent(/EOS denied calendar enrollment/);
     expect(screen.queryByText(/No active calendar connection verified/))
       .not.toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(/EOS denied calendar enrollment/);
   });
 
   it('consumes a matching OAuth code exactly once under StrictMode effect replay',async()=>{
@@ -104,7 +103,9 @@ describe('HR21 calendar enrollment source truth',()=>{
     }));
     window.history.replaceState({},'','/people/overview?state='+state+'&code=provider-code-2');
     render(<HrCalendarConnectionEnrollment tenantId={tenant} principalId={actor}/>);
-    expect(await screen.findByText(/did not match your active WILSY session/))
+    expect(await screen.findByText('Connection not verified')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:/^Connect/}));
+    expect(screen.getByText(/did not match your active WILSY session/))
       .toBeInTheDocument();
     expect(service.completeHiringCalendarAuthorization).not.toHaveBeenCalled();
     expect(window.location.search).toBe('');
@@ -124,13 +125,12 @@ describe('HR21 calendar enrollment source truth',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Disconnect'}));
     await waitFor(()=>expect(service.revokeHiringCalendarConnection)
       .toHaveBeenCalledWith(connection.connection_id,1,tenant,actor));
-    expect(await screen.findByText(/No active calendar connection verified/))
-      .toBeInTheDocument();
+    expect(await screen.findByText('Not connected')).toBeInTheDocument();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
- * VERSION: v1.2.0-HR21-SEMANTIC-COMPACT-COPY-CERT
+ * VERSION: v1.3.0-HR21-CALENDAR-HEADER-UTILITY-CERT
  * AUTHORITY BOUNDARY: Only real EOS source and capacity affect state.
  * TENANT POSTURE: Current principal and tenant verified in transport calls.
  * FAIL-CLOSED POSTURE: Denials and outages never synthesize success.
