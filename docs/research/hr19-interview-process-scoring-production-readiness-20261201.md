@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Process, Scoring and Production-Readiness Forensic Audit
 
 TITLE: WILSY OS HR19 Interview Process, Scoring and Production Readiness
-VERSION: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION
+VERSION: v1.5.0-HR19-MULTIROUND-STAGE-EVENT-PR0OF
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Source-verified assessment of the complete interview lifecycle and scoring controls with exact-head evidence, acceptance gates, and unapologetic non-certification where source proof is absent.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-process-scoring-production-readiness-20261201.md
 COLLABORATION / OWNERSHIP: People HR, independently admitted reviewers, HR Director, candidate portal, Privacy/Legal, IAM, My Work, offer and finance authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION — Records frozen approved-plan ID/digest enforced at booking/reschedule and exact round score write, plus source evidence, tests and remaining live gates.\nHISTORICAL CHANGELOG: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE — Reconciles committed plan-approved role questions, exact assigned scorer authority, full multi-round registry, candidate scoring UI, and historical V1 retirement against production go-live gates.\nHISTORICAL CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
+CHANGELOG: v1.5.0-HR19-MULTIROUND-STAGE-EVENT-PR0OF — Reconciles multi-round terminal stage progression, dual source/event scorecard verification, frozen-booking UI and new source test coverage.\nHISTORICAL CHANGELOG: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION — Records frozen approved-plan ID/digest enforced at booking/reschedule and exact round score write, plus source evidence, tests and remaining live gates.\nHISTORICAL CHANGELOG: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE — Reconciles committed plan-approved role questions, exact assigned scorer authority, full multi-round registry, candidate scoring UI, and historical V1 retirement against production go-live gates.\nHISTORICAL CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
 HISTORICAL CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.
 HISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
 COMPLIANCE: AGENTS.md; POPIA; South African employment-selection fairness requirements subject to Legal interpretation; WCAG 2.2 AA; source-governed human hiring decisions.
@@ -159,6 +159,16 @@ This section supersedes the original P0 source gaps where code has now been comm
 
 **No competitor's architecture was copied**. EOS owns the exact tenant, immutable evidence, financial separation, IAM and independent employment authorities. This is an engineering benchmark, not evidence of a completed live user journey.
 
+### Additional P0 lifecycle and evidence fixes — source committed
+
+- `tools/eos/api/hiring_lifecycle_router.py`: `INTERVIEW → REFERENCE_CHECK` no longer demands exactly one completed interview; `_verify_completed_interview_rounds` reads bounded exact-tenant/current candidate/requisition rounds, requires **at least one completed** and **all others terminal** (COMPLETED/CANCELLED/NO_SHOW), denies active rounds, duplicates, cross-tenant readback and oversized history. Source-proof unit tests in `tests/unit/test_hr19_candidate_multi_round_gate.py`.
+- `tools/eos/saas/hr/interview_round_scorecard_registry.py`: every source scorecard read, page or idempotent replay requires a corresponding immutable command-event fingerprint, reviewer and interview identity. A missing/mismatched event rejects. Regression in `test_hr19_interview_round_scorecard.py`.
+- `client/src/components/hr/HrInterviewDecisionWorkspace.jsx`: historic V1 `ISC-` remains available as read-only candidate evidence, but **only** current `IRS-` round scores may be submitted as fresh reviewer recommendations; backend refuses historical V1 for new recommendations.
+- `client/src/components/hr/HrInterviewOperationsWorkspace.jsx`: booking includes the exact approved assessment plan ID/fingerprint, form and linked role competencies, with a mounted `hrInterviewFrozenBooking.test.jsx` source-contract test.
+- `client/src/components/hr/HrDashboard.jsx`: corrected the exact strict-body command to put `interview_id` only in the URL, not in the JSON body, avoiding a recurring `extra_forbidden` 422.
+
+**Open P0 evidence:** The four scores currently bind to protected candidate-evidence custody of kind `CANDIDATE_PROFILE`; the record does **not** yet provide separately governed question-by-question narrative/rationale or a dedicated encrypted interview-assessment evidence kind. Treat signed role-specific assessment artifacts, privacy retention and real candidate testing as outstanding; a human must not regard bare numeric scores as proof of job fitness.
+
 ### Source identity/protection map
 
 - Plan: `IAP-` issued by EOS, tenant + approved requisition + plan version; frozen approved question/anchor/weight fingerprint.
@@ -188,7 +198,7 @@ This is an **audited report, not a claim of production remediation**. No intervi
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Process, Scoring and Production-Readiness Forensic Audit
-VERSION: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION
+VERSION: v1.5.0-HR19-MULTIROUND-STAGE-EVENT-PR0OF
 AUTHORITY BOUNDARY: Documentation only; source-owned workflows and independent IAM/selection unchanged.
 TENANT POSTURE: Exact-tenant, privacy-minimal audit evidence only.
 FAIL-CLOSED POSTURE: Never replace a missing real interaction or score with a synthetic success.
