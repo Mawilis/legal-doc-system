@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected tenant calendar connection registry.
-VERSION: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY
+VERSION: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist one-use OAuth state and KMS-encrypted calendar credentials with
     exact tenant, actor, provider and callback binding; never grant HR authority.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future authenticated EOS OAuth start/callback router and
     independently authorized provider worker; applicant KMS custody is analogous.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY establishes
+CHANGELOG: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING atomically binds encrypted credential admission to a consumed, unexpired, tenant+principal+provider state and denies replays, not merely caller assurance.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY establishes
     state expiry/one-time consumption, KMS scope-bound token encryption,
     provider identity, required scopes, tenant-safe lifecycle and revocation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -191,7 +191,7 @@ class InterviewCalendarConnectionRegistry:
             raise CalendarConnectionError("CALENDAR_STATE_UNAVAILABLE") from error
 
     def attach(self,*,tenant_id: str,principal_id: str,provider: str,
-               calendar_id: str,granted_scopes: object,refresh_token: str,
+               calendar_id: str,oauth_state: str,granted_scopes: object,refresh_token: str,
                access_token: str,access_expires_at: datetime,
                session: object) -> dict[str,object]:
         """KMS encrypt credentials and persist opaque connection revision 1.
@@ -206,6 +206,9 @@ class InterviewCalendarConnectionRegistry:
         kind=_provider(provider)
         calendar=_scope(calendar_id,"CALENDAR_ID_REQUIRED")
         scopes=_scopes(kind,granted_scopes)
+        if not isinstance(oauth_state,str) or not 40<=len(oauth_state)<=256:
+            raise CalendarConnectionConflict("CALENDAR_OAUTH_STATE_INVALID")
+        state_digest=sha3_512(oauth_state.encode()).hexdigest()
         if any(not isinstance(t,str) or not t or len(t)>8192
                for t in (refresh_token,access_token)):
             raise CalendarConnectionError("CALENDAR_OAUTH_TOKENS_REQUIRED")
@@ -232,6 +235,16 @@ class InterviewCalendarConnectionRegistry:
                  "access_expires_at":access_expires_at.astimezone(timezone.utc),
                  "status":"ACTIVE","revision":1,
                  "created_at":now,"updated_at":now,"schema":SCHEMA}
+            bound=self._pending.find_one_and_update(
+                {"tenant_id":tenant,"principal_id":actor,"provider":kind,
+                 "state_digest":state_digest,"consumed":True,
+                 "attached":{"$ne":True},
+                 "expires_at":{"$gt":now}},
+                {"$set":{"attached":True,"connection_id":connection}},
+                session=session,
+            )
+            if bound is None:
+                raise CalendarConnectionConflict("CALENDAR_OAUTH_STATE_NOT_CONSUMED_OR_REPLAYED")
             self._connections.insert_one(row,session=session)
             self._events.insert_one({
                 "tenant_id":tenant,"connection_id":connection,"revision":1,
@@ -344,7 +357,7 @@ class InterviewCalendarConnectionRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_connection_registry.py
-# VERSION: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY
+# VERSION: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING
 # AUTHORITY BOUNDARY: Caller-authenticated OAuth and worker only.
 # TENANT POSTURE: Exact tenant state, protected credentials and revocation.
 # FAIL-CLOSED POSTURE: Missing scope, IAM, KMS, state or revision never grants access.
