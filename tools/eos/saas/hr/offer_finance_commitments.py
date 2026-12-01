@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Called by authenticated hiring decision sources; consumes
                          Finance allocation/approval evidence, never provisions it.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION — Normalize default PyMongo BSON UTC dates while rejecting ambiguous caller timestamps.\nHISTORICAL CHANGELOG: v1.0.0-HR18-FUNDING-RESERVATION — Current approved allocation,
+CHANGELOG: v1.0.1-HR18-PERSISTED-BSON-UTC-NORMALIZATION — Normalize default PyMongo BSON UTC dates while rejecting ambiguous caller timestamps.
+HISTORICAL CHANGELOG: v1.0.0-HR18-FUNDING-RESERVATION — Current approved allocation,
            compensation, delegation and maker-checker checks; atomic budget
            and FTE CAS reservation; terminal-source-bound audited release.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
