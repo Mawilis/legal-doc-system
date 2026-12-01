@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS
+ * VERSION: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE
+ * CHANGELOG: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE verifies submitted drafts open their next governed action before the collapsed rubric, with accessible review and exact EOS decision readback.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify maker draft and independent checker source-readback tasks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPlanWorkbench and exact tenant HR service.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS certifies role-basis references originate only from EOS, not manual client values.
+ * CHANGELOG: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE certifies role-basis references originate only from EOS, not manual client values.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-STANDARDS-RENDERED-CERT certifies operational
  *   role plan preparation, questions, weights, submission and decision boundaries.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -92,6 +93,10 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     expect(await screen.findByText(/saved as a draft and verified in EOS/)).toBeInTheDocument();
     expect(screen.getByText('Role assessment plans · 1')).toBeInTheDocument();
     expect(screen.getByText('DRAFT')).toBeInTheDocument();
+    expect(screen.getByRole('region',{name:'Assessment plan next action'})).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Submit for approval'})).toBeDisabled();
+    expect(screen.getByText(/Review role questions, scoring anchors and source evidence/)).toBeInTheDocument();
+    expect(screen.getByText(/Review role questions, scoring anchors and source evidence/).closest('details')).not.toHaveAttribute('open');
   });
 
   it('allows independent checker to inspect and decide a submitted plan',async()=>{
@@ -104,7 +109,11 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     });
     await screen.findByText('SUBMITTED');
     expect(screen.queryByRole('button',{name:'Prepare assessment plan'})).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button',{name:'Review questions and anchors'}));
+    fireEvent.click(screen.getByRole('button',{name:'Open plan actions'}));
+    expect(screen.getByRole('region',{name:'Assessment plan next action'})).toBeInTheDocument();
+    const details=screen.getByText(/Review role questions, scoring anchors and source evidence/).closest('details');
+    fireEvent.click(screen.getByText(/Review role questions, scoring anchors and source evidence/));
+    expect(details).toHaveAttribute('open');
     expect(screen.getByText(rubric[0].question)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Decision reason *'),{
       target:{value:'calibrated job requirements confirmed'},
@@ -131,7 +140,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS
+ * VERSION: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
