@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE
+VERSION: v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
   v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE — Permits multiple independently verified terminal interview rounds at one candidate revision, but denies reference-check progression with any unfinished round, duplicates or incomplete bounded source.
   v2.22.0-HR19-RETIRE-UNAPPROVED-LEGACY-SCORING — Retires unapproved legacy candidate-revision scorecard POST with 410; keeps historical immutable GET and uses approved-plan per-interview round scoring for new records.
   v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES — Mounts tenant-scoped requisition interview plans with separate HR maker and independent HR Director checker commands.
@@ -162,7 +163,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE"
+VERSION = "v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -900,6 +901,59 @@ async def read_interview_scorecard(
     return _transaction(read)
 
 
+def _verify_completed_interview_rounds(
+    *, database: Any, collection_options: dict[str, object], tenant_id: str,
+    candidate_id: str, candidate_revision: int, requisition_id: str, tx: Any,
+) -> None:
+    """Admit reference checks only after all current source interview rounds are terminal.
+
+    At least one real completed interview is required. Cancelled and no-show
+    rounds are permitted as exceptions; open rounds, duplicates, foreign
+    candidates and excessive unbounded history deny progression.
+    """
+    # Multiple source-backed rounds may belong to one candidate revision.
+    # A bounded, complete scan prevents hidden/paged unfinished rounds
+    # from being bypassed during progression to reference checks.
+    rounds = list(database.get_collection(
+        INTERVIEW_SESSIONS, **collection_options,
+    ).find({
+        "tenant_id": tenant_id,
+        "candidate_id": candidate_id,
+        "candidate_revision": candidate_revision,
+        "requisition_id": requisition_id,
+    }, session=tx).limit(101))
+    if not rounds or len(rounds) > 100:
+        raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_REQUIRED")
+    if not any(row.get("status") == "COMPLETED" for row in rounds):
+        raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_REQUIRED")
+    if any(row.get("status") not in {"COMPLETED", "CANCELLED", "NO_SHOW"}
+           for row in rounds):
+        raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_STILL_OPEN")
+    session_registry = InterviewSessionRegistry(
+        database.get_collection(INTERVIEW_SESSIONS, **collection_options),
+        database.get_collection(INTERVIEW_SESSION_EVENTS, **collection_options),
+    )
+    distinct_ids = set()
+    try:
+        for row in rounds:
+            interview_id = row["interview_id"]
+            if interview_id in distinct_ids:
+                raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_DUPLICATE")
+            distinct_ids.add(interview_id)
+            interview = session_registry.get(
+                tenant_id=tenant_id,
+                interview_id=interview_id, session=tx,
+            )
+            if (interview["status"] != row["status"]
+                or interview["candidate_id"] != candidate_id
+                or interview["requisition_id"] != requisition_id
+                or interview["candidate_revision"] != candidate_revision):
+                raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID")
+    except (InterviewSessionError, KeyError) as error:
+        raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID") from error
+
+
+
 @router.post("/candidates/{candidate_id}/transition")
 async def transition_candidate(
     candidate_id: str, body: CandidateTransition,
@@ -960,46 +1014,12 @@ async def transition_candidate(
         if body.target_stage is CandidateStage.REFERENCE_CHECK:
             if current.stage is not CandidateStage.INTERVIEW:
                 raise HTTPException(status_code=409, detail="INTERVIEW_STAGE_CURRENTNESS_REQUIRED")
-            # Multiple source-backed rounds may belong to one candidate revision.
-            # A bounded, complete scan prevents hidden/paged unfinished rounds
-            # from being bypassed during progression to reference checks.
-            rounds = list(database.get_collection(
-                INTERVIEW_SESSIONS, **collection_options,
-            ).find({
-                "tenant_id": context.tenant_id,
-                "candidate_id": candidate_id,
-                "candidate_revision": current.revision,
-                "requisition_id": current.requisition_id,
-            }, session=tx).limit(101))
-            if not rounds or len(rounds) > 100:
-                raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_REQUIRED")
-            if not any(row.get("status") == "COMPLETED" for row in rounds):
-                raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_REQUIRED")
-            if any(row.get("status") not in {"COMPLETED", "CANCELLED", "NO_SHOW"}
-                   for row in rounds):
-                raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_STILL_OPEN")
-            session_registry = InterviewSessionRegistry(
-                database.get_collection(INTERVIEW_SESSIONS, **collection_options),
-                database.get_collection(INTERVIEW_SESSION_EVENTS, **collection_options),
+            _verify_completed_interview_rounds(
+                database=database, collection_options=collection_options,
+                tenant_id=context.tenant_id, candidate_id=candidate_id,
+                candidate_revision=current.revision,
+                requisition_id=current.requisition_id, tx=tx,
             )
-            distinct_ids = set()
-            try:
-                for row in rounds:
-                    interview_id = row["interview_id"]
-                    if interview_id in distinct_ids:
-                        raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_DUPLICATE")
-                    distinct_ids.add(interview_id)
-                    interview = session_registry.get(
-                        tenant_id=context.tenant_id,
-                        interview_id=interview_id, session=tx,
-                    )
-                    if (interview["status"] != row["status"]
-                        or interview["candidate_id"] != candidate_id
-                        or interview["requisition_id"] != current.requisition_id
-                        or interview["candidate_revision"] != current.revision):
-                        raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID")
-            except (InterviewSessionError, KeyError) as error:
-                raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID") from error
         if body.target_stage is CandidateStage.SELECTED:
             if current.stage is not CandidateStage.REFERENCE_CHECK:
                 raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_CANDIDATE_STAGE_INVALID")
@@ -1765,7 +1785,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE
+# VERSION: v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
