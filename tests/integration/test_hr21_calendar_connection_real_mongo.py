@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 Calendar Connection KMS and Mongo Certification.
-VERSION: v1.0.0-HR21-OAUTH-STATE-REVOCATION-CONTRACT
+VERSION: v1.0.1-HR21-OAUTH-ONE-TIME-TOKEN-ADMISSION-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Test single-use OAuth state, exact tenant isolation, encrypted token
     custody, scope admission and revoked worker access using majority Mongo.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr21_calendar_connection_real_mongo.py
 COLLABORATION / OWNERSHIP: interview_calendar_connection_registry and HR19 CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-OAUTH-STATE-REVOCATION-CONTRACT certifies protected
+CHANGELOG: v1.0.1-HR21-OAUTH-ONE-TIME-TOKEN-ADMISSION-CERT requires consumed state on encrypted token attachment and rejects reuse even for a different connected calendar.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-STATE-REVOCATION-CONTRACT certifies protected
     connection boundaries with synthetic in-process KMS, never real credentials.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic bearer credentials; no external network.
@@ -102,17 +102,24 @@ def test_calendar_connection_state_kms_scopes_and_revoke_real_mongo():
         with pytest.raises(CalendarConnectionError,match="SCOPES_MISSING"):
             tx(lambda s:registry.attach(
                 tenant_id="TENANT-1",principal_id="principal-1",provider="GOOGLE",
-                calendar_id="primary",granted_scopes=["read-only"],
+                calendar_id="primary",oauth_state=start["state"],granted_scopes=["read-only"],
                 refresh_token="secret-refresh",access_token="secret-access",
                 access_expires_at=datetime.now(timezone.utc)+timedelta(minutes=30),
                 session=s))
         connected=tx(lambda s:registry.attach(
             tenant_id="TENANT-1",principal_id="principal-1",provider="GOOGLE",
-            calendar_id="primary",granted_scopes=scopes,
+            calendar_id="primary",oauth_state=start["state"],granted_scopes=scopes,
             refresh_token="secret-refresh",access_token="secret-access",
             access_expires_at=datetime.now(timezone.utc)+timedelta(minutes=30),
             session=s))
         identifier=connected["connection_id"]
+        with pytest.raises(CalendarConnectionConflict,match="REPLAYED"):
+            tx(lambda s:registry.attach(
+                tenant_id="TENANT-1",principal_id="principal-1",provider="GOOGLE",
+                calendar_id="secondary",oauth_state=start["state"],granted_scopes=scopes,
+                refresh_token="other-refresh",access_token="other-access",
+                access_expires_at=datetime.now(timezone.utc)+timedelta(minutes=30),
+                session=s))
         assert connected["status"]=="ACTIVE"
         assert "access_token" not in connected
         assert "refresh_token" not in connected
@@ -143,7 +150,7 @@ def test_calendar_connection_state_kms_scopes_and_revoke_real_mongo():
 
 
 # ARTIFACT: tests/integration/test_hr21_calendar_connection_real_mongo.py
-# VERSION: v1.0.0-HR21-OAUTH-STATE-REVOCATION-CONTRACT
+# VERSION: v1.0.1-HR21-OAUTH-ONE-TIME-TOKEN-ADMISSION-CERT
 # AUTHORITY BOUNDARY: Synthetic KMS/Mongo checks only; no OAuth or real tenant.
 # TENANT POSTURE: Cross-tenant read and one-use callback rejected.
 # FAIL-CLOSED POSTURE: Revoked and unscoped credentials cannot be admitted.
