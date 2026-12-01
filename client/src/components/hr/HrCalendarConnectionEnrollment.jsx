@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Calendar Connection Enrollment
- * VERSION: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT
+ * VERSION: v1.3.0-HR21-HEADER-CALENDAR-UTILITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Operator-managed Google/Microsoft calendar consent with browser PKCE,
  *   independently authenticated EOS token custody and own-principal readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCalendarConnectionEnrollment.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard overview, hrService OAuth and Python EOS.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT removes the repeated long consent disclaimer, shows short actionable status copy and preserves distinct denied/pending/verified semantics.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
+ * CHANGELOG: v1.3.0-HR21-HEADER-CALENDAR-UTILITY replaces the oversized enrollment slab with an inline status control and on-demand Google/Microsoft connection and management menu; preserves exact EOS consent and error evidence.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT removes the repeated long consent disclaimer, shows short actionable status copy and preserves distinct denied/pending/verified semantics.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
  *   bound PKCE redirect and callback, source verified connections and revocation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Access/refresh tokens never enter browser; the
@@ -59,6 +59,7 @@ const errorText=error=>{
  */
 export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   const [view,setView]=useState({status:'PENDING',items:[],message:''});
+  const [expanded,setExpanded]=useState(false);
   const fence=useRef(0);
   const busy=useRef(false);
   const callbackAttempt=useRef(null);
@@ -70,7 +71,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
     try{
       const page=await listHiringCalendarConnections(tenantId,principalId);
       if(generation===fence.current)
-        setView(v=>({...v,status:'VERIFIED',items:page.items}));
+        setView({status:'VERIFIED',items:page.items,message:''});
     }catch(error){
       if(generation===fence.current)
         setView({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',
@@ -179,48 +180,92 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   if(!allowed)return null;
   const locked=['PENDING','WORKING'].includes(view.status);
   const active=view.items.filter(row=>row.status==='ACTIVE');
+  const blocked=['DENIED','UNAVAILABLE'].includes(view.status);
+  const status=locked?'Checking…'
+    : blocked?'Connection not verified'
+    : active.length===0?'Not connected'
+    : active.length===1
+      ? (active[0].provider==='GOOGLE'?'Google connected':'Outlook connected')
+      : active.length+' calendars connected';
+  const statusColor=blocked?'#991b1b':active.length>0?'#166534':'#475569';
   return <section aria-label="Interview calendar connections"
-    style={{background:'#f8fbff',border:'1px solid #bdcfe4',borderRadius:10,
-      padding:'12px 15px',display:'grid',gap:10,marginBottom:14,color:'#163654'}}>
-    <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',
-      justifyContent:'space-between'}}>
-      <div style={{display:'grid',gap:3}}>
-        <strong style={{fontSize:14,color:'#163654'}}>Interview calendars</strong>
-        <span style={{fontSize:12,color:secondary}}>
-          Connect a calendar for interviewer availability.
-        </span>
-      </div>
-      <button type="button" onClick={reload} disabled={locked} style={button}>
-        {locked?'Verifying…':'Refresh connections'}
+    style={{position:'relative',minWidth:0,color:'#17324d',fontSize:12}}>
+    <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+      <strong style={{fontSize:12,color:'#17324d',fontWeight:750,
+        textTransform:'none',letterSpacing:'normal'}}>Calendar</strong>
+      <span role="status" style={{display:'inline-flex',alignItems:'center',
+        border:'1px solid '+(blocked?'#fecaca':active.length?'#bbf7d0':'#cbd5e1'),
+        background:blocked?'#fff7f7':active.length?'#f0fdf4':'#f8fafc',
+        color:statusColor,WebkitTextFillColor:statusColor,
+        padding:'4px 8px',borderRadius:6,fontWeight:650,lineHeight:1.25,
+        textTransform:'none',letterSpacing:'normal'}}>{status}</span>
+      <button type="button" aria-expanded={expanded}
+        aria-controls="interview-calendar-connection-options"
+        onClick={()=>setExpanded(open=>!open)}
+        style={{...button,minHeight:32,padding:'5px 10px',
+          fontWeight:650,borderColor:'#9db1ca'}}>
+        {expanded?'Close':active.length?'Manage':'Connect'} <span aria-hidden="true">▾</span>
       </button>
     </div>
-    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-      <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('GOOGLE')}>Connect Google Calendar</button>
-      <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('MICROSOFT')}>Connect Microsoft Outlook</button>
-    </div>
-    {view.status==='VERIFIED' && active.length===0 &&
-      <p role="status" style={{fontSize:12,color:secondary}}>
-        No active calendar connection verified for this principal.</p>}
-    {active.map(row=><div key={row.connection_id}
-      style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8}}>
-      <strong style={{fontSize:12,color:'#166534'}}>
-        {row.provider==='GOOGLE'?'Google Calendar':'Microsoft Outlook'} · Connected
-      </strong>
-      <button type="button" disabled={locked} style={button}
-        onClick={()=>revoke(row)}>Disconnect</button>
-    </div>)}
-    {view.message && <p role={['DENIED','UNAVAILABLE'].includes(view.status)?'alert':'status'}
-      style={{margin:0,color:['DENIED','UNAVAILABLE'].includes(view.status)?'#991b1b':'#166534',
-        fontSize:12,lineHeight:1.45,fontWeight:650,textTransform:'none',letterSpacing:'normal'}}>{view.message}</p>}
-    <small style={{fontSize:12,color:secondary}}>
-      Calendar connection only. Interview invitations and responses are tracked separately.
-    </small>
+    {blocked && <div role="alert" style={{marginTop:6,color:'#991b1b',
+      WebkitTextFillColor:'#991b1b',fontSize:12,fontWeight:650,
+      lineHeight:1.4,textTransform:'none',letterSpacing:'normal'}}>
+      Calendar unavailable. <button type="button"
+        onClick={()=>{setExpanded(true);reload();}}
+        disabled={locked} style={{border:0,background:'transparent',
+          color:'#17436f',WebkitTextFillColor:'#17436f',
+          textDecoration:'underline',fontWeight:700,cursor:'pointer'}}>
+          Retry
+        </button>
+    </div>}
+    {expanded && <div id="interview-calendar-connection-options"
+      role="group" aria-label="Manage interview calendars"
+      style={{position:'absolute',top:'calc(100% + 7px)',right:0,zIndex:30,
+        width:'min(340px,calc(100vw - 48px))',padding:12,
+        background:'#ffffff',border:'1px solid #b7c8dc',borderRadius:10,
+        boxShadow:'0 12px 32px rgba(15,35,61,.15)',
+        display:'grid',gap:9}}>
+      <strong style={{color:'#17324d',fontSize:13}}>Calendar connections</strong>
+      <div style={{display:'grid',gap:6}}>
+        <button type="button" style={{...button,textAlign:'left'}}
+          disabled={locked} onClick={()=>connect('GOOGLE')}>
+          Connect Google Calendar
+        </button>
+        <button type="button" style={{...button,textAlign:'left'}}
+          disabled={locked} onClick={()=>connect('MICROSOFT')}>
+          Connect Microsoft Outlook
+        </button>
+      </div>
+      {active.map(row=><div key={row.connection_id}
+        style={{display:'flex',gap:8,alignItems:'center',justifyContent:'space-between'}}>
+        <strong style={{fontSize:12,color:'#166534',WebkitTextFillColor:'#166534'}}>
+          {row.provider==='GOOGLE'?'Google Calendar':'Microsoft Outlook'} · Connected
+        </strong>
+        <button type="button" disabled={locked}
+          onClick={()=>revoke(row)}
+          style={{...button,minHeight:32,padding:'5px 9px'}}>Disconnect</button>
+      </div>)}
+      {view.status==='VERIFIED' && active.length===0 &&
+        <p role="status" style={{margin:0,color:secondary,fontSize:12}}>
+          No active calendar connection verified for this principal.</p>}
+      {view.message && <p role={blocked?'alert':'status'}
+        style={{margin:0,color:blocked?'#991b1b':'#475569',
+          WebkitTextFillColor:blocked?'#991b1b':'#475569',
+          fontSize:12,lineHeight:1.4,textTransform:'none',
+          letterSpacing:'normal'}}>{view.message}</p>}
+      <button type="button" onClick={reload} disabled={locked}
+        style={{...button,minHeight:32,justifySelf:'start',padding:'5px 9px'}}>
+        Refresh connections
+      </button>
+      <small style={{color:'#475569',lineHeight:1.4,
+        textTransform:'none',letterSpacing:'normal'}}>
+        Interview invitations and candidate responses are verified separately.
+      </small>
+    </div>}
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrCalendarConnectionEnrollment.jsx
- * VERSION: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK
+ * VERSION: v1.3.0-HR21-HEADER-CALENDAR-UTILITY
  * AUTHORITY BOUNDARY: Authenticated Python EOS has final enrollment authority.
  * TENANT POSTURE: Exact shell principal and tenant callback binding.
  * FAIL-CLOSED POSTURE: Missing state, PKCE, source or credentials never connect.
