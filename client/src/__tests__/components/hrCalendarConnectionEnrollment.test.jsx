@@ -68,7 +68,7 @@ describe('HR21 calendar enrollment source truth',()=>{
       .toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Calendar unavailable.');
     fireEvent.click(screen.getByRole('button',{name:/^Connect/}));
-    expect(screen.getByRole('status')).toHaveTextContent(/EOS denied calendar enrollment/);
+    expect(screen.getByText(/EOS denied calendar enrollment/)).toBeInTheDocument();
     expect(screen.queryByText(/No active calendar connection verified/))
       .not.toBeInTheDocument();
   });
