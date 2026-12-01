@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION
+ * VERSION: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION enforces the live Hiring label, input, placeholder and keyboard focus CSS contract against inherited gold.
+ * CHANGELOG: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT protects tenant-exact candidate reference search through router, registry and client, including page-local text search distinction.
+ * HISTORICAL CHANGELOG: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION enforces the live Hiring label, input, placeholder and keyboard focus CSS contract against inherited gold.
  * HISTORICAL CHANGELOG: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY matches the case-sensitive source-no-mutation message.
  * HISTORICAL CHANGELOG: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD asserts governed task-first application operation,
  *   page-local search truth, interview evidence mounts, contrast, mobile layout and no fabricated profile data.
@@ -24,6 +25,8 @@ import { resolve } from 'node:path';
 const source = readFileSync(resolve(process.cwd(), 'src/components/hr/HrDashboard.jsx'), 'utf8');
 const transport = readFileSync(resolve(process.cwd(), 'src/services/hrService.js'), 'utf8');
 const css = readFileSync(resolve(process.cwd(), 'src/components/hr/HrDashboard.module.css'), 'utf8');
+const router = readFileSync(resolve(process.cwd(), '../tools/eos/api/hiring_lifecycle_router.py'), 'utf8');
+const registry = readFileSync(resolve(process.cwd(), '../tools/eos/saas/hr/hiring_lifecycle_registry.py'), 'utf8');
 const operations = readFileSync(resolve(process.cwd(), 'src/components/hr/HrInterviewOperationsWorkspace.jsx'), 'utf8');
 const decisions = readFileSync(resolve(process.cwd(), 'src/components/hr/HrInterviewDecisionWorkspace.jsx'), 'utf8');
 
@@ -99,6 +102,20 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(transport).toContain('createHiringOffer');
   });
 
+  it('queries exact-tenant candidate references in EOS, not an imagined global full-text index', () => {
+    expect(router).toContain('candidate_id: str | None = Query(default=None, min_length=1, max_length=180)');
+    expect(router).toContain('stage: CandidateStage | None = Query(default=None)');
+    expect(router).toContain('tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,');
+    expect(registry).toContain('kind="CANDIDATE", filters=filters');
+    expect(registry).toContain('CandidateStage(stage).value');
+    expect(registry).toContain('query = {"tenant_id": tenant}');
+    expect(transport).toContain('...(params.candidate_id ? {candidate_id:params.candidate_id} : {})');
+    expect(source).toContain('Search all authorized applications by reference');
+    expect(source).toContain("activeTab==='candidates' ? hiringServerFilters : {}");
+    expect(source).toContain('Exact source filter:');
+    expect(source).toContain('role and department text filters apply only to the loaded result page');
+  });
+
   it('does not misrepresent source page counts, verification or applicant identity', () => {
     expect(source).toContain('authorized applications ·');
     expect(source).toContain('More pages available');
@@ -112,7 +129,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION
+ * VERSION: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
