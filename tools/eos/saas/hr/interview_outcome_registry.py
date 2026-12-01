@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.0.0-HR19-SEPARATED-OUTCOMES
+VERSION: v1.1.0-HR19-SCORECARD-NONREUSE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated interview HTTP router, scorecard registry,
     canonical candidate stage transition and offer admission.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-SEPARATED-OUTCOMES defines tenant/revision-bound
+CHANGELOG: v1.1.0-HR19-SCORECARD-NONREUSE makes each immutable scorecard belong to one exact-tenant interview recommendation, preventing recycling a prior interview assessment.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SEPARATED-OUTCOMES defines tenant/revision-bound
     reviewer and selector evidence, immutable decisions, source fingerprint,
     reviewer disagreement and cross-principal maker-checker enforcement.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -31,7 +31,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-HR19-SEPARATED-OUTCOMES"
+VERSION = "v1.1.0-HR19-SCORECARD-NONREUSE"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
 SELECTION_COLLECTION = "wilsy_hr_interview_selection_decisions"
 EVENT_COLLECTION = "wilsy_hr_interview_outcome_events"
@@ -118,6 +118,11 @@ class InterviewOutcomeRegistry:
                  ("reviewer_principal_id", ASCENDING)], unique=True,
                 name="uq_hr19_interview_reviewer_outcome",
             )
+            reviews.create_index(
+                [("tenant_id", ASCENDING), ("candidate_id", ASCENDING),
+                 ("scorecard_id", ASCENDING)], unique=True,
+                name="uq_hr19_interview_scorecard_once",
+            )
             selections.create_index(
                 [("tenant_id", ASCENDING), ("interview_id", ASCENDING)],
                 unique=True, name="uq_hr19_interview_selection",
@@ -199,6 +204,11 @@ class InterviewOutcomeRegistry:
                 "reviewer_principal_id": reviewer,
             }, session=session) is not None:
                 raise InterviewOutcomeConflict("INTERVIEW_REVIEWER_ALREADY_RECOMMENDED")
+            if self.reviews.find_one({
+                "tenant_id": tenant, "candidate_id": candidate,
+                "scorecard_id": scorecard,
+            }, session=session) is not None:
+                raise InterviewOutcomeConflict("INTERVIEW_SCORECARD_ALREADY_BOUND")
             row = {
                 **source, "recommendation_id": "IRV-" + secrets.token_hex(16).upper(),
                 "fingerprint": fingerprint, "created_at": _instant(),
@@ -309,7 +319,7 @@ class InterviewOutcomeRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_outcome_registry.py
-# VERSION: v1.0.0-HR19-SEPARATED-OUTCOMES
+# VERSION: v1.1.0-HR19-SCORECARD-NONREUSE
 # AUTHORITY BOUNDARY: Authenticated review and independent selector admission only.
 # TENANT POSTURE: Exact-tenant, reviewer/decision identity, immutable event keys.
 # FAIL-CLOSED POSTURE: No incomplete panel, self-checking or fabricated offer authority.
