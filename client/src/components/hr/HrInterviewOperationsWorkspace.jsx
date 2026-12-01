@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW
+ * VERSION: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW auto-opens the scheduler when authoritative interview history is empty, and exposes round scoring only after an actual in-progress assigned session.
+ * CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
+ * HISTORICAL CHANGELOG: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW auto-opens the scheduler when authoritative interview history is empty, and exposes round scoring only after an actual in-progress assigned session.
  * HISTORICAL CHANGELOG: v1.9.0-HR19-APPROVED-COMPETENCY-BOOKING derives interview competencies exclusively from the frozen approved assessment rather than operator-entered codes.
  * HISTORICAL CHANGELOG: v1.8.0-HR19-TIMEZONE-DURATION-SCHEDULER adds duration shortcuts and shows the browser-local scheduling timezone.
  * HISTORICAL CHANGELOG: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE requires a frozen approved plan and source readback.
@@ -85,11 +86,11 @@ const validReceipt = (record, tenantId, candidateId, interviewId) =>
  * @description Render a candidate-specific real interview scheduling and
  *              state workspace; source mutations are never inferred locally.
  * @param {{tenantId:string,principalId:string,scopeKey:string,
- *   candidate:object,onRecordScorecard?:()=>void}} props - Authenticated authority and verified candidate.
+ *   candidate:object,onRecordScorecard?:()=>void,onOpenStandards?:()=>void}} props - Authenticated authority and verified candidate.
  * @returns {React.ReactElement} Bounded, accessible interview work surface.
  */
 export default function HrInterviewOperationsWorkspace({
-  tenantId, principalId, scopeKey, candidate, onRecordScorecard,
+  tenantId, principalId, scopeKey, candidate, onRecordScorecard, onOpenStandards,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [records, setRecords] = useState([]);
@@ -392,7 +393,12 @@ export default function HrInterviewOperationsWorkspace({
           {busy ? 'Saving…' : 'Save interview draft'}
         </button>
       </form>}
-      {status === 'VERIFIED' && records.length === 0 &&
+      {status === 'VERIFIED' && plans.length===0 && <div role="status" style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',padding:'9px 12px',border:'1px solid #e3c895',borderRadius:8,background:'#fff7e6',color:'#81510c',fontSize:13}}>
+          <span>Approved interview standards are required before a booking can be saved.</span>
+          {typeof onOpenStandards==='function' && <button type="button" onClick={onOpenStandards}
+            style={{...button,minHeight:36,background:'#fff',color:'#153654'}}>Open role interview standards</button>}
+        </div>}
+       {status === 'VERIFIED' && records.length === 0 &&
         <p role="status" style={{fontSize:13,color:'#92400e',fontWeight:700}}>No interview has been initiated. Complete the scheduler above to save the first governed interview draft.</p>}
       {status === 'VERIFIED' && records.map(record => {
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
@@ -481,7 +487,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW
+ * VERSION: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
