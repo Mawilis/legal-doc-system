@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.8.0-HR20-EXACT-UPLOAD-ERROR-CERT
+ * VERSION: v1.8.1-HR20-PROVISIONAL-UPLOAD-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.8.0-HR20-EXACT-UPLOAD-ERROR-CERT certifies definitive upload rejection is never hidden by speculative readback, uncertain custody remains version-scoped, and failed evidence can be reselected.
+ * CHANGELOG: v1.8.1-HR20-PROVISIONAL-UPLOAD-CERT certifies that HTTP 202 remains provisional and raw PDF bytes retain their explicit media type.
+ * HISTORICAL CHANGELOG: v1.8.0-HR20-EXACT-UPLOAD-ERROR-CERT certifies definitive upload rejection is never hidden by speculative readback, uncertain custody remains version-scoped, and failed evidence can be reselected.
  * HISTORICAL CHANGELOG: v1.7.2-HR20-SCORECARD-ISOLATION-CERT verifies guided candidate screening remains isolated from independent interviewer scorecard evidence and scoring.
  * HISTORICAL CHANGELOG: v1.7.1-HR20-EVIDENCE-RESELECTION-CERT ensures changes to candidate outcome invalidate previously selected evidence and prevent saving an empty reason.
  * HISTORICAL CHANGELOG: v1.7.0-HR20-SCREENING-DECISION-CERT protects stage-specific screening outcomes, mandatory document verification and high-contrast responsive decision controls.
@@ -188,6 +189,9 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("operationPhase='READBACK';");
     expect(source).toContain("code==='CANDIDATE_EVIDENCE_NOT_FOUND'");
     expect(source).toContain('Document upload was rejected');
+    expect(transport).toContain("'Content-Type': mediaType");
+    expect(transport).toContain('if (response?.status === 202)');
+    expect(transport).toContain("'CANDIDATE_EVIDENCE_UPLOAD_UNCERTAIN'");
     expect(source).toContain('No screening decision was saved.');
     expect(source).toContain("status:failedUpload&&selection.file?'SELECTED':'UNVERIFIED'");
     expect(source).toContain("if (event.target) event.target.value = '';");
@@ -252,7 +256,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.8.0-HR20-EXACT-UPLOAD-ERROR-CERT
+ * VERSION: v1.8.1-HR20-PROVISIONAL-UPLOAD-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
