@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.21.0-HR19-REVIEWER-SELECTION-TRANSPORT
+ * VERSION: v1.22.0-HR19-PANEL-ATTENDANCE-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
- *   v1.21.0-HR19-REVIEWER-SELECTION-TRANSPORT adds scorecard-linked reviewer recommendations, read-only panel evidence and separately authorized selection decision/readback transport.\n *   v1.21.0-HR19-REVIEWER-SELECTION-TRANSPORT adds guarded create, state change, exact record and page reads without network command retry or invitation claims.
+ *   v1.22.0-HR19-PANEL-ATTENDANCE-TRANSPORT binds independently authenticated panel self-confirmation and attendance to exact source revision/readback; never candidate RSVP.\n *   v1.22.0-HR19-PANEL-ATTENDANCE-TRANSPORT adds scorecard-linked reviewer recommendations, read-only panel evidence and separately authorized selection decision/readback transport.\n *   v1.22.0-HR19-PANEL-ATTENDANCE-TRANSPORT adds guarded create, state change, exact record and page reads without network command retry or invitation claims.
  *   HISTORICAL v1.19.0-HR18-ALWAYS-NETWORK-OFFERS-GET ensures every authenticated canonical offers-page GET is attempted against EOS even if the local operational circuit is open; other HR circuits and all server IAM/tenant checks remain intact, and failed source responses still reject.\n *   HISTORICAL v1.18.1-HR18-CANONICAL-SOURCE-RETRY-TRANSPORT disables redundant legacy Axios backoff only on authenticated canonical hiring Offers/Candidates GET; isolated hiring circuit and explicit operator retry continue to control request attempts without IAM, tenant, command or response-contract bypass.\n *   HISTORICAL v1.18.0-HR18-ISOLATED-HIRING-SOURCE-CIRCUITS keeps protected candidate and offers GET reads independently retryable from legacy HR source outages while the deliberate Offers recovery resets only hiring source backoffs.\n *   HISTORICAL v1.17.1-HR18-EXPLICIT-OFFERS-SOURCE-RETRY allows user-initiated retry after a local Offers read backoff, without changing unrelated HR transport or overriding EOS IAM/source truth.\n *   HISTORICAL v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION keeps canonical offers GET recovery independent of unrelated legacy HR transport outages, retaining exact tenant, HTTP denial and strict page validation.\n *   HISTORICAL v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
  *   HISTORICAL v1.15.0-HR18-OFFERS-SOURCE-FACETS exposes source-only offer facets.\n *   HISTORICAL v1.14.0-HR18-OFFERS-QUERY-FILTERS supports status, offer/candidate identity and sorting.\n *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
  *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
@@ -842,6 +842,48 @@ export const getHiringInterviewSelection = async (candidateId, interviewId, tena
   return row;
 };
 
+/**
+ * @description Post one current interview panel member's own attendance response.
+ * @param {string} candidateId - Exact candidate source ID.
+ * @param {string} interviewId - Exact interview source ID.
+ * @param {object} body - Current interview and attendance revisions and action.
+ * @param {string} tenantId - Authenticated exact tenant.
+ * @param {string} idempotencyKey - Immutable request replay key.
+ * @returns {Promise<object>} Authenticated EOS receipt, pending source readback.
+ */
+export const acknowledgeHiringInterviewPanelAttendance = (
+  candidateId, interviewId, body, tenantId, idempotencyKey,
+) => postHiringCommand(
+  `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/panel-attendance`,
+  body, tenantId, idempotencyKey,
+);
+
+/**
+ * @description Read exact-tenant panel self-attested attendance for current revision.
+ * @param {string} candidateId - Exact candidate ID.
+ * @param {string} interviewId - Exact interview ID.
+ * @param {string} tenantId - Authenticated exact tenant.
+ * @returns {Promise<object>} Validated source response, never candidate RSVP.
+ */
+export const getHiringInterviewPanelAttendance = async (candidateId, interviewId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/panel-attendance`,
+    {headers:{'X-Tenant-ID':tenant}},
+  );
+  const source = response?.data;
+  if (!source || !Number.isSafeInteger(source.interview_revision)
+    || source.interview_revision < 1 || !Array.isArray(source.items)
+    || source.items.some(row => row.tenant_id !== tenant
+      || row.candidate_id !== candidateId || row.interview_id !== interviewId
+      || row.interview_revision !== source.interview_revision
+      || !['CONFIRMED','DECLINED','ATTENDED','NO_SHOW'].includes(row.status)
+      || !Number.isSafeInteger(row.revision) || row.revision < 1)) {
+    throw createHrTransportError('HR_INTERVIEW_PANEL_ATTENDANCE_READBACK_INVALID', 502);
+  }
+  return source;
+};
+
 export const transitionHiringCandidate = (candidateId, data, tenantId, idempotencyKey) =>
   postHiringCommand(
     `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/transition`,
@@ -1424,6 +1466,8 @@ export default {
   getHiringInterviewRecommendations,
   decideHiringInterviewSelection,
   getHiringInterviewSelection,
+  acknowledgeHiringInterviewPanelAttendance,
+  getHiringInterviewPanelAttendance,
   getHiringInterviewScorecards,
   getHiringInterviewScorecard,
   transitionHiringCandidate,
@@ -1466,7 +1510,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.21.0-HR19-REVIEWER-SELECTION-TRANSPORT
+ * VERSION: v1.22.0-HR19-PANEL-ATTENDANCE-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
