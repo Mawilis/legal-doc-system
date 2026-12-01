@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.9.1-HR20-403-EXACT-REGRESSION
+ * VERSION: v1.10.0-HR20-STOP-PUT-GET-404
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.9.1-HR20-403-EXACT-REGRESSION aligns existing evidence success/error assertions with the new explicit 403 denial state.
+ * CHANGELOG: v1.10.0-HR20-STOP-PUT-GET-404 certifies failed and provisional upload responses never trigger speculative custody GET, with clear provider diagnostics.
+ * HISTORICAL CHANGELOG: v1.9.1-HR20-403-EXACT-REGRESSION aligns existing evidence success/error assertions with the new explicit 403 denial state.
  * HISTORICAL CHANGELOG: v1.9.0-HR20-403-DENIAL-RETRY-CERT protects denied candidate evidence against re-upload/recheck and preserves exact EOS IAM authority.
  * HISTORICAL CHANGELOG: v1.8.3-HR20-UPLOAD-RETRY-UX-CERT protects retryable error announcements after definitive candidate-evidence PUT failure.
  * HISTORICAL CHANGELOG: v1.8.2-HR20-PUT-ROOT-CAUSE-CERT certifies exact PUT failure provenance survives a later candidate custody 404.
@@ -186,34 +187,26 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).not.toContain('<label><span>Next stage *</span>');
   });
 
-  it('preserves original evidence upload failures instead of masking them with GET 404', () => {
+  it('stops at the original PUT failure rather than inventing an unregistered custody GET', () => {
     expect(source).toContain("operationPhase = upload ? 'UPLOAD' : 'READBACK'");
-    expect(source).toContain("uploadUncertain=status===0||status===202||status===409||status>=500");
-    expect(source).toContain('if(!uploadUncertain) throw uploadError;');
+    expect(source).toContain('throw uploadError;');
     expect(source).toContain("operationPhase='READBACK';");
-    expect(source).toContain("code==='CANDIDATE_EVIDENCE_NOT_FOUND'");
-    expect(source).toContain('Document upload was rejected');
-    expect(source).toContain("?'Retry upload':'Upload and verify evidence'");
-    expect(source).toContain("candidateEvidenceState.status==='DENIED'");
-    expect(source).toContain('uploadFailure={status,code}');
-    expect(source).toContain("Original upload: '+uploadFailure.code+");
+    expect(source).toContain("const uploadPending=operationPhase==='UPLOAD' && (status===202");
+    expect(source).toContain("status:authorityDenied?'DENIED':uploadPending?'UNCERTAIN'");
+    expect(source).toContain('Do not recheck an unregistered document');
+    expect(source).toContain('No registered document exists');
+    expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
+    expect(source).toContain("if (event.target) event.target.value = '';");
     expect(transport).toContain("'Content-Type': mediaType");
     expect(transport).toContain('if (response?.status === 202)');
     expect(transport).toContain("'CANDIDATE_EVIDENCE_UPLOAD_UNCERTAIN'");
-    expect(source).toContain('No screening decision was saved.');
-    expect(source).toContain("status:authorityDenied?'DENIED':failedUpload&&selection.file?'SELECTED':'UNVERIFIED'");
-    expect(source).toContain("if (event.target) event.target.value = '';");
-    expect(source).toContain("disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}");
-    expect(source).not.toContain('Use “Check existing evidence” for this same version or discard the draft.');
-    expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
   });
 
-  it('does not retry evidence access under denied tenant authority', () => {
-    expect(source).toContain("const authorityDenied=status===403");
+  it('never resubmits evidence or advances a candidate under an EOS 403', () => {
+    expect(source).toContain('const authorityDenied=status===403');
     expect(source).toContain("status:authorityDenied?'DENIED'");
-    expect(source).toContain("candidateEvidenceState.status==='DENIED'");
     expect(source).toContain("['UPLOADING','VERIFYING','VERIFIED','DENIED']");
-    expect(source).toContain('This signed-in HR capacity is not authorized');
+    expect(source).toContain('EOS denied candidate-evidence access for this HR capacity');
     expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
     expect(source).toContain("candidateEvidenceState.status==='UNVERIFIED'");
   });
@@ -274,7 +267,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.9.1-HR20-403-EXACT-REGRESSION
+ * VERSION: v1.10.0-HR20-STOP-PUT-GET-404
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
