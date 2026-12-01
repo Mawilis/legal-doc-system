@@ -1,12 +1,13 @@
 """TITLE: WILSY HR18 real-Mongo employer-cost and FTE reservation tests.
-VERSION: v1.2.0-HR18-DISPATCH-REVOCATION-GATE-CERT
+VERSION: v1.3.0-HR18-CURRENT-DELEGATION-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Contract-test source-bounded Finance decisions, salary bands, capacity
          CAS, tenant isolation, terminal release and same-session event evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_finance_commitments_real_mongo.py
 COLLABORATION / OWNERSHIP: HR18 offer funding source registry and Mongo replica-set CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR18-DISPATCH-REVOCATION-GATE-CERT validates missing and revoked funding during dispatch and rejects allocation FTE beyond approved headcount.
+CHANGELOG: v1.3.0-HR18-CURRENT-DELEGATION-CERT seeds independent Finance delegation and rejects revoked authority on both reservation and dispatch.
+HISTORICAL CHANGELOG: v1.2.0-HR18-DISPATCH-REVOCATION-GATE-CERT validates missing and revoked funding during dispatch and rejects allocation FTE beyond approved headcount.
 HISTORICAL CHANGELOG: v1.1.0-HR18-HEADCOUNT-CAPACITY-SOURCE-CERT seeds immutable approved headcount authority and checks budget/FTE ceiling against it.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-REAL-MONGO-CERT introduces fail-closed unit cost
            and transaction-backed monetary/FTE capacity tests.
@@ -32,7 +33,7 @@ from tools.eos.saas.domain.headcount_requisition import (
 )
 from tools.eos.saas.hr.headcount_requisition_registry import COLLECTION as HEADCOUNT_COLLECTION
 from tools.eos.saas.hr.offer_finance_commitments import (
-    ALLOCATIONS, FINANCE_DECISIONS, OFFERS, EVENTS, RESERVATIONS,
+    ALLOCATIONS, FINANCE_DECISIONS, OFFERS, EVENTS, RESERVATIONS, DELEGATIONS,
     OfferFinanceCommitmentRegistry, OfferFundingConflict, annual_employer_cost,
 )
 
@@ -93,6 +94,12 @@ def _seed(db, *, currency="ZAR", fte=1, budget=COST, include_decision=True,
         "budget_authority_reference": "finance-evidence-A",
         "approved_budget_minor": budget, "authorized_fte": 1,
         "available_minor": budget, "available_fte": fte, "revision": 1,
+    })
+    db[DELEGATIONS].insert_one({
+        "tenant_id": TENANT, "delegation_id": "finance-delegation-A",
+        "controller_principal_id": "finance-controller", "currency": currency,
+        "status": "ACTIVE", "valid_until": NOW + timedelta(days=40),
+        "delegated_limit_minor": COST, "issuer_principal_id": "budget-owner",
     })
     if include_decision:
         db[FINANCE_DECISIONS].insert_one({
@@ -286,8 +293,29 @@ def test_allocation_must_not_exceed_source_authorized_headcount(harness):
     assert db[RESERVATIONS].count_documents({}) == 0
 
 
+def test_revoked_finance_delegation_denies_reservation_and_dispatch(harness):
+    """A revoked Finance controller cannot commit or dispatch employment costs."""
+    client, db, registry = harness
+    _seed(db)
+    db[DELEGATIONS].update_one({"tenant_id": TENANT}, {"$set": {"status": "REVOKED"}})
+    with pytest.raises(OfferFundingConflict, match="OFFER_FINANCE_DELEGATION_REVOKED_OR_EXPIRED"):
+        _reserve(client, registry)
+    assert db[RESERVATIONS].count_documents({"tenant_id": TENANT}) == 0
+    db[DELEGATIONS].update_one({"tenant_id": TENANT}, {"$set": {"status": "ACTIVE"}})
+    _reserve(client, registry)
+    db[DELEGATIONS].update_one({"tenant_id": TENANT}, {"$set": {"status": "REVOKED"}})
+    approved = _offer()
+    approved.status.value = "APPROVED"
+    approved.revision = 3
+    with client.start_session() as session:
+        with pytest.raises(OfferFundingConflict, match="OFFER_FINANCE_DELEGATION_REVOKED_OR_EXPIRED"):
+            session.with_transaction(lambda tx: registry.require_active(
+                tenant_id=TENANT, offer=approved, session=tx, occurred_at=NOW,
+            ))
+
+
 # ARTIFACT: tests/integration/test_hr18_offer_finance_commitments_real_mongo.py
-# VERSION: v1.2.0-HR18-DISPATCH-REVOCATION-GATE-CERT
+# VERSION: v1.3.0-HR18-CURRENT-DELEGATION-CERT
 # AUTHORITY BOUNDARY: No test-created policy represents live Finance authority.
 # TENANT POSTURE: Exact scoped source and event assertions use disposable data.
 # FAIL-CLOSED POSTURE: Missing Finance source, capacity and terminal state deny.
