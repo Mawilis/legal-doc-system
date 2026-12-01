@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT
+ * VERSION: v1.16.0-HR21-AUTHORIZED-CALENDAR-SYNC-MOUNT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
+ * CHANGELOG: v1.16.0-HR21-AUTHORIZED-CALENDAR-SYNC-MOUNT binds the authenticated principal to per-interview calendar synchronization while retaining EOS source admission.\n * HISTORICAL CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
  * HISTORICAL CHANGELOG: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY replaces the six-column booking form with three guided responsive sections, audited scoped anti-gold contrast rules, accessible duration controls and advanced reviewer identity disclosure. No booking/candidate/invitation truth is inferred.\n * HISTORICAL CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW auto-opens the scheduler when authoritative interview history is empty, and exposes round scoring only after an actual in-progress assigned session.
@@ -627,8 +627,8 @@ export default function HrInterviewOperationsWorkspace({
           </div>}
           {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
             <HrInterviewCalendarStatus key={'calendar:'+record.interview_id+':'+record.revision}
-              tenantId={tenantId} candidateId={candidateId} scopeKey={scopeKey}
-              interview={record}/>}
+              tenantId={tenantId} candidateId={candidateId} principalId={principalId}
+              scopeKey={scopeKey} interview={record}/>}
           {record.status === 'SCHEDULED'&&
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
               tenantId={tenantId} candidateId={candidateId}
@@ -674,7 +674,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT
+ * VERSION: v1.16.0-HR21-AUTHORIZED-CALENDAR-SYNC-MOUNT
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
