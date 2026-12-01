@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Process, Scoring and Production-Readiness Forensic Audit
 
 TITLE: WILSY OS HR19 Interview Process, Scoring and Production Readiness
-VERSION: v1.5.0-HR19-MULTIROUND-STAGE-EVENT-PR0OF
+VERSION: v1.6.0-HR19-GLOBAL-APPLICANT-CONTACT-UX
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Source-verified assessment of the complete interview lifecycle and scoring controls with exact-head evidence, acceptance gates, and unapologetic non-certification where source proof is absent.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-process-scoring-production-readiness-20261201.md
 COLLABORATION / OWNERSHIP: People HR, independently admitted reviewers, HR Director, candidate portal, Privacy/Legal, IAM, My Work, offer and finance authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.5.0-HR19-MULTIROUND-STAGE-EVENT-PR0OF — Reconciles multi-round terminal stage progression, dual source/event scorecard verification, frozen-booking UI and new source test coverage.\nHISTORICAL CHANGELOG: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION — Records frozen approved-plan ID/digest enforced at booking/reschedule and exact round score write, plus source evidence, tests and remaining live gates.\nHISTORICAL CHANGELOG: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE — Reconciles committed plan-approved role questions, exact assigned scorer authority, full multi-round registry, candidate scoring UI, and historical V1 retirement against production go-live gates.\nHISTORICAL CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
+CHANGELOG: v1.6.0-HR19-GLOBAL-APPLICANT-CONTACT-UX — Reconciles multi-round terminal stage progression, dual source/event scorecard verification, frozen-booking UI and new source test coverage.\nHISTORICAL CHANGELOG: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION — Records frozen approved-plan ID/digest enforced at booking/reschedule and exact round score write, plus source evidence, tests and remaining live gates.\nHISTORICAL CHANGELOG: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE — Reconciles committed plan-approved role questions, exact assigned scorer authority, full multi-round registry, candidate scoring UI, and historical V1 retirement against production go-live gates.\nHISTORICAL CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
 HISTORICAL CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.
 HISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
 COMPLIANCE: AGENTS.md; POPIA; South African employment-selection fairness requirements subject to Legal interpretation; WCAG 2.2 AA; source-governed human hiring decisions.
@@ -169,6 +169,20 @@ This section supersedes the original P0 source gaps where code has now been comm
 
 **Open P0 evidence:** The four scores currently bind to protected candidate-evidence custody of kind `CANDIDATE_PROFILE`; the record does **not** yet provide separately governed question-by-question narrative/rationale or a dedicated encrypted interview-assessment evidence kind. Treat signed role-specific assessment artifacts, privacy retention and real candidate testing as outstanding; a human must not regard bare numeric scores as proof of job fitness.
 
+### HR19 applicant intake — international contact and enterprise UX repair
+
+**Screenshot evidence (2026-12-01):** At `/people/hiring`, the **Add candidate** modal previously displayed the optional telephone placeholder `Include country code when available`, requiring global recruiters to enter country codes by hand. The screenshot is applicant **intake**, not the interview scheduler. Its wide form and fixed-height modal also wasted space and pushed key information below the viewport.
+
+**Committed source:**
+- `client/src/components/hr/HrApplicantPhoneField.jsx` renders a searchable ISO country selector with internationally recognized calling codes (metadata from the already-locked `libphonenumber-js`, not static WILSY nationalities or arbitrary numbers). It provides an editable local number with visible selected calling prefix; valid optional input normalizes to E.164; no network geolocation or contact-lookup request.
+- `client/src/components/hr/HrDashboard.jsx` mounts the control in the existing approved-requisition candidate form; the country selection defaults to ZA as an editable employer-context convenience, **not proof of nationality**. Payload writes only normalized E.164 `contact_phone` into the existing encrypted applicant-profile flow, never a synthetic country/consent attestation. Invalid nonempty input is blocked and shown as an actionable correction, while no phone remains accepted. The modal uses compact bright readable typography, responsive two-column layout, accessible focus, primary actions anchored at the bottom and clear semantic status colors.
+- `tools/eos/saas/hr/protected_applicant_profile_registry.py` enforces structurally canonical E.164 for every supplied encrypted `contact_phone` even when API clients bypass the browser.
+- `client/src/__tests__/components/hrApplicantPhoneField.test.jsx` covers ZA/GB/US, search, correct calling code, mismatch rejection, malformed input, optional missing input and accessibility. `tests/unit/test_hr19_applicant_e164.py` checks encrypted admission for valid, omitted and invalid global numbers. Both are included in the HR19 exact-head workflow.
+
+**Competitor benchmark:** Greenhouse published a country-code picker for job application phones in September 2025. Workday's phone configuration supports country-level validation. WILSY must offer global entry with ISO metadata, accurate E.164 persistence, editable country and strict downstream EOS protection, not manually typed dialing prefixes. See https://support.greenhouse.io/hc/en-us/articles/41313586582043-Release-Notes-September-2025 and https://stage.doc.workday.com/admin-guide/en-us/human-capital-management/worker-information/contact-and-personal-information/phone-numbers/hel1413571186863.html.
+
+**Evidence boundary:** Commits are not certification. Exact-head build/React/Python tests and authenticated local browser acceptance remain unverified; do not interpret the screenshot as evidence the new UI is deployed.
+
 ### Source identity/protection map
 
 - Plan: `IAP-` issued by EOS, tenant + approved requisition + plan version; frozen approved question/anchor/weight fingerprint.
@@ -198,7 +212,7 @@ This is an **audited report, not a claim of production remediation**. No intervi
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Process, Scoring and Production-Readiness Forensic Audit
-VERSION: v1.5.0-HR19-MULTIROUND-STAGE-EVENT-PR0OF
+VERSION: v1.6.0-HR19-GLOBAL-APPLICANT-CONTACT-UX
 AUTHORITY BOUNDARY: Documentation only; source-owned workflows and independent IAM/selection unchanged.
 TENANT POSTURE: Exact-tenant, privacy-minimal audit evidence only.
 FAIL-CLOSED POSTURE: Never replace a missing real interaction or score with a synthetic success.
