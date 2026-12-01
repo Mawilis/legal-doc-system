@@ -87,8 +87,10 @@ export default function HrInterviewCalendarStatus({
     setSync({busy:true,message:'',failure:false});
     try{
       if(!commandKey.current){
-        if(!window.crypto?.randomUUID)throw new Error('CRYPTO_UNAVAILABLE');
-        commandKey.current=window.crypto.randomUUID();
+        if(!window.crypto?.getRandomValues)throw new Error('CRYPTO_UNAVAILABLE');
+        const bytes=new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        commandKey.current='hr21-calendar-'+Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
       }
       const receipt=await queueHiringInterviewCalendarEvent(
         candidateId,interviewId,{
