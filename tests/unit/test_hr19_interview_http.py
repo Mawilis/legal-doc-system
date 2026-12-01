@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION
+VERSION: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
+CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
     and current reviewer scorecard conditions without pretending to test IAM.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic identity and source records; no applicant PII.
@@ -101,59 +101,102 @@ def _invoke(monkeypatch, sessions, db):
     ))
 
 
-def test_complete_fails_without_source_scorecard(monkeypatch):
-    """A panel member cannot complete an interview without score evidence."""
-    class MissingScorecards:
-        """Return an authoritative empty exact-tenant reviewer match."""
+def test_complete_fails_without_panel_recommendation(monkeypatch):
+    """Completion must deny before score lookup if panel review is incomplete."""
+    class NoPanelRecommendations:
+        """Return absence from canonical source, never assume completion."""
 
-        def find_one(self, query, *, session):
-            """Enforce current candidate revision and exact actor matching."""
-            assert query == {
-                "tenant_id": "tenant-A", "candidate_id": "CND-A",
-                "candidate_revision": 3, "reviewer_principal_id": "reviewer-A",
-            }
-            assert session is not None
-            return None
+        def panel(self, *, tenant_id, interview_id, session):
+            """Preserve tenant and interview scope while reporting no records."""
+            assert tenant_id == "tenant-A"
+            return []
 
+    monkeypatch.setattr(route, "_outcomes", lambda: NoPanelRecommendations())
     sessions = FakeSessions()
     with pytest.raises(HTTPException) as error:
-        _invoke(monkeypatch, sessions, {route.SCORECARD_COLLECTION: MissingScorecards()})
+        _invoke(monkeypatch, sessions, {})
     assert error.value.status_code == 409
-    assert error.value.detail == "INTERVIEW_CURRENT_REVIEWER_SCORECARD_REQUIRED"
+    assert error.value.detail == "INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED"
     assert not sessions.transitions
 
 
-def test_complete_accepts_verified_current_reviewer_scorecard(monkeypatch):
-    """Completion is admitted only after exact reviewer evidence verification."""
-    class StoredScorecards:
-        """Expose a synthetic current scorecard reference."""
+def test_complete_accepts_every_verified_reviewer_scorecard(monkeypatch):
+    """Completed requires a recommendation and matching immutable scorecard."""
+    class PanelRecommendations:
+        """Provide one exact assigned reviewer source recommendation."""
 
-        def find_one(self, query, *, session):
-            """Return no applicant PII from evidence lookup."""
-            assert query["candidate_revision"] == 3
-            return {"scorecard_id": "ISC-" + "F" * 32}
+        def panel(self, *, tenant_id, interview_id, session):
+            """Return only the current interview reviewer and digest evidence."""
+            assert tenant_id == "tenant-A"
+            return [{
+                "interview_id": "IVS-" + "A" * 32,
+                "candidate_id": "CND-A", "candidate_revision": 3,
+                "reviewer_principal_id": "reviewer-A",
+                "scorecard_id": "ISC-" + "F" * 32,
+                "scorecard_fingerprint": "f" * 128,
+            }]
 
     class VerifiedScorecards:
-        """Simulate canonical digest-verifying registry after authenticated gate."""
+        """Simulate canonical authenticated exact scorecard verification."""
 
         def __init__(self, records, events):
-            """Accept injected exact-tenant persistence collections."""
+            """Consume the existing exact Mongo custody collections."""
             assert records is not None and events is not None
 
         def get(self, *, tenant_id, candidate_id, scorecard_id, session):
-            """Return only the checked current actor and candidate revision."""
+            """Return digest-verified current panel evidence."""
             assert tenant_id == "tenant-A" and candidate_id == "CND-A"
-            return {"candidate_revision": 3, "reviewer_principal_id": "reviewer-A"}
+            return {"candidate_revision": 3, "reviewer_principal_id": "reviewer-A",
+                    "fingerprint": "f" * 128}
 
+    monkeypatch.setattr(route, "_outcomes", lambda: PanelRecommendations())
     monkeypatch.setattr(route, "InterviewScorecardRegistry", VerifiedScorecards)
     sessions = FakeSessions()
     response = _invoke(monkeypatch, sessions, {
-        route.SCORECARD_COLLECTION: StoredScorecards(),
-        route.SCORECARD_EVENTS: object(),
+        route.SCORECARD_COLLECTION: object(), route.SCORECARD_EVENTS: object(),
     })
     assert response["status"] == "COMPLETED"
     assert len(sessions.transitions) == 1
     assert sessions.transitions[0]["tenant_id"] == "tenant-A"
+
+
+def test_complete_rejects_scorecard_digest_mismatch(monkeypatch):
+    """A forged scorecard fingerprint never authorizes interview closure."""
+    class PanelRecommendations:
+        """Return a recommendation with an intentionally mismatching digest."""
+
+        def panel(self, **kwargs):
+            """Return one assigned review from the correct tenant."""
+            return [{
+                "interview_id": "IVS-" + "A" * 32,
+                "candidate_id": "CND-A", "candidate_revision": 3,
+                "reviewer_principal_id": "reviewer-A",
+                "scorecard_id": "ISC-" + "F" * 32,
+                "scorecard_fingerprint": "a" * 128,
+            }]
+
+    class VerifiedScorecards:
+        """Return a different immutable evidence digest."""
+
+        def __init__(self, records, events):
+            """Accept injected exact source dependencies."""
+            assert records is not None and events is not None
+
+        def get(self, **kwargs):
+            """Represent authenticated source readback that contradicts review."""
+            return {"candidate_revision": 3, "reviewer_principal_id": "reviewer-A",
+                    "fingerprint": "b" * 128}
+
+    monkeypatch.setattr(route, "_outcomes", lambda: PanelRecommendations())
+    monkeypatch.setattr(route, "InterviewScorecardRegistry", VerifiedScorecards)
+    sessions = FakeSessions()
+    with pytest.raises(HTTPException) as error:
+        _invoke(monkeypatch, sessions, {
+            route.SCORECARD_COLLECTION: object(), route.SCORECARD_EVENTS: object(),
+        })
+    assert error.value.status_code == 409
+    assert error.value.detail == "INTERVIEW_PANEL_SCORECARD_MISMATCH"
+    assert not sessions.transitions
 
 
 def test_panel_member_cannot_mutate_another_panel(monkeypatch):
@@ -202,7 +245,7 @@ def test_reject_unverified_panel_source_before_any_create(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION
+# VERSION: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
