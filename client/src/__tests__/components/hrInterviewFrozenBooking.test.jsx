@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT
+ * VERSION: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
+ * CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE certifies the first-session scheduler auto-opens from the real empty register while approved plans and absent-plan denial remain mandatory.
@@ -130,6 +131,45 @@ describe('HR19 frozen source-assessment booking',()=>{
     await screen.findByText(/Interview draft created and verified in EOS/);
   });
 
+  it('shows provider status only from verified EOS calendar event jobs',async()=>{
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[{
+        ...sourceRecord,booking:{interview_type:'STRUCTURED',channel:'VIDEO',
+          starts_at:'2027-01-10T09:00:00Z',ends_at:'2027-01-10T10:00:00Z',
+          panel_principal_ids:['manager-A'],competency_codes:['role_competence']},
+        status:'SCHEDULED',
+      }],total:1,limit:20,offset:0,hasMore:false,
+    });
+    service.getHiringInterviewCalendarEvents.mockResolvedValue({
+      scope:'CURRENT_INTERVIEW_EVENT_JOBS',limit:20,has_more:false,
+      items:[{job_id:'JOB-A',tenant_id:tenant,interview_id:id,
+        interview_revision:1,revision:3,status:'PROVIDER_VERIFIED',
+        provider:'GOOGLE',provider_event_id:'EVENT-A'}],
+    });
+    mount();
+    expect(await screen.findByText('Calendar event verified')).toBeInTheDocument();
+    expect(service.getHiringInterviewCalendarEvents).toHaveBeenCalledWith('CND-A',id,tenant);
+    expect(screen.getByText(/Provider event verification does not establish candidate invitation delivery/))
+      .toBeInTheDocument();
+    expect(screen.queryByText('Candidate response verified')).not.toBeInTheDocument();
+  });
+
+  it('does not suppress EOS calendar access denials',async()=>{
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[{
+        ...sourceRecord,booking:{interview_type:'STRUCTURED',channel:'VIDEO',
+          starts_at:'2027-01-10T09:00:00Z',ends_at:'2027-01-10T10:00:00Z',
+          panel_principal_ids:['manager-A'],competency_codes:['role_competence']},
+        status:'SCHEDULED',
+      }],total:1,limit:20,offset:0,hasMore:false,
+    });
+    service.getHiringInterviewCalendarEvents.mockRejectedValue({response:{status:403}});
+    mount();
+    expect(await screen.findByText(/Calendar source access denied by EOS/))
+      .toBeInTheDocument();
+    expect(screen.queryByText('Calendar event verified')).not.toBeInTheDocument();
+  });
+
   it('offers approval as the first action without an unsaveable scheduler',async()=>{
     service.getHiringInterviewPlans.mockResolvedValue([]);
     const onOpenStandards=vi.fn();
@@ -147,7 +187,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT
+ * VERSION: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
