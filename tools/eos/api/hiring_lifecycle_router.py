@@ -8,7 +8,7 @@ COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
   v2.16.0-HR19-INTERVIEW-OPERATIONS-MOUNT — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
-  HISTORICAL v2.15.0-HR19-INTERVIEW-OPERATIONS-MOUNT — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
+  HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
