@@ -9,9 +9,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW
+ * VERSION: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
+ * CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
  * HISTORICAL CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
@@ -5428,11 +5428,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     : 'Follow the hire-to-exit workflow and act on verified People sources.'}</p>
                 </div>
                 <div className={styles.overviewActions} aria-label="People work navigation">
-                  {currentCapacity === 'tenant_hr_director' && <button type="button"
-                    className={styles.overviewPrimaryAction}
-                    onClick={() => {changeTab('candidates');navigate('/people/hiring?workspace=interviews');}}>
-                    Review interview standards <ArrowUpRight size={15} aria-hidden />
-                  </button>}
+                  <button type="button" onClick={() => changeTab('candidates')}>Hiring <ArrowUpRight size={15} aria-hidden /></button>
                   <button type="button" onClick={() => changeTab('jobOpenings')}>Headcount <ArrowUpRight size={15} aria-hidden /></button>
                   <button type="button" onClick={() => changeTab('employees')}>Workforce <ArrowUpRight size={15} aria-hidden /></button>
                   <button type="button" onClick={() => changeTab('offers')}>Offers <ArrowUpRight size={15} aria-hidden /></button>
@@ -8077,7 +8073,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW
+ * VERSION: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
