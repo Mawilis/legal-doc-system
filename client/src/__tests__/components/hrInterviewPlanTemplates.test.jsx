@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 structured assessment template operations certification
- * VERSION: v1.1.3-HR20-RATING-GUIDE-ACCESSIBILITY
+ * VERSION: v1.1.4-HR20-MISMATCH-AWARENESS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify non-authoritative starter templates reduce manual drafting
  *   without inventing approved job-analysis evidence or making EOS mutations.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: HR20 occupational template catalogue and HrInterviewPlanWorkbench mounted certification.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * SECURITY / PRIVACY POSTURE: Synthetic approved job titles only; no candidate data or live tenants.
- * CHANGELOG: v1.1.3-HR20-RATING-GUIDE-ACCESSIBILITY verifies preparation guidance, collapsed anchor editing and individually labeled rating anchors.
+ * CHANGELOG: v1.1.4-HR20-MISMATCH-AWARENESS verifies mismatched occupational families remain visibly flagged and do not prefill evidence or execute EOS writes.
+ * HISTORICAL CHANGELOG: v1.1.3-HR20-RATING-GUIDE-ACCESSIBILITY verifies preparation guidance, collapsed anchor editing and individually labeled rating anchors.
  * HISTORICAL CHANGELOG: v1.1.2-HR20-MULTI-ANCHOR-ASSERTION confirms three distinct legal score anchors rather than assuming one matching value.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-REPOSITORY-GOVERNANCE-HEADER supplies the mandatory sovereign header fields without weakening coverage.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-MULTISECTOR-MOUNTED validates real multi-sector catalogue selection, original source-appropriate anchors and no synthetic EOS writes.
@@ -79,6 +80,7 @@ describe('HR19 task-first interview assessment starters',()=>{
     fireEvent.change(screen.getByRole('combobox',{name:'Interview template library'}),{
       target:{value:'health-clinical'},
     });
+    expect(screen.getByText(/Different job family selected/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Load selected template'}));
     expect(screen.getByDisplayValue(/Describe a clinical decision within your scope of practice/)).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Job-analysis document or policy reference')).toHaveValue('');
@@ -100,7 +102,7 @@ describe('HR19 task-first interview assessment starters',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
- * VERSION: v1.1.3-HR20-RATING-GUIDE-ACCESSIBILITY
+ * VERSION: v1.1.4-HR20-MISMATCH-AWARENESS
  * AUTHORITY BOUNDARY: No approval or source evidence inferred.
  * TENANT POSTURE: Synthetic exact-scope inputs.
  * FAIL-CLOSED POSTURE: Templates cannot mutate EOS on selection.
