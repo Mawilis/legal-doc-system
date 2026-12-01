@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS pinned provider calendar OAuth authorization-code exchange.
-VERSION: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY
+VERSION: v1.2.0-HR21-LOOPBACK-DEV-CALLBACK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Generate fixed-host consent URLs and exchange one-use provider codes with
     PKCE, without allowing an HTTP caller to select endpoints or receive tokens.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated calendar connection router, protected
     calendar connection registry, KMS and principal-bound browser PKCE verifier.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY reads the authenticated Microsoft primary calendar ID from fixed Graph /me/calendar before registering consent; Google uses provider-defined primary alias.\nHISTORICAL CHANGELOG: v1.0.0-HR21-PINNED-CALENDAR-OAUTH-EXCHANGE implements pinned Google
+CHANGELOG: v1.2.0-HR21-LOOPBACK-DEV-CALLBACK permits explicit, tightly scoped loopback HTTP callback only when authorized by nonproduction EOS; deployed production remains HTTPS-only.\nHISTORICAL CHANGELOG: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY reads the authenticated Microsoft primary calendar ID from fixed Graph /me/calendar before registering consent; Google uses provider-defined primary alias.\nHISTORICAL CHANGELOG: v1.0.0-HR21-PINNED-CALENDAR-OAUTH-EXCHANGE implements pinned Google
     and Microsoft confidential-client code exchange with exact callback URI,
     RFC7636 PKCE challenge, bounded responses and no redirection or secret logs.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -65,7 +65,8 @@ _CLIENT = re.compile(r"^[A-Za-z0-9._\-]{3,200}$")
 
 
 def _config(provider: str, client_id: str, client_secret: str,
-            redirect_uri: str) -> tuple[str, str, tuple[str, ...]]:
+            redirect_uri: str, *, allow_local_loopback: bool = False
+            ) -> tuple[str, str, tuple[str, ...]]:
     """Require a configured exact HTTPS callback and opaque confidential client."""
     if provider not in _ENDPOINTS:
         raise CalendarOAuthError("CALENDAR_OAUTH_PROVIDER_UNSUPPORTED")
@@ -74,14 +75,28 @@ def _config(provider: str, client_id: str, client_secret: str,
     if (not isinstance(client_secret, str) or not 4 <= len(client_secret) <= 8192
             or any(ord(ch) < 33 or ord(ch) > 126 for ch in client_secret)):
         raise CalendarOAuthError("CALENDAR_OAUTH_CLIENT_NOT_CONFIGURED")
-    if (not isinstance(redirect_uri, str) or not redirect_uri.startswith("https://")
-            or len(redirect_uri) > 1024 or "@" in redirect_uri
-            or "#" in redirect_uri or "?" in redirect_uri
+    if (not isinstance(redirect_uri, str) or len(redirect_uri) > 1024
+            or "@" in redirect_uri or "#" in redirect_uri or "?" in redirect_uri
             or any(ord(ch) < 33 or ord(ch) > 126 for ch in redirect_uri)):
         raise CalendarOAuthError("CALENDAR_OAUTH_REDIRECT_NOT_CONFIGURED")
     from urllib.parse import urlsplit
-    parsed = urlsplit(redirect_uri)
-    if not parsed.hostname or parsed.port not in (None, 443) or parsed.username:
+    try:
+        parsed = urlsplit(redirect_uri)
+        is_https = (
+            parsed.scheme == "https" and bool(parsed.hostname)
+            and parsed.port in (None, 443)
+        )
+        # Loopback is an explicit local test exception, never a general HTTP
+        # allowance or a production callback. Hostname aliases are not accepted.
+        is_local = (
+            allow_local_loopback is True and parsed.scheme == "http"
+            and parsed.hostname in ("127.0.0.1", "localhost")
+            and parsed.port == 5173
+        )
+    except ValueError as error:
+        raise CalendarOAuthError("CALENDAR_OAUTH_REDIRECT_NOT_CONFIGURED") from error
+    if (not (is_https or is_local) or parsed.username or parsed.password
+            or parsed.path != "/people/overview" or parsed.query or parsed.fragment):
         raise CalendarOAuthError("CALENDAR_OAUTH_REDIRECT_NOT_CONFIGURED")
     return _ENDPOINTS[provider]
 
@@ -97,9 +112,11 @@ class CalendarOAuthProvider:
     """Pinned-host confidential OAuth exchange, independent of EOS authorization."""
 
     def __init__(self, *, provider: str, client_id: str,
-                 client_secret: str, redirect_uri: str, opener=None) -> None:
+                 client_secret: str, redirect_uri: str, opener=None,
+                 allow_local_loopback: bool = False) -> None:
         self._authorize, self._token, self._scopes = _config(
-            provider, client_id, client_secret, redirect_uri)
+            provider, client_id, client_secret, redirect_uri,
+            allow_local_loopback=allow_local_loopback)
         self.provider = provider
         self._client_id = client_id
         self._client_secret = client_secret
@@ -234,7 +251,7 @@ class CalendarOAuthProvider:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_oauth_provider.py
-# VERSION: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY
+# VERSION: v1.2.0-HR21-LOOPBACK-DEV-CALLBACK
 # AUTHORITY BOUNDARY: No independent IAM; caller consumes state and KMS-seals credentials.
 # TENANT POSTURE: Tenant and principal bound only by external EOS state registry.
 # FAIL-CLOSED POSTURE: No redirects, partial scopes or missing refresh credentials.
