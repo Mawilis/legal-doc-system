@@ -249,6 +249,9 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards form summary {font-size:13px;color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;font-weight:700;cursor:pointer;}
       .wilsyInterviewStandards form summary:focus-visible {outline:3px solid #2563eb;outline-offset:3px;}
       .wilsyInterviewStandards .wilsyAnchorGuide {font-size:12px;color:#435b76 !important;-webkit-text-fill-color:#435b76 !important;font-weight:450 !important;}
+      .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="1"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
+      .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="3"] {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
+      .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="5"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
       .wilsyInterviewStandards form button[style*='background'] { -webkit-text-fill-color: #fff !important; }
       .wilsyInterviewStandards form button[style*='background: rgb(255'] { -webkit-text-fill-color: #173c70 !important; }
       .wilsyInterviewStandards .wilsyStandardsContext { color: #405a73 !important; -webkit-text-fill-color: #405a73 !important; text-transform: none !important; letter-spacing: normal !important; }
@@ -357,7 +360,7 @@ export default function HrInterviewPlanWorkbench({
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:9}}>
             {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#854d0e','#fffbeb'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([key,label,tone,tint])=>
               <label key={key} style={{display:'grid',gap:5,fontSize:12,color:ink,padding:9,background:tint,borderRadius:8,border:'1px solid '+tone}}>
-                <span style={{color:tone,WebkitTextFillColor:tone,fontWeight:750}}>{key}/5 · {label} *</span>
+                <span className="wilsyAnchorLevel" data-score={key} style={{color:tone,WebkitTextFillColor:tone,fontWeight:750}}>{key}/5 · {label} *</span>
                 <textarea required minLength={12} maxLength={350} rows={3}
                   aria-label={categories[index][1]+' score '+key+' anchor'}
                   onInvalid={event=>event.currentTarget.closest('details')?.setAttribute('open','')}
