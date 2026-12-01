@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS
+VERSION: v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
+  v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
+  HISTORICAL v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
   HISTORICAL v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
   v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE — Permits multiple independently verified terminal interview rounds at one candidate revision, but denies reference-check progression with any unfinished round, duplicates or incomplete bounded source.
   v2.22.0-HR19-RETIRE-UNAPPROVED-LEGACY-SCORING — Retires unapproved legacy candidate-revision scorecard POST with 410; keeps historical immutable GET and uses approved-plan per-interview round scoring for new records.
@@ -164,7 +165,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS"
+VERSION = "v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -833,6 +834,28 @@ async def read_candidate(candidate_id: str, context: TenantAuthorizationContext 
     return _transaction(lambda registry, tx: registry.get_candidate(
         tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
     ), read_only=True).to_dict()
+
+
+@router.get("/candidates/{candidate_id}/activity")
+async def list_candidate_activity(
+    candidate_id: str,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=MAX_PAGE_OFFSET),
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_READ),
+) -> dict[str, object]:
+    """Read an exact authorized candidate's immutable event metadata.
+
+    Ledger snapshots, applicant profiles and communications stay concealed.
+    """
+    rows, total = _transaction(lambda registry, tx: registry.list_candidate_activity(
+        tenant_id=context.tenant_id, candidate_id=candidate_id,
+        limit=limit, offset=offset, session=tx,
+    ), read_only=True)
+    return {
+        "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+        "items": rows, "total": total, "limit": limit,
+        "offset": offset, "hasMore": offset + len(rows) < total,
+    }
 
 
 def _interview_registry(database: Any) -> InterviewScorecardRegistry:
@@ -1815,7 +1838,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS
+# VERSION: v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
