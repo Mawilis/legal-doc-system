@@ -1,12 +1,13 @@
 """TITLE: WILSY HR18 authenticated Finance commands real-Mongo integration.
-VERSION: v1.2.0-HR18-AUTHORITATIVE-DECISION-READBACK-CERT
+VERSION: v1.2.1-HR18-READBACK-FIXTURE-IDENTITY
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Verify Owner-originated budget preparation, independent delegated
          Finance decisions, source-derived workqueue, reservation and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_finance_authority_real_mongo.py
 COLLABORATION / OWNERSHIP: Offer Finance router and independent commitment registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR18-AUTHORITATIVE-DECISION-READBACK-CERT verifies exact persisted tenant budget and offer decision actor, status and revision after Mongo transaction.
+CHANGELOG: v1.2.1-HR18-READBACK-FIXTURE-IDENTITY fixes source-created budget identifier readback in the independent Finance fixture.
+HISTORICAL CHANGELOG: v1.2.0-HR18-AUTHORITATIVE-DECISION-READBACK-CERT verifies exact persisted tenant budget and offer decision actor, status and revision after Mongo transaction.
 HISTORICAL CHANGELOG: v1.1.0-HR18-UNFUNDED-FINANCE-DENIAL-TEST proves independent rejection requires no fictional employer budget or salary commitment.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-COMMAND-SOURCE-TEST adds transaction-backed
            synthetic command-lifecycle and exact-principal negative tests.
@@ -129,7 +130,7 @@ def _prepare_budget(harness):
         controller,
     )
     assert approved["status"] == "APPROVED"
-    budget_readback = finance.read_offer_budget_decision(aid, controller)
+    budget_readback = finance.read_offer_budget_decision(budget["allocation_id"], controller)
     assert budget_readback["status"] == "APPROVED"
     assert budget_readback["revision"] == 2
     assert budget_readback["decision_by_principal_id"] == "finance-controller"
@@ -243,7 +244,7 @@ def test_finance_can_reject_unfunded_offer_without_fabricating_allocation(harnes
 
 
 # ARTIFACT: tests/integration/test_hr18_offer_finance_authority_real_mongo.py
-# VERSION: v1.2.0-HR18-AUTHORITATIVE-DECISION-READBACK-CERT
+# VERSION: v1.2.1-HR18-READBACK-FIXTURE-IDENTITY
 # AUTHORITY BOUNDARY: Fixtures do not assign production IAM.
 # TENANT POSTURE: Source and tenant isolation tested with real Mongo.
 # FAIL-CLOSED POSTURE: Revoked authority, wrong tenant and self-checker deny.
