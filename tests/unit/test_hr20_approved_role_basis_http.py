@@ -6,6 +6,7 @@ EPITOME: Prove approved source is sole issuer of immutable interview-plan
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr20_approved_role_basis_http.py
 COLLABORATION / OWNERSHIP: interview_assessment_plan_router and governed headcount.
 CERTIFICATION / UPDATE DATE: 2026-12-01
+CHANGELOG: v1.0.0-HR20-NO-FABRICATED-JOB-ANALYSIS verifies source-owned approved-requisition reference, rejecting invented job-analysis IDs and unapproved roles.
 COMPLIANCE: AGENTS.md; POPIA; Employment Equity Act.
 SECURITY / PRIVACY POSTURE: Synthetic approvals only; no candidate PII.
 TENANT BOUNDARY: Exact tenant and requisition read are source-checked.
