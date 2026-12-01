@@ -246,10 +246,6 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
         style={{...button,minHeight:32,justifySelf:'start',padding:'5px 9px'}}>
         Refresh connections
       </button>
-      <small className="hr21-calendar-explainer" style={{color:'#475569',lineHeight:1.4,
-        textTransform:'none',letterSpacing:'normal'}}>
-        Interview invitations and candidate responses are verified separately.
-      </small>
     </div>}
   </section>;
 }
