@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.9.0-HR19-APPROVED-COMPETENCY-BOOKING
+ * VERSION: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.9.0-HR19-APPROVED-COMPETENCY-BOOKING derives interview competencies exclusively from the frozen approved assessment rather than operator-entered codes.
+ * CHANGELOG: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW auto-opens the scheduler when authoritative interview history is empty, and exposes round scoring only after an actual in-progress assigned session.
+ * HISTORICAL CHANGELOG: v1.9.0-HR19-APPROVED-COMPETENCY-BOOKING derives interview competencies exclusively from the frozen approved assessment rather than operator-entered codes.
  * HISTORICAL CHANGELOG: v1.8.0-HR19-TIMEZONE-DURATION-SCHEDULER adds duration shortcuts and shows the browser-local scheduling timezone.
  * HISTORICAL CHANGELOG: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE requires a frozen approved plan and source readback.
  * HISTORICAL CHANGELOG: v1.6.0-HR19-CONSENTED-INVITE-QUEUE-UI mounts exact-revision invitation intent and source-truth receipt status without implying email delivery.\n * HISTORICAL CHANGELOG: v1.5.0-HR19-SELF-PANEL-ATTENDANCE-MOUNT embeds self-attested panel confirmation and participation with direct EOS readback, no candidate RSVP claims.\n * HISTORICAL CHANGELOG: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER supports source-verified panel principal inputs, non-authorizing suggestions and safely prefilled reschedules.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
@@ -84,11 +85,11 @@ const validReceipt = (record, tenantId, candidateId, interviewId) =>
  * @description Render a candidate-specific real interview scheduling and
  *              state workspace; source mutations are never inferred locally.
  * @param {{tenantId:string,principalId:string,scopeKey:string,
- *   candidate:object}} props - Authenticated authority and verified candidate.
+ *   candidate:object,onRecordScorecard?:()=>void}} props - Authenticated authority and verified candidate.
  * @returns {React.ReactElement} Bounded, accessible interview work surface.
  */
 export default function HrInterviewOperationsWorkspace({
-  tenantId, principalId, scopeKey, candidate,
+  tenantId, principalId, scopeKey, candidate, onRecordScorecard,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [records, setRecords] = useState([]);
@@ -126,6 +127,7 @@ export default function HrInterviewOperationsWorkspace({
     ]).then(([page, plans]) => {
         if (generation !== fence.current) return;
         setRecords(page.items);
+        setExpanded(page.items.length===0);
         setPlans(plans.filter(plan => plan.status==='APPROVED'
           && plan.requisition_id===candidate.requisition_id));
         setStatus('VERIFIED');
@@ -365,7 +367,7 @@ export default function HrInterviewOperationsWorkspace({
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
         <div>
           <h3 style={{fontSize:15,fontWeight:800,color:ink}}>Interview operations</h3>
-          <p style={{fontSize:12,color:'#4a6078'}}>Schedule and manage this candidate’s interview with verified EOS records.</p>
+          <p style={{fontSize:12,color:'#4a6078'}}>Book the session, confirm participation, conduct it and then record the outcome. Entering the Interview stage does not create a booking.</p>
         </div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
           <button type="button" style={button} disabled={busy}
@@ -391,7 +393,7 @@ export default function HrInterviewOperationsWorkspace({
         </button>
       </form>}
       {status === 'VERIFIED' && records.length === 0 &&
-        <p style={{fontSize:12,color:'#526780'}}>No interview sessions recorded for this candidate yet.</p>}
+        <p role="status" style={{fontSize:13,color:'#92400e',fontWeight:700}}>No interview has been initiated. Complete the scheduler above to save the first governed interview draft.</p>}
       {status === 'VERIFIED' && records.map(record => {
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
         const choices = {
@@ -438,7 +440,12 @@ export default function HrInterviewOperationsWorkspace({
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
               tenantId={tenantId} candidateId={candidateId}
               principalId={principalId} scopeKey={scopeKey} interview={record}/>}
-          {record.booking?.panel_principal_ids?.includes(principalId)
+          {record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
+            && typeof onRecordScorecard==='function' &&
+            <button type="button" onClick={onRecordScorecard} style={{...button,marginTop:10}}>
+              Record interview scorecard
+            </button>}
+           {record.booking?.panel_principal_ids?.includes(principalId)
             && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status) &&
             <HrInterviewPanelAttendance key={record.interview_id+':'+record.revision}
               tenantId={tenantId} candidateId={candidateId} principalId={principalId}
@@ -474,7 +481,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.9.0-HR19-APPROVED-COMPETENCY-BOOKING
+ * VERSION: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
