@@ -7,7 +7,9 @@ EPITOME: Source-verified assessment of the complete interview lifecycle and scor
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-process-scoring-production-readiness-20261201.md
 COLLABORATION / OWNERSHIP: People HR, independently admitted reviewers, HR Director, candidate portal, Privacy/Legal, IAM, My Work, offer and finance authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.\nHISTORICAL CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.\nHISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
+CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
+HISTORICAL CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.
+HISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
 COMPLIANCE: AGENTS.md; POPIA; South African employment-selection fairness requirements subject to Legal interpretation; WCAG 2.2 AA; source-governed human hiring decisions.
 SECURITY / PRIVACY POSTURE: Evidence-limited and fail-closed; do not expose protected candidate information or invent recorded interviews.
 TENANT BOUNDARY: All candidate, scorecard, panel, invitation, review, decision, offer, and candidate portal actions must enforce exact tenant.
