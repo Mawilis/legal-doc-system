@@ -1,11 +1,11 @@
 # TITLE: WILSY HR18 Offers Action-First Frontend Certification
-# VERSION: v1.0.0-HR18-OFFERS-TASK-FIRST-UX-CERT
+# VERSION: v1.1.0-HR18-CANONICAL-RETRY-RUNTIME-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Certifies existing Hiring/Offers source and WCAG contrast contracts plus a production React/Vite build on the exact HR18 head.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr18-offers-ux-cert.yml
 # COLLABORATION / OWNERSHIP: Client HrDashboard, Hiring contrast/source certification, Vitest and Vite.
 # CERTIFICATION / UPDATE DATE: 2026-11-30
-# CHANGELOG: v1.0.0-HR18-OFFERS-TASK-FIRST-UX-CERT adds exact-head Offers frontend test and production build gate while retaining EOS-only authorization.
+# CHANGELOG: v1.1.0-HR18-CANONICAL-RETRY-RUNTIME-CERT executes bounded Axios/hiring GET retry regression alongside source/contrast tests and production build, retaining exact session and EOS denial rules.\n# HISTORICAL CHANGELOG: v1.0.0-HR18-OFFERS-TASK-FIRST-UX-CERT adds exact-head Offers frontend test and production build gate while retaining EOS-only authorization.
 # COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Static source + browser-like jsdom tests and build only; no real candidate identity or production tenant access.
 # TENANT BOUNDARY: Test assertions preserve server-sourced tenant scope and verified offer statuses.
@@ -22,6 +22,7 @@ on:
       - client/src/__tests__/components/hrHiringContrast.test.js
       - client/src/components/hr/HrDashboard.module.css
       - client/src/services/hrService.js
+      - client/src/__tests__/services/hrHiringReadRetry.test.js
       - client/package.json
       - client/package-lock.json
       - .github/workflows/hr18-offers-ux-cert.yml
@@ -31,6 +32,7 @@ on:
       - client/src/__tests__/components/hrHiringContrast.test.js
       - client/src/components/hr/HrDashboard.module.css
       - client/src/services/hrService.js
+      - client/src/__tests__/services/hrHiringReadRetry.test.js
       - .github/workflows/hr18-offers-ux-cert.yml
 
 permissions:
@@ -54,12 +56,12 @@ jobs:
       - name: Install locked frontend dependencies
         run: npm ci --no-audit --no-fund
       - name: Certify Offers sources, actions and contrast
-        run: npm run test:run -- src/__tests__/components/hrHiringContrast.test.js
+        run: npm run test:run -- src/__tests__/components/hrHiringContrast.test.js src/__tests__/services/hrHiringReadRetry.test.js
       - name: Certify production JSX and application build
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr18-offers-ux-cert.yml
-# VERSION: v1.0.0-HR18-OFFERS-TASK-FIRST-UX-CERT
+# VERSION: v1.1.0-HR18-CANONICAL-RETRY-RUNTIME-CERT
 # AUTHORITY BOUNDARY: Frontend build and tests do not certify browser session, IAM grants or employee admission.
 # TENANT POSTURE: Only synthetic/static UI tests; no real tenant mutation.
 # FAIL-CLOSED POSTURE: Test failure, JSX compilation or Vite build failure blocks the UX certification.
