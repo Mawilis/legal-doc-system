@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview calendar provider verification boundary.
-VERSION: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT
+VERSION: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify Google / Microsoft calendar free-busy and exact event custody
     without equating an EOS interview draft or queued invitation to provider delivery.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future independently authenticated interview-calendar
     orchestration worker; interview_session_registry remains canonical for HR state.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
+CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
     transport-injected Google/Microsoft availability and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No tokens, attendee names, emails, links or raw provider
@@ -80,8 +80,14 @@ def _calendar_window(value: object) -> tuple[datetime, datetime]:
     if not isinstance(value, Mapping):
         raise CalendarProviderError("CALENDAR_PROVIDER_TIME_MISSING")
     try:
-        start = datetime.fromisoformat(str(value["start"]["dateTime"]).replace("Z", "+00:00"))
-        end = datetime.fromisoformat(str(value["end"]["dateTime"]).replace("Z", "+00:00"))
+        start_data, end_data = value["start"], value["end"]
+        start = datetime.fromisoformat(str(start_data["dateTime"]).replace("Z", "+00:00"))
+        end = datetime.fromisoformat(str(end_data["dateTime"]).replace("Z", "+00:00"))
+        # Graph returns timezone-less dateTime alongside explicit timeZone="UTC".
+        if start.tzinfo is None and start_data.get("timeZone") == "UTC":
+            start = start.replace(tzinfo=timezone.utc)
+        if end.tzinfo is None and end_data.get("timeZone") == "UTC":
+            end = end.replace(tzinfo=timezone.utc)
         if start.tzinfo is None or end.tzinfo is None:
             raise ValueError("timezone required")
         return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
@@ -227,7 +233,9 @@ class CalendarProvider:
                           "start":{"dateTime":window.start_utc,"timeZone":"UTC"},
                           "end":{"dateTime":window.end_utc,"timeZone":"UTC"}},
                 ))
-                identity = _identifier(created.get("id"),"CALENDAR_EVENT_IDENTITY_INVALID")
+                identity = created.get("id")
+                if not isinstance(identity, str) or not 1 <= len(identity) <= 1024:
+                    raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_INVALID")
                 actual = _response(self._transport("GET",base+"/"+quote(identity,safe="")))
                 if actual.get("transactionId") != correlation:
                     raise CalendarProviderError("CALENDAR_EVENT_CORRELATION_MISMATCH")
@@ -249,7 +257,7 @@ class CalendarProvider:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_provider.py
-# VERSION: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT
+# VERSION: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID
 # AUTHORITY BOUNDARY: No externally authenticated provider call without caller.
 # TENANT POSTURE: Opaque correlation; exact-tenant admission performed by caller.
 # FAIL-CLOSED POSTURE: No calendar confirmed without exact event readback.
