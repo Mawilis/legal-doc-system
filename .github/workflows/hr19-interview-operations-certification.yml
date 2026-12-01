@@ -1,12 +1,12 @@
 # TITLE: WILSY HR19 Interview Operations Exact-Head Certification
-# VERSION: v1.31.0-HR-DIRECTOR-SUBMITTED-OVERVIEW-CERT
+# VERSION: v1.32.0-HR21-CALENDAR-STATUS-EXACT-HEAD-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
 #   and certify the exact mounted hiring client with production Vite build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
 # COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.31.0-HR-DIRECTOR-SUBMITTED-OVERVIEW-CERT adds source-backed checker-authorized submitted assessment task list contract and exact HR Director deep-link source tests.\n# HISTORICAL CHANGELOG: v1.30.0-HR21-PROVIDER-WORKER-MONGO-CERT certifies privileged event worker source checks, actual provider API contract calls, KMS token use, and persisted event receipts against real Mongo.\n# HISTORICAL CHANGELOG: v1.29.0-HR21-AUTHENTICATED-EVENT-QUEUE-CERT certifies guarded EOS calendar enqueue HTTP source and connection checks, denying stale, unassigned or unapproved scheduling.\n# HISTORICAL CHANGELOG: v1.28.0-HR21-EVENT-OUTBOX-REAL-MONGO-CERT certifies durable calendar event outbox lease/replay and provider-proof transactions against a real Mongo replica set.\n# HISTORICAL CHANGELOG: v1.27.0-HR21-CALENDAR-KMS-OAUTH-CERT certifies KMS-encrypted tenant calendar connection and one-use OAuth state under majority Mongo transactions.\n# HISTORICAL CHANGELOG: v1.26.0-HR21-PANEL-COLLISION-REAL-MONGO-CERT certifies real Mongo slot locking, overlap denial, cross-tenant isolation and cancellation release alongside Google/Graph provider contracts.\n# HISTORICAL CHANGELOG: v1.25.0-HR21-CALENDAR-PROVIDER-ISOLATION-CERT compiles and exercises Google/Microsoft free-busy, exact event readback and fail-closed provider contract on the HR interview exact head.\n# HISTORICAL CHANGELOG: v1.24.0-HR20-CUSTODY-READINESS-GATE certifies KMS configuration fail-closed readiness and source-approved role basis on exact head.
+# CHANGELOG: v1.32.0-HR21-CALENDAR-STATUS-EXACT-HEAD-CERT includes new exact-interview calendar status API/source regression in Python certification and mounted React build.\n# HISTORICAL CHANGELOG: v1.31.0-HR-DIRECTOR-SUBMITTED-OVERVIEW-CERT adds source-backed checker-authorized submitted assessment task list contract and exact HR Director deep-link source tests.\n# HISTORICAL CHANGELOG: v1.30.0-HR21-PROVIDER-WORKER-MONGO-CERT certifies privileged event worker source checks, actual provider API contract calls, KMS token use, and persisted event receipts against real Mongo.\n# HISTORICAL CHANGELOG: v1.29.0-HR21-AUTHENTICATED-EVENT-QUEUE-CERT certifies guarded EOS calendar enqueue HTTP source and connection checks, denying stale, unassigned or unapproved scheduling.\n# HISTORICAL CHANGELOG: v1.28.0-HR21-EVENT-OUTBOX-REAL-MONGO-CERT certifies durable calendar event outbox lease/replay and provider-proof transactions against a real Mongo replica set.\n# HISTORICAL CHANGELOG: v1.27.0-HR21-CALENDAR-KMS-OAUTH-CERT certifies KMS-encrypted tenant calendar connection and one-use OAuth state under majority Mongo transactions.\n# HISTORICAL CHANGELOG: v1.26.0-HR21-PANEL-COLLISION-REAL-MONGO-CERT certifies real Mongo slot locking, overlap denial, cross-tenant isolation and cancellation release alongside Google/Graph provider contracts.\n# HISTORICAL CHANGELOG: v1.25.0-HR21-CALENDAR-PROVIDER-ISOLATION-CERT compiles and exercises Google/Microsoft free-busy, exact event readback and fail-closed provider contract on the HR interview exact head.\n# HISTORICAL CHANGELOG: v1.24.0-HR20-CUSTODY-READINESS-GATE certifies KMS configuration fail-closed readiness and source-approved role basis on exact head.
 # HISTORICAL CHANGELOG: v1.23.0-HR20-SOURCE-OWNED-ROLE-BASIS verifies approved requisition source-derived reference, rejected forged job-analysis IDs and revised assessment UX in CI.
 # HISTORICAL CHANGELOG: v1.22.0-HR20-PROTECTED-APPLICANT-STRICT-TRANSPORT runs the actual Axios canonical hiring-body test and rejects forbidden timestamp injection in protected applicant creation.
 # HISTORICAL CHANGELOG: v1.21.0-HR20-OCCUPATIONAL-LIBRARY-CERT includes the 26-profile library, matching tests and mounted cross-industry HR assessment template journey in exact-head CI.
@@ -60,6 +60,7 @@ on:
       - tools/eos/saas/hr/interview_panel_slot_registry.py
       - tests/integration/test_hr21_panel_slots_real_mongo.py
       - tests/unit/test_hr21_calendar_http_admission.py
+      - tests/unit/test_hr21_calendar_event_status_readback.py
       - tests/unit/test_hr21_director_plan_queue_http.py
       - tools/eos/saas/hr/interview_calendar_event_worker.py
       - tests/integration/test_hr21_calendar_worker_real_mongo.py
@@ -79,6 +80,7 @@ on:
       - tests/integration/test_hr19_interview_sessions_real_mongo.py
       - client/src/components/hr/HrDashboard.jsx
       - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/components/hr/HrInterviewCalendarStatus.jsx
       - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
       - client/src/components/hr/HrInterviewScoreInput.jsx
       - client/src/components/hr/HrApplicantPhoneField.jsx
@@ -135,6 +137,7 @@ on:
       - tests/unit/test_hr19_applicant_e164.py
       - tests/unit/test_hr20_applicant_kms_readiness.py
       - tests/unit/test_hr21_calendar_http_admission.py
+      - tests/unit/test_hr21_calendar_event_status_readback.py
       - tests/unit/test_hr21_director_plan_queue_http.py
       - tools/eos/saas/hr/interview_calendar_event_worker.py
       - tests/integration/test_hr21_calendar_worker_real_mongo.py
@@ -154,6 +157,7 @@ on:
       - tests/integration/test_hr19_interview_sessions_real_mongo.py
       - client/src/components/hr/HrDashboard.jsx
       - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/components/hr/HrInterviewCalendarStatus.jsx
       - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
       - client/src/components/hr/HrInterviewScoreInput.jsx
       - client/src/components/hr/HrApplicantPhoneField.jsx
@@ -268,7 +272,7 @@ jobs:
             tests/unit/test_hr19_interview_consent_worker.py \
             tests/integration/test_hr19_interview_sessions_real_mongo.py
       - name: Run deterministic interview registry contracts
-        run: python -m pytest -q tests/unit/test_hr21_director_plan_queue_http.py tests/integration/test_hr21_calendar_worker_real_mongo.py tests/unit/test_hr21_calendar_http_admission.py tests/integration/test_hr21_calendar_event_outbox_real_mongo.py tests/integration/test_hr21_calendar_connection_real_mongo.py tests/integration/test_hr21_panel_slots_real_mongo.py tests/unit/test_hr21_interview_calendar_provider.py tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr20_approved_role_basis_http.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/unit/test_hr19_candidate_multi_round_gate.py tests/integration/test_hr19_assessment_plan_round_real_mongo.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py tests/unit/test_hr19_applicant_e164.py tests/unit/test_hr20_applicant_kms_readiness.py
+        run: python -m pytest -q tests/unit/test_hr21_director_plan_queue_http.py tests/integration/test_hr21_calendar_worker_real_mongo.py tests/unit/test_hr21_calendar_http_admission.py tests/unit/test_hr21_calendar_event_status_readback.py tests/integration/test_hr21_calendar_event_outbox_real_mongo.py tests/integration/test_hr21_calendar_connection_real_mongo.py tests/integration/test_hr21_panel_slots_real_mongo.py tests/unit/test_hr21_interview_calendar_provider.py tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr20_approved_role_basis_http.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/unit/test_hr19_candidate_multi_round_gate.py tests/integration/test_hr19_assessment_plan_round_real_mongo.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py tests/unit/test_hr19_applicant_e164.py tests/unit/test_hr20_applicant_kms_readiness.py
 
   interview-client:
     name: Interview task-first production client build
@@ -292,7 +296,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
-# VERSION: v1.31.0-HR-DIRECTOR-SUBMITTED-OVERVIEW-CERT
+# VERSION: v1.32.0-HR21-CALENDAR-STATUS-EXACT-HEAD-CERT
 # AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
 # TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
 # FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
