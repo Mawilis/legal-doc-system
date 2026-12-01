@@ -360,6 +360,7 @@ export default function HrInterviewPlanWorkbench({
                 <span style={{color:tone,WebkitTextFillColor:tone,fontWeight:750}}>{key}/5 · {label} *</span>
                 <textarea required minLength={12} maxLength={350} rows={3}
                   aria-label={categories[index][1]+' score '+key+' anchor'}
+                  onInvalid={event=>event.currentTarget.closest('details')?.setAttribute('open','')}
                   style={{...control,fontSize:12,fontWeight:450,lineHeight:1.5,minHeight:82}}
                   placeholder="Observable job-related behaviour"
                   value={criterion.anchors[key]}
