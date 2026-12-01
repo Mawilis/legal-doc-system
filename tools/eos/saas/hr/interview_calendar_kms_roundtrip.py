@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 synthetic KMS encryption-custody certification.
-VERSION: v1.0.0-HR21-LIVE-KMS-ROUNDTRIP-PROBE
+VERSION: v1.1.0-HR21-AWS-ERROR-CLASSIFICATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Prove actual EOS AWS execution identity can encrypt/decrypt under
   HR21 KMS key with exact tenant/connection-hashed encryption context.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_calendar_kms_roundtrip.py
 COLLABORATION / OWNERSHIP: HR21 calendar connection registry, AWS KMS key.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-LIVE-KMS-ROUNDTRIP-PROBE provides one transient,
+CHANGELOG: v1.1.0-HR21-AWS-ERROR-CLASSIFICATION distinguishes missing local AWS credentials, expired tokens, access denial, wrong-account keys, unavailable endpoint and invalid ciphertext; never emits exception messages or secret identifiers.\nHISTORICAL CHANGELOG: v1.0.0-HR21-LIVE-KMS-ROUNDTRIP-PROBE provides one transient,
   non-PII, context-bound encrypt/decrypt and wrong-context denial proof.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic ephemeral plaintext only; no real tokens,
@@ -22,9 +22,40 @@ from hashlib import sha3_512
 from typing import Any
 
 import boto3
-from botocore.exceptions import ClientError
+from botocore.exceptions import (\n    ClientError, NoCredentialsError, PartialCredentialsError,\n    CredentialRetrievalError, EndpointConnectionError,\n)
 
 from tools.eos.saas.hr.interview_calendar_connection_registry import SCHEMA
+
+
+def classify_aws_kms_error(error: Exception) -> str:
+    """Reduce AWS failures to allowlisted non-sensitive operational codes.
+
+    Never expose exception text: provider exceptions can embed account,
+    resource, endpoint, principal or credential details.
+    """
+    if isinstance(error, (NoCredentialsError, PartialCredentialsError)):
+        return "CALENDAR_AWS_CREDENTIALS_MISSING"
+    if isinstance(error, CredentialRetrievalError):
+        return "CALENDAR_AWS_CREDENTIALS_UNAVAILABLE"
+    if isinstance(error, EndpointConnectionError):
+        return "CALENDAR_KMS_ENDPOINT_UNREACHABLE"
+    if isinstance(error, ClientError):
+        code = error.response.get("Error", {}).get("Code", "")
+        if code in {"ExpiredToken", "ExpiredTokenException", "RequestExpired",
+                    "InvalidClientTokenId", "UnrecognizedClientException"}:
+            return "CALENDAR_AWS_SESSION_INVALID_OR_EXPIRED"
+        if code in {"AccessDenied", "AccessDeniedException",
+                    "UnauthorizedOperation", "NotAuthorizedException"}:
+            return "CALENDAR_KMS_ACCESS_DENIED"
+        if code in {"NotFoundException", "InvalidArnException"}:
+            return "CALENDAR_KMS_KEY_NOT_FOUND_OR_WRONG_ACCOUNT"
+        if code == "DisabledException":
+            return "CALENDAR_KMS_KEY_NOT_ENABLED"
+        if code == "InvalidCiphertextException":
+            return "CALENDAR_KMS_INVALID_CIPHERTEXT"
+        if code in {"ThrottlingException", "LimitExceededException"}:
+            return "CALENDAR_KMS_RATE_LIMITED"
+    return "CALENDAR_KMS_OPERATION_FAILED"
 
 
 class CalendarKmsProbeError(RuntimeError):
@@ -76,7 +107,7 @@ def synthetic_roundtrip(*, kms: Any, key_id: str) -> dict[str, object]:
     except CalendarKmsProbeError:
         raise
     except Exception as error:
-        raise CalendarKmsProbeError("CALENDAR_KMS_LIVE_ROUNDTRIP_FAILED") from None
+        raise CalendarKmsProbeError(classify_aws_kms_error(error)) from None
     return {
         "status": "SYNTHETIC_ENCRYPT_DECRYPT_VERIFIED",
         "context_enforced": True,
@@ -113,7 +144,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_kms_roundtrip.py
-# VERSION: v1.0.0-HR21-LIVE-KMS-ROUNDTRIP-PROBE
+# VERSION: v1.1.0-HR21-AWS-ERROR-CLASSIFICATION
 # AUTHORITY BOUNDARY: Synthetic data; no provider consent or IAM assignment.
 # TENANT POSTURE: No tenant data is read or written.
 # FAIL-CLOSED POSTURE: Decrypt and wrong-context denial must both succeed.
