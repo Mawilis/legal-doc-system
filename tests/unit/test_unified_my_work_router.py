@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.3.0-PROJECT-IAM-FASTAPI-TEST-FIXTURES
+VERSION: v1.0.0-HR18-FINANCE-SOURCE-ADMISSION-TEST
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
 CERTIFICATION / UPDATE DATE: 2026-11-24.
-CHANGELOG: v1.3.0-PROJECT-IAM-FASTAPI-TEST-FIXTURES explicitly
+CHANGELOG: v1.0.0-HR18-FINANCE-SOURCE-ADMISSION-TEST adds separately denied Finance-review context to existing direct/HTTP fixtures without bypassing any admission.
+CHANGELOG: v1.0.0-HR18-FINANCE-SOURCE-ADMISSION-TEST explicitly
            supplies the current Projects read dependency in every direct
            route test and overrides it for isolated HTTP tests. Synthetic
            authenticated identity declares its tenant-token scope so canonical
@@ -81,6 +82,7 @@ def _hr_contexts():
         "offer_submit_context": None,
         "offer_decide_context": None,
         "offer_send_context": None,
+        "finance_review_context": None,
     }
 
 
@@ -94,6 +96,7 @@ def _omit_hr_dependencies(app):
         route._OFFER_SUBMIT,
         route._OFFER_DECIDE,
         route._OFFER_SEND,
+        route._FINANCE_REVIEW,
     ):
         app.dependency_overrides[dependency] = lambda: None
 
@@ -459,7 +462,7 @@ def test_hr_source_owners_emit_only_action_metadata_not_administrative_records(m
 
 
 # ARTIFACT: test_unified_my_work_router.py
-# VERSION: v1.3.0-PROJECT-IAM-FASTAPI-TEST-FIXTURES
+# VERSION: v1.0.0-HR18-FINANCE-SOURCE-ADMISSION-TEST
 # AUTHORITY BOUNDARY: Source read admission and metadata projection only.
 # TENANT POSTURE: Exact tenant and principal contexts are mandatory in each case.
 # FAIL-CLOSED POSTURE: Denial and source errors never become an empty success.
