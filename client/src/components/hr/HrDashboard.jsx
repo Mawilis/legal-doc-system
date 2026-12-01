@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.68.0-HR20-RECRUITER-FIRST-WORKSPACE
- * CHANGELOG: v2.68.0-HR20-RECRUITER-FIRST-WORKSPACE moves technical identifiers and exact reference search behind deliberate disclosure while keeping source-authenticated screening, interview and offer commands visible.
+ * VERSION: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS
+ * CHANGELOG: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS replaces oversized static candidate dossier with compact on-demand history and source action area; no source revision/PII leakage.
+ * HISTORICAL CHANGELOG: v2.68.0-HR20-RECRUITER-FIRST-WORKSPACE moves technical identifiers and exact reference search behind deliberate disclosure while keeping source-authenticated screening, interview and offer commands visible.
  * HISTORICAL CHANGELOG: v2.67.0-HR20-CANDIDATE-LEDGER-EVIDENCE-PANEL mounts exact-tenant immutable candidate stage-event history when a sourced application is opened.
  * HISTORICAL CHANGELOG: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH wires explicit tenant-authorized server-side candidate or requisition identity search without exposing applicant PII.
  * HISTORICAL CHANGELOG: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION restricts work-queue facets to pipeline mode, preventing a stale selected/active facet from hiding authorized interview rows.
@@ -6388,7 +6389,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         fontSize:11,fontWeight:800}}>{stagePresentation.label}</span>
                     </div>
                     <div style={{display:'flex',gap:6,flexWrap:'wrap',fontSize:12,color:'#536982',lineHeight:1.5}}>
-                      <span>{recruitingRole?.department||'Role details unavailable'}</span>
+                      <span>{recruitingRole?.department ? recruitingRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase() : 'Role details unavailable'}</span>
                       {item.source && <><span aria-hidden="true">·</span><span>{item.source.replaceAll('_',' ').toLowerCase()}</span></>}
                     </div>
                   </div>
@@ -6423,41 +6424,33 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <span style={{color:'#526982',fontSize:12}}>No further stage action</span>}
                   </div>
                   {dossierOpen && <section id={'hiring-dossier-'+item.candidate_id}
-                    aria-label={'Application work and evidence for '+item.candidate_id}
-                    style={{gridColumn:'1 / -1',display:'grid',gap:12,padding:'14px',
-                      background:'#f7faff',border:'1px solid #c7d8ea',borderRadius:9,minWidth:0}}>
-                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
-                      <strong style={{color:'#173451',fontSize:15}}>Application workspace</strong>
-                      <button type="button" onClick={()=>setHiringAuditOpen(previous=>previous===item.candidate_id?null:item.candidate_id)}
-                        aria-expanded={hiringAuditOpen===item.candidate_id} aria-controls={'hiring-audit-'+item.candidate_id}
-                        style={{minHeight:38,padding:'7px 11px',fontSize:12,fontWeight:700,color:'#173c70',background:'#fff',
-                          border:'1px solid #a9bed5',borderRadius:7}}>{hiringAuditOpen===item.candidate_id?'Hide audit details':'Audit details'}</button>
+                    aria-label={'Application details for '+item.candidate_id}
+                    style={{gridColumn:'1 / -1',minWidth:0,display:'grid',gap:5,
+                      borderTop:'1px solid #dce5ef',paddingTop:9}}>
+                    <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:12,
+                      fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>
+                      <span><strong style={{color:'#173451'}}>Role:</strong> {recruitingRole?.title||'Not available'}</span>
+                      <span><strong style={{color:'#173451'}}>Stage:</strong> {stagePresentation.label}</span>
+                      {recruitingRole?.department && <span><strong style={{color:'#173451'}}>Department:</strong> {recruitingRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase()}</span>}
+                      <button type="button" aria-expanded={hiringAuditOpen===item.candidate_id}
+                        onClick={()=>setHiringAuditOpen(previous=>previous===item.candidate_id?null:item.candidate_id)}
+                        style={{minHeight:34,padding:'5px 9px',border:'1px solid #a9bed5',
+                          borderRadius:7,background:'#fff',color:'#173c70',fontSize:12,fontWeight:700}}>
+                        {hiringAuditOpen===item.candidate_id?'Hide audit':'Audit'}
+                      </button>
                     </div>
-                    <dl style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,190px),1fr))',gap:12,margin:0}}>
-                      {[
-                        {label:'Approved role',value:recruitingRole?.title || 'Role not on this authorized page'},
-                        {label:'Department',value:recruitingRole?.department || 'Not available on this page'},
-                        {label:'Application stage',value:stagePresentation.label},
-                        {label:'Application source',value:item.source || 'Not exposed by source'},
-
-                      ].map(entry=><div key={entry.label} style={{minWidth:0}}>
-                        <dt style={{fontSize:12,color:'#405a76',fontWeight:700}}>{entry.label}</dt>
-                        <dd style={{fontSize:13,fontWeight:650,color:'#173451',marginTop:3,overflowWrap:'anywhere'}}>{entry.value}</dd>
-                      </div>)}
-                    </dl>
-                    {hiringAuditOpen===item.candidate_id && <div id={'hiring-audit-'+item.candidate_id}
-                      style={{padding:'11px 12px',border:'1px solid #cad8e9',borderRadius:8,background:'#fff',
-                        display:'grid',gap:5,fontSize:12,color:'#334155',overflowWrap:'anywhere'}}>
-                      <strong style={{color:'#173451'}}>Audit identifiers</strong>
-                      <span>Application: {item.candidate_id}</span>
-                      <span>Requisition: {item.requisition_id}</span>
-                      <span>Record revision: {item.revision ?? 'unavailable'}</span>
-                    </div>}
-                    <p style={{fontSize:12,color:'#405a76',lineHeight:1.5}}>Personal contact information requires separate authorized access.</p>
+                    {hiringAuditOpen===item.candidate_id && <dl style={{display:'flex',gap:14,flexWrap:'wrap',
+                      fontSize:12,color:'#405a76',overflowWrap:'anywhere'}}>
+                      <div><dt>Application reference</dt><dd>{item.candidate_id}</dd></div>
+                      <div><dt>Requisition reference</dt><dd>{item.requisition_id}</dd></div>
+                      <div><dt>Source revision</dt><dd>{item.revision??'Unavailable'}</dd></div>
+                    </dl>}
                     <HrCandidateActivityTimeline tenantId={tenantId} scopeKey={tenantScopeKey} candidate={item}/>
                     {item.stage==='SELECTED' && <button type="button" onClick={()=>changeTab('offers')}
-                      style={{justifySelf:'start',padding:'9px 13px',minHeight:40,borderRadius:8,border:'1px solid #a9bed5',background:'#fff',color:'#173c70',fontWeight:700}}>Open offer workbench</button>}
-                    {['DECLINED','WITHDRAWN'].includes(item.stage) && <p role="status" style={{color:'#991b1b',fontSize:13}}>This application is closed at the source-reported stage. No further stage command is offered.</p>}
+                      style={{justifySelf:'start',minHeight:36,padding:'6px 10px',borderRadius:7,
+                        color:'#173c70',background:'#fff',border:'1px solid #a9bed5',fontSize:12,fontWeight:700}}>View offer workflow</button>}
+                    {['DECLINED','WITHDRAWN'].includes(item.stage) &&
+                      <span role="status" style={{fontSize:12,color:'#991b1b'}}>This application is closed.</span>}
                   </section>}
                   {dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified && (
                     <HrInterviewOperationsWorkspace
@@ -7779,7 +7772,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.68.0-HR20-RECRUITER-FIRST-WORKSPACE
+ * VERSION: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
