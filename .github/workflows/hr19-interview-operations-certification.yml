@@ -1,0 +1,96 @@
+# TITLE: WILSY HR19 Interview Operations Exact-Head Certification
+# VERSION: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
+#   and certify the exact mounted hiring client with production Vite build.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
+# COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-01
+# CHANGELOG: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE adds exact-head
+#   Python compile and contract tests plus locked client production build.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+# SECURITY / PRIVACY POSTURE: Synthetic identities; no live tenant/PDF/candidate data.
+# TENANT BOUNDARY: Unit registry cross-tenant denial; live tenant IAM not proven here.
+# AUTHORITY BOUNDARY: No interview scheduling, offer decision or employee admission.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution.
+name: WILSY HR19 Interview Operations Certification
+
+on:
+  push:
+    branches:
+      - eos/hr19-interview-operations-forensic-20261201
+    paths:
+      - tools/eos/api/interview_session_router.py
+      - tools/eos/api/hiring_lifecycle_router.py
+      - tools/eos/saas/hr/interview_session_registry.py
+      - tests/unit/test_hr19_interview_session_registry.py
+      - client/src/components/hr/HrDashboard.jsx
+      - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/services/hrService.js
+      - .github/workflows/hr19-interview-operations-certification.yml
+  pull_request:
+    paths:
+      - tools/eos/api/interview_session_router.py
+      - tools/eos/api/hiring_lifecycle_router.py
+      - tools/eos/saas/hr/interview_session_registry.py
+      - tests/unit/test_hr19_interview_session_registry.py
+      - client/src/components/hr/HrDashboard.jsx
+      - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/services/hrService.js
+      - .github/workflows/hr19-interview-operations-certification.yml
+
+permissions:
+  contents: read
+
+jobs:
+  interview-python:
+    name: Interview Python source and lifecycle contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install exact governed dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest==9.1.1
+      - name: Compile new and mounted Python EOS modules
+        run: |
+          python -m py_compile \
+            tools/eos/saas/hr/interview_session_registry.py \
+            tools/eos/api/interview_session_router.py \
+            tools/eos/api/hiring_lifecycle_router.py \
+            tests/unit/test_hr19_interview_session_registry.py
+      - name: Run deterministic interview registry contracts
+        run: python -m pytest -q tests/unit/test_hr19_interview_session_registry.py
+
+  interview-client:
+    name: Interview task-first production client build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install reproducible client dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build exact-head React interview workspace
+        run: npm run build
+
+# ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
+# VERSION: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE
+# AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
+# TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
+# FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
