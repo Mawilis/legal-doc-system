@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.74.0-HR20-PUT-TERMINAL-TRUTH
- * CHANGELOG: v2.74.0-HR20-PUT-TERMINAL-TRUTH ends the incorrect PUT failure-to-GET 404 loop; 202 is unregistered custody requiring provider reconciliation, not a verified document.
+ * VERSION: v2.74.1-HR20-MISSING-CUSTODY-HALT
+ * CHANGELOG: v2.74.1-HR20-MISSING-CUSTODY-HALT halts repeated custody GET after a definitive 404; allow fresh evidence selection without claiming registry data.
+ * HISTORICAL CHANGELOG: v2.74.0-HR20-PUT-TERMINAL-TRUTH ends the incorrect PUT failure-to-GET 404 loop; 202 is unregistered custody requiring provider reconciliation, not a verified document.
  * HISTORICAL CHANGELOG: v2.73.0-HR20-AUTHORITY-DENIAL-RECOVERY distinguishes EOS tenant-authority 403 from provider custody errors and disables repeat upload/recheck until session authority is corrected.
  * HISTORICAL CHANGELOG: v2.72.3-HR20-RETRY-UX makes rejected uploads actionable with an explicit retry label and announced error, without accepting unverified evidence.
  * HISTORICAL CHANGELOG: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE retains the original PUT error code and status through provisional readback, even if the subsequent GET reports missing custody.
@@ -3919,7 +3920,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           : `Document verification failed (${code}). No screening decision was saved.`;
       setCandidateEvidenceState(previous=>({
         ...previous,expectedDigest,
-        status:authorityDenied?'DENIED':uploadPending?'UNCERTAIN':failedUpload&&selection.file?'SELECTED':'UNVERIFIED',
+        status:authorityDenied?'DENIED':uploadPending?'UNCERTAIN':missing?'MISSING':failedUpload&&selection.file?'SELECTED':'UNVERIFIED',
         detail:message,
       }));
     } finally {
@@ -7655,7 +7656,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
                     </div>
-                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
+                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
                   </div>
                   {hiringCommand.kind==='candidateTransition' && <label className="screeningReason md:col-span-2">
                     <span>{hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'} *</span>
@@ -7894,7 +7895,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.74.0-HR20-PUT-TERMINAL-TRUTH
+ * VERSION: v2.74.1-HR20-MISSING-CUSTODY-HALT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
