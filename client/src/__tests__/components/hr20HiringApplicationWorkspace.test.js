@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.7.1-HR20-EVIDENCE-RESELECTION-CERT
+ * VERSION: v1.7.2-HR20-SCORECARD-ISOLATION-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.7.1-HR20-EVIDENCE-RESELECTION-CERT ensures changes to candidate outcome invalidate previously selected evidence and prevent saving an empty reason.
+ * CHANGELOG: v1.7.2-HR20-SCORECARD-ISOLATION-CERT verifies guided candidate screening remains isolated from independent interviewer scorecard evidence and scoring.
+ * HISTORICAL CHANGELOG: v1.7.1-HR20-EVIDENCE-RESELECTION-CERT ensures changes to candidate outcome invalidate previously selected evidence and prevent saving an empty reason.
  * HISTORICAL CHANGELOG: v1.7.0-HR20-SCREENING-DECISION-CERT protects stage-specific screening outcomes, mandatory document verification and high-contrast responsive decision controls.
  * HISTORICAL CHANGELOG: v1.6.1-HR20-COMPACT-SOURCE-ASSERTIONS certifies condensed navigation, accessible stage colors and capitalized department names.
  * HISTORICAL CHANGELOG: v1.5.1-HR20-ROLE-INK-CERT certifies candidate-list title contrast against inherited legacy text fill.
@@ -154,6 +155,10 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("hiringCommand.kind === 'candidateTransition' ? 'Review application'");
     expect(source).toContain("'wilsyScreeningDecision'");
     expect(source).toContain('What should happen next?');
+    expect(source).toContain("{hiringCommand.kind==='candidateTransition' && <>");
+    expect(source).toContain("{hiringCommand.kind==='candidateScorecard' && <>");
+    expect(source).toContain('Interview evidence file *');
+    expect(source).toContain('<HrInterviewScoreInput tenantId={tenantId} principalId={principalId}');
     expect(source).toContain('name="candidate-screening-outcome"');
     expect(source).toContain('candidateEvidenceOperationRef.current=null;');
     expect(source).toContain('setCandidateEvidenceState(createEmptyCandidateEvidenceState());');
@@ -231,7 +236,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.7.1-HR20-EVIDENCE-RESELECTION-CERT
+ * VERSION: v1.7.2-HR20-SCORECARD-ISOLATION-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
