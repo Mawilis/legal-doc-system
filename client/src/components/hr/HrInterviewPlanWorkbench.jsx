@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.6.0-HR20-ONE-STEP-TEMPLATE-PREPARATION
+ * VERSION: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.6.0-HR20-ONE-STEP-TEMPLATE-PREPARATION loads editable drafts on preparation/family choice, removes duplicate load buttons, and links only source-backed job-analysis references.
+ * CHANGELOG: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION removes manual source-reference entry and binds approved requisition evidence server-side; no independent job-analysis approval is inferred.
+ * HISTORICAL CHANGELOG: v1.6.0-HR20-ONE-STEP-TEMPLATE-PREPARATION loads editable drafts on preparation/family choice, removes duplicate load buttons, and links only source-backed job-analysis references.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-CALIBRATED-RATING-EDITOR distinguishes anchor preparation from candidate scoring with compact, accessible rating descriptions.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-GLOBAL-INTERVIEW-LIBRARY integrates a searchable occupational-family template catalogue with selected-role recommendations, detached draft adoption and unchanged EOS approvals.
  * HISTORICAL CHANGELOG: v1.3.0-HR19-ROLE-TEMPLATE-PRODUCTIVITY adds editable, non-authoritative job-specific interview templates, readable form text, percentage weights and a task-focused composer.
@@ -69,7 +70,6 @@ export default function HrInterviewPlanWorkbench({
   const [message,setMessage]=useState('');
   const [expanded,setExpanded]=useState(false);
   const [selected,setSelected]=useState('');
-  const [jobAnalysis,setJobAnalysis]=useState('');
   const [criteria,setCriteria]=useState(emptyCriteria);
   const [templateNotice,setTemplateNotice]=useState('');
   const [templateId,setTemplateId]=useState('general');
@@ -87,10 +87,6 @@ export default function HrInterviewPlanWorkbench({
   const submittedPlans=plans.filter(row=>row.status==='SUBMITTED');
   const templates=listInterviewTemplates();
   const recommendedTemplateId=recommendInterviewTemplate(role?.title);
-  const linkedJobAnalysis=role?.job_analysis_status==='APPROVED'
-    && typeof role?.job_analysis_reference==='string'
-    && role.job_analysis_reference.trim().length>=10
-      ? role.job_analysis_reference.trim() : '';
   const applyStarter=(key)=>{
     const draft=createInterviewTemplateDraft(key);
     if(!draft||!isMaker||!role||busy)return;
@@ -115,7 +111,6 @@ export default function HrInterviewPlanWorkbench({
     setTemplateNotice('');
     setTemplateId('general');
     setTemplateSearch('');
-    setJobAnalysis('');
     operationKey.current=null;
   },[tenantId,scopeKey,principalId,capacity]);
 
@@ -129,7 +124,6 @@ export default function HrInterviewPlanWorkbench({
     setTemplateNotice('');
     setTemplateId(recommendInterviewTemplate(role?.title));
     setTemplateSearch('');
-    setJobAnalysis(linkedJobAnalysis);
     operationKey.current=null;
     if(!roleId||!role||!tenantId){
       setStatus('SELECT_ROLE');
@@ -145,7 +139,7 @@ export default function HrInterviewPlanWorkbench({
       setStatus(error?.response?.status===403?'DENIED':'UNAVAILABLE');
     });
     return ()=>{fence.current+=1;};
-  },[roleId,role?.id,tenantId,scopeKey,linkedJobAnalysis]);
+  },[roleId,role?.id,tenantId,scopeKey]);
 
   const refresh=async ()=>{
     const generation=fence.current;
@@ -168,7 +162,7 @@ export default function HrInterviewPlanWorkbench({
     if(busy||!isMaker||status!=='VERIFIED'||!role)return;
     const generation=fence.current;
     const payload={
-      plan_version:nextVersion,job_analysis_reference:jobAnalysis.trim(),
+      plan_version:nextVersion,
       criteria:criteria.map(row=>({
         code:row.code,question:row.question.trim(),
         anchors:Object.fromEntries(Object.entries(row.anchors).map(([k,v])=>[k,v.trim()])),
@@ -190,6 +184,8 @@ export default function HrInterviewPlanWorkbench({
       if(generation!==fence.current)return;
       const verified=rows?.find(row=>row.plan_id===created?.plan_id
         &&row.revision===created.revision&&row.rubric_fingerprint===created.rubric_fingerprint
+        &&row.job_analysis_reference===created.job_analysis_reference
+        &&row.job_analysis_reference?.startsWith('approved-requisition://')
         &&row.status==='DRAFT');
       if(!verified)throw new Error('Assessment plan source readback did not verify.');
       setSelected(created.plan_id);
@@ -337,17 +333,11 @@ export default function HrInterviewPlanWorkbench({
           {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#854d0e','#fffbeb'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([number,label,color,bg])=><span key={number} style={{padding:'6px 9px',borderRadius:8,background:bg,border:'1px solid '+color,color,WebkitTextFillColor:color,fontSize:12,fontWeight:650}}>{number}/5 · {label}</span>)}
         </div>
       </div>
-      <label style={{display:'grid',gap:5,fontSize:12,fontWeight:750,maxWidth:370}}>
-        Job-analysis evidence reference *
-        <input required minLength={10} maxLength={250} style={{...control,minHeight:36,padding:'6px 9px',fontSize:12}}
-          placeholder="Approved job-analysis record ID"
-          value={jobAnalysis} onChange={e=>setJobAnalysis(e.target.value)}/>
-      </label>
-      <p style={{fontSize:12,color:linkedJobAnalysis?'#166534':'#86540d',margin:0}}>
-        {linkedJobAnalysis
-          ? 'Reference populated from approved role source. Verify its job analysis before submission.'
-          : 'No approved job-analysis reference is exposed by this role. Supply the actual governed evidence record; WILSY will not invent one.'}
-      </p>
+      <div role="status" aria-label="Approved role source" style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',border:'1px solid #bad7c8',background:'#f0fdf4',borderRadius:8,padding:'8px 10px'}}>
+        <strong style={{fontSize:12,color:'#166534',WebkitTextFillColor:'#166534'}}>Approved requisition linked automatically</strong>
+        <code style={{fontSize:11,color:'#173c70'}}>{roleId}</code>
+        <span style={{fontSize:12,color:'#435b76'}}>EOS freezes its actual approved revision and fingerprint when saving. This is requisition evidence, not separate job-analysis approval.</span>
+      </div>
       {criteria.map((criterion,index)=><fieldset key={criterion.code} style={{
         display:'grid',gap:9,padding:13,borderRadius:9,
         border:'1px solid #c6d7e9',minWidth:0,
@@ -484,7 +474,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.6.0-HR20-ONE-STEP-TEMPLATE-PREPARATION
+ * VERSION: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
