@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS role-specific interview plan HTTP authority.
-VERSION: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP
+VERSION: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prepare, submit and independently approve job-specific interview
     questions, behavioural anchors, weights and their immutable source version.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Mounted beneath /hr/hiring; canonical headcount,
     IAM and interview assessment plan registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP — Exposes authenticated
+CHANGELOG: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES — Splits submit and approve/reject into independently authenticated HTTP routes, preventing a forced intersection of maker/checker permissions.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP — Exposes authenticated
     exact-tenant requisition plan creation, submission, independent HR Director
     approval/rejection and source readback without inventing role standards.
 COMPLIANCE: AGENTS.md; POPIA; Employment Equity Act.
@@ -45,7 +45,7 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     InterviewPlanConflict, InterviewPlanNotFound,
 )
 
-VERSION = "v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP"
+VERSION = "v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES"
 router = APIRouter(tags=["Hiring Assessment Plans"])
 
 _READ = RequireTenantAuthorization(
@@ -208,23 +208,15 @@ async def read_interview_plan(
     return _transaction(query, mutate=False)
 
 
-@router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/decision")
-async def decide_interview_plan(
+@router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/submit")
+async def submit_interview_plan(
     requisition_id: str, plan_id: str, body: PlanAction,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
     context: TenantAuthorizationContext = Depends(_MAKER),
-    checker_context: TenantAuthorizationContext | None = Depends(_CHECKER),
 ) -> dict[str, object]:
-    """Submit as original maker, or decide via independent selection checker.
-
-    Both dependencies are evaluated; checker denial must not be overridden by
-    maker permission. A future capacity-aware router should split commands
-    into their distinct paths rather than require both at once.
-    """
+    """Allow original HR maker to submit without invoking checker IAM."""
     if body.action != "SUBMIT":
-        if checker_context is None:
-            raise HTTPException(status_code=403, detail="INTERVIEW_PLAN_CHECKER_REQUIRED")
-        context = checker_context
+        raise HTTPException(status_code=422, detail="INTERVIEW_PLAN_SUBMIT_ONLY")
 
     def command(plans, requisitions, tx):
         _approved(requisitions, tenant=context.tenant_id, requisition_id=requisition_id, tx=tx)
@@ -233,8 +225,34 @@ async def decide_interview_plan(
             raise HTTPException(status_code=404, detail="INTERVIEW_PLAN_SOURCE_NOT_FOUND")
         return plans.transition(
             tenant_id=context.tenant_id, plan_id=plan_id,
-            expected_revision=body.expected_revision,
-            action=body.action, actor_principal_id=context.identity.identity_id,
+            expected_revision=body.expected_revision, action="SUBMIT",
+            actor_principal_id=context.identity.identity_id,
+            reason_code=body.reason_code, idempotency_key=idempotency_key,
+            session=tx,
+        )
+
+    return _transaction(command, mutate=True)
+
+
+@router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/decision")
+async def decide_interview_plan(
+    requisition_id: str, plan_id: str, body: PlanAction,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_CHECKER),
+) -> dict[str, object]:
+    """Allow independently authorized HR Director to approve/reject only."""
+    if body.action not in ("APPROVE", "REJECT"):
+        raise HTTPException(status_code=422, detail="INTERVIEW_PLAN_DECISION_ONLY")
+
+    def command(plans, requisitions, tx):
+        _approved(requisitions, tenant=context.tenant_id, requisition_id=requisition_id, tx=tx)
+        record = plans.get(tenant_id=context.tenant_id, plan_id=plan_id, session=tx)
+        if record["requisition_id"] != requisition_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_PLAN_SOURCE_NOT_FOUND")
+        return plans.transition(
+            tenant_id=context.tenant_id, plan_id=plan_id,
+            expected_revision=body.expected_revision, action=body.action,
+            actor_principal_id=context.identity.identity_id,
             reason_code=body.reason_code, idempotency_key=idempotency_key,
             session=tx,
         )
@@ -243,7 +261,7 @@ async def decide_interview_plan(
 
 
 # ARTIFACT: tools/eos/api/interview_assessment_plan_router.py
-# VERSION: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP
+# VERSION: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES
 # AUTHORITY BOUNDARY: Maker and checker distinct authenticated capabilities.
 # TENANT POSTURE: Exact authenticated source, approved requisition check.
 # FAIL-CLOSED POSTURE: No free approval, no mocked questions or weight policy.
