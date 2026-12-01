@@ -5,9 +5,10 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY
+ * VERSION: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
+ * CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
+ * HISTORICAL CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
  * HISTORICAL CHANGELOG: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE lifts interview scheduling out of applicant disclosure and advanced reference search, replacing the queue with a focused, source-bound work surface and a return action; authorization, EOS session and role-plan authority are unchanged.
@@ -6514,7 +6515,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </div>
                     <div style={{display:'flex',gap:6,flexWrap:'wrap',fontSize:12,color:'#536982',lineHeight:1.5}}>
                       <span>{recruitingRole?.department ? recruitingRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase().replace(/\b\w/g,character=>character.toUpperCase()) : 'Role details unavailable'}</span>
-                      {item.source && <><span aria-hidden="true">·</span><span>{item.source.replaceAll('_',' ').toLowerCase()}</span></>}
+                      {item.source && <><span aria-hidden="true">·</span><span>{item.source.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,character=>character.toUpperCase())}</span></>}
                     </div>
                   </div>
                   <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-start',alignItems:'center'}}>
@@ -8042,7 +8043,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY
+ * VERSION: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
