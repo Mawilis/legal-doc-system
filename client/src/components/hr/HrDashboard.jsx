@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR
- * CHANGELOG: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR places verified approved-role projection ahead of render-time candidate search to prevent temporal-dead-zone failures.
+ * VERSION: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION
+ * CHANGELOG: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION restricts work-queue facets to pipeline mode, preventing a stale selected/active facet from hiding authorized interview rows.
+ * HISTORICAL CHANGELOG: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR places verified approved-role projection ahead of render-time candidate search to prevent temporal-dead-zone failures.
  * HISTORICAL CHANGELOG: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE connects a task-first candidate work queue, role-aware search, accessible stage facets, and expandable source-backed application dossiers with interview decisions and offer actions.
  * HISTORICAL CHANGELOG: v2.64.0-HR20-ACTION-FIRST-HIRING-PIPELINE provides responsive task-first candidate actions, legible filters, and compact live source metrics without inventing authority.
  * HISTORICAL CHANGELOG: v2.63.9-HR20-APPLICANT-ENCRYPTION-PREFLIGHT checks protected applicant KMS configuration before allowing candidate form submission, without claiming encryption verified or weakening EOS.
@@ -5097,9 +5098,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     return counts;
   }, {});
   const hiringVisibleCandidates=hiringLoadedCandidates.filter(item=>{
-    if (hiringWorkFilter === 'ACTIVE' && !['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage)) return false;
-    if (hiringWorkFilter === 'INTERVIEW' && item.stage !== 'INTERVIEW') return false;
-    if (hiringWorkFilter === 'SELECTED' && item.stage !== 'SELECTED') return false;
+    if (hiringView === 'pipeline' && hiringWorkFilter === 'ACTIVE' && !['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage)) return false;
+    if (hiringView === 'pipeline' && hiringWorkFilter === 'INTERVIEW' && item.stage !== 'INTERVIEW') return false;
+    if (hiringView === 'pipeline' && hiringWorkFilter === 'SELECTED' && item.stage !== 'SELECTED') return false;
     if(hiringView === 'interviews' && item.stage !== 'INTERVIEW') return false;
     if(hiringView === 'pipeline' && hiringStageFilter!=='ALL' && item.stage!==hiringStageFilter)return false;
     const query=hiringCandidateSearch.trim().toLocaleLowerCase();
@@ -6262,7 +6263,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <strong style={{fontSize:14,color:'#173451',WebkitTextFillColor:'#173451'}}>Applications requiring attention</strong>
                 <span role="status" style={{fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>{shownDataset.total} authorized applications · {shownDataset.items.length} on this page{shownDataset.hasMore?' · More pages available':''}</span>
               </div>
-              <div role="group" aria-label="Application work queues" style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+              {hiringView==='pipeline' && <div role="group" aria-label="Application work queues" style={{display:'flex',gap:7,flexWrap:'wrap'}}>
                 {[
                   {id:'ALL',label:'All applications',count:hiringLoadedCandidates.length},
                   {id:'ACTIVE',label:'Needs action',count:['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].reduce((n,stage)=>n+(hiringLocalStageCounts[stage]||0),0)},
@@ -6276,7 +6277,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     WebkitTextFillColor:hiringWorkFilter===queue.id?'#fff':'#173c70',fontSize:12,fontWeight:750}}>
                   {queue.label} · {queue.count}
                 </button>)}
-              </div>
+              </div>}
               <div role="search" aria-label="Filter candidate pipeline" style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'end'}}>
                 <label style={{display:'grid',gap:5,flex:'1 1 250px',color:'#183451',WebkitTextFillColor:'#183451',fontWeight:750,fontSize:13,letterSpacing:0,textTransform:'none'}}>
                   Find an application
@@ -7712,7 +7713,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR
+ * VERSION: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
