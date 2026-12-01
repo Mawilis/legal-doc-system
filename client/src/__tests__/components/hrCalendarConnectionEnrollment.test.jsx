@@ -57,8 +57,8 @@ describe('HR21 calendar enrollment source truth',()=>{
       .toBeEnabled();
     expect(screen.getByRole('button',{name:'Connect Microsoft Outlook'}))
       .toBeEnabled();
-    expect(screen.getByText(/Interview invitations and candidate responses/))
-      .toBeInTheDocument();
+    expect(screen.queryByText(/Interview invitations and candidate responses/))
+      .not.toBeInTheDocument();
   });
 
   it('never turns an EOS 403 into an empty calendar register',async()=>{
