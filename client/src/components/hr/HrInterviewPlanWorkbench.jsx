@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS
+ * VERSION: v1.1.1-HR19-JSX-PARSE-REPAIR
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS restores strong contrast, removes permanent disclaimer and surfaces next actions.
+ * CHANGELOG: v1.1.1-HR19-JSX-PARSE-REPAIR removes unmatched JSX expression brace after pending source status.
+ * HISTORICAL CHANGELOG: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS restores strong contrast, removes permanent disclaimer and surfaces next actions.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PLAN-OPERATIONS implements actual job-based
  *   source plan preparation, independently approved status/readback and role history.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -237,7 +238,7 @@ export default function HrInterviewPlanWorkbench({
     {approved.length===0&&<p role="status" style={{fontSize:13,color:'#86540d'}}>
       An approved requisition is required before creating an interview standard.
     </p>}
-    {status==='PENDING'&&<p role="status" style={{fontSize:13,color:subtle}}>Loading role interview standards…</p>}}
+    {status==='PENDING'&&<p role="status" style={{fontSize:13,color:subtle}}>Loading role interview standards…</p>}
     {['DENIED','UNAVAILABLE'].includes(status)&&<p role="alert" style={{fontSize:12,fontWeight:700,color:'#a12424'}}>
       Interview plan source {status==='DENIED'?'access denied':'unavailable'}. No approved plan is inferred.
     </p>}
@@ -379,7 +380,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS
+ * VERSION: v1.1.1-HR19-JSX-PARSE-REPAIR
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
