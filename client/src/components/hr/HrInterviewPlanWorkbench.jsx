@@ -327,7 +327,7 @@ export default function HrInterviewPlanWorkbench({
           <span style={{fontSize:12,color:subtle}}>Original editable content · no automatic approval</span>
         </div>
       </div>
-      {templateNotice&&<p role="status" style={{color:'#166534',WebkitTextFillColor:'#166534',fontSize:13,fontWeight:650}}>{templateNotice}</p>}
+      {templateNotice&&<p role="status" style={{color:'#244564',WebkitTextFillColor:'#244564',background:'#eff6ff',border:'1px solid #bfd5f0',padding:'8px 10px',borderRadius:8,fontSize:12,fontWeight:550}}>{templateNotice}</p>}
       <div aria-label="Rating anchor explanation" style={{display:'grid',gap:8,padding:'10px 12px',border:'1px solid #c6d8e9',borderRadius:8,background:'#f8fbff'}}>
         <strong style={{fontSize:13,color:ink}}>Prepare the rating guide — do not score candidates here</strong>
         <p className="wilsyAnchorGuide" style={{margin:0}}>HR defines observable examples for 1, 3 and 5. During the actual interview, the assigned reviewer chooses a score from 1–5 using evidence; 2 and 4 are intermediate levels.</p>
