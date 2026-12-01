@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.1.0-HR21-ACTIONABLE-INTERVIEW-CALENDAR-SYNC
+ * VERSION: v1.2.0-HR21-CONTEXT-FENCED-SYNC
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
  * CERTIFICATION OR UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR21-ACTIONABLE-INTERVIEW-CALENDAR-SYNC connects authenticated interview sync intents to independently sourced own-calendar selection, idempotent EOS command and exact job readback without invitation/RSVP claims.\n * HISTORICAL CHANGELOG: v1.0.1-HR21-STALE-INTERVIEW-SOURCE-FENCE refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
+ * CHANGELOG: v1.2.0-HR21-CONTEXT-FENCED-SYNC fences in-flight calendar commands against actor, interview and revision switches; blocks synchronous duplicate dispatch and preserves one scoped idempotency key.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-ACTIONABLE-INTERVIEW-CALENDAR-SYNC connects authenticated interview sync intents to independently sourced own-calendar selection, idempotent EOS command and exact job readback without invitation/RSVP claims.\n * HISTORICAL CHANGELOG: v1.0.1-HR21-STALE-INTERVIEW-SOURCE-FENCE refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
  * HISTORICAL CHANGELOG: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST creates bounded, accessible exact-source calendar event readback and retry.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No credentials, event URLs, emails, candidate PII or invitation claims.
@@ -32,6 +32,9 @@ export default function HrInterviewCalendarStatus({
   const [state,setState]=useState({status:'PENDING',items:[],hasMore:false});
   const fence=useRef(0);
   const commandKey=useRef(null);
+  const commandScope=useRef('');
+  const commandBusy=useRef(false);
+  const syncGeneration=useRef(0);
   const [connection,setConnection]=useState({
     status:'PENDING',items:[],selected:'',hasMore:false,
   });
@@ -54,6 +57,15 @@ export default function HrInterviewCalendarStatus({
       });
     }
   },[tenantId,candidateId,interviewId,revision,scopeKey]);
+  const commandIdentity=JSON.stringify([tenantId,candidateId,principalId,scopeKey,interviewId,revision]);
+  useEffect(()=>{
+    syncGeneration.current+=1;
+    commandKey.current=null;
+    commandScope.current=commandIdentity;
+    commandBusy.current=false;
+    setSync({busy:false,message:'',failure:false});
+    return ()=>{syncGeneration.current+=1;};
+  },[commandIdentity]);
   const eligible=interview?.status==='SCHEDULED'
     && Array.isArray(interview?.booking?.panel_principal_ids)
     && interview.booking.panel_principal_ids.includes(principalId);
@@ -79,25 +91,34 @@ export default function HrInterviewCalendarStatus({
   },[eligible,tenantId,principalId,scopeKey,interviewId,revision]);
 
   const synchronize=async()=>{
-    if(sync.busy || !eligible || state.status!=='VERIFIED'
+    if(commandBusy.current || sync.busy || !eligible || state.status!=='VERIFIED'
       || state.items.some(row=>row.interview_revision===revision)
       || connection.status!=='VERIFIED')return;
     const selected=connection.items.find(row=>row.connection_id===connection.selected);
     if(!selected)return;
+    commandBusy.current=true;
+    const generation=syncGeneration.current;
+    const identity=commandIdentity;
     setSync({busy:true,message:'',failure:false});
     try{
+      if(commandScope.current!==identity){
+        commandScope.current=identity;
+        commandKey.current=null;
+      }
       if(!commandKey.current){
         if(!window.crypto?.getRandomValues)throw new Error('CRYPTO_UNAVAILABLE');
         const bytes=new Uint8Array(16);
         window.crypto.getRandomValues(bytes);
         commandKey.current='hr21-calendar-'+Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
       }
+      if(generation!==syncGeneration.current)return;
       const receipt=await queueHiringInterviewCalendarEvent(
         candidateId,interviewId,{
           expected_interview_revision:revision,
           connection_id:selected.connection_id,
           connection_revision:selected.revision,
         },tenantId,commandKey.current);
+      if(generation!==syncGeneration.current)return;
       if(!receipt?.job_id || receipt.tenant_id!==tenantId
         || receipt.interview_id!==interviewId
         || receipt.interview_revision!==revision
@@ -105,6 +126,7 @@ export default function HrInterviewCalendarStatus({
         throw new Error('CALENDAR_QUEUE_RECEIPT_INVALID');
       }
       const page=await getHiringInterviewCalendarEvents(candidateId,interviewId,tenantId);
+      if(generation!==syncGeneration.current)return;
       if(!page.items.some(row=>row.job_id===receipt.job_id
         && row.interview_revision===revision
         && ['QUEUED','IN_FLIGHT','PROVIDER_VERIFIED','UNCERTAIN'].includes(row.status))){
@@ -114,12 +136,15 @@ export default function HrInterviewCalendarStatus({
       setSync({busy:false,failure:false,
         message:'Calendar synchronization recorded in EOS. The provider state is shown below; invitation delivery remains separate.'});
     }catch(error){
+      if(generation!==syncGeneration.current)return;
       setSync({busy:false,failure:true,
         message:error?.response?.status===403
           ? 'EOS denied calendar synchronization for this capacity or interviewer.'
           : error?.response?.status===409
             ? 'The interview or calendar connection changed. Refresh both sources before retrying.'
             : 'Calendar synchronization could not be verified. Refresh the source before retrying; do not assume a provider event exists.'});
+    }finally{
+      if(generation===syncGeneration.current)commandBusy.current=false;
     }
   };
 
@@ -164,6 +189,7 @@ export default function HrInterviewCalendarStatus({
             <select value={connection.selected} disabled={sync.busy}
               onChange={event=>{
                 commandKey.current=null;
+                commandScope.current=commandIdentity;
                 setConnection(v=>({...v,selected:event.target.value}));
               }} style={{minHeight:40,border:'1px solid #8ca6c4',
                 borderRadius:8,background:'#fff',color:'#163654',padding:'8px 10px'}}>
@@ -217,7 +243,7 @@ export default function HrInterviewCalendarStatus({
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.1.0-HR21-ACTIONABLE-INTERVIEW-CALENDAR-SYNC
+ * VERSION: v1.2.0-HR21-CONTEXT-FENCED-SYNC
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.
