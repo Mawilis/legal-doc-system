@@ -6,7 +6,8 @@ EPITOME: Prove actual EOS AWS execution identity can encrypt/decrypt under
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_calendar_kms_roundtrip.py
 COLLABORATION / OWNERSHIP: HR21 calendar connection registry, AWS KMS key.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-AWS-ERROR-CLASSIFICATION distinguishes missing local AWS credentials, expired tokens, access denial, wrong-account keys, unavailable endpoint and invalid ciphertext; never emits exception messages or secret identifiers.\nHISTORICAL CHANGELOG: v1.0.0-HR21-LIVE-KMS-ROUNDTRIP-PROBE provides one transient,
+CHANGELOG: v1.1.1-HR21-PYTHON-SYNTAX-REPAIR repairs malformed Python imports introduced by escaped newline characters and restores executable diagnostics.
+HISTORICAL CHANGELOG: v1.1.0-HR21-AWS-ERROR-CLASSIFICATION distinguishes missing local AWS credentials, expired tokens, access denial, wrong-account keys, unavailable endpoint and invalid ciphertext; never emits exception messages or secret identifiers.\nHISTORICAL CHANGELOG: v1.0.0-HR21-LIVE-KMS-ROUNDTRIP-PROBE provides one transient,
   non-PII, context-bound encrypt/decrypt and wrong-context denial proof.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic ephemeral plaintext only; no real tokens,
