@@ -1,5 +1,5 @@
 """TITLE: WILSY HR18 authenticated employer-offer Finance authority API.
-VERSION: v1.0.0-HR18-FINANCE-AUTHORITY-WORKSPACE
+VERSION: v1.0.1-HR18-CANONICAL-SOURCE-UTC
 AUTHORITY: WILSY OS Core Governance; exact EOS tenant/role IAM at every operation.
 EPITOME: Source-backed delegation, budget preparation/independent approval,
          offer affordability decision, revocation and actionable Finance queue.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/of
 COLLABORATION / OWNERSHIP: Mounted only by EOS hiring_lifecycle_router; produces
                          sources consumed by OfferFinanceCommitmentRegistry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR18-FINANCE-AUTHORITY-WORKSPACE introduces three distinct
+CHANGELOG: v1.0.1-HR18-CANONICAL-SOURCE-UTC normalizes canonical offer ISO timestamps and shares Finance delegation collection identifier with the commitment registry.
+HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-AUTHORITY-WORKSPACE introduces three distinct
            authenticated authority gates, majority-transacted Finance evidence
            and bounded, source-owned action queue.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -22,7 +23,7 @@ TRANSACTION BOUNDARY: Mongo session.with_transaction owns full writes and eviden
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha3_256, sha3_512
 import json
 from typing import Any, Literal
@@ -48,7 +49,7 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
 )
 from tools.eos.saas.hr.hiring_lifecycle_registry import OFFER_COLLECTION
 from tools.eos.saas.hr.offer_finance_commitments import (
-    ALLOCATIONS, FINANCE_DECISIONS, RESERVATIONS, EVENTS, OfferFundingConflict,
+    ALLOCATIONS, FINANCE_DECISIONS, RESERVATIONS, EVENTS, DELEGATIONS, OfferFundingConflict,
     annual_employer_cost,
 )
 
@@ -56,7 +57,6 @@ router = APIRouter(prefix="/finance", tags=["Employment Offer Finance Authority"
 _BUDGET_PREPARE = RequireTenantAuthorization("hr:offer_budget:prepare", "hr_offer_budget_prepare")
 _BUDGET_AUTHORIZE = RequireTenantAuthorization("hr:offer_budget:authorize", "hr_offer_budget_authorize")
 _FINANCE_REVIEW = RequireTenantAuthorization("hr:offer_finance:review", "hr_offer_finance_review")
-DELEGATIONS = "wilsy_hr_offer_finance_delegations"
 FINANCE_EVENTS = "wilsy_hr_offer_finance_authority_events"
 
 
@@ -124,6 +124,11 @@ def _now() -> datetime:
 
 def _source_time(value: object) -> datetime:
     """Read BSON UTC correctly without admitting naive HTTP request timestamps."""
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError as error:
+            raise HTTPException(503, "HR18_FINANCE_PERSISTED_TIME_CORRUPT") from error
     if not isinstance(value, datetime):
         raise HTTPException(503, "HR18_FINANCE_PERSISTED_TIME_CORRUPT")
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
@@ -558,7 +563,7 @@ def finance_work_queue(
                 "offer_id": o["offer_id"], "requisition_id": o["requisition_id"],
                 "revision": o["revision"],
                 "submitted_at": due.isoformat(),
-                "due_at": (due + __import__("datetime").timedelta(days=2)).isoformat(),
+                "due_at": (due + timedelta(days=2)).isoformat(),
                 "priority": "HIGH" if (now - due).total_seconds() > 172800 else "NORMAL",
                 "next_action": "Verify budget and remuneration",
             })
@@ -572,7 +577,7 @@ def finance_work_queue(
 
 
 # ARTIFACT: tools/eos/api/offer_finance_router.py
-# VERSION: v1.0.0-HR18-FINANCE-AUTHORITY-WORKSPACE
+# VERSION: v1.0.1-HR18-CANONICAL-SOURCE-UTC
 # AUTHORITY BOUNDARY: Owner budget proposal/delegation and independently assigned
 #                     Finance controller budget/offer decisions never merge.
 # TENANT POSTURE: Exact active authenticated tenant; no caller-controlled scope.
