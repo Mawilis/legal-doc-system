@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.10.1-HR20-MISSING-CUSTODY-STOP
+ * VERSION: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.10.1-HR20-MISSING-CUSTODY-STOP verifies a registered-custody 404 halts repeated GET and keeps the document unverified.
+ * CHANGELOG: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT verifies evidence type guidance and source-backed session-first interview scheduling.
+ * HISTORICAL CHANGELOG: v1.10.1-HR20-MISSING-CUSTODY-STOP verifies a registered-custody 404 halts repeated GET and keeps the document unverified.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-STOP-PUT-GET-404 certifies failed and provisional upload responses never trigger speculative custody GET, with clear provider diagnostics.
  * HISTORICAL CHANGELOG: v1.9.1-HR20-403-EXACT-REGRESSION aligns existing evidence success/error assertions with the new explicit 403 denial state.
  * HISTORICAL CHANGELOG: v1.9.0-HR20-403-DENIAL-RETRY-CERT protects denied candidate evidence against re-upload/recheck and preserves exact EOS IAM authority.
@@ -160,7 +161,7 @@ describe('HR20 source-backed candidate work queue', () => {
   });
 
   it('uses a guided screening decision instead of a raw next-stage dropdown', () => {
-    expect(source).toContain("hiringCommand.kind === 'candidateTransition' ? 'Review application'");
+    expect(source).toContain("hiringCommand.kind === 'candidateTransition' ? (hiringCommand.item?.stage==='APPLIED'");
     expect(source).toContain("'wilsyScreeningDecision'");
     expect(source).toContain('What should happen next?');
     expect(source).toContain("{hiringCommand.kind==='candidateTransition' && <>");
@@ -175,7 +176,10 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("DECLINED:'Decline application'");
     expect(source).toContain("WITHDRAWN:'Record withdrawal'");
     expect(source).toContain("hiringForm.target_stage==='DECLINED'");
-    expect(source).toContain('Assessment evidence');
+    expect(source).toContain("'Screening assessment'");
+    expect(source).toContain('Attach a completed screening checklist, skills assessment or shortlisting decision');
+    expect(source).toContain('The CV alone is not a screening outcome');
+    expect(source).toContain("'Completed interview assessment'");
     expect(source).toContain('Document verified');
     expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
     expect(source).toContain("required maxLength={2000} rows={3}");
@@ -186,6 +190,19 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("beginHiringCommand('candidateTransition',item)");
     expect(source).toContain('hrService.transitionHiringCandidate(aggregateId, payload, tenantId, idempotencyKey)');
     expect(source).not.toContain('<label><span>Next stage *</span>');
+  });
+
+  it('opens the real interview scheduler before offering an outcome or scorecard', () => {
+    expect(source).toContain("INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Schedule interview'}");
+    expect(source).toContain("item.stage==='INTERVIEW'");
+    expect(source).toContain("setHiringFocusedCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id})");
+    expect(source).toContain("onRecordScorecard={()=>beginHiringCommand('candidateScorecard',item)}");
+    expect(source).not.toContain("next:'Record interview outcome'");
+    expect(operations).toContain('setExpanded(page.items.length===0)');
+    expect(operations).toContain('No interview has been initiated.');
+    expect(operations).toContain("record.status==='IN_PROGRESS'");
+    expect(operations).toContain("typeof onRecordScorecard==='function'");
+    expect(operations).toContain('Book the session, confirm participation, conduct it');
   });
 
   it('stops at the original PUT failure rather than inventing an unregistered custody GET', () => {
