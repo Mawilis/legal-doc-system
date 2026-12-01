@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Operations Forensic Evidence and Implementation Contract
 
 TITLE: WILSY OS HR19 Interview Operations Forensic Evidence
-VERSION: v1.0.0-HR19-INTERVIEW-DISCOVER-MAP
+VERSION: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Source-verified interview subsystem inventory and fail-closed implementation / certification boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-operations-forensic-evidence-20261201.md
 COLLABORATION / OWNERSHIP: HR Director, HR Manager, tenant-authorized interviewers; EOS hiring lifecycle, evidence custody, My Work, notification and candidate-facing clients.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.0.0-HR19-INTERVIEW-DISCOVER-MAP — Records exact HR18 interview implementation, missing operating commands, relationship matrix and certification plan without asserting unexecuted checks.
+CHANGELOG: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE — Reconciles committed HR19 registry, API, UI, unit and real-replica certification gates against the six-stage business mandate.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-DISCOVER-MAP — Records exact HR18 interview implementation, missing operating commands, relationship matrix and certification plan without asserting unexecuted checks.
 COMPLIANCE: Repository AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA; tenant policy and separation of duties.
 SECURITY / PRIVACY POSTURE: Fail closed, protected candidate personal data, authorized readback; no false booking, delivery or verified-custody claims.
 TENANT BOUNDARY: All interview records, panel memberships, invitations, notes, reads and transitions require exact tenant scope.
@@ -18,7 +18,7 @@ FINANCIAL AUTHORITY BOUNDARY: Interview work never authorizes compensation, FTE 
 
 Source inspected from GitHub branch `eos/hr18-offer-to-acceptance-hardening-20261130` on 2026-12-01; current browser screenshot is `/people/hiring`, HR Director capacity, showing 2 approved roles, 0 candidates and 0 candidates in interview, with offers pending verification. The screenshot is not proof of a candidate or an interview record.
 
-**VERDICT: Interview scorecard recording exists; end-to-end interview scheduling and operating lifecycle are NOT CERTIFIED and must not be marked complete.** No source files were modified by this investigation. This is a bounded forensic architecture artifact, not a claim of installed HR19 commands.
+**ORIGINAL DISCOVERY VERDICT (before HR19 writes):** Scorecard recording existed, but end-to-end interview scheduling was not certified. The implementation changes and their separate certification status are reconciled below. No completion or live acceptance is inferred.
 
 ## Discover / relationship matrix
 
@@ -88,15 +88,62 @@ Source inspected from GitHub branch `eos/hr18-offer-to-acceptance-hardening-2026
 - SHRM, *Build Consistent Hiring Decisions with Job Interview Rating Scales*, 2026: behavior-anchored scoring, calibration and consistent assessment: https://www.shrm.org/in/topics-tools/news/talent-acquisition/build-consistent-hiring-decisions-with-job-interview-rating-scal
 - South African POPIA legislation and Information Regulator guidance govern candidate-data processing; retention must be evaluated against applicable legal obligations, not hard-coded from generic guidance.
 
+## HR19 implementation reconciliation — 2026-12-01
+
+This section supersedes only the pre-implementation status statements above. Original HR18 discovery and target design remain preserved as historical evidence.
+
+| Requested work stage | Actual current source | Verdict |
+| --- | --- | --- |
+| Admit candidate | Existing approved-requisition-bound protected applicant intake; no applicant created by this delivery | EXISTING SERVICE; live unverified |
+| Schedule interview | New `interview_session_registry.py` and authenticated `interview_session_router.py`; task-first component mounted within verified INTERVIEW-stage candidate rows | IMPLEMENTED first operating slice; exact-head CI pending |
+| Manage attendance | Revisioned DRAFT/SCHEDULED/CONFIRMED/IN_PROGRESS/CANCELLED/NO_SHOW records, rescheduling and action reason events; only authenticated actor can be assigned until independent panel IAM exists | INTERNAL STATUS ONLY; real candidate RSVP, calendar, external invitations and provider receipts NOT IMPLEMENTED |
+| Conduct assessment | Existing source-verifiable scorecards; new completion requires an immutable current-revision reviewer scorecard | PARTIAL; scorecards not bound to a distinct interview ID and no multi-panel review consensus |
+| Record outcome | Immutable interview command events with actor/reason; existing candidate stage transitions remain separate | PARTIAL; no independent panel recommendation, dissent record or governed selection approval |
+| Continue hiring | Existing governed candidate selection/offer/Finance/employment services unchanged | EXISTING SERVICES; no new end-to-end interview-to-offer certification |
+
+### Exact committed source inventory
+
+| Action | Primary file | Why / blast radius | Priority | Done? |
+| --- | --- | --- | --- | --- |
+| ADD | `tools/eos/saas/hr/interview_session_registry.py` | Canonical session state, exact-tenant CAS, immutable events, timezone-safe receipts | P0 | Yes |
+| ADD | `tools/eos/api/interview_session_router.py` | Authenticated candidate/requisition, panel actor and scorecard gate | P0 | Yes |
+| UPDATE | `tools/eos/api/hiring_lifecycle_router.py` | Mounts interview routes under canonical Hiring API | P0 | Yes |
+| UPDATE | `client/src/services/hrService.js` | Strict interview transport and readback validation | P0 | Yes |
+| ADD | `client/src/components/hr/HrInterviewOperationsWorkspace.jsx` | Candidate-scoped task-first scheduling and lifecycle UI | P0 | Yes |
+| UPDATE | `client/src/components/hr/HrDashboard.jsx` | Renders new component in verified candidate row | P0 | Yes |
+| ADD | `tests/unit/test_hr19_interview_session_registry.py` | Synthetic replay, revision, tenant and booking tests | P0 | Yes |
+| ADD | `tests/unit/test_hr19_interview_http.py` | Post-IAM panel and scorecard completion gate tests | P0 | Yes |
+| ADD | `tests/integration/test_hr19_interview_sessions_real_mongo.py` | Real replica-set rollback, timestamp, replay and scope certification | P0 | Yes |
+| ADD | `.github/workflows/hr19-interview-operations-certification.yml` | Exact-head Python tests, real Mongo and production React build | P0 | Yes |
+| UPDATE | This forensic evidence report | Independent truth and remaining gaps | P0 | Yes |
+
+### Verification / anti-overclaim
+
+- Repository Integrity reported SUCCESS on HR19 commits inspected during development.
+- HR19 Python unit/compile and production Vite build both reported SUCCESS on commit `587b59c01295b674ed331051e0daf6bcadcd7684`. A later HR19 run for commit `f6e86134f3f703c88b255bccb28328dafa6eeeb8` also reported both jobs SUCCESS. These are not the current final head.
+- Current exact-head workflow includes disposable MongoDB 7 replica set with majority/snapshot transactions and focused HTTP/unit tests; final current-head verdict must be taken from its actual run and cannot be inferred.
+- No authenticated real tenant, external SES invite, calendar event, candidate RSVP, independent checker selection, employee admission or Mac browser session was executed in this delivery.
+- Local Pyright and `git diff --check` / `git status --short` were not run from an actual checkout; GitHub repository-integrity verification is separate.
+- The route intentionally prevents assigning a different interviewer without current independent IAM. Until panel roles and invitation evidence exist, “CONFIRMED” is explicitly labeled internal and never candidate consent.
+
+### Remaining certification gates / stop conditions
+
+1. Real Mongo test and exact-head client build GREEN on latest SHA.
+2. Independent interviewer IAM/assignment, conflict and visibility enforcement; My Work reviewer queue.
+3. Durable invitation and recipient-confirmation transport (outbox, provider receipts, retries and cancellation).
+4. Interview-specific scorecards, protected notes, panel disagreements and independent selection decision.
+5. Candidate stage/offer handoff with scorecard/decision constraints and no bypass.
+6. Authenticated cross-tenant maker/checker browser journey with actual candidate and approved role. This remains the real product acceptance boundary.
+
 ## Forensic execution disclosure
 
-Inspected GitHub files and current user-provided browser screenshot only. No Mac localhost connection; no authenticated HR workflow executed; no actual candidate, interview, appointment, invitation, scorecard or source record created by this report. No unit, integration, Playwright, exact-head CI, `git diff --check`, `git status --short`, Python compile or Pyright tests executed. This report is research and mapping evidence, **not live certification**.
+GitHub source inspection and code modifications were committed on the HR19 branch and dedicated automated CI was introduced. The first exact-head Python unit/build results were successful; new real-Mongo and HTTP checks require their final exact-head result. No Mac localhost connection, authenticated tenant browser journey, actual applicant/interview, invitation provider delivery, candidate RSVP, independent selection or employment admission was executed. No local Pyright, git diff or git status was executed. This is committed implementation and bounded research, **not live production certification**.
 
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Operations Forensic Evidence
-VERSION: v1.0.0-HR19-INTERVIEW-DISCOVER-MAP
-AUTHORITY BOUNDARY: Discovery and design only; EOS alone owns authorized HR commands
+VERSION: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE
+AUTHORITY BOUNDARY: EOS-only authorized source commands; independently governed selection and invitation delivery remain unverified
 TENANT POSTURE: Exact-tenant fail closed
 FAIL-CLOSED POSTURE: No invented interview booking, candidate, delivery or certification
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
