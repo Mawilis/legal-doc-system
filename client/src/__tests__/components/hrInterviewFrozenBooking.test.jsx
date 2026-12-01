@@ -1,0 +1,107 @@
+/**
+ * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
+ * VERSION: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Verify only approved role standard can create a candidate interview.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
+ * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
+ * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CHANGELOG: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER exercises role plan
+ * selection, source receipt, no-plans denial and no fabricated booking.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: Synthetic candidate/reviewer IDs, no PII.
+ * TENANT BOUNDARY: Exact principal, tenant and candidate stage scoped page.
+ * AUTHORITY BOUNDARY: UI never approves a scoring plan or assigns IAM grants.
+ * FINANCIAL AUTHORITY BOUNDARY: No compensation, finance or employment actions.
+ */
+import React from 'react';
+import {describe,it,beforeEach,expect,vi} from 'vitest';
+import {render,screen,fireEvent,waitFor} from '@testing-library/react';
+import HrInterviewOperationsWorkspace from '../../components/hr/HrInterviewOperationsWorkspace.jsx';
+import * as service from '../../services/hrService.js';
+
+vi.mock('../../services/hrService.js',()=>({
+  getHiringInterviewSessions:vi.fn(),
+  getHiringInterviewPlans:vi.fn(),
+  createHiringInterviewSession:vi.fn(),
+  getHiringInterviewSession:vi.fn(),
+  transitionHiringInterviewSession:vi.fn(),
+}));
+
+const candidate={candidate_id:'CND-A',requisition_id:'REQ-A',
+  stage:'INTERVIEW',revision:3};
+const tenant='TENANT-A';
+const plan={tenant_id:tenant,requisition_id:'REQ-A',status:'APPROVED',
+  plan_id:'IAP-'+'B'.repeat(32),rubric_fingerprint:'a'.repeat(128),
+  plan_version:1,criteria:[
+    'role_competence','problem_solving','communication','professional_conduct',
+  ].map(code=>({code})),
+};
+const id='IVS-'+'A'.repeat(32);
+const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',
+  interview_id:id,revision:1,status:'DRAFT'};
+const mount=()=>render(<HrInterviewOperationsWorkspace tenantId={tenant}
+  principalId="manager-A" scopeKey="TENANT-A:manager-A" candidate={candidate}/>);
+
+describe('HR19 frozen source-assessment booking',()=>{
+  beforeEach(()=>{
+    vi.clearAllMocks();
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[],total:0,limit:20,offset:0,hasMore:false,
+    });
+    service.getHiringInterviewPlans.mockResolvedValue([plan]);
+    service.createHiringInterviewSession.mockResolvedValue(sourceRecord);
+    service.getHiringInterviewSession.mockResolvedValue(sourceRecord);
+  });
+
+  it('sends the exact approved plan ID and immutable digest in a real booking command',async()=>{
+    mount();
+    await screen.findByText('No interview sessions recorded for this candidate yet.');
+    fireEvent.click(screen.getByRole('button',{name:'Create interview'}));
+    fireEvent.change(screen.getByLabelText('Approved interview assessment plan *'),{
+      target:{value:plan.plan_id},
+    });
+    fireEvent.change(screen.getByLabelText('Start'),{
+      target:{value:'2027-01-10T09:00'},
+    });
+    fireEvent.change(screen.getByLabelText('End'),{
+      target:{value:'2027-01-10T10:00'},
+    });
+    fireEvent.change(screen.getByLabelText(/Location or meeting reference/),{
+      target:{value:'approved-location-ref'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    await waitFor(()=>expect(service.createHiringInterviewSession).toHaveBeenCalledWith(
+      'CND-A',expect.objectContaining({
+        requisition_id:'REQ-A',expected_candidate_revision:3,
+        booking:expect.objectContaining({
+          assessment_plan_id:plan.plan_id,
+          assessment_plan_fingerprint:plan.rubric_fingerprint,
+          panel_principal_ids:['manager-A'],
+          competency_codes:plan.criteria.map(row=>row.code),
+        }),
+      }),tenant,expect.any(String),
+    ));
+    await screen.findByText(/Interview draft created and verified in EOS/);
+  });
+
+  it('cannot create an interview without approved scoring standards',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+    mount();
+    await screen.findByText('No interview sessions recorded for this candidate yet.');
+    fireEvent.click(screen.getByRole('button',{name:'Create interview'}));
+    expect(screen.getByText(/Prepare and independently approve the role/))
+      .toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
+  });
+});
+
+/* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
+ * VERSION: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER
+ * AUTHORITY BOUNDARY: Only current approved role plan booking input.
+ * TENANT POSTURE: No cross-tenant source data or invented candidate.
+ * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
