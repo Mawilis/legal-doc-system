@@ -1,5 +1,5 @@
 """TITLE: WILSY HR18 authenticated employer-offer Finance authority API.
-VERSION: v1.1.0-HR18-FINANCE-TASK-ALLOCATION-READBACK
+VERSION: v1.2.0-HR18-UNFUNDED-OFFER-REJECTION
 AUTHORITY: WILSY OS Core Governance; exact EOS tenant/role IAM at every operation.
 EPITOME: Source-backed delegation, budget preparation/independent approval,
          offer affordability decision, revocation and actionable Finance queue.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/of
 COLLABORATION / OWNERSHIP: Mounted only by EOS hiring_lifecycle_router; produces
                          sources consumed by OfferFinanceCommitmentRegistry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR18-FINANCE-TASK-ALLOCATION-READBACK attaches current exact-requisition approved allocation identity to Finance offer review task; absent funding stays visibly blocked.
+CHANGELOG: v1.2.0-HR18-UNFUNDED-OFFER-REJECTION lets authorized Finance controllers reject unfunded or out-of-band offers with audited reason, while approval still requires approved allocation and salary cost.
+HISTORICAL CHANGELOG: v1.1.0-HR18-FINANCE-TASK-ALLOCATION-READBACK attaches current exact-requisition approved allocation identity to Finance offer review task; absent funding stays visibly blocked.
 HISTORICAL CHANGELOG: v1.0.1-HR18-CANONICAL-SOURCE-UTC normalizes canonical offer ISO timestamps and shares Finance delegation collection identifier with the commitment registry.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-AUTHORITY-WORKSPACE introduces three distinct
            authenticated authority gates, majority-transacted Finance evidence
@@ -107,7 +108,7 @@ class OfferFinanceReview(_Strict):
     """Finance approval or rejection of a current submitted offer revision."""
 
     expected_offer_revision: int = Field(strict=True, ge=1)
-    allocation_id: str = Field(min_length=1, max_length=180)
+    allocation_id: str | None = Field(default=None, min_length=1, max_length=180)
     approved: bool
     reason: str = Field(min_length=20, max_length=2000)
 
@@ -459,27 +460,40 @@ def decide_offer_finance(
             raise HTTPException(409, "HR18_FINANCE_OFFER_REVISION_OR_STATE_CONFLICT")
         if offer.prepared_by_principal_id == context.identity.identity_id:
             raise HTTPException(403, "HR18_FINANCE_OFFER_MAKER_DENIED")
-        allocation = db[ALLOCATIONS].find_one({
-            "tenant_id": context.tenant_id, "allocation_id": body.allocation_id,
-            "requisition_id": offer.requisition_id, "status": "APPROVED",
-        }, session=tx)
-        if allocation is None or allocation["currency"] != offer.terms.currency:
-            raise HTTPException(409, "HR18_FINANCE_CURRENT_ALLOCATION_REQUIRED")
-        if _source_time(allocation["valid_until"]) <= now:
-            raise HTTPException(409, "HR18_FINANCE_BUDGET_EXPIRED")
         delegation = _current(db, context.tenant_id, context.identity.identity_id,
                               offer.terms.currency, now, tx)
-        try:
-            base, cost = annual_employer_cost(offer.terms, allocation["compensation_policy"])
-        except OfferFundingConflict as error:
-            raise HTTPException(409, error.code) from error
-        policy = allocation["compensation_policy"]
-        if not policy["base_annual_min_minor"] <= base <= policy["base_annual_max_minor"]:
-            raise HTTPException(409, "HR18_FINANCE_SALARY_BAND_EXCEEDED")
-        if cost > delegation["delegated_limit_minor"]:
-            raise HTTPException(409, "HR18_FINANCE_DELEGATION_LIMIT_EXCEEDED")
-        if body.approved and (cost > allocation["available_minor"] or allocation["available_fte"] < 1):
-            raise HTTPException(409, "HR18_FINANCE_ALLOCATION_EXHAUSTED")
+        allocation = None
+        cost = None
+        if body.approved:
+            if body.allocation_id is None:
+                raise HTTPException(409, "HR18_FINANCE_CURRENT_ALLOCATION_REQUIRED")
+            allocation = db[ALLOCATIONS].find_one({
+                "tenant_id": context.tenant_id, "allocation_id": body.allocation_id,
+                "requisition_id": offer.requisition_id, "status": "APPROVED",
+            }, session=tx)
+            if allocation is None or allocation["currency"] != offer.terms.currency:
+                raise HTTPException(409, "HR18_FINANCE_CURRENT_ALLOCATION_REQUIRED")
+            if _source_time(allocation["valid_until"]) <= now:
+                raise HTTPException(409, "HR18_FINANCE_BUDGET_EXPIRED")
+            try:
+                base, cost = annual_employer_cost(offer.terms, allocation["compensation_policy"])
+            except OfferFundingConflict as error:
+                raise HTTPException(409, error.code) from error
+            policy = allocation["compensation_policy"]
+            if not policy["base_annual_min_minor"] <= base <= policy["base_annual_max_minor"]:
+                raise HTTPException(409, "HR18_FINANCE_SALARY_BAND_EXCEEDED")
+            if cost > delegation["delegated_limit_minor"]:
+                raise HTTPException(409, "HR18_FINANCE_DELEGATION_LIMIT_EXCEEDED")
+            if cost > allocation["available_minor"] or allocation["available_fte"] < 1:
+                raise HTTPException(409, "HR18_FINANCE_ALLOCATION_EXHAUSTED")
+        elif body.allocation_id is not None:
+            # Even a rejection may not disclose or cross-reference foreign funding.
+            allocation = db[ALLOCATIONS].find_one({
+                "tenant_id": context.tenant_id, "allocation_id": body.allocation_id,
+                "requisition_id": offer.requisition_id,
+            }, session=tx)
+            if allocation is None:
+                raise HTTPException(409, "HR18_FINANCE_ALLOCATION_REFERENCE_INVALID")
         scope = {
             "tenant_id": context.tenant_id, "offer_id": offer_id,
             "offer_revision": offer.revision,
@@ -490,12 +504,15 @@ def decide_offer_finance(
         aid = _identity(context.tenant_id, offer_id + ":" + str(offer.revision), "FAPR")
         record = {
             **scope, "allocation_id": body.allocation_id, "status": state,
-            "currency": offer.terms.currency, "policy_version": allocation["policy_version"],
+            "currency": offer.terms.currency,
+            "policy_version": allocation["policy_version"] if allocation else None,
             "approver_principal_id": context.identity.identity_id,
             "delegation_reference": delegation["delegation_id"],
             "delegated_limit_minor": delegation["delegated_limit_minor"],
-            "authorized_total_minor": (cost if body.approved else 0),
-            "valid_until": min(_source_time(allocation["valid_until"]), _source_time(delegation["valid_until"])),
+            "authorized_total_minor": cost if body.approved else 0,
+            "valid_until": (min(_source_time(allocation["valid_until"]),
+                                _source_time(delegation["valid_until"]))
+                            if body.approved else _source_time(delegation["valid_until"])),
             "approval_id": aid, "reason_sha3_512": _digest({"reason": body.reason}),
             "decided_at": now,
         }
@@ -583,7 +600,7 @@ def finance_work_queue(
 
 
 # ARTIFACT: tools/eos/api/offer_finance_router.py
-# VERSION: v1.1.0-HR18-FINANCE-TASK-ALLOCATION-READBACK
+# VERSION: v1.2.0-HR18-UNFUNDED-OFFER-REJECTION
 # AUTHORITY BOUNDARY: Owner budget proposal/delegation and independently assigned
 #                     Finance controller budget/offer decisions never merge.
 # TENANT POSTURE: Exact active authenticated tenant; no caller-controlled scope.
