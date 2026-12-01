@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
- * VERSION: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK
+ * VERSION: v1.2.1-HR19-ABSENT-LABEL-QUERY
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewScoreInput.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewScoreInput, exact tenant HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK ensures interactive scoring is bound to the approved plan fingerprint frozen in scheduled interview source.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST verifies source-approved job plan selection and anchored questions precede actual round scoring controls.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
+ * CHANGELOG: v1.2.1-HR19-ABSENT-LABEL-QUERY uses a nonthrowing absent-text query to verify the obsolete static disclaimer is not rendered.
+ * HISTORICAL CHANGELOG: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK ensures interactive scoring is bound to the approved plan fingerprint frozen in scheduled interview source.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST verifies source-approved job plan selection and anchored questions precede actual round scoring controls.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
  *   interview selection, accessible score controls and no-unverified-session state.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA Section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic IDs only; no applicant data.
@@ -87,7 +88,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     expect(screen.getByText(plan.criteria[0].question)).toBeInTheDocument();
     expect(output.scores.role_competence).toBe('4');
     expect(output.scores.problem_solving).toBe('');
-    expect(screen.getByText(/Scores are source-verified interview evidence/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Scores are source-verified interview evidence/i)).not.toBeInTheDocument();
   });
 
   it('does not present another principal an interview as an authorized scoring session',async()=>{
@@ -106,7 +107,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewScoreInput.test.jsx
- * VERSION: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK
+ * VERSION: v1.2.1-HR19-ABSENT-LABEL-QUERY
  * AUTHORITY BOUNDARY: No panel authority inferred from client state.
  * TENANT POSTURE: Exact source-scoped assigned reviewer tests.
  * FAIL-CLOSED POSTURE: Missing/denied source renders no rating operation.
