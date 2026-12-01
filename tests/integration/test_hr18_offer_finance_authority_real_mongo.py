@@ -1,12 +1,13 @@
 """TITLE: WILSY HR18 authenticated Finance commands real-Mongo integration.
-VERSION: v1.0.0-HR18-FINANCE-COMMAND-SOURCE-TEST
+VERSION: v1.1.0-HR18-UNFUNDED-FINANCE-DENIAL-TEST
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Verify Owner-originated budget preparation, independent delegated
          Finance decisions, source-derived workqueue, reservation and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr18_offer_finance_authority_real_mongo.py
 COLLABORATION / OWNERSHIP: Offer Finance router and independent commitment registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR18-FINANCE-COMMAND-SOURCE-TEST adds transaction-backed
+CHANGELOG: v1.1.0-HR18-UNFUNDED-FINANCE-DENIAL-TEST proves independent rejection requires no fictional employer budget or salary commitment.
+HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-COMMAND-SOURCE-TEST adds transaction-backed
            synthetic command-lifecycle and exact-principal negative tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers only; no real bank, candidate PII or identity.
@@ -198,8 +199,38 @@ def test_no_finance_self_authorization_or_cross_tenant_budget(harness):
     assert error.value.status_code == 403
 
 
+def test_finance_can_reject_unfunded_offer_without_fabricating_allocation(harness):
+    """An independent decision can reject even before any budget exists."""
+    _, db, offer = harness
+    owner = _context("tenant_owner", "owner-principal")
+    controller = _context("tenant_offer_finance_controller", "finance-controller")
+    finance.issue_finance_delegation(finance.FinanceDelegationCreate(
+        controller_principal_id="finance-controller", currency="ZAR",
+        delegated_limit_minor=COST * 2,
+        valid_until=NOW + timedelta(days=35),
+        evidence_reference="authority://governed-resolution-for-rejection",
+        reason="Independent Finance rejection authority for a currently unfunded offer",
+    ), "finance-reject-delegation-key-123456", owner)
+    denied = finance.decide_offer_finance(
+        offer.offer_id,
+        finance.OfferFinanceReview(
+            expected_offer_revision=offer.revision, allocation_id=None,
+            approved=False,
+            reason="Reject this selected application because no budget was ever approved",
+        ),
+        controller,
+    )
+    assert denied["finance_status"] == "REJECTED"
+    assert denied["annual_employer_cost_minor"] is None
+    recorded = db[FINANCE_DECISIONS].find_one({"tenant_id": TENANT})
+    assert recorded["status"] == "REJECTED"
+    assert recorded["authorized_total_minor"] == 0
+    assert db[ALLOCATIONS].count_documents({"tenant_id": TENANT}) == 0
+    assert finance.finance_work_queue(50, 0, controller)["items"] == []
+
+
 # ARTIFACT: tests/integration/test_hr18_offer_finance_authority_real_mongo.py
-# VERSION: v1.0.0-HR18-FINANCE-COMMAND-SOURCE-TEST
+# VERSION: v1.1.0-HR18-UNFUNDED-FINANCE-DENIAL-TEST
 # AUTHORITY BOUNDARY: Fixtures do not assign production IAM.
 # TENANT POSTURE: Source and tenant isolation tested with real Mongo.
 # FAIL-CLOSED POSTURE: Revoked authority, wrong tenant and self-checker deny.
