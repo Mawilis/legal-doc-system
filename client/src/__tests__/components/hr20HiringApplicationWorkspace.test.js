@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY
+ * VERSION: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY matches the case-sensitive source-no-mutation message.
+ * CHANGELOG: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION enforces the live Hiring label, input, placeholder and keyboard focus CSS contract against inherited gold.
+ * HISTORICAL CHANGELOG: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY matches the case-sensitive source-no-mutation message.
  * HISTORICAL CHANGELOG: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD asserts governed task-first application operation,
  *   page-local search truth, interview evidence mounts, contrast, mobile layout and no fabricated profile data.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -22,6 +23,7 @@ import { resolve } from 'node:path';
 
 const source = readFileSync(resolve(process.cwd(), 'src/components/hr/HrDashboard.jsx'), 'utf8');
 const transport = readFileSync(resolve(process.cwd(), 'src/services/hrService.js'), 'utf8');
+const css = readFileSync(resolve(process.cwd(), 'src/components/hr/HrDashboard.module.css'), 'utf8');
 const operations = readFileSync(resolve(process.cwd(), 'src/components/hr/HrInterviewOperationsWorkspace.jsx'), 'utf8');
 const decisions = readFileSync(resolve(process.cwd(), 'src/components/hr/HrInterviewDecisionWorkspace.jsx'), 'utf8');
 
@@ -55,6 +57,19 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(contrast('#183451','#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#173c70','#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(source).toContain("WebkitTextFillColor:'#183451'");
+  });
+
+  it('overrides legacy gold and uppercase on the exact Hiring filter surface', () => {
+    const searchCss=css.slice(css.indexOf('/* HR20: The former KPI strip'));
+    expect(searchCss).toContain('[aria-label="Filter candidate pipeline"] label');
+    expect(searchCss).toContain('color: #183451 !important');
+    expect(searchCss).toContain('-webkit-text-fill-color: #183451 !important');
+    expect(searchCss).toContain('text-transform: none !important');
+    expect(searchCss).toContain('input::placeholder');
+    expect(searchCss).toContain('color: #475569 !important');
+    expect(searchCss).toContain('outline: 3px solid #1d4ed8 !important');
+    expect(searchCss).toContain('outline-offset: 2px !important');
+    expect(contrast('#475569','#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('opens only the authenticated source-matched candidate dossier and interview evidence', () => {
@@ -97,7 +112,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY
+ * VERSION: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
