@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET
- * CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.\n * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
+ * VERSION: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS
+ * CHANGELOG: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS carries the source-approved employment type into the selected candidate offer composer to avoid manual rewriting or mismatched offer drafts.\n  * HISTORICAL CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.\n * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
  * HISTORICAL CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects mismatched source offer IDs, revisions and non-executable receipt.
  * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
@@ -3040,6 +3040,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             title: item.position_title,
             department: item.department_id,
             location: item.work_location,
+            employment_type: item.employment_type,
             status: item.status,
             headcount: item.headcount,
             revision: item.revision,
@@ -3670,7 +3671,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         offer_id: kind==='offerCreate'&&typeof globalThis.crypto?.randomUUID==='function'
           ?'OFR-'+globalThis.crypto.randomUUID().replaceAll('-','').toUpperCase():'',
         candidate_id: item?.candidate_id || '', requisition_id: item?.requisition_id || '',
-        position_title: linkedOfferRole?.title || '', employment_type: '', work_location: linkedOfferRole?.location || '', currency: 'ZAR',
+        position_title: linkedOfferRole?.title || '', employment_type: linkedOfferRole?.employment_type || '', work_location: linkedOfferRole?.location || '', currency: 'ZAR',
         gross_compensation_minor: '', pay_frequency: 'MONTHLY', start_date: '', expires_at: '',
       },
       offerSubmit: { expected_revision: item?.revision || 0 },
@@ -7402,7 +7403,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET
+ * VERSION: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
