@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.2.1-HR19-EMPTY-PLAN-JSX-CLOSURE
+ * VERSION: v1.3.0-HR19-ROLE-TEMPLATE-PRODUCTIVITY
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.1-HR19-EMPTY-PLAN-JSX-CLOSURE closes conditional empty-plan JSX before mapping plan rows, restoring valid React syntax.
+ * CHANGELOG: v1.3.0-HR19-ROLE-TEMPLATE-PRODUCTIVITY adds editable, non-authoritative job-specific interview templates, readable form text, percentage weights and a task-focused composer.
+ * HISTORICAL CHANGELOG: v1.2.1-HR19-EMPTY-PLAN-JSX-CLOSURE closes conditional empty-plan JSX before mapping plan rows, restoring valid React syntax.
  * HISTORICAL CHANGELOG: v1.2.0-HR19-ACTIONABLE-PENDING-CONTRAST fixes legacy text-fill and provides amber actionable missing-plan guidance.
  * HISTORICAL CHANGELOG: v1.1.1-HR19-JSX-PARSE-REPAIR removes unmatched JSX expression brace after pending source status.
  * HISTORICAL CHANGELOG: v1.1.0-HR19-READABLE-TASK-FIRST-STANDARDS restores strong contrast, removes permanent disclaimer and surfaces next actions.
@@ -48,6 +49,45 @@ const emptyCriteria=()=>categories.map(([code])=>({
   code,question:'',anchors:{'1':'','3':'','5':''},weight_basis_points:2500,
 }));
 
+// Drafting aids only; never an approved job analysis, an EOS decision or an interview score.
+const starterTemplates={
+  general: {
+    label:'General structured interview',
+    questions:[
+      'Describe a recent responsibility relevant to this role, the outcome you were accountable for, and how you verified the result.',
+      'Describe an unfamiliar or difficult work problem. How did you analyze the options, act, and confirm the outcome?',
+      'Describe when you communicated a complex decision to people with different needs. How did you confirm shared understanding?',
+      'Tell us about a time you recognized a professional or ethical risk. What steps did you take, and what was the outcome?',
+    ],
+    anchors:[
+      ['Provides no clear relevant example or verifiable outcome.','Explains a relevant example, individual contribution and a credible outcome.','Explains complex relevant contributions with independently checkable outcomes and lessons.'],
+      ['Does not explain a coherent diagnostic process or a credible resolution.','Identifies the problem, evaluates alternatives and verifies a workable outcome.','Handles uncertainty systematically, tests trade-offs and demonstrates robust learning.'],
+      ['Cannot explain audience needs, communication choices or confirmation.','Adapts communication to the audience and checks understanding.','Resolves complex stakeholder differences with evidence of lasting alignment.'],
+      ['Does not identify obligations, escalation or appropriate conduct.','Recognizes obligations, takes proportionate action and documents decisions.','Anticipates risk, safeguards others and demonstrates accountable resolution.'],
+    ],
+  },
+  architect: {
+    label:'Senior Architect · technical assessment',
+    questions:[
+      'Walk through an architecture you designed: the business requirements, design decisions, security controls, trade-offs and measurable production results.',
+      'A critical service is failing under load with inconsistent data. Explain your investigation, containment, root-cause analysis and verified recovery plan.',
+      'Describe how you explain a high-impact technical trade-off to engineering, executive and nontechnical stakeholders and obtain an accountable decision.',
+      'Describe a case where you identified a serious security, privacy or reliability risk in a design. How did you escalate and document the resolution?',
+    ],
+    anchors:[
+      ['Cannot connect design choices to constraints, safeguards or results.','Explains defensible architecture trade-offs, controls and measurable outcomes.','Demonstrates resilient, secure design with quantified trade-offs and validated operational outcomes.'],
+      ['Proposes speculative fixes without diagnosis, rollback or validation.','Uses telemetry, hypotheses, containment and recovery verification.','Prioritizes systemic risks, tests hypotheses and delivers resilient remediation with evidence.'],
+      ['Offers jargon without a decision rationale or stakeholder agreement.','Adapts technical trade-offs to stakeholders and records a clear decision.','Secures cross-functional understanding and a traceable decision under conflicting constraints.'],
+      ['Ignores security or reliability obligations and lacks escalation evidence.','Identifies relevant safeguards, escalates concerns and records corrective actions.','Demonstrates early risk detection, proportionate governance and verified corrective outcomes.'],
+    ],
+  },
+};
+const criteriaFromTemplate=template=>categories.map(([code],index)=>({
+  code,question:template.questions[index],
+  anchors:{'1':template.anchors[index][0],'3':template.anchors[index][1],'5':template.anchors[index][2]},
+  weight_basis_points:2500,
+}));
+
 /**
  * @description Show task-first source-issued interview assessment policies.
  * @param {{tenantId:string,scopeKey:string,principalId:string,
@@ -66,6 +106,7 @@ export default function HrInterviewPlanWorkbench({
   const [selected,setSelected]=useState('');
   const [jobAnalysis,setJobAnalysis]=useState('');
   const [criteria,setCriteria]=useState(emptyCriteria);
+  const [templateNotice,setTemplateNotice]=useState('');
   const [decisionReason,setDecisionReason]=useState('');
   const [decisionAction,setDecisionAction]=useState('APPROVE');
   const operationKey=useRef(null);
@@ -86,6 +127,9 @@ export default function HrInterviewPlanWorkbench({
     setStatus('SELECT_ROLE');
     setExpanded(false);
     setMessage('');
+    setCriteria(emptyCriteria());
+    setTemplateNotice('');
+    setJobAnalysis('');
     operationKey.current=null;
   },[tenantId,scopeKey,principalId,capacity]);
 
@@ -95,6 +139,9 @@ export default function HrInterviewPlanWorkbench({
     setMessage('');
     setSelected('');
     setExpanded(false);
+    setCriteria(emptyCriteria());
+    setTemplateNotice('');
+    setJobAnalysis('');
     operationKey.current=null;
     if(!roleId||!role||!tenantId){
       setStatus('SELECT_ROLE');
@@ -124,6 +171,13 @@ export default function HrInterviewPlanWorkbench({
     setCriteria(previous=>previous.map((row,i)=>i!==index?row:anchor
       ? {...row,anchors:{...row.anchors,[anchor]:value}}
       : {...row,[field]:value}));
+    operationKey.current=null;
+  };
+  const applyTemplate=key=>{
+    const template=starterTemplates[key];
+    if(!template||!isMaker||!role||busy)return;
+    setCriteria(criteriaFromTemplate(template));
+    setTemplateNotice(template.label+' loaded as an editable suggestion. Confirm job relevance and evidence before saving.');
     operationKey.current=null;
   };
   const nextVersion=plans.reduce((v,row)=>Math.max(v,Number(row.plan_version)||0),0)+1;
@@ -207,12 +261,16 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards h3,
       .wilsyInterviewStandards label,
       .wilsyInterviewStandards strong,
-      .wilsyInterviewStandards legend { color: #143452 !important; text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards legend { color: #143452 !important; -webkit-text-fill-color: #143452 !important; text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards form label, .wilsyInterviewStandards form label * { color: #143452 !important; -webkit-text-fill-color: #143452 !important; text-transform: none !important; letter-spacing: normal !important; opacity: 1 !important; }
+      .wilsyInterviewStandards form input::placeholder, .wilsyInterviewStandards form textarea::placeholder { color: #526780 !important; -webkit-text-fill-color: #526780 !important; opacity: 1 !important; }
       .wilsyInterviewStandards select,
       .wilsyInterviewStandards input,
       .wilsyInterviewStandards textarea { color: #143452 !important; background-color: #fff !important; text-transform: none !important; letter-spacing: normal !important; }
       .wilsyInterviewStandards select option { color: #143452 !important; background-color: #fff !important; }
       .wilsyInterviewStandards button { text-transform: none !important; letter-spacing: normal !important; }
+      .wilsyInterviewStandards form button[style*='background'] { -webkit-text-fill-color: #fff !important; }
+      .wilsyInterviewStandards form button[style*='background: rgb(255'] { -webkit-text-fill-color: #173c70 !important; }
       .wilsyInterviewStandards .wilsyStandardsContext { color: #405a73 !important; -webkit-text-fill-color: #405a73 !important; text-transform: none !important; letter-spacing: normal !important; }
       .wilsyInterviewStandards .wilsyStandardRoleLabel { color: #143452 !important; -webkit-text-fill-color: #143452 !important; opacity: 1 !important; }
       .wilsyInterviewStandards .wilsyStandardAttention, .wilsyInterviewStandards .wilsyStandardAttention * { color: #86540d !important; -webkit-text-fill-color: #86540d !important; text-transform: none !important; letter-spacing: normal !important; }
@@ -253,10 +311,18 @@ export default function HrInterviewPlanWorkbench({
     {expanded&&isMaker&&status==='VERIFIED'&&<form onSubmit={submit}
       style={{display:'grid',gap:13,border:'1px solid #b9cbe0',
         borderRadius:10,background:'#fff',padding:14}}>
-      <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+      <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',alignItems:'center'}}>
         <strong>Prepare role assessment · Version {nextVersion}</strong>
         <span style={{fontSize:12,color:subtle}}>Draft → Submit → Independent decision</span>
       </div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}} aria-label="Interview assessment starters">
+        {/**** Templates are editable drafts; no job-analysis evidence or approval is supplied. ****/}
+        {/**** Keep the real evidence field empty and mandatory. ****/}
+        {role?.title?.toLowerCase().includes('architect')&&<button type="button" style={{...action,background:'#edf5ff'}} onClick={()=>applyTemplate('architect')}>Use Senior Architect starter</button>}
+        <button type="button" style={action} onClick={()=>applyTemplate('general')}>Use general interview starter</button>
+        <span style={{fontSize:12,color:subtle}}>Editable questions and rating anchors · not approved</span>
+      </div>
+      {templateNotice&&<p role="status" style={{color:'#166534',WebkitTextFillColor:'#166534',fontSize:13,fontWeight:650}}>{templateNotice}</p>}
       <label style={{display:'grid',gap:5,fontSize:12,fontWeight:750}}>
         Approved job-analysis evidence reference *
         <input required minLength={10} maxLength={250} style={control}
@@ -287,10 +353,10 @@ export default function HrInterviewPlanWorkbench({
             </label>)}
         </div>
         <label style={{display:'grid',gap:5,fontSize:12,color:ink,maxWidth:170}}>
-          Weight (basis points) *
-          <input type="number" required min={100} max={9700} step={100}
-            style={control} value={criterion.weight_basis_points}
-            onChange={e=>patch(index,'weight_basis_points',Number(e.target.value))}/>
+          Weight (%) *
+          <input type="number" required min={1} max={97} step={1}
+            style={control} value={criterion.weight_basis_points/100}
+            onChange={e=>patch(index,'weight_basis_points',Number(e.target.value)*100)}/>
         </label>
       </fieldset>)}
       <p style={{fontSize:12,color:subtle}}>
@@ -392,7 +458,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.2.1-HR19-EMPTY-PLAN-JSX-CLOSURE
+ * VERSION: v1.3.0-HR19-ROLE-TEMPLATE-PRODUCTIVITY
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
