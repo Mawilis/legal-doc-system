@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.71.1-HR20-DECISION-EVIDENCE-RESET
- * CHANGELOG: v2.71.1-HR20-DECISION-EVIDENCE-RESET clears a previous stage decision's evidence selection whenever outcome changes, and gates save on complete authorized inputs.
+ * VERSION: v2.71.2-HR20-SCORECARD-ISOLATION
+ * CHANGELOG: v2.71.2-HR20-SCORECARD-ISOLATION scopes the guided evidence UI to stage transitions and preserves the existing interview scorecard custody controls.
+ * HISTORICAL CHANGELOG: v2.71.1-HR20-DECISION-EVIDENCE-RESET clears a previous stage decision's evidence selection whenever outcome changes, and gates save on complete authorized inputs.
  * HISTORICAL CHANGELOG: v2.71.0-HR20-GUIDED-SCREENING replaces raw transition dropdown and unreadable evidence controls with guided screening decisions and accessible source-bound evidence.
  * HISTORICAL CHANGELOG: v2.70.0-HR20-COMPACT-COLOUR-HIRING collapses redundant Hiring navigation and summary strips, adds stage-coloured work queues and title-cases department names while preserving EOS actions.
  * HISTORICAL CHANGELOG: v2.69.1-HR20-ROLE-TITLE-CONTRAST anchors compact candidate row labels to explicit high-contrast browser ink and a stable candidate-specific selector.
@@ -7577,7 +7578,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </div>
                   </>}
                 </>}
-                {['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && <>
+                {hiringCommand.kind==='candidateTransition' && <>
                   {hiringCommand.kind==='candidateTransition' && <div className="screeningContext md:col-span-2">
                     <strong>{hiringApprovedRoles.find(role=>role.id===hiringCommand.item?.requisition_id)?.title||'Candidate application'}</strong>
                     <span>Current stage: {String(hiringCommand.item?.stage||'').replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}</span>
@@ -7634,9 +7635,36 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       placeholder={hiringForm.target_stage==='WITHDRAWN'?'Record the candidate instruction':hiringForm.target_stage==='DECLINED'?'Record a job-related reason':'Document what was reviewed and why the application can progress'}
                       onChange={event=>setHiringForm(previous=>({...previous,reason:event.target.value}))}/>
                   </label>}
-                  {hiringCommand.kind==='candidateScorecard' && <HrInterviewScoreInput
-                    tenantId={tenantId} principalId={principalId} scopeKey={tenantScopeKey}
-                    candidate={hiringCommand.item} value={hiringForm} onChange={setHiringForm}/>}
+                </>}
+                {hiringCommand.kind==='candidateScorecard' && <>
+                  <p className="md:col-span-2 text-sm text-slate-700">
+                    Record the approved interview assessment with verified document evidence.
+                  </p>
+                  <label className="md:col-span-2"><span>Interview evidence file *</span>
+                    <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
+                      disabled={['UPLOADING','VERIFYING','UNVERIFIED','VERIFIED'].includes(candidateEvidenceState.status)}
+                      onChange={selectCandidateEvidenceFile}/>
+                  </label>
+                  {candidateEvidenceState.file && <p className="md:col-span-2 text-xs text-slate-700">
+                    Selected: {candidateEvidenceState.file.name}
+                  </p>}
+                  <div className="md:col-span-2 flex flex-wrap items-center gap-3">
+                    <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
+                      onClick={()=>void verifyCandidateEvidence({upload:true})}
+                      className="rounded-lg border px-3 py-2 text-xs">
+                      {candidateEvidenceState.status==='UPLOADING'?'Uploading…':'Upload and verify evidence'}
+                    </button>
+                    {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
+                      onClick={()=>void verifyCandidateEvidence()}>Recheck verification</button>}
+                    {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="text-xs text-emerald-700">
+                      <CheckCircle size={15} aria-hidden/> EOS custody verified
+                    </span>}
+                  </div>
+                  {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE'].includes(candidateEvidenceState.status)?'alert':'status'}
+                    className="md:col-span-2 text-sm text-slate-700">{candidateEvidenceState.detail}</p>}
+                  <HrInterviewScoreInput tenantId={tenantId} principalId={principalId}
+                    scopeKey={tenantScopeKey} candidate={hiringCommand.item}
+                    value={hiringForm} onChange={setHiringForm}/>
                 </>}
                 {hiringCommand.kind === 'offerCreate' && <>
                   <div className="md:col-span-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3">
@@ -7838,7 +7866,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.71.1-HR20-DECISION-EVIDENCE-RESET
+ * VERSION: v2.71.2-HR20-SCORECARD-ISOLATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
