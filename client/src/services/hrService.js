@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS
+ * VERSION: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
+ * CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
+ * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
  * HISTORICAL CHANGELOG: v1.26.1-HR19-NAMED-OFFER-READ-EXPORT exposes the existing exact-tenant offers reader to the onboarding preparation workspace, without changing EOS routes or IAM.
  * HISTORICAL CHANGELOG: v1.26.0-HR19-ROUND-SCORECARD-TRANSPORT adds exact interview-round scoring, sealed readback and page transport tied to approved plan and assigned reviewer.\n * CHANGELOG: v1.25.0-HR19-APPROVED-INTERVIEW-PLAN-TRANSPORT transports source-issued requisition interview plans, exact tenant plan readback and independent maker/checker commands.\n * CHANGELOG:
  *   v1.24.0-HR19-DISPATCH-LEASE-STATE includes source-verifiable IN_FLIGHT state without equating it with provider acceptance.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE exposes strict source-consent-gated intent and truthful not-queued/queued/proven provider state without fake delivery.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE binds independently authenticated panel self-confirmation and attendance to exact source revision/readback; never candidate RSVP.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE adds scorecard-linked reviewer recommendations, read-only panel evidence and separately authorized selection decision/readback transport.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE adds guarded create, state change, exact record and page reads without network command retry or invitation claims.
@@ -519,6 +520,43 @@ const previewHiringOfferBatch = (operation, offers, tenantId) => {
     {offers:offers.map(row=>({offer_id:row.offer_id,expected_revision:row.expected_revision}))},
     tenantId, TEL_EVENTS.HR.HYDRATION_SUCCESS, TEL_EVENTS.HR.ACTION_FRACTURE,
   );
+};
+
+/**
+ * @description Fetch an immutable exact-tenant candidate activity page.
+ * @param {string} candidateId - Exact source candidate ID.
+ * @param {string} tenantId - Current authenticated tenant.
+ * @param {{limit?:number,offset?:number}} params - Bounded source pagination.
+ * @returns {Promise<object>} Validated event metadata only, never applicant identity or raw snapshots.
+ * @throws {Error} Denied, unavailable or malformed source truth.
+ */
+export const getHiringCandidateActivity = async (candidateId,tenantId,params={}) => {
+  const tenant=requireTenantScope(tenantId);
+  if(typeof candidateId!=='string'||!candidateId||candidateId.length>180){
+    throw createHrTransportError('HR_CANDIDATE_ID_INVALID',400);
+  }
+  const limit=params.limit??20,offset=params.offset??0;
+  if(!Number.isSafeInteger(limit)||limit<1||limit>100||
+     !Number.isSafeInteger(offset)||offset<0||offset>1000000){
+    throw createHrTransportError('HR_CANDIDATE_ACTIVITY_PAGE_INVALID',400);
+  }
+  const response=await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/activity`,
+    {headers:{'X-Tenant-ID':tenant},params:{limit,offset}},
+  );
+  const page=response?.data;
+  if(!page||page.tenant_id!==tenant||page.candidate_id!==candidateId||
+     !Array.isArray(page.items)||page.limit!==limit||page.offset!==offset||
+     !Number.isSafeInteger(page.total)||page.total<page.items.length||
+     typeof page.hasMore!=='boolean'||
+     page.hasMore!==(offset+page.items.length<page.total)||
+     page.items.some(row=>!row||!Number.isSafeInteger(row.revision)||row.revision<1||
+       typeof row.action!=='string'||typeof row.event_id!=='string'||
+       !row.event_id.startsWith('CANDIDATE:'+candidateId+':')||
+       Object.keys(row).some(key=>!['event_id','action','revision','occurred_at','fingerprint'].includes(key)))){
+    throw createHrTransportError('HR_CANDIDATE_ACTIVITY_SOURCE_INVALID',502);
+  }
+  return page;
 };
 
 export const getHiringOffers = (tenantId, params = {}) =>
@@ -1627,6 +1665,7 @@ export default {
   deleteEmployee,
   getRecruitmentCandidates,
   getHiringCandidates,
+  getHiringCandidateActivity,
   getHiringOffers,
   previewHiringOfferBatch,
   createHiringApplicantProfile,
@@ -1693,7 +1732,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS
+ * VERSION: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
