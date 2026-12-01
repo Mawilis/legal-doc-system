@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT
+ * VERSION: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
+ * CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
@@ -896,6 +896,104 @@ export const transitionHiringInterviewSession = (candidateId, interviewId, body,
  * @param {string} tenantId - Authenticated tenant.
  * @returns {Promise<Object>} Verified identity-scoped record, not external RSVP.
  */
+/**
+ * @description Start authenticated calendar OAuth using a browser-produced S256
+ *   challenge, not the verifier. No calendar is connected by this request.
+ */
+export const beginHiringCalendarAuthorization = async (provider, challenge, tenantId) => {
+  const tenant=requireTenantScope(tenantId);
+  if(!['GOOGLE','MICROSOFT'].includes(provider)
+    || !/^[A-Za-z0-9_-]{43}$/.test(challenge||'')) {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_START_INVALID',422);
+  }
+  const response=await api.post('/hr/hiring/calendar-connections/authorization',
+    {provider,code_challenge:challenge},{headers:{'X-Tenant-ID':tenant}});
+  const result=response?.data;
+  if(!result || result.provider!==provider || result.status!=='AUTHORIZATION_PENDING'
+    || typeof result.expires_at!=='string' || typeof result.authorization_url!=='string') {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_START_UNVERIFIED',502);
+  }
+  const target=new URL(result.authorization_url);
+  const host=provider==='GOOGLE'?'accounts.google.com':'login.microsoftonline.com';
+  if(target.protocol!=='https:' || target.hostname!==host
+    || target.username || target.password || target.hash
+    || target.searchParams.get('code_challenge')!==challenge
+    || !/^[A-Za-z0-9_-]{40,256}$/.test(target.searchParams.get('state')||'')) {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_PROVIDER_URL_UNVERIFIED',502);
+  }
+  return {...result,state:target.searchParams.get('state')};
+};
+
+/**
+ * @description Submit a one-use returned authorization code under the current
+ *   authenticated principal with browser-held PKCE; never expose tokens.
+ */
+export const completeHiringCalendarAuthorization = async (
+  provider,state,code,verifier,tenantId,principalId,
+) => {
+  const tenant=requireTenantScope(tenantId);
+  if(!['GOOGLE','MICROSOFT'].includes(provider)
+    || !/^[A-Za-z0-9_-]{40,256}$/.test(state||'')
+    || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier||'')
+    || typeof code!=='string' || code.length<8 || code.length>4096) {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_CALLBACK_INVALID',422);
+  }
+  const response=await api.post('/hr/hiring/calendar-connections/authorization/complete',
+    {provider,state,code,code_verifier:verifier},{headers:{'X-Tenant-ID':tenant}});
+  const row=response?.data;
+  if(!row || row.tenant_id!==tenant || row.principal_id!==principalId
+    || row.status!=='ACTIVE' || !/^CCN-[A-F0-9]{32}$/.test(row.connection_id||'')
+    || row.revision!==1 || !['GOOGLE','MICROSOFT'].includes(row.provider)
+    || row.provider!==provider || row.ciphertext || row.access_token || row.refresh_token) {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_CONNECTION_UNVERIFIED',502);
+  }
+  return row;
+};
+
+/**
+ * @description Read one exact own-principal connection without token disclosure.
+ */
+export const getHiringCalendarConnection = async (
+  connectionId,tenantId,principalId,
+) => {
+  const tenant=requireTenantScope(tenantId);
+  if(!/^CCN-[A-F0-9]{32}$/.test(connectionId||'')) {
+    throw createHrTransportError('HR_CALENDAR_CONNECTION_ID_INVALID',422);
+  }
+  const response=await api.get('/hr/hiring/calendar-connections/'+encodeURIComponent(connectionId),
+    {headers:{'X-Tenant-ID':tenant}});
+  const row=response?.data;
+  if(!row || row.tenant_id!==tenant || row.principal_id!==principalId
+    || row.connection_id!==connectionId || !['ACTIVE','REVOKED'].includes(row.status)
+    || !Number.isSafeInteger(row.revision) || row.revision<1) {
+    throw createHrTransportError('HR_CALENDAR_CONNECTION_READBACK_INVALID',502);
+  }
+  return row;
+};
+
+/**
+ * @description Revoke only own current calendar connection by EOS revision.
+ */
+export const revokeHiringCalendarConnection = async (
+  connectionId,revision,tenantId,principalId,
+) => {
+  const tenant=requireTenantScope(tenantId);
+  if(!/^CCN-[A-F0-9]{32}$/.test(connectionId||'')
+    || !Number.isSafeInteger(revision) || revision<1) {
+    throw createHrTransportError('HR_CALENDAR_REVOKE_INVALID',422);
+  }
+  const response=await api.post(
+    '/hr/hiring/calendar-connections/'+encodeURIComponent(connectionId)+'/revoke',
+    {expected_revision:revision},{headers:{'X-Tenant-ID':tenant}});
+  const row=response?.data;
+  if(!row || row.tenant_id!==tenant || row.principal_id!==principalId
+    || row.connection_id!==connectionId || row.status!=='REVOKED'
+    || row.revision!==revision+1) {
+    throw createHrTransportError('HR_CALENDAR_REVOKE_READBACK_INVALID',502);
+  }
+  return row;
+};
+
 export const getHiringInterviewCalendarEvents = async (candidateId, interviewId, tenantId) => {
   const tenant = requireTenantScope(tenantId);
   if (!/^IVS-[A-F0-9]{32}$/.test(interviewId || '') || !candidateId) {
@@ -1778,7 +1876,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT
+ * VERSION: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
