@@ -34,7 +34,7 @@ creating tenant-wide matter reads, deputy possession, service, or financial
 authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/roles.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-17
+CERTIFICATION / UPDATE DATE: 2026-12-01
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
 SECURITY / PRIVACY POSTURE: Contains no credentials, principal records,
 memberships or runtime secrets. A role definition never proves possession.
@@ -269,7 +269,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION"
+VERSION = "v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
