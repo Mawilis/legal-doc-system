@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.72.1-HR20-EVIDENCE-RESELECT
- * CHANGELOG: v2.72.1-HR20-EVIDENCE-RESELECT permits reselecting a document after failed custody, regenerating an immutable evidence identity while retaining fail-closed screening.
+ * VERSION: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE
+ * CHANGELOG: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE retains the original PUT error code and status through provisional readback, even if the subsequent GET reports missing custody.
+ * HISTORICAL CHANGELOG: v2.72.1-HR20-EVIDENCE-RESELECT permits reselecting a document after failed custody, regenerating an immutable evidence identity while retaining fail-closed screening.
  * HISTORICAL CHANGELOG: v2.72.0-HR20-UPLOAD-FAILURE-TRUTH reports the original upload failure and limits custody readback to confirmed or uncertain provider writes.
  * HISTORICAL CHANGELOG: v2.71.2-HR20-SCORECARD-ISOLATION scopes the guided evidence UI to stage transitions and preserves the existing interview scorecard custody controls.
  * HISTORICAL CHANGELOG: v2.71.1-HR20-DECISION-EVIDENCE-RESET clears a previous stage decision's evidence selection whenever outcome changes, and gates save on complete authorized inputs.
@@ -3833,6 +3834,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     let expectedDigest = selection.expectedDigest;
     let uploadReceipt = null;
     let uploadUncertain = false;
+    let uploadFailure = null;
     let operationPhase = upload ? 'UPLOAD' : 'READBACK';
     try {
       if (selection.file && !expectedDigest) {
@@ -3852,7 +3854,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         } catch (uploadError) {
           if (classifyHrReadFailure(uploadError) === HR_READ_STATE.AUTHENTICATION_REQUIRED) throw uploadError;
           const status=Number(uploadError?.response?.status||uploadError?.status||0);
-          const code=String(uploadError?.response?.data?.detail||uploadError?.code||'');
+          const code=String(uploadError?.response?.data?.detail||uploadError?.code||'').slice(0,120);
+          uploadFailure={status,code};
           // Only uncertain writes need reconciliation. Definitive 4xx
           // rejections must never be hidden by a speculative GET 404.
           uploadUncertain=status===0||status===202||status===409||status>=500
@@ -3912,7 +3915,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const message=failedUpload
         ? `Document upload was rejected (${code}, HTTP ${status||'network'}). No custody was registered. Retry only after correcting the source failure.`
         : missing
-          ? `This document version is not registered in EOS. ${uploadUncertain?'The upload is still unconfirmed.':'The upload acknowledgement did not match a durable custody record.'} No screening decision was saved. Recheck custody or select the document again for a new upload.`
+          ? `This document version is not registered in EOS. ${uploadUncertain?'The upload is still unconfirmed.':'The upload acknowledgement did not match a durable custody record.'} ${uploadFailure?'Original upload: '+uploadFailure.code+' (HTTP '+(uploadFailure.status||'network')+').':''} No screening decision was saved. Recheck custody or select the document again for a new upload.`
           : `Document verification failed (${code}). No screening decision was saved.`;
       setCandidateEvidenceState(previous=>({
         ...previous,expectedDigest,status:failedUpload&&selection.file?'SELECTED':'UNVERIFIED',detail:message,
@@ -7889,7 +7892,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.72.1-HR20-EVIDENCE-RESELECT
+ * VERSION: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
