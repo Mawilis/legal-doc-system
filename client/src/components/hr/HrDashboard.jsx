@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.74.1-HR20-MISSING-CUSTODY-HALT
- * CHANGELOG: v2.74.1-HR20-MISSING-CUSTODY-HALT halts repeated custody GET after a definitive 404; allow fresh evidence selection without claiming registry data.
+ * VERSION: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF
+ * CHANGELOG: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF guides role-relevant screening evidence and routes interview-stage candidates to their actual interview scheduler; no new candidate, booking, or evidence truth is invented.
+ * HISTORICAL CHANGELOG: v2.74.1-HR20-MISSING-CUSTODY-HALT halts repeated custody GET after a definitive 404; allow fresh evidence selection without claiming registry data.
  * HISTORICAL CHANGELOG: v2.74.0-HR20-PUT-TERMINAL-TRUTH ends the incorrect PUT failure-to-GET 404 loop; 202 is unregistered custody requiring provider reconciliation, not a verified document.
  * HISTORICAL CHANGELOG: v2.73.0-HR20-AUTHORITY-DENIAL-RECOVERY distinguishes EOS tenant-authority 403 from provider custody errors and disables repeat upload/recheck until session authority is corrected.
  * HISTORICAL CHANGELOG: v2.72.3-HR20-RETRY-UX makes rejected uploads actionable with an explicit retry label and announced error, without accepting unverified evidence.
@@ -6385,7 +6386,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 const stagePresentation={
                   APPLIED:{label:'Applied',background:'#eaf2ff',ink:'#1e40af',next:'Begin screening'},
                   SCREENING:{label:'Screening',background:'#eef2ff',ink:'#3730a3',next:'Record screening outcome'},
-                  INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Record interview outcome'},
+                  INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Schedule interview'},
                   REFERENCE_CHECK:{label:'Reference check',background:'#e0f2f1',ink:'#115e59',next:'Record reference outcome'},
                   SELECTED:{label:'Selected',background:'#dcfce7',ink:'#166534',next:'Prepare offer'},
                   DECLINED:{label:'Declined',background:'#fee2e2',ink:'#991b1b',next:null},
@@ -6420,18 +6421,18 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         fontSize:12,fontWeight:750}}>{dossierOpen?'Close details':'Open application'}</button>
                     {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
                       <button type="button" disabled={hiringCommandState.status==='PENDING'}
-                        onClick={()=>beginHiringCommand('candidateTransition',item)}
+                        onClick={()=>item.stage==='INTERVIEW'
+                          ? setHiringFocusedCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id})
+                          : beginHiringCommand('candidateTransition',item)}
                         style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
                           padding:'8px 12px',borderRadius:8,color:'#173c70',
                           WebkitTextFillColor:'#173c70',fontSize:12,fontWeight:750}}>
                         {stagePresentation.next}
                       </button>}
-                    {item.stage==='INTERVIEW' && <button type="button"
-                      disabled={hiringCommandState.status==='PENDING'}
-                      onClick={()=>beginHiringCommand('candidateScorecard',item)}
-                      style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',padding:'8px 12px',
-                        borderRadius:8,color:'#173c70',WebkitTextFillColor:'#173c70',
-                        fontSize:12,fontWeight:750}}>Interview scorecard</button>}
+                    {item.stage==='INTERVIEW' && <span role="status"
+                      style={{fontSize:12,color:'#6b21a8',fontWeight:700}}>
+                      Book and start a real interview before scoring or recording an outcome
+                    </span>}
                     {item.stage==='SELECTED' && <button type="button"
                       disabled={hiringCommandState.status==='PENDING'}
                       onClick={()=>beginHiringCommand('offerCreate',item)}
@@ -7502,7 +7503,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
-                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'candidateTransition' ? 'Review application' : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
+                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'candidateTransition' ? (hiringCommand.item?.stage==='APPLIED'?'Begin candidate screening':hiringCommand.item?.stage==='SCREENING'?'Review screening outcome':hiringCommand.item?.stage==='INTERVIEW'?'Review completed interview':'Review application') : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
                 </div>
                 <button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} aria-label="Close hiring command"><X size={16} /></button>
               </header>
@@ -7628,21 +7629,32 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               setCandidateEvidenceState(createEmptyCandidateEvidenceState());
                               setHiringForm(previous=>({...previous,target_stage:stage}));
                             }}/>
-                          <span>{({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',
+                          <span>{({SCREENING:'Start screening',INTERVIEW:'Move to interview stage',REFERENCE_CHECK:'Record completed interview',
                             SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'})[stage]}</span>
                         </label>)}
                     </div>
                     <p>{hiringForm.target_stage==='DECLINED'?'This closes the application. Record an objective decision reason and supporting evidence.'
                       :hiringForm.target_stage==='WITHDRAWN'?'Only choose this if the candidate has withdrawn; retain the withdrawal instruction.'
-                      :'Progress requires verified evidence and is checked by EOS.'}</p>
+                      :'Use evidence relevant to this decision. EOS verifies custody; advancing the candidate does not book an interview.'}</p>
                   </fieldset>}
                   <div className="screeningEvidence md:col-span-2">
-                    <div className="screeningEvidenceHeading"><strong>Assessment evidence</strong>
+                    <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
                       <span data-verified={candidateEvidenceState.status==='VERIFIED'}>
                         {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
                       </span>
                     </div>
-                    <label><span>Evidence document *</span>
+                    <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
+                      {hiringForm.target_stage==='SCREENING'
+                        ? 'Attach the CV, application or qualifications used to open screening. This does not prove screening is complete.'
+                        : hiringForm.target_stage==='INTERVIEW'
+                        ? 'Attach a completed screening checklist, skills assessment or shortlisting decision tied to the approved role criteria. The CV alone is not a screening outcome; you will schedule the interview next.'
+                        : hiringForm.target_stage==='REFERENCE_CHECK'
+                        ? 'Attach the completed interview assessment or panel decision. EOS also requires a recorded completed interview session.'
+                        : hiringForm.target_stage==='SELECTED'
+                        ? 'Attach a completed reference-check report or documented role-related selection assessment.'
+                        : 'Attach the withdrawal instruction or job-related decision record that supports closing the application.'}
+                    </p>
+                    <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
                       <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
                         disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
                         onChange={selectCandidateEvidenceFile}/>
@@ -7895,7 +7907,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.74.1-HR20-MISSING-CUSTODY-HALT
+ * VERSION: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
