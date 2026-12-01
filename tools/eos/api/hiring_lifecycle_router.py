@@ -563,6 +563,26 @@ def _verify_profile(
         raise HTTPException(status_code=status, detail=error.code) from error
 
 
+@router.get("/profiles/readiness")
+async def applicant_profile_readiness(
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_CREATE),
+) -> dict[str, object]:
+    """Fail-closed capacity-authorized configuration preflight, not KMS proof."""
+    key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
+    region = os.environ.get("AWS_REGION", "").strip()
+    if not key_id or not region:
+        return {
+            "state": "BLOCKED",
+            "reason": "APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED",
+            "encryption_verified": False,
+        }
+    return {
+        "state": "CONFIGURED_UNVERIFIED",
+        "reason": None,
+        "encryption_verified": False,
+    }
+
+
 @router.post("/profiles", status_code=201)
 async def create_applicant_profile(
     body: ApplicantProfileCreate,
