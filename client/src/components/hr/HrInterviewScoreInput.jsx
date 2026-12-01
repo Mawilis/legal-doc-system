@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.3.0-HR20-GUIDED-REVIEWER-SCORING
+ * VERSION: v1.3.1-HR20-UNSAVED-RATINGS-CLARITY
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Operative five-point competency scoring tied to an authorized current interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewScoreInput.jsx
  * COLLABORATION / OWNERSHIP: Hiring candidate evidence modal, source-backed interview service.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR20-GUIDED-REVIEWER-SCORING gives assigned interviewers labeled accessible 1–5 evidence ratings and color cues.
+ * CHANGELOG: v1.3.1-HR20-UNSAVED-RATINGS-CLARITY distinguishes local 1–5 selections from a persisted EOS scorecard, with a live criteria-completion count.
+ * HISTORICAL CHANGELOG: v1.3.0-HR20-GUIDED-REVIEWER-SCORING gives assigned interviewers labeled accessible 1–5 evidence ratings and color cues.
  * HISTORICAL CHANGELOG: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC displays only the independently approved assessment plan frozen to the exact interview at scheduling; rejects late rubric substitutions.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX requires an independently approved role-specific plan and shows its exact questions, weight and observable 1/3/5 behaviour anchors for each score.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT adds source-bound interview selection,
  *   keyboard-operable 1–5 score controls and accessible status / score visualizations.
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
@@ -133,6 +134,10 @@ export default function HrInterviewScoreInput({
         </p>}
       </>}
       {current&&selectedPlan&&<div style={{display:'grid',gap:14}}>
+        <div role="status" aria-live="polite" style={{background:'#eff6ff',border:'1px solid #bfd5f0',borderRadius:8,padding:'8px 11px',color:'#173c70',fontSize:12}}>
+          <strong>Unsaved ratings · {criteria.filter(([code])=>/^[1-5]$/.test(String(value.scores?.[code]||''))).length} of 4 criteria</strong>
+          <span> · Submit the full assessment and verify its EOS scorecard receipt before treating any score as recorded.</span>
+        </div>
         <small style={{color:'#435b76'}}>Scores are recorded against {current.interview_id} (revision {current.revision}). Use job-related evidence; do not rate accent, appearance or other unrelated characteristics.</small>
         {criteria.map(([code,title])=>{
           const n = Number(value.scores?.[code]||0);
@@ -181,7 +186,7 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.3.0-HR20-GUIDED-REVIEWER-SCORING
+ * VERSION: v1.3.1-HR20-UNSAVED-RATINGS-CLARITY
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
  * FAIL-CLOSED POSTURE: Denied, stale, or missing interview blocks scoring.
