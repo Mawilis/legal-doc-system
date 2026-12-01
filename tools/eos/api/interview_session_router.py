@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE
+VERSION: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -49,6 +49,11 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistryError, COLLECTION as HEADCOUNT_COLLECTION,
     EVENT_COLLECTION as HEADCOUNT_EVENTS,
 )
+from tools.eos.saas.hr.interview_attendance_registry import (
+    InterviewPanelAttendanceRegistry, InterviewAttendanceError,
+    InterviewAttendanceConflict, COLLECTION as ATTENDANCE_COLLECTION,
+    EVENT_COLLECTION as ATTENDANCE_EVENTS,
+)
 from tools.eos.saas.hr.interview_outcome_registry import (
     InterviewOutcomeRegistry, InterviewOutcomeConflict, InterviewOutcomeError,
     InterviewOutcomeNotFound,
@@ -67,7 +72,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as SESSION_EVENTS,
 )
 
-VERSION = "v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE"
+VERSION = "v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -126,6 +131,15 @@ class InterviewTransition(StrictBody):
     replacement_booking: InterviewBooking | None = None
 
 
+class PanelAttendanceBody(StrictBody):
+    """Own attendance status, never candidate RSVP or another actor's response."""
+
+    expected_interview_revision: int = Field(strict=True, ge=1)
+    expected_attendance_revision: int | None = Field(default=None, strict=True, ge=1)
+    status: Literal["CONFIRMED", "DECLINED", "ATTENDED", "NO_SHOW"]
+    reason_code: str = Field(min_length=1, max_length=120)
+
+
 class InterviewRecommendationBody(StrictBody):
     """A reviewer judgment backed by exact verified immutable scorecard."""
 
@@ -179,6 +193,10 @@ def _source_transaction(callback, *, mutate: bool) -> object:
                 db.get_collection(SELECTION_COLLECTION),
                 db.get_collection(OUTCOME_EVENTS),
             )
+            InterviewPanelAttendanceRegistry.ensure_indexes(
+                db.get_collection(ATTENDANCE_COLLECTION),
+                db.get_collection(ATTENDANCE_EVENTS),
+            )
         with client.start_session() as session:
             return session.with_transaction(
                 lambda tx: callback(sessions, hiring, requisitions, tx),
@@ -186,6 +204,10 @@ def _source_transaction(callback, *, mutate: bool) -> object:
                 write_concern=WriteConcern(w="majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except InterviewAttendanceConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except InterviewAttendanceError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
     except InterviewOutcomeConflict as error:
         raise HTTPException(status_code=409, detail=error.code) from error
     except InterviewOutcomeError as error:
@@ -566,9 +588,88 @@ async def read_interview_selection(
     return _source_transaction(query, mutate=False)
 
 
+def _attendance() -> InterviewPanelAttendanceRegistry:
+    """Bind current and immutable panel attendance source without IAM grant."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="INTERVIEW_ATTENDANCE_SOURCE_UNAVAILABLE")
+    return InterviewPanelAttendanceRegistry(
+        db[ATTENDANCE_COLLECTION], db[ATTENDANCE_EVENTS],
+    )
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/panel-attendance")
+async def acknowledge_interview_panel_attendance(
+    candidate_id: str, interview_id: str, body: PanelAttendanceBody,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Record the signed-in reviewer only; no proxy RSVP or physical presence proof."""
+
+    def command(sessions, hiring, requisitions, tx):
+        current = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        actor = context.identity.identity_id
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        if actor not in current["booking"]["panel_principal_ids"]:
+            raise HTTPException(status_code=403, detail="INTERVIEW_PANEL_MEMBER_REQUIRED")
+        if current["revision"] != body.expected_interview_revision:
+            raise HTTPException(status_code=409, detail="INTERVIEW_ATTENDANCE_INTERVIEW_STALE")
+        if current["status"] not in ("SCHEDULED", "CONFIRMED", "IN_PROGRESS"):
+            raise HTTPException(status_code=409, detail="INTERVIEW_ATTENDANCE_STAGE_INVALID")
+        if body.status in ("ATTENDED", "NO_SHOW") and current["status"] != "IN_PROGRESS":
+            raise HTTPException(status_code=409, detail="INTERVIEW_ATTENDANCE_ACTUAL_STAGE_REQUIRED")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=current["candidate_revision"],
+            requisition_id=current["requisition_id"], tx=tx,
+        )
+        _verify_panel_current(InterviewBooking(**current["booking"]), context.tenant_id, tx)
+        return _attendance().acknowledge(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            candidate_id=candidate_id, interview_revision=current["revision"],
+            principal_id=actor, target_status=body.status,
+            reason_code=body.reason_code,
+            expected_revision=body.expected_attendance_revision,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/panel-attendance")
+async def read_interview_panel_attendance(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Project only recorded current-revision panel self-acknowledgements."""
+
+    def query(sessions, hiring, requisitions, tx):
+        current = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        rows = _attendance().list_panel(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        return {"items": [row for row in rows
+                if row["interview_revision"] == current["revision"]
+                and row["principal_id"] in current["booking"]["panel_principal_ids"]],
+                "interview_revision": current["revision"]}
+
+    return _source_transaction(query, mutate=False)
+
+
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE
+# VERSION: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
