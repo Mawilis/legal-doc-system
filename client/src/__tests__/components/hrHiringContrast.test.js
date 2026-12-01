@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.24.3-HR20-HIRING-422-TRANSPORT-REGRESSION
+ * VERSION: v1.24.4-HR20-EXPLICIT-422-FEEDBACK
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.24.3-HR20-HIRING-422-TRANSPORT-REGRESSION protects strict applicant-body transport and forensic signed-header separation after 422 body.timestamp.
+ * CHANGELOG: v1.24.4-HR20-EXPLICIT-422-FEEDBACK certifies truthful candidate-create validation errors and signed-header transport preservation.
+ * HISTORICAL CHANGELOG: v1.24.3-HR20-HIRING-422-TRANSPORT-REGRESSION protects strict applicant-body transport and forensic signed-header separation after 422 body.timestamp.
  * HISTORICAL CHANGELOG: v1.24.2-HR20-SCORING-GUIDANCE-TRUTH certifies current no-automatic-hiring reviewer guidance.
  * HISTORICAL CHANGELOG: v1.24.1-HR20-PRIVACY-NOTICE-TRUTH verifies actual protected-intake privacy copy instead of a retired repeated disclaimer.
  * HISTORICAL CHANGELOG: v1.24.0-HR20-MOUNTED-SCORING-PHONE-SPLIT certifies current round scorecard readback and extracted accessible international applicant phone control rather than retired inline fields.
@@ -604,6 +605,9 @@ describe('HR06 readable governed Hiring',()=>{
     expect(apiTransport).toContain('!preservesCanonicalRequestBody');
     expect(apiTransport).toContain("config.headers['x-forensic-timestamp'] = timestamp;");
     expect(apiTransport).toContain('config.data.timestamp = timestamp;');
+    expect(dashboard).toContain("detail?.field==='body.timestamp'");
+    expect(dashboard).toContain('client transport-contract defect, not invalid applicant details');
+    expect(dashboard).toContain('No candidate creation is verified');
     expect(dashboard).toContain('hrService.createHiringApplicantProfile(');
     expect(dashboard).toContain('{ ...profileFields, requisition_id: payload.requisition_id }');
     expect(dashboard).toContain('hrService.intakeHiringCandidate(');
@@ -620,7 +624,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.24.3-HR20-HIRING-422-TRANSPORT-REGRESSION
+ * VERSION: v1.24.4-HR20-EXPLICIT-422-FEEDBACK
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
