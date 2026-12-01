@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS
+ * VERSION: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
+ * CHANGELOG: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY replaces the six-column booking form with three guided responsive sections, audited scoped anti-gold contrast rules, accessible duration controls and advanced reviewer identity disclosure. No booking/candidate/invitation truth is inferred.\n * HISTORICAL CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW auto-opens the scheduler when authoritative interview history is empty, and exposes round scoring only after an actual in-progress assigned session.
  * HISTORICAL CHANGELOG: v1.9.0-HR19-APPROVED-COMPETENCY-BOOKING derives interview competencies exclusively from the frozen approved assessment rather than operator-entered codes.
  * HISTORICAL CHANGELOG: v1.8.0-HR19-TIMEZONE-DURATION-SCHEDULER adds duration shortcuts and shows the browser-local scheduling timezone.
@@ -272,100 +272,223 @@ export default function HrInterviewOperationsWorkspace({
     }
   };
 
+  const activePlan = plans.find(plan => plan.plan_id === form.assessment_plan_id);
+  const currentlyConfigured = status === 'VERIFIED' && plans.length > 0;
+  const timeRangeValid = Boolean(form.starts_at && form.ends_at
+    && !Number.isNaN(new Date(form.starts_at).getTime())
+    && new Date(form.ends_at) > new Date(form.starts_at));
+  const durationMinutes = timeRangeValid
+    ? Math.round((new Date(form.ends_at) - new Date(form.starts_at)) / 60000) : 0;
+
   const formFields = (
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:12}}>
-      <label style={{fontSize:13,color:ink}}>Approved interview assessment plan *
-        <select required style={field} value={form.assessment_plan_id}
-          onChange={e=>{
-            const approved=plans.find(plan=>plan.plan_id===e.target.value);
-            setForm(v=>({...v,assessment_plan_id:approved?.plan_id||'',
-              competency_codes:approved?.criteria?.map(c=>c.code).join(',')||''}));
-            commandKey.current=null;
-          }}>
-          <option value="">Choose independently approved role standard</option>
-          {plans.map(plan=><option key={plan.plan_id} value={plan.plan_id}>
-            Version {plan.plan_version} · {plan.plan_id}
-          </option>)}
-        </select>
-        {plans.length===0&&<small style={{display:'block',color:'#9a6118'}}>
-          Prepare and independently approve the role's interview standards before booking.
-        </small>}
-      </label>
-      <label style={{fontSize:13,color:ink}}>Interview type
-        <select style={field} value={form.interview_type}
-          onChange={e => setForm(v => ({...v,interview_type:e.target.value}))}>
-          <option value="STRUCTURED">Structured interview</option>
-          <option value="TECHNICAL">Technical assessment</option>
-          <option value="PANEL">Panel interview (single authorized reviewer)</option>
-        </select>
-      </label>
-      <label style={{fontSize:13,color:ink}}>Format
-        <select style={field} value={form.channel}
-          onChange={e => setForm(v => ({...v,channel:e.target.value}))}>
-          <option value="VIDEO">Video</option><option value="PHONE">Phone</option>
-          <option value="ONSITE">On-site</option>
-        </select>
-      </label>
-      <div style={{display:'grid',gap:6}}>
-        <label htmlFor="wilsy-interview-start" style={{fontSize:13,color:ink}}>Start · {browserTimeZone}</label>
-        <input id="wilsy-interview-start" required type="datetime-local" style={field}
-          value={form.starts_at}
-          onChange={e => {
-            const start=e.target.value;
-            setForm(v => {
-              const priorStart=new Date(v.starts_at);
-              const priorEnd=new Date(v.ends_at);
-              const previousMinutes=v.starts_at&&v.ends_at
-                ? Math.round((priorEnd.getTime()-priorStart.getTime())/60000) : 60;
-              const minutes=scheduleDurations.includes(previousMinutes)?previousMinutes:60;
-              return {...v,starts_at:start,ends_at:endForDuration(start,minutes)};
-            });
-            commandKey.current=null;
-          }}/>
-      </div>
-      <div style={{display:'grid',gap:6}}>
-        <label htmlFor="wilsy-interview-end" style={{fontSize:13,color:ink}}>End · {browserTimeZone}</label>
-        <input id="wilsy-interview-end" required type="datetime-local" style={field}
-          value={form.ends_at}
-          onChange={e => {setForm(v => ({...v,ends_at:e.target.value}));commandKey.current=null;}}/>
-        <div role="group" aria-label="Interview duration" style={{display:'flex',gap:5,flexWrap:'wrap'}}>
-          {scheduleDurations.map(minutes=><button type="button" key={minutes}
-            disabled={!form.starts_at || busy} style={{...button,minHeight:32,padding:'5px 9px'}}
-            onClick={()=>{
-              setForm(v=>({...v,ends_at:endForDuration(v.starts_at,minutes)}));
-              commandKey.current=null;
-            }}>{minutes} min</button>)}
+    <div className="wilsyInterviewSections">
+      <section className="wilsyInterviewStep" aria-label="Assessment standard">
+        <div className="wilsyInterviewStepHead">
+          <span className="wilsyInterviewStepNumber">1</span>
+          <div>
+            <h4>Interview assessment</h4>
+            <p>Use the approved scoring standard for this role.</p>
+          </div>
         </div>
-      </div>
-      <label style={{fontSize:13,color:ink}}>Location or meeting reference (not a secret URL)
-        <input required maxLength={180} style={field} value={form.location_reference}
-          onChange={e => setForm(v => ({...v,location_reference:e.target.value}))}
-          placeholder="Office / approved meeting reference"/>
-      </label>
-      <label style={{fontSize:13,color:ink}}>Authorized interviewer principal IDs
-        <input required style={field} value={form.panel_principals}
-          onChange={e => {setForm(v => ({...v,panel_principals:e.target.value}));commandKey.current=null;}}
-          placeholder="Principal ID, separated by commas"/>
-        <small style={{display:'block',color:'#526780'}}>Each interviewer must have active tenant membership, matching HR capacity and an independently held IAM grant. This field grants no access.</small>
-      </label>
-      <div style={{display:'grid',gap:5,fontSize:13,color:ink}}>
-        <strong style={{color:ink}}>Assessment competencies</strong>
-        <span style={{fontSize:13,color:'#405a73'}}>
-          {plans.find(plan=>plan.plan_id===form.assessment_plan_id)?.criteria
-            ?.map(item=>item.code.replaceAll('_',' ')).join(' · ')
-            || 'Choose an approved assessment plan to load the competencies.'}
-        </span>
-      </div>
+        <label className="wilsyInterviewField">Approved interview assessment plan *
+          <select required style={field} value={form.assessment_plan_id}
+            onChange={e=>{
+              const approved=plans.find(plan=>plan.plan_id===e.target.value);
+              setForm(v=>({...v,assessment_plan_id:approved?.plan_id||'',
+                competency_codes:approved?.criteria?.map(c=>c.code).join(',')||''}));
+              commandKey.current=null;
+            }}>
+            <option value="">Choose independently approved role standard</option>
+            {plans.map(plan=><option key={plan.plan_id} value={plan.plan_id}>
+              Approved standard · Version {plan.plan_version}
+            </option>)}
+          </select>
+          {plans.length===0&&<small className="wilsyInterviewAlertText">
+            Prepare and independently approve the role's interview standards before booking.
+          </small>}
+        </label>
+        {activePlan && <div className="wilsyInterviewCompetencies" role="status">
+          <strong>Assessment competencies</strong>
+          <div className="wilsyInterviewTags">
+            {activePlan.criteria?.map(item=><span key={item.code}>
+              {item.code.replaceAll('_',' ').replace(/\b\w/g,character=>character.toUpperCase())}
+            </span>)}
+          </div>
+          <small>These competencies come from the approved assessment and cannot be changed by this booking.</small>
+        </div>}
+      </section>
+      <section className="wilsyInterviewStep" aria-label="Interview format and timing">
+        <div className="wilsyInterviewStepHead">
+          <span className="wilsyInterviewStepNumber">2</span>
+          <div>
+            <h4>Format and time</h4>
+            <p>Choose the type, channel and local appointment time.</p>
+          </div>
+        </div>
+        <div className="wilsyInterviewTwoColumns">
+          <label className="wilsyInterviewField">Interview type
+            <select style={field} value={form.interview_type}
+              onChange={e => {setForm(v=>({...v,interview_type:e.target.value}));commandKey.current=null;}}>
+              <option value="STRUCTURED">Structured interview</option>
+              <option value="TECHNICAL">Technical assessment</option>
+              <option value="PANEL">Panel interview</option>
+            </select>
+          </label>
+          <label className="wilsyInterviewField">Format
+            <select style={field} value={form.channel}
+              onChange={e => {setForm(v=>({...v,channel:e.target.value}));commandKey.current=null;}}>
+              <option value="VIDEO">Video</option>
+              <option value="PHONE">Phone</option>
+              <option value="ONSITE">On-site</option>
+            </select>
+          </label>
+        </div>
+        <div className="wilsyInterviewTwoColumns">
+          <div className="wilsyInterviewField">
+            <label htmlFor="wilsy-interview-start">Start · {browserTimeZone}</label>
+            <input id="wilsy-interview-start" required type="datetime-local" style={field}
+              value={form.starts_at}
+              onChange={e => {
+                const start=e.target.value;
+                setForm(v => {
+                  const previousMinutes=v.starts_at&&v.ends_at
+                    ? Math.round((new Date(v.ends_at)-new Date(v.starts_at))/60000) : 60;
+                  const minutes=scheduleDurations.includes(previousMinutes)?previousMinutes:60;
+                  return {...v,starts_at:start,ends_at:endForDuration(start,minutes)};
+                });
+                commandKey.current=null;
+              }}/>
+          </div>
+          <div className="wilsyInterviewField">
+            <label htmlFor="wilsy-interview-end">End · {browserTimeZone}</label>
+            <input id="wilsy-interview-end" required type="datetime-local" style={field}
+              value={form.ends_at}
+              onChange={e => {setForm(v => ({...v,ends_at:e.target.value}));commandKey.current=null;}}/>
+          </div>
+        </div>
+        <div className="wilsyInterviewDuration">
+          <strong>Duration</strong>
+          <div role="group" aria-label="Interview duration">
+            {scheduleDurations.map(minutes=><button type="button" key={minutes}
+              aria-pressed={durationMinutes===minutes}
+              disabled={!form.starts_at || busy}
+              onClick={()=>{
+                setForm(v=>({...v,ends_at:endForDuration(v.starts_at,minutes)}));
+                commandKey.current=null;
+              }}>{minutes} min</button>)}
+          </div>
+        </div>
+      </section>
+      <section className="wilsyInterviewStep" aria-label="Location and panel">
+        <div className="wilsyInterviewStepHead">
+          <span className="wilsyInterviewStepNumber">3</span>
+          <div>
+            <h4>Meeting and interviewers</h4>
+            <p>Record an approved meeting reference and the reviewers responsible.</p>
+          </div>
+        </div>
+        <label className="wilsyInterviewField">Location or meeting reference (not a secret URL)
+          <input required maxLength={180} style={field} value={form.location_reference}
+            onChange={e => {setForm(v=>({...v,location_reference:e.target.value}));commandKey.current=null;}}
+            placeholder={form.channel==='ONSITE'?'Office, room or branch':'Approved meeting or dial-in reference'}/>
+        </label>
+        <div className="wilsyInterviewReviewer">
+          <div>
+            <strong>Interview panel</strong>
+            <p>Current reviewer is preselected from your authenticated session. EOS verifies every assignment.</p>
+          </div>
+          <span className="wilsyInterviewReviewerChip">Current reviewer selected</span>
+          <details className="wilsyInterviewAdvanced">
+            <summary>Manage additional authorized reviewers</summary>
+            <label className="wilsyInterviewField">Authorized interviewer principal IDs
+              <input required style={field} value={form.panel_principals}
+                onChange={e => {setForm(v=>({...v,panel_principals:e.target.value}));commandKey.current=null;}}
+                placeholder="Authorized principal IDs separated by commas"/>
+            </label>
+            <small>Only assigned tenant principals with existing HR capacity and IAM authority can participate. This control never grants access.</small>
+          </details>
+        </div>
+      </section>
     </div>
   );
 
   if (!allowed) return null;
 
   return (
-    <section aria-label="Interview operations"
+    <section data-wilsy-interview-scheduler="true" aria-label="Interview operations"
       style={{gridColumn:'1 / -1',border:'1px solid #bfd0e2',borderRadius:10,
         padding:14,background:'#f8fbff',display:'grid',gap:12,color:ink}}>
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+      <style>{\`
+        /* HR20: Strictly scoped scheduler; inherited brand gold must never affect task labels. */
+        [data-wilsy-interview-scheduler] { color:#173451 !important; -webkit-text-fill-color:#173451 !important; }
+        [data-wilsy-interview-scheduler] :is(label, label *, h3, h4, p, strong, small, summary) {
+          color:#173451 !important; -webkit-text-fill-color:#173451 !important;
+          text-transform:none !important; letter-spacing:normal !important; opacity:1 !important;
+          text-shadow:none !important;
+        }
+        [data-wilsy-interview-scheduler] :is(input,select,textarea) {
+          background:#fff !important; color:#173451 !important; -webkit-text-fill-color:#173451 !important;
+          border:1px solid #91abc6 !important; opacity:1 !important; font-size:14px !important;
+          letter-spacing:normal !important; min-width:0 !important; max-width:100% !important;
+        }
+        [data-wilsy-interview-scheduler] :is(input,select,textarea)::placeholder {
+          color:#52657e !important; -webkit-text-fill-color:#52657e !important; opacity:1 !important;
+        }
+        [data-wilsy-interview-scheduler] button {
+          -webkit-text-fill-color:inherit !important; letter-spacing:normal !important;
+          text-transform:none !important; opacity:1;
+        }
+        [data-wilsy-interview-scheduler] button:disabled {opacity:.48 !important;cursor:not-allowed;}
+        [data-wilsy-interview-scheduler] :is(button,input,select,summary):focus-visible {
+          outline:3px solid #2563eb !important;outline-offset:2px !important;
+        }
+        .wilsyInterviewSections{display:grid;gap:12px;max-width:920px;width:100%;margin:0 auto;}
+        .wilsyInterviewStep{border:1px solid #cfdaea;border-radius:12px;padding:16px;
+          background:#fff;min-width:0;display:grid;gap:13px;}
+        .wilsyInterviewStepHead{display:flex;align-items:center;gap:11px;}
+        .wilsyInterviewStepHead h4{font-size:16px !important;font-weight:800 !important;margin:0;}
+        .wilsyInterviewStepHead p{font-size:13px !important;color:#48617d !important;
+          -webkit-text-fill-color:#48617d !important;margin:3px 0 0;}
+        .wilsyInterviewStepNumber{display:grid;place-items:center;flex:0 0 32px;height:32px;
+          border-radius:9px;background:#ede9fe !important;color:#5b21b6 !important;
+          -webkit-text-fill-color:#5b21b6 !important;font-weight:800;font-size:14px;}
+        .wilsyInterviewField{display:grid;gap:6px;min-width:0;font-size:13px !important;
+          font-weight:750 !important;line-height:1.4;}
+        .wilsyInterviewTwoColumns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+        .wilsyInterviewDuration{display:grid;gap:8px;}
+        .wilsyInterviewDuration>strong{font-size:13px !important;}
+        .wilsyInterviewDuration>div{display:flex;gap:8px;flex-wrap:wrap;}
+        .wilsyInterviewDuration button{min-height:38px;padding:6px 12px;border:1px solid #a7bad4;
+          background:#fff;color:#173c70;font-size:13px;border-radius:8px;font-weight:750;}
+        .wilsyInterviewDuration button[aria-pressed=true]{background:#ede9fe !important;
+          color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;border-color:#8b5cf6 !important;}
+        .wilsyInterviewCompetencies{background:#f5f3ff;border:1px solid #d8b4fe;
+          border-radius:9px;padding:12px;display:grid;gap:8px;}
+        .wilsyInterviewTags{display:flex;gap:6px;flex-wrap:wrap;}
+        .wilsyInterviewTags span{padding:5px 9px;border-radius:999px;background:#fff;color:#5b21b6 !important;
+          -webkit-text-fill-color:#5b21b6 !important;border:1px solid #c4b5fd;font-size:12px;font-weight:700;}
+        .wilsyInterviewCompetencies small{font-size:12px;}
+        .wilsyInterviewAlertText{background:#fff4e5;border-left:3px solid #92400e;
+          padding:8px 10px;font-weight:700 !important;}
+        .wilsyInterviewReviewer{border:1px solid #e0e6f2;border-radius:10px;
+          background:#f8faff;padding:12px;display:grid;gap:10px;}
+        .wilsyInterviewReviewer>div>p{font-size:13px !important;margin:4px 0 0;}
+        .wilsyInterviewReviewerChip{justify-self:start;border-radius:999px;padding:5px 10px;
+          background:#ede9fe;color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;
+          font-size:12px;font-weight:750;}
+        .wilsyInterviewAdvanced{border-top:1px solid #dce3ef;padding-top:9px;}
+        .wilsyInterviewAdvanced summary{cursor:pointer;font-weight:700;font-size:13px;}
+        .wilsyInterviewAdvanced label{margin-top:10px;}
+        .wilsyInterviewAdvanced small{display:block;margin-top:7px;font-size:12px;}
+        .wilsyInterviewHeader{background:linear-gradient(90deg,#f5f3ff,#f8fbff 68%);
+          padding:13px 15px;border-radius:10px;border:1px solid #ddd6fe;}
+        .wilsyInterviewSubmit{max-width:920px;width:100%;margin:0 auto;
+          display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;}
+        .wilsyInterviewSubmit button{min-height:44px !important;}
+        @media(max-width:680px){.wilsyInterviewTwoColumns{grid-template-columns:minmax(0,1fr);}
+          .wilsyInterviewStep{padding:12px;}.wilsyInterviewSubmit{align-items:stretch;}}
+      \`}</style>
+      <div className="wilsyInterviewHeader" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
         <div>
           <h3 style={{fontSize:15,fontWeight:800,color:ink}}>Interview operations</h3>
           <p style={{fontSize:12,color:'#4a6078'}}>Book the session, confirm participation, conduct it and then record the outcome. Entering the Interview stage does not create a booking.</p>
@@ -387,11 +510,15 @@ export default function HrInterviewOperationsWorkspace({
       {message && <p role="status" style={{padding:10,borderRadius:7,background:'#e8eff8',color:'#193653'}}>{message}</p>}
       {expanded && <form onSubmit={create} style={{display:'grid',gap:12}}>
         {formFields}
-        <p style={{fontSize:12,color:'#526780'}}>EOS independently verifies each assigned reviewer against current tenant membership, capacity and IAM authority. Booking does not send an invitation.</p>
-        <button type="submit" disabled={busy || status !== 'VERIFIED'}
-          style={{...button,background:'#173c70',color:'#fff',justifySelf:'start'}}>
-          {busy ? 'Saving…' : 'Save interview draft'}
-        </button>
+        <div className="wilsyInterviewSubmit">
+          <p style={{fontSize:12,color:'#405975',margin:0,maxWidth:530}}>
+            Saving creates a draft only. Interview invitations, attendance and candidate confirmation are separate steps.
+          </p>
+          <button type="submit" disabled={busy || status !== 'VERIFIED' || !currentlyConfigured}
+            style={{...button,background:'#173c70',color:'#fff',justifySelf:'start'}}>
+            {busy ? 'Saving…' : 'Save interview draft'}
+          </button>
+        </div>
       </form>}
       {status === 'VERIFIED' && plans.length===0 && <div role="status" style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',padding:'9px 12px',border:'1px solid #e3c895',borderRadius:8,background:'#fff7e6',color:'#81510c',fontSize:13}}>
           <span>Approved interview standards are required before a booking can be saved.</span>
