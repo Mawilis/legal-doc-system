@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.20.0-HR19-INTERVIEW-SESSION-TRANSPORT
+ * VERSION: v1.21.0-HR19-REVIEWER-SELECTION-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,7 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG:
- *   v1.20.0-HR19-INTERVIEW-SESSION-TRANSPORT adds guarded create, state change, exact record and page reads without network command retry or invitation claims.
+ *   v1.21.0-HR19-REVIEWER-SELECTION-TRANSPORT adds scorecard-linked reviewer recommendations, read-only panel evidence and separately authorized selection decision/readback transport.\n *   v1.21.0-HR19-REVIEWER-SELECTION-TRANSPORT adds guarded create, state change, exact record and page reads without network command retry or invitation claims.
  *   HISTORICAL v1.19.0-HR18-ALWAYS-NETWORK-OFFERS-GET ensures every authenticated canonical offers-page GET is attempted against EOS even if the local operational circuit is open; other HR circuits and all server IAM/tenant checks remain intact, and failed source responses still reject.\n *   HISTORICAL v1.18.1-HR18-CANONICAL-SOURCE-RETRY-TRANSPORT disables redundant legacy Axios backoff only on authenticated canonical hiring Offers/Candidates GET; isolated hiring circuit and explicit operator retry continue to control request attempts without IAM, tenant, command or response-contract bypass.\n *   HISTORICAL v1.18.0-HR18-ISOLATED-HIRING-SOURCE-CIRCUITS keeps protected candidate and offers GET reads independently retryable from legacy HR source outages while the deliberate Offers recovery resets only hiring source backoffs.\n *   HISTORICAL v1.17.1-HR18-EXPLICIT-OFFERS-SOURCE-RETRY allows user-initiated retry after a local Offers read backoff, without changing unrelated HR transport or overriding EOS IAM/source truth.\n *   HISTORICAL v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION keeps canonical offers GET recovery independent of unrelated legacy HR transport outages, retaining exact tenant, HTTP denial and strict page validation.\n *   HISTORICAL v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
  *   HISTORICAL v1.15.0-HR18-OFFERS-SOURCE-FACETS exposes source-only offer facets.\n *   HISTORICAL v1.14.0-HR18-OFFERS-QUERY-FILTERS supports status, offer/candidate identity and sorting.\n *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
  *   v1.13.0-GOVERNED-ONBOARDING-TRANSPORT — Adds exact-tenant onboarding preparation, operational task CAS and source readback without employment/admission mutation.
@@ -763,6 +763,85 @@ export const getHiringInterviewSessions = async (candidateId, tenantId, params =
   return page;
 };
 
+/**
+ * @description Submit an independently scored, current candidate reviewer verdict.
+ * @param {string} candidateId - Exact source candidate identity.
+ * @param {string} interviewId - Exact source session.
+ * @param {Object} body - Scorecard ID, choice and bounded rationale code.
+ * @param {string} tenantId - Authenticated exact tenant.
+ * @param {string} key - Stable idempotency key.
+ * @returns {Promise<Object>} EOS receipt requiring evidence readback.
+ */
+export const recordHiringInterviewRecommendation = (
+  candidateId, interviewId, body, tenantId, key,
+) => postHiringCommand(
+  `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/recommendations`,
+  body, tenantId, key,
+);
+
+/**
+ * @description Read immutable recommendations for one current interview source.
+ * @param {string} candidateId - Exact source candidate.
+ * @param {string} interviewId - Exact EOS interview.
+ * @param {string} tenantId - Current authenticated tenant.
+ * @returns {Promise<Object>} Strict source-bound records, never inferred consensus.
+ */
+export const getHiringInterviewRecommendations = async (candidateId, interviewId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/recommendations`,
+    {headers: {'X-Tenant-ID': tenant}},
+  );
+  const source = response?.data;
+  if (!source || !Array.isArray(source.items) || source.items.some(
+    row => row.tenant_id !== tenant || row.candidate_id !== candidateId
+      || row.interview_id !== interviewId
+      || !/^[0-9a-f]{128}$/.test(row.fingerprint || '')
+      || !['ADVANCE','HOLD','DECLINE'].includes(row.recommendation),
+  )) throw createHrTransportError('HR_INTERVIEW_RECOMMENDATIONS_INVALID', 502);
+  return source;
+};
+
+/**
+ * @description Submit one independently authorized HR Director interview selection.
+ * @param {string} candidateId - Current source candidate.
+ * @param {string} interviewId - Completed source interview.
+ * @param {Object} body - Candidate revision, checker verdict and reason.
+ * @param {string} tenantId - Authenticated exact tenant.
+ * @param {string} key - Stable command replay identity.
+ * @returns {Promise<Object>} Decision receipt requiring exact independent readback.
+ */
+export const decideHiringInterviewSelection = (
+  candidateId, interviewId, body, tenantId, key,
+) => postHiringCommand(
+  `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/selection`,
+  body, tenantId, key,
+);
+
+/**
+ * @description Read the exact immutable selection from EOS, not the candidate stage.
+ * @param {string} candidateId - Exact source candidate.
+ * @param {string} interviewId - Exact source interview.
+ * @param {string} tenantId - Current authenticated tenant.
+ * @returns {Promise<Object>} Selection with evidence-bound fingerprint.
+ */
+export const getHiringInterviewSelection = async (candidateId, interviewId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/selection`,
+    {headers: {'X-Tenant-ID': tenant}},
+  );
+  const row = response?.data;
+  if (!row || row.tenant_id !== tenant || row.candidate_id !== candidateId
+      || row.interview_id !== interviewId
+      || !/^[0-9a-f]{128}$/.test(row.fingerprint || '')
+      || !['APPROVE','REJECT'].includes(row.decision)
+      || !Number.isSafeInteger(row.candidate_revision)) {
+    throw createHrTransportError('HR_INTERVIEW_SELECTION_READBACK_INVALID', 502);
+  }
+  return row;
+};
+
 export const transitionHiringCandidate = (candidateId, data, tenantId, idempotencyKey) =>
   postHiringCommand(
     `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/transition`,
@@ -1341,6 +1420,10 @@ export default {
   transitionHiringInterviewSession,
   getHiringInterviewSession,
   getHiringInterviewSessions,
+  recordHiringInterviewRecommendation,
+  getHiringInterviewRecommendations,
+  decideHiringInterviewSelection,
+  getHiringInterviewSelection,
   getHiringInterviewScorecards,
   getHiringInterviewScorecard,
   transitionHiringCandidate,
@@ -1383,7 +1466,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.20.0-HR19-INTERVIEW-SESSION-TRANSPORT
+ * VERSION: v1.21.0-HR19-REVIEWER-SELECTION-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
