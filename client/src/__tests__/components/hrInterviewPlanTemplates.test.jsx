@@ -88,6 +88,24 @@ describe('HR19 task-first interview assessment starters',()=>{
     expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
   });
 
+  it('prefills only a genuinely source-approved job-analysis reference and never synthesizes one',async()=>{
+    vi.clearAllMocks();
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+    mount('tenant_hr_manager',{
+      id:'REQ-EVIDENCED',title:'Senior Architect',status:'APPROVED',
+      job_analysis_status:'APPROVED',job_analysis_reference:'JOB-ANALYSIS-VERIFIED-2026',
+    });
+    fireEvent.change(screen.getByRole('combobox',{name:'Approved role for interview standards'}),{
+      target:{value:'REQ-EVIDENCED'},
+    });
+    await screen.findByText('Role assessment plans · 0');
+    fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    expect(screen.getByPlaceholderText('Approved job-analysis record ID'))
+      .toHaveValue('JOB-ANALYSIS-VERIFIED-2026');
+    expect(screen.getByText(/Reference populated from approved role source/)).toBeInTheDocument();
+    expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
+  });
+
   it('does not offer maker template controls to HR Director',async()=>{
     vi.clearAllMocks();
     service.getHiringInterviewPlans.mockResolvedValue([]);
