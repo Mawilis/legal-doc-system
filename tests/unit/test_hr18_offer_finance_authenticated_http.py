@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Mounted hiring_lifecycle_router and EOS tenant IAM dependency.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG: v1.0.1-HR18-CANONICAL-IAM-EXCEPTION-HTTP installs the production EOS exception boundary before asserting 401 for missing credentials.
+HISTORICAL CHANGELOG: v1.0.1-HR18-CANONICAL-HTTP-ERROR-HANDLERS uses production EOS exception mapping for anonymous-denial status without changing any identity dependency.
 HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-HTTP-DENIAL-CERT introduces command and read
            anonymous-denial checks with no fake token or principal.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tools.eos.api.errors import register_error_handlers
 import pytest
 
 from tools.eos.api.errors import register_error_handlers
