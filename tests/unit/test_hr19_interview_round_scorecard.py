@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 multi-round scorecard registry regression.
-VERSION: v1.0.0-HR19-MULTI-ROUND-APPROVED-PLAN-REGRESSION
+VERSION: v1.1.0-HR19-DUAL-RECEIPT-PROOF-TEST
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Test independent interview rounds, immutable approved-plan evidence and replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_round_scorecard.py
 COLLABORATION / OWNERSHIP: HR19 round-scorecard and assessment plan registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-MULTI-ROUND-APPROVED-PLAN-REGRESSION certifies
+CHANGELOG: v1.1.0-HR19-DUAL-RECEIPT-PROOF-TEST verifies fingerprint-matched immutable event proof on round-scorecard get and page, including corruption denial.\nHISTORICAL CHANGELOG: v1.0.0-HR19-MULTI-ROUND-APPROVED-PLAN-REGRESSION certifies
     non-candidate-scoped uniqueness and evidence/approved-plan denial.
 COMPLIANCE: AGENTS.md; POPIA section 19; Employment Equity Act.
 SECURITY / PRIVACY POSTURE: Opaque synthetic source; no applicant PII.
@@ -162,6 +162,22 @@ def test_unapproved_missing_or_tampered_round_source_fails():
                    scorecard_id=card["scorecard_id"],session=tx)
 
 
+def test_round_source_requires_matching_immutable_event_receipt():
+    """A source row cannot be trusted after its command event is tampered."""
+    source,records,events,tx=registry()
+    row=create(source,tx)
+    events.rows[0]["fingerprint"]="0"*128
+    with pytest.raises(InterviewRoundScorecardError,match="EVENT_PROOF_INVALID"):
+        source.get(
+            tenant_id="TENANT-A",candidate_id="CND-A",
+            scorecard_id=row["scorecard_id"],session=tx,
+        )
+    with pytest.raises(InterviewRoundScorecardError,match="EVENT_PROOF_INVALID"):
+        source.list_candidate(
+            tenant_id="TENANT-A",candidate_id="CND-A",limit=10,offset=0,session=tx,
+        )
+
+
 def test_divergent_replay_denied_and_scorecasing_rejects_missing_criteria():
     """No replay key may submit contradictory protected scoring data."""
     source,records,events,tx=registry()
@@ -178,7 +194,7 @@ def test_divergent_replay_denied_and_scorecasing_rejects_missing_criteria():
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_round_scorecard.py
-# VERSION: v1.0.0-HR19-MULTI-ROUND-APPROVED-PLAN-REGRESSION
+# VERSION: v1.1.0-HR19-DUAL-RECEIPT-PROOF-TEST
 # AUTHORITY BOUNDARY: Synthetic registry only, HTTP currentness separate.
 # TENANT POSTURE: Exact interview round and tenant source.
 # FAIL-CLOSED POSTURE: Bad rubric/plan/stale replay not recorded.
