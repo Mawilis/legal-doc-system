@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.64.0-HR20-ACTION-FIRST-HIRING-PIPELINE
- * CHANGELOG: v2.64.0-HR20-ACTION-FIRST-HIRING-PIPELINE provides responsive task-first candidate actions, legible filters, and compact live source metrics without inventing authority.
+ * VERSION: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE
+ * CHANGELOG: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE connects a task-first candidate work queue, role-aware search, accessible stage facets, and expandable source-backed application dossiers with interview decisions and offer actions.
+ * HISTORICAL CHANGELOG: v2.64.0-HR20-ACTION-FIRST-HIRING-PIPELINE provides responsive task-first candidate actions, legible filters, and compact live source metrics without inventing authority.
  * HISTORICAL CHANGELOG: v2.63.9-HR20-APPLICANT-ENCRYPTION-PREFLIGHT checks protected applicant KMS configuration before allowing candidate form submission, without claiming encryption verified or weakening EOS.
  * HISTORICAL CHANGELOG: v2.63.8-HR20-KMS-REQUIRED-INTAKE-DENIAL explains required encrypted custody setup on EOS 503 without blaming candidates or bypassing KMS.
  * HISTORICAL CHANGELOG: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH distinguishes the body.timestamp transport 422 from invalid candidate data and identifies safe field-level validation failures.
@@ -2490,6 +2491,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [organizationRegistryQuery,setOrganizationRegistryQuery] = useState('');
   const [hiringStageFilter,setHiringStageFilter] = useState('ALL');
   const [hiringCandidateSearch,setHiringCandidateSearch] = useState('');
+  const [hiringFocusedCandidate,setHiringFocusedCandidate] = useState(null);
+  const [hiringWorkFilter,setHiringWorkFilter] = useState('ALL');
   const [organizationRegistryFilter,setOrganizationRegistryFilter] = useState('ALL');
   const [organizationFocusedRecordId, setOrganizationFocusedRecordId] = useState(() => {
     if (window.location.pathname !== '/people/workforce/organization') return null;
@@ -5080,11 +5083,22 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const hiringOffersVerified = isVerifiedReadState(datasetReadStates.offers);
   const hiringPipelineVerified = hiringCandidatesVerified && hiringRequisitionsVerified && hiringOffersVerified;
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
+  // This is the authorized page, never an inferred tenant-wide stage total.
+  const hiringLocalStageCounts = hiringLoadedCandidates.reduce((counts, item) => {
+    const stage = String(item.stage || '');
+    counts[stage] = (counts[stage] || 0) + 1;
+    return counts;
+  }, {});
   const hiringVisibleCandidates=hiringLoadedCandidates.filter(item=>{
+    if (hiringWorkFilter === 'ACTIVE' && !['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage)) return false;
+    if (hiringWorkFilter === 'INTERVIEW' && item.stage !== 'INTERVIEW') return false;
+    if (hiringWorkFilter === 'SELECTED' && item.stage !== 'SELECTED') return false;
     if(hiringView === 'interviews' && item.stage !== 'INTERVIEW') return false;
     if(hiringView === 'pipeline' && hiringStageFilter!=='ALL' && item.stage!==hiringStageFilter)return false;
     const query=hiringCandidateSearch.trim().toLocaleLowerCase();
-    return !query || [item.candidate_id,item.requisition_id,item.stage].some(value=>
+    const role = hiringApprovedRoles.find(entry => entry.id === item.requisition_id);
+    return !query || [item.candidate_id,item.requisition_id,item.stage,item.source,
+      role?.title,role?.department,role?.location].some(value=>
       typeof value==='string' && value.toLocaleLowerCase().includes(query));
   });
   const organizationVerifiedRows=workforceStructureStatus==='VERIFIED' && workforceStructure
@@ -6243,13 +6257,31 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               {canPrepareHiringCandidate && !hiringHasApprovedRequisition && <p style={{fontSize:13,color:'#405975'}}>An approved recruiting role must be loaded first. Open Headcount &amp; roles to find an approved requisition before adding candidates.</p>}
             </div>}
             {isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'15px 20px',display:'grid',gap:10}}>
-              <p style={{fontSize:12,color:'#526982'}}>Current authorized candidate page · {shownDataset.total} total candidates · {shownDataset.items.length} loaded in this page</p>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+                <strong style={{fontSize:14,color:'#173451',WebkitTextFillColor:'#173451'}}>Applications requiring attention</strong>
+                <span role="status" style={{fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>{shownDataset.total} authorized applications · {shownDataset.items.length} on this page{shownDataset.hasMore?' · More pages available':''}</span>
+              </div>
+              <div role="group" aria-label="Application work queues" style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+                {[
+                  {id:'ALL',label:'All applications',count:hiringLoadedCandidates.length},
+                  {id:'ACTIVE',label:'Needs action',count:['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].reduce((n,stage)=>n+(hiringLocalStageCounts[stage]||0),0)},
+                  {id:'INTERVIEW',label:'Interviews',count:hiringLocalStageCounts.INTERVIEW||0},
+                  {id:'SELECTED',label:'Selected',count:hiringLocalStageCounts.SELECTED||0},
+                ].map(queue => <button key={queue.id} type="button" aria-pressed={hiringWorkFilter===queue.id}
+                  onClick={()=>{setHiringWorkFilter(queue.id);setHiringFocusedCandidate(null);}}
+                  className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                  style={{padding:'8px 12px',minHeight:40,borderRadius:8,border:'1px solid '+(hiringWorkFilter===queue.id?'#173c70':'#a9bed5'),
+                    background:hiringWorkFilter===queue.id?'#173c70':'#fff',color:hiringWorkFilter===queue.id?'#fff':'#173c70',
+                    WebkitTextFillColor:hiringWorkFilter===queue.id?'#fff':'#173c70',fontSize:12,fontWeight:750}}>
+                  {queue.label} · {queue.count}
+                </button>)}
+              </div>
               <div role="search" aria-label="Filter candidate pipeline" style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'end'}}>
                 <label style={{display:'grid',gap:5,flex:'1 1 250px',color:'#183451',WebkitTextFillColor:'#183451',fontWeight:750,fontSize:13,letterSpacing:0,textTransform:'none'}}>
                   Find an application
                   <input aria-label="Find hiring applications" type="search"
                     value={hiringCandidateSearch} onChange={event=>setHiringCandidateSearch(event.target.value)}
-                    placeholder="Candidate reference or requisition"
+                    placeholder="Search role, department, stage or application ID"
                     style={{minHeight:44,padding:'9px 12px',color:'#173451',WebkitTextFillColor:'#173451',border:'1px solid #829ebd',borderRadius:8,background:'#fff',fontSize:14,letterSpacing:0}}/>
                 </label>
                 {hiringView==='pipeline'&&<label style={{display:'grid',gap:5,color:'#183451',WebkitTextFillColor:'#183451',fontWeight:750,fontSize:13,letterSpacing:0,textTransform:'none'}}>
@@ -6262,11 +6294,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <option key={stage} value={stage}>{stage.replaceAll('_',' ')}</option>)}
                   </select>
                 </label>}
-                <button type="button" disabled={!hiringCandidateSearch&&(hiringView==='interviews'||hiringStageFilter==='ALL')}
-                  onClick={()=>{setHiringCandidateSearch('');setHiringStageFilter('ALL');}}
+                <button type="button" disabled={!hiringCandidateSearch&&(hiringView==='interviews'||hiringStageFilter==='ALL')&&hiringWorkFilter==='ALL'}
+                  onClick={()=>{setHiringCandidateSearch('');setHiringStageFilter('ALL');setHiringWorkFilter('ALL');}}
                   style={{minHeight:44,padding:'9px 13px',border:'1px solid #829ebd',background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70',borderRadius:8,fontWeight:700,fontSize:13}}>Clear filters</button>
               </div>
-              {hiringVisibleCandidates.length===0 && <p role="status" style={{fontSize:13,color:'#526982'}}>{hiringView==='interviews'?'No candidates at Interview stage on this authorized page. Open Candidate pipeline to progress an actual application with evidence.':'No candidate records on this verified page match the current filters.'}</p>}
+              {hiringVisibleCandidates.length===0 && <div role="status" style={{padding:'18px',border:'1px solid #d4dfeb',borderRadius:9,display:'grid',gap:8}}>
+                <strong style={{fontSize:14,color:'#173451'}}>No matching applications on this page</strong>
+                <p style={{fontSize:13,color:'#526982'}}>This view searches the current authorized page. Adjust the filters or open another page; no candidate status has changed.</p>
+                <button type="button" onClick={()=>{setHiringCandidateSearch('');setHiringStageFilter('ALL');setHiringWorkFilter('ALL');}}
+                  style={{justifySelf:'start',minHeight:40,padding:'8px 12px',borderRadius:7,color:'#173c70',background:'#fff',border:'1px solid #9cb4d0',fontWeight:700}}>Show applications</button>
+              </div>}
               {hiringVisibleCandidates.map(item => {
                 const recruitingRole=hiringApprovedRoles.find(role=>role.id===item.requisition_id);
                 const stagePresentation={
@@ -6278,6 +6315,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   DECLINED:{label:'Declined',background:'#fee2e2',ink:'#991b1b',next:null},
                   WITHDRAWN:{label:'Withdrawn',background:'#e2e8f0',ink:'#334155',next:null},
                 }[item.stage]||{label:'Unverified stage',background:'#e2e8f0',ink:'#334155',next:null};
+                const dossierOpen = hiringFocusedCandidate?.scopeKey === tenantScopeKey
+                  && hiringFocusedCandidate?.candidateId === item.candidate_id;
                 return <article key={item.candidate_id} aria-label={'Application '+item.candidate_id}
                   style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,280px),1fr))',alignItems:'center',gap:14,
                     padding:'14px 16px',border:'1px solid #d4dfeb',borderRadius:10,background:'#fff'}}>
@@ -6298,6 +6337,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </div>
                   </div>
                   <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-start',alignItems:'center'}}>
+                    <button type="button" aria-expanded={dossierOpen} aria-controls={'hiring-dossier-'+item.candidate_id}
+                      onClick={()=>setHiringFocusedCandidate(dossierOpen?null:{scopeKey:tenantScopeKey,candidateId:item.candidate_id})}
+                      className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                      style={{minHeight:40,padding:'8px 12px',border:'1px solid #a9bed5',borderRadius:8,
+                        color:'#173c70',WebkitTextFillColor:'#173c70',background:dossierOpen?'#eaf2ff':'#fff',
+                        fontSize:12,fontWeight:750}}>{dossierOpen?'Close details':'Open application'}</button>
                     {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
                       <button type="button" disabled={hiringCommandState.status==='PENDING'}
                         onClick={()=>beginHiringCommand('candidateTransition',item)}
@@ -6321,14 +6366,39 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {['DECLINED','WITHDRAWN'].includes(item.stage) &&
                       <span style={{color:'#526982',fontSize:12}}>No further stage action</span>}
                   </div>
-                  {item.stage === 'INTERVIEW' && hiringCandidatesVerified && (
+                  {dossierOpen && <section id={'hiring-dossier-'+item.candidate_id}
+                    aria-label={'Application work and evidence for '+item.candidate_id}
+                    style={{gridColumn:'1 / -1',display:'grid',gap:12,padding:'14px',
+                      background:'#f7faff',border:'1px solid #c7d8ea',borderRadius:9,minWidth:0}}>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+                      <strong style={{color:'#173451',fontSize:15}}>Application workspace</strong>
+                      <span style={{fontSize:12,color:'#405a76'}}>EOS source · revision {item.revision ?? 'unavailable'}</span>
+                    </div>
+                    <dl style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,190px),1fr))',gap:12,margin:0}}>
+                      {[
+                        {label:'Approved role',value:recruitingRole?.title || 'Role not on this authorized page'},
+                        {label:'Department',value:recruitingRole?.department || 'Not available on this page'},
+                        {label:'Application stage',value:stagePresentation.label},
+                        {label:'Application source',value:item.source || 'Not exposed by source'},
+                        {label:'Requisition reference',value:item.requisition_id},
+                      ].map(entry=><div key={entry.label} style={{minWidth:0}}>
+                        <dt style={{fontSize:12,color:'#405a76',fontWeight:700}}>{entry.label}</dt>
+                        <dd style={{fontSize:13,fontWeight:650,color:'#173451',marginTop:3,overflowWrap:'anywhere'}}>{entry.value}</dd>
+                      </div>)}
+                    </dl>
+                    <p style={{fontSize:12,color:'#405a76',lineHeight:1.5}}>Protected applicant identity remains in encrypted EOS custody. This workspace shows only the candidate fields authorized by the current listing; it does not expose names, personal communications, or unverified activity.</p>
+                    {item.stage==='SELECTED' && <button type="button" onClick={()=>changeTab('offers')}
+                      style={{justifySelf:'start',padding:'9px 13px',minHeight:40,borderRadius:8,border:'1px solid #a9bed5',background:'#fff',color:'#173c70',fontWeight:700}}>Open offer workbench</button>}
+                    {['DECLINED','WITHDRAWN'].includes(item.stage) && <p role="status" style={{color:'#991b1b',fontSize:13}}>This application is closed at the source-reported stage. No further stage command is offered.</p>}
+                  </section>}
+                  {dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified && (
                     <HrInterviewOperationsWorkspace
                       key={tenantScopeKey + ':' + item.candidate_id}
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item}
                     />
                   )}
-                  {['INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && hiringCandidatesVerified && (
+                  {dossierOpen && ['INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && hiringCandidatesVerified && (
                     <HrInterviewDecisionWorkspace
                       key={'decision:' + tenantScopeKey + ':' + item.candidate_id}
                       tenantId={tenantId} principalId={principalId}
@@ -6337,9 +6407,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   )}
                 </article>;
               })}
-              {shownDataset.hasMore && <button type="button" onClick={() => updatePageOffset(true)}
+              {shownDataset.hasMore && <button type="button" onClick={() => {setHiringFocusedCandidate(null);updatePageOffset(true);}}
                 style={{padding:'9px 12px',border:'1px solid #afc2d8',color:'#173c70',borderRadius:7,justifySelf:'start',fontWeight:700}}>Next candidates</button>}
-              {shownDataset.offset > 0 && <button type="button" onClick={() => updatePageOffset(false)}
+              {shownDataset.offset > 0 && <button type="button" onClick={() => {setHiringFocusedCandidate(null);updatePageOffset(false);}}
                 style={{padding:'9px 12px',border:'1px solid #afc2d8',color:'#173c70',borderRadius:7,justifySelf:'start',fontWeight:700}}>Previous candidates</button>}
             </div>}
           </section>}
@@ -7641,7 +7711,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.64.0-HR20-ACTION-FIRST-HIRING-PIPELINE
+ * VERSION: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
