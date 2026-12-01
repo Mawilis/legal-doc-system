@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.24.0-HR20-MOUNTED-SCORING-PHONE-SPLIT
+ * VERSION: v1.24.1-HR20-PRIVACY-NOTICE-TRUTH
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.24.0-HR20-MOUNTED-SCORING-PHONE-SPLIT certifies current round scorecard readback and extracted accessible international applicant phone control rather than retired inline fields.
+ * CHANGELOG: v1.24.1-HR20-PRIVACY-NOTICE-TRUTH verifies actual protected-intake privacy copy instead of a retired repeated disclaimer.
+ * HISTORICAL CHANGELOG: v1.24.0-HR20-MOUNTED-SCORING-PHONE-SPLIT certifies current round scorecard readback and extracted accessible international applicant phone control rather than retired inline fields.
  * HISTORICAL CHANGELOG: v1.23.0-HR18-DIRECT-OFFERS-GET-PROOF protects direct authenticated Offers register GET, bounded canonical page validation and no unverified records, avoiding any intermediary client circuit suppressing this source.\n * HISTORICAL CHANGELOG: v1.22.0-HR18-CANONICAL-RETRY-TRANSPORT-CERT guards against dual Axios/HR backoff blocking explicit offer/candidate source retry; canonical hiring GETs bypass only the redundant Axios cache while bearer, exact-tenant header, source proof, isolated breaker and independent command guards remain mandatory.\n * HISTORICAL CHANGELOG: v1.21.2-HR18-WCAG-HEX-CALCULATOR-REPAIR normalizes new red/amber contrast fixtures to the existing six-digit CSS luminance test helper, retaining WCAG AA thresholds and scoped gold-inheritance checks.\n * HISTORICAL CHANGELOG: v1.21.1-HR18-TASK-FIRST-INHERITANCE-REGRESSION checks scoped CSS !important override of inherited gold/uppercase selected-candidate labels, WCAG red unavailable and amber pending, no raw error code, with semantic state and authorisation unchanged.\n * HISTORICAL CHANGELOG: v1.21.0-HR18-SEMANTIC-STATUS-CONTRAST-CERT protects high-contrast candidate labels, red denied/unavailable versus amber pending, scope-specific source explanation and no exposed backend code in the Offers workbench.\n * HISTORICAL CHANGELOG: v1.20.3-HR18-SOURCE-RETRY-AND-NO-INFERENCE-CERT certifies explicit user-requested source retry and the actual fail-closed source-readiness explanation, not retired static copy.\n * HISTORICAL CHANGELOG: v1.20.2-HR18-EXACT-DENIAL-COPY-CERT binds source-authorization denial to exact displayed EOS copy while keeping denied creation disabled.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-CURRENT-SELECTOR-AUTHORITY-CERT asserts actual guarded selected-candidate command and the current EOS-denial/verified-page UI copy, without loosening source or maker-checker checks.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-TASK-FIRST-SOURCE-READINESS-CERT certifies the primary candidate picker remains locked until independent authoritative offers, candidate and approved requisition reads; preserves source paging, denial and maker-checker assertions.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-BATCH-SELECTION-REPLAY-GUARD certifies in-flight source batch response cannot appear verified for another current selection.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-SOURCE-EXACT-BATCH-RECEIPT protects per-offer identity, revision and non-executable status.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-NONEXECUTABLE-BATCH-UX protects scope, maker-checker and preview-only semantics.\n * HISTORICAL CHANGELOG: v1.18.1-HR18-RESPONSIVE-LIFECYCLE-CERT checks full-width record lifecycle and onboarding separation.
  * HISTORICAL CHANGELOG: v1.18.0-HR18-TEN-GATE-OFFER-UX-CERT certifies ten-stage source truth and distinct verification semantics.\n * HISTORICAL CHANGELOG: v1.17.1-HR18-FACET-TRANSPORT-SOURCE-TEST certifies source filters across EOS transport.\n * HISTORICAL CHANGELOG: v1.17.0-HR18-EXACT-BUSINESS-FACETS-CERT certifies supported real offer facets.\n * HISTORICAL CHANGELOG: v1.16.0-HR18-OFFER-READ-DENIAL-CERT distinguishes denial, authentication and unavailable source.
  * HISTORICAL CHANGELOG: v1.15.2-HR18-INDEPENDENT-OFFER-CHECKER-CERT rejects same-person offer approval UI.
@@ -599,14 +600,15 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).not.toContain('Candidate record ID *');
     expect(dashboard).not.toContain('Protected profile reference *');
     expect(dashboard).not.toContain('candidate_profile_reference: String(form.candidate_profile_reference');
-    expect(dashboard).toContain('Creating an application does not verify identity, approve an offer or establish employment.');
+    expect(dashboard).toContain('<strong>Protected candidate record.</strong> EOS encrypts personal details.');
+    expect(dashboard).toContain('employer’s recruitment privacy notice and lawful collection requirements');
     expect(dashboard).toContain('ACKNOWLEDGED_READBACK_UNAVAILABLE');
   });
 });
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.24.0-HR20-MOUNTED-SCORING-PHONE-SPLIT
+ * VERSION: v1.24.1-HR20-PRIVACY-NOTICE-TRUTH
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
