@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.27.0-HR20-GUIDED-SCREENING-UX
+ * VERSION: v1.28.0-HR20-SESSION-FIRST-SCORECARD-CONTRAST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * HISTORICAL CHANGELOG: v1.26.0-HR20-COMPACT-HIRING-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.27.0-HR20-GUIDED-SCREENING-UX verifies high-contrast, outcome-specific candidate screening with evidence-gated EOS stage commands.
+ * CHANGELOG: v1.28.0-HR20-SESSION-FIRST-SCORECARD-CONTRAST certifies approved interview-session scoring is available only on current, in-progress assigned panel rounds.
+ * HISTORICAL CHANGELOG: v1.27.0-HR20-GUIDED-SCREENING-UX verifies high-contrast, outcome-specific candidate screening with evidence-gated EOS stage commands.
  * HISTORICAL CHANGELOG: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR protects consolidated Hiring navigation, source-backed candidate commands and contrast-safe compact stage filters.
  * HISTORICAL CHANGELOG: v1.25.1-HR20-COMPACT-ACTIVITY-CONTRAST protects recruiter-first copy and compact candidate action surfaces; removes brittle retired backend-facing label expectations.
  * HISTORICAL CHANGELOG: v1.25.0-HR20-TASK-FIRST-HIRING-CONTRAST replaces retired KPI assertions with source-backed Hiring action toolbar and high-contrast readable filter acceptance.
@@ -62,6 +63,7 @@ const headcount=readFileSync(resolve(process.cwd(),'src/components/hr/FounderHea
 const dashboard=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
 const apiTransport=readFileSync(resolve(process.cwd(),'src/services/api.js'),'utf8');
 const scoreInput=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewScoreInput.jsx'),'utf8');
+const interviewOperations=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewOperationsWorkspace.jsx'),'utf8');
 const phoneControl=readFileSync(resolve(process.cwd(),'src/components/hr/HrApplicantPhoneField.jsx'),'utf8');
 const service=readFileSync(resolve(process.cwd(),'src/services/hrService.js'),'utf8');
 const app=readFileSync(resolve(process.cwd(),'src/App.jsx'),'utf8');
@@ -581,7 +583,12 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("source?.source !== 'EOS_HEADCOUNT_REQUISITIONS'");
   });
   it('shows source-backed interview rubrics only at INTERVIEW and keeps evidence verified',()=>{
-    expect(dashboard).toContain("item.stage==='INTERVIEW' && <button");
+    expect(dashboard).toContain("INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Schedule interview'}");
+    expect(dashboard).toContain("onRecordScorecard={()=>beginHiringCommand('candidateScorecard',item)}");
+    expect(interviewOperations).toContain("record.status==='IN_PROGRESS'");
+    expect(interviewOperations).toContain("record.booking?.panel_principal_ids?.includes(principalId)");
+    expect(interviewOperations).toContain("typeof onRecordScorecard==='function'");
+    expect(dashboard).not.toContain("item.stage==='INTERVIEW' && <button");
     expect(dashboard).toContain("beginHiringCommand('candidateScorecard',item)");
     expect(dashboard).toContain("kind === 'candidateScorecard'");
     expect(dashboard).toContain("hrService.recordHiringInterviewRoundScorecard(");
@@ -638,7 +645,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.27.0-HR20-GUIDED-SCREENING-UX
+ * VERSION: v1.28.0-HR20-SESSION-FIRST-SCORECARD-CONTRAST
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
