@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.63.3-HR19-CAPACITY-BOUND-CANDIDATE-INTAKE
- * CHANGELOG: v2.63.3-HR19-CAPACITY-BOUND-CANDIDATE-INTAKE prevents HR Director from opening HR Manager candidate creation and explains the correct authenticated capacity without changing EOS policy.
+ * VERSION: v2.63.4-HR19-EOS-DENIAL-TRUTH
+ * CHANGELOG: v2.63.4-HR19-EOS-DENIAL-TRUTH distinguishes a local capacity preflight from an actual EOS 403 and reports source error code and execution reference without inventing a denial reason.
+ * HISTORICAL CHANGELOG: v2.63.3-HR19-CAPACITY-BOUND-CANDIDATE-INTAKE prevents HR Director from opening HR Manager candidate creation and explains the correct authenticated capacity without changing EOS policy.
  * HISTORICAL CHANGELOG: v2.63.2-HR19-HIGH-CONTRAST-APPLICANT-STATE uses readable dark error, pending and verified text on light candidate intake status surfaces; no pale legacy modal colors.\n * CHANGELOG: v2.63.1-HR19-APPLICANT-PHONE-ERROR-RECOVERY distinguishes invalid optional phone data from EOS source errors with an actionable inline recovery message.\n * CHANGELOG: v2.63.0-HR19-GLOBAL-CANDIDATE-INTAKE-UX upgrades responsive applicant intake, adds searchable global calling codes with libphonenumber validation and protected E.164 contact writes, keeping phone optional.\n * CHANGELOG: v2.62.1-HR19-STRICT-ROUND-COMMAND-SHAPE sends interview ID only in canonical URL, never as forbidden extra body field; source plan and revision remain explicit.\n * HISTORICAL CHANGELOG: v2.62.0-HR19-PLAN-BOUND-CANDIDATE-SCORING submits exact interview round/approved plan assessment instead of legacy candidate-revision scorecard, with source-specific immutable readback.\n * HISTORICAL CHANGELOG: v2.61.0-HR19-APPROVED-ROLE-ASSESSMENT-WORKBENCH mounts task-first requisition interview standards preparation and independent approval even with zero candidates.\n * HISTORICAL CHANGELOG: v2.60.0-HR19-SOURCE-BOUND-RUBRIC-WORKSPACE replaces unanchored score dropdowns with real candidate interview ID/revision selection and accessible interactive 1–5 scoring controls, with EOS readback.\n * HISTORICAL CHANGELOG: v2.59.2-HR19-OFFER-HEADING-CONTRACT preserves legacy offer heading hierarchy while exposing operative lifecycle guidance; no extra h3 introduced inside task container.\nHISTORICAL CHANGELOG: v2.59.1-HR19-INTERVIEW-FILTER-ISOLATION isolates interview-mode listing from stale pipeline stage filters and keeps its status filter out of the interview work queue.\nHISTORICAL CHANGELOG: v2.59.0-HR19-PRODUCTIVE-OFFER-LIFECYCLE-ENTRY exposes actionable offer lifecycle readiness and governed state commands above the Offers register; no synthetic offers or finance authority.\nHISTORICAL CHANGELOG: v2.58.0-HR19-DISCOVERABLE-INTERVIEW-AND-OFFER-WORKSPACES adds persistent URL-addressable Interviews navigation, actual candidate-stage readiness and direct Offers navigation without fabricating interview records.\nHISTORICAL CHANGELOG: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR closes the source-gated reviewer/checker JSX expression so the full Hiring pipeline compiles.\n * CHANGELOG: v2.57.0-HR19-REVIEWER-SELECTION-UI mounts verified scorecard-based recommendations and independent HR Director selection for current interview/reference-check candidate rows.\n * HISTORICAL CHANGELOG: v2.56.0-HR19-INTERVIEW-OPERATIONS-UI mounts exact-candidate interview scheduling and management with source readback, guarded commands and unchanged footer/navigation.\n * CHANGELOG: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS carries the source-approved employment type into the selected candidate offer composer to avoid manual rewriting or mismatched offer drafts.\n  * HISTORICAL CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.\n * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
  * HISTORICAL CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects mismatched source offer IDs, revisions and non-executable receipt.
  * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
@@ -3635,8 +3636,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     if (kind === 'candidateCreate' && currentCapacity !== 'tenant_hr_manager') {
       pushFeedback({
         tone: 'caution',
-        title: 'HR Manager intake required',
-        detail: 'The current HR Director capacity reviews candidates but does not create protected applicant profiles. Select your independently authorized HR Manager capacity to add a candidate. EOS permissions are unchanged.',
+        title: 'Candidate intake is not offered in this capacity',
+        detail: 'This workspace exposes candidate creation to HR Manager capacity, subject to EOS authorization. Choose an independently assigned HR Manager capacity to attempt intake. This is a client preflight, not an EOS denial or a grant.',
       });
       return;
     }
@@ -4118,6 +4119,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const invalidPhone = kind === 'candidateCreate' && error?.code === 'HR_APPLICANT_PHONE_INVALID';
       const invalidApplicant = kind === 'candidateCreate' && error?.code === 'HR_APPLICANT_INPUT_INVALID';
       const denied = failureState === HR_READ_STATE.ACCESS_DENIED;
+      const eosBody = error?.response?.data;
+      const eosCode = typeof eosBody?.error_code === 'string'
+        && /^[A-Z][A-Z0-9_.:-]{2,99}$/.test(eosBody.error_code)
+        ? eosBody.error_code : errorCode;
+      const eosExecution = typeof eosBody?.execution_id === 'string'
+        && /^EXEC-[A-Za-z0-9_-]{4,64}$/.test(eosBody.execution_id)
+        ? eosBody.execution_id : null;
       setHiringCommandState({
         status: (invalidPhone || invalidApplicant) ? 'INPUT_INVALID' : denied ? 'ACCESS_DENIED' : 'SOURCE_UNAVAILABLE',
         detail: invalidPhone
@@ -4125,7 +4133,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           : invalidApplicant
           ? 'Choose a currently approved role and application source, then enter the applicant’s given name, family name and valid email address. Nothing was submitted.'
           : denied
-            ? 'Python EOS denied ' + action + ' for this principal and tenant. No change is claimed.'
+            ? 'EOS denied ' + action + ' (HTTP 403 · ' + eosCode + '). '
+              + (eosExecution ? 'Reference ' + eosExecution + '. ' : '')
+              + 'The response does not identify which authorization condition failed. Verify active tenant, selected capacity and assigned permission with an authorized administrator. No change is claimed.'
           : error?.response?.status === 409 && errorCode === 'HIRING_APPROVED_REQUISITION_REQUIRED'
             ? 'Candidate intake requires an approved headcount requisition in this tenant. No candidate was created.'
             : 'Hiring source rejected or could not verify ' + action + ' (' + errorCode + '). No success is claimed; retry only after checking current source state.',
@@ -7558,7 +7568,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.63.3-HR19-CAPACITY-BOUND-CANDIDATE-INTAKE
+ * VERSION: v2.63.4-HR19-EOS-DENIAL-TRUTH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
