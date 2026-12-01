@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Calendar Connection Enrollment
- * VERSION: v1.3.0-HR21-HEADER-CALENDAR-UTILITY
+ * VERSION: v1.3.1-HR21-RENDERED-UTILITY-REPAIR
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Operator-managed Google/Microsoft calendar consent with browser PKCE,
  *   independently authenticated EOS token custody and own-principal readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCalendarConnectionEnrollment.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard overview, hrService OAuth and Python EOS.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR21-HEADER-CALENDAR-UTILITY replaces the oversized enrollment slab with an inline status control and on-demand Google/Microsoft connection and management menu; preserves exact EOS consent and error evidence.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT removes the repeated long consent disclaimer, shows short actionable status copy and preserves distinct denied/pending/verified semantics.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
+ * CHANGELOG: v1.3.1-HR21-RENDERED-UTILITY-REPAIR removes duplicated inline errors, keeps exact EOS failure in the on-demand menu and adds stable control hooks for legible styling.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-HEADER-CALENDAR-UTILITY replaces the oversized enrollment slab with an inline status control and on-demand Google/Microsoft connection and management menu; preserves exact EOS consent and error evidence.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT removes the repeated long consent disclaimer, shows short actionable status copy and preserves distinct denied/pending/verified semantics.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
  *   bound PKCE redirect and callback, source verified connections and revocation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Access/refresh tokens never enter browser; the
@@ -188,18 +188,18 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       ? (active[0].provider==='GOOGLE'?'Google connected':'Outlook connected')
       : active.length+' calendars connected';
   const statusColor=blocked?'#991b1b':active.length>0?'#166534':'#475569';
-  return <section aria-label="Interview calendar connections"
+  return <section className="hr21-calendar-utility" aria-label="Interview calendar connections"
     style={{position:'relative',minWidth:0,color:'#17324d',fontSize:12}}>
-    <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-      <strong style={{fontSize:12,color:'#17324d',fontWeight:750,
+    <div className="hr21-calendar-summary" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+      <strong className="hr21-calendar-title" style={{fontSize:12,color:'#17324d',fontWeight:750,
         textTransform:'none',letterSpacing:'normal'}}>Calendar</strong>
-      <span role="status" style={{display:'inline-flex',alignItems:'center',
+      <span className="hr21-calendar-status" role="status" style={{display:'inline-flex',alignItems:'center',
         border:'1px solid '+(blocked?'#fecaca':active.length?'#bbf7d0':'#cbd5e1'),
         background:blocked?'#fff7f7':active.length?'#f0fdf4':'#f8fafc',
         color:statusColor,WebkitTextFillColor:statusColor,
         padding:'4px 8px',borderRadius:6,fontWeight:650,lineHeight:1.25,
         textTransform:'none',letterSpacing:'normal'}}>{status}</span>
-      <button type="button" aria-expanded={expanded}
+      <button className="hr21-calendar-toggle" type="button" aria-expanded={expanded}
         aria-controls="interview-calendar-connection-options"
         onClick={()=>setExpanded(open=>!open)}
         style={{...button,minHeight:32,padding:'5px 10px',
@@ -207,18 +207,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
         {expanded?'Close':active.length?'Manage':'Connect'} <span aria-hidden="true">▾</span>
       </button>
     </div>
-    {blocked && <div role="alert" style={{marginTop:6,color:'#991b1b',
-      WebkitTextFillColor:'#991b1b',fontSize:12,fontWeight:650,
-      lineHeight:1.4,textTransform:'none',letterSpacing:'normal'}}>
-      Calendar unavailable. <button type="button"
-        onClick={()=>{setExpanded(true);reload();}}
-        disabled={locked} style={{border:0,background:'transparent',
-          color:'#17436f',WebkitTextFillColor:'#17436f',
-          textDecoration:'underline',fontWeight:700,cursor:'pointer'}}>
-          Retry
-        </button>
-    </div>}
-    {expanded && <div id="interview-calendar-connection-options"
+    {expanded && <div className="hr21-calendar-menu" id="interview-calendar-connection-options"
       role="group" aria-label="Manage interview calendars"
       style={{position:'absolute',top:'calc(100% + 7px)',right:0,zIndex:30,
         width:'min(340px,calc(100vw - 48px))',padding:12,
@@ -226,7 +215,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
         boxShadow:'0 12px 32px rgba(15,35,61,.15)',
         display:'grid',gap:9}}>
       <strong style={{color:'#17324d',fontSize:13}}>Calendar connections</strong>
-      <div style={{display:'grid',gap:6}}>
+      <div className="hr21-calendar-provider-actions" style={{display:'grid',gap:6}}>
         <button type="button" style={{...button,textAlign:'left'}}
           disabled={locked} onClick={()=>connect('GOOGLE')}>
           Connect Google Calendar
@@ -248,7 +237,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       {view.status==='VERIFIED' && active.length===0 &&
         <p role="status" style={{margin:0,color:secondary,fontSize:12}}>
           No active calendar connection verified for this principal.</p>}
-      {view.message && <p role="status"
+      {view.message && <p className="hr21-calendar-message" role={blocked?'alert':'status'}
         style={{margin:0,color:blocked?'#991b1b':'#475569',
           WebkitTextFillColor:blocked?'#991b1b':'#475569',
           fontSize:12,lineHeight:1.4,textTransform:'none',
@@ -257,7 +246,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
         style={{...button,minHeight:32,justifySelf:'start',padding:'5px 9px'}}>
         Refresh connections
       </button>
-      <small style={{color:'#475569',lineHeight:1.4,
+      <small className="hr21-calendar-explainer" style={{color:'#475569',lineHeight:1.4,
         textTransform:'none',letterSpacing:'normal'}}>
         Interview invitations and candidate responses are verified separately.
       </small>
@@ -265,7 +254,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrCalendarConnectionEnrollment.jsx
- * VERSION: v1.3.0-HR21-HEADER-CALENDAR-UTILITY
+ * VERSION: v1.3.1-HR21-RENDERED-UTILITY-REPAIR
  * AUTHORITY BOUNDARY: Authenticated Python EOS has final enrollment authority.
  * TENANT POSTURE: Exact shell principal and tenant callback binding.
  * FAIL-CLOSED POSTURE: Missing state, PKCE, source or credentials never connect.
