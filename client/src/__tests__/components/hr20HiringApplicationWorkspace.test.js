@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.10.0-HR20-STOP-PUT-GET-404
+ * VERSION: v1.10.1-HR20-MISSING-CUSTODY-STOP
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.10.0-HR20-STOP-PUT-GET-404 certifies failed and provisional upload responses never trigger speculative custody GET, with clear provider diagnostics.
+ * CHANGELOG: v1.10.1-HR20-MISSING-CUSTODY-STOP verifies a registered-custody 404 halts repeated GET and keeps the document unverified.
+ * HISTORICAL CHANGELOG: v1.10.0-HR20-STOP-PUT-GET-404 certifies failed and provisional upload responses never trigger speculative custody GET, with clear provider diagnostics.
  * HISTORICAL CHANGELOG: v1.9.1-HR20-403-EXACT-REGRESSION aligns existing evidence success/error assertions with the new explicit 403 denial state.
  * HISTORICAL CHANGELOG: v1.9.0-HR20-403-DENIAL-RETRY-CERT protects denied candidate evidence against re-upload/recheck and preserves exact EOS IAM authority.
  * HISTORICAL CHANGELOG: v1.8.3-HR20-UPLOAD-RETRY-UX-CERT protects retryable error announcements after definitive candidate-evidence PUT failure.
@@ -192,7 +193,8 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('throw uploadError;');
     expect(source).toContain("operationPhase='READBACK';");
     expect(source).toContain("const uploadPending=operationPhase==='UPLOAD' && (status===202");
-    expect(source).toContain("status:authorityDenied?'DENIED':uploadPending?'UNCERTAIN'");
+    expect(source).toContain("status:authorityDenied?'DENIED':uploadPending?'UNCERTAIN':missing?'MISSING'");
+    expect(source).toContain("candidateEvidenceState.status==='UNVERIFIED'");
     expect(source).toContain('Do not recheck an unregistered document');
     expect(source).toContain('No registered document exists');
     expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
@@ -267,7 +269,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.10.0-HR20-STOP-PUT-GET-404
+ * VERSION: v1.10.1-HR20-MISSING-CUSTODY-STOP
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
