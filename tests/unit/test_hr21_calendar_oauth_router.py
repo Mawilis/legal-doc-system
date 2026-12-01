@@ -1,11 +1,11 @@
 """TITLE: WILSY HR21 authenticated calendar enrollment source certification.
-VERSION: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY
+VERSION: v1.1.0-HR21-DIRECTOR-SELF-CALENDAR-PERMISSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Deny tenant/principal cross-binding, source replay and unsafe receipt claims.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_oauth_router.py
 COLLABORATION / OWNERSHIP: interview_calendar_oauth_router, provider and KMS registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY proves state consumption
+CHANGELOG: v1.1.0-HR21-DIRECTOR-SELF-CALENDAR-PERMISSION proves read-authorized HR Director personal calendar consent no longer borrows candidate transition authority.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY proves state consumption
     before provider exchange, public credential exclusion, and self-only reads.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque test credentials; no live OAuth.
@@ -91,6 +91,26 @@ def configure(monkeypatch):
     context=SimpleNamespace(tenant_id=TENANT,identity=SimpleNamespace(identity_id=ACTOR))
     return registry,context
 
+def test_personal_calendar_uses_hiring_read_permission_not_candidate_transition():
+    """EOS must authenticate the actor and recheck possession before self-consent.
+
+    HR Director is eligible for hiring read, not candidate transition. A
+    personal calendar connection has no candidate-stage execution rights.
+    """
+    manage=route._MANAGE
+    read=route._READ
+    assert manage is read
+    assert manage.permission_id=="hr:hiring_candidate:read"
+    assert manage.operation=="hr_hiring_candidate_read"
+    assert manage.platform_employer_permission_id == "platform_employer:hiring_candidate:read"
+    assert manage.platform_employer_operation == "platform_employer_hiring_candidate_read"
+    assert "transition" not in manage.permission_id
+    from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP
+    assert "hr:hiring_candidate:read" in ROLE_PERMISSIONS_MAP["HR_DIRECTOR"]
+    assert "hr:hiring_candidate:transition" not in ROLE_PERMISSIONS_MAP["HR_DIRECTOR"]
+    assert "platform_employer:hiring_candidate:read" in ROLE_PERMISSIONS_MAP["HR_DIRECTOR"]
+
+
 def test_start_returns_consent_url_and_no_tokens(monkeypatch):
     registry,context=configure(monkeypatch)
     result=asyncio.run(route.begin_calendar_authorization(
@@ -134,7 +154,7 @@ def test_revoke_requires_exact_authenticated_owner(monkeypatch):
     assert error.value.status_code==404
 
 # ARTIFACT: tests/unit/test_hr21_calendar_oauth_router.py
-# VERSION: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY
+# VERSION: v1.1.0-HR21-DIRECTOR-SELF-CALENDAR-PERMISSION
 # AUTHORITY BOUNDARY: Existing IAM remains a real router dependency.
 # TENANT POSTURE: No cross-principal connection reads or mutations.
 # FAIL-CLOSED POSTURE: No partial credentials or code replay accepted.
