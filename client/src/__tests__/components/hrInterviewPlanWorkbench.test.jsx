@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE
- * CHANGELOG: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE verifies submitted drafts open their next governed action before the collapsed rubric, with accessible review and exact EOS decision readback.
+ * VERSION: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT
+ * CHANGELOG: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT certifies three Senior Architect role-scoped suggestions, Other, editable notes, and no preselected business justification or unauthorized submission.
+ * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE verifies submitted drafts open their next governed action before the collapsed rubric, with accessible review and exact EOS decision readback.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify maker draft and independent checker source-readback tasks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPlanWorkbench and exact tenant HR service.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE certifies role-basis references originate only from EOS, not manual client values.
+ * CHANGELOG: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT certifies role-basis references originate only from EOS, not manual client values.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-STANDARDS-RENDERED-CERT certifies operational
  *   role plan preparation, questions, weights, submission and decision boundaries.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -99,6 +100,35 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     expect(screen.getByText(/Review role questions, scoring anchors and source evidence/).closest('details')).not.toHaveAttribute('open');
   });
 
+  it('offers three job-specific editable reasons plus Other without preselecting justification',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValueOnce([draft]);
+    mount();
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    await screen.findByText('DRAFT');
+    fireEvent.click(screen.getByRole('button',{name:'Open plan actions'}));
+    const suggestions=screen.getByRole('group',{name:'Suggested submission reasons'});
+    const buttons=Array.from(suggestions.querySelectorAll('button'));
+    expect(buttons).toHaveLength(4);
+    expect(buttons[0]).toHaveTextContent('architecture decisions and control trade-offs');
+    expect(buttons[1]).toHaveTextContent('solution reliability and operational risk');
+    expect(buttons[2]).toHaveTextContent('stakeholder communication and design accountability');
+    const reason=screen.getByLabelText('Submission reason');
+    expect(reason).toHaveValue('');
+    expect(screen.getByRole('button',{name:'Submit for approval'})).toBeDisabled();
+    fireEvent.click(buttons[1]);
+    expect(reason.value).toContain('solution reliability');
+    expect(buttons[1]).toHaveAttribute('aria-pressed','true');
+    fireEvent.change(reason,{target:{value:'Senior Architect scoring guide ready for reviewer validation'}});
+    expect(reason.value).toContain('reviewer validation');
+    fireEvent.click(screen.getByRole('button',{name:/Other · Write your own reason/}));
+    expect(reason).toHaveValue('');
+    fireEvent.change(reason,{target:{value:'Review independent role evidence criteria'}});
+    expect(screen.getByRole('button',{name:'Submit for approval'})).toBeEnabled();
+    expect(service.transitionHiringInterviewPlan).not.toHaveBeenCalled();
+  });
+
   it('allows independent checker to inspect and decide a submitted plan',async()=>{
     service.getHiringInterviewPlans.mockResolvedValueOnce([submitted])
       .mockResolvedValueOnce([approved]);
@@ -140,7 +170,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE
+ * VERSION: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
