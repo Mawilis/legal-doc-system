@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 synthetic context-bound KMS probe tests.
-VERSION: v1.0.0-HR21-KMS-ROUNDTRIP-CERT
+VERSION: v1.1.0-HR21-KMS-ERROR-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify exact crypto adapter success, tampered context rejection
 and no claims about real tokens from a synthetic round-trip.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_kms_roundtrip.py
 COLLABORATION / OWNERSHIP: interview_calendar_kms_roundtrip.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-KMS-ROUNDTRIP-CERT adds synthetic key/client,
+CHANGELOG: v1.1.0-HR21-KMS-ERROR-CERT verifies credential, authorization, expired token, wrong account and invalid ciphertext classification without leaking AWS details.\nHISTORICAL CHANGELOG: v1.0.0-HR21-KMS-ROUNDTRIP-CERT adds synthetic key/client,
 wrong-context and mandatory decryption regressions.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: No AWS calls or provider credentials.
@@ -15,9 +15,9 @@ AUTHORITY BOUNDARY: No IAM grant; crypto result cannot certify provider consent.
 FINANCIAL AUTHORITY BOUNDARY: None.
 """
 import pytest
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, NoCredentialsError
 from tools.eos.saas.hr.interview_calendar_kms_roundtrip import (
-    CalendarKmsProbeError, synthetic_roundtrip,
+    CalendarKmsProbeError, synthetic_roundtrip, classify_aws_kms_error,
 )
 
 
@@ -70,8 +70,30 @@ def test_missing_key_denied_before_any_provider_operation():
     assert fake.calls == []
 
 
+
+@pytest.mark.parametrize("aws_code,expected", [
+    ("AccessDeniedException", "CALENDAR_KMS_ACCESS_DENIED"),
+    ("ExpiredToken", "CALENDAR_AWS_SESSION_INVALID_OR_EXPIRED"),
+    ("NotFoundException", "CALENDAR_KMS_KEY_NOT_FOUND_OR_WRONG_ACCOUNT"),
+    ("InvalidCiphertextException", "CALENDAR_KMS_INVALID_CIPHERTEXT"),
+])
+def test_safe_aws_service_error_codes(aws_code, expected):
+    error = ClientError({"Error": {"Code": aws_code,
+        "Message": "sensitive account/key/identity data"}}, "DescribeKey")
+    result = classify_aws_kms_error(error)
+    assert result == expected
+    assert "sensitive" not in result
+    assert "/" not in result
+
+
+def test_absent_aws_credentials_reported_without_secrets():
+    assert classify_aws_kms_error(NoCredentialsError()) == (
+        "CALENDAR_AWS_CREDENTIALS_MISSING"
+    )
+
+
 # ARTIFACT: tests/unit/test_hr21_calendar_kms_roundtrip.py
-# VERSION: v1.0.0-HR21-KMS-ROUNDTRIP-CERT
+# VERSION: v1.1.0-HR21-KMS-ERROR-CERT
 # AUTHORITY BOUNDARY: Synthetic crypto only; no real IAM or provider claim.
 # TENANT POSTURE: No tenant records.
 # FAIL-CLOSED POSTURE: Wrong context must fail.
