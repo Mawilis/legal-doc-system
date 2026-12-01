@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT
+ * VERSION: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT certifies interview work appears immediately without empty readiness panels or redundant search under a small queue.
+ * CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
+ * HISTORICAL CHANGELOG: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT certifies interview work appears immediately without empty readiness panels or redundant search under a small queue.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT certifies focused work surface replaces the candidate queue and disallows unsaveable booking when approved plans are missing.
  * HISTORICAL CHANGELOG: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT distinguishes stage candidates from actual scheduled interviews.
  * HISTORICAL CHANGELOG: v1.12.1-HR20-INTERVIEW-STANDARDS-ONRAMP-CERT certifies the governed approved-plan onramp when no standards permit interview booking.
@@ -238,6 +239,11 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(operations).toContain('data-wilsy-interview-scheduler');
   });
 
+  it('renders canonical candidate source labels in proper case without mutating EOS source codes', () => {
+    expect(source).toContain("item.source.replaceAll('_',' ').toLowerCase().replace(/\\b\\w/g,character=>character.toUpperCase())");
+    expect(source).not.toContain("{item.source.replaceAll('_',' ').toLowerCase()}</span>");
+  });
+
   it('replaces applicant search with a focused, tenant-bound scheduling surface', () => {
     expect(source).toContain('data-testid="focused-interview-scheduler"');
     expect(source).toContain('hiringLoadedCandidates.find(row=>');
@@ -331,7 +337,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT
+ * VERSION: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
