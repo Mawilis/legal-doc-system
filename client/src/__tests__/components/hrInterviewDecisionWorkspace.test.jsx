@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.1.0-HR19-ROUND-SCORECARD-MERGED-READBACK
+ * VERSION: v1.2.0-HR19-CURRENT-ROUND-ONLY-RECOMMENDATION-TEST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
  *          selection with explicit current source, 403 and non-checker posture.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewDecisionWorkspace; hrService mock only.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR19-ROUND-SCORECARD-MERGED-READBACK verifies combined source-scoped V1 history and V2 interview-round scoring read while preserving maker/checker UX.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-TASK-FIRST-SOURCE-READBACK certifies reviewer/readback,
+ * CHANGELOG: v1.2.0-HR19-CURRENT-ROUND-ONLY-RECOMMENDATION-TEST tests reviewer recommendations only with current IRS source scorecards; V1 history is separate read-only evidence.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-ROUND-SCORECARD-MERGED-READBACK verifies combined source-scoped V1 history and V2 interview-round scoring read while preserving maker/checker UX.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-TASK-FIRST-SOURCE-READBACK certifies reviewer/readback,
  *            independent checker, non-checker and denied source boundaries.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic opaque IDs without applicant PII.
@@ -42,9 +42,12 @@ const interview = {
     starts_at:'2027-01-11T10:00:00+00:00'},
 };
 const scorecard = {
-  tenant_id:tenant,candidate_id:'CND-A',scorecard_id:'ISC-'+'F'.repeat(32),
-  candidate_revision:3,reviewer_principal_id:'manager-A',
-  fingerprint:'a'.repeat(128),
+  tenant_id:tenant,candidate_id:'CND-A',scorecard_id:'IRS-'+'F'.repeat(32),
+  candidate_revision:3,interview_id:interview.interview_id,
+  interview_revision:4,plan_id:'IAP-'+'B'.repeat(32),plan_version:1,
+  reviewer_principal_id:'manager-A',fingerprint:'a'.repeat(128),
+  scores:{role_competence:4,problem_solving:3,
+    communication:4,professional_conduct:3},
 };
 const review = {
   tenant_id:tenant,candidate_id:'CND-A',interview_id:interview.interview_id,
@@ -67,10 +70,11 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     service.getHiringInterviewSessions.mockResolvedValue({items:[interview],
       total:1,limit:100,offset:0,hasMore:false});
     service.getHiringInterviewRecommendations.mockResolvedValue({items:[]});
-    service.getHiringInterviewScorecards.mockResolvedValue({items:[scorecard],
-      total:1,limit:100,offset:0,hasMore:false});
-    service.getHiringInterviewRoundScorecards.mockResolvedValue({
+    service.getHiringInterviewScorecards.mockResolvedValue({
       items:[],total:0,limit:100,offset:0,hasMore:false,
+    });
+    service.getHiringInterviewRoundScorecards.mockResolvedValue({
+      items:[scorecard],total:1,limit:100,offset:0,hasMore:false,
     });
     service.getHiringInterviewSelection.mockRejectedValue({response:{status:404}});
   });
@@ -141,7 +145,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.1.0-HR19-ROUND-SCORECARD-MERGED-READBACK
+ * VERSION: v1.2.0-HR19-CURRENT-ROUND-ONLY-RECOMMENDATION-TEST
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
