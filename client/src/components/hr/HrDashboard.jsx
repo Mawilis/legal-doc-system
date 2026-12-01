@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS
- * CHANGELOG: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS replaces oversized static candidate dossier with compact on-demand history and source action area; no source revision/PII leakage.
+ * VERSION: v2.69.1-HR20-ROLE-TITLE-CONTRAST
+ * CHANGELOG: v2.69.1-HR20-ROLE-TITLE-CONTRAST anchors compact candidate row labels to explicit high-contrast browser ink and a stable candidate-specific selector.
+ * HISTORICAL CHANGELOG: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS replaces oversized static candidate dossier with compact on-demand history and source action area; no source revision/PII leakage.
  * HISTORICAL CHANGELOG: v2.68.0-HR20-RECRUITER-FIRST-WORKSPACE moves technical identifiers and exact reference search behind deliberate disclosure while keeping source-authenticated screening, interview and offer commands visible.
  * HISTORICAL CHANGELOG: v2.67.0-HR20-CANDIDATE-LEDGER-EVIDENCE-PANEL mounts exact-tenant immutable candidate stage-event history when a sourced application is opened.
  * HISTORICAL CHANGELOG: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH wires explicit tenant-authorized server-side candidate or requisition identity search without exposing applicant PII.
@@ -6375,12 +6376,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 }[item.stage]||{label:'Unverified stage',background:'#e2e8f0',ink:'#334155',next:null};
                 const dossierOpen = hiringFocusedCandidate?.scopeKey === tenantScopeKey
                   && hiringFocusedCandidate?.candidateId === item.candidate_id;
-                return <article key={item.candidate_id} aria-label={'Application '+item.candidate_id}
+                return <article data-hiring-candidate-row="true" key={item.candidate_id} aria-label={'Application '+item.candidate_id}
                   style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,280px),1fr))',alignItems:'center',gap:14,
                     padding:'14px 16px',border:'1px solid #d4dfeb',borderRadius:10,background:'#fff'}}>
                   <div style={{minWidth:0,display:'grid',gap:6}}>
                     <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
-                      <strong style={{fontSize:15,color:'#143351',fontWeight:750}}>
+                      <strong style={{fontSize:15,color:'#143351',WebkitTextFillColor:'#143351',fontWeight:750}}>
                         {recruitingRole?.title || 'Applicant for an existing position'}
                       </strong>
                       <span style={{border:'1px solid '+stagePresentation.ink+'55',borderRadius:6,
@@ -7772,7 +7773,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS
+ * VERSION: v2.69.1-HR20-ROLE-TITLE-CONTRAST
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
