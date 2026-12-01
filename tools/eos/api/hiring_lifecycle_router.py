@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT
+VERSION: v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY — Requires exact current interview ID/revision, IN_PROGRESS stage and active assigned panel IAM before any legacy rubric write; candidate-stage grant alone is insufficient.
   v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT mounts candidate-only interview consent behind current separate authenticated portal enrollment; no email delivery authorization is inferred.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Requires exactly source-completed, verified-current interview session before INTERVIEW-to-REFERENCE_CHECK candidate transition; recorded recommendation and selection remain independent.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Blocks candidate SELECTED transition without exact-source approved, independent, fingerprint-verified HR Director interview selection decision and completed source session.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
@@ -157,7 +158,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT"
+VERSION = "v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -249,6 +250,8 @@ class InterviewScorecardCreate(StrictModel):
     """A source-custody-backed assessment, never a hiring decision."""
 
     expected_candidate_revision: int = Field(ge=1, strict=True)
+    interview_id: str = Field(pattern=r"^IVS-[A-F0-9]{32}$")
+    expected_interview_revision: int = Field(strict=True, ge=1)
     scores: dict[str, Annotated[int, Field(strict=True, ge=1, le=5)]]
     evidence_reference: str = Field(
         pattern=r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
@@ -847,6 +850,35 @@ async def record_interview_scorecard(
         )
         if candidate.stage is not CandidateStage.INTERVIEW or candidate.revision != body.expected_candidate_revision:
             raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_STAGE_OR_REVISION_NOT_CURRENT")
+        # A general candidate-transition grant is not reviewer assignment.
+        # Bind the scoring action to the exact current interview and check
+        # every authority again inside this same snapshot transaction.
+        interview_registry = InterviewSessionRegistry(
+            database.get_collection(INTERVIEW_SESSIONS, **settings),
+            database.get_collection(INTERVIEW_SESSION_EVENTS, **settings),
+        )
+        try:
+            interview = interview_registry.get(
+                tenant_id=context.tenant_id,
+                interview_id=body.interview_id, session=tx,
+            )
+        except (InterviewSessionError, KeyError) as error:
+            raise HTTPException(status_code=404, detail="INTERVIEW_SESSION_NOT_FOUND") from error
+        if (interview["candidate_id"] != candidate_id
+            or interview["requisition_id"] != candidate.requisition_id
+            or interview["candidate_revision"] != candidate.revision
+            or interview["revision"] != body.expected_interview_revision
+            or interview["status"] != "IN_PROGRESS"):
+            raise HTTPException(status_code=409, detail="INTERVIEW_SCORING_SESSION_NOT_CURRENT")
+        if context.identity.identity_id not in interview["booking"]["panel_principal_ids"]:
+            raise HTTPException(status_code=403, detail="INTERVIEW_SCORING_PANEL_AUTHORITY_REQUIRED")
+        from tools.eos.api.interview_session_router import _verify_panel_current, InterviewBooking
+        current_booking = InterviewBooking.model_validate({
+            **interview["booking"],
+            "starts_at": interview["booking"]["starts_at"],
+            "ends_at": interview["booking"]["ends_at"],
+        })
+        _verify_panel_current(current_booking, context.tenant_id, tx)
         try:
             custody = evidence.get(
                 tenant_id=context.tenant_id, candidate_id=candidate_id,
@@ -1791,7 +1823,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT
+# VERSION: v2.20.0-HR19-PANEL-SCORECARD-WRITE-AUTHORITY
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
