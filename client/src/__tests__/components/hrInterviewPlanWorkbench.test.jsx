@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT
- * CHANGELOG: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT certifies three Senior Architect role-scoped suggestions, Other, editable notes, and no preselected business justification or unauthorized submission.
+ * VERSION: v1.4.0-HR20-NO-GOLD-TYPOGRAPHY-CERT
+ * CHANGELOG: v1.4.0-HR20-NO-GOLD-TYPOGRAPHY-CERT blocks regression of gold/amber palette, giant uppercase helper-copy, and repetitive training text in governed interview standards; enforced in the HR19 client CI suite.
+ * HISTORICAL CHANGELOG: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT certifies three Senior Architect role-scoped suggestions, Other, editable notes, and no preselected business justification or unauthorized submission.
  * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-ASSESSMENT-ACCEPTANCE verifies submitted drafts open their next governed action before the collapsed rubric, with accessible review and exact EOS decision readback.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify maker draft and independent checker source-readback tasks.
@@ -18,6 +19,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No funding or offer decision.
  */
 import React from 'react';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';
 import HrInterviewPlanWorkbench from '../../components/hr/HrInterviewPlanWorkbench.jsx';
@@ -55,10 +58,28 @@ const mount=(capacity='tenant_hr_manager',principal='manager-A')=>
   render(<HrInterviewPlanWorkbench tenantId={tenant} scopeKey={'tenant:'+principal}
     principalId={principal} capacity={capacity} approvedRoles={[role]}/>);
 
+const standardsSource=readFileSync(resolve(process.cwd(),
+  'src/components/hr/HrInterviewPlanWorkbench.jsx'),'utf8');
+const bannedGoldTokens=['#fef3c7','#92400e','#854d0e','#86540d','#fffbeb','#e6bd65'];
+const bannedCopy='Suggestions are editable drafts, not claims of completed review. Choose one or write your own reason.';
+
 describe('HR19 role-specific assessment standards workbench',()=>{
   beforeEach(()=>{
     vi.clearAllMocks();
     service.getHiringInterviewPlans.mockResolvedValue([]);
+  });
+
+  it('fails closed when pale-gold or giant uppercase interview helper text is reintroduced',()=>{
+    for(const token of bannedGoldTokens){
+      expect(standardsSource.toLowerCase(),
+        'Interview standards must not use legacy amber/gold '+token).not.toContain(token);
+    }
+    expect(standardsSource).not.toContain(bannedCopy);
+    expect(standardsSource).toContain('/* Scoped text contract:');
+    expect(standardsSource).toContain('text-transform:none !important;letter-spacing:normal !important;');
+    expect(standardsSource).toContain('font-size:12px !important;line-height:1.45 !important;');
+    expect(standardsSource).toContain('color:#334155 !important;-webkit-text-fill-color:#334155 !important;');
+    expect(standardsSource).toContain('.wilsyPlanNextAction .wilsyReasonSuggestion');
   });
 
   it('prepares job questions and requires a verified source draft before declaring success',async()=>{
@@ -170,7 +191,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT
+ * VERSION: v1.4.0-HR20-NO-GOLD-TYPOGRAPHY-CERT
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
