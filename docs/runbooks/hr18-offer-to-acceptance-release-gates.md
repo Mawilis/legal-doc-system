@@ -1,11 +1,31 @@
 # WILSY OS HR18 — Offer-to-Acceptance release gates
 
-**Version:** v1.1.0-HR18-PLATFORM-DOMAIN-SEPARATION
+**Version:** v1.2.0-HR18-FINANCE-RELEASE-GATE-EVIDENCE
 **Canonical path:** `docs/runbooks/hr18-offer-to-acceptance-release-gates.md`
 **Authority:** WILSY OS / Kennel EOS.
-**Date:** 2026-11-30.
+**Date:** 2026-12-01.
 **Tenant rule:** Headquarters and every paying tenant remain separately authorized, source-verified and audited.
 **Change:** Explicitly separate corporate and platform domains, forbid sender fallback, and preserve offline synthetic HR18 certification without domain procurement.
+
+## 2026-12-01 P0 Finance delivery and remaining release gates
+
+**Repository branch:** `eos/hr18-offer-to-acceptance-hardening-20261130` — [draft PR #474](https://github.com/Mawilis/legal-doc-system/pull/474). The earlier 2026-11-30 release-gate constraints below remain authoritative.
+
+**Implemented source boundaries:** A distinct Owner budget-preparation permission, separately assignable Finance controller approval/review capacity, exact-tenant Finance delegation, approved compensation policy, offer cost calculation in minor units, independent decision evidence, transaction-bound budget and FTE reservation, active-budget-and-delegation dispatch checks, transactional withdrawal/expiry release, and source-owned Finance My Work actions with persisted decision and queue readback. Finance cost reservation is an encumbrance, not payment. No role assignment or budget approval is fabricated for the real company.
+
+**Test scope:** Synthetic real-Mongo budget and offer decisions; concurrent double-commit denial; wrong tenant/principal, absent allocation, missing/revoked delegation, expired policy, salary band and exhausted FTE; Finance readback; anonymous HTTP denial; My Work Finance visibility and source-bound action test. A green run on an earlier commit does not certify later changes; the latest GitHub Actions exact-head verdict controls source-level acceptance. Follow the exact `WILSY Headquarters Candidate and Offer Lifecycle` run and other affected workflows for this PR head.
+
+**Authority evidence still required:** Genuine corporate and paying-tenant budget source, appropriately assigned independent Finance principal, lawful delegated mandate and company-controlled salary policies, each in EOS protected evidence custody. A budget document string or self-declared Owner status is not proof of approval.
+
+**Operational Finance exception gates:** This code does not yet demonstrate production deadline notifications/escalations across all channels, automated stale reservations reconciliation with checked source truth, or operator-certified live cross-tenant real-browser My Work decisions. Do not infer complete P0 productivity from a source-level queue and approval form.
+
+**Live legal and candidate gates:** Signed employer offer requires approved jurisdiction-specific legal terms and independently verified source evidence, signature custody, live verified sender identity, provider delivery and identity-bound candidate action. Candidate acceptance endpoint remains 503 until genuine trusted identity and signing proof is admitted. Employee admission is a separate audited command and is not executed by an accepted offer.
+
+**AWS SES verified on 2026-12-01 (af-south-1):** `wilsy.co.za` identity is `PENDING`; SES `ProductionAccessEnabled=false` and `SendingEnabled=true`. This is not a verified provider sender, cannot demonstrate delivery and must not be substituted for an unregistered platform domain. No outbound message or configuration mutation was performed during the check.
+
+**Final verdict:** Engineering implementation is not a production admission. Keep PR draft until latest-head CI, authenticated two-tenant, distinct-principal real Mongo and rendered browser proof, genuine Finance authority and legal/provider evidence all pass. No live employment, email delivery, money settlement or user admission is claimed.
+
+---
 
 ## Status: development foundation, not a production release
 
@@ -66,7 +86,7 @@ Platform configuration must require an explicitly verified identity and an indep
 
 <!--
 ARTIFACT: docs/runbooks/hr18-offer-to-acceptance-release-gates.md
-VERSION: v1.1.0-HR18-PLATFORM-DOMAIN-SEPARATION
+VERSION: v1.2.0-HR18-FINANCE-RELEASE-GATE-EVIDENCE
 AUTHORITY BOUNDARY: Test and deployment gates only; EOS owns permissions and execution.
 TENANT POSTURE: Every source and outcome stays exact-tenant.
 FAIL-CLOSED POSTURE: No delivery or employment claim without evidence.
