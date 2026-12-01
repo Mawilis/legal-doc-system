@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview calendar provider verification boundary.
-VERSION: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION
+VERSION: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify Google / Microsoft calendar free-busy and exact event custody
     without equating an EOS interview draft or queued invitation to provider delivery.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future independently authenticated interview-calendar
     orchestration worker; interview_session_registry remains canonical for HR state.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
+CHANGELOG: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES admits opaque Google/Graph calendar IDs while percent-encoding URL path components; rejects control characters and unbounded provider identities.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
     transport-injected Google/Microsoft availability and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No tokens, attendee names, emails, links or raw provider
@@ -70,6 +70,15 @@ def _identifier(value: str, code: str) -> str:
     return value
 
 
+def _calendar_id(value: object) -> str:
+    """Admit opaque provider calendar identities; URL quoting prevents path escape."""
+    if not isinstance(value, str) or not 1 <= len(value) <= 1024:
+        raise CalendarProviderError("CALENDAR_ID_INVALID")
+    if any(ord(character) < 33 or ord(character) == 127 for character in value):
+        raise CalendarProviderError("CALENDAR_ID_INVALID")
+    return value
+
+
 def _response(value: object) -> Mapping[str, object]:
     if not isinstance(value, Mapping):
         raise CalendarProviderError("CALENDAR_PROVIDER_RESPONSE_INVALID")
@@ -123,7 +132,7 @@ class CalendarProvider:
             raise CalendarProviderError("CALENDAR_WINDOW_REQUIRED")
         if not isinstance(calendar_ids, tuple) or not 1 <= len(calendar_ids) <= 12:
             raise CalendarProviderError("CALENDAR_PANEL_CALENDARS_REQUIRED")
-        calendars = tuple(_identifier(item, "CALENDAR_ID_INVALID") for item in calendar_ids)
+        calendars = tuple(_calendar_id(item) for item in calendar_ids)
         if len(set(calendars)) != len(calendars):
             raise CalendarProviderError("CALENDAR_DUPLICATE_ID")
         try:
@@ -203,7 +212,7 @@ class CalendarProvider:
         before this call. Reconcile uncertain provider failures independently.
         No candidate/attendee email or video-link payload may enter this method.
         """
-        calendar = _identifier(calendar_id, "CALENDAR_ID_INVALID")
+        calendar = _calendar_id(calendar_id)
         if not isinstance(window, CalendarWindow):
             raise CalendarProviderError("CALENDAR_WINDOW_REQUIRED")
         if not isinstance(correlation, str) or not re.fullmatch(r"[0-9a-f]{64}", correlation):
@@ -265,7 +274,7 @@ class CalendarProvider:
         current panel free-busy, and independently authorize replacement.
         On ambiguous PATCH response, do not repeat it; reconcile by provider GET.
         """
-        calendar = _identifier(calendar_id, "CALENDAR_ID_INVALID")
+        calendar = _calendar_id(calendar_id)
         if not isinstance(event_id, str) or not 1 <= len(event_id) <= 1024:
             raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_INVALID")
         if not isinstance(prior_window, CalendarWindow) or not isinstance(next_window, CalendarWindow):
@@ -319,7 +328,7 @@ class CalendarProvider:
         caller must independently re-read authoritative provider absence
         after DELETE; a successful HTTP response is not durable EOS truth.
         """
-        calendar = _identifier(calendar_id, "CALENDAR_ID_INVALID")
+        calendar = _calendar_id(calendar_id)
         if not isinstance(event_id, str) or not 1 <= len(event_id) <= 1024:
             raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_INVALID")
         if not isinstance(correlation, str) or not re.fullmatch(r"[0-9a-f]{64}", correlation):
@@ -349,7 +358,7 @@ class CalendarProvider:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_provider.py
-# VERSION: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION
+# VERSION: v1.1.1-HR21-OPAQUE-PROVIDER-CALENDAR-IDENTITIES
 # AUTHORITY BOUNDARY: No externally authenticated provider call without caller.
 # TENANT POSTURE: Opaque correlation; exact-tenant admission performed by caller.
 # FAIL-CLOSED POSTURE: No calendar confirmed without exact event readback.
