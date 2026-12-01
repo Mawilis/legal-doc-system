@@ -73,15 +73,12 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     });
     const questions=screen.getAllByLabelText('Role-related question *');
     questions.forEach((node,i)=>fireEvent.change(node,{target:{value:rubric[i].question}}));
-    const anchors=[
-      ['Score 1 · Below expected *','1'],
-      ['Score 3 · Meets expected *','3'],
-      ['Score 5 · Exceptional evidence *','5'],
-    ];
-    for(const [label,key] of anchors){
-      screen.getAllByLabelText(label).forEach((node,i)=>fireEvent.change(node,{
-        target:{value:rubric[i].anchors[key]},
-      }));
+    for(const key of ['1','3','5']){
+      for(const [index,label] of ['Role competence','Problem solving','Communication','Professional conduct'].entries()){
+        const panel=screen.getByLabelText(label+' score '+key+' anchor');
+        panel.closest('details').open=true;
+        fireEvent.change(panel,{target:{value:rubric[index].anchors[key]}});
+      }
     }
     fireEvent.click(screen.getByRole('button',{name:'Save interview plan draft'}));
     await waitFor(()=>expect(service.createHiringInterviewPlan).toHaveBeenCalledWith(
