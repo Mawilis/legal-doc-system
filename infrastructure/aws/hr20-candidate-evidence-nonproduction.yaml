@@ -1,0 +1,281 @@
+# TITLE: WILSY HR20 Candidate Evidence Nonproduction S3/KMS Custody
+# VERSION: v1.0.0-HR20-EVIDENCE-CUSTODY-ACTIVATION
+# AUTHORITY: WILSY OS Core Governance / Platform Infrastructure
+# EPITOME: Deployed isolated encrypted candidate-document custody and least-privilege ECS task role.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infrastructure/aws/hr20-candidate-evidence-nonproduction.yaml
+# COLLABORATION / OWNERSHIP: tools/eos/api/candidate_evidence_upload_router.py and tools/eos/saas/hr/candidate_evidence_s3_storage_adapter.py
+# CERTIFICATION / UPDATE DATE: 2026-12-01
+# CHANGELOG: v1.0.0-HR20-EVIDENCE-CUSTODY-ACTIVATION creates private versioned S3 bucket, separate SSE-KMS key and exact-path ECS task authority.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Public access blocked, TLS only, least-privilege object actions and KMS through S3; no public upload grant.
+# TENANT BOUNDARY: Opaque object keys and EOS tenant IAM/Mongo custody enforce exact tenant authorization; bucket itself is shared physical infrastructure.
+# AUTHORITY BOUNDARY: IAM role must only be bound to an authorized EOS ECS task, never the browser or operator; no application authentication bypass.
+# FINANCIAL AUTHORITY BOUNDARY: Customer-managed KMS key and storage are billable; this source describes deployed nonproduction infrastructure only.
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "WILSY HR20 nonproduction encrypted candidate evidence custody and isolated ECS task identity",
+  "Resources": {
+    "CandidateEvidenceKmsKey": {
+      "Type": "AWS::KMS::Key",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Description": "WILSY HR20 S3 candidate evidence custody, separated from applicant profile encryption",
+        "EnableKeyRotation": true,
+        "PendingWindowInDays": 30,
+        "KeyPolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "DelegateIAMKeyUseWithinAccount",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::121014832643:root"
+              },
+              "Action": "kms:*",
+              "Resource": "*"
+            }
+          ]
+        }
+      }
+    },
+    "CandidateEvidenceKeyAlias": {
+      "Type": "AWS::KMS::Alias",
+      "Properties": {
+        "AliasName": "alias/wilsy/hr20-candidate-evidence",
+        "TargetKeyId": {
+          "Ref": "CandidateEvidenceKmsKey"
+        }
+      }
+    },
+    "CandidateEvidenceBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BucketName": "wilsy-hr20-candidate-evidence-121014832643-af-south-1",
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "aws:kms",
+                "KMSMasterKeyID": {
+                  "Fn::GetAtt": [
+                    "CandidateEvidenceKmsKey",
+                    "Arn"
+                  ]
+                }
+              },
+              "BucketKeyEnabled": false
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "Application",
+            "Value": "WILSY-OS"
+          },
+          {
+            "Key": "Environment",
+            "Value": "nonproduction"
+          },
+          {
+            "Key": "DataClass",
+            "Value": "protected-candidate-evidence"
+          }
+        ]
+      }
+    },
+    "TransportPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "CandidateEvidenceBucket"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "DenyInsecureTransport",
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1",
+                "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1/*"
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "CandidateEvidenceTaskRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "wilsy-hr20-eos-task-nonproduction",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "121014832643"
+                },
+                "ArnLike": {
+                  "aws:SourceArn": "arn:aws:ecs:af-south-1:121014832643:*"
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "hr20-candidate-evidence-only",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "CandidateEvidenceBucketDiscovery",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket",
+                    "s3:ListBucketMultipartUploads",
+                    "s3:ListBucketVersions"
+                  ],
+                  "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1",
+                  "Condition": {
+                    "StringLike": {
+                      "s3:prefix": [
+                        "hr-candidate-evidence/v1/*",
+                        "hr-candidate-evidence/v1/"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Sid": "ApplicantObjectCustody",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:GetObject",
+                    "s3:GetObjectVersion",
+                    "s3:AbortMultipartUpload",
+                    "s3:ListMultipartUploadParts"
+                  ],
+                  "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1/hr-candidate-evidence/v1/*"
+                },
+                {
+                  "Sid": "KmsViaS3ForCandidateEvidenceOnly",
+                  "Effect": "Allow",
+                  "Action": [
+                    "kms:GenerateDataKey",
+                    "kms:Decrypt",
+                    "kms:DescribeKey"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "CandidateEvidenceKmsKey",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "kms:ViaService": "s3.af-south-1.amazonaws.com"
+                    },
+                    "StringLike": {
+                      "kms:EncryptionContext:aws:s3:arn": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1/hr-candidate-evidence/v1/*"
+                    }
+                  }
+                },
+                {
+                  "Sid": "ReadBucketSecurityConfiguration",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetBucketLocation",
+                    "s3:GetBucketVersioning",
+                    "s3:GetBucketPublicAccessBlock",
+                    "s3:GetEncryptionConfiguration",
+                    "s3:GetBucketPolicy"
+                  ],
+                  "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1"
+                },
+                {
+                  "Sid": "BucketRegionLookup",
+                  "Effect": "Allow",
+                  "Action": "s3:GetBucketLocation",
+                  "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1"
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Environment",
+            "Value": "nonproduction"
+          },
+          {
+            "Key": "Application",
+            "Value": "WILSY-OS"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "CandidateEvidenceBucketName": {
+      "Value": {
+        "Ref": "CandidateEvidenceBucket"
+      }
+    },
+    "CandidateEvidenceKeyArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "CandidateEvidenceKmsKey",
+          "Arn"
+        ]
+      }
+    },
+    "EosCandidateEvidenceTaskRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "CandidateEvidenceTaskRole",
+          "Arn"
+        ]
+      }
+    }
+  }
+}
+# ARTIFACT: infrastructure/aws/hr20-candidate-evidence-nonproduction.yaml
+# VERSION: v1.0.0-HR20-EVIDENCE-CUSTODY-ACTIVATION
+# AUTHORITY BOUNDARY: Deployment role is not a Mac or browser credential; governed EOS runtime binding required.
+# TENANT POSTURE: EOS exact tenant authorization and durable custody remain mandatory.
+# FAIL-CLOSED POSTURE: Missing provider, credentials, authorization or storage verification never registers candidate custody.
+# FINANCIAL EXECUTION AUTHORITY: No financial execution; paid KMS and S3 capacity are infrastructure costs.
+# END OF WILSY OS SOVEREIGN ARTIFACT
