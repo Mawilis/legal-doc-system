@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.18.0-HR19-INTERVIEW-EXIT-GATE
+VERSION: v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.18.0-HR19-INTERVIEW-EXIT-GATE — Requires exactly source-completed, verified-current interview session before INTERVIEW-to-REFERENCE_CHECK candidate transition; recorded recommendation and selection remain independent.\n  v2.18.0-HR19-INTERVIEW-EXIT-GATE — Blocks candidate SELECTED transition without exact-source approved, independent, fingerprint-verified HR Director interview selection decision and completed source session.\n  v2.18.0-HR19-INTERVIEW-EXIT-GATE — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
+  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT mounts candidate-only interview consent behind current separate authenticated portal enrollment; no email delivery authorization is inferred.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Requires exactly source-completed, verified-current interview session before INTERVIEW-to-REFERENCE_CHECK candidate transition; recorded recommendation and selection remain independent.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Blocks candidate SELECTED transition without exact-source approved, independent, fingerprint-verified HR Director interview selection decision and completed source session.\n  v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT — Includes separately authorized interview-session scheduling, tenant-scoped reads and revision-controlled transitions. No panel IAM bypass, invitation delivery claim, hiring selection or financial authority.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
   HISTORICAL v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
@@ -75,6 +75,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as INTERVIEW_SESSION_EVENTS,
 )
 from tools.eos.api.interview_session_router import router as interview_session_router
+from tools.eos.api.interview_candidate_portal_router import router as interview_candidate_portal_router
 from tools.eos.api.offer_finance_router import router as offer_finance_router
 from tools.eos.api.candidate_offer_portal_router import router as candidate_offer_portal_router
 from tools.eos.api.offer_bulk_preflight_router import router as offer_bulk_preflight_router
@@ -156,7 +157,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.18.0-HR19-INTERVIEW-EXIT-GATE"
+VERSION = "v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1784,12 +1785,13 @@ router.include_router(offer_pre_dispatch_withdrawal_router)
 router.include_router(offer_reconciled_expiration_router)
 router.include_router(offer_post_dispatch_rescission_router)
 router.include_router(interview_session_router)
+router.include_router(interview_candidate_portal_router)
 
 __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.18.0-HR19-INTERVIEW-EXIT-GATE
+# VERSION: v2.19.0-HR19-CANDIDATE-CONTACT-CONSENT-MOUNT
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
