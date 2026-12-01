@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT
+ * VERSION: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
+ * CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
@@ -953,6 +953,29 @@ export const completeHiringCalendarAuthorization = async (
 /**
  * @description Read one exact own-principal connection without token disclosure.
  */
+/**
+ * @description Discover only EOS-authorized own-principal calendar connections.
+ */
+export const listHiringCalendarConnections = async (tenantId,principalId) => {
+  const tenant=requireTenantScope(tenantId);
+  const response=await api.get('/hr/hiring/calendar-connections',
+    {headers:{'X-Tenant-ID':tenant}});
+  const page=response?.data;
+  if(!page || page.scope!=='OWN_CURRENT_TENANT_CALENDARS'
+    || page.limit!==20 || typeof page.has_more!=='boolean'
+    || !Array.isArray(page.items) || page.items.length>20
+    || page.items.some(row=>row.tenant_id!==tenant
+      || row.principal_id!==principalId
+      || !/^CCN-[A-F0-9]{32}$/.test(row.connection_id||'')
+      || !['GOOGLE','MICROSOFT'].includes(row.provider)
+      || !['ACTIVE','REVOKED'].includes(row.status)
+      || !Number.isSafeInteger(row.revision) || row.revision<1
+      || row.access_token || row.refresh_token || row.ciphertext)) {
+    throw createHrTransportError('HR_CALENDAR_CONNECTIONS_PAGE_INVALID',502);
+  }
+  return page;
+};
+
 export const getHiringCalendarConnection = async (
   connectionId,tenantId,principalId,
 ) => {
@@ -1876,7 +1899,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT
+ * VERSION: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
