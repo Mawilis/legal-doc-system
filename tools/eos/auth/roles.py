@@ -1,5 +1,6 @@
 """
-CHANGELOG: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE adds separately assignable corporate verification-review possession to a non-Founder reviewer; no principal, employee or permission assignment is created.
+CHANGELOG: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE adds separate employer budget maker and independently assignable Finance review/authorization role, without any assignment or payment grant.
+HISTORICAL CHANGELOG: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE adds separately assignable corporate verification-review possession to a non-Founder reviewer; no principal, employee or permission assignment is created.
 CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-POSSESSION adds separately assignable corporate-evidence read/upload vocabulary for canonical WILSY Owner only; immutable Founder designation and actual assignment remain mandatory.
 CHANGELOG: v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION adds headcount read/decide static possession to the existing Owner role, limited to the canonical platform-employer IAM pair and independently verified active Founder designation; no new role assignment or customer tenant grant.
 CHANGELOG: v1.60.1-ORGANIZATION-READ-ROLE-ELIGIBILITY adds exact separate organization proposal read eligibility to HR Manager and HR Director, with independent active assignment still required.
@@ -17,7 +18,7 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE
+VERSION: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -516,6 +517,14 @@ for _hr_role_name in (
 
 
 # Headcount governance separates requisition initiation from decision authority.
+# HR18 separates budget maker, Finance controller, and hiring checker.
+# These static grants never assign the role to a principal.
+ROLE_PERMISSIONS_MAP["TENANT_OWNER"].append("hr:offer_budget:prepare")
+ROLE_PERMISSIONS_MAP["OFFER_FINANCE_CONTROLLER"] = [
+    "hr:offer_budget:authorize",
+    "hr:offer_finance:review",
+]
+
 ROLE_PERMISSIONS_MAP["HR_MANAGER"].append("hr:headcount_requisition:create")
 ROLE_PERMISSIONS_MAP["HR_MANAGER"].append("hr:headcount_requisition:read")
 ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend([
@@ -848,7 +857,7 @@ ROLE_PERMISSIONS_MAP["PROJECTS_PARTICIPANT_CONTRIBUTOR"] = [
 ]
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE
+# VERSION: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
