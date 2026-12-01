@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH
- * CHANGELOG: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH wires explicit tenant-authorized server-side candidate or requisition identity search without exposing applicant PII.
+ * VERSION: v2.67.0-HR20-CANDIDATE-LEDGER-EVIDENCE-PANEL
+ * CHANGELOG: v2.67.0-HR20-CANDIDATE-LEDGER-EVIDENCE-PANEL mounts exact-tenant immutable candidate stage-event history when a sourced application is opened.
+ * HISTORICAL CHANGELOG: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH wires explicit tenant-authorized server-side candidate or requisition identity search without exposing applicant PII.
  * HISTORICAL CHANGELOG: v2.65.2-HR20-INTERVIEW-QUEUE-FILTER-ISOLATION restricts work-queue facets to pipeline mode, preventing a stale selected/active facet from hiding authorized interview rows.
  * HISTORICAL CHANGELOG: v2.65.1-HR20-ROLE-SEARCH-INITIALIZATION-REPAIR places verified approved-role projection ahead of render-time candidate search to prevent temporal-dead-zone failures.
  * HISTORICAL CHANGELOG: v2.65.0-HR20-APPLICATION-OPERATING-WORKSPACE connects a task-first candidate work queue, role-aware search, accessible stage facets, and expandable source-backed application dossiers with interview decisions and offer actions.
@@ -212,6 +213,7 @@ import BusinessActivityContextWorkspace from './BusinessActivityContextWorkspace
 import OrganizationAssignmentWorkspace from './OrganizationAssignmentWorkspace.jsx';
 import HrOnboardingPreparationWorkspace from './HrOnboardingPreparationWorkspace.jsx';
 import HrInterviewOperationsWorkspace from './HrInterviewOperationsWorkspace.jsx';
+import HrCandidateActivityTimeline from './HrCandidateActivityTimeline.jsx';
 import HrInterviewScoreInput from './HrInterviewScoreInput.jsx';
 import HrApplicantPhoneField, {normalizeApplicantPhone} from './HrApplicantPhoneField.jsx';
 import HrInterviewPlanWorkbench from './HrInterviewPlanWorkbench.jsx';
@@ -6434,6 +6436,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       </div>)}
                     </dl>
                     <p style={{fontSize:12,color:'#405a76',lineHeight:1.5}}>Protected applicant identity remains in encrypted EOS custody. This workspace shows only the candidate fields authorized by the current listing; it does not expose names, personal communications, or unverified activity.</p>
+                    <HrCandidateActivityTimeline tenantId={tenantId} scopeKey={tenantScopeKey} candidate={item}/>
                     {item.stage==='SELECTED' && <button type="button" onClick={()=>changeTab('offers')}
                       style={{justifySelf:'start',padding:'9px 13px',minHeight:40,borderRadius:8,border:'1px solid #a9bed5',background:'#fff',color:'#173c70',fontWeight:700}}>Open offer workbench</button>}
                     {['DECLINED','WITHDRAWN'].includes(item.stage) && <p role="status" style={{color:'#991b1b',fontSize:13}}>This application is closed at the source-reported stage. No further stage command is offered.</p>}
@@ -7758,7 +7761,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.66.0-HR20-AUTHORIZED-CANDIDATE-REFERENCE-SEARCH
+ * VERSION: v2.67.0-HR20-CANDIDATE-LEDGER-EVIDENCE-PANEL
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
