@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE
+ * VERSION: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
+ * CHANGELOG: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER supports source-verified panel principal inputs, non-authorizing suggestions and safely prefilled reschedules.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
  *            candidate-bound appointment composer and revision-checked action
  *            register with exact EOS readback, source errors and scope resets.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -42,7 +42,7 @@ const tones = {
 };
 const initialForm = {
   interview_type: 'STRUCTURED', channel: 'VIDEO', location_reference: '',
-  starts_at: '', ends_at: '', competency_codes: 'role_competence,problem_solving,communication,professional_conduct',
+  starts_at: '', ends_at: '', panel_principals: '', competency_codes: 'role_competence,problem_solving,communication,professional_conduct',
 };
 
 const localDateTime = value => {
@@ -93,6 +93,7 @@ export default function HrInterviewOperationsWorkspace({
     setActiveId('');
     setExpanded(false);
     setEditMode(false);
+    setForm({...initialForm, panel_principals: principalId || ''});
     commandKey.current = null;
     if (!allowed) return undefined;
     hrService.getHiringInterviewSessions(candidateId, tenantId)
@@ -121,6 +122,10 @@ export default function HrInterviewOperationsWorkspace({
 
   const booking = () => {
     const codes = form.competency_codes.split(',').map(value => value.trim()).filter(Boolean);
+    const panel = form.panel_principals.split(',').map(value => value.trim()).filter(Boolean);
+    if (!panel.length || panel.length > 12 || panel.length !== new Set(panel).size) {
+      throw new Error('Choose 1–12 distinct authorized interviewer principal IDs.');
+    }
     if (!form.starts_at || !form.ends_at || !form.location_reference.trim()
         || codes.length < 1 || new Set(codes).size !== codes.length) {
       throw new Error('Complete the interview date, location and competencies.');
@@ -134,7 +139,7 @@ export default function HrInterviewOperationsWorkspace({
       interview_type: form.interview_type, channel: form.channel,
       location_reference: form.location_reference.trim(),
       starts_at: start.toISOString(), ends_at: end.toISOString(),
-      panel_principal_ids: [principalId], competency_codes: codes,
+      panel_principal_ids: panel, competency_codes: codes,
     };
   };
 
@@ -253,6 +258,12 @@ export default function HrInterviewOperationsWorkspace({
           onChange={e => setForm(v => ({...v,location_reference:e.target.value}))}
           placeholder="Office / approved meeting reference"/>
       </label>
+      <label style={{fontSize:13,color:ink}}>Authorized interviewer principal IDs
+        <input required style={field} value={form.panel_principals}
+          onChange={e => {setForm(v => ({...v,panel_principals:e.target.value}));commandKey.current=null;}}
+          placeholder="Principal ID, separated by commas"/>
+        <small style={{display:'block',color:'#526780'}}>Each interviewer must have active tenant membership, matching HR capacity and an independently held IAM grant. This field grants no access.</small>
+      </label>
       <label style={{fontSize:13,color:ink}}>Competencies (comma-separated codes)
         <input required style={field} value={form.competency_codes}
           onChange={e => setForm(v => ({...v,competency_codes:e.target.value}))}/>
@@ -288,7 +299,7 @@ export default function HrInterviewOperationsWorkspace({
       {message && <p role="status" style={{padding:10,borderRadius:7,background:'#e8eff8',color:'#193653'}}>{message}</p>}
       {expanded && <form onSubmit={create} style={{display:'grid',gap:12}}>
         {formFields}
-        <p style={{fontSize:12,color:'#526780'}}>Current authenticated principal is the only admitted reviewer until independent panel membership verification is available. Booking does not send an invitation.</p>
+        <p style={{fontSize:12,color:'#526780'}}>EOS independently verifies each assigned reviewer against current tenant membership, capacity and IAM authority. Booking does not send an invitation.</p>
         <button type="submit" disabled={busy || status !== 'VERIFIED'}
           style={{...button,background:'#173c70',color:'#fff',justifySelf:'start'}}>
           {busy ? 'Saving…' : 'Save interview draft'}
@@ -328,6 +339,8 @@ export default function HrInterviewOperationsWorkspace({
                   location_reference: record.booking.location_reference || '',
                   starts_at: localDateTime(record.booking.starts_at),
                   ends_at: localDateTime(record.booking.ends_at),
+                  panel_principals: Array.isArray(record.booking.panel_principal_ids)
+                    ? record.booking.panel_principal_ids.join(',') : '',
                   competency_codes: Array.isArray(record.booking.competency_codes)
                     ? record.booking.competency_codes.join(',') : '',
                 });
@@ -366,7 +379,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE
+ * VERSION: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
