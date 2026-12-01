@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT
+ * VERSION: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
+ * CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
+ * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
  * HISTORICAL CHANGELOG: v1.26.1-HR19-NAMED-OFFER-READ-EXPORT exposes the existing exact-tenant offers reader to the onboarding preparation workspace, without changing EOS routes or IAM.
  * HISTORICAL CHANGELOG: v1.26.0-HR19-ROUND-SCORECARD-TRANSPORT adds exact interview-round scoring, sealed readback and page transport tied to approved plan and assigned reviewer.\n * CHANGELOG: v1.25.0-HR19-APPROVED-INTERVIEW-PLAN-TRANSPORT transports source-issued requisition interview plans, exact tenant plan readback and independent maker/checker commands.\n * CHANGELOG:
@@ -1149,6 +1150,7 @@ export const uploadHiringCandidateEvidence = async (
     const response = await api.put(endpoint, file, {
       headers: {
         'X-Tenant-ID': scopedTenantId,
+        'Content-Type': mediaType,
         'X-Evidence-Media-Type': mediaType,
         'X-Evidence-Filename': originalFilename,
         'X-Evidence-Kind': evidenceKind,
@@ -1156,6 +1158,15 @@ export const uploadHiringCandidateEvidence = async (
       },
     });
     const receipt = response?.data;
+    // EOS may respond 202 when S3 provider custody is uncertain. A provisional
+    // write is not a successful upload receipt; preserve 202 so the caller
+    // reconciles the *same* version instead of replacing this with a 502.
+    if (response?.status === 202) {
+      throw createHrTransportError(
+        typeof receipt?.detail === 'string' ? receipt.detail : 'CANDIDATE_EVIDENCE_UPLOAD_UNCERTAIN',
+        202,
+      );
+    }
     if (
       receipt?.status !== 'CUSTODY_REGISTERED' || receipt?.custody_registered !== true
       || receipt?.candidate_id !== candidateId || receipt?.evidence_id !== evidenceId
@@ -1732,7 +1743,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT
+ * VERSION: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
