@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 Interview Calendar Provider Isolation Certificate.
-VERSION: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT
+VERSION: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise deterministic provider contracts without OAuth credentials,
     live internet, real candidate identity or fabricated scheduling.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_interview_calendar_provider.py
 COLLABORATION / OWNERSHIP: interview_calendar_provider and HR19 workflow CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT tests Graph opaque calendar identity URL quoting and rejects control/newline provider IDs.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
+CHANGELOG: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT asserts real Python HTTP transport pins hosts/routes, isolates OAuth bearer tokens, disallows redirects/headers and never emits credentials.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT tests Graph opaque calendar identity URL quoting and rejects control/newline provider IDs.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
     Google/Graph freebusy and event readback positive/negative trust.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque values, no OAuth, PII or network.
@@ -14,11 +14,13 @@ TENANT BOUNDARY: Provider bridge must never create authorization.
 AUTHORITY BOUNDARY: Cannot equate calendar event readback with interview admission.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
-from datetime import timedelta
+import io
+import json
+from urllib.request import Request
 import pytest
 
 from tools.eos.saas.hr.interview_calendar_provider import (
-    CalendarProvider, CalendarProviderError, CalendarWindow,
+    CalendarProvider, CalendarProviderError, CalendarWindow, AuthenticatedCalendarHTTPTransport,
 )
 
 WINDOW = CalendarWindow("2026-12-10T08:00:00+02:00",
@@ -267,8 +269,70 @@ def test_google_cancellation_issues_no_attendee_notifications():
     assert "sendUpdates=none" in calls[1][1]
 
 
+class FakeHTTPResponse:
+    def __init__(self,payload):
+        self._response=io.BytesIO(json.dumps(payload).encode("utf-8"))
+    def read(self,count):
+        return self._response.read(count)
+    def __enter__(self):
+        return self
+    def __exit__(self,*args):
+        return False
+
+
+class FakeHTTP:
+    def __init__(self):
+        self.calls=[]
+    def open(self,request: Request,timeout: int):
+        self.calls.append((request,timeout))
+        return FakeHTTPResponse({"calendars":{"reviewer@example.invalid":{"busy":[]}}})
+
+
+def test_real_http_transport_pin_and_bearer_private():
+    fake=FakeHTTP()
+    t=AuthenticatedCalendarHTTPTransport(provider="GOOGLE",
+        access_token="synthetic-secret-never-in-results",opener=fake)
+    result=CalendarProvider(provider="GOOGLE",transport=t).check_availability(
+        calendar_ids=("reviewer@example.invalid",),window=WINDOW)
+    assert result["status"]=="FREE_VERIFIED_AT_CHECK"
+    request,timeout=fake.calls[0]
+    assert request.full_url=="https://www.googleapis.com/calendar/v3/freeBusy"
+    assert timeout==10
+    assert request.get_header("Authorization")=="Bearer synthetic-secret-never-in-results"
+    assert "synthetic-secret" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("url",[
+    "http://www.googleapis.com/calendar/v3/freeBusy",
+    "https://evil.example/calendar/v3/freeBusy",
+    "https://www.googleapis.com/calendar/v3/calendars/x/acl",
+    "https://www.googleapis.com/calendar/v3/freeBusy?sendUpdates=all",
+    "https://www.googleapis.com@evil.example/calendar/v3/freeBusy",
+    "https://www.googleapis.com/calendar/v3/calendars/%2e%2e/events",
+])
+def test_http_transport_rejects_untrusted_hosts_routes_and_queries(url):
+    fake=FakeHTTP()
+    transport=AuthenticatedCalendarHTTPTransport(provider="GOOGLE",
+        access_token="synthetic-secret",opener=fake)
+    with pytest.raises(CalendarProviderError):
+        transport("POST",url,body={})
+    assert fake.calls==[]
+
+
+def test_http_transport_never_allows_token_override_or_unsupported_method():
+    fake=FakeHTTP()
+    transport=AuthenticatedCalendarHTTPTransport(provider="GOOGLE",
+        access_token="synthetic-secret",opener=fake)
+    with pytest.raises(CalendarProviderError):
+        transport("POST","https://www.googleapis.com/calendar/v3/freeBusy",
+                  body={},headers={"Authorization":"another-token"})
+    with pytest.raises(CalendarProviderError):
+        transport("PUT","https://www.googleapis.com/calendar/v3/freeBusy",body={})
+    assert fake.calls==[]
+
+
 # ARTIFACT: tests/unit/test_hr21_interview_calendar_provider.py
-# VERSION: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT
+# VERSION: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT
 # AUTHORITY BOUNDARY: Synthetic verified provider semantics only, not OAuth or live.
 # TENANT POSTURE: No live candidate or real calendar data.
 # FAIL-CLOSED POSTURE: Network, missing IDs and spoofed readbacks denied.
