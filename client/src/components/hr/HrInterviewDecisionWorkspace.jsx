@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS
+ * VERSION: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: HrDashboard, exact-tenant hrService and EOS
  *                           interview evidence/decision router.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
+ * CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
  *            stage-aware reviewer and checker tasks with immutable proof readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque candidate/scorecard references only;
@@ -120,14 +120,13 @@ export default function HrInterviewDecisionWorkspace({
       if (!source) throw new Error('Interview not part of the current candidate source.');
       const requests = [
         hrService.getHiringInterviewRecommendations(candidateId, nextId, tenantId),
-        ...(candidate.stage === 'INTERVIEW'
-          ? [hrService.getHiringInterviewScorecards(candidateId, tenantId,
-              {limit:100,offset:0})] : []),
+        hrService.getHiringInterviewScorecards(candidateId, tenantId,
+          {limit:100,offset:0}),
       ];
       const results = await Promise.all(requests);
       if (generation !== fence.current) return;
       setReviews(results[0].items);
-      setScorecards(candidate.stage === 'INTERVIEW' ? results[1].items : []);
+      setScorecards(results[1].items);
       let prior = null;
       if (source.status === 'COMPLETED') {
         try {
@@ -278,6 +277,56 @@ export default function HrInterviewDecisionWorkspace({
             {selection.decision==='APPROVE'?'Selection approved · verified':'Selection rejected · verified'}
           </span>}
         </div>
+        {state==='VERIFIED' && reviews.length>0 &&
+          <section aria-label="Interview scores by reviewer" style={{display:'grid',gap:10}}>
+            <strong style={{fontSize:13,color:ink}}>Verified interview scorecards</strong>
+            {reviews.filter(row=>isChecker||currentReviewerRecommendation||
+              row.reviewer_principal_id===principalId).map(review=>{
+              const card=scorecards.find(x=>x.scorecard_id===review.scorecard_id
+                && x.candidate_id===candidateId
+                && x.candidate_revision===review.candidate_revision
+                && x.reviewer_principal_id===review.reviewer_principal_id
+                && x.fingerprint===review.scorecard_fingerprint);
+              return <div key={review.recommendation_id} style={{
+                background:'#fff',padding:12,border:'1px solid #ccd9e9',borderRadius:9,
+                display:'grid',gap:10,
+              }}>
+                <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+                  <strong style={{fontSize:12,color:ink}}>Reviewer {review.reviewer_principal_id}</strong>
+                  <span style={{fontSize:11,color:'#455d75'}}>Interview evidence · {review.recommendation}</span>
+                </div>
+                {card ? [
+                  ['role_competence','Role competence'],
+                  ['problem_solving','Problem solving'],
+                  ['communication','Communication'],
+                  ['professional_conduct','Professional conduct'],
+                ].map(([field,label])=>{
+                  const n=card.scores?.[field];
+                  if (!Number.isInteger(n)||n<1||n>5) return null;
+                  return <div key={field} style={{display:'grid',gap:5}}>
+                    <div style={{display:'flex',justifyContent:'space-between',fontSize:12,
+                      gap:8,color:ink}}>
+                      <span>{label}</span><strong>{n} / 5</strong>
+                    </div>
+                    <div aria-label={label+': '+n+' out of 5'} role="img"
+                      style={{display:'flex',gap:4,height:9}}>
+                      {[1,2,3,4,5].map(step=><span key={step} style={{flex:1,
+                        borderRadius:3,background:step<=n
+                          ? n>=4?'#18734a':n===3?'#285990':'#a35a1b'
+                          :'#dbe5ef'}}/>)}
+                    </div>
+                  </div>;
+                }):<p style={{fontSize:12,color:'#9b3c2e'}}>
+                  Scorecard evidence not available on the current authorized page.
+                  No rating is inferred.
+                </p>}
+              </div>;
+            })}
+            <p style={{fontSize:11,color:'#52677b'}}>
+              Scores are source-verified interview evidence, not a hiring percentage.
+              A separate authorized HR Director records the selection decision.
+            </p>
+          </section>}
         <div style={{display:'grid',gap:5}}>
           {reviews.map(row=><div key={row.recommendation_id}
             style={{fontSize:12,color:ink,padding:'7px 9px',background:'#fff',
@@ -355,7 +404,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS
+ * VERSION: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
