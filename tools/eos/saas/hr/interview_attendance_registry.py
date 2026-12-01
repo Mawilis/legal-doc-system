@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview panel attendance and acknowledgement registry.
-VERSION: v1.0.0-HR19-AUTHENTICATED-PANEL-ATTENDANCE
+VERSION: v1.1.0-HR19-RESCHEDULED-ATTENDANCE-REVISION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist a current assigned panel member's own confirmed, declined,
     attended or no-show evidence without asserting candidate RSVP or delivery.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Interview API, independently authenticated reviewer,
     current panel-assignment and session-state sources.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-AUTHENTICATED-PANEL-ATTENDANCE adds revisioned exact-tenant
+CHANGELOG: v1.1.0-HR19-RESCHEDULED-ATTENDANCE-REVISION requires fresh reviewer attendance for each rescheduled interview revision; old confirmations never carry forward.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHENTICATED-PANEL-ATTENDANCE adds revisioned exact-tenant
     independent panel participation receipts with idempotent event custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No candidate contact, profile data, or meeting URL.
@@ -29,7 +29,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-HR19-AUTHENTICATED-PANEL-ATTENDANCE"
+VERSION = "v1.1.0-HR19-RESCHEDULED-ATTENDANCE-REVISION"
 COLLECTION = "wilsy_hr_interview_panel_attendance"
 EVENT_COLLECTION = "wilsy_hr_interview_panel_attendance_events"
 SCHEMA = "wilsy.hr.interview_panel_attendance.v1"
@@ -113,7 +113,7 @@ class InterviewPanelAttendanceRegistry:
         try:
             current.create_index([
                 ("tenant_id", ASCENDING), ("interview_id", ASCENDING),
-                ("principal_id", ASCENDING),
+                ("interview_revision", ASCENDING), ("principal_id", ASCENDING),
             ], unique=True, name="uq_hr19_panel_attendance_actor")
             events.create_index([
                 ("tenant_id", ASCENDING), ("idempotency_key", ASCENDING),
@@ -167,7 +167,7 @@ class InterviewPanelAttendanceRegistry:
                 return dict(prior["receipt"])
             current = self.current.find_one({
                 "tenant_id": tenant, "interview_id": interview,
-                "principal_id": principal,
+                "principal_id": principal, "interview_revision": interview_revision,
             }, session=session)
             status = current.get("status") if current is not None else None
             if target_status not in _ALLOWED.get(status, frozenset()):
@@ -198,7 +198,8 @@ class InterviewPanelAttendanceRegistry:
             else:
                 result = self.current.update_one(
                     {"tenant_id": tenant, "interview_id": interview,
-                     "principal_id": principal, "revision": expected_revision,
+                     "principal_id": principal, "interview_revision": interview_revision,
+                     "revision": expected_revision,
                      "status": status},
                     {"$set": next_record}, session=session,
                 )
@@ -235,7 +236,7 @@ class InterviewPanelAttendanceRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_attendance_registry.py
-# VERSION: v1.0.0-HR19-AUTHENTICATED-PANEL-ATTENDANCE
+# VERSION: v1.1.0-HR19-RESCHEDULED-ATTENDANCE-REVISION
 # AUTHORITY BOUNDARY: Exact authenticated panel principal; no candidate RSVP claim.
 # TENANT POSTURE: Unique tenant/actor/interview evidence and event keys.
 # FAIL-CLOSED POSTURE: Foreign action, replay, absent revision and no identity deny.
