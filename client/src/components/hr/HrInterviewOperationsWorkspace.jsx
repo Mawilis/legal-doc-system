@@ -1,13 +1,15 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE
+ * VERSION: v1.8.0-HR19-TIMEZONE-DURATION-SCHEDULER
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE requires a current approved job plan at interview booking and preserves the exact plan on reschedule, with source readback.\n * HISTORICAL CHANGELOG: v1.6.0-HR19-CONSENTED-INVITE-QUEUE-UI mounts exact-revision invitation intent and source-truth receipt status without implying email delivery.\n * HISTORICAL CHANGELOG: v1.5.0-HR19-SELF-PANEL-ATTENDANCE-MOUNT embeds self-attested panel confirmation and participation with direct EOS readback, no candidate RSVP claims.\n * HISTORICAL CHANGELOG: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER supports source-verified panel principal inputs, non-authorizing suggestions and safely prefilled reschedules.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
+ * CHANGELOG: v1.8.0-HR19-TIMEZONE-DURATION-SCHEDULER adds duration shortcuts and shows the browser-local scheduling timezone.
+ * HISTORICAL CHANGELOG: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE requires a frozen approved plan and source readback.
+ * HISTORICAL CHANGELOG: v1.6.0-HR19-CONSENTED-INVITE-QUEUE-UI mounts exact-revision invitation intent and source-truth receipt status without implying email delivery.\n * HISTORICAL CHANGELOG: v1.5.0-HR19-SELF-PANEL-ATTENDANCE-MOUNT embeds self-attested panel confirmation and participation with direct EOS readback, no candidate RSVP claims.\n * HISTORICAL CHANGELOG: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER supports source-verified panel principal inputs, non-authorizing suggestions and safely prefilled reschedules.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
  *            candidate-bound appointment composer and revision-checked action
  *            register with exact EOS readback, source errors and scope resets.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -53,6 +55,23 @@ const localDateTime = value => {
   return new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000)
     .toISOString().slice(0, 16);
 };
+
+const scheduleDurations = [30, 45, 60, 90];
+const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Browser local time';
+
+/**
+ * @description Derive a local end timestamp from a selected scheduling duration.
+ *   This does not assert candidate availability, invitation delivery or acceptance.
+ * @param {string} start - Operator-supplied browser-local start.
+ * @param {number} minutes - Chosen preset duration.
+ * @returns {string} Browser-local datetime string, or empty if invalid.
+ */
+function endForDuration(start, minutes) {
+  if (!start || !scheduleDurations.includes(minutes)) return '';
+  const parsed = new Date(start);
+  return Number.isNaN(parsed.getTime()) ? '' :
+    localDateTime(new Date(parsed.getTime() + minutes * 60000));
+}
 
 const validReceipt = (record, tenantId, candidateId, interviewId) =>
   record?.tenant_id === tenantId && record?.candidate_id === candidateId
@@ -146,6 +165,9 @@ export default function HrInterviewOperationsWorkspace({
     const end = new Date(form.ends_at);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
       throw new Error('Choose a valid interview start and end.');
+    }
+    if (start <= new Date()) {
+      throw new Error('Choose a future interview start time.');
     }
     return {
       interview_type: form.interview_type, channel: form.channel,
@@ -276,14 +298,37 @@ export default function HrInterviewOperationsWorkspace({
           <option value="ONSITE">On-site</option>
         </select>
       </label>
-      <label style={{fontSize:13,color:ink}}>Start
-        <input required type="datetime-local" style={field} value={form.starts_at}
-          onChange={e => setForm(v => ({...v,starts_at:e.target.value}))}/>
-      </label>
-      <label style={{fontSize:13,color:ink}}>End
-        <input required type="datetime-local" style={field} value={form.ends_at}
-          onChange={e => setForm(v => ({...v,ends_at:e.target.value}))}/>
-      </label>
+      <div style={{display:'grid',gap:6}}>
+        <label htmlFor="wilsy-interview-start" style={{fontSize:13,color:ink}}>Start · {browserTimeZone}</label>
+        <input id="wilsy-interview-start" required type="datetime-local" style={field}
+          value={form.starts_at}
+          onChange={e => {
+            const start=e.target.value;
+            setForm(v => {
+              const priorStart=new Date(v.starts_at);
+              const priorEnd=new Date(v.ends_at);
+              const previousMinutes=v.starts_at&&v.ends_at
+                ? Math.round((priorEnd.getTime()-priorStart.getTime())/60000) : 60;
+              const minutes=scheduleDurations.includes(previousMinutes)?previousMinutes:60;
+              return {...v,starts_at:start,ends_at:endForDuration(start,minutes)};
+            });
+            commandKey.current=null;
+          }}/>
+      </div>
+      <div style={{display:'grid',gap:6}}>
+        <label htmlFor="wilsy-interview-end" style={{fontSize:13,color:ink}}>End · {browserTimeZone}</label>
+        <input id="wilsy-interview-end" required type="datetime-local" style={field}
+          value={form.ends_at}
+          onChange={e => {setForm(v => ({...v,ends_at:e.target.value}));commandKey.current=null;}}/>
+        <div role="group" aria-label="Interview duration" style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+          {scheduleDurations.map(minutes=><button type="button" key={minutes}
+            disabled={!form.starts_at || busy} style={{...button,minHeight:32,padding:'5px 9px'}}
+            onClick={()=>{
+              setForm(v=>({...v,ends_at:endForDuration(v.starts_at,minutes)}));
+              commandKey.current=null;
+            }}>{minutes} min</button>)}
+        </div>
+      </div>
       <label style={{fontSize:13,color:ink}}>Location or meeting reference (not a secret URL)
         <input required maxLength={180} style={field} value={form.location_reference}
           onChange={e => setForm(v => ({...v,location_reference:e.target.value}))}
@@ -420,7 +465,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE
+ * VERSION: v1.8.0-HR19-TIMEZONE-DURATION-SCHEDULER
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
