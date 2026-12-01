@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT
+ * VERSION: v1.12.0-HR20-GENERATED-SCREENING-INTERVIEW-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT verifies evidence type guidance and source-backed session-first interview scheduling.
+ * CHANGELOG: v1.12.0-HR20-GENERATED-SCREENING-INTERVIEW-CERT verifies reviewer-authored screening generation, staleness invalidation and session-first interview scheduling.
+ * HISTORICAL CHANGELOG: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT verifies evidence type guidance and source-backed session-first interview scheduling.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-MISSING-CUSTODY-STOP verifies a registered-custody 404 halts repeated GET and keeps the document unverified.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-STOP-PUT-GET-404 certifies failed and provisional upload responses never trigger speculative custody GET, with clear provider diagnostics.
  * HISTORICAL CHANGELOG: v1.9.1-HR20-403-EXACT-REGRESSION aligns existing evidence success/error assertions with the new explicit 403 denial state.
@@ -190,6 +191,20 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("beginHiringCommand('candidateTransition',item)");
     expect(source).toContain('hrService.transitionHiringCandidate(aggregateId, payload, tenantId, idempotencyKey)');
     expect(source).not.toContain('<label><span>Next stage *</span>');
+  });
+
+  it('composes an honest screening assessment from reviewer findings instead of requiring the CV again', () => {
+    expect(source).toContain("import { jsPDF } from 'jspdf'");
+    expect(source).toContain('const generateScreeningReport = () => {');
+    expect(source).toContain("screening_source: ''");
+    expect(source).toContain('notes.length<60');
+    expect(source).toContain("new jsPDF({unit:'pt',format:'a4'})");
+    expect(source).toContain('Reviewer-authored record only.');
+    expect(source).toContain("selectCandidateEvidenceFile({target:{files:[file],value:''}})");
+    expect(source).toContain('screening_report_reason:notes');
+    expect(source).toContain('evidence_reference:hiringForm.screening_report_reason?');
+    expect(source).toContain('generateScreeningReport');
+    expect(source).toContain('Upload and verify');
   });
 
   it('opens the real interview scheduler before offering an outcome or scorecard', () => {
