@@ -1,11 +1,11 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.6.0-HR12-HEADCOUNT-COMPOSER-CERT
+# VERSION: v1.7.0-HR18-APPROVED-REQUISITION-OFFER-GATE
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
-# CERTIFICATION / UPDATE DATE: 2026-11-29
-# CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CERT certifies first-headcount contextual draft selection and contrast alongside existing EOS transaction tests.
+# CERTIFICATION / UPDATE DATE: 2026-12-01
+# CHANGELOG: v1.7.0-HR18-APPROVED-REQUISITION-OFFER-GATE compiles and runs HR18 offer-create current approved requisition and source-terms negative tests.\n# HISTORICAL CHANGELOG: v1.6.0-HR12-HEADCOUNT-COMPOSER-CERT certifies first-headcount contextual draft selection and contrast alongside existing EOS transaction tests.
 # CHANGELOG: v1.5.2-HR11-ORGANIZATION-CONTRAST-CERT watches Organization registry styling so readable labels/placeholders are CI-protected.
 # CHANGELOG: v1.5.1-HR11-MOUNTED-ONBOARDING-CERT separates test-file trigger declarations and actually invokes both mounted and static Vitest suites.
 # CHANGELOG: v1.5.0-HR11-MOUNTED-ONBOARDING-CERT runs mounted React source and admission-blocking tests in the hiring exact-head certificate.
@@ -45,6 +45,7 @@ on:
       - "tools/eos/saas/hr/interview_scorecard_registry.py"
       - "tools/eos/saas/hr/offer_approval_work_graph.py"
       - "tools/eos/saas/hr/onboarding_preparation_registry.py"
+      - "tests/unit/test_hr18_offer_create_requisition_gate.py"
       - "tests/unit/test_hiring_lifecycle_domain.py"
       - "tests/unit/test_protected_applicant_profile_registry.py"
       - "tests/unit/test_interview_scorecard_registry.py"
@@ -110,6 +111,7 @@ jobs:
             tools/eos/saas/hr/interview_scorecard_registry.py \
             tools/eos/saas/hr/offer_approval_work_graph.py \
             tools/eos/saas/hr/onboarding_preparation_registry.py \
+            tests/unit/test_hr18_offer_create_requisition_gate.py \
             tests/unit/test_hiring_lifecycle_domain.py \
             tests/unit/test_protected_applicant_profile_registry.py \
             tests/unit/test_interview_scorecard_registry.py \
@@ -123,7 +125,7 @@ jobs:
             tests/integration/test_hiring_lifecycle_authenticated_real_http.py \
             tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Run lifecycle, authenticated denial, IAM and real replica-set tests
-        run: python -m pytest -q tests/unit/test_hiring_lifecycle_domain.py tests/unit/test_protected_applicant_profile_registry.py tests/unit/test_interview_scorecard_registry.py tests/unit/test_offer_approval_work_graph.py tests/unit/test_onboarding_preparation_registry.py tests/integration/test_onboarding_preparation_registry_real_mongo.py tests/integration/test_offer_approval_work_graph_real_mongo.py tests/integration/test_interview_scorecard_registry_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
+        run: python -m pytest -q tests/unit/test_hr18_offer_create_requisition_gate.py tests/unit/test_hiring_lifecycle_domain.py tests/unit/test_protected_applicant_profile_registry.py tests/unit/test_interview_scorecard_registry.py tests/unit/test_offer_approval_work_graph.py tests/unit/test_onboarding_preparation_registry.py tests/integration/test_onboarding_preparation_registry_real_mongo.py tests/integration/test_offer_approval_work_graph_real_mongo.py tests/integration/test_interview_scorecard_registry_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Prepare HR UI certification runner
         uses: actions/setup-node@v4
         with:
@@ -139,7 +141,7 @@ jobs:
         run: docker rm --force hiring-mongo || true
 
 # ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
-# VERSION: v1.6.0-HR12-HEADCOUNT-COMPOSER-CERT
+# VERSION: v1.7.0-HR18-APPROVED-REQUISITION-OFFER-GATE
 # AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
 # TENANT POSTURE: Synthetic exact-tenant cases; no production data.
 # FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.
