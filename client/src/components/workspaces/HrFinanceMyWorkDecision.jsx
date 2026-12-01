@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR18 Finance source-owned task decision workbench.
- * VERSION: v1.0.1-HR18-STABLE-FINANCE-TASK-IDENTITY
+ * VERSION: v1.1.0-HR18-UNFUNDED-OFFER-EXCEPTION-ACTION
  * AUTHORITY: WILSY OS Core Governance; read/decision IAM belongs to Python EOS.
  * EPITOME: Execute an exact current Finance budget/offer review and verify EOS
  *          pending-work disappearance before presenting success.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Unified My Work selects a source-attested task;
  *    Python EOS finance queue owns each current business task and decision.
  * CERTIFICATION / UPDATE DATE: 2026-12-01.
- * CHANGELOG: v1.0.1-HR18-STABLE-FINANCE-TASK-IDENTITY preserves draft reason and action state across task-panel rerenders by memoizing source identity/revision rather than object reference.
+ * CHANGELOG: v1.1.0-HR18-UNFUNDED-OFFER-EXCEPTION-ACTION enables independently authorized Finance rejection of unfunded offers while keeping approval blocked until allocation verification.
+ * HISTORICAL CHANGELOG: v1.0.1-HR18-STABLE-FINANCE-TASK-IDENTITY preserves draft reason and action state across task-panel rerenders by memoizing source identity/revision rather than object reference.
  * HISTORICAL CHANGELOG: v1.0.0-HR18-VERIFIED-FINANCE-ACTION introduces source-attested
  *    independent Finance approval/rejection and persistent queue readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -100,12 +101,13 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
   if (!isBudget && !isOffer) return null;
 
   const canDecide = state === 'READY' && current
-    && typeof reason === 'string' && reason.trim().length >= 20
-    && (isBudget || (typeof current.allocation_id === 'string'
-      && current.allocation_id.length > 0));
+    && typeof reason === 'string' && reason.trim().length >= 20;
+  const canApprove = canDecide && (isBudget
+    || (typeof current?.allocation_id === 'string' && current.allocation_id.length > 0));
 
   const perform = async approved => {
-    if (!canDecide || !tenantId || !principalId || scopeRef.current !== scopeKey) return;
+    if (!canDecide || (approved && !canApprove) || !tenantId || !principalId
+      || scopeRef.current !== scopeKey) return;
     setState('SUBMITTING');
     setDecision(approved);
     setError('');
@@ -120,7 +122,8 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
         : '/hr/hiring/finance/offers/' + encodeURIComponent(live.offer_id) + '/decision';
       const payload = isBudget
         ? { expected_revision: live.revision, approved, reason: reason.trim() }
-        : { expected_offer_revision: live.revision, allocation_id: live.allocation_id,
+        : { expected_offer_revision: live.revision,
+            allocation_id: live.allocation_id || null,
             approved, reason: reason.trim() };
       const acknowledgement = await api.post(endpoint, payload, {
         headers: { 'X-Tenant-ID': tenantId },
@@ -177,7 +180,7 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
       )}
       {isOffer && current && !current.allocation_id && (
         <p role="alert" className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs font-semibold text-amber-950">
-          A current approved budget allocation must exist before this offer can be authorized.
+          A current approved budget allocation is required for approval. An independent Finance rejection remains available with a reason.
         </p>
       )}
       {state === 'READY' && (
@@ -190,7 +193,7 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
               placeholder="Record the specific budget, compensation and delegated-authority basis." />
           </label>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" disabled={!canDecide} onClick={() => void perform(true)}
+            <button type="button" disabled={!canApprove} onClick={() => void perform(true)}
               className="min-h-10 rounded-lg bg-[#166534] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Approve</button>
             <button type="button" disabled={!canDecide} onClick={() => void perform(false)}
               className="min-h-10 rounded-lg border border-rose-700 bg-white px-4 py-2 text-sm font-bold text-rose-900 disabled:opacity-50">Reject</button>
@@ -206,7 +209,7 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
 
 /*
  * ARTIFACT: client/src/components/workspaces/HrFinanceMyWorkDecision.jsx
- * VERSION: v1.0.1-HR18-STABLE-FINANCE-TASK-IDENTITY
+ * VERSION: v1.1.0-HR18-UNFUNDED-OFFER-EXCEPTION-ACTION
  * AUTHORITY BOUNDARY: EOS checks IAM, delegation and source revision on every action.
  * TENANT POSTURE: Exact authenticated tenant and task readback; no owner fallback.
  * FAIL-CLOSED POSTURE: Missing allocation, stale source or unverifiable readback denies.
