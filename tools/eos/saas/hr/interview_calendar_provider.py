@@ -1,0 +1,257 @@
+"""TITLE: WILSY EOS interview calendar provider verification boundary.
+VERSION: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT
+AUTHORITY: Wilsy OS Core Governance.
+EPITOME: Verify Google / Microsoft calendar free-busy and exact event custody
+    without equating an EOS interview draft or queued invitation to provider delivery.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_calendar_provider.py
+COLLABORATION / OWNERSHIP: Future independently authenticated interview-calendar
+    orchestration worker; interview_session_registry remains canonical for HR state.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
+    transport-injected Google/Microsoft availability and event verification.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No tokens, attendee names, emails, links or raw provider
+    responses in safe result. External tokens remain server-side and are never logged.
+TENANT BOUNDARY: Caller must authorize exact-tenant principal, panel and connected
+    calendar; this adapter never grants or discovers those permissions.
+AUTHORITY BOUNDARY: No status mutation, invitation delivery or auto-send capability.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Callable, Mapping
+from urllib.parse import quote
+
+_GOOGLE = "https://www.googleapis.com/calendar/v3"
+_GRAPH = "https://graph.microsoft.com/v1.0"
+_ID = re.compile(r"^[A-Za-z0-9._@-]{1,180}$")
+_TIME_LIMIT = 8 * 3600
+_PROVIDER = frozenset({"GOOGLE", "MICROSOFT"})
+
+
+class CalendarProviderError(RuntimeError):
+    """A typed, non-secret, closed failure, never a booking confirmation."""
+
+
+@dataclass(frozen=True)
+class CalendarWindow:
+    starts_at: str
+    ends_at: str
+
+    def __post_init__(self):
+        try:
+            start = datetime.fromisoformat(self.starts_at.replace("Z", "+00:00"))
+            end = datetime.fromisoformat(self.ends_at.replace("Z", "+00:00"))
+        except (TypeError, ValueError) as error:
+            raise CalendarProviderError("CALENDAR_TIME_INVALID") from error
+        if start.tzinfo is None or end.tzinfo is None:
+            raise CalendarProviderError("CALENDAR_TIMEZONE_REQUIRED")
+        if start >= end or (end - start).total_seconds() > _TIME_LIMIT:
+            raise CalendarProviderError("CALENDAR_WINDOW_INVALID")
+
+    @property
+    def start_utc(self) -> str:
+        return datetime.fromisoformat(self.starts_at.replace("Z", "+00:00")).astimezone(
+            timezone.utc).isoformat().replace("+00:00", "Z")
+
+    @property
+    def end_utc(self) -> str:
+        return datetime.fromisoformat(self.ends_at.replace("Z", "+00:00")).astimezone(
+            timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _identifier(value: str, code: str) -> str:
+    if not isinstance(value, str) or not _ID.fullmatch(value):
+        raise CalendarProviderError(code)
+    return value
+
+
+def _response(value: object) -> Mapping[str, object]:
+    if not isinstance(value, Mapping):
+        raise CalendarProviderError("CALENDAR_PROVIDER_RESPONSE_INVALID")
+    return value
+
+
+def _calendar_window(value: object) -> tuple[datetime, datetime]:
+    if not isinstance(value, Mapping):
+        raise CalendarProviderError("CALENDAR_PROVIDER_TIME_MISSING")
+    try:
+        start = datetime.fromisoformat(str(value["start"]["dateTime"]).replace("Z", "+00:00"))
+        end = datetime.fromisoformat(str(value["end"]["dateTime"]).replace("Z", "+00:00"))
+        if start.tzinfo is None or end.tzinfo is None:
+            raise ValueError("timezone required")
+        return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
+        raise CalendarProviderError("CALENDAR_PROVIDER_TIME_INVALID") from error
+
+
+def _utc(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+class CalendarProvider:
+    """Pinned-host API contract; authenticated transport must supply OAuth token.
+
+    transport(method, absolute_url, *, body=None, headers=None) must return
+    the provider's JSON body or raise on HTTP/network failure. Do not retry
+    uncertain writes automatically: reconcile the provider identity first.
+    No HTTP auth or account access is invented by this adapter.
+    """
+
+    def __init__(self, *, provider: str, transport: Callable):
+        if provider not in _PROVIDER:
+            raise CalendarProviderError("CALENDAR_PROVIDER_UNSUPPORTED")
+        if not callable(transport):
+            raise CalendarProviderError("CALENDAR_AUTHENTICATED_TRANSPORT_REQUIRED")
+        self.provider = provider
+        self._transport = transport
+
+    def check_availability(self, *, calendar_ids: tuple[str, ...],
+                           window: CalendarWindow) -> dict[str, object]:
+        """Return evidence only if EVERY required connected calendar is free."""
+        if not isinstance(window, CalendarWindow):
+            raise CalendarProviderError("CALENDAR_WINDOW_REQUIRED")
+        if not isinstance(calendar_ids, tuple) or not 1 <= len(calendar_ids) <= 12:
+            raise CalendarProviderError("CALENDAR_PANEL_CALENDARS_REQUIRED")
+        calendars = tuple(_identifier(item, "CALENDAR_ID_INVALID") for item in calendar_ids)
+        if len(set(calendars)) != len(calendars):
+            raise CalendarProviderError("CALENDAR_DUPLICATE_ID")
+        try:
+            if self.provider == "GOOGLE":
+                result = _response(self._transport(
+                    "POST", "https://www.googleapis.com/calendar/v3/freeBusy",
+                    body={"timeMin":window.start_utc, "timeMax":window.end_utc,
+                          "items":[{"id":item} for item in calendars]},
+                ))
+                records = _response(result.get("calendars"))
+                if set(records) != set(calendars):
+                    raise CalendarProviderError("CALENDAR_AVAILABILITY_INCOMPLETE")
+                for item in calendars:
+                    row = _response(records[item])
+                    if row.get("errors") or not isinstance(row.get("busy"), list):
+                        raise CalendarProviderError("CALENDAR_AVAILABILITY_UNVERIFIED")
+                    for busy in row["busy"]:
+                        if not isinstance(busy, Mapping):
+                            raise CalendarProviderError("CALENDAR_AVAILABILITY_UNVERIFIED")
+                        overlap = not (_utc(str(busy["end"])) <= _utc(window.start_utc)
+                                       or _utc(str(busy["start"])) >= _utc(window.end_utc))
+                        if overlap:
+                            return {"status":"BUSY", "provider":self.provider,
+                                    "calendar_count":len(calendars)}
+            else:
+                result = _response(self._transport(
+                    "POST", "https://graph.microsoft.com/v1.0/me/calendar/getSchedule",
+                    body={"schedules":list(calendars),
+                          "startTime":{"dateTime":window.start_utc,"timeZone":"UTC"},
+                          "endTime":{"dateTime":window.end_utc,"timeZone":"UTC"},
+                          "availabilityViewInterval":15},
+                ))
+                values = result.get("value")
+                if not isinstance(values, list) or len(values) != len(calendars):
+                    raise CalendarProviderError("CALENDAR_AVAILABILITY_INCOMPLETE")
+                seen = set()
+                for row in values:
+                    row = _response(row)
+                    target = row.get("scheduleId")
+                    if target not in calendars or target in seen:
+                        raise CalendarProviderError("CALENDAR_AVAILABILITY_UNVERIFIED")
+                    seen.add(target)
+                    if row.get("error") or not isinstance(row.get("scheduleItems"), list):
+                        raise CalendarProviderError("CALENDAR_AVAILABILITY_UNVERIFIED")
+                    for item in row["scheduleItems"]:
+                        if not isinstance(item, Mapping) or not isinstance(item.get("status"), str):
+                            raise CalendarProviderError("CALENDAR_AVAILABILITY_UNVERIFIED")
+                        if item["status"].lower() not in {"free","workingelsewhere"}:
+                            return {"status":"BUSY", "provider":self.provider,
+                                    "calendar_count":len(calendars)}
+                if seen != set(calendars):
+                    raise CalendarProviderError("CALENDAR_AVAILABILITY_INCOMPLETE")
+        except CalendarProviderError:
+            raise
+        except (KeyError, ValueError, TypeError) as error:
+            raise CalendarProviderError("CALENDAR_AVAILABILITY_UNVERIFIED") from error
+        except Exception as error:
+            raise CalendarProviderError("CALENDAR_PROVIDER_UNAVAILABLE") from error
+        return {"status":"FREE_VERIFIED_AT_CHECK", "provider":self.provider,
+                "calendar_count":len(calendars)}
+
+    @staticmethod
+    def correlation(*, tenant_id: str, interview_id: str, revision: int) -> str:
+        """Opaque deterministic idempotency identity, excluding any candidate PII."""
+        _identifier(tenant_id, "CALENDAR_TENANT_REQUIRED")
+        _identifier(interview_id, "CALENDAR_INTERVIEW_REQUIRED")
+        if type(revision) is not int or revision < 1:
+            raise CalendarProviderError("CALENDAR_REVISION_INVALID")
+        return hashlib.sha256(
+            f"{tenant_id}:{interview_id}:{revision}".encode("utf-8")).hexdigest()
+
+    def create_and_readback(self, *, calendar_id: str, window: CalendarWindow,
+                            correlation: str, summary: str = "Interview") -> dict[str, object]:
+        """Create a private event with notifications disabled, verify exact readback.
+
+        Caller must recheck availability and hold an EOS concurrency lease
+        before this call. Reconcile uncertain provider failures independently.
+        No candidate/attendee email or video-link payload may enter this method.
+        """
+        calendar = _identifier(calendar_id, "CALENDAR_ID_INVALID")
+        if not isinstance(window, CalendarWindow):
+            raise CalendarProviderError("CALENDAR_WINDOW_REQUIRED")
+        if not isinstance(correlation, str) or not re.fullmatch(r"[0-9a-f]{64}", correlation):
+            raise CalendarProviderError("CALENDAR_CORRELATION_INVALID")
+        if summary != "Interview":
+            raise CalendarProviderError("CALENDAR_EVENT_TITLE_UNSAFE")
+        try:
+            if self.provider == "GOOGLE":
+                event_id = correlation[:32]
+                base = f"{_GOOGLE}/calendars/{quote(calendar,safe='')}/events"
+                created = _response(self._transport(
+                    "POST", base + "?sendUpdates=none",
+                    body={"id":event_id, "summary":summary, "visibility":"private",
+                          "attendees":[], "start":{"dateTime":window.start_utc},
+                          "end":{"dateTime":window.end_utc}},
+                ))
+                identity = created.get("id")
+                if identity != event_id:
+                    raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_MISMATCH")
+                actual = _response(self._transport("GET",base+"/"+quote(event_id,safe="")))
+            else:
+                base = f"{_GRAPH}/me/calendars/{quote(calendar,safe='')}/events"
+                created = _response(self._transport(
+                    "POST",base,
+                    body={"subject":summary,"sensitivity":"private",
+                          "transactionId":correlation,"attendees":[],
+                          "start":{"dateTime":window.start_utc,"timeZone":"UTC"},
+                          "end":{"dateTime":window.end_utc,"timeZone":"UTC"}},
+                ))
+                identity = _identifier(created.get("id"),"CALENDAR_EVENT_IDENTITY_INVALID")
+                actual = _response(self._transport("GET",base+"/"+quote(identity,safe="")))
+                if actual.get("transactionId") != correlation:
+                    raise CalendarProviderError("CALENDAR_EVENT_CORRELATION_MISMATCH")
+            if actual.get("id") != identity or actual.get("isCancelled") is True:
+                raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_MISMATCH")
+            first,last = _calendar_window(actual)
+            if first != _utc(window.start_utc) or last != _utc(window.end_utc):
+                raise CalendarProviderError("CALENDAR_EVENT_TIME_MISMATCH")
+            if self.provider == "GOOGLE" and actual.get("status") == "cancelled":
+                raise CalendarProviderError("CALENDAR_EVENT_CANCELLED")
+        except CalendarProviderError:
+            raise
+        except Exception as error:
+            raise CalendarProviderError("CALENDAR_PROVIDER_UNCERTAIN_RECONCILE") from error
+        return {"status":"PROVIDER_EVENT_READBACK_VERIFIED",
+                "provider":self.provider,"event_id":identity,
+                "correlation":correlation,"starts_at":window.start_utc,
+                "ends_at":window.end_utc}
+
+
+# ARTIFACT: tools/eos/saas/hr/interview_calendar_provider.py
+# VERSION: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT
+# AUTHORITY BOUNDARY: No externally authenticated provider call without caller.
+# TENANT POSTURE: Opaque correlation; exact-tenant admission performed by caller.
+# FAIL-CLOSED POSTURE: No calendar confirmed without exact event readback.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
