@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR18 Finance source-owned task decision workbench.
- * VERSION: v1.0.0-HR18-VERIFIED-FINANCE-ACTION
+ * VERSION: v1.0.1-HR18-STABLE-FINANCE-TASK-IDENTITY
  * AUTHORITY: WILSY OS Core Governance; read/decision IAM belongs to Python EOS.
  * EPITOME: Execute an exact current Finance budget/offer review and verify EOS
  *          pending-work disappearance before presenting success.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Unified My Work selects a source-attested task;
  *    Python EOS finance queue owns each current business task and decision.
  * CERTIFICATION / UPDATE DATE: 2026-12-01.
- * CHANGELOG: v1.0.0-HR18-VERIFIED-FINANCE-ACTION introduces source-attested
+ * CHANGELOG: v1.0.1-HR18-STABLE-FINANCE-TASK-IDENTITY preserves draft reason and action state across task-panel rerenders by memoizing source identity/revision rather than object reference.
+ * HISTORICAL CHANGELOG: v1.0.0-HR18-VERIFIED-FINANCE-ACTION introduces source-attested
  *    independent Finance approval/rejection and persistent queue readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: No candidate personal data, token or bank detail;
@@ -55,14 +56,21 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
   const scopeRef = useRef(scopeKey);
   scopeRef.current = scopeKey;
 
+  const taskIdentity = task?.work_item_id;
+  const taskRevision = task?.revision;
+  const taskKind = task?.kind;
+  const taskPriority = task?.priority;
   const fetchTask = useCallback(async () => {
     const response = await api.get(QUEUE_PATH, {
       params: { limit: 100, offset: 0 },
       headers: { 'X-Tenant-ID': tenantId },
       forceNetworkRetry: true,
     });
-    return verifyTaskPage(response?.data, task, tenantId);
-  }, [tenantId, task]);
+    return verifyTaskPage(response?.data, {
+      work_item_id: taskIdentity, revision: taskRevision,
+      kind: taskKind, priority: taskPriority,
+    }, tenantId);
+  }, [tenantId, taskIdentity, taskRevision, taskKind, taskPriority]);
 
   useEffect(() => {
     let active = true;
@@ -198,7 +206,7 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
 
 /*
  * ARTIFACT: client/src/components/workspaces/HrFinanceMyWorkDecision.jsx
- * VERSION: v1.0.0-HR18-VERIFIED-FINANCE-ACTION
+ * VERSION: v1.0.1-HR18-STABLE-FINANCE-TASK-IDENTITY
  * AUTHORITY BOUNDARY: EOS checks IAM, delegation and source revision on every action.
  * TENANT POSTURE: Exact authenticated tenant and task readback; no owner fallback.
  * FAIL-CLOSED POSTURE: Missing allocation, stale source or unverifiable readback denies.
