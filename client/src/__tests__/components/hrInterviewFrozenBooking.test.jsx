@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE
+ * VERSION: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
+ * CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE certifies the first-session scheduler auto-opens from the real empty register while approved plans and absent-plan denial remain mandatory.
  * HISTORICAL CHANGELOG: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE matches explicit local timezone labels instead of assuming unlabeled dates.
@@ -21,7 +21,7 @@
 import React from 'react';
 import {describe,it,beforeEach,expect,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';
-import HrInterviewOperationsWorkspace from '../../components/hr/HrInterviewOperationsWorkspace.jsx';
+import HrInterviewOperationsWorkspace,{describeInterviewSchedulingFailure} from '../../components/hr/HrInterviewOperationsWorkspace.jsx';
 import * as service from '../../services/hrService.js';
 
 vi.mock('../../services/hrService.js',()=>({
@@ -46,6 +46,26 @@ const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',
   interview_id:id,revision:1,status:'DRAFT'};
 const mount=()=>render(<HrInterviewOperationsWorkspace tenantId={tenant}
   principalId="manager-A" scopeKey="TENANT-A:manager-A" candidate={candidate}/>);
+
+describe('HR21 actionable calendar collision and capacity error semantics',()=>{
+  it('maps occupied reviewer slot to a clear next action without asserting delivery',()=>{
+    for(const code of ['INTERVIEW_PANEL_SLOT_ALREADY_RESERVED',
+      'INTERVIEW_PANEL_SLOT_LEGACY_CONFLICT',
+      'INTERVIEW_PANEL_SLOT_CONCURRENT_RESERVATION']){
+      const value=describeInterviewSchedulingFailure({response:{status:409,data:{detail:code}}});
+      expect(value).toContain('overlapping WILSY interview');
+      expect(value).toContain('Choose another time');
+      expect(value).toContain('No appointment was changed');
+    }
+    expect(describeInterviewSchedulingFailure({
+      response:{status:403,data:{detail:'FORBIDDEN'}},
+    })).toContain('EOS denied');
+    expect(describeInterviewSchedulingFailure({
+      response:{status:503,data:{detail:'INTERVIEW_PANEL_SLOT_SOURCE_UNAVAILABLE'}},
+    })).toContain('could not be verified');
+    expect(describeInterviewSchedulingFailure({response:{status:409}})).toContain('Refresh');
+  });
+});
 
 describe('HR19 frozen source-assessment booking',()=>{
   beforeEach(()=>{
@@ -107,7 +127,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE
+ * VERSION: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
