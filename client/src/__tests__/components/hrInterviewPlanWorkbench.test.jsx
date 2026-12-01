@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.0.0-HR19-ROLE-STANDARDS-RENDERED-CERT
+ * VERSION: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify maker draft and independent checker source-readback tasks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPlanWorkbench and exact tenant HR service.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-ROLE-STANDARDS-RENDERED-CERT certifies operational
+ * CHANGELOG: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS certifies role-basis references originate only from EOS, not manual client values.
+ * HISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-STANDARDS-RENDERED-CERT certifies operational
  *   role plan preparation, questions, weights, submission and decision boundaries.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic approved role and no applicant records.
@@ -40,7 +41,7 @@ const rubric=[
 }));
 const draft={
   tenant_id:tenant,requisition_id:'REQ-A',plan_id:'IAP-'+'A'.repeat(32),
-  plan_version:1,job_analysis_reference:'job-analysis://approved-REQ-A',
+  plan_version:1,job_analysis_reference:'approved-requisition://REQ-A/revision/3/fingerprint/'+'f'.repeat(128),
   criteria:rubric,rubric_fingerprint:'f'.repeat(128),
   status:'DRAFT',revision:1,created_by_principal_id:'manager-A',
 };
@@ -68,9 +69,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     });
     await screen.findByText('Role assessment plans · 0');
     fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
-    fireEvent.change(screen.getByLabelText('Job-analysis evidence reference *'),{
-      target:{value:'job-analysis://approved-REQ-A'},
-    });
+    expect(screen.getByLabelText('Approved role source')).toHaveTextContent('REQ-A');
     const questions=screen.getAllByLabelText('Role-related question *');
     questions.forEach((node,i)=>fireEvent.change(node,{target:{value:rubric[i].question}}));
     for(const key of ['1','3','5']){
@@ -88,6 +87,8 @@ describe('HR19 role-specific assessment standards workbench',()=>{
         ]),
       }),tenant,expect.any(String),
     ));
+    const actual=service.createHiringInterviewPlan.mock.calls[0][1];
+    expect(actual).not.toHaveProperty('job_analysis_reference');
     expect(await screen.findByText(/saved as a draft and verified in EOS/)).toBeInTheDocument();
     expect(screen.getByText('Role assessment plans · 1')).toBeInTheDocument();
     expect(screen.getByText('DRAFT')).toBeInTheDocument();
@@ -130,7 +131,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.0.0-HR19-ROLE-STANDARDS-RENDERED-CERT
+ * VERSION: v1.1.0-HR20-SERVER-DERIVED-ROLE-BASIS
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
