@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD
+ * VERSION: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD asserts governed task-first application operation,
+ * CHANGELOG: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY matches the case-sensitive source-no-mutation message.
+ * HISTORICAL CHANGELOG: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD asserts governed task-first application operation,
  *   page-local search truth, interview evidence mounts, contrast, mobile layout and no fabricated profile data.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Offline source assertions, no personal data or network calls.
@@ -90,13 +91,13 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('Not exposed by source');
     expect(source).toContain('Offers awaiting verification');
     expect(source).toContain('No matching applications on this page');
-    expect(source).toContain('No candidate status has changed');
+    expect(source).toContain('no candidate status has changed');
   });
 });
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.0.0-HR20-APPLICATION-WORKSPACE-EXACT-HEAD
+ * VERSION: v1.0.1-HR20-EXACT-SOURCE-STATUS-COPY
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
