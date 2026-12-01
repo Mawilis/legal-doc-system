@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.70.0-HR20-COMPACT-COLOUR-HIRING
- * CHANGELOG: v2.70.0-HR20-COMPACT-COLOUR-HIRING collapses redundant Hiring navigation and summary strips, adds stage-coloured work queues and title-cases department names while preserving EOS actions.
+ * VERSION: v2.71.0-HR20-GUIDED-SCREENING
+ * CHANGELOG: v2.71.0-HR20-GUIDED-SCREENING replaces raw transition dropdown and unreadable evidence controls with guided screening decisions and accessible source-bound evidence.
+ * HISTORICAL CHANGELOG: v2.70.0-HR20-COMPACT-COLOUR-HIRING collapses redundant Hiring navigation and summary strips, adds stage-coloured work queues and title-cases department names while preserving EOS actions.
  * HISTORICAL CHANGELOG: v2.69.1-HR20-ROLE-TITLE-CONTRAST anchors compact candidate row labels to explicit high-contrast browser ink and a stable candidate-specific selector.
  * HISTORICAL CHANGELOG: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS replaces oversized static candidate dossier with compact on-demand history and source action area; no source revision/PII leakage.
  * HISTORICAL CHANGELOG: v2.68.0-HR20-RECRUITER-FIRST-WORKSPACE moves technical identifiers and exact reference search behind deliberate disclosure while keeping source-authenticated screening, interview and offer commands visible.
@@ -7426,13 +7427,51 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           @media(max-width:640px){.wilsyCandidateIntake > header {padding:12px 15px !important;}.wilsyCandidateIntake > form {padding:14px !important;}}
         `}</style>}
 
+        {showHiringCommand && hiringCommand.kind==='candidateTransition' && <style>{`
+          .wilsyScreeningDecision{background:#fff!important;color:#173451!important;max-width:760px!important;width:min(760px,calc(100vw - 20px))!important;max-height:92dvh!important;overflow:auto!important}
+          .wilsyScreeningDecision>header{padding:12px 17px!important;background:linear-gradient(90deg,#edf4ff,#fff)!important;border-bottom:1px solid #dae5f1}
+          .wilsyScreeningDecision>header :is(span,h2){color:#173451!important;-webkit-text-fill-color:#173451!important;text-transform:none!important}
+          .wilsyScreeningDecision>form{padding:12px 17px 0!important;gap:11px!important;grid-template-columns:minmax(0,1fr)!important}
+          .wilsyScreeningDecision :is(label,legend){color:#173451!important;-webkit-text-fill-color:#173451!important;font-size:13px!important;text-transform:none!important;letter-spacing:normal!important;font-weight:750!important}
+          .wilsyScreeningDecision :is(textarea,input){color:#173451!important;-webkit-text-fill-color:#173451!important;background:#fff!important;border:1px solid #9eb3ca!important}
+          .wilsyScreeningDecision textarea::placeholder{color:#526781!important;-webkit-text-fill-color:#526781!important;opacity:1!important}
+          .wilsyScreeningDecision button{background:#fff!important;color:#173c70!important;-webkit-text-fill-color:#173c70!important;border:1px solid #9eb3ca!important;text-transform:none!important;letter-spacing:normal!important;font-weight:700!important}
+          .wilsyScreeningDecision button:disabled{opacity:.55!important}
+          .wilsyScreeningDecision :is(button,input,textarea):focus-visible{outline:3px solid #2563eb!important;outline-offset:2px!important}
+          .wilsyScreeningDecision .screeningContext{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 12px;background:#f1f6ff;border:1px solid #d3e3f6;border-radius:8px}
+          .wilsyScreeningDecision .screeningContext strong{font-size:14px;color:#173451!important;-webkit-text-fill-color:#173451!important}
+          .wilsyScreeningDecision .screeningContext span{font-size:12px;color:#405a76!important;-webkit-text-fill-color:#405a76!important}
+          .wilsyScreeningDecision .screeningOutcomes{border:0;padding:0;margin:0;min-width:0}
+          .wilsyScreeningDecision .screeningChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:7px 0}
+          .wilsyScreeningDecision .screeningChoices label{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px;min-height:46px;text-align:center;border:1px solid #9eb3ca;border-radius:8px;background:#eff7ff;cursor:pointer}
+          .wilsyScreeningDecision .screeningChoices input{width:15px;height:15px;flex:none;accent-color:#1d4ed8}
+          .wilsyScreeningDecision .screeningChoices label[data-choice=SCREENING],.wilsyScreeningDecision .screeningChoices label[data-choice=INTERVIEW],.wilsyScreeningDecision .screeningChoices label[data-choice=REFERENCE_CHECK],.wilsyScreeningDecision .screeningChoices label[data-choice=SELECTED]{background:#eaf8ef;border-color:#9fcfaf}
+          .wilsyScreeningDecision .screeningChoices label[data-choice=DECLINED]{background:#fff0f1;border-color:#eeb6bd}
+          .wilsyScreeningDecision .screeningChoices label[data-choice=WITHDRAWN]{background:#fff6e5;border-color:#e7c583}
+          .wilsyScreeningDecision .screeningChoices label[data-selected=true]{outline:2px solid #1d4ed8}
+          .wilsyScreeningDecision .screeningChoices span{color:#173451!important;-webkit-text-fill-color:#173451!important;font-size:12px!important}
+          .wilsyScreeningDecision .screeningOutcomes>p,.wilsyScreeningDecision .screeningEvidence p{font-size:12px;color:#526781!important;-webkit-text-fill-color:#526781!important;line-height:1.45}
+          .wilsyScreeningDecision .screeningEvidence{display:grid;gap:7px;padding:10px 12px;border:1px solid #d7e3ef;border-radius:8px;background:#f8fafc}
+          .wilsyScreeningDecision .screeningEvidenceHeading{display:flex;justify-content:space-between;gap:8px;align-items:center}
+          .wilsyScreeningDecision .screeningEvidenceHeading strong{color:#173451!important;-webkit-text-fill-color:#173451!important}
+          .wilsyScreeningDecision .screeningEvidenceHeading span{color:#92400e!important;-webkit-text-fill-color:#92400e!important}
+          .wilsyScreeningDecision .screeningEvidenceHeading span[data-verified=true],.wilsyScreeningDecision .screeningVerified{color:#166534!important;-webkit-text-fill-color:#166534!important}
+          .wilsyScreeningDecision .screeningEvidenceActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+          .wilsyScreeningDecision .screeningEvidenceActions button{min-height:36px;padding:6px 10px}
+          .wilsyScreeningDecision .screeningReason{display:grid;gap:5px}
+          .wilsyScreeningDecision .screeningReason textarea{padding:9px 11px;border-radius:8px;min-height:80px;resize:vertical}
+          .wilsyScreeningDecision>form>footer{position:sticky;bottom:0;background:#fff!important;margin:0 -17px!important;padding:10px 17px!important;border-top:1px solid #d8e3ef;z-index:2}
+          .wilsyScreeningDecision>form>footer [data-primary=true]{background:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173c70!important}
+          .wilsyScreeningDecision>form>footer [data-primary=true]:disabled{background:#dce5ef!important;color:#475569!important;-webkit-text-fill-color:#475569!important}
+          @media(max-width:640px){.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr}.wilsyScreeningDecision>form{padding:10px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}}
+        `}</style>}
         {showHiringCommand && hiringCommand.scopeKey === tenantScopeKey && (
           <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label={hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : 'Python EOS hiring command'}>
-            <section className={hiringCommand.kind === 'candidateCreate' ? 'wilsyCandidateIntake' : undefined}>
+            <section className={hiringCommand.kind === 'candidateCreate' ? 'wilsyCandidateIntake' : hiringCommand.kind === 'candidateTransition' ? 'wilsyScreeningDecision' : undefined}>
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
-                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'candidateTransition' ? 'Advance candidate with evidence' : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
+                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'candidateTransition' ? 'Review application' : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
                 </div>
                 <button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} aria-label="Close hiring command"><X size={16} /></button>
               </header>
@@ -7538,25 +7577,60 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </>}
                 </>}
                 {['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && <>
-                  <p className="md:col-span-2 text-sm text-slate-700">Candidate {hiringCommand.item?.candidate_id} · current revision {hiringCommand.item?.revision}. Upload and verify an assessment document before recording the {hiringCommand.kind === 'candidateScorecard' ? 'interview rubric' : 'stage transition'}. Evidence bytes remain in EOS custody.</p>
-                  <label className="md:col-span-2"><span>Candidate evidence file *</span><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" disabled={['UPLOADING', 'VERIFYING', 'UNVERIFIED', 'VERIFIED'].includes(candidateEvidenceState.status)} onChange={selectCandidateEvidenceFile}/></label>
-                  {candidateEvidenceState.file && <p className="md:col-span-2 text-xs text-slate-300">Selected in this browser session: {candidateEvidenceState.file.name} · {candidateEvidenceState.file.size.toLocaleString('en-ZA')} bytes. The source stores a generic filename to avoid retaining the local filename.</p>}
-                  <div className="md:col-span-2 flex flex-wrap items-center gap-3">
-                    <button type="button" disabled={!candidateEvidenceState.file || candidateEvidenceState.status !== 'SELECTED'} onClick={() => void verifyCandidateEvidence({ upload: true })} className="rounded-lg border border-amber-300/40 px-3 py-2 text-xs text-amber-100 disabled:opacity-50">{candidateEvidenceState.status === 'UPLOADING' ? 'Uploading to EOS…' : 'Upload and verify evidence'}</button>
-                    {candidateEvidenceState.status === 'UNVERIFIED' && <button type="button" disabled={['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => void verifyCandidateEvidence()} className="rounded-lg border border-white/20 px-3 py-2 text-xs disabled:opacity-50">Check existing evidence</button>}
-                    {candidateEvidenceState.status === 'VERIFIED' && <span className="text-xs text-emerald-200"><CheckCircle size={14} className="mr-1 inline"/>EOS custody verified</span>}
+                  {hiringCommand.kind==='candidateTransition' && <div className="screeningContext md:col-span-2">
+                    <strong>{hiringApprovedRoles.find(role=>role.id===hiringCommand.item?.requisition_id)?.title||'Candidate application'}</strong>
+                    <span>Current stage: {String(hiringCommand.item?.stage||'').replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}</span>
+                  </div>}
+                  {hiringCommand.kind==='candidateTransition' && <fieldset className="screeningOutcomes md:col-span-2">
+                    <legend>What should happen next?</legend>
+                    <div className="screeningChoices">
+                      {({APPLIED:['SCREENING','DECLINED','WITHDRAWN'],
+                        SCREENING:['INTERVIEW','DECLINED','WITHDRAWN'],
+                        INTERVIEW:['REFERENCE_CHECK','DECLINED','WITHDRAWN'],
+                        REFERENCE_CHECK:['SELECTED','DECLINED','WITHDRAWN']}[hiringCommand.item?.stage]||[]).map(stage=>
+                        <label key={stage} data-choice={stage} data-selected={hiringForm.target_stage===stage}>
+                          <input type="radio" name="candidate-screening-outcome" required value={stage}
+                            checked={hiringForm.target_stage===stage}
+                            onChange={()=>setHiringForm(previous=>({...previous,target_stage:stage}))}/>
+                          <span>{({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',
+                            SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'})[stage]}</span>
+                        </label>)}
+                    </div>
+                    <p>{hiringForm.target_stage==='DECLINED'?'This closes the application. Record an objective decision reason and supporting evidence.'
+                      :hiringForm.target_stage==='WITHDRAWN'?'Only choose this if the candidate has withdrawn; retain the withdrawal instruction.'
+                      :'Progress requires verified evidence and is checked by EOS.'}</p>
+                  </fieldset>}
+                  <div className="screeningEvidence md:col-span-2">
+                    <div className="screeningEvidenceHeading"><strong>Assessment evidence</strong>
+                      <span data-verified={candidateEvidenceState.status==='VERIFIED'}>
+                        {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
+                      </span>
+                    </div>
+                    <label><span>Evidence document *</span>
+                      <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
+                        disabled={['UPLOADING','VERIFYING','UNVERIFIED','VERIFIED'].includes(candidateEvidenceState.status)}
+                        onChange={selectCandidateEvidenceFile}/>
+                    </label>
+                    {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
+                    <div className="screeningEvidenceActions">
+                      <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
+                        onClick={()=>void verifyCandidateEvidence({upload:true})}>
+                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':'Upload and verify evidence'}</button>
+                      {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
+                        onClick={()=>void verifyCandidateEvidence()}>Recheck verification</button>}
+                      {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
+                    </div>
+                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE'].includes(candidateEvidenceState.status)?'alert':'status'}>{candidateEvidenceState.detail}</p>}
                   </div>
-                  {candidateEvidenceState.detail && <p role={candidateEvidenceState.status === 'UNVERIFIED' || candidateEvidenceState.status === 'UNAVAILABLE' ? 'alert' : 'status'} className="md:col-span-2 rounded-lg border border-white/10 p-3 text-xs text-slate-200">{candidateEvidenceState.detail}</p>}
-                  {candidateEvidenceState.status === 'VERIFIED' && <p className="md:col-span-2 break-all rounded-lg border border-emerald-300/15 bg-emerald-300/[0.04] p-3 text-xs text-emerald-100">Verified source reference: {candidateEvidenceState.reference}<br/>SHA3-512: {candidateEvidenceState.contentDigestSha3_512}</p>}
-                  {hiringCommand.kind === 'candidateTransition' && <>
-                  <label><span>Next stage *</span><select required value={hiringForm.target_stage || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, target_stage: event.target.value }))}>{({ APPLIED: ['SCREENING', 'DECLINED', 'WITHDRAWN'], SCREENING: ['INTERVIEW', 'DECLINED', 'WITHDRAWN'], INTERVIEW: ['REFERENCE_CHECK', 'DECLINED', 'WITHDRAWN'], REFERENCE_CHECK: ['SELECTED', 'DECLINED', 'WITHDRAWN'] }[hiringCommand.item?.stage] || []).map((stage) => <option key={stage} value={stage}>{stage}</option>)}</select></label>
-                  <label><span>Decision reason *</span><textarea required maxLength={2000} value={hiringForm.reason || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, reason: event.target.value }))}/></label>
-                  </>}
-                  {hiringCommand.kind === 'candidateScorecard' && <>
-                    <HrInterviewScoreInput tenantId={tenantId} principalId={principalId}
-                      scopeKey={tenantScopeKey} candidate={hiringCommand.item}
-                      value={hiringForm} onChange={setHiringForm}/>
-                  </>}
+                  {hiringCommand.kind==='candidateTransition' && <label className="screeningReason md:col-span-2">
+                    <span>{hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'} *</span>
+                    <textarea required maxLength={2000} rows={3} value={hiringForm.reason||''}
+                      placeholder={hiringForm.target_stage==='WITHDRAWN'?'Record the candidate instruction':hiringForm.target_stage==='DECLINED'?'Record a job-related reason':'Document what was reviewed and why the application can progress'}
+                      onChange={event=>setHiringForm(previous=>({...previous,reason:event.target.value}))}/>
+                  </label>}
+                  {hiringCommand.kind==='candidateScorecard' && <HrInterviewScoreInput
+                    tenantId={tenantId} principalId={principalId} scopeKey={tenantScopeKey}
+                    candidate={hiringCommand.item} value={hiringForm} onChange={setHiringForm}/>}
                 </>}
                 {hiringCommand.kind === 'offerCreate' && <>
                   <div className="md:col-span-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3">
@@ -7591,7 +7665,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     : 'md:col-span-2 rounded-lg border border-white/10 p-3 text-sm text-amber-100'}>
                   {hiringCommandState.detail}
                 </p>}
-                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED')} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:'Record candidate stage',offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
+                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED')} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
               </form>
             </section>
           </div>
@@ -7758,7 +7832,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.70.0-HR20-COMPACT-COLOUR-HIRING
+ * VERSION: v2.71.0-HR20-GUIDED-SCREENING
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
