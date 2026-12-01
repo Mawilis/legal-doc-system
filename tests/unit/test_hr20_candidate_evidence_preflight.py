@@ -1,12 +1,13 @@
 """
 TITLE: HR20 Production Candidate Evidence AWS Readiness Unit Certification
-VERSION: v1.0.1-HR20-ALIAS-MISMATCH-ASSERTION
+VERSION: v1.1.0-HR20-CANONICAL-ARN-CERT
 AUTHORITY: WILSY OS Platform Engineering
 EPITOME: Exact-account, bucket, KMS identity and policy read-only metadata checks.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr20_candidate_evidence_preflight.py
 COLLABORATION / OWNERSHIP: scripts/hr20_candidate_evidence_preflight.py; production CloudFormation template.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.0.1-HR20-ALIAS-MISMATCH-ASSERTION aligns the incorrect-key fixture with the observed SSE-KMS mismatch failure without reducing the deny boundary.
+CHANGELOG: v1.1.0-HR20-CANONICAL-ARN-CERT enforces KMS ARN configuration matching the S3 HeadObject identity contract and rejects alias-only runtime binding.
+HISTORICAL CHANGELOG: v1.0.1-HR20-ALIAS-MISMATCH-ASSERTION aligns the incorrect-key fixture with the observed SSE-KMS mismatch failure without reducing the deny boundary.
 HISTORICAL CHANGELOG: v1.0.0-HR20-RESOURCE-PREFLIGHT-CERTIFICATION asserts fail-closed AWS evidence storage metadata without network mutation.
 COMPLIANCE: POPIA section 19, GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Mocked AWS, no live credentials or applicant data.
@@ -30,7 +31,7 @@ def _config():
     return {
         "WILSY_HR_CANDIDATE_EVIDENCE_S3_BUCKET": module.EXPECTED_BUCKET,
         "WILSY_HR_CANDIDATE_EVIDENCE_S3_REGION": module.REGION,
-        "WILSY_HR_CANDIDATE_EVIDENCE_S3_KMS_KEY_ID": module.EXPECTED_ALIAS,
+        "WILSY_HR_CANDIDATE_EVIDENCE_S3_KMS_KEY_ID": f"arn:aws:kms:{module.REGION}:{module.ACCOUNT}:key/exact",
     }
 
 
@@ -102,6 +103,14 @@ def test_missing_eos_config_blocks_before_boto3(capsys):
     assert "Missing EOS configuration keys" in capsys.readouterr().out
 
 
+def test_alias_only_runtime_kms_configuration_is_denied_before_aws():
+    values = _config()
+    values["WILSY_HR_CANDIDATE_EVIDENCE_S3_KMS_KEY_ID"] = module.EXPECTED_ALIAS
+    with patch.object(module, "config", return_value=values):
+        with patch.object(module.boto3, "Session", side_effect=AssertionError("No AWS calls permitted")):
+            assert module.main() == 2
+
+
 def test_wrong_bucket_fails_before_cloud_access():
     values = _config()
     values["WILSY_HR_CANDIDATE_EVIDENCE_S3_BUCKET"] = "some-other-hr-bucket"
@@ -126,6 +135,7 @@ def test_wrong_kms_alias_target_blocks(capsys):
             assert module.main() == 5
     output = capsys.readouterr().out
     assert "BLOCKED: Default SSE-KMS bound to dedicated key" in output
+    assert "BLOCKED: Exact production key identity" in output
     assert "METADATA PASS ONLY" not in output
 
 
@@ -137,7 +147,7 @@ def test_insecure_bucket_policy_blocks(capsys):
 
 
 # ARTIFACT: tests/unit/test_hr20_candidate_evidence_preflight.py
-# VERSION: v1.0.1-HR20-ALIAS-MISMATCH-ASSERTION
+# VERSION: v1.1.0-HR20-CANONICAL-ARN-CERT
 # AUTHORITY BOUNDARY: Mocked metadata preflight, not real AWS IAM or EOS authorization.
 # TENANT POSTURE: No tenant data or applicant identifiers.
 # FAIL-CLOSED POSTURE: Bad account, key and TLS security cannot pass.
