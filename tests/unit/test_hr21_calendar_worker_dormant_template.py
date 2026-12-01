@@ -1,5 +1,5 @@
 """TITLE: WILSY HR21 dormant calendar infrastructure contract certification.
-VERSION: v1.0.0-HR21-DORMANT-DEPLOYMENT-CONTRACT
+VERSION: v1.0.1-HR21-PRIVATE-EGRESS-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Guard fail-closed infrastructure-as-code against enabling calendar
     provider writes or leaking OAuth credentials through source code.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: infrastructure/aws/hr21-calendar-worker-dormant.yaml,
     HR21 worker entrypoint and AWS CloudFormation.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-DORMANT-DEPLOYMENT-CONTRACT checks mandatory
+CHANGELOG: v1.0.1-HR21-PRIVATE-EGRESS-CONTRACT rejects public-IP Fargate launch and production runtime flags in the dormant template.\nHISTORICAL CHANGELOG: v1.0.0-HR21-DORMANT-DEPLOYMENT-CONTRACT checks mandatory
     immutable image, disabled schedule, bound tenant, credential references
     and no unrestricted task-role permission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -42,6 +42,7 @@ def test_calendar_scheduler_dormant_and_pinned_to_fargate():
     target = schedule["Target"]
     assert target["EcsParameters"]["LaunchType"] == "FARGATE"
     assert target["EcsParameters"]["TaskCount"] == 1
+    assert target["EcsParameters"]["NetworkConfiguration"]["AwsvpcConfiguration"]["AssignPublicIp"] == "DISABLED"
     task = resources["CalendarWorkerTask"]["Properties"]
     assert task["RequiresCompatibilities"] == ["FARGATE"]
     assert data["Parameters"]["ApprovedImageUri"]["AllowedPattern"].endswith(
@@ -61,6 +62,7 @@ def test_calendar_tenant_and_provider_credentials_are_not_baked_into_image():
     ]
     env = {row["Name"]: row["Value"] for row in container["Environment"]}
     secret_names = {row["Name"] for row in container["Secrets"]}
+    assert env["WILSY_ENV"] == "nonproduction"
     assert env["WILSY_HR21_CALENDAR_WORKER_TENANT_ID"] == {"Ref": "TenantId"}
     assert env["WILSY_HR21_CALENDAR_KMS_KEY_ID"] == {
         "Ref": "CalendarKmsKeyArn"
@@ -90,7 +92,7 @@ def test_calendar_task_iam_is_not_a_global_admin():
 
 
 # ARTIFACT: tests/unit/test_hr21_calendar_worker_dormant_template.py
-# VERSION: v1.0.0-HR21-DORMANT-DEPLOYMENT-CONTRACT
+# VERSION: v1.0.1-HR21-PRIVATE-EGRESS-CONTRACT
 # AUTHORITY BOUNDARY: Read-only code certification, never provider execution.
 # TENANT POSTURE: Explicit deployment tenant; no implicit cross-tenant dispatch.
 # FAIL-CLOSED POSTURE: Scheduler must remain disabled.
