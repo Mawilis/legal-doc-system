@@ -1,11 +1,11 @@
 /**
  * TITLE: WILSY HR20 Tenant Telemetry Retry-Denial Contract
- * VERSION: v1.0.1-HR20-SOVEREIGN-TELEMETRY-CERT
+ * VERSION: v1.0.2-HR20-SOVEREIGN-END-SEAL
  * EPITOME: Prevent denied-tenant telemetry replay storms while retaining pending audit events.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20TelemetryAuthorizationCircuit.test.js
  * COLLABORATION / OWNERSHIP: Platform Engineering; telemetryHelper.js and exact EOS tenant authorization.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.1-HR20-SOVEREIGN-TELEMETRY-CERT includes mandatory WILSY repository integrity metadata.
+ * CHANGELOG: v1.0.2-HR20-SOVEREIGN-END-SEAL includes mandatory WILSY repository integrity metadata.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: No credentials, token values, tenant records or applicant data leave the process.
  * AUTHORITY: Source-read only; tenant IAM remains sovereign Python EOS.
@@ -44,9 +44,9 @@ describe('HR20 telemetry tenant denial retry isolation',()=>{
 });
 
 // ARTIFACT: client/src/__tests__/components/hr20TelemetryAuthorizationCircuit.test.js
-// VERSION: v1.0.1-HR20-SOVEREIGN-TELEMETRY-CERT
+// VERSION: v1.0.2-HR20-SOVEREIGN-END-SEAL
 // AUTHORITY BOUNDARY: Static regression only; real EOS IAM decisions untouched.
 // TENANT POSTURE: No tenant or credentials loaded.
-// FAIL-CLOSED: Do not auto-retry denied access or discard queued events.
+// FAIL-CLOSED POSTURE: Do not auto-retry denied access or discard queued events.
 // FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 // END OF WILSY OS SOVEREIGN ARTIFACT
