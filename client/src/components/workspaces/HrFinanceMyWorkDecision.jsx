@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR18 Finance source-owned task decision workbench.
- * VERSION: v1.1.0-HR18-UNFUNDED-OFFER-EXCEPTION-ACTION
+ * VERSION: v1.2.0-HR18-AUTHORITATIVE-DECISION-READBACK
  * AUTHORITY: WILSY OS Core Governance; read/decision IAM belongs to Python EOS.
  * EPITOME: Execute an exact current Finance budget/offer review and verify EOS
  *          pending-work disappearance before presenting success.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Unified My Work selects a source-attested task;
  *    Python EOS finance queue owns each current business task and decision.
  * CERTIFICATION / UPDATE DATE: 2026-12-01.
- * CHANGELOG: v1.1.0-HR18-UNFUNDED-OFFER-EXCEPTION-ACTION enables independently authorized Finance rejection of unfunded offers while keeping approval blocked until allocation verification.
+ * CHANGELOG: v1.2.0-HR18-AUTHORITATIVE-DECISION-READBACK verifies persisted decision source, tenant, actor, revision and reason digest before checking Finance and My Work queue disappearance.
+ * HISTORICAL CHANGELOG: v1.1.0-HR18-UNFUNDED-OFFER-EXCEPTION-ACTION enables independently authorized Finance rejection of unfunded offers while keeping approval blocked until allocation verification.
  * HISTORICAL CHANGELOG: v1.0.1-HR18-STABLE-FINANCE-TASK-IDENTITY preserves draft reason and action state across task-panel rerenders by memoizing source identity/revision rather than object reference.
  * HISTORICAL CHANGELOG: v1.0.0-HR18-VERIFIED-FINANCE-ACTION introduces source-attested
  *    independent Finance approval/rejection and persistent queue readback.
@@ -138,6 +139,29 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
           !== (approved ? 'APPROVED' : 'REJECTED')) {
         throw new Error('HR18_FINANCE_DECISION_MISMATCH');
       }
+      const readbackEndpoint = isBudget
+        ? '/hr/hiring/finance/budgets/' + encodeURIComponent(live.allocation_id)
+        : '/hr/hiring/finance/offers/' + encodeURIComponent(live.offer_id) + '/decision';
+      const readback = await api.get(readbackEndpoint, {
+        headers: { 'X-Tenant-ID': tenantId },
+        ...(isBudget ? {} : { params: { expected_offer_revision: live.revision } }),
+        forceNetworkRetry: true,
+      });
+      const persisted = readback?.data;
+      if (!persisted || persisted.tenant_id !== tenantId
+        || (isBudget
+          ? persisted.source !== 'EOS_OFFER_FINANCE_APPROVED_ALLOCATION'
+            || persisted.allocation_id !== live.allocation_id
+            || persisted.revision !== live.revision + 1
+            || persisted.decision_by_principal_id !== principalId
+          : persisted.source !== 'EOS_OFFER_FINANCE_INDEPENDENT_DECISION'
+            || persisted.offer_id !== live.offer_id
+            || persisted.offer_revision !== live.revision
+            || persisted.approver_principal_id !== principalId)
+        || persisted.status !== (approved ? 'APPROVED' : 'REJECTED')
+        || !/^[a-f0-9]{128}$/.test(persisted.decision_reason_sha3_512 || '')) {
+        throw new Error('HR18_FINANCE_PERSISTED_DECISION_READBACK_INVALID');
+      }
       const remaining = await fetchTask();
       if (scopeRef.current !== requestedScope) return;
       if (remaining) {
@@ -209,7 +233,7 @@ export default function HrFinanceMyWorkDecision({ task, tenantId, principalId, s
 
 /*
  * ARTIFACT: client/src/components/workspaces/HrFinanceMyWorkDecision.jsx
- * VERSION: v1.1.0-HR18-UNFUNDED-OFFER-EXCEPTION-ACTION
+ * VERSION: v1.2.0-HR18-AUTHORITATIVE-DECISION-READBACK
  * AUTHORITY BOUNDARY: EOS checks IAM, delegation and source revision on every action.
  * TENANT POSTURE: Exact authenticated tenant and task readback; no owner fallback.
  * FAIL-CLOSED POSTURE: Missing allocation, stale source or unverifiable readback denies.
