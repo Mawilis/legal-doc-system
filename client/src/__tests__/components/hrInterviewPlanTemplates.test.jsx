@@ -53,8 +53,8 @@ describe('HR19 task-first interview assessment starters',()=>{
     expect(screen.getByText(/Prepare the rating guide — do not score candidates here/)).toBeInTheDocument();
     expect(screen.getAllByText(/Review and edit rating anchors · 1 below/)).toHaveLength(4);
     fireEvent.click(screen.getAllByText(/Review and edit rating anchors · 1 below/)[0]);
-    expect(screen.getByLabelText('Role competence score 1 anchor')).toHaveValue(
-      expect.stringContaining('architecture trade-offs'));
+    expect(screen.getByLabelText('Role competence score 1 anchor').value)
+      .toContain('architecture trade-offs');
     expect(screen.getAllByText('1/5 · Below expectations').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByDisplayValue(/architecture trade-offs, controls and validated outcomes/)).toHaveLength(3);
     const evidence=screen.getByPlaceholderText('Job-analysis document or policy reference');
@@ -74,7 +74,8 @@ describe('HR19 task-first interview assessment starters',()=>{
     });
     await screen.findByText('Role assessment plans · 0');
     fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
-    expect(screen.getByText(/Suggested for Financial Analyst: Business & financial operations/)).toBeInTheDocument();
+    expect(screen.getByText(/Recommended for Financial Analyst:/)).toBeInTheDocument();
+    expect(screen.getByText('Business & financial operations')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox',{name:'Interview template library'}),{
       target:{value:'health-clinical'},
     });
