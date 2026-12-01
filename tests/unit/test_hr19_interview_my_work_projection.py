@@ -1,12 +1,12 @@
 """TITLE: WILSY HR19 assigned interview My Work source tests.
-VERSION: v1.0.0-HR19-MY-WORK-ASSIGNEE-CONTRACT
+VERSION: v1.1.0-HR19-MY-WORK-ROUND-SCORE-QUEUE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify current reviewer and checker task ownership, source readiness,
     tenant separation and no inferred candidate work.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_my_work_projection.py
 COLLABORATION / OWNERSHIP: Interview My Work read-only registry adapter.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-MY-WORK-ASSIGNEE-CONTRACT checks assigned-only
+CHANGELOG: v1.1.0-HR19-MY-WORK-ROUND-SCORE-QUEUE checks assigned-only
     attendance, scorecard, recommendation and independent checker actions.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque records, no applicant PII.
@@ -94,7 +94,7 @@ def _db(status, panel, creator):
     return {
         source.SESSIONS:Collection([row]),
         source.ATTENDANCE:Collection(),
-        source.SCORECARDS:Collection(),
+        source.ROUND_SCORECARDS:Collection(),
         source.REVIEWS:Collection(),
         source.SELECTIONS:Collection(),
         source.CANDIDATE_COLLECTION:Collection(),
@@ -139,7 +139,7 @@ def test_independent_checker_sees_only_completed_pending_selection(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_my_work_projection.py
-# VERSION: v1.0.0-HR19-MY-WORK-ASSIGNEE-CONTRACT
+# VERSION: v1.1.0-HR19-MY-WORK-ROUND-SCORE-QUEUE
 # AUTHORITY BOUNDARY: Task ownership only; no reviewer/checker permission grant.
 # TENANT POSTURE: Exact tenant/principal evidence, non-enumerating foreign denial.
 # FAIL-CLOSED POSTURE: No source status or candidate state inferred.
