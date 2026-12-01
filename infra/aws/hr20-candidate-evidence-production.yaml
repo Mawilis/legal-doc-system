@@ -1,5 +1,5 @@
 # WILSY OS HR20 production candidate-evidence custody
-# VERSION: v1.0.0-HR20-CANDIDATE-EVIDENCE-PRODUCTION
+# VERSION: v1.0.1-HR20-CANDIDATE-EVIDENCE-PRODUCTION
 # DATE: 2026-12-01
 # AUTHORITY: Dedicated ECS workload role only; not Owner or local MFA.
 # SECURITY: Private, versioned, AWS KMS encryption, no IAM wildcard resources for workload.
@@ -128,9 +128,13 @@ Resources:
                 Condition:
                   StringLike:
                     s3:prefix: ['hr-candidate-evidence/v1/*']
+              - Sid: DescribeDedicatedEvidenceKey
+                Effect: Allow
+                Action: kms:DescribeKey
+                Resource: !GetAtt EvidenceKmsKey.Arn
               - Sid: UseDedicatedKeyViaS3
                 Effect: Allow
-                Action: [kms:GenerateDataKey, kms:Decrypt, kms:DescribeKey]
+                Action: [kms:GenerateDataKey, kms:Decrypt]
                 Resource: !GetAtt EvidenceKmsKey.Arn
                 Condition:
                   StringEquals:
