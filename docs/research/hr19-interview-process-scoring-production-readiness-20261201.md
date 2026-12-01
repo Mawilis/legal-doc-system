@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Process, Scoring and Production-Readiness Forensic Audit
 
 TITLE: WILSY OS HR19 Interview Process, Scoring and Production Readiness
-VERSION: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE
+VERSION: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Source-verified assessment of the complete interview lifecycle and scoring controls with exact-head evidence, acceptance gates, and unapologetic non-certification where source proof is absent.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-process-scoring-production-readiness-20261201.md
 COLLABORATION / OWNERSHIP: People HR, independently admitted reviewers, HR Director, candidate portal, Privacy/Legal, IAM, My Work, offer and finance authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE — Reconciles committed plan-approved role questions, exact assigned scorer authority, full multi-round registry, candidate scoring UI, and historical V1 retirement against production go-live gates.\nHISTORICAL CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
+CHANGELOG: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION — Records frozen approved-plan ID/digest enforced at booking/reschedule and exact round score write, plus source evidence, tests and remaining live gates.\nHISTORICAL CHANGELOG: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE — Reconciles committed plan-approved role questions, exact assigned scorer authority, full multi-round registry, candidate scoring UI, and historical V1 retirement against production go-live gates.\nHISTORICAL CHANGELOG: v1.2.0-HR19-SOUTH-AFRICAN-LEGAL-CONTROLS — Adds statutory assessment fairness, retention and security boundaries with official source references.
 HISTORICAL CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.
 HISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
 COMPLIANCE: AGENTS.md; POPIA; South African employment-selection fairness requirements subject to Legal interpretation; WCAG 2.2 AA; source-governed human hiring decisions.
@@ -151,6 +151,14 @@ This section supersedes the original P0 source gaps where code has now been comm
 | Stale My Work scoring task | Interview My Work projection checks exact interview ID/revision and reviewer in V2 scorecard ledger rather than candidate revision alone | Unit test updated; exact-head CI pending |
 | Independent outcomes | New reviewer recommendations require V2 `IRS-` approved-plan scores; completion verifies exact round/reviewer fingerprints. Historical V1 stored evidence remains readable. No offer/employee decision is inferred | Source changes committed; end-to-end authenticated maker/checker browser pending |
 
+### Competitor benchmark, translated into productive WILSY work
+
+- Greenhouse Interview Kits place job questions and attributes beside the scorecard and the interviewer task (https://support.greenhouse.io/hc/en-us/articles/115002226826-Interviewer-guide-How-to-use-interview-kits). WILSY now has a requisition-approved question/anchor plan and a task-first reviewer scorecard, but must still prove live scheduling and candidate evidence.
+- Ashby associates interview feedback forms with scheduled interview activities and sends pending feedback through work queues (https://docs.ashbyhq.com/feedback-forms-and-interviews and https://docs.ashbyhq.com/getting-started-for-interviewers). WILSY now uses exact interview-round scorecard identities and My Work projections.
+- Workday displays interview feedback on the candidate profile (https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/interviews/wks1564421850508.html). WILSY now renders source-verified reviewer 1–5 score bars on the individual candidate review, not fabricated dashboard totals.
+
+**No competitor's architecture was copied**. EOS owns the exact tenant, immutable evidence, financial separation, IAM and independent employment authorities. This is an engineering benchmark, not evidence of a completed live user journey.
+
 ### Source identity/protection map
 
 - Plan: `IAP-` issued by EOS, tenant + approved requisition + plan version; frozen approved question/anchor/weight fingerprint.
@@ -161,7 +169,7 @@ This section supersedes the original P0 source gaps where code has now been comm
 
 ### Remaining P0 production gates (not papered over)
 
-1. **Frozen plan at interview-booking boundary.** Current V2 scorer requires an approved job plan at score submission; the interview session booking does **not** yet reserve an immutable approved plan ID/digest on schedule. For a true comparable structured process, lock a plan when scheduling and reject late, substituted or post-hoc approved plan versions.
+1. **Frozen approved plan at interview booking — implemented, live unverified.** New `InterviewBooking` requires an independently approved plan ID/digest for source-backed creates, persists these in each interview session, forbids changing them on reschedule, and rejects V2 scoring when either differs from the selected source plan. Historical sessions without a plan remain read-compatible but cannot obtain new V2 scored evidence without an authorized new source session. The new `HrInterviewOperationsWorkspace` chooses approved role standards at scheduling and the reviewer scorer exposes only the exactly scheduled plan. Real capacity/principal/browser acceptance remains pending.
 2. **Human approval and suitability evidence.** Maker/checker may govern role plan status but have not verified professionally reviewed question validity, calibration, reasonable accommodations or job analysis in a live tenant.
 3. **Migration/cross-service consistency.** Authenticate existing V1 historic scorecards and active interviews on real tenant, including reverse compatibility; old write retired with 410, but all deployed clients and transitions must use the new V2 path.
 4. **Live acceptance.** Current exact-head Python and client tests must finish SUCCESS. Then authenticated HR Manager→HR Director→candidate browser, real Mongo readback, multi-round assignment and SES delivery/RVSP/Finance custody evidence required.
@@ -180,7 +188,7 @@ This is an **audited report, not a claim of production remediation**. No intervi
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Process, Scoring and Production-Readiness Forensic Audit
-VERSION: v1.3.0-HR19-SCORING-PRODUCTION-REMEDIATION-EVIDENCE
+VERSION: v1.4.0-HR19-FROZEN-SCHEDULED-SCORING-CERTIFICATION
 AUTHORITY BOUNDARY: Documentation only; source-owned workflows and independent IAM/selection unchanged.
 TENANT POSTURE: Exact-tenant, privacy-minimal audit evidence only.
 FAIL-CLOSED POSTURE: Never replace a missing real interaction or score with a synthetic success.
