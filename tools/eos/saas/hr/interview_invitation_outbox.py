@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected interview invitation and RSVP outbox.
-VERSION: v1.0.0-HR19-INVITATION-RECEIPT-CHAIN
+VERSION: v1.1.0-HR19-NO-DUPLICATE-DISPATCH
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist source-bound interview invitation dispatch intents and distinguish
     provider acceptance, recipient delivery, candidate RSVP and cancellation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated interview-session EOS router and
     separately admitted invitation worker/verified candidate portal.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-INVITATION-RECEIPT-CHAIN establishes tenant-scoped
+CHANGELOG: v1.1.0-HR19-NO-DUPLICATE-DISPATCH adds an immutable worker-owned IN_FLIGHT lease gate, blocking duplicate provider submits and quarantining uncertain send outcomes.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INVITATION-RECEIPT-CHAIN establishes tenant-scoped
     idempotent dispatch intent, immutable status evidence, externally sourced
     delivery and candidate confirmation receipts, with monotonic trust boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -32,14 +32,15 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-HR19-INVITATION-RECEIPT-CHAIN"
+VERSION = "v1.1.0-HR19-NO-DUPLICATE-DISPATCH"
 COLLECTION = "wilsy_hr_interview_invitation_outbox"
 EVENT_COLLECTION = "wilsy_hr_interview_invitation_events"
 SCHEMA = "wilsy.hr.interview_invitation.v1"
 _ID = re.compile(r"^IVI-[A-F0-9]{32}$")
 _DIGEST = re.compile(r"^[0-9a-f]{128}$")
 _ALLOWED = {
-    "QUEUED": frozenset({"PROVIDER_ACCEPTED", "DELIVERY_FAILED", "CANCELLED", "RECONCILIATION_REQUIRED"}),
+    "QUEUED": frozenset({"IN_FLIGHT", "CANCELLED"}),
+    "IN_FLIGHT": frozenset({"PROVIDER_ACCEPTED", "DELIVERY_FAILED", "RECONCILIATION_REQUIRED"}),
     "PROVIDER_ACCEPTED": frozenset({"RECIPIENT_DELIVERED", "DELIVERY_FAILED", "CANCELLED", "RECONCILIATION_REQUIRED"}),
     "RECIPIENT_DELIVERED": frozenset({"CANDIDATE_CONFIRMED", "CANDIDATE_DECLINED", "CANCELLED"}),
     "DELIVERY_FAILED": frozenset(),
@@ -49,6 +50,7 @@ _ALLOWED = {
     "CANCELLED": frozenset(),
 }
 _PROOF_SOURCE = {
+    "IN_FLIGHT": "VERIFIED_WORKER",
     "PROVIDER_ACCEPTED": "VERIFIED_PROVIDER",
     "RECIPIENT_DELIVERED": "VERIFIED_PROVIDER",
     "DELIVERY_FAILED": "VERIFIED_PROVIDER",
@@ -229,6 +231,43 @@ class InterviewInvitationOutbox:
         except PyMongoError as error:
             raise InterviewInvitationError("INVITATION_QUEUE_UNAVAILABLE") from error
 
+    def claim_for_delivery(
+        self, *, tenant_id: str, invitation_id: str,
+        verified_worker_reference: str, session: object,
+    ) -> dict[str, object] | None:
+        """Claim a unique queued invitation in a caller-owned transaction.
+
+        No automatic retry exists after a provider call is possible. An
+        abandoned in-flight claim requires explicit independent reconciliation,
+        not a second SES send. Caller must verify dedicated worker IAM before
+        invoking this method.
+        """
+        tenant = _exact(tenant_id, "INVITATION_TENANT_INVALID")
+        identifier = _exact(invitation_id, "INVITATION_ID_INVALID")
+        worker = _exact(verified_worker_reference, "INVITATION_WORKER_INVALID")
+        tx = _tx(session)
+        try:
+            record = self.records.find_one({
+                "tenant_id": tenant, "invitation_id": identifier,
+            }, session=tx)
+            if record is None:
+                raise InterviewInvitationNotFound("INVITATION_NOT_FOUND")
+            if record.get("status") != "QUEUED":
+                return None
+            claim_key = "dispatch-" + record["invitation_id"] + "-" + str(record["revision"])
+            return self.record_receipt(
+                tenant_id=tenant, invitation_id=identifier,
+                expected_revision=record["revision"], target_status="IN_FLIGHT",
+                verified_source="VERIFIED_WORKER",
+                verified_actor_reference=worker,
+                receipt_reference=claim_key,
+                idempotency_key=claim_key, session=tx,
+            )
+        except InterviewInvitationError:
+            raise
+        except PyMongoError as error:
+            raise InterviewInvitationError("INVITATION_CLAIM_UNAVAILABLE") from error
+
     def record_receipt(self, *, tenant_id: str, invitation_id: str,
                        expected_revision: int, target_status: str,
                        verified_source: str, verified_actor_reference: str,
@@ -330,7 +369,7 @@ class InterviewInvitationOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_invitation_outbox.py
-# VERSION: v1.0.0-HR19-INVITATION-RECEIPT-CHAIN
+# VERSION: v1.1.0-HR19-NO-DUPLICATE-DISPATCH
 # AUTHORITY BOUNDARY: Trusted EOS worker/portal caller must independently admit receipts.
 # TENANT POSTURE: Exact tenant sources, indexes, events and idempotent replay.
 # FAIL-CLOSED POSTURE: QUEUED is not sent; no unverified delivery or RSVP.
