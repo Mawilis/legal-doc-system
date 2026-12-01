@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.69.1-HR20-ROLE-TITLE-CONTRAST
- * CHANGELOG: v2.69.1-HR20-ROLE-TITLE-CONTRAST anchors compact candidate row labels to explicit high-contrast browser ink and a stable candidate-specific selector.
+ * VERSION: v2.70.0-HR20-COMPACT-COLOUR-HIRING
+ * CHANGELOG: v2.70.0-HR20-COMPACT-COLOUR-HIRING collapses redundant Hiring navigation and summary strips, adds stage-coloured work queues and title-cases department names while preserving EOS actions.
+ * HISTORICAL CHANGELOG: v2.69.1-HR20-ROLE-TITLE-CONTRAST anchors compact candidate row labels to explicit high-contrast browser ink and a stable candidate-specific selector.
  * HISTORICAL CHANGELOG: v2.69.0-HR20-COMPACT-CANDIDATE-OPERATIONS replaces oversized static candidate dossier with compact on-demand history and source action area; no source revision/PII leakage.
  * HISTORICAL CHANGELOG: v2.68.0-HR20-RECRUITER-FIRST-WORKSPACE moves technical identifiers and exact reference search behind deliberate disclosure while keeping source-authenticated screening, interview and offer commands visible.
  * HISTORICAL CHANGELOG: v2.67.0-HR20-CANDIDATE-LEDGER-EVIDENCE-PANEL mounts exact-tenant immutable candidate stage-event history when a sourced application is opened.
@@ -6190,43 +6191,26 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           </section>}
           {activeTab === 'candidates' && <section aria-labelledby="people-hiring-heading"
             style={{background:'#fff',border:'1px solid #ccd9e8',borderRadius:12,overflow:'hidden',color:'#183451'}}>
-            <div style={{padding:'21px 24px',display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,flexWrap:'wrap',borderBottom:'1px solid #e1e9f3'}}>
-              <div>
-                <h2 id="people-hiring-heading" style={{color:'#102744',fontSize:23,lineHeight:1.3,fontWeight:750}}>{hiringView==='interviews'?'Interview operations':'Candidate pipeline'}</h2>
-                <p style={{marginTop:6,fontSize:13,color:'#455e79'}}>{hiringView==='interviews'?'Schedule, conduct and decide interviews from authorized candidate records.':'Review applicants, track their progress and take the next step.'}</p>
+            <div style={{padding:'10px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:9,flexWrap:'wrap',borderBottom:'1px solid #dce7f3',background:'linear-gradient(90deg,#edf4ff,#fff 65%)'}}>
+              <div style={{flex:'1 1 200px',minWidth:185}}>
+                <h2 id="people-hiring-heading" style={{color:'#102744',WebkitTextFillColor:'#102744',fontSize:19,lineHeight:1.2,fontWeight:800}}>{hiringView==='interviews'?'Interviews':'Hiring'}</h2>
+                <p style={{marginTop:2,fontSize:12,color:'#405a76'}}>{hiringView==='interviews'?'Schedule interviews and make decisions.':'Review applicants and take the next action.'}</p>
               </div>
-              <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-                {currentCapacity==='tenant_hr_director'
-                  && authenticatedTenantId==='WILSYTENANT-4CD2FZ4O'
-                  && <button type="button" onClick={()=>navigate('/people/corporate-review')}
-                    style={{minHeight:42,padding:'9px 13px',border:'1px solid #afc2d8',
-                      borderRadius:8,color:'#173c70',fontWeight:700,fontSize:13}}>
-                    CIPC evidence reviews <ArrowUpRight size={14} aria-hidden />
-                  </button>}
-
-              </div>
-            </div>
-            {hiringView!=='interviews' && <div aria-label="Hiring status and next actions" style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',padding:'10px 20px',background:'#f5f8fc',borderBottom:'1px solid #d8e3ef'}}>
-              <span style={{fontSize:13,fontWeight:750,color:'#183451',WebkitTextFillColor:'#183451'}}>Applications</span>
-              <span style={{fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>{hiringCandidatesVerified ? datasets.candidates.total+' total' : 'Checking applications'}</span>
-              {hiringCandidatesVerified && <span style={{fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>{hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW').length} interviewing</span>}
-              <span style={{fontSize:12,color:hiringOffersVerified?'#166534':'#92400e',WebkitTextFillColor:hiringOffersVerified?'#166534':'#92400e'}}>{hiringOffersVerified?datasets.offers.total+' offers':'Offers not yet available'}</span>
-              <div style={{display:'flex',gap:8,flexWrap:'wrap',marginLeft:'auto'}}>
-                <button type="button" disabled={!hiringHasApprovedRequisition||!canPrepareHiringCandidate}
-                  title={!canPrepareHiringCandidate?'Candidate intake requires authorized HR Manager capacity':!hiringHasApprovedRequisition?'An approved requisition is required':'Create an applicant record'}
+              <nav aria-label="Hiring workspaces" style={{display:'flex',alignItems:'center',gap:5,flexWrap:'wrap'}}>
+                {[{label:'Applicants',view:'pipeline'},{label:'Interviews',view:'interviews'}].map(entry=>
+                  <button type="button" key={entry.view} aria-current={hiringView===entry.view?'page':undefined}
+                    onClick={()=>navigate(entry.view==='pipeline'?'/people/hiring':'/people/hiring?workspace=interviews')}
+                    style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid '+(hiringView===entry.view?'#173c70':'#a9bed5'),background:hiringView===entry.view?'#173c70':'#fff',color:hiringView===entry.view?'#fff':'#173c70',WebkitTextFillColor:hiringView===entry.view?'#fff':'#173c70',fontSize:12,fontWeight:750}}>{entry.label}</button>)}
+                <button type="button" onClick={()=>changeTab('offers')} style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #b0c5db',background:'#fff',color:'#173c70',fontSize:12,fontWeight:700}}>Offers</button>
+                <button type="button" onClick={()=>changeTab('jobOpenings')} style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #b0c5db',background:'#fff',color:'#173c70',fontSize:12,fontWeight:700}}>Positions</button>
+                {currentCapacity==='tenant_hr_director'&&authenticatedTenantId==='WILSYTENANT-4CD2FZ4O'&&<button type="button" onClick={()=>navigate('/people/corporate-review')}
+                  style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #b0c5db',background:'#fff',color:'#173c70',fontSize:12,fontWeight:700}}>CIPC reviews</button>}
+                {hiringView!=='interviews'&&<button type="button" disabled={!hiringHasApprovedRequisition||!canPrepareHiringCandidate}
+                  title={!canPrepareHiringCandidate?'HR Manager capacity required':!hiringHasApprovedRequisition?'Approved requisition required':'Add a candidate'}
                   onClick={()=>beginHiringCommand('candidateCreate')}
-                  style={{minHeight:40,padding:'8px 14px',borderRadius:8,background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',fontWeight:750,fontSize:13,opacity:hiringHasApprovedRequisition&&canPrepareHiringCandidate?1:0.6}}>Add candidate</button>
-                <button type="button" onClick={()=>changeTab('jobOpenings')}
-                  style={{minHeight:40,padding:'8px 12px',border:'1px solid #a9bed5',borderRadius:8,background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70',fontWeight:700,fontSize:13}}>Open positions {hiringRequisitionsVerified&&!datasetReadStates.jobOpenings.revalidating?'('+hiringApprovedRoles.length+')':''}</button>
-              </div>
-            </div>}
-                        <nav aria-label="Hiring workspaces" style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',padding:'12px 20px',borderBottom:'1px solid #e1e9f3',background:'#fff'}}>
-              {[{label:'Candidate pipeline',view:'pipeline'},{label:'Interviews',view:'interviews'}].map(entry => <button key={entry.view} type="button"
-                aria-current={hiringView===entry.view?'page':undefined}
-                onClick={()=>navigate(entry.view==='pipeline'?'/people/hiring':'/people/hiring?workspace=interviews')}
-                style={{minHeight:42,padding:'9px 15px',border:'1px solid '+(hiringView===entry.view?'#173c70':'#a9bed5'),borderRadius:8,fontSize:13,fontWeight:750,background:hiringView===entry.view?'#173c70':'#fff',color:hiringView===entry.view?'#fff':'#173c70'}}>{entry.label}</button>)}
-              <button type="button" onClick={()=>changeTab('offers')} style={{minHeight:42,padding:'9px 15px',border:'1px solid #a9bed5',borderRadius:8,fontSize:13,fontWeight:750,background:'#fff',color:'#173c70'}}>Offer workbench <ArrowUpRight size={14} aria-hidden /></button>
-            </nav>
+                  style={{minHeight:36,padding:'6px 11px',borderRadius:7,border:'1px solid #14694c',background:'#12664b',color:'#fff',WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750,opacity:hiringHasApprovedRequisition&&canPrepareHiringCandidate?1:0.55}}>+ Add candidate</button>}
+              </nav>
+            </div>
             {hiringView==='interviews' && hiringRequisitionsVerified &&
               <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
                 principalId={principalId} capacity={currentCapacity}
@@ -6266,36 +6250,37 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               {!canPrepareHiringCandidate && <p role="status" style={{fontSize:13,fontWeight:650,color:'#86540d'}}>Candidate intake requires HR Manager capacity. Your HR Director capacity remains available for reviews and decisions.</p>}
               {canPrepareHiringCandidate && !hiringHasApprovedRequisition && <p style={{fontSize:13,color:'#405975'}}>An approved recruiting role must be loaded first. Open Headcount &amp; roles to find an approved requisition before adding candidates.</p>}
             </div>}
-            {isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'15px 20px',display:'grid',gap:10}}>
+            {isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'9px 13px',display:'grid',gap:7}}>
               <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
-                <strong style={{fontSize:15,color:'#173451',WebkitTextFillColor:'#173451'}}>Applicants</strong>
+                <strong style={{fontSize:13,color:'#173451',WebkitTextFillColor:'#173451'}}>Applicant queue</strong>
                 <span role="status" style={{fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>{hiringVisibleCandidates.length} shown{shownDataset.hasMore?' · More applicants available':''}</span>
               </div>
               {hiringView==='pipeline' && <div role="group" aria-label="Application work queues" style={{display:'flex',gap:7,flexWrap:'wrap'}}>
                 {[
-                  {id:'ALL',label:'All applications',count:hiringLoadedCandidates.length},
-                  {id:'ACTIVE',label:'Needs action',count:['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].reduce((n,stage)=>n+(hiringLocalStageCounts[stage]||0),0)},
-                  {id:'INTERVIEW',label:'Interviews',count:hiringLocalStageCounts.INTERVIEW||0},
-                  {id:'SELECTED',label:'Selected',count:hiringLocalStageCounts.SELECTED||0},
+                  {id:'ALL',label:'All',count:hiringLoadedCandidates.length,ink:'#173c70',fill:'#eaf2ff'},
+                  {id:'ACTIVE',label:'Needs action',count:['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].reduce((n,stage)=>n+(hiringLocalStageCounts[stage]||0),0),ink:'#92400e',fill:'#fff2d9'},
+                  {id:'INTERVIEW',label:'Interviews',count:hiringLocalStageCounts.INTERVIEW||0,ink:'#6b21a8',fill:'#f3e8ff'},
+                  {id:'SELECTED',label:'Selected',count:hiringLocalStageCounts.SELECTED||0,ink:'#166534',fill:'#e4f8e9'},
                 ].map(queue => <button key={queue.id} type="button" aria-pressed={hiringWorkFilter===queue.id}
                   onClick={()=>{setHiringWorkFilter(queue.id);setHiringFocusedCandidate(null);}}
                   className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                  style={{padding:'8px 12px',minHeight:40,borderRadius:8,border:'1px solid '+(hiringWorkFilter===queue.id?'#173c70':'#a9bed5'),
-                    background:hiringWorkFilter===queue.id?'#173c70':'#fff',color:hiringWorkFilter===queue.id?'#fff':'#173c70',
-                    WebkitTextFillColor:hiringWorkFilter===queue.id?'#fff':'#173c70',fontSize:12,fontWeight:750}}>
+                  style={{padding:'5px 10px',minHeight:34,borderRadius:18,border:'1px solid '+queue.ink+'55',
+                    background:hiringWorkFilter===queue.id?queue.ink:queue.fill,
+                    color:hiringWorkFilter===queue.id?'#fff':queue.ink,
+                    WebkitTextFillColor:hiringWorkFilter===queue.id?'#fff':queue.ink,fontSize:12,fontWeight:750}}>
                   {queue.label} · {queue.count}
                 </button>)}
               </div>}
               <div role="search" aria-label="Filter candidate pipeline" style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'end'}}>
                 <label style={{display:'grid',gap:5,flex:'1 1 250px',color:'#183451',WebkitTextFillColor:'#183451',fontWeight:750,fontSize:13,letterSpacing:0,textTransform:'none'}}>
-                  Search applicants
+                  Search
                   <input aria-label="Find hiring applications" type="search"
                     value={hiringCandidateSearch} onChange={event=>setHiringCandidateSearch(event.target.value)}
                     placeholder="Search by job, department or stage"
                     style={{minHeight:44,padding:'9px 12px',color:'#173451',WebkitTextFillColor:'#173451',border:'1px solid #829ebd',borderRadius:8,background:'#fff',fontSize:14,letterSpacing:0}}/>
                 </label>
                 {hiringView==='pipeline'&&<label style={{display:'grid',gap:5,color:'#183451',WebkitTextFillColor:'#183451',fontWeight:750,fontSize:13,letterSpacing:0,textTransform:'none'}}>
-                  Pipeline stage
+                  Stage
                   <select aria-label="Filter candidate stage" value={hiringStageFilter}
                     onChange={event=>setHiringStageFilter(event.target.value)}
                     style={{minHeight:44,padding:'9px 12px',color:'#173451',WebkitTextFillColor:'#173451',border:'1px solid #829ebd',borderRadius:8,background:'#fff',fontSize:14,letterSpacing:0}}>
@@ -6310,7 +6295,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </div>
               <button type="button" aria-expanded={hiringAdvancedOpen} aria-controls="hiring-advanced-search"
                 onClick={()=>setHiringAdvancedOpen(previous=>!previous)}
-                style={{justifySelf:'start',minHeight:40,padding:'8px 12px',color:'#173c70',
+                style={{justifySelf:'start',minHeight:32,padding:'5px 9px',color:'#173c70',
                   WebkitTextFillColor:'#173c70',background:'#fff',border:'1px solid #afc2d8',
                   borderRadius:8,fontSize:12,fontWeight:700}}>
                 {hiringAdvancedOpen?'Hide reference search':'Advanced reference search'}
@@ -6377,8 +6362,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 const dossierOpen = hiringFocusedCandidate?.scopeKey === tenantScopeKey
                   && hiringFocusedCandidate?.candidateId === item.candidate_id;
                 return <article data-hiring-candidate-row="true" key={item.candidate_id} aria-label={'Application '+item.candidate_id}
-                  style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,280px),1fr))',alignItems:'center',gap:14,
-                    padding:'14px 16px',border:'1px solid #d4dfeb',borderRadius:10,background:'#fff'}}>
+                  style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,280px),1fr))',alignItems:'center',gap:7,
+                    padding:'9px 12px',border:'1px solid #d4dfeb',borderLeft:'4px solid '+stagePresentation.ink,borderRadius:8,background:'#fff'}}>
                   <div style={{minWidth:0,display:'grid',gap:6}}>
                     <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
                       <strong style={{fontSize:15,color:'#143351',WebkitTextFillColor:'#143351',fontWeight:750}}>
@@ -6390,7 +6375,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         fontSize:11,fontWeight:800}}>{stagePresentation.label}</span>
                     </div>
                     <div style={{display:'flex',gap:6,flexWrap:'wrap',fontSize:12,color:'#536982',lineHeight:1.5}}>
-                      <span>{recruitingRole?.department ? recruitingRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase() : 'Role details unavailable'}</span>
+                      <span>{recruitingRole?.department ? recruitingRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase().replace(/\b\w/g,character=>character.toUpperCase()) : 'Role details unavailable'}</span>
                       {item.source && <><span aria-hidden="true">·</span><span>{item.source.replaceAll('_',' ').toLowerCase()}</span></>}
                     </div>
                   </div>
@@ -6432,7 +6417,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>
                       <span><strong style={{color:'#173451'}}>Role:</strong> {recruitingRole?.title||'Not available'}</span>
                       <span><strong style={{color:'#173451'}}>Stage:</strong> {stagePresentation.label}</span>
-                      {recruitingRole?.department && <span><strong style={{color:'#173451'}}>Department:</strong> {recruitingRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase()}</span>}
+                      {recruitingRole?.department && <span><strong style={{color:'#173451'}}>Department:</strong> {recruitingRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase().replace(/\b\w/g,character=>character.toUpperCase())}</span>}
                       <button type="button" aria-expanded={hiringAuditOpen===item.candidate_id}
                         onClick={()=>setHiringAuditOpen(previous=>previous===item.candidate_id?null:item.candidate_id)}
                         style={{minHeight:34,padding:'5px 9px',border:'1px solid #a9bed5',
@@ -7773,7 +7758,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.69.1-HR20-ROLE-TITLE-CONTRAST
+ * VERSION: v2.70.0-HR20-COMPACT-COLOUR-HIRING
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
