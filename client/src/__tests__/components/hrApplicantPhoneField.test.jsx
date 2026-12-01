@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR19 international applicant telephone intake certification
- * VERSION: v1.0.0-HR19-INTERNATIONAL-PHONE-RENDER-TEST
+ * VERSION: v1.0.1-HR19-COUNTRY-LOCKED-INPUT-TEST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify worldwide calling code selection, E.164 normalization,
  * optional input, malformed number denial and mounted candidate contact controls.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrApplicantPhoneField.test.jsx
  * COLLABORATION / OWNERSHIP: HrApplicantPhoneField; Hiring candidate intake.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-INTERNATIONAL-PHONE-RENDER-TEST covers country picker,
+ * CHANGELOG: v1.0.1-HR19-COUNTRY-LOCKED-INPUT-TEST rejects international numbers with a calling code different from the selected country.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERNATIONAL-PHONE-RENDER-TEST covers country picker,
  * strict phone parsing and browser-visible correction without sending personal data.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; E.164.
  * SECURITY / PRIVACY POSTURE: Synthetic phone fixture, zero remote lookup.
@@ -46,6 +46,7 @@ describe('HR19 Fortune-grade global applicant telephone',()=>{
     expect(normalizeApplicantPhone('123','ZA')).toBeNull();
     expect(normalizeApplicantPhone('<script>','ZA')).toBeNull();
     expect(normalizeApplicantPhone('0821234567','XX')).toBeNull();
+    expect(normalizeApplicantPhone('+44 7911 123456','ZA')).toBeNull();
   });
 
   it('offers searchable countries and previews a validated number',()=>{
@@ -83,7 +84,7 @@ describe('HR19 Fortune-grade global applicant telephone',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrApplicantPhoneField.test.jsx
- * VERSION: v1.0.0-HR19-INTERNATIONAL-PHONE-RENDER-TEST
+ * VERSION: v1.0.1-HR19-COUNTRY-LOCKED-INPUT-TEST
  * AUTHORITY BOUNDARY: No stored IAM or applicant approval inferred.
  * TENANT POSTURE: Pure client normalization; EOS remains actual source.
  * FAIL-CLOSED POSTURE: Bad optional numbers cannot be sent as raw strings.
