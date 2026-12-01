@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS canonical interview session registry.
-VERSION: v1.0.0-HR19-SESSION-STATE
+VERSION: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Transactional interview booking state, panel references and immutable
     exact-tenant command events without representing invitation delivery or selection.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: The separately authenticated interview API must verify
     candidate/requisition currentness and panel IAM before invoking this registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
+CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
     tenant-first identities, revision-controlled scheduling, cancellation,
     attendance and completion, deterministic command fingerprints, atomic
     event writes, exact-tenant readback and bounded pagination.
@@ -36,7 +36,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-HR19-SESSION-STATE"
+VERSION = "v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE"
 COLLECTION = "wilsy_hr_interview_sessions"
 EVENT_COLLECTION = "wilsy_hr_interview_session_events"
 SCHEMA = "wilsy.hr.interview_session.v1"
@@ -204,6 +204,7 @@ class InterviewSessionRegistry:
         self, *, tenant: str, interview_id: str, revision: int,
         key: str, digest: str, action: str, actor: str,
         snapshot: dict[str, object], tx: object,
+        reason_code: str | None = None,
     ) -> dict[str, object]:
         """Atomically append a source-owned immutable command event."""
         receipt = dict(snapshot)
@@ -211,7 +212,8 @@ class InterviewSessionRegistry:
             "tenant_id": tenant, "interview_id": interview_id,
             "revision": revision, "idempotency_key": key,
             "command_fingerprint": digest, "action": action,
-            "actor_principal_id": actor, "receipt": receipt,
+            "actor_principal_id": actor, "reason_code": reason_code,
+            "receipt": receipt,
             "at": datetime.now(timezone.utc), "schema": SCHEMA,
         }, session=tx)
         return receipt
@@ -345,6 +347,7 @@ class InterviewSessionRegistry:
                 revision=expected_revision + 1, key=key, digest=digest,
                 action="RESCHEDULE" if rebooking else target_status,
                 actor=actor, snapshot=self._public(updated), tx=tx,
+                reason_code=reason,
             )
         except InterviewSessionError:
             raise
@@ -418,7 +421,7 @@ class InterviewSessionRegistry:
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: tools/eos/saas/hr/interview_session_registry.py
-# VERSION: v1.0.0-HR19-SESSION-STATE
+# VERSION: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE
 # AUTHORITY BOUNDARY: Caller-owned authenticated panel and candidate currentness.
 # TENANT POSTURE: Exact-tenant transaction reads, CAS, events and replay.
 # FAIL-CLOSED POSTURE: No invented confirmation, delivery, hiring or test success.
