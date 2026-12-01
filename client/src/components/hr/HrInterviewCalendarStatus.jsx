@@ -101,17 +101,18 @@ export default function HrInterviewCalendarStatus({
       if(!receipt?.job_id || receipt.tenant_id!==tenantId
         || receipt.interview_id!==interviewId
         || receipt.interview_revision!==revision
-        || receipt.status!=='QUEUED'){
+        || !['QUEUED','IN_FLIGHT','PROVIDER_VERIFIED','UNCERTAIN'].includes(receipt.status)){
         throw new Error('CALENDAR_QUEUE_RECEIPT_INVALID');
       }
       const page=await getHiringInterviewCalendarEvents(candidateId,interviewId,tenantId);
       if(!page.items.some(row=>row.job_id===receipt.job_id
-        && row.interview_revision===revision && row.status==='QUEUED')){
+        && row.interview_revision===revision
+        && ['QUEUED','IN_FLIGHT','PROVIDER_VERIFIED','UNCERTAIN'].includes(row.status))){
         throw new Error('CALENDAR_QUEUE_READBACK_MISSING');
       }
       setState({status:'VERIFIED',items:page.items,hasMore:page.has_more});
       setSync({busy:false,failure:false,
-        message:'Calendar synchronization queued and verified in EOS. Provider delivery remains pending.'});
+        message:'Calendar synchronization recorded in EOS. The provider state is shown below; invitation delivery remains separate.'});
     }catch(error){
       setSync({busy:false,failure:true,
         message:error?.response?.status===403
