@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate interview consent HTTP boundary.
-VERSION: v1.0.0-HR19-ENROLLED-CANDIDATE-CONSENT
+VERSION: v1.1.0-HR19-IDENTITY-BOUND-RSVP
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit only current independently enrolled candidate sessions to
     opt into or withdraw interview notices, with immutable EOS consent custody.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Canonical /hr/hiring router, candidate enrollment,
     protected applicant source and interview contact consent registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-ENROLLED-CANDIDATE-CONSENT adds candidate-only
+CHANGELOG: v1.1.0-HR19-IDENTITY-BOUND-RSVP records candidate-only interview confirmation/decline after independent enrollment, consent, exact interview revision and verified recipient-delivery receipt.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ENROLLED-CANDIDATE-CONSENT adds candidate-only
     exact-tenant read and command bound to pre-existing maker-checker enrolled
     candidate identity; no browser-supplied principal, subject or approval.
 COMPLIANCE: AGENTS.md; POPIA sections 11, 13, 19; GDPR Article 32.
@@ -21,6 +21,7 @@ TRANSACTION BOUNDARY: One majority snapshot Mongo transaction.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from hashlib import sha3_512
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -39,13 +40,22 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistry, HiringLifecycleRegistryError, HiringLifecycleNotFound,
     CANDIDATE_COLLECTION, OFFER_COLLECTION, EVENT_COLLECTION,
 )
+from tools.eos.saas.hr.interview_invitation_outbox import (
+    InterviewInvitationOutbox, InterviewInvitationConflict,
+    InterviewInvitationError, InterviewInvitationNotFound,
+    COLLECTION as INVITATION_COLLECTION, EVENT_COLLECTION as INVITATION_EVENTS,
+)
+from tools.eos.saas.hr.interview_session_registry import (
+    InterviewSessionRegistry, InterviewSessionError, InterviewSessionNotFound,
+    COLLECTION as INTERVIEW_COLLECTION, EVENT_COLLECTION as INTERVIEW_EVENTS,
+)
 from tools.eos.saas.hr.interview_contact_consent_registry import (
     InterviewContactConsentRegistry, InterviewConsentError,
     InterviewConsentConflict, COLLECTION as CONSENT_COLLECTION,
     EVENT_COLLECTION as CONSENT_EVENTS,
 )
 
-VERSION = "v1.0.0-HR19-ENROLLED-CANDIDATE-CONSENT"
+VERSION = "v1.1.0-HR19-IDENTITY-BOUND-RSVP"
 router = APIRouter(prefix="/candidate-portal/interviews", tags=["Candidate Interview Consent"])
 
 
@@ -55,6 +65,14 @@ class ConsentCommand(BaseModel):
     model_config = ConfigDict(extra="forbid")
     consent: bool = Field(strict=True)
     expected_revision: int | None = Field(default=None, strict=True, ge=1)
+
+
+class CandidateInterviewResponse(BaseModel):
+    """Current registered candidate's own RSVP, never an HR proxy response."""
+
+    model_config = ConfigDict(extra="forbid")
+    expected_invitation_revision: int = Field(strict=True, ge=1)
+    confirmed: bool = Field(strict=True)
 
 
 def _transaction(callback, *, mutate: bool):
@@ -83,6 +101,12 @@ def _transaction(callback, *, mutate: bool):
                 write_concern=WriteConcern(w="majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except InterviewInvitationConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except (InterviewInvitationNotFound, InterviewSessionNotFound) as error:
+        raise HTTPException(status_code=403, detail="INTERVIEW_CANDIDATE_NOT_ADMITTED") from error
+    except (InterviewInvitationError, InterviewSessionError) as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
     except (InterviewConsentConflict,) as error:
         raise HTTPException(status_code=409, detail=error.code) from error
     except (HiringLifecycleNotFound, CandidatePortalSessionError) as error:
@@ -175,8 +199,68 @@ async def read_interview_contact_consent(
     return _transaction(query, mutate=False)
 
 
+@router.post("/candidates/{candidate_id}/invitations/{invitation_id}/response")
+async def respond_to_interview_invitation(
+    candidate_id: str, invitation_id: str, body: CandidateInterviewResponse,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    tenant_id: Annotated[str, Header(alias="X-Tenant-ID")],
+    identity: SovereignIdentity = Depends(get_current_identity),
+) -> dict[str, object]:
+    """Record current authenticated applicant's own RSVP after real delivery."""
+
+    def command(db, lifecycle, consents, tx):
+        subject = _candidate_identity(
+            db=db, lifecycle=lifecycle, tenant=tenant_id,
+            candidate_id=candidate_id, identity=identity, tx=tx,
+        )
+        current_consent = consents.get(
+            tenant_id=tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        if (current_consent is None or current_consent["status"] != "OPTED_IN"
+            or current_consent["principal_id"] != identity.identity_id
+            or current_consent["source_subject_sha3_512"] != subject):
+            raise HTTPException(status_code=403, detail="INTERVIEW_CANDIDATE_NOT_ADMITTED")
+        invitation = InterviewInvitationOutbox(
+            db[INVITATION_COLLECTION], db[INVITATION_EVENTS],
+        ).get(
+            tenant_id=tenant_id, invitation_id=invitation_id, session=tx,
+        )
+        if invitation["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=403, detail="INTERVIEW_CANDIDATE_NOT_ADMITTED")
+        source = InterviewSessionRegistry(
+            db[INTERVIEW_COLLECTION], db[INTERVIEW_EVENTS],
+        ).get(
+            tenant_id=tenant_id, interview_id=invitation["interview_id"], session=tx,
+        )
+        if (source["candidate_id"] != candidate_id
+            or source["revision"] != invitation["interview_revision"]
+            or source["status"] not in ("SCHEDULED","CONFIRMED")
+            or invitation["status"] != "RECIPIENT_DELIVERED"):
+            raise HTTPException(status_code=409, detail="INTERVIEW_DELIVERED_INVITATION_REQUIRED")
+        if invitation["revision"] != body.expected_invitation_revision:
+            raise HTTPException(status_code=409, detail="INTERVIEW_INVITATION_STALE_REVISION")
+        next_status = "CANDIDATE_CONFIRMED" if body.confirmed else "CANDIDATE_DECLINED"
+        receipt_reference = sha3_512((
+            tenant_id+"|"+invitation_id+"|"+identity.identity_id+"|"
+            +str(invitation["revision"])+"|"+next_status
+        ).encode()).hexdigest()
+        return InterviewInvitationOutbox(
+            db[INVITATION_COLLECTION], db[INVITATION_EVENTS],
+        ).record_receipt(
+            tenant_id=tenant_id, invitation_id=invitation_id,
+            expected_revision=invitation["revision"],
+            target_status=next_status,
+            verified_source="VERIFIED_CANDIDATE_PORTAL",
+            verified_actor_reference=identity.identity_id,
+            receipt_reference=receipt_reference,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _transaction(command, mutate=True)
+
+
 # ARTIFACT: tools/eos/api/interview_candidate_portal_router.py
-# VERSION: v1.0.0-HR19-ENROLLED-CANDIDATE-CONSENT
+# VERSION: v1.1.0-HR19-IDENTITY-BOUND-RSVP
 # AUTHORITY BOUNDARY: Candidate-only identity-bound preference, no HR proxy.
 # TENANT POSTURE: Exact authenticated candidate enrollment and source custody.
 # FAIL-CLOSED POSTURE: Unenrolled sessions cannot invent contact consent.
