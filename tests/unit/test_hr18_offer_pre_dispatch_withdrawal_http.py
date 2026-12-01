@@ -1,11 +1,12 @@
 """TITLE: WILSY HR18 independently IAM-governed withdrawal HTTP negative certification.
-VERSION: v1.0.0-EXACT-AUTH-WITHDRAW-HTTP-CERT
+VERSION: v1.1.0-FINANCE-RELEASE-HTTP-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Require independently authorized EOS withdrawal for one approved undelivered offer; reject injected tenant and counterfeit delivery evidence without invoking transition.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py
 COLLABORATION / OWNERSHIP: offer_pre_dispatch_withdrawal_router, mounted hiring router, canonical authenticated context and transactional exception service.
-CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-EXACT-AUTH-WITHDRAW-HTTP-CERT checks 403 independent withdraw permission, reason/revision/body/idempotency rejection, no live provider side effects, and source-denied/unsafe-state HTTP mapping.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.1.0-FINANCE-RELEASE-HTTP-CONTRACT asserts Finance release after terminal transition and no release on source conflict.
+HISTORICAL CHANGELOG: v1.0.0-EXACT-AUTH-WITHDRAW-HTTP-CERT checks 403 independent withdraw permission, reason/revision/body/idempotency rejection, no live provider side effects, and source-denied/unsafe-state HTTP mapping.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic candidate-less offer fixture and no real principal, storage or external service.
 TENANT BOUNDARY: Only EOS tenant context reaches command, never request-provided context.
@@ -74,6 +75,23 @@ def http(monkeypatch):
         "hr_offer_delivery_events": object(),
         "hr_offer_candidate_portal_invitations": object(),
     })
+    # HTTP contract double asserts release follows only the canonical transition.
+    finance_calls = []
+    monkeypatch.setattr(route, "_test_finance_release_calls", finance_calls, raising=False)
+    class FinanceSource:
+        def __init__(self, db):
+            assert isinstance(db, dict)
+
+        def ensure_indexes(self):
+            return None
+
+        def release(self, *, tenant_id, offer_id, session, occurred_at):
+            assert tenant_id == TENANT and offer_id == OFFER
+            assert session is not None and occurred_at.tzinfo is not None
+            finance_calls.append((tenant_id, offer_id))
+            return {"status": "RELEASED"}
+
+    monkeypatch.setattr(route, "OfferFinanceCommitmentRegistry", FinanceSource)
     monkeypatch.setattr(route, "get_client", lambda: Client())
     monkeypatch.setattr(route, "ensure_offer_withdrawal_indexes", lambda *_: None)
     seen = []
@@ -121,6 +139,7 @@ def test_independent_withdraw_authority_binds_exact_tenant_actor_and_no_send(htt
     assert seen[0]["reason"] == BODY["reason"]
     assert seen[0]["idempotency_key"] == KEY
     assert seen[0]["session"] is not None
+    assert route._test_finance_release_calls == [(TENANT, OFFER)]
 
 
 def test_no_permission_returns_403_without_source_read(http):
@@ -168,10 +187,11 @@ def test_dispatch_or_invitation_conflict_not_a_success(http, monkeypatch):
     response = post(client)
     assert response.status_code == 409
     assert response.json()["detail"] == "HR18_WITHDRAW_NOT_SAFE"
+    assert route._test_finance_release_calls == []
 
 
 # ARTIFACT: tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py
-# VERSION: v1.0.0-EXACT-AUTH-WITHDRAW-HTTP-CERT
+# VERSION: v1.1.0-FINANCE-RELEASE-HTTP-CONTRACT
 # AUTHORITY BOUNDARY: Unit test dependency overrides never establish real IAM rights or production exceptional authority.
 # TENANT POSTURE: Only server-projected tenant/principal passed to strict command.
 # FAIL-CLOSED POSTURE: No authority or stale/invalid source never transitions, cancels delivery or admits employment.
