@@ -81,6 +81,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
     fireEvent.click(within(group).getByRole('radio',{name:'4'}));
     expect(within(group).getByRole('radio',{name:'4'})).toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent('Unsaved ratings · 1 of 4 criteria');
     expect(screen.getByText('4 / 5 · Strong evidence')).toBeInTheDocument();
     const output=JSON.parse(screen.getByTestId('source-body').textContent);
     expect(output.interview_id).toBe(interview.interview_id);
