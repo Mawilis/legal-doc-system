@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT
+ * VERSION: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT distinguishes stage candidates from actual scheduled interviews.
+ * CHANGELOG: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT certifies focused work surface replaces the candidate queue and disallows unsaveable booking when approved plans are missing.
+ * HISTORICAL CHANGELOG: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT distinguishes stage candidates from actual scheduled interviews.
  * HISTORICAL CHANGELOG: v1.12.1-HR20-INTERVIEW-STANDARDS-ONRAMP-CERT certifies the governed approved-plan onramp when no standards permit interview booking.
  * HISTORICAL CHANGELOG: v1.12.0-HR20-GENERATED-SCREENING-INTERVIEW-CERT verifies reviewer-authored screening generation, staleness invalidation and session-first interview scheduling.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-EVIDENCE-INTERVIEW-HANDOFF-CERT verifies evidence type guidance and source-backed session-first interview scheduling.
@@ -105,7 +106,9 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('hiringFocusedCandidate?.candidateId === item.candidate_id');
     expect(source).toContain('aria-expanded={dossierOpen}');
     expect(source).toContain('aria-controls={\'hiring-dossier-\'+item.candidate_id}');
-    expect(source).toContain("{dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified");
+    expect(source).toContain('data-testid="focused-interview-scheduler"');
+    expect(source).toContain("hiringSchedulerCandidate.scopeKey===tenantScopeKey");
+    expect(source).toContain("row.candidate_id===hiringSchedulerCandidate.candidateId && row.stage==='INTERVIEW'");
     expect(source).toContain("{dossierOpen && ['INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && hiringCandidatesVerified");
     expect(operations).toContain('getHiringInterviewSessions');
     expect(decisions).toContain('getHiringInterviewRecommendations');
@@ -212,19 +215,31 @@ describe('HR20 source-backed candidate work queue', () => {
   it('opens the real interview scheduler before offering an outcome or scorecard', () => {
     expect(source).toContain("INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Schedule interview'}");
     expect(source).toContain("item.stage==='INTERVIEW'");
-    expect(source).toContain("setHiringFocusedCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id})");
-    expect(source).toContain("onRecordScorecard={()=>beginHiringCommand('candidateScorecard',item)}");
+    expect(source).toContain("setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id})");
+    expect(source).toContain("onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}");
     expect(source).not.toContain("next:'Record interview outcome'");
     expect(source).toContain("id:'INTERVIEW',label:'Interview stage',count:hiringLocalStageCounts.INTERVIEW||0");
     expect(source).not.toContain("id:'INTERVIEW',label:'Interviews',count:");
     expect(operations).toContain('setExpanded(page.items.length===0)');
-    expect(operations).toContain('No interview has been initiated.');
+    expect(operations).toContain('No interview is booked yet.');
     expect(operations).toContain("record.status==='IN_PROGRESS'");
     expect(operations).toContain("typeof onRecordScorecard==='function'");
     expect(operations).toContain('Book the session, confirm participation, conduct it');
-    expect(operations).toContain('Approved interview standards are required before a booking can be saved.');
+    expect(operations).toContain('Complete the approved interview standard first');
     expect(operations).toContain("typeof onOpenStandards==='function'");
-    expect(source).toContain("onOpenStandards={()=>navigate('/people/hiring?workspace=interviews')}");
+    expect(source).toContain("onOpenStandards={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews');}}");
+  });
+
+  it('replaces applicant search with a focused, tenant-bound scheduling surface', () => {
+    expect(source).toContain('data-testid="focused-interview-scheduler"');
+    expect(source).toContain('hiringLoadedCandidates.find(row=>');
+    expect(source).toContain("row.stage==='INTERVIEW'");
+    expect(source).toContain("key={'focus:'+tenantScopeKey+':'+candidate.candidate_id}");
+    expect(source).toContain('Back to applicants');
+    expect(source).toContain('(!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey!==tenantScopeKey)');
+    expect(source).not.toContain("{dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified");
+    expect(operations).toContain("expanded && status === 'VERIFIED' && plans.length===0");
+    expect(operations).toContain("expanded && status === 'VERIFIED' && plans.length>0");
   });
 
   it('stops at the original PUT failure rather than inventing an unregistered custody GET', () => {
@@ -308,7 +323,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT
+ * VERSION: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
