@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP
- * CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
+ * VERSION: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY
+ * CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
+ * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
  * HISTORICAL CHANGELOG: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE lifts interview scheduling out of applicant disclosure and advanced reference search, replacing the queue with a focused, source-bound work surface and a return action; authorization, EOS session and role-plan authority are unchanged.
  * HISTORICAL CHANGELOG: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION labels the applicant count as interview-stage candidates, never as created interview sessions.
@@ -6318,16 +6319,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 principalId={principalId} capacity={currentCapacity}
                 approvedRoles={hiringApprovedRoles}/>
             }
-            {hiringView==='interviews' && <div style={{padding:'16px 20px',borderBottom:'1px solid #e1e9f3',display:'grid',gap:8}} aria-label="Interview operating readiness">
-              <strong style={{color:'#153451',fontSize:15}}>Interview work queue</strong>
-              <p style={{color:'#435c78',fontSize:13,lineHeight:1.55}}>To book an interview, use a screened candidate in the Interview stage and an approved role assessment. Interviewers submit evidence; HR Director decisions remain independent.</p>
-              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                <button type="button" onClick={()=>{navigate('/people/hiring');beginHiringCommand('candidateCreate');}} disabled={!hiringHasApprovedRequisition || !canPrepareHiringCandidate} title={!canPrepareHiringCandidate?'Candidate intake requires an authorized HR Manager capacity':'Add candidate against an approved requisition'} style={{minHeight:40,padding:'9px 12px',borderRadius:7,background:'#173c70',color:'#fff',fontSize:13,fontWeight:700,opacity:hiringHasApprovedRequisition&&canPrepareHiringCandidate?1:0.55}}>Add candidate</button>
-                <button type="button" onClick={()=>changeTab('jobOpenings')} style={{minHeight:40,padding:'9px 12px',borderRadius:7,border:'1px solid #b0c3d6',color:'#173c70',fontWeight:700}}>Approved roles</button>
-                <button type="button" onClick={()=>changeTab('offers')} style={{minHeight:40,padding:'9px 12px',borderRadius:7,border:'1px solid #b0c3d6',color:'#173c70',fontWeight:700}}>Manage offers</button>
-              </div>
-              {hiringCandidatesVerified && <p role="status" style={{fontSize:12,color:'#536982'}}>{hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW').length} interview-stage candidates on this authorized page. {datasets.candidates.hasMore?'Additional candidate pages exist; this is not a tenant-wide interview total.':''}</p>}
-            </div>}
             {shownState?.status === HR_READ_STATE.PENDING && <p role="status" style={{padding:22,color:'#455e79'}}>Checking the current hiring pipeline…</p>}
             {shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE && <p role="status" style={{padding:22,color:'#455e79'}}>The hiring pipeline is temporarily unavailable. Refresh to try again.</p>}
             {shownState?.status === HR_READ_STATE.ACCESS_DENIED && <p role="alert" style={{padding:22,color:'#455e79'}}>This capacity cannot access the hiring pipeline.</p>}
@@ -6415,6 +6406,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {queue.label} · {queue.count}
                 </button>)}
               </div>}
+              {(hiringView!=='interviews'||shownDataset.total>5||Boolean(hiringCandidateSearch.trim())) && <div style={{display:'grid',gap:7}}>
               <div role="search" aria-label="Filter candidate pipeline" style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'end'}}>
                 <label style={{display:'grid',gap:5,flex:'1 1 250px',color:'#183451',WebkitTextFillColor:'#183451',fontWeight:750,fontSize:13,letterSpacing:0,textTransform:'none'}}>
                   Search
@@ -6485,6 +6477,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   Reference search checks the applicant register. General search filters the currently loaded results.
                 </p>
               </form>
+              </div>}
               </div>}
               {hiringVisibleCandidates.length===0 && <div role="status" style={{padding:'18px',border:'1px solid #d4dfeb',borderRadius:9,display:'grid',gap:8}}>
                 <strong style={{fontSize:14,color:'#173451'}}>No matching applications on this page</strong>
@@ -8048,7 +8041,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP
+ * VERSION: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
