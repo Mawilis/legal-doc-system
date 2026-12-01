@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
- * VERSION: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST
+ * VERSION: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewScoreInput.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewScoreInput, exact tenant HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
+ * CHANGELOG: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST verifies source-approved job plan selection and anchored questions precede actual round scoring controls.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
  *   interview selection, accessible score controls and no-unverified-session state.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA Section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic IDs only; no applicant data.
@@ -22,6 +22,7 @@ import * as hrService from '../../services/hrService.js';
 
 vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewSessions:vi.fn(),
+  getHiringInterviewPlans:vi.fn(),
 }));
 const tenantId='TENANT-A';
 const candidate={candidate_id:'CND-A',revision:3,stage:'INTERVIEW',requisition_id:'REQ-A'};
@@ -29,12 +30,27 @@ const interview={
   tenant_id:tenantId,interview_id:'IVS-'+'A'.repeat(32),
   candidate_id:'CND-A',candidate_revision:3,revision:4,status:'IN_PROGRESS',
   booking:{interview_type:'STRUCTURED',starts_at:'2027-01-11T10:00:00+00:00',
-    panel_principal_ids:['manager-A']},
+    panel_principal_ids:['manager-A'],
+    competency_codes:['role_competence','problem_solving','communication','professional_conduct']},
+};
+
+const plan={
+  tenant_id:tenantId,requisition_id:'REQ-A',status:'APPROVED',
+  plan_id:'IAP-'+'B'.repeat(32),plan_version:1,
+  rubric_fingerprint:'a'.repeat(128),
+  criteria:[
+    'role_competence','problem_solving','communication','professional_conduct',
+  ].map(code=>({
+    code,weight_basis_points:2500,
+    question:'Describe a job-related example that demonstrates '+code+'.',
+    anchors:{'1':'No relevant work behaviour','3':'Adequate relevant work behaviour',
+      '5':'Strong consistent role evidence'},
+  })),
 };
 
 function Harness({principalId='manager-A'}) {
   const [form,setForm]=React.useState({
-    interview_id:'',expected_interview_revision:0,
+    interview_id:'',expected_interview_revision:0,plan_id:'',
     scores:{role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
   });
   return <><HrInterviewScoreInput tenantId={tenantId} candidate={candidate}
@@ -45,6 +61,7 @@ function Harness({principalId='manager-A'}) {
 describe('HR19 candidate-bound accessible score bars',()=>{
   beforeEach(()=>{
     vi.clearAllMocks();
+    hrService.getHiringInterviewPlans.mockResolvedValue([plan]);
     hrService.getHiringInterviewSessions.mockResolvedValue({
       items:[interview],total:1,limit:100,offset:0,hasMore:false,
     });
@@ -54,6 +71,9 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     render(<Harness/>);
     const chooser=await screen.findByLabelText('Assigned interview *');
     fireEvent.change(chooser,{target:{value:interview.interview_id}});
+    fireEvent.change(screen.getByLabelText('Independently approved job assessment plan *'),{
+      target:{value:plan.plan_id},
+    });
     const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
     fireEvent.click(within(group).getByRole('radio',{name:'4'}));
     expect(within(group).getByRole('radio',{name:'4'})).toBeChecked();
@@ -61,6 +81,8 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     const output=JSON.parse(screen.getByTestId('source-body').textContent);
     expect(output.interview_id).toBe(interview.interview_id);
     expect(output.expected_interview_revision).toBe(4);
+    expect(output.plan_id).toBe(plan.plan_id);
+    expect(screen.getByText(plan.criteria[0].question)).toBeInTheDocument();
     expect(output.scores.role_competence).toBe('4');
     expect(output.scores.problem_solving).toBe('');
     expect(screen.getByText(/Scores are source-verified interview evidence/i)).not.toBeInTheDocument();
@@ -82,7 +104,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewScoreInput.test.jsx
- * VERSION: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST
+ * VERSION: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST
  * AUTHORITY BOUNDARY: No panel authority inferred from client state.
  * TENANT POSTURE: Exact source-scoped assigned reviewer tests.
  * FAIL-CLOSED POSTURE: Missing/denied source renders no rating operation.
