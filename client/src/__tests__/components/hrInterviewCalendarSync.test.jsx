@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR21 Governed Interview Calendar Sync React Acceptance
- * VERSION: v1.0.0-HR21-ACTIONABLE-CALENDAR-SYNC-CERT
+ * VERSION: v1.1.0-HR21-PROVIDER-JOB-RACE-READBACK-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certify source-gated calendar synchronization and exact queue readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewCalendarSync.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewCalendarStatus and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR21-ACTIONABLE-CALENDAR-SYNC-CERT asserts real own-calendar
+ * CHANGELOG: v1.1.0-HR21-PROVIDER-JOB-RACE-READBACK-CERT verifies queued job may advance before source readback without falsely labeling it missing.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-ACTIONABLE-CALENDAR-SYNC-CERT asserts real own-calendar
  *   selection, current revisions, queued readback and fail-closed access denial.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic references; no OAuth tokens or candidate PII.
@@ -64,7 +64,7 @@ describe('HR21 source-backed calendar sync action',()=>{
     mount();
     const action=await screen.findByRole('button',{name:'Synchronize interview calendar'});
     fireEvent.click(action);
-    expect(await screen.findByText(/Calendar synchronization queued and verified in EOS/))
+    expect(await screen.findByText(/Calendar synchronization recorded in EOS/))
       .toBeInTheDocument();
     expect(await screen.findByText('Awaiting provider sync')).toBeInTheDocument();
     expect(service.queueHiringInterviewCalendarEvent).toHaveBeenCalledTimes(1);
@@ -76,6 +76,23 @@ describe('HR21 source-backed calendar sync action',()=>{
     expect(screen.queryByText('Calendar event verified')).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Synchronize interview calendar'}))
       .not.toBeInTheDocument();
+  });
+
+  it('accepts a legitimately advanced job only after authoritative source readback',async()=>{
+    const verified={...queued,status:'PROVIDER_VERIFIED',provider_event_id:'event-A',revision:3};
+    service.queueHiringInterviewCalendarEvent.mockResolvedValue(queued);
+    service.getHiringInterviewCalendarEvents
+      .mockResolvedValueOnce({scope:'CURRENT_INTERVIEW_EVENT_JOBS',
+        items:[],has_more:false,limit:20})
+      .mockResolvedValueOnce({scope:'CURRENT_INTERVIEW_EVENT_JOBS',
+        items:[verified],has_more:false,limit:20});
+    mount();
+    fireEvent.click(await screen.findByRole('button',{name:'Synchronize interview calendar'}));
+    expect(await screen.findByText('Calendar event verified')).toBeInTheDocument();
+    expect(screen.getByText(/Calendar synchronization recorded in EOS/))
+      .toBeInTheDocument();
+    expect(screen.getByText(/Provider event verification does not establish candidate invitation/))
+      .toBeInTheDocument();
   });
 
   it('never represents an unverified queue receipt as successful',async()=>{
@@ -109,7 +126,7 @@ describe('HR21 source-backed calendar sync action',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewCalendarSync.test.jsx
- * VERSION: v1.0.0-HR21-ACTIONABLE-CALENDAR-SYNC-CERT
+ * VERSION: v1.1.0-HR21-PROVIDER-JOB-RACE-READBACK-CERT
  * AUTHORITY BOUNDARY: EOS source gates queued synchronization; no provider delivery inference.
  * TENANT POSTURE: Authenticated exact-tenant and panel principal.
  * FAIL-CLOSED POSTURE: No unverified readback or denied connection can queue.
