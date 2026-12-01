@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD
+ * VERSION: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
+ * CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
+ * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-REASON-LENGTH-BOUND bounds the role-aware reason strings within the existing 120-character EOS decision reason contract without changing the API.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-ROLE-AWARE-REASON-SUGGESTIONS replaces inherited pale-gold plan metadata with readable navy and gives draft-makers three role-aware editable submission reasons plus an explicit Other option; all reasons remain intentional user selections and EOS remains authoritative.
  * HISTORICAL CHANGELOG: v1.9.1-HR20-DARK-TEXT-LIGHT-PURPLE-ACTION keeps primary approval action dark-purple ink on a light-purple background and readable dark ink when disabled.
@@ -263,7 +264,11 @@ export default function HrInterviewPlanWorkbench({
       }
       setDecisionReason('');setReasonMode('');
       operationKey.current=null;
-      setMessage('Interview standard decision verified in EOS: '+nextStatus+'.');
+      setMessage(nextStatus==='SUBMITTED'
+         ? 'Assessment submitted and verified in EOS. Independent HR Director decision required.'
+         : nextStatus==='APPROVED'
+           ? 'Assessment approved and verified in EOS. Interview booking may now proceed.'
+           : 'Assessment rejected and verified in EOS. HR Manager must prepare a corrected version.');
     }catch(error){
       if(generation===fence.current)setMessage(
         error?.response?.data?.detail||error?.message||'Plan decision not recorded.',
@@ -326,6 +331,14 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards .wilsyStandardAttention, .wilsyInterviewStandards .wilsyStandardAttention * { color: #5b21b6 !important; -webkit-text-fill-color: #5b21b6 !important; text-transform: none !important; letter-spacing: normal !important; }
       .wilsyInterviewStandards .wilsyStandardAttention { background: #f5f3ff !important; border: 1px solid #c4b5fd !important; }
       .wilsyInterviewStandards .wilsyStandardApproved { color: #166534 !important; -webkit-text-fill-color: #166534 !important; }
+      .wilsyInterviewStandards .wilsyStandardHandoff :is(strong,span) {
+        text-transform:none !important;letter-spacing:normal !important;
+        line-height:1.45 !important;opacity:1 !important;
+      }
+      .wilsyInterviewStandards .wilsyStandardHandoff .wilsyHandoffPending {
+        color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;
+        background:#ede9fe !important;
+      }
     `}</style>
     <div style={{display:'flex',alignItems:'end',gap:12,flexWrap:'wrap'}}>
       <div style={{display:'grid',gap:2,minWidth:155,flex:'0 1 210px'}}>
@@ -361,6 +374,45 @@ export default function HrInterviewPlanWorkbench({
     </p>}
     {message&&<p role="status" style={{fontSize:12,padding:10,borderRadius:7,
       color:'#173e65',background:'#e4edf8'}}>{message}</p>}
+    {status==='VERIFIED'&&role&&submittedPlans.length>0&&
+      <div role="region" aria-label="Interview standard approval handoff" className="wilsyStandardHandoff"
+        style={{display:'flex',gap:12,alignItems:'center',justifyContent:'space-between',
+          flexWrap:'wrap',padding:'10px 13px',background:'#f5f3ff',
+          border:'1px solid #c4b5fd',borderRadius:9}}>
+        <div style={{display:'grid',gap:3,flex:'1 1 360px'}}>
+          <strong style={{fontSize:14,color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}>
+            {isChecker?'Your next action · Review submitted interview standard':
+              'Next action · Independent HR Director approval'}
+          </strong>
+          <span style={{fontSize:13,color:'#334155',WebkitTextFillColor:'#334155'}}>
+            {isChecker
+              ? 'Open the submitted assessment, review its job-related questions, then approve or reject it with a recorded reason.'
+              : 'The HR Manager submission is complete. An independently authorized HR Director must approve or reject this assessment before the interview can be booked.'}
+          </span>
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+          <span className="wilsyHandoffPending" style={{padding:'6px 10px',
+            background:'#ede9fe',color:'#5b21b6',WebkitTextFillColor:'#5b21b6',
+            borderRadius:999,fontWeight:750,fontSize:12}}>Awaiting decision · {submittedPlans.length}</span>
+          {isChecker&&<button type="button" style={{...action,background:'#ede9fe',
+            color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}
+            onClick={()=>{setSelected(submittedPlans[0].plan_id);setDecisionReason('');
+              setReasonMode('');operationKey.current=null;}}>
+            Review and decide
+          </button>}
+          <button type="button" style={action} disabled={busy}
+            onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>
+            Check approval status
+          </button>
+        </div>
+      </div>}
+    {status==='VERIFIED'&&role&&approvedPlans.length>0&&
+      <div role="status" className="wilsyStandardApproved" style={{
+        display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',padding:'10px 13px',
+        background:'#f0fdf4',border:'1px solid #86efac',borderRadius:9,
+        color:'#166534',WebkitTextFillColor:'#166534',fontSize:13,fontWeight:700}}>
+        Assessment approved · Interview scheduling is now available for the authorized candidate.
+      </div>}
     {expanded&&isMaker&&status==='VERIFIED'&&<form onSubmit={submit}
       style={{display:'grid',gap:13,border:'1px solid #b9cbe0',
         borderRadius:10,background:'#fff',padding:14}}>
@@ -596,18 +648,18 @@ export default function HrInterviewPlanWorkbench({
       {approvedPlans.length>0
         ? <span className="wilsyStandardApproved" style={{color:'#166534',fontWeight:750}}>Approved assessment ready · {approvedPlans.length}</span>
         : submittedPlans.length>0
-          ? <span style={{color:'#5b21b6',fontWeight:750}}>Awaiting independent approval · {submittedPlans.length}</span>
+          ? null
           : plans.some(row=>row.status==='DRAFT')
             ? <span style={{color:'#5b21b6',WebkitTextFillColor:'#5b21b6',fontWeight:750}}>Draft ready to submit</span>
             : null}
-      {submittedPlans.length>0&&isChecker&&<span>Open the submitted plan to record your decision.</span>}
+
       {plans.some(row=>row.status==='DRAFT')&&isMaker&&<span>Open the draft to submit it for approval.</span>}
     </div>}
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD
+ * VERSION: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
