@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
 TITLE: WILSY HR20 candidate evidence AWS runtime preflight
-VERSION: v1.1.0-HR20-STRICT-KEY-BUCKET-IDENTITY
+VERSION: v1.2.0-HR20-STRICT-RESOURCE-POLICY
 AUTHORITY: Read-only identity and infrastructure metadata; no business command.
 EPITOME: Report the exact running evidence principal, S3 bucket, KMS key, and
          fail-closed misconfiguration without exposing private data.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr20_candidate_evidence_preflight.py
 COLLABORATION: candidate_evidence_upload_router.py, AWS production CloudFormation.
 DATE: 2026-12-01
+CHANGELOG: v1.2.0-HR20-STRICT-RESOURCE-POLICY requires an exact provisioned key identity, bound SSE-KMS and an explicit TLS-deny policy.
 COMPLIANCE: POPIA 19, GDPR 32; no candidate data, no secret disclosure.
 SECURITY: Never writes to S3, KMS, IAM, Mongo or .env. Read-only metadata checks.
 TENANT: No application identity is loaded and no tenant is accessed.
@@ -15,6 +16,7 @@ AUTHORITY: Not proof of an authenticated candidate upload or stage transition.
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -99,9 +101,11 @@ def main() -> int:
         "KMS customer key": key.get("KeyManager") == "CUSTOMER" and key.get("KeyState") == "Enabled",
         "Exact production key identity": key.get("KeyId") == dedicated.get("KeyId")
             and key.get("Arn", "").startswith(f"arn:aws:kms:{REGION}:{ACCOUNT}:key/"),
-        "Bucket policy requires TLS": (
-            '"aws:SecureTransport"' in policy and '"Deny"' in policy
-            and '"false"' in policy
+        "Bucket policy denies insecure transport": any(
+            statement.get("Effect") == "Deny"
+            and "s3:*" in ([statement.get("Action")] if isinstance(statement.get("Action"), str) else statement.get("Action", []))
+            and statement.get("Condition", {}).get("Bool", {}).get("aws:SecureTransport") in (False, "false")
+            for statement in json.loads(policy).get("Statement", [])
         ),
     }
     for name, passed in checks.items():
@@ -117,4 +121,10 @@ def main() -> int:
 if __name__ == "__main__":
     sys.exit(main())
 
-# END OF WILSY OS HR20 READ-ONLY EVIDENCE S3 PREFLIGHT
+# ARTIFACT: scripts/hr20_candidate_evidence_preflight.py
+# VERSION: v1.2.0-HR20-STRICT-RESOURCE-POLICY
+# AUTHORITY BOUNDARY: Read-only AWS metadata; cannot confer provider or EOS authority.
+# TENANT POSTURE: Does not read tenant or candidate records.
+# FAIL-CLOSED POSTURE: Missing or divergent bucket, key or TLS policy blocks.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
