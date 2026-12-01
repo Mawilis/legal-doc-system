@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE
+ * VERSION: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
+ * CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE certifies the first-session scheduler auto-opens from the real empty register while approved plans and absent-plan denial remain mandatory.
  * HISTORICAL CHANGELOG: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE matches explicit local timezone labels instead of assuming unlabeled dates.
@@ -19,6 +19,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No compensation, finance or employment actions.
  */
 import React from 'react';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {describe,it,beforeEach,expect,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';
 import HrInterviewOperationsWorkspace,{describeInterviewSchedulingFailure} from '../../components/hr/HrInterviewOperationsWorkspace.jsx';
@@ -46,6 +48,21 @@ const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',
   interview_id:id,revision:1,status:'DRAFT'};
 const mount=()=>render(<HrInterviewOperationsWorkspace tenantId={tenant}
   principalId="manager-A" scopeKey="TENANT-A:manager-A" candidate={candidate}/>);
+
+const invitationSource=readFileSync(resolve(process.cwd(),
+  'src/components/hr/HrInterviewInvitationStatus.jsx'),'utf8');
+
+describe('HR21 invitation state contrast and source truth',()=>{
+  it('rejects legacy gold and distinguishes queued, accepted, delivered and RSVP states',()=>{
+    expect(invitationSource).not.toContain('#92400e');
+    expect(invitationSource).not.toContain('#fef3c7');
+    expect(invitationSource).toContain("QUEUED:['Awaiting dispatch worker','#6b21a8']");
+    expect(invitationSource).toContain("PROVIDER_ACCEPTED:['Provider accepted · Delivery pending','#6b21a8']");
+    expect(invitationSource).toContain("RECIPIENT_DELIVERED:['Provider delivery receipt verified','#166534']");
+    expect(invitationSource).toContain("CANDIDATE_CONFIRMED:['Candidate response verified','#166534']");
+    expect(invitationSource).toContain('Next action · Verify dispatch and delivery evidence.');
+  });
+});
 
 describe('HR21 actionable calendar collision and capacity error semantics',()=>{
   it('maps occupied reviewer slot to a clear next action without asserting delivery',()=>{
@@ -127,7 +144,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE
+ * VERSION: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
