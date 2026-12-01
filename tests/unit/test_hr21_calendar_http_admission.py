@@ -1,12 +1,13 @@
 """TITLE: WILSY HR21 Calendar HTTP Business-Authority Certification.
-VERSION: v1.0.0-HR21-CURRENT-INTERVIEW-CONNECTION-GATE
+VERSION: v1.1.0-HR21-CALENDAR-READBACK-HTTP-GATE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Check authenticated interview source, frozen plan, panel membership and
     exact tenant calendar connection before emitting any provider event intent.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_http_admission.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router and calendar outbox.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-CURRENT-INTERVIEW-CONNECTION-GATE verifies no
+CHANGELOG: v1.1.0-HR21-CALENDAR-READBACK-HTTP-GATE validates current authorized candidate+interview status queries and denies mismatched candidate identity.
+HISTORICAL CHANGELOG: v1.0.0-HR21-CURRENT-INTERVIEW-CONNECTION-GATE verifies no
     cross-tenant connection, stale revision or unassigned interviewer queue.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic principal and session; no real OAuth tokens.
@@ -66,6 +67,14 @@ class Outbox:
     calls=[]
     def __init__(self,*,records,audit):
         assert records is not None and audit is not None
+    def list_interview(self,**kwargs):
+        assert kwargs["tenant_id"]==TENANT
+        assert kwargs["interview_id"]==INTERVIEW
+        assert kwargs["session"] is not None
+        assert kwargs["limit"]==20
+        return {"scope":"CURRENT_INTERVIEW_EVENT_JOBS","items":[],
+                "limit":20,"has_more":False}
+
     def queue(self,**kwargs):
         self.calls.append(kwargs)
         assert kwargs["tenant_id"]==TENANT
@@ -136,8 +145,29 @@ def test_unassigned_current_principal_cannot_queue(monkeypatch):
     assert not Outbox.calls
 
 
+def test_calendar_readback_requires_exact_candidate_source(monkeypatch):
+    monkeypatch.setattr(route,"get_database",lambda: {
+        route.CALENDAR_EVENTS:object(),route.CALENDAR_EVENT_AUDIT:object()})
+    monkeypatch.setattr(route,"InterviewCalendarEventOutbox",Outbox)
+    monkeypatch.setattr(route,"_source_transaction",
+        lambda callback,*,mutate:callback(Sessions(),Hiring(),Requisitions(),object()))
+    context=SimpleNamespace(tenant_id=TENANT,
+                            identity=SimpleNamespace(identity_id=ACTOR))
+    page=asyncio.run(route.list_interview_calendar_events(
+        candidate_id=CANDIDATE,interview_id=INTERVIEW,
+        limit=20,context=context))
+    assert page["scope"]=="CURRENT_INTERVIEW_EVENT_JOBS"
+    assert page["items"]==[] and page["has_more"] is False
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(route.list_interview_calendar_events(
+            candidate_id="CND-OTHER",interview_id=INTERVIEW,
+            limit=20,context=context))
+    assert error.value.status_code==404
+    assert error.value.detail=="INTERVIEW_SESSION_NOT_FOUND"
+
+
 # ARTIFACT: tests/unit/test_hr21_calendar_http_admission.py
-# VERSION: v1.0.0-HR21-CURRENT-INTERVIEW-CONNECTION-GATE
+# VERSION: v1.1.0-HR21-CALENDAR-READBACK-HTTP-GATE
 # AUTHORITY BOUNDARY: Direct-call post-IAM source, never bypasses actual IAM.
 # TENANT POSTURE: Current interview and exact connection required.
 # FAIL-CLOSED POSTURE: Denied candidate/panel/source cannot queue provider writes.

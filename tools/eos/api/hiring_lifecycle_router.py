@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ
+VERSION: v2.26.0-HR21-CALENDAR-OAUTH-ROUTES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
+  v2.26.0-HR21-CALENDAR-OAUTH-ROUTES — Mounts independently authenticated own-principal calendar OAuth start, completion, status and revocation routes; no secret or provider truth shortcut.\n  HISTORICAL v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
   HISTORICAL v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
   HISTORICAL v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
   v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE — Permits multiple independently verified terminal interview rounds at one candidate revision, but denies reference-check progression with any unfinished round, duplicates or incomplete bounded source.
@@ -82,6 +82,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as INTERVIEW_SESSION_EVENTS,
 )
 from tools.eos.api.interview_session_router import router as interview_session_router
+from tools.eos.api.interview_calendar_oauth_router import router as interview_calendar_oauth_router
 from tools.eos.api.interview_assessment_plan_router import router as interview_assessment_plan_router
 from tools.eos.api.interview_candidate_portal_router import router as interview_candidate_portal_router
 from tools.eos.api.offer_finance_router import router as offer_finance_router
@@ -1831,6 +1832,7 @@ router.include_router(offer_pre_dispatch_withdrawal_router)
 router.include_router(offer_reconciled_expiration_router)
 router.include_router(offer_post_dispatch_rescission_router)
 router.include_router(interview_session_router)
+router.include_router(interview_calendar_oauth_router)
 router.include_router(interview_assessment_plan_router)
 router.include_router(interview_candidate_portal_router)
 
@@ -1838,7 +1840,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ
+# VERSION: v2.26.0-HR21-CALENDAR-OAUTH-ROUTES
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.

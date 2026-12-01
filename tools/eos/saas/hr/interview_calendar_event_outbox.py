@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview calendar event outbox and provider custody.
-VERSION: v1.0.0-HR21-PROVIDER-EXECUTION-OUTBOX
+VERSION: v1.1.0-HR21-INTERVIEW-EVENT-STATUS-READBACK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Separate audited EOS interview scheduling authority from uncertain
     third-party calendar writes through replay-safe durable worker leases.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: interview_session_router source, protected calendar
     connection registry, calendar provider worker, invitation outbox.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-PROVIDER-EXECUTION-OUTBOX introduces idempotent
+CHANGELOG: v1.1.0-HR21-INTERVIEW-EVENT-STATUS-READBACK adds bounded exact-interview event-job reads without exposing credentials, private provider URLs, or claiming invitation delivery.
+HISTORICAL CHANGELOG: v1.0.0-HR21-PROVIDER-EXECUTION-OUTBOX introduces idempotent
     event intents, immutable tenant-scoped transitions, exclusive worker leases,
     exact provider readback and UNCERTAIN reconciliation boundary.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -255,6 +256,33 @@ class InterviewCalendarEventOutbox:
         except PyMongoError as error:
             raise CalendarEventError("CALENDAR_EVENT_RESULT_UNAVAILABLE") from error
 
+    def list_interview(self,*,tenant_id: str,interview_id: str,
+                       session: object,limit: int=20) -> dict[str,object]:
+        """Bounded, exact-tenant event jobs for one already authorized interview.
+
+        Caller independently authorizes candidate and interview access. A
+        provider-verified job is evidence of event persistence only; it is
+        never evidence of email delivery, candidate RSVP, or attendance.
+        """
+        if session is None:
+            raise CalendarEventError("CALENDAR_TRANSACTION_REQUIRED")
+        tenant=_exact(tenant_id,"CALENDAR_TENANT_REQUIRED")
+        interview=_exact(interview_id,"CALENDAR_INTERVIEW_REQUIRED")
+        if type(limit) is not int or not 1 <= limit <= 20:
+            raise CalendarEventError("CALENDAR_EVENT_PAGE_INVALID")
+        try:
+            rows=list(self._records.find(
+                {"tenant_id":tenant,"interview_id":interview},
+                session=session).sort([("created_at",-1),("job_id",1)]).limit(limit+1))
+            return {
+                "items":[self._public(row) for row in rows[:limit]],
+                "has_more":len(rows)>limit,
+                "limit":limit,
+                "scope":"CURRENT_INTERVIEW_EVENT_JOBS",
+            }
+        except PyMongoError as error:
+            raise CalendarEventError("CALENDAR_EVENT_READ_UNAVAILABLE") from error
+
     def read(self,*,tenant_id: str,job_id: str,session: object) -> dict[str,object]:
         """Read exact-tenant job state without revealing worker lease or tokens."""
         if session is None:
@@ -273,7 +301,7 @@ class InterviewCalendarEventOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_event_outbox.py
-# VERSION: v1.0.0-HR21-PROVIDER-EXECUTION-OUTBOX
+# VERSION: v1.1.0-HR21-INTERVIEW-EVENT-STATUS-READBACK
 # AUTHORITY BOUNDARY: Queue and worker claims require separately authenticated EOS.
 # TENANT POSTURE: Exact-tenant replay, job read, lease and audited result.
 # FAIL-CLOSED POSTURE: QUEUED/UNCERTAIN never imply provider acceptance.

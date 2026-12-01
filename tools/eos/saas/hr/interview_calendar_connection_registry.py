@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected tenant calendar connection registry.
-VERSION: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING
+VERSION: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist one-use OAuth state and KMS-encrypted calendar credentials with
     exact tenant, actor, provider and callback binding; never grant HR authority.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future authenticated EOS OAuth start/callback router and
     independently authorized provider worker; applicant KMS custody is analogous.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING atomically binds encrypted credential admission to a consumed, unexpired, tenant+principal+provider state and denies replays, not merely caller assurance.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY establishes
+CHANGELOG: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST adds bounded own-principal connection discovery for authenticated calendar enrollment without exposing ciphertext or cross-principal records.\nHISTORICAL CHANGELOG: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING atomically binds encrypted credential admission to a consumed, unexpired, tenant+principal+provider state and denies replays, not merely caller assurance.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY establishes
     state expiry/one-time consumption, KMS scope-bound token encryption,
     provider identity, required scopes, tenant-safe lifecycle and revocation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -266,6 +266,31 @@ class InterviewCalendarConnectionRegistry:
             "tenant_id","connection_id","principal_id","calendar_id","provider",
             "scopes","status","revision","access_expires_at")}
 
+    def list_own(self,*,tenant_id: str,principal_id: str,
+                 session: object,limit: int=20) -> dict[str,object]:
+        """Return only non-secret own-principal connections in one tenant.
+
+        Authentication and read permission are caller-owned; this operation
+        cannot disclose any other tenant's or principal's calendar identity.
+        """
+        if session is None:
+            raise CalendarConnectionError("CALENDAR_TRANSACTION_REQUIRED")
+        tenant=_scope(tenant_id,"CALENDAR_TENANT_REQUIRED")
+        actor=_scope(principal_id,"CALENDAR_PRINCIPAL_REQUIRED")
+        if type(limit) is not int or not 1 <= limit <= 20:
+            raise CalendarConnectionError("CALENDAR_CONNECTION_PAGE_INVALID")
+        try:
+            rows=list(self._connections.find({
+                "tenant_id":tenant,"principal_id":actor,
+            },session=session).sort([("created_at",-1),("connection_id",1)]).limit(limit+1))
+        except PyMongoError as error:
+            raise CalendarConnectionError("CALENDAR_CONNECTION_READ_UNAVAILABLE") from error
+        return {
+            "items":[self._public(row) for row in rows[:limit]],
+            "limit":limit,"has_more":len(rows)>limit,
+            "scope":"OWN_CURRENT_TENANT_CALENDARS",
+        }
+
     def read(self,*,tenant_id: str,connection_id: str,
              session: object) -> dict[str,object]:
         """Read exact-tenant connection metadata; never reveal credentials."""
@@ -357,7 +382,7 @@ class InterviewCalendarConnectionRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_connection_registry.py
-# VERSION: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING
+# VERSION: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST
 # AUTHORITY BOUNDARY: Caller-authenticated OAuth and worker only.
 # TENANT POSTURE: Exact tenant state, protected credentials and revocation.
 # FAIL-CLOSED POSTURE: Missing scope, IAM, KMS, state or revision never grants access.

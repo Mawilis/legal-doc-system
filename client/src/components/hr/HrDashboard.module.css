@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS
- * Changelog:      v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
+ * Version:        v2.18.2-HR-DIRECTOR-ALERT-CONTRAST
+ * Changelog:      v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
  * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
@@ -2888,12 +2888,30 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   padding:12px 15px;
 }
 .overviewDirectorAttentionText {display:grid;gap:3;flex:1 1 350px}
-.overviewDirectorAttentionText strong {font-size:14px;color:#4c1d95;font-weight:760}
-.overviewDirectorAttentionText span {font-size:12px;line-height:1.45;color:#344460}
+.overviewDirectorAttentionText strong {
+  font-size:15px !important;
+  line-height:1.4;
+  color:#3b0764 !important;
+  -webkit-text-fill-color:#3b0764 !important;
+  font-weight:780;
+  opacity:1 !important;
+  text-transform:none !important;
+  text-shadow:none !important;
+}
+.overviewDirectorAttentionText span {
+  font-size:13px !important;
+  line-height:1.55;
+  color:#25364c !important;
+  -webkit-text-fill-color:#25364c !important;
+  opacity:1 !important;
+  text-transform:none !important;
+  text-shadow:none !important;
+}
 .overviewDirectorAttention button {
-  border:1px solid #5b21b6;
+  border:2px solid #4c1d95;
   background:#5b21b6;
-  color:#fff;
+  color:#fff !important;
+  -webkit-text-fill-color:#fff !important;
   font-size:12px;
   font-weight:750;
   border-radius:8px;
