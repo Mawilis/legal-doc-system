@@ -1,11 +1,11 @@
 """TITLE: WILSY HR21 authenticated calendar enrollment source certification.
-VERSION: v1.1.0-HR21-DIRECTOR-SELF-CALENDAR-PERMISSION
+VERSION: v1.2.0-HR21-LOCAL-CALLBACK-ROUTER-BOUNDARY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Deny tenant/principal cross-binding, source replay and unsafe receipt claims.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_oauth_router.py
 COLLABORATION / OWNERSHIP: interview_calendar_oauth_router, provider and KMS registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-DIRECTOR-SELF-CALENDAR-PERMISSION proves read-authorized HR Director personal calendar consent no longer borrows candidate transition authority.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY proves state consumption
+CHANGELOG: v1.2.0-HR21-LOCAL-CALLBACK-ROUTER-BOUNDARY certifies explicit local-only callback opt-in and production rejection while preserving missing credentials failure.\nHISTORICAL CHANGELOG: v1.1.0-HR21-DIRECTOR-SELF-CALENDAR-PERMISSION proves read-authorized HR Director personal calendar consent no longer borrows candidate transition authority.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY proves state consumption
     before provider exchange, public credential exclusion, and self-only reads.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque test credentials; no live OAuth.
@@ -91,6 +91,26 @@ def configure(monkeypatch):
     context=SimpleNamespace(tenant_id=TENANT,identity=SimpleNamespace(identity_id=ACTOR))
     return registry,context
 
+def test_local_callback_needs_real_credentials_and_explicit_development_gate(monkeypatch):
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID","test-client")
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_SECRET","test-client-secret")
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_REDIRECT_URI",
+        "http://127.0.0.1:5173/people/overview")
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_ALLOW_LOCAL_CALLBACK","true")
+    monkeypatch.setenv("WILSY_ENV","production")
+    with pytest.raises(HTTPException) as denied:
+        route._provider_config("GOOGLE")
+    assert denied.value.status_code==503
+    assert denied.value.detail=="CALENDAR_OAUTH_REDIRECT_NOT_CONFIGURED"
+    monkeypatch.setenv("WILSY_ENV","development")
+    assert route._provider_config("GOOGLE")._redirect == (
+        "http://127.0.0.1:5173/people/overview")
+    monkeypatch.delenv("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_SECRET")
+    with pytest.raises(HTTPException) as missing:
+        route._provider_config("GOOGLE")
+    assert missing.value.detail=="CALENDAR_OAUTH_CLIENT_NOT_CONFIGURED"
+
+
 def test_personal_calendar_uses_hiring_read_permission_not_candidate_transition():
     """EOS must authenticate the actor and recheck possession before self-consent.
 
@@ -154,7 +174,7 @@ def test_revoke_requires_exact_authenticated_owner(monkeypatch):
     assert error.value.status_code==404
 
 # ARTIFACT: tests/unit/test_hr21_calendar_oauth_router.py
-# VERSION: v1.1.0-HR21-DIRECTOR-SELF-CALENDAR-PERMISSION
+# VERSION: v1.2.0-HR21-LOCAL-CALLBACK-ROUTER-BOUNDARY
 # AUTHORITY BOUNDARY: Existing IAM remains a real router dependency.
 # TENANT POSTURE: No cross-principal connection reads or mutations.
 # FAIL-CLOSED POSTURE: No partial credentials or code replay accepted.
