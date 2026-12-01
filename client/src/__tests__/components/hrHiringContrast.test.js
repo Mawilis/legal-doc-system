@@ -599,6 +599,7 @@ describe('HR06 readable governed Hiring',()=>{
     // The interceptor must preserve exact strict hiring JSON and seal forensic
     // timestamps exclusively in transport headers; no Pydantic/IAM relaxation.
     expect(apiTransport).toContain('Hiring profile, candidate, assessment, interview and offer commands');
+    expect(apiTransport).toContain(String.raw`|| (/^\/hr\/hiring(?:\/|$)/i.test(config.url)`);
     expect(apiTransport).toContain("['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase())");
     expect(apiTransport).toContain('!preservesCanonicalRequestBody');
     expect(apiTransport).toContain("config.headers['x-forensic-timestamp'] = timestamp;");
