@@ -1,12 +1,17 @@
 /**
  * TITLE: WILSY HR20 Tenant Telemetry Retry-Denial Contract
- * VERSION: v1.0.0-HR20-TELEMETRY-DENIAL-CIRCUIT-REGRESSION
+ * VERSION: v1.0.1-HR20-SOVEREIGN-TELEMETRY-CERT
+ * EPITOME: Prevent denied-tenant telemetry replay storms while retaining pending audit events.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20TelemetryAuthorizationCircuit.test.js
+ * COLLABORATION / OWNERSHIP: Platform Engineering; telemetryHelper.js and exact EOS tenant authorization.
+ * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CHANGELOG: v1.0.1-HR20-SOVEREIGN-TELEMETRY-CERT includes mandatory WILSY repository integrity metadata.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: No credentials, token values, tenant records or applicant data leave the process.
  * AUTHORITY: Source-read only; tenant IAM remains sovereign Python EOS.
- * DATE: 2026-12-01
  * SECURITY: 401/403 cannot be auto-replayed with the same denied token;
  * queued data retained, no synthetic permission grant.
- * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -39,7 +44,7 @@ describe('HR20 telemetry tenant denial retry isolation',()=>{
 });
 
 // ARTIFACT: client/src/__tests__/components/hr20TelemetryAuthorizationCircuit.test.js
-// VERSION: v1.0.0-HR20-TELEMETRY-DENIAL-CIRCUIT-REGRESSION
+// VERSION: v1.0.1-HR20-SOVEREIGN-TELEMETRY-CERT
 // AUTHORITY BOUNDARY: Static regression only; real EOS IAM decisions untouched.
 // TENANT POSTURE: No tenant or credentials loaded.
 // FAIL-CLOSED: Do not auto-retry denied access or discard queued events.
