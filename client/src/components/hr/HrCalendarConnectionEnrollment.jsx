@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Calendar Connection Enrollment
- * VERSION: v1.3.1-HR21-RENDERED-UTILITY-REPAIR
+ * VERSION: v1.4.0-HR21-SINGLE-CALENDAR-STATUS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Operator-managed Google/Microsoft calendar consent with browser PKCE,
  *   independently authenticated EOS token custody and own-principal readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCalendarConnectionEnrollment.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard overview, hrService OAuth and Python EOS.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.1-HR21-RENDERED-UTILITY-REPAIR removes duplicated inline errors, keeps exact EOS failure in the on-demand menu and adds stable control hooks for legible styling.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-HEADER-CALENDAR-UTILITY replaces the oversized enrollment slab with an inline status control and on-demand Google/Microsoft connection and management menu; preserves exact EOS consent and error evidence.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT removes the repeated long consent disclaimer, shows short actionable status copy and preserves distinct denied/pending/verified semantics.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
+ * CHANGELOG: v1.4.0-HR21-SINGLE-CALENDAR-STATUS removes the inherited Calendar title paint and combines availability into one legible source-derived status; no separate decorative label or false success.\n * HISTORICAL CHANGELOG: v1.3.1-HR21-RENDERED-UTILITY-REPAIR removes duplicated inline errors, keeps exact EOS failure in the on-demand menu and adds stable control hooks for legible styling.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-HEADER-CALENDAR-UTILITY replaces the oversized enrollment slab with an inline status control and on-demand Google/Microsoft connection and management menu; preserves exact EOS consent and error evidence.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT removes the repeated long consent disclaimer, shows short actionable status copy and preserves distinct denied/pending/verified semantics.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
  *   bound PKCE redirect and callback, source verified connections and revocation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Access/refresh tokens never enter browser; the
@@ -181,23 +181,21 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   const locked=['PENDING','WORKING'].includes(view.status);
   const active=view.items.filter(row=>row.status==='ACTIVE');
   const blocked=['DENIED','UNAVAILABLE'].includes(view.status);
-  const status=locked?'Checking…'
-    : blocked?'Connection not verified'
-    : active.length===0?'Not connected'
+  const status=locked?'Calendar · Checking…'
+    : blocked?'Calendar · Not verified'
+    : active.length===0?'Calendar · Not connected'
     : active.length===1
-      ? (active[0].provider==='GOOGLE'?'Google connected':'Outlook connected')
-      : active.length+' calendars connected';
+      ? (active[0].provider==='GOOGLE'?'Calendar · Google connected':'Calendar · Outlook connected')
+      : 'Calendar · '+active.length+' connected';
   const statusColor=blocked?'#991b1b':active.length>0?'#166534':'#475569';
   return <section className="hr21-calendar-utility" aria-label="Interview calendar connections"
     style={{position:'relative',minWidth:0,color:'#17324d',fontSize:12}}>
     <div className="hr21-calendar-summary" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-      <strong className="hr21-calendar-title" style={{fontSize:12,color:'#17324d',fontWeight:750,
-        textTransform:'none',letterSpacing:'normal'}}>Calendar</strong>
       <span className="hr21-calendar-status" role="status" style={{display:'inline-flex',alignItems:'center',
         border:'1px solid '+(blocked?'#fecaca':active.length?'#bbf7d0':'#cbd5e1'),
         background:blocked?'#fff7f7':active.length?'#f0fdf4':'#f8fafc',
         color:statusColor,WebkitTextFillColor:statusColor,
-        padding:'4px 8px',borderRadius:6,fontWeight:650,lineHeight:1.25,
+        padding:'5px 9px',borderRadius:6,fontSize:12,fontWeight:700,lineHeight:1.25,
         textTransform:'none',letterSpacing:'normal'}}>{status}</span>
       <button className="hr21-calendar-toggle" type="button" aria-expanded={expanded}
         aria-controls="interview-calendar-connection-options"
@@ -250,7 +248,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrCalendarConnectionEnrollment.jsx
- * VERSION: v1.3.1-HR21-RENDERED-UTILITY-REPAIR
+ * VERSION: v1.4.0-HR21-SINGLE-CALENDAR-STATUS
  * AUTHORITY BOUNDARY: Authenticated Python EOS has final enrollment authority.
  * TENANT POSTURE: Exact shell principal and tenant callback binding.
  * FAIL-CLOSED POSTURE: Missing state, PKCE, source or credentials never connect.
