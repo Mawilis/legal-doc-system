@@ -248,7 +248,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       {view.status==='VERIFIED' && active.length===0 &&
         <p role="status" style={{margin:0,color:secondary,fontSize:12}}>
           No active calendar connection verified for this principal.</p>}
-      {view.message && <p role={blocked?'alert':'status'}
+      {view.message && <p role="status"
         style={{margin:0,color:blocked?'#991b1b':'#475569',
           WebkitTextFillColor:blocked?'#991b1b':'#475569',
           fontSize:12,lineHeight:1.4,textTransform:'none',
