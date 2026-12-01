@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW
- * Changelog:      v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
+ * Version:        v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS
+ * Changelog:      v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
  * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
@@ -2959,3 +2959,34 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   .overviewDirectorAttention button {width:100%}
   .overview .peopleKpiGrid {grid-template-columns:repeat(2,minmax(0,1fr)) !important}
 }
+
+
+.overviewDirectorPlanRows {
+  width:100%;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap:7px;
+}
+.overviewDirectorPlanRow {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:space-between;
+  text-align:left;
+  background:#fff;
+  border:1px solid #c4b5fd;
+  border-radius:8px;
+  padding:10px 12px;
+  color:#172f4c;
+}
+.overviewDirectorPlanRow span {display:grid;gap:4px;min-width:0}
+.overviewDirectorPlanRow strong {font-size:13px;color:#172f4c}
+.overviewDirectorPlanRow small {
+  font-size:12px;
+  color:#5b21b6;
+  -webkit-text-fill-color:#5b21b6;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  line-height:1.4;
+}
+.overviewDirectorPlanRow:focus-visible {outline:3px solid #2563eb;outline-offset:2px}
