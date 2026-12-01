@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Operations Forensic Evidence and Implementation Contract
 
 TITLE: WILSY OS HR19 Interview Operations Forensic Evidence
-VERSION: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE
+VERSION: v1.2.0-HR19-FULL-CHAIN-FORENSIC-RECONCILIATION
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Source-verified interview subsystem inventory and fail-closed implementation / certification boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-operations-forensic-evidence-20261201.md
 COLLABORATION / OWNERSHIP: HR Director, HR Manager, tenant-authorized interviewers; EOS hiring lifecycle, evidence custody, My Work, notification and candidate-facing clients.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE — Reconciles committed HR19 registry, API, UI, unit and real-replica certification gates against the six-stage business mandate.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-DISCOVER-MAP — Records exact HR18 interview implementation, missing operating commands, relationship matrix and certification plan without asserting unexecuted checks.
+CHANGELOG: v1.2.0-HR19-FULL-CHAIN-FORENSIC-RECONCILIATION — Reconciles new panel IAM, candidate enrollment/consent, private SES dispatch and delivery receipts, reviewer recommendations, independent selection, My Work and candidate browser operations with exact-head certification state.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE — Reconciles committed HR19 registry, API, UI, unit and real-replica certification gates against the six-stage business mandate.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-DISCOVER-MAP — Records exact HR18 interview implementation, missing operating commands, relationship matrix and certification plan without asserting unexecuted checks.
 COMPLIANCE: Repository AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA; tenant policy and separation of duties.
 SECURITY / PRIVACY POSTURE: Fail closed, protected candidate personal data, authorized readback; no false booking, delivery or verified-custody claims.
 TENANT BOUNDARY: All interview records, panel memberships, invitations, notes, reads and transitions require exact tenant scope.
@@ -135,14 +135,57 @@ This section supersedes only the pre-implementation status statements above. Ori
 5. Candidate stage/offer handoff with scorecard/decision constraints and no bypass.
 6. Authenticated cross-tenant maker/checker browser journey with actual candidate and approved role. This remains the real product acceptance boundary.
 
+## HR19 current six-stage source-truth reconciliation — 2026-12-01
+
+This section supersedes historical implementation-state tables above. It does not imply actual external delivery or candidate presence.
+
+| Business operation | Current committed code | Remaining independent runtime acceptance |
+| --- | --- | --- |
+| Admit protected candidate | Canonical approved-requisition-bound protected PII intake retained. No candidate fabricated in HR19. | Existing screenshot reports 0 candidates; real authorized candidate intake and portal enrollment not observed in live tenant |
+| Schedule and assign interview | Tenant-scoped session registry; guarded create/update APIs; HR task-first scheduler; each reviewer checked against active global principal, exact-tenant membership, HR Manager capacity and separately held IAM assignment | Real authenticated HR Manager create, actual panel principal selection and database readback |
+| Attendance and rescheduling | Exact session revision/CAS, independent panel self-confirmation, participation/decline and immutable reason events. Old revision attendance does not carry into a rescheduled session | Live panel sessions; attendance remains a self-attestation, not physical-presence proof |
+| Interview invitations | Candidate-only opted-in contact permission after current independently maker-checked enrollment; exact-revision dispatch outbox; single-use worker claim, independently assumed AWS SES worker role, current KMS contact, approved sender configuration, provider acceptance and trusted EventBridge delivery/bounce consumer | AWS IAM role, verified sender/SES configuration set, EventBridge target, KMS worker permissions, deployed worker/scheduler, live secure candidate portal origin and actual provider receipt not verified |
+| Candidate response | Authenticated enrolled CANDIDATE-only consent/withdrawal and candidate-only interview inbox; identity-bound RSVP requires verified recipient-delivery receipt and current invitation revision | Real independently approved CANDIDATE enrollment and authenticated candidate session required; recipient-delivery does not prove email opened |
+| Conduct assessment | Existing immutable, digest-verified interview scorecards; independently stored reviewer recommendation references scorecard fingerprint; all assigned panel members must submit scores/recommendations before session completion | Real multi-principal authorized browser and database journey, protected narrative evidence only if separately approved |
+| Record independent selection | HR Director-only new exact permission/capacity/active static assignment; separate checker decision, immutable panel evidence and disagreement, maker-checker, source readback | Independent HR Director log-in and persisted decision with different principal |
+| Continue to governed offers | Existing canonical INTERVIEW -> REFERENCE_CHECK transition now requires completed current interview; REFERENCE_CHECK -> SELECTED requires unique approved HR Director selection; offer creation still requires selected candidate, current approved requisition, separate funding/delegation and legal/employment controls | End-to-end authenticated candidate selection, HR18 offer/Finance and employment execution browser acceptance |
+| Daily productivity / My Work | Source-owned principal-specific attendance, scorecard, reviewer recommendation and HR Director selection tasks exposed in Unified My Work; canonical Hiring handoff action added | Exact-principal live source hydration, task visibility and completed-action disappearance after authoritative readback |
+
+### GitHub forensic change set
+
+- Branch: `eos/hr19-interview-operations-forensic-20261201`
+- Base: `eos/hr18-offer-to-acceptance-hardening-20261130`
+- Draft PR: `https://github.com/Mawilis/legal-doc-system/pull/475`
+- GitHub compare snapshot reviewed on 2026-12-01: **38 changed files**, **88 commits ahead** at that inspection point; new changes made after comparison require a new exact-head snapshot.
+- Dedicated CI workflow: `.github/workflows/hr19-interview-operations-certification.yml`, cancelling superseded branch runs and checking Python compile, source authority/consent/outcome/attendance/provider unit tests, real MongoDB transactional contracts, mounted React tests and production Vite build.
+- Last independently verified green HR19 compile/unit/real-Mongo/Vite result from earlier HR19 head: `9ffc3aa143cbaeebfdb14d5ac8eb34b43489d118`. **That is not current head.**
+- Current branch exact-head HR19 CI, Repository Integrity and wider Candidate/Offer Lifecycle statuses have not been declared green in this report; GitHub runs were queued at the last read. A completed exact-head run must replace this provisional status.
+
+### Independent delivery and identity gates — not simulated
+
+1. **Authority:** No Owner fallback, employee self-grant or interviewer role minting. Existing exact-principal tenant IAM is the only admission source.
+2. **Consent:** Protected applicant email possession is not contact consent. Candidate opt-in requires independently enrolled current candidate portal identity; withdrawal blocks future worker preflight.
+3. **Dispatch:** Outbox QUEUED is not sent. IN_FLIGHT is a single-use claim, not provider acceptance. SES provider acceptance is not recipient delivery, and the server-delivered event is not open/read proof.
+4. **RSVP:** Only current candidate authenticated portal session with actual recipient-delivery evidence can mark CANDIDATE_CONFIRMED/DECLINED. HR cannot impersonate this step.
+5. **Review:** Candidate stage transition cannot shortcut completed all-panel assessment or independent checker selection. Selection approval is not a funded employment offer.
+6. **Production:** This repository delivery has not deployed AWS roles, SES domains or EventBridge resources or established live authenticated browser acceptance. External provider/tenant evidence must be checked in its own source.
+
+### Current implementation caveats
+
+- Interview meeting references are protected operational references; do not enter unrestricted bearer meeting links or secrets in the scheduling UI.
+- Panel source admission currently restricts scorers to current HR Manager capacity plus active corresponding static IAM grant. A broader interviewer-role authorization requires a separately certified IAM policy, not a label change.
+- HR Director selection remains independent from panel reviewer and interview creator; a single principal who occupies all those capacities cannot self-check the same interview.
+- The recipient delivery event means provider delivery to the recipient mail server, not proof the message was read or that the person attended.
+- Browser acceptance remains blocked until an actual candidate is admitted and current consent, candidate login, worker/SES and independent HR Director source roles are available. No synthetic candidate/approval may substitute.
+
 ## Forensic execution disclosure
 
-GitHub source inspection and code modifications were committed on the HR19 branch and dedicated automated CI was introduced. The first exact-head Python unit/build results were successful; new real-Mongo and HTTP checks require their final exact-head result. No Mac localhost connection, authenticated tenant browser journey, actual applicant/interview, invitation provider delivery, candidate RSVP, independent selection or employment admission was executed. No local Pyright, git diff or git status was executed. This is committed implementation and bounded research, **not live production certification**.
+GitHub source inspection and code modifications were committed on the HR19 branch and dedicated automated CI was introduced. Earlier HR19 Python unit/build/real-Mongo checks passed on an older commit; newer full-chain sources require their own exact-head GitHub Actions completion and live tenant proof. No Mac localhost connection, authenticated tenant browser journey, actual applicant/interview, invitation provider delivery, candidate RSVP, independent selection or employment admission was executed. No local Pyright, git diff or git status was executed. This is committed implementation and bounded research, **not live production certification**.
 
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Operations Forensic Evidence
-VERSION: v1.1.0-HR19-IMPLEMENTATION-EVIDENCE
+VERSION: v1.2.0-HR19-FULL-CHAIN-FORENSIC-RECONCILIATION
 AUTHORITY BOUNDARY: EOS-only authorized source commands; independently governed selection and invitation delivery remain unverified
 TENANT POSTURE: Exact-tenant fail closed
 FAIL-CLOSED POSTURE: No invented interview booking, candidate, delivery or certification
