@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 TITLE: WILSY HR20 candidate evidence AWS runtime preflight
-VERSION: v1.0.0-HR20-READ-ONLY-EVIDENCE-S3-PREFLIGHT
+VERSION: v1.1.0-HR20-STRICT-KEY-BUCKET-IDENTITY
 AUTHORITY: Read-only identity and infrastructure metadata; no business command.
 EPITOME: Report the exact running evidence principal, S3 bucket, KMS key, and
          fail-closed misconfiguration without exposing private data.
@@ -77,6 +77,8 @@ def main() -> int:
         access = s3.get_public_access_block(Bucket=bucket)["PublicAccessBlockConfiguration"]
         encryption = s3.get_bucket_encryption(Bucket=bucket)["ServerSideEncryptionConfiguration"]["Rules"]
         key = kms.describe_key(KeyId=key_id)["KeyMetadata"]
+        dedicated = kms.describe_key(KeyId=EXPECTED_ALIAS)["KeyMetadata"]
+        policy = s3.get_bucket_policy(Bucket=bucket)["Policy"]
     except (ClientError, BotoCoreError, ValueError) as exc:
         code = exc.response.get("Error", {}).get("Code", "AWS_ERROR") if isinstance(exc, ClientError) else type(exc).__name__
         print("BLOCKED: AWS metadata preflight failed:", code)
@@ -87,15 +89,27 @@ def main() -> int:
         "Public access block": all(access.get(flag) is True for flag in (
             "BlockPublicAcls", "BlockPublicPolicy", "IgnorePublicAcls", "RestrictPublicBuckets"
         )),
-        "Default SSE-KMS": any(rule.get("ApplyServerSideEncryptionByDefault", {}).get("SSEAlgorithm") == "aws:kms" for rule in encryption),
+        "Default SSE-KMS bound to dedicated key": any(
+            rule.get("ApplyServerSideEncryptionByDefault", {}).get("SSEAlgorithm") == "aws:kms"
+            and rule.get("ApplyServerSideEncryptionByDefault", {}).get("KMSMasterKeyID") in (
+                dedicated.get("Arn"), dedicated.get("KeyId"), EXPECTED_ALIAS
+            )
+            for rule in encryption
+        ),
         "KMS customer key": key.get("KeyManager") == "CUSTOMER" and key.get("KeyState") == "Enabled",
-        "KMS account": key.get("Arn", "").startswith(f"arn:aws:kms:{REGION}:{ACCOUNT}:key/"),
+        "Exact production key identity": key.get("KeyId") == dedicated.get("KeyId")
+            and key.get("Arn", "").startswith(f"arn:aws:kms:{REGION}:{ACCOUNT}:key/"),
+        "Bucket policy requires TLS": (
+            '"aws:SecureTransport"' in policy and '"Deny"' in policy
+            and '"false"' in policy
+        ),
     }
     for name, passed in checks.items():
         print(("PASS" if passed else "BLOCKED") + ": " + name)
     if not all(checks.values()):
         return 5
     print("METADATA PASS ONLY: No evidence uploaded, no custody proved, no candidate stage changed.")
+    print("Do not assign the local applicant-KMS role to an evidence workload; verify the deployed taskRoleArn.")
     print("NEXT: authenticated PUT receipt, same-version GET digest, Mongo custody and transition readback.")
     return 0
 
