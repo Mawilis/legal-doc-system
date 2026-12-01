@@ -1,11 +1,12 @@
 """TITLE: WILSY HR18 reconciled offer expiry independently authorized HTTP contract test.
-VERSION: v1.0.0-HR18-EXPIRY-HTTP-BOUNDARY-CERT
+VERSION: v1.1.0-FINANCE-EXPIRY-RELEASE-HTTP-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Reject forged tenant, principal, provider receipt, candidate and expiry facts before any sent-offer expiration read/write.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr18_offer_reconciled_expiration_http.py
 COLLABORATION / OWNERSHIP: Mounted hiring_lifecycle_router, offer_reconciled_expiration_router and canonical EOS authority identity.
-CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-HR18-EXPIRY-HTTP-BOUNDARY-CERT checks separate expiry IAM, strict body, denied caller, provider uncertainty mapping and non-recalled external receipt truth.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.1.0-FINANCE-EXPIRY-RELEASE-HTTP-CONTRACT verifies Finance release on reconciled terminal expiry and no release on uncertain delivery.
+HISTORICAL CHANGELOG: v1.0.0-HR18-EXPIRY-HTTP-BOUNDARY-CERT checks separate expiry IAM, strict body, denied caller, provider uncertainty mapping and non-recalled external receipt truth.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No real candidate, IAM, SES receipt or legal provider; synthetic in-process transport only.
 TENANT BOUNDARY: Exact EOS session tenant is the sole source, never JSON or URL.
@@ -62,6 +63,23 @@ def http(monkeypatch):
     app.dependency_overrides[route._EXPIRE] = lambda: SimpleNamespace(
         tenant_id=TENANT, identity=SimpleNamespace(identity_id=ACTOR),
     )
+    # HTTP contract double preserves Finance release (real CAS is separately tested).
+    finance_calls = []
+    monkeypatch.setattr(route, "_test_finance_release_calls", finance_calls, raising=False)
+    class FinanceSource:
+        def __init__(self, db):
+            assert isinstance(db, dict)
+
+        def ensure_indexes(self):
+            return None
+
+        def release(self, *, tenant_id, offer_id, session, occurred_at):
+            assert tenant_id == TENANT and offer_id == OFFER
+            assert session is not None and occurred_at.tzinfo is not None
+            finance_calls.append((tenant_id, offer_id))
+            return {"status": "RELEASED"}
+
+    monkeypatch.setattr(route, "OfferFinanceCommitmentRegistry", FinanceSource)
     monkeypatch.setattr(route, "get_client", lambda: Client())
     monkeypatch.setattr(route, "get_database", lambda: {
         "hr18_offer_expiration_audit": object(),
@@ -117,6 +135,7 @@ def test_expiry_requires_independent_permission_and_returns_nonrecall_truth(http
     assert seen[0]["actor_principal_id"] == ACTOR
     assert seen[0]["expected_revision"] == 4
     assert seen[0]["session"] is not None
+    assert route._test_finance_release_calls == [(TENANT, OFFER)]
 
 
 def test_denied_caller_never_reads_source(http):
@@ -165,10 +184,11 @@ def test_uncertain_provider_outcome_returns_conflict_not_expired(http):
     response = post(client)
     assert response.status_code == 409
     assert response.json()["detail"] == "HR18_EXPIRY_NOT_RECONCILED"
+    assert route._test_finance_release_calls == []
 
 
 # ARTIFACT: tests/unit/test_hr18_offer_reconciled_expiration_http.py
-# VERSION: v1.0.0-HR18-EXPIRY-HTTP-BOUNDARY-CERT
+# VERSION: v1.1.0-FINANCE-EXPIRY-RELEASE-HTTP-CONTRACT
 # AUTHORITY BOUNDARY: Synthetic dependency override cannot grant an expiry/receipt/identity permission in production.
 # TENANT POSTURE: Current EOS identity only; no browser tenant override.
 # FAIL-CLOSED POSTURE: Unauthorized principal or uncertain provider outcome denies before any offer transition.
