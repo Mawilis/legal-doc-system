@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.63.6-HR20-SCORECARD-RECEIPT-VISIBILITY
- * CHANGELOG: v2.63.6-HR20-SCORECARD-RECEIPT-VISIBILITY exposes the genuine immutable EOS scorecard reference after successful source readback; never signals saved while readback is missing.
+ * VERSION: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH
+ * CHANGELOG: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH distinguishes the body.timestamp transport 422 from invalid candidate data and identifies safe field-level validation failures.
+ * HISTORICAL CHANGELOG: v2.63.6-HR20-SCORECARD-RECEIPT-VISIBILITY exposes the genuine immutable EOS scorecard reference after successful source readback; never signals saved while readback is missing.
  * HISTORICAL CHANGELOG: v2.63.5-HR19-TASK-FIRST-INTERVIEW-OVERVIEW withholds read-only hiring metrics from interview assessment preparation and replaces repetitive scheduling disclaimers with concise task context.
  * HISTORICAL CHANGELOG: v2.63.4-HR19-EOS-DENIAL-TRUTH distinguishes a local capacity preflight from an actual EOS 403 and reports source error code and execution reference without inventing a denial reason.
  * HISTORICAL CHANGELOG: v2.63.3-HR19-CAPACITY-BOUND-CANDIDATE-INTAKE prevents HR Director from opening HR Manager candidate creation and explains the correct authenticated capacity without changing EOS policy.
@@ -4128,12 +4129,25 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const eosExecution = typeof eosBody?.execution_id === 'string'
         && /^EXEC-[A-Za-z0-9_-]{4,64}$/.test(eosBody.execution_id)
         ? eosBody.execution_id : null;
+      const validationDetails = Array.isArray(eosBody?.details) ? eosBody.details : [];
+      const invalidForensicBody = error?.response?.status === 422
+        && validationDetails.some(detail=>detail?.field==='body.timestamp'
+          && detail?.code==='extra_forbidden');
+      const fieldFailure = error?.response?.status === 422
+        ? validationDetails.find(detail=>typeof detail?.field==='string'
+          && /^body\.[a-z_]{1,60}$/.test(detail.field)
+          && detail.field!=='body.timestamp')
+        : null;
       setHiringCommandState({
         status: (invalidPhone || invalidApplicant) ? 'INPUT_INVALID' : denied ? 'ACCESS_DENIED' : 'SOURCE_UNAVAILABLE',
         detail: invalidPhone
           ? 'The phone number does not match the selected country’s numbering rules. Correct the optional number or leave it blank. No applicant was created.'
           : invalidApplicant
           ? 'Choose a currently approved role and application source, then enter the applicant’s given name, family name and valid email address. Nothing was submitted.'
+          : invalidForensicBody
+            ? 'WILSY sent an unsupported forensic timestamp in the candidate command body (HTTP 422). This is a client transport-contract defect, not invalid applicant details. No candidate creation is verified; update the client and retry.'
+          : fieldFailure
+            ? 'EOS rejected the ' + fieldFailure.field.replace(/^body\./,'') + ' request field (HTTP 422). Check the approved requisition and required fields. No candidate creation is verified.'
           : denied
             ? 'EOS denied ' + action + ' (HTTP 403 · ' + eosCode + '). '
               + (eosExecution ? 'Reference ' + eosExecution + '. ' : '')
@@ -7570,7 +7584,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.63.6-HR20-SCORECARD-RECEIPT-VISIBILITY
+ * VERSION: v2.63.7-HR20-CANDIDATE-422-ERROR-TRUTH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
