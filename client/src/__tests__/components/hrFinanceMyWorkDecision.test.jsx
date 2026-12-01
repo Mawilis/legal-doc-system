@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR18 Finance My Work decision component certification.
- * VERSION: v1.0.0-HR18-FINANCE-UX-READBACK
+ * VERSION: v1.1.0-HR18-UNFUNDED-REJECTION-CERT
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Real task-first React form tests for Finance decision admission,
  *          revision preservation, source readback and missing-budget denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrFinanceMyWorkDecision.test.jsx
  * COLLABORATION / OWNERSHIP: HrFinanceMyWorkDecision source actions.
  * CERTIFICATION / UPDATE DATE: 2026-12-01.
- * CHANGELOG: v1.0.0-HR18-FINANCE-UX-READBACK introduces verified Finance review
+ * CHANGELOG: v1.1.0-HR18-UNFUNDED-REJECTION-CERT verifies unfunded offers allow rejection but never approval.
+ * HISTORICAL CHANGELOG: v1.0.0-HR18-FINANCE-UX-READBACK introduces verified Finance review
  *    render, decision/refresh reconciliation and fail-closed missing-budget tests.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Synthetic records, mock transport, no candidate PII.
@@ -87,11 +88,12 @@ describe('HR18 Finance review workbench', () => {
     render(<HrFinanceMyWorkDecision
       task={work} tenantId={tenant} principalId="finance-principal"
       scopeKey="principal-finance-capacity" onVerified={vi.fn()} />);
-    await screen.findByText(/A current approved budget allocation must exist/);
+    await screen.findByText(/A current approved budget allocation is required/);
     fireEvent.change(screen.getByLabelText('Finance decision reason'), {
       target: { value: 'Finance evidence is insufficient for approval.' },
     });
     expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -108,7 +110,7 @@ describe('HR18 Finance review workbench', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrFinanceMyWorkDecision.test.jsx
- * VERSION: v1.0.0-HR18-FINANCE-UX-READBACK
+ * VERSION: v1.1.0-HR18-UNFUNDED-REJECTION-CERT
  * AUTHORITY BOUNDARY: Form tests do not bypass EOS IAM.
  * TENANT POSTURE: Wrong tenant denies.
  * FAIL-CLOSED POSTURE: Missing funding or source readback never approves.
