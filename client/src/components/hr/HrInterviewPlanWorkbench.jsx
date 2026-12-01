@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.9.0-HR20-APPROVAL-ACTION-FIRST-ACCESSIBLE
+ * VERSION: v1.9.1-HR20-DARK-TEXT-LIGHT-PURPLE-ACTION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.9.0-HR20-APPROVAL-ACTION-FIRST-ACCESSIBLE surfaces the draft submission or checker action before rubric details, collapses long source IDs and per-competency anchors, and enforces readable button/text states without altering EOS maker-checker.
+ * CHANGELOG: v1.9.1-HR20-DARK-TEXT-LIGHT-PURPLE-ACTION keeps primary approval action dark-purple ink on a light-purple background and readable dark ink when disabled.
+ * HISTORICAL CHANGELOG: v1.9.0-HR20-APPROVAL-ACTION-FIRST-ACCESSIBLE surfaces the draft submission or checker action before rubric details, collapses long source IDs and per-competency anchors, and enforces readable button/text states without altering EOS maker-checker.
  * HISTORICAL CHANGELOG: v1.8.0-HR20-COMPACT-STANDARDS-TASK-STRIP makes interview standards a concise, functional inline role-picker strip rather than a full-width static header, preserving governed preparation and decisions.
  * HISTORICAL CHANGELOG: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION removes manual source-reference entry and binds approved requisition evidence server-side; no independent job-analysis approval is inferred.
  * HISTORICAL CHANGELOG: v1.6.0-HR20-ONE-STEP-TEMPLATE-PREPARATION loads editable drafts on preparation/family choice, removes duplicate load buttons, and links only source-backed job-analysis references.
@@ -256,7 +257,7 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="1"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
       .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="3"] {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
       .wilsyInterviewStandards form label .wilsyAnchorLevel[data-score="5"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
-      .wilsyInterviewStandards .wilsyPlanPrimaryAction:not(:disabled) { background:#5b21b6 !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
+      .wilsyInterviewStandards .wilsyPlanPrimaryAction:not(:disabled) { background:#ede9fe !important; color:#4c1d95 !important; -webkit-text-fill-color:#4c1d95 !important; border:1px solid #8b5cf6 !important; }
       .wilsyInterviewStandards .wilsyPlanPrimaryAction:disabled { background:#e5e7eb !important; color:#334155 !important; -webkit-text-fill-color:#334155 !important; opacity:1 !important; cursor:not-allowed; }
       .wilsyInterviewStandards .wilsyPlanNextAction :is(label,input,summary,strong,span) { text-transform:none !important; letter-spacing:normal !important; }
       .wilsyInterviewStandards .wilsyPlanNextAction input { background:#fff !important; color:#173451 !important; -webkit-text-fill-color:#173451 !important; }
@@ -461,7 +462,7 @@ export default function HrInterviewPlanWorkbench({
                     </select>
                   </label>}
                   <button type="button" className="wilsyPlanPrimaryAction"
-                    style={{...action,background:'#5b21b6',color:'#fff',WebkitTextFillColor:'#fff',
+                    style={{...action,background:'#ede9fe',color:'#4c1d95',WebkitTextFillColor:'#4c1d95',
                       justifySelf:'start',minHeight:44}}
                     disabled={busy||decisionReason.trim().length<4}
                     onClick={()=>{void transition(row,row.status==='DRAFT'?'SUBMIT':decisionAction);}}>
