@@ -1,5 +1,5 @@
 """TITLE: WILSY HR21 synthetic KMS encryption-custody certification.
-VERSION: v1.1.0-HR21-AWS-ERROR-CLASSIFICATION
+VERSION: v1.1.1-HR21-PYTHON-SYNTAX-REPAIR
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Prove actual EOS AWS execution identity can encrypt/decrypt under
   HR21 KMS key with exact tenant/connection-hashed encryption context.
@@ -22,7 +22,10 @@ from hashlib import sha3_512
 from typing import Any
 
 import boto3
-from botocore.exceptions import (\n    ClientError, NoCredentialsError, PartialCredentialsError,\n    CredentialRetrievalError, EndpointConnectionError,\n)
+from botocore.exceptions import (
+    ClientError, NoCredentialsError, PartialCredentialsError,
+    CredentialRetrievalError, EndpointConnectionError,
+)
 
 from tools.eos.saas.hr.interview_calendar_connection_registry import SCHEMA
 
@@ -144,7 +147,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_kms_roundtrip.py
-# VERSION: v1.1.0-HR21-AWS-ERROR-CLASSIFICATION
+# VERSION: v1.1.1-HR21-PYTHON-SYNTAX-REPAIR
 # AUTHORITY BOUNDARY: Synthetic data; no provider consent or IAM assignment.
 # TENANT POSTURE: No tenant data is read or written.
 # FAIL-CLOSED POSTURE: Decrypt and wrong-context denial must both succeed.
