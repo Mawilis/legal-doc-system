@@ -1,11 +1,12 @@
 """TITLE: WILSY HR18 independently authorized reconciled offer expiry API.
-VERSION: v1.0.0-SENT-OFFER-EXPIRY-IAM-ROUTE
+VERSION: v1.1.0-ATOMIC-RECONCILED-FINANCE-RELEASE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Expire exact-tenant signed-offer candidate access only after verified terminal dispatch outcome, current invitation reconciliation and expiry time.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/offer_reconciled_expiration_router.py
 COLLABORATION / OWNERSHIP: Mounted by hiring_lifecycle_router, RequireTenantAuthorization, offer_reconciled_expiration and Mongo transactional offer source.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.0-SENT-OFFER-EXPIRY-IAM-ROUTE adds separately IAM-gated expiry requiring sent source, terminal outbox, due date, revision and portal reconciliation, returning no false recipient recall or admission.
+CHANGELOG: v1.1.0-ATOMIC-RECONCILED-FINANCE-RELEASE couples authenticated terminal offer expiry to Finance budget and FTE release in the same Mongo transaction.
+HISTORICAL CHANGELOG: v1.0.0-SENT-OFFER-EXPIRY-IAM-ROUTE adds separately IAM-gated expiry requiring sent source, terminal outbox, due date, revision and portal reconciliation, returning no false recipient recall or admission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC2 CC7.2.
 SECURITY / PRIVACY POSTURE: No exposed candidate token/provider ID, tenant or principal request body.
 TENANT BOUNDARY: Current EOS authenticated tenant/principal only; all reads and writes bound to tenant Mongo transaction.
@@ -32,6 +33,9 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError, HiringLifecycleNotFound,
 )
 from tools.eos.saas.hr.offer_delivery_outbox import OfferDeliveryOutbox
+from tools.eos.saas.hr.offer_finance_commitments import (
+    OfferFinanceCommitmentRegistry, OfferFundingConflict, OfferFundingError,
+)
 from tools.eos.saas.hr.offer_candidate_portal_invitation import OfferPortalInvitationRegistry
 from tools.eos.saas.hr.offer_reconciled_expiration import (
     OfferExpirationError, ensure_offer_expiration_indexes,
@@ -75,10 +79,15 @@ def expire_offer_after_receipt_reconciliation(
         ensure_offer_expiration_indexes(audit)
     except Exception as exc:
         raise HTTPException(503, "HR18_EXPIRY_AUDIT_INDEX_UNAVAILABLE") from exc
+    finance = OfferFinanceCommitmentRegistry(db)
     try:
-        with client.start_session() as session:
-            expired, receipt = session.with_transaction(
-                lambda tx: expire_reconciled_sent_offer(
+        finance.ensure_indexes()
+    except OfferFundingError as exc:
+        raise HTTPException(503, exc.code) from exc
+
+    def command(tx):
+        now = datetime.now(timezone.utc)
+        expired, receipt = expire_reconciled_sent_offer(
                     registry=HiringLifecycleRegistry(
                         db[CANDIDATE_COLLECTION], db[OFFER_COLLECTION],
                         db[EVENT_COLLECTION],
@@ -95,12 +104,26 @@ def expire_offer_after_receipt_reconciliation(
                     actor_principal_id=context.identity.identity_id,
                     expected_revision=body.expected_revision,
                     idempotency_key=idempotency_key,
-                    now=datetime.now(timezone.utc), session=tx,
-                ),
+                    now=now, session=tx,
+                )
+        finance.release(
+            tenant_id=context.tenant_id, offer_id=offer_id,
+            session=tx, occurred_at=now,
+        )
+        return expired, receipt
+
+    try:
+        with client.start_session() as session:
+            expired, receipt = session.with_transaction(
+                command,
                 read_concern=ReadConcern("snapshot"),
                 write_concern=WriteConcern(w="majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except OfferFundingConflict as exc:
+        raise HTTPException(409, exc.code) from exc
+    except OfferFundingError as exc:
+        raise HTTPException(503, exc.code) from exc
     except HiringLifecycleNotFound as exc:
         raise HTTPException(403, "HR18_EXPIRY_SOURCE_NOT_ADMITTED") from exc
     except (OfferExpirationError, HiringLifecycleRegistryConflict) as exc:
@@ -135,7 +158,7 @@ def expire_offer_after_receipt_reconciliation(
 
 
 # ARTIFACT: tools/eos/api/offer_reconciled_expiration_router.py
-# VERSION: v1.0.0-SENT-OFFER-EXPIRY-IAM-ROUTE
+# VERSION: v1.1.0-ATOMIC-RECONCILED-FINANCE-RELEASE
 # AUTHORITY BOUNDARY: Independent expiry IAM required; provider or sender status is not an IAM grant.
 # TENANT POSTURE: Exact authenticated tenant only, one caller-owned snapshot transaction.
 # FAIL-CLOSED POSTURE: Missing/uncertain outbox, stale revision, premature date, incompatible invitation or forged body rejects.
