@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF
- * CHANGELOG: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF guides role-relevant screening evidence and routes interview-stage candidates to their actual interview scheduler; no new candidate, booking, or evidence truth is invented.
+ * VERSION: v2.76.0-HR20-GENERATED-SCREENING-RECORD
+ * CHANGELOG: v2.76.0-HR20-GENERATED-SCREENING-RECORD generates reviewer-authored screening PDF from role-specific findings with exact EOS custody; no repeated CV upload required.
+ * HISTORICAL CHANGELOG: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF guides role-relevant screening evidence and routes interview-stage candidates to their actual interview scheduler; no new candidate, booking, or evidence truth is invented.
  * HISTORICAL CHANGELOG: v2.74.1-HR20-MISSING-CUSTODY-HALT halts repeated custody GET after a definitive 404; allow fresh evidence selection without claiming registry data.
  * HISTORICAL CHANGELOG: v2.74.0-HR20-PUT-TERMINAL-TRUTH ends the incorrect PUT failure-to-GET 404 loop; 202 is unregistered custody requiring provider reconciliation, not a verified document.
  * HISTORICAL CHANGELOG: v2.73.0-HR20-AUTHORITY-DENIAL-RECOVERY distinguishes EOS tenant-authority 403 from provider custody errors and disables repeat upload/recheck until session authority is corrected.
@@ -175,6 +176,7 @@ CHANGELOG:
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sha3_512 } from 'js-sha3';
+import { jsPDF } from 'jspdf';
 import {
   Activity,
   Briefcase,
@@ -3739,7 +3741,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       candidateTransition: {
         expected_revision: item?.revision || 0,
         target_stage: nextCandidateStages[item?.stage]?.[0] || '',
-        reason: '', evidence_reference: '', evidence_fingerprint: '',
+        reason: '', screening_source: '', evidence_reference: '', evidence_fingerprint: '',
       },
       offerCreate: {
         offer_id: kind==='offerCreate'&&typeof globalThis.crypto?.randomUUID==='function'
@@ -3811,6 +3813,55 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @param {{upload?:boolean}} [options] - Upload once when true; otherwise re-read the existing exact object after an uncertain acknowledgement.
    * @returns {Promise<void>} Explicit verified or unavailable evidence state.
    */
+  /**
+   * @description Prepare a reviewer-authored, role-scoped screening record, never
+   * an independent verification or automatically completed interview.
+   */
+  const generateScreeningReport = () => {
+    const candidate=hiringCommand.item;
+    const role=hiringApprovedRoles.find(row=>row.id===candidate?.requisition_id);
+    const notes=String(hiringForm.reason||'').trim();
+    const source=String(hiringForm.screening_source||'').trim();
+    if(hiringCommand.kind!=='candidateTransition' || candidate?.stage!=='SCREENING'
+       || hiringForm.target_stage!=='INTERVIEW' || hiringCommand.scopeKey!==tenantScopeKey
+       || !role || !principalId || !source || notes.length<60
+       || ['UPLOADING','VERIFYING','VERIFIED'].includes(candidateEvidenceState.status)){
+      setHiringCommandState({status:'INPUT_INVALID',detail:'An approved role, reviewed source and at least 60 characters of screening findings are required.'});
+      return;
+    }
+    try{
+      const pdf=new jsPDF({unit:'pt',format:'a4'});
+      pdf.setFont('helvetica','bold');pdf.setFontSize(15);
+      pdf.text('WILSY OS | Screening assessment',40,50);
+      pdf.setFont('helvetica','normal');pdf.setFontSize(10);
+      const fields=[
+        'Record: reviewer-authored screening assessment',
+        'Candidate: '+candidate.candidate_id,
+        'Requisition: '+candidate.requisition_id,
+        'Role: '+(role.title||'Approved role'),
+        'Reviewer principal: '+principalId,
+        'Recorded at: '+new Date().toISOString(),
+        'Materials reviewed: '+source,
+        'Screening findings:',
+        ...pdf.splitTextToSize(notes,510),
+        '',
+        'These are reviewer observations, not independently verified candidate facts.',
+      ];
+      let y=78;
+      for(const field of fields){
+        for(const line of pdf.splitTextToSize(field,510)){
+          if(y>775){pdf.addPage();y=40;}
+          pdf.text(line,40,y);y+=15;
+        }
+      }
+      const file=new File([pdf.output('blob')],'wilsy-screening-assessment.pdf',{type:'application/pdf'});
+      selectCandidateEvidenceFile({target:{files:[file],value:''}});
+      setHiringCommandState({status:'IDLE',detail:'Assessment prepared. Upload and verify the generated PDF with EOS before moving the candidate.'});
+    }catch{
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Screening report creation failed; no evidence or stage was recorded.'});
+    }
+  };
+
   const verifyCandidateEvidence = async ({ upload = false } = {}) => {
     if (
       !tenantId || !tenantScopeKey || hiringCommand.scopeKey !== tenantScopeKey
@@ -7675,8 +7726,35 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <span>{hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'} *</span>
                     <textarea required maxLength={2000} rows={3} value={hiringForm.reason||''}
                       placeholder={hiringForm.target_stage==='WITHDRAWN'?'Record the candidate instruction':hiringForm.target_stage==='DECLINED'?'Record a job-related reason':'Document what was reviewed and why the application can progress'}
-                      onChange={event=>setHiringForm(previous=>({...previous,reason:event.target.value}))}/>
+                      onChange={event=>{
+                        if(candidateEvidenceState.file?.name==='wilsy-screening-assessment.pdf'){
+                          setCandidateEvidenceState(createEmptyCandidateEvidenceState());
+                        }
+                        setHiringForm(previous=>({...previous,reason:event.target.value}));
+                      }}/>
                   </label>}
+                  {hiringCommand.item?.stage==='SCREENING' && hiringForm.target_stage==='INTERVIEW' &&
+                    <div className="md:col-span-2" style={{display:'grid',gap:8,padding:'11px 13px',border:'1px solid #bfd1e5',borderRadius:8,background:'#f7fbff'}}>
+                      <strong style={{color:'#183451'}}>Create screening report in WILSY</strong>
+                      <p style={{fontSize:13,color:'#405a73'}}>No need to upload the CV again. Select the source you reviewed and write the role-related findings above; WILSY can prepare the screening assessment PDF for verified custody.</p>
+                      <label style={{fontSize:13,color:'#183451',display:'grid',gap:5}}>Material reviewed
+                        <select value={hiringForm.screening_source||''}
+                          onChange={event=>{
+                            if(candidateEvidenceState.file?.name==='wilsy-screening-assessment.pdf')setCandidateEvidenceState(createEmptyCandidateEvidenceState());
+                            setHiringForm(previous=>({...previous,screening_source:event.target.value}));
+                          }} style={{minHeight:40,background:'#fff',color:'#173451',border:'1px solid #9bb3ce',padding:7,borderRadius:7}}>
+                          <option value="">Choose material reviewed</option>
+                          <option value="Candidate CV and application">Candidate CV and application</option>
+                          <option value="Qualifications against approved role criteria">Qualifications against approved role criteria</option>
+                          <option value="Portfolio or work samples">Portfolio or work samples</option>
+                          <option value="Structured telephone screening">Structured telephone screening</option>
+                        </select>
+                      </label>
+                      <button type="button" onClick={generateScreeningReport}
+                        disabled={!hiringForm.screening_source || String(hiringForm.reason||'').trim().length<60 || candidateEvidenceState.status==='VERIFIED'}
+                        style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
+                      <small style={{color:'#405a73'}}>Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
+                    </div>}
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
                   <p className="md:col-span-2 text-sm text-slate-700">
@@ -7908,7 +7986,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.75.0-HR20-STAGE-EVIDENCE-INTERVIEW-HANDOFF
+ * VERSION: v2.76.0-HR20-GENERATED-SCREENING-RECORD
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
