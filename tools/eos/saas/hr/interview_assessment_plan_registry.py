@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed role-specific interview assessment plan registry.
-VERSION: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY
+VERSION: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Versioned, independently approved requisition-specific structured
     interview questions, behaviour anchors and weighting policy.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: HR Manager prepares plan; independent HR Director
     approves only against a current approved requisition in EOS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY — Creates
+CHANGELOG: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION — Requires exact tenant/requisition/version unique index so concurrent plans cannot reuse an approved revision.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY — Creates
     source-issued plan, frozen rubric fingerprint, strict four-competency
     job-linked questions and anchors, maker-checker revisioned decision events.
 COMPLIANCE: AGENTS.md; POPIA sections 14/19; Employment Equity Act.
@@ -32,7 +32,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY"
+VERSION = "v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION"
 SCHEMA = "wilsy.hr.interview_assessment_plan.v1"
 COLLECTION = "wilsy_hr_interview_assessment_plans"
 EVENT_COLLECTION = "wilsy_hr_interview_assessment_plan_events"
@@ -177,7 +177,7 @@ class InterviewAssessmentPlanRegistry:
             records.create_index(
                 [("tenant_id", ASCENDING), ("requisition_id", ASCENDING),
                  ("plan_version", ASCENDING)],
-                name="ix_hr19_plan_requisition",
+                unique=True, name="uq_hr19_plan_requisition_version",
             )
             events.create_index(
                 [("tenant_id", ASCENDING), ("idempotency_key", ASCENDING)],
@@ -375,7 +375,7 @@ class InterviewAssessmentPlanRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_assessment_plan_registry.py
-# VERSION: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY
+# VERSION: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION
 # AUTHORITY BOUNDARY: Maker/checker commands separated by independently authenticated API.
 # TENANT POSTURE: Exact tenant, approved requisition checked by caller, immutable rubric.
 # FAIL-CLOSED POSTURE: No approved policy inferred from draft or client.
