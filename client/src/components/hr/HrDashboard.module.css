@@ -2839,3 +2839,123 @@ FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 END OF WILSY OS SOVEREIGN ARTIFACT
 */
+
+
+/* HR Director task-first operating overview — source-backed and gold-free. */
+.overview {
+  gap: 13px;
+  max-width: 1600px;
+}
+.overviewIntro {
+  min-height: 72px;
+  padding: 10px 14px;
+  background: linear-gradient(105deg,#eff6ff 0%,#f5f3ff 68%,#fff 100%);
+  border:1px solid #d3dff0;
+  border-radius:12px;
+}
+.overviewIntro h2,
+.overviewIntro h2 em {
+  color:#142e50 !important;
+  -webkit-text-fill-color:#142e50 !important;
+  font-style:normal;
+  text-transform:none !important;
+  letter-spacing:-.025em !important;
+}
+.overviewIntro .eyebrow,
+.overviewSection .eyebrow {
+  color:#6341a5 !important;
+  -webkit-text-fill-color:#6341a5 !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overviewActions .overviewPrimaryAction {
+  background:#5b21b6;
+  border-color:#5b21b6;
+  color:#fff;
+  -webkit-text-fill-color:#fff;
+}
+.overviewActions .overviewPrimaryAction:hover {background:#4c1d95;border-color:#4c1d95}
+.overviewDirectorAttention {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  border:1px solid #c4b5fd;
+  border-left:4px solid #7c3aed;
+  border-radius:11px;
+  background:#f5f3ff;
+  padding:12px 15px;
+}
+.overviewDirectorAttentionText {display:grid;gap:3;flex:1 1 350px}
+.overviewDirectorAttentionText strong {font-size:14px;color:#4c1d95;font-weight:760}
+.overviewDirectorAttentionText span {font-size:12px;line-height:1.45;color:#344460}
+.overviewDirectorAttention button {
+  border:1px solid #5b21b6;
+  background:#5b21b6;
+  color:#fff;
+  font-size:12px;
+  font-weight:750;
+  border-radius:8px;
+  padding:9px 13px;
+}
+.overviewDecisionLayout {display:block;min-width:0}
+.overviewSectionHead {margin-bottom:8px;align-items:center}
+.overviewSectionHead h3 {font-size:17px !important;color:#142e50 !important}
+.overview .peopleQueue {gap:7px}
+.overview .peopleQueueRow {padding:10px 13px;gap:10px;border-left:3px solid #8b5cf6}
+.overview .peopleQueueRow strong {font-size:13px !important}
+.overview .peopleQueueRow p {font-size:12px;line-height:1.4;margin-top:3px}
+.overview .peopleKpiGrid {border-color:#cbd7e6}
+.overview .peopleKpi {
+  min-height:82px !important;
+  padding:11px 15px !important;
+}
+.overview .peopleKpi>span {
+  font-size:12px;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+  color:#344c69 !important;
+  -webkit-text-fill-color:#344c69 !important;
+}
+.overview .peopleKpi>strong {font-size:22px !important;color:#142e50 !important}
+.overview .peopleKpi>small {
+  font-size:12px !important;
+  color:#4b607a !important;
+  -webkit-text-fill-color:#4b607a !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overviewSourceDisclosure {border:1px solid #d5e0ef;border-radius:10px;background:#fff}
+.overviewSourceToggle {
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:11px 15px;
+  border:0;
+  border-radius:10px;
+  background:#f8fafc;
+  color:#1b3a5d;
+  font-size:12px;
+  font-weight:720;
+  text-align:left;
+  text-transform:none !important;
+  letter-spacing:normal !important;
+}
+.overviewSourceToggle span {color:#5b21b6;font-size:12px}
+.overviewSourceInner {padding:12px 14px}
+.overviewRecovery {border-left-color:#7c3aed !important}
+.overviewRecovery button:focus-visible,
+.overviewDirectorAttention button:focus-visible,
+.overviewSourceToggle:focus-visible,
+.overviewActions button:focus-visible {
+  outline:3px solid #2563eb !important;
+  outline-offset:2px !important;
+}
+@media (max-width:680px) {
+  .overviewIntro {align-items:flex-start}
+  .overviewDirectorAttention button {width:100%}
+  .overview .peopleKpiGrid {grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
