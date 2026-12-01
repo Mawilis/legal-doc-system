@@ -1,11 +1,12 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.11.0-HR18-FINANCE-HTTP-IAM-DENIAL-CERT
+# VERSION: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.11.0-HR18-FINANCE-HTTP-IAM-DENIAL-CERT adds anonymous-denial HTTP tests for budget, delegation, offer decision and Finance queue routes.
+# CHANGELOG: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT adds My Work Finance approval/rejection action component and authenticated queue readback UI tests.
+# HISTORICAL CHANGELOG: v1.11.0-HR18-FINANCE-HTTP-IAM-DENIAL-CERT adds anonymous-denial HTTP tests for budget, delegation, offer decision and Finance queue routes.
 # HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-MY-WORK-INTEGRATION-CERT adds independently authorized Finance My Work source checks and isolated real Mongo regression tests.
 # HISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-IAM-AND-HTTP-CERT includes Finance router and authenticated approval, budget ledger and workqueue tests against real Mongo.
 # HISTORICAL CHANGELOG: v1.8.0-HR18-FINANCE-RESERVATION-REAL-MONGO-CERT compiles and runs approved Finance source, salary policy, real-Mongo reservation, capacity exhaustion and terminal release tests.
@@ -50,6 +51,9 @@ on:
       - "tools/eos/saas/hr/interview_scorecard_registry.py"
       - "tools/eos/saas/hr/offer_approval_work_graph.py"
       - "tools/eos/saas/hr/onboarding_preparation_registry.py"
+      - "client/src/components/workspaces/HrFinanceMyWorkDecision.jsx"
+      - "client/src/components/workspaces/MyWorkWorkspace.jsx"
+      - "client/src/__tests__/components/hrFinanceMyWorkDecision.test.jsx"
       - "tools/eos/api/unified_my_work_router.py"
       - "tests/unit/test_hr18_offer_finance_authenticated_http.py"
       - "tests/unit/test_unified_my_work_router.py"
@@ -158,13 +162,13 @@ jobs:
       - name: Install locked HR client dependencies
         run: npm --prefix client ci --include=dev --no-audit --no-fund --progress=false
       - name: Verify HR applicant intake labels, source guards and contrast
-        run: cd client && npx vitest run --config vitest.config.js --maxWorkers=1 src/__tests__/components/hrHiringContrast.test.js src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx src/__tests__/components/FounderHeadcountStart.test.jsx
+        run: cd client && npx vitest run --config vitest.config.js --maxWorkers=1 src/__tests__/components/hrFinanceMyWorkDecision.test.jsx src/__tests__/components/hrHiringContrast.test.js src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx src/__tests__/components/FounderHeadcountStart.test.jsx
       - name: Stop MongoDB replica-set container
         if: always()
         run: docker rm --force hiring-mongo || true
 
 # ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
-# VERSION: v1.11.0-HR18-FINANCE-HTTP-IAM-DENIAL-CERT
+# VERSION: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT
 # AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
 # TENANT POSTURE: Synthetic exact-tenant cases; no production data.
 # FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.
