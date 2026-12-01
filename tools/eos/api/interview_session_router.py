@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.1.0-HR19-SCORECARD-GATED-COMPLETION
+VERSION: v1.2.0-HR19-CURRENT-PANEL-ADMISSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -16,8 +16,8 @@ SECURITY / PRIVACY POSTURE: No exposed applicant PII, meeting credentials,
 TENANT BOUNDARY: All authentication, registry transactions and source reads
     use the caller's exact tenant and never accept tenant IDs from request body.
 AUTHORITY BOUNDARY: Existing canonical candidate transition/read capabilities
-    guard operations. Until separately certified panel-role admissions exist,
-    an interview may only be assigned to the current authorized principal;
+    guard operations. Current panel sources must independently verify active eligibility and grants;
+    panel membership must be current and independently IAM-granted;
     otherwise fail closed. A schedule is not a delivered invitation,
     confirmation is an internal assertion, and completion is not selection.
 FINANCIAL AUTHORITY BOUNDARY: No FTE/monetary commitment or execution.
@@ -49,6 +49,9 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     HeadcountRequisitionRegistryError, COLLECTION as HEADCOUNT_COLLECTION,
     EVENT_COLLECTION as HEADCOUNT_EVENTS,
 )
+from tools.eos.saas.hr.interview_panel_authority import (
+    verify_interview_panel, InterviewPanelDenied, InterviewPanelUnavailable,
+)
 from tools.eos.saas.hr.interview_scorecard_registry import (
     InterviewScorecardRegistry, InterviewScorecardError,
     COLLECTION as SCORECARD_COLLECTION, EVENT_COLLECTION as SCORECARD_EVENTS,
@@ -59,7 +62,7 @@ from tools.eos.saas.hr.interview_session_registry import (
     EVENT_COLLECTION as SESSION_EVENTS,
 )
 
-VERSION = "v1.1.0-HR19-SCORECARD-GATED-COMPLETION"
+VERSION = "v1.2.0-HR19-CURRENT-PANEL-ADMISSION"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -192,9 +195,29 @@ def _admit_candidate(
 
 
 def _admit_panel(booking: InterviewBooking, actor: str) -> None:
-    """Until panel IAM is wired, permit only the authenticated actor as reviewer."""
-    if booking.panel_principal_ids != [actor]:
-        raise HTTPException(status_code=403, detail="INTERVIEW_INDEPENDENT_PANEL_AUTHORITY_REQUIRED")
+    """Verify request shape; durable panel authority requires caller transaction."""
+    if not isinstance(actor, str) or not actor:
+        raise HTTPException(status_code=403, detail="INTERVIEW_PANEL_AUTHORITY_REQUIRED")
+    if (len(set(booking.panel_principal_ids)) != len(booking.panel_principal_ids)
+        or not booking.panel_principal_ids):
+        raise HTTPException(status_code=422, detail="INTERVIEW_PANEL_INVALID")
+
+
+def _verify_panel_current(booking: InterviewBooking, tenant: str, tx: object) -> None:
+    """Recheck every exact-tenant principal's active membership/capacity/grant."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_SOURCE_UNAVAILABLE")
+    try:
+        verify_interview_panel(
+            database=db, tenant_id=tenant,
+            principal_ids=booking.panel_principal_ids, session=tx,
+            platform_employer=tenant == "WILSYTENANT-4CD2FZ4O",
+        )
+    except InterviewPanelDenied as error:
+        raise HTTPException(status_code=403, detail="INTERVIEW_PANEL_AUTHORITY_DENIED") from error
+    except InterviewPanelUnavailable as error:
+        raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_SOURCE_UNAVAILABLE") from error
 
 
 @router.post("/candidates/{candidate_id}/interviews", status_code=201)
@@ -214,6 +237,7 @@ async def create_interview(
             expected_revision=body.expected_candidate_revision,
             requisition_id=body.requisition_id, tx=tx,
         )
+        _verify_panel_current(body.booking, context.tenant_id, tx)
         return sessions.create(
             tenant_id=context.tenant_id, candidate_id=candidate_id,
             requisition_id=body.requisition_id,
@@ -289,14 +313,20 @@ async def transition_interview(
         )
         if current["candidate_id"] != candidate_id:
             raise HTTPException(status_code=404, detail="INTERVIEW_SESSION_NOT_FOUND")
-        if current["booking"]["panel_principal_ids"] != [context.identity.identity_id]:
+        if (context.identity.identity_id != current["created_by_principal_id"]
+            and context.identity.identity_id not in current["booking"]["panel_principal_ids"]):
             raise HTTPException(status_code=403, detail="INTERVIEW_PANEL_AUTHORITY_REQUIRED")
+        if (body.target_status == "COMPLETED"
+            and context.identity.identity_id not in current["booking"]["panel_principal_ids"]):
+            raise HTTPException(status_code=403, detail="INTERVIEW_REVIEWER_REQUIRED")
         _admit_candidate(
             hiring, requisitions, tenant=context.tenant_id,
             candidate_id=candidate_id,
             expected_revision=current["candidate_revision"],
             requisition_id=current["requisition_id"], tx=tx,
         )
+        if body.replacement_booking is not None:
+            _verify_panel_current(body.replacement_booking, context.tenant_id, tx)
         if body.target_status == "COMPLETED":
             db = get_database()
             if db is None:
@@ -341,7 +371,7 @@ async def transition_interview(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.1.0-HR19-SCORECARD-GATED-COMPLETION
+# VERSION: v1.2.0-HR19-CURRENT-PANEL-ADMISSION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
