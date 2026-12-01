@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE
- * CHANGELOG: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE retains the original PUT error code and status through provisional readback, even if the subsequent GET reports missing custody.
+ * VERSION: v2.72.3-HR20-RETRY-UX
+ * CHANGELOG: v2.72.3-HR20-RETRY-UX makes rejected uploads actionable with an explicit retry label and announced error, without accepting unverified evidence.
+ * HISTORICAL CHANGELOG: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE retains the original PUT error code and status through provisional readback, even if the subsequent GET reports missing custody.
  * HISTORICAL CHANGELOG: v2.72.1-HR20-EVIDENCE-RESELECT permits reselecting a document after failed custody, regenerating an immutable evidence identity while retaining fail-closed screening.
  * HISTORICAL CHANGELOG: v2.72.0-HR20-UPLOAD-FAILURE-TRUTH reports the original upload failure and limits custody readback to confirmed or uncertain provider writes.
  * HISTORICAL CHANGELOG: v2.71.2-HR20-SCORECARD-ISOLATION scopes the guided evidence UI to stage transitions and preserves the existing interview scorecard custody controls.
@@ -7648,12 +7649,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <div className="screeningEvidenceActions">
                       <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
-                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':'Upload and verify evidence'}</button>
+                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}</button>
                       {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
                         onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
                     </div>
-                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE'].includes(candidateEvidenceState.status)?'alert':'status'}>{candidateEvidenceState.detail}</p>}
+                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Document upload was rejected')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
                   </div>
                   {hiringCommand.kind==='candidateTransition' && <label className="screeningReason md:col-span-2">
                     <span>{hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'} *</span>
@@ -7678,7 +7679,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
                       onClick={()=>void verifyCandidateEvidence({upload:true})}
                       className="rounded-lg border px-3 py-2 text-xs">
-                      {candidateEvidenceState.status==='UPLOADING'?'Uploading…':'Upload and verify evidence'}
+                      {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}
                     </button>
                     {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
                       onClick={()=>void verifyCandidateEvidence()}>Recheck verification</button>}
@@ -7892,7 +7893,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE
+ * VERSION: v2.72.3-HR20-RETRY-UX
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
