@@ -1,14 +1,15 @@
 """TITLE: WILSY EOS authenticated candidate and offer evidence transport.
-VERSION: v1.0.2-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY-TYPE-CERT
+VERSION: v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY
 AUTHORITY: Python EOS tenant IAM, evidence custody registries, and verified S3 provider adapter.
 EPITOME: Streams tenant-scoped candidate and offer evidence, verifies provider
          bytes, and records immutable custody without making evidence itself
          proof of candidate identity or accepted employment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_evidence_upload_router.py
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api; consumed by authenticated candidate and offer workflows.
-CERTIFICATION / UPDATE DATE: 2026-11-12.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v1.0.2-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY-TYPE-CERT — Corrects the release marker so the header, current changelog and end seal agree exactly; transport and authority behavior are unchanged.
+  v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY — Resolve missing local candidate-evidence storage from the verified AWS nonproduction CloudFormation stack, without production fallback, cross-account KMS binding, partial-env substitution, or tenant-IAM bypass.
+  v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY — Corrects the release marker so the header, current changelog and end seal agree exactly; transport and authority behavior are unchanged.
   v1.0.1-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY-TYPE-CERT — Repeats the signed-offer id guard inside the transaction closure so the exact offer scope is statically and dynamically non-null before registry lookup; tenant authorization, evidence transport, custody and failure semantics are unchanged.
   v1.0.0-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY — Adds exact-WILSY platform-employer IAM pairs for evidence upload/read while retaining customer HR entitlement gates and source-owned custody behavior.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -144,18 +145,71 @@ def ensure_candidate_evidence_upload_indexes() -> None:
 
 
 def _storage() -> CandidateEvidenceS3StorageAdapter:
+    """Resolve explicit provider config, or independently verified local-only AWS custody.
+
+    Missing explicit configuration in production remains an availability denial.
+    A partial explicit configuration is never silently replaced by another bucket.
+    Local development may discover the dedicated *nonproduction* CloudFormation
+    output through its AWS workload principal; this does not grant EOS IAM.
+    """
     bucket = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_BUCKET", "").strip()
     region = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_REGION", "").strip()
     kms_key_id = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_KMS_KEY_ID", "").strip()
-    if not bucket or not region or not kms_key_id:
-        raise HTTPException(status_code=503, detail="CANDIDATE_EVIDENCE_PROVIDER_NOT_CONFIGURED")
+
+    if not all((bucket, region, kms_key_id)):
+        if any((bucket, region, kms_key_id)) or any(
+            os.getenv(name, "").strip().lower() in {"production", "prod"}
+            for name in ("WILSY_ENV", "ENV")
+        ):
+            raise HTTPException(
+                status_code=503, detail="CANDIDATE_EVIDENCE_PROVIDER_NOT_CONFIGURED",
+            )
+        try:
+            # The dedicated local-development stack can be found without
+            # installing credentials in the browser or using a developer key.
+            region = "af-south-1"
+            stack = boto3.client(
+                "cloudformation", region_name=region,
+            ).describe_stacks(
+                StackName="wilsy-hr20-candidate-evidence-custody",
+            )["Stacks"][0]
+            tags = {item["Key"]: item["Value"] for item in stack.get("Tags", ())}
+            outputs = {
+                item["OutputKey"]: item["OutputValue"]
+                for item in stack.get("Outputs", ())
+            }
+            account = boto3.client(
+                "sts", region_name=region,
+            ).get_caller_identity()["Account"]
+            if (
+                stack.get("StackStatus") not in {"CREATE_COMPLETE", "UPDATE_COMPLETE"}
+                or tags.get("Environment") != "nonproduction"
+                or tags.get("Application") != "WILSY-OS"
+                or not str(stack.get("StackId", "")).startswith(
+                    f"arn:aws:cloudformation:{region}:{account}:stack/"
+                    "wilsy-hr20-candidate-evidence-custody/"
+                )
+            ):
+                raise ValueError("CANDIDATE_EVIDENCE_NONPRODUCTION_STACK_INVALID")
+            bucket = outputs["CandidateEvidenceBucketName"]
+            kms_key_id = outputs["CandidateEvidenceKeyArn"]
+            if not kms_key_id.startswith(f"arn:aws:kms:{region}:{account}:key/"):
+                raise ValueError("CANDIDATE_EVIDENCE_KMS_ACCOUNT_MISMATCH")
+        except Exception as error:
+            raise HTTPException(
+                status_code=503, detail="CANDIDATE_EVIDENCE_PROVIDER_NOT_CONFIGURED",
+            ) from error
     try:
-        config = CandidateEvidenceS3Configuration(bucket=bucket, region=region, kms_key_id=kms_key_id)
+        config = CandidateEvidenceS3Configuration(
+            bucket=bucket, region=region, kms_key_id=kms_key_id,
+        )
         return CandidateEvidenceS3StorageAdapter(
             config, client=boto3.client("s3", region_name=region),
         )
     except Exception as error:
-        raise HTTPException(status_code=503, detail="CANDIDATE_EVIDENCE_PROVIDER_UNAVAILABLE") from error
+        raise HTTPException(
+            status_code=503, detail="CANDIDATE_EVIDENCE_PROVIDER_UNAVAILABLE",
+        ) from error
 
 
 def _registries(database: Any):
@@ -386,7 +440,7 @@ __all__ = ["router", "upload_candidate_evidence", "read_candidate_evidence"]
 
 
 # ARTIFACT: candidate_evidence_upload_router.py
-# VERSION: v1.0.2-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY-TYPE-CERT
+# VERSION: v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM and evidence custody only; candidate evidence is not candidate identity proof or accepted employment.
 # TENANT POSTURE: Candidate, offer, evidence, attempt and provider scopes are exact-tenant bound; employer alternates apply only to canonical WILSY.
 # FAIL-CLOSED POSTURE: Missing authorization, provider configuration, verified bytes, transaction or custody evidence never reports successful registration.
