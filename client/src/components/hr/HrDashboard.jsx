@@ -9,9 +9,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE
+ * VERSION: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
+ * CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.\n * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
  * HISTORICAL CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
@@ -5543,7 +5543,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <div className={styles.overviewDirectorPlanRows}>
                     {directorPlanQueue.items.map(plan=><button key={plan.plan_id} type="button"
                       className={styles.overviewDirectorPlanRow}
-                      onClick={()=>{changeTab('candidates');navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(plan.requisition_id));}}>
+                      onClick={()=>{changeTab('candidates');navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(plan.requisition_id)+'&planId='+encodeURIComponent(plan.plan_id));}}>
                       <span><strong>{plan.position_title}</strong>
                         <small>Submitted · Revision {plan.revision} · {plan.can_request_decision?'Independent review required':'Another authorized principal must decide'}</small>
                       </span>
@@ -8135,7 +8135,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE
+ * VERSION: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
