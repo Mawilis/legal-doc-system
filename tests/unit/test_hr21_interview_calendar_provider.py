@@ -1,12 +1,12 @@
 """TITLE: WILSY HR21 Interview Calendar Provider Isolation Certificate.
-VERSION: v1.2.1-HR21-ACTUAL-CONTROL-CHARACTER-NEGATIVE
+VERSION: v1.3.0-HR21-BOUNDED-SUGGESTION-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise deterministic provider contracts without OAuth credentials,
     live internet, real candidate identity or fabricated scheduling.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_interview_calendar_provider.py
 COLLABORATION / OWNERSHIP: interview_calendar_provider and HR19 workflow CI.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.1-HR21-ACTUAL-CONTROL-CHARACTER-NEGATIVE supplies a real control-character candidate for the opaque calendar ID denial, not a literal escaped backslash.\nHISTORICAL CHANGELOG: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT asserts real Python HTTP transport pins hosts/routes, isolates OAuth bearer tokens, disallows redirects/headers and never emits credentials.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT tests Graph opaque calendar identity URL quoting and rejects control/newline provider IDs.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
+CHANGELOG: v1.3.0-HR21-BOUNDED-SUGGESTION-CERT tests genuine provider-backed panel suggestions, bounded horizons and explicit unconfirmed candidate/hold truth.\nHISTORICAL CHANGELOG: v1.2.1-HR21-ACTUAL-CONTROL-CHARACTER-NEGATIVE supplies a real control-character candidate for the opaque calendar ID denial, not a literal escaped backslash.\nHISTORICAL CHANGELOG: v1.2.0-HR21-REAL-HTTPS-TRANSPORT-SECURITY-CERT asserts real Python HTTP transport pins hosts/routes, isolates OAuth bearer tokens, disallows redirects/headers and never emits credentials.\nHISTORICAL CHANGELOG: v1.1.1-HR21-OPAQUE-GRAPH-CALENDAR-CERT tests Graph opaque calendar identity URL quoting and rejects control/newline provider IDs.\nHISTORICAL CHANGELOG: v1.1.0-HR21-RESCHEDULE-CANCEL-TRUTH-CERT checks source-time stale denial, two-read exact reschedule and cancellation intent without invented provider confirmation.\nHISTORICAL CHANGELOG: v1.0.0-HR21-REAL-API-CONTRACT-NEGATIVE-CERT verifies
     Google/Graph freebusy and event readback positive/negative trust.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque values, no OAuth, PII or network.
@@ -16,6 +16,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 import io
 import json
+from datetime import datetime,timezone,timedelta
 from urllib.request import Request
 import pytest
 
@@ -330,9 +331,42 @@ def test_http_transport_never_allows_token_override_or_unsupported_method():
         transport("PUT","https://www.googleapis.com/calendar/v3/freeBusy",body={})
     assert fake.calls==[]
 
+def test_panel_suggestions_use_real_freebusy_and_never_claim_candidate_or_hold():
+    calls=[]
+    def transport(method,url,*,body=None,headers=None):
+        calls.append(body)
+        start=body["timeMin"]
+        busy=[] if start>="2026-12-10T07:00:00Z" else [
+            {"start":body["timeMin"],"end":body["timeMax"]}]
+        return {"calendars":{"reviewer@example.invalid":{"busy":busy}}}
+    provider=CalendarProvider(provider="GOOGLE",transport=transport)
+    start=datetime(2026,12,10,6,tzinfo=timezone.utc)
+    plan=provider.suggest_slots(calendar_ids=("reviewer@example.invalid",),
+        earliest=start,latest=start+timedelta(hours=4),
+        duration_minutes=60,step_minutes=30,max_suggestions=2)
+    assert plan["status"]=="PANEL_SUGGESTIONS_UNCONFIRMED"
+    assert plan["checked_windows"]==4
+    assert len(plan["windows"])==2
+    assert plan["windows"][0]["starts_at"]=="2026-12-10T07:00:00Z"
+    assert plan["requires_candidate_availability"] is True
+    assert plan["requires_authorized_recheck"] is True
+
+
+def test_slot_suggestions_are_bounded_and_fail_on_unverified_provider():
+    start=datetime(2026,12,10,6,tzinfo=timezone.utc)
+    provider=CalendarProvider(provider="MICROSOFT",transport=lambda *a,**k:{"value":[]})
+    with pytest.raises(CalendarProviderError,match="CALENDAR_AVAILABILITY_INCOMPLETE"):
+        provider.suggest_slots(calendar_ids=("p@example.invalid",),
+            earliest=start,latest=start+timedelta(hours=2))
+    with pytest.raises(CalendarProviderError,match="CALENDAR_SEARCH_WINDOW_INVALID"):
+        provider.suggest_slots(calendar_ids=("p@example.invalid",),
+            earliest=start,latest=start+timedelta(days=8))
+
+
+
 
 # ARTIFACT: tests/unit/test_hr21_interview_calendar_provider.py
-# VERSION: v1.2.1-HR21-ACTUAL-CONTROL-CHARACTER-NEGATIVE
+# VERSION: v1.3.0-HR21-BOUNDED-SUGGESTION-CERT
 # AUTHORITY BOUNDARY: Synthetic verified provider semantics only, not OAuth or live.
 # TENANT POSTURE: No live candidate or real calendar data.
 # FAIL-CLOSED POSTURE: Network, missing IDs and spoofed readbacks denied.
