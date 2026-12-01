@@ -3,13 +3,13 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.14.0-HR18-OFFERS-HIGH-CONTRAST
- * Changelog:      v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
+ * Version:        v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST
+ * Changelog:      v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
  * Authority:      Wilsy OS Core Governance
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
- * Change log: 2026-11-30 v2.14.0-HR18-OFFERS-HIGH-CONTRAST scopes readable filter labels, controls, placeholder and heading to the light Offers workbench, overriding inherited HR gold/white style and WebKit text fill.
+ * Change log: 2026-12-01 v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST adds task-first offer selection/status specificity and WCAG 2.2 focus.\n * Historical Change log: 2026-11-30 v2.14.0-HR18-OFFERS-HIGH-CONTRAST scopes readable filter labels, controls, placeholder and heading to the light Offers workbench, overriding inherited HR gold/white style and WebKit text fill.
  * Change log: 2026-11-29 v2.13.1-HR14-STICKY-COMMAND-BAR keeps Save draft / Submit for approval above shared footer without changing footer layout.
  * Change log: 2026-11-29 v2.13.0-HR14-TASK-FIRST-COMPOSER removes inherited all-caps source copy and restores readable operator controls in the actual requisition form.
  * Change log: 2026-11-29 v2.12.0-HR13-HEADCOUNT-CONTEXT-READABILITY ensures source headcount context labels, heading and text remain slate/navy on light surface, including WebKit text fill and selection.
@@ -2677,9 +2677,57 @@
   outline-offset: 2px !important;
 }
 
+
+/* HR18 task-first Offers label is NOT the advanced offer filter form.
+   Explicit specificity defeats legacy gold uppercase labels on a white card.
+   Status colors follow canonical state; no role or IAM authority is inferred. */
+.peopleSurface [data-testid="offer-next-task"] label[for="wilsy-offer-selected-candidate"],
+.peopleSurface [data-testid="offer-next-task"] label[for="wilsy-offer-selected-candidate"] > span {
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  text-shadow: none !important;
+}
+.peopleSurface [data-testid="offer-next-task"] #wilsy-offer-selected-candidate {
+  color: #102a43 !important;
+  -webkit-text-fill-color: #102a43 !important;
+  background-color: #fff !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  color-scheme: light;
+}
+.peopleSurface [data-testid="offer-next-task"] #wilsy-offer-selected-candidate:disabled {
+  color: #334155 !important;
+  -webkit-text-fill-color: #334155 !important;
+  background-color: #eaf0f7 !important;
+  opacity: 1 !important;
+}
+.peopleSurface [data-testid="offer-next-task"] #wilsy-offer-selected-candidate:focus-visible,
+.peopleSurface [data-testid="offer-next-task"] [data-testid="offer-source-status"] button:focus-visible {
+  outline: 3px solid #1d4ed8 !important;
+  outline-offset: 2px !important;
+}
+.peopleSurface [data-testid="offer-next-task"] [data-testid="offer-source-status"][data-tone="unavailable"],
+.peopleSurface [data-testid="offer-next-task"] [data-testid="offer-source-status"][data-tone="unavailable"] :is(p,span) {
+  color: #881337 !important;
+  -webkit-text-fill-color: #881337 !important;
+  opacity: 1 !important;
+}
+.peopleSurface [data-testid="offer-next-task"] [data-testid="offer-source-status"][data-tone="pending"],
+.peopleSurface [data-testid="offer-next-task"] [data-testid="offer-source-status"][data-tone="pending"] :is(p,span) {
+  color: #78350f !important;
+  -webkit-text-fill-color: #78350f !important;
+  opacity: 1 !important;
+}
+
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.14.0-HR18-OFFERS-HIGH-CONTRAST
+VERSION: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
