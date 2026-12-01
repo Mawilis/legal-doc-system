@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.26.0-HR20-COMPACT-HIRING-CERT
+ * VERSION: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.26.0-HR20-COMPACT-HIRING-CERT protects consolidated Hiring navigation, source-backed candidate commands and contrast-safe compact stage filters.
+ * HISTORICAL CHANGELOG: v1.26.0-HR20-COMPACT-HIRING-CERT preserved previous compact Hiring test expectations.
+ * CHANGELOG: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR protects consolidated Hiring navigation, source-backed candidate commands and contrast-safe compact stage filters.
  * HISTORICAL CHANGELOG: v1.25.1-HR20-COMPACT-ACTIVITY-CONTRAST protects recruiter-first copy and compact candidate action surfaces; removes brittle retired backend-facing label expectations.
  * HISTORICAL CHANGELOG: v1.25.0-HR20-TASK-FIRST-HIRING-CONTRAST replaces retired KPI assertions with source-backed Hiring action toolbar and high-contrast readable filter acceptance.
  * HISTORICAL CHANGELOG: v1.24.4-HR20-EXPLICIT-422-FEEDBACK certifies truthful candidate-create validation errors and signed-header transport preservation.
@@ -522,13 +523,13 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('Applicant queue');
     expect(dashboard).toContain('aria-label="Hiring workspaces"');
     expect(dashboard).toContain("background:'linear-gradient(90deg,#edf4ff,#fff 65%)'");
-    expect(dashboard).toContain("hiringCandidatesVerified ? datasets.candidates.total+' total'");
-    expect(dashboard).toContain("hiringOffersVerified?datasets.offers.total+' offers':'Offers not yet available'");
+    expect(dashboard).toContain("hiringVisibleCandidates.length} shown");
+    expect(dashboard).toContain("onClick={()=>changeTab('offers')}");
     expect(dashboard).toContain('Advanced reference search');
     expect(dashboard).toContain('aria-label="Filter candidate stage"');
     expect(dashboard).toContain('General search filters the currently loaded results.');
     expect(dashboard).toContain('beginHiringCommand(\'candidateCreate\')');
-    expect(dashboard).toContain('hiringApprovedRoles.length');
+    expect(dashboard).toContain('hiringHasApprovedRequisition');
     expect(dashboard).not.toContain("detail:'Approved seats on this page'");
     expect(dashboard).not.toContain("detail:'Candidates on this page'");
     expect(dashboard).toContain(scope.slice(8,-2));
@@ -634,7 +635,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.26.0-HR20-COMPACT-HIRING-CERT
+ * VERSION: v1.26.1-HR20-RETIRED-STRIP-ASSERTION-REPAIR
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
