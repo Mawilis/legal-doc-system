@@ -5,7 +5,7 @@ EPITOME: Certify bounded exact-tenant status projections.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_event_status_readback.py
 COLLABORATION / OWNERSHIP: interview_calendar_event_outbox and interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0 validates scope, limit, secrecy and pagination.
+CHANGELOG: v1.0.0-HR21-EXACT-INTERVIEW-EVENT-PAGE validates scope, limit, secrecy and pagination.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque records only.
 TENANT BOUNDARY: Exact tenant and interview.
