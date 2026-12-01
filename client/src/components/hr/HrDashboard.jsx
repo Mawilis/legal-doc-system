@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.72.3-HR20-RETRY-UX
- * CHANGELOG: v2.72.3-HR20-RETRY-UX makes rejected uploads actionable with an explicit retry label and announced error, without accepting unverified evidence.
+ * VERSION: v2.73.0-HR20-AUTHORITY-DENIAL-RECOVERY
+ * CHANGELOG: v2.73.0-HR20-AUTHORITY-DENIAL-RECOVERY distinguishes EOS tenant-authority 403 from provider custody errors and disables repeat upload/recheck until session authority is corrected.
+ * HISTORICAL CHANGELOG: v2.72.3-HR20-RETRY-UX makes rejected uploads actionable with an explicit retry label and announced error, without accepting unverified evidence.
  * HISTORICAL CHANGELOG: v2.72.2-HR20-PUT-DIAGNOSTIC-PROVENANCE retains the original PUT error code and status through provisional readback, even if the subsequent GET reports missing custody.
  * HISTORICAL CHANGELOG: v2.72.1-HR20-EVIDENCE-RESELECT permits reselecting a document after failed custody, regenerating an immutable evidence identity while retaining fail-closed screening.
  * HISTORICAL CHANGELOG: v2.72.0-HR20-UPLOAD-FAILURE-TRUTH reports the original upload failure and limits custody readback to confirmed or uncertain provider writes.
@@ -3910,16 +3911,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       }
       setHiringForm((previous) => ({ ...previous, evidence_reference: '', evidence_fingerprint: '' }));
       const status=Number(error?.response?.status||error?.status||0);
-      const code=String(error?.response?.data?.detail||error?.code||errorCode).slice(0,120);
+      const code=String(error?.response?.data?.detail||error?.response?.data?.error_code||error?.code||errorCode).slice(0,120);
+      const authorityDenied=status===403;
       const missing=operationPhase==='READBACK'&&status===404&&code==='CANDIDATE_EVIDENCE_NOT_FOUND';
       const failedUpload=operationPhase==='UPLOAD';
-      const message=failedUpload
-        ? `Document upload was rejected (${code}, HTTP ${status||'network'}). No custody was registered. Retry only after correcting the source failure.`
+      const message=authorityDenied
+        ? 'This signed-in HR capacity is not authorized for this candidate-evidence operation. The document was not verified and the candidate stage is unchanged. Review current tenant access before reopening this decision.'
+        : failedUpload
+          ? `Document upload was rejected (${code}, HTTP ${status||'network'}). No custody was registered. Retry only after correcting the source failure.`
         : missing
           ? `This document version is not registered in EOS. ${uploadUncertain?'The upload is still unconfirmed.':'The upload acknowledgement did not match a durable custody record.'} ${uploadFailure?'Original upload: '+uploadFailure.code+' (HTTP '+(uploadFailure.status||'network')+').':''} No screening decision was saved. Recheck custody or select the document again for a new upload.`
           : `Document verification failed (${code}). No screening decision was saved.`;
       setCandidateEvidenceState(previous=>({
-        ...previous,expectedDigest,status:failedUpload&&selection.file?'SELECTED':'UNVERIFIED',detail:message,
+        ...previous,expectedDigest,status:authorityDenied?'DENIED':failedUpload&&selection.file?'SELECTED':'UNVERIFIED',detail:message,
       }));
     } finally {
       if (candidateEvidenceOperationRef.current === operationToken) candidateEvidenceOperationRef.current = null;
@@ -7642,7 +7646,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </div>
                     <label><span>Evidence document *</span>
                       <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
-                        disabled={['UPLOADING','VERIFYING','VERIFIED'].includes(candidateEvidenceState.status)}
+                        disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
                         onChange={selectCandidateEvidenceFile}/>
                     </label>
                     {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
@@ -7654,7 +7658,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
                     </div>
-                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Document upload was rejected')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
+                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE'].includes(candidateEvidenceState.status)||(candidateEvidenceState.status==='DENIED'||candidateEvidenceState.detail.startsWith('Document upload was rejected'))?'alert':'status'}>{candidateEvidenceState.detail}</p>}
                   </div>
                   {hiringCommand.kind==='candidateTransition' && <label className="screeningReason md:col-span-2">
                     <span>{hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'} *</span>
@@ -7669,7 +7673,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </p>
                   <label className="md:col-span-2"><span>Interview evidence file *</span>
                     <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
-                      disabled={['UPLOADING','VERIFYING','VERIFIED'].includes(candidateEvidenceState.status)}
+                      disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
                       onChange={selectCandidateEvidenceFile}/>
                   </label>
                   {candidateEvidenceState.file && <p className="md:col-span-2 text-xs text-slate-700">
@@ -7893,7 +7897,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.72.3-HR20-RETRY-UX
+ * VERSION: v2.73.0-HR20-AUTHORITY-DENIAL-RECOVERY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
