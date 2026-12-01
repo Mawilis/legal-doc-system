@@ -1,13 +1,14 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.12.0-CANONICAL-READ-TRANSACTION-ISOLATION
+VERSION: v2.13.0-APPROVED-REQUISITION-OFFER-GATE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hiring_lifecycle_router.py
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
-CERTIFICATION / UPDATE DATE: 2026-11-29.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.12.0-CANONICAL-READ-TRANSACTION-ISOLATION — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
+  v2.13.0-APPROVED-REQUISITION-OFFER-GATE — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
+  v2.13.0-APPROVED-REQUISITION-OFFER-GATE — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
   v2.11.0-POST-DISPATCH-RESCISSION-MOUNT — Mounts independently IAM-gated reason-bound post-dispatch rescission, preserving sent delivery truth and no legal notice claim.
   v2.10.0-RECONCILED-EXPIRY-MOUNT — Mounts independently IAM-guarded sent-offer expiration requiring reconciled terminal provider receipt and revocation of active candidate invitation.\n  HISTORICAL v2.9.0-WITHDRAWAL-EXCEPTION-MOUNT — Adds pre-dispatch approved withdrawal.\n  HISTORICAL v2.8.0-CANONICAL-OFFER-FACET-FILTERS — Adds canonical requisition, position, location and employment type filters.\n  HISTORICAL v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts IAM-separate read-only batch preview.
   HISTORICAL v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts candidate-only protected offer review, retaining disabled acceptance.
@@ -136,7 +137,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.12.0-CANONICAL-READ-TRANSACTION-ISOLATION"
+VERSION = "v2.13.0-APPROVED-REQUISITION-OFFER-GATE"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1001,12 +1002,39 @@ async def create_offer(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
     context: TenantAuthorizationContext = Depends(_OFFER_CREATE),
 ):
-    """Prepare an offer only for a selected candidate in the same tenant."""
+    """Prepare a draft only from a current approved exact-tenant requisition.
+
+    Headcount approval is not compensation or budget authorization. No draft
+    created here constitutes a funded commitment, employment, or payroll.
+    """
     now = datetime.now(timezone.utc)
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    headcount = HeadcountRequisitionRegistry(
+        database[HEADCOUNT_COLLECTION], database[HEADCOUNT_EVENT_COLLECTION],
+    )
+
     def command(registry, tx):
         candidate = registry.get_candidate(tenant_id=context.tenant_id, candidate_id=body.candidate_id, session=tx)
         if candidate.requisition_id != body.requisition_id or candidate.stage is not CandidateStage.SELECTED:
-            raise ValueError("HIRING_CANDIDATE_NOT_SELECTED_FOR_OFFER")
+            raise HTTPException(status_code=409, detail="HIRING_CANDIDATE_NOT_SELECTED_FOR_OFFER")
+        try:
+            requisition = headcount.get(
+                tenant_id=context.tenant_id, requisition_id=body.requisition_id, session=tx,
+            )
+        except HeadcountRequisitionNotFound as error:
+            raise HTTPException(status_code=409, detail="OFFER_APPROVED_REQUISITION_REQUIRED") from error
+        except HeadcountRequisitionRegistryError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
+        if requisition.status is not RequisitionStatus.APPROVED:
+            raise HTTPException(status_code=409, detail="OFFER_APPROVED_REQUISITION_REQUIRED")
+        if (
+            requisition.position_title != body.position_title
+            or requisition.employment_type != body.employment_type
+            or requisition.work_location != body.work_location
+        ):
+            raise HTTPException(status_code=409, detail="OFFER_REQUISITION_TERMS_MISMATCH")
         value = EmploymentOffer(
             tenant_id=context.tenant_id, offer_id=body.offer_id,
             requisition_id=body.requisition_id, candidate_id=body.candidate_id,
@@ -1640,7 +1668,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.12.0-CANONICAL-READ-TRANSACTION-ISOLATION
+# VERSION: v2.13.0-APPROVED-REQUISITION-OFFER-GATE
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
