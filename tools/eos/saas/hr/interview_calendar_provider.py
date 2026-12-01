@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview calendar provider verification boundary.
-VERSION: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID
+VERSION: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify Google / Microsoft calendar free-busy and exact event custody
     without equating an EOS interview draft or queued invitation to provider delivery.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future independently authenticated interview-calendar
     orchestration worker; interview_session_registry remains canonical for HR state.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
+CHANGELOG: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION provides source-verified old/new event reschedule readback and cancellation request requiring independent provider reconciliation; neither implies invitation delivery.\nHISTORICAL CHANGELOG: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID supports Graph UTC dateTime+timeZone and URL-encodes opaque Graph event IDs without accepting them as tenant identities.\nHISTORICAL CHANGELOG: v1.0.0-HR21-INTERVIEW-CALENDAR-PROVIDER-CONTRACT introduces
     transport-injected Google/Microsoft availability and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No tokens, attendee names, emails, links or raw provider
@@ -256,8 +256,100 @@ class CalendarProvider:
                 "ends_at":window.end_utc}
 
 
+    def reschedule_and_readback(self, *, calendar_id: str, event_id: str,
+                                correlation: str, prior_window: CalendarWindow,
+                                next_window: CalendarWindow) -> dict[str, object]:
+        """Update a previously verified event; read both prior and new exact times.
+
+        The caller must hold a durable EOS interview-revision lease, recheck
+        current panel free-busy, and independently authorize replacement.
+        On ambiguous PATCH response, do not repeat it; reconcile by provider GET.
+        """
+        calendar = _identifier(calendar_id, "CALENDAR_ID_INVALID")
+        if not isinstance(event_id, str) or not 1 <= len(event_id) <= 1024:
+            raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_INVALID")
+        if not isinstance(prior_window, CalendarWindow) or not isinstance(next_window, CalendarWindow):
+            raise CalendarProviderError("CALENDAR_WINDOW_REQUIRED")
+        if not isinstance(correlation, str) or not re.fullmatch(r"[0-9a-f]{64}", correlation):
+            raise CalendarProviderError("CALENDAR_CORRELATION_INVALID")
+        if self.provider == "GOOGLE" and event_id != correlation[:32]:
+            raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_MISMATCH")
+        base = (f"{_GOOGLE}/calendars/{quote(calendar,safe='')}/events/"
+                if self.provider == "GOOGLE" else
+                f"{_GRAPH}/me/calendars/{quote(calendar,safe='')}/events/")
+        url = base + quote(event_id,safe="")
+        try:
+            before = _response(self._transport("GET",url))
+            if before.get("id") != event_id:
+                raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_MISMATCH")
+            if self.provider == "MICROSOFT" and before.get("transactionId") != correlation:
+                raise CalendarProviderError("CALENDAR_EVENT_CORRELATION_MISMATCH")
+            original = _calendar_window(before)
+            if original != (_utc(prior_window.start_utc),_utc(prior_window.end_utc)):
+                raise CalendarProviderError("CALENDAR_EVENT_STALE_REVISION")
+            if self.provider == "GOOGLE":
+                payload = {"start":{"dateTime":next_window.start_utc},
+                           "end":{"dateTime":next_window.end_utc}}
+                self._transport("PATCH",url+"?sendUpdates=none",body=payload)
+            else:
+                payload = {"start":{"dateTime":next_window.start_utc,"timeZone":"UTC"},
+                           "end":{"dateTime":next_window.end_utc,"timeZone":"UTC"}}
+                self._transport("PATCH",url,body=payload)
+            after = _response(self._transport("GET",url))
+            if after.get("id") != event_id or (
+                self.provider == "MICROSOFT" and after.get("transactionId") != correlation):
+                raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_MISMATCH")
+            if _calendar_window(after) != (_utc(next_window.start_utc),_utc(next_window.end_utc)):
+                raise CalendarProviderError("CALENDAR_EVENT_TIME_MISMATCH")
+        except CalendarProviderError:
+            raise
+        except Exception as error:
+            raise CalendarProviderError("CALENDAR_PROVIDER_UNCERTAIN_RECONCILE") from error
+        return {"status":"PROVIDER_RESCHEDULE_READBACK_VERIFIED",
+                "provider":self.provider,"event_id":event_id,
+                "correlation":correlation,"starts_at":next_window.start_utc,
+                "ends_at":next_window.end_utc}
+
+    def request_cancellation(self, *, calendar_id: str, event_id: str,
+                             correlation: str) -> dict[str, object]:
+        """Send cancellation intent only; never claim completion from HTTP success.
+
+        Cancellation requires separate provider readback/reconciliation. For
+        Google this is a non-notifying cancelled-status patch. For Graph the
+        caller must independently re-read authoritative provider absence
+        after DELETE; a successful HTTP response is not durable EOS truth.
+        """
+        calendar = _identifier(calendar_id, "CALENDAR_ID_INVALID")
+        if not isinstance(event_id, str) or not 1 <= len(event_id) <= 1024:
+            raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_INVALID")
+        if not isinstance(correlation, str) or not re.fullmatch(r"[0-9a-f]{64}", correlation):
+            raise CalendarProviderError("CALENDAR_CORRELATION_INVALID")
+        if self.provider == "GOOGLE" and event_id != correlation[:32]:
+            raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_MISMATCH")
+        base = (f"{_GOOGLE}/calendars/{quote(calendar,safe='')}/events/"
+                if self.provider == "GOOGLE" else
+                f"{_GRAPH}/me/calendars/{quote(calendar,safe='')}/events/")
+        url=base+quote(event_id,safe="")
+        try:
+            observed = _response(self._transport("GET",url))
+            if observed.get("id") != event_id or (
+                self.provider == "MICROSOFT" and observed.get("transactionId") != correlation):
+                raise CalendarProviderError("CALENDAR_EVENT_IDENTITY_MISMATCH")
+            if self.provider == "GOOGLE":
+                self._transport("PATCH",url+"?sendUpdates=none",body={"status":"cancelled"})
+            else:
+                self._transport("DELETE",url)
+        except CalendarProviderError:
+            raise
+        except Exception as error:
+            raise CalendarProviderError("CALENDAR_PROVIDER_UNCERTAIN_RECONCILE") from error
+        return {"status":"CANCELLATION_REQUESTED_RECONCILIATION_REQUIRED",
+                "provider":self.provider,"event_id":event_id,
+                "correlation":correlation}
+
+
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_provider.py
-# VERSION: v1.0.1-HR21-GRAPH-TIME-AND-OPAQUE-EVENT-ID
+# VERSION: v1.1.0-HR21-RESCHEDULE-AND-CANCEL-RECONCILIATION
 # AUTHORITY BOUNDARY: No externally authenticated provider call without caller.
 # TENANT POSTURE: Opaque correlation; exact-tenant admission performed by caller.
 # FAIL-CLOSED POSTURE: No calendar confirmed without exact event readback.
