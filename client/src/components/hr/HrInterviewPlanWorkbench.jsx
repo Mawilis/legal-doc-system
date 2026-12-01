@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION
+ * VERSION: v1.8.0-HR20-COMPACT-STANDARDS-TASK-STRIP
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION removes manual source-reference entry and binds approved requisition evidence server-side; no independent job-analysis approval is inferred.
+ * CHANGELOG: v1.8.0-HR20-COMPACT-STANDARDS-TASK-STRIP makes interview standards a concise, functional inline role-picker strip rather than a full-width static header, preserving governed preparation and decisions.
+ * HISTORICAL CHANGELOG: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION removes manual source-reference entry and binds approved requisition evidence server-side; no independent job-analysis approval is inferred.
  * HISTORICAL CHANGELOG: v1.6.0-HR20-ONE-STEP-TEMPLATE-PREPARATION loads editable drafts on preparation/family choice, removes duplicate load buttons, and links only source-backed job-analysis references.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-CALIBRATED-RATING-EDITOR distinguishes anchor preparation from candidate scoring with compact, accessible rating descriptions.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-GLOBAL-INTERVIEW-LIBRARY integrates a searchable occupational-family template catalogue with selected-role recommendations, detached draft adoption and unchanged EOS approvals.
@@ -231,7 +232,7 @@ export default function HrInterviewPlanWorkbench({
   };
 
   return <section className="wilsyInterviewStandards" aria-label="Interview standards" style={{
-    display:'grid',gap:12,padding:'14px 20px',
+    display:'grid',gap:8,padding:'10px 14px',
     background:'#f8fbff',borderBottom:'1px solid #d5e0ed',color:ink,
   }}>
     <style>{`
@@ -262,14 +263,24 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards .wilsyStandardAttention { background: #fffbeb !important; border: 1px solid #e6bd65 !important; }
       .wilsyInterviewStandards .wilsyStandardApproved { color: #166534 !important; -webkit-text-fill-color: #166534 !important; }
     `}</style>
-    <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',
-      alignItems:'center'}}>
-      <div style={{display:'grid',gap:4}}>
-        <h3 style={{fontSize:16,fontWeight:800,color:ink}}>Interview standards</h3>
-        <p className="wilsyStandardsContext" style={{fontSize:13,color:subtle}}>Set questions and scoring criteria for an approved role.</p>
+    <div style={{display:'flex',alignItems:'end',gap:12,flexWrap:'wrap'}}>
+      <div style={{display:'grid',gap:2,minWidth:155,flex:'0 1 210px'}}>
+        <h3 style={{fontSize:14,fontWeight:800,color:ink,margin:0}}>Interview standards</h3>
+        <span className="wilsyStandardsContext" style={{fontSize:12,color:subtle}}>Role-specific scoring authority</span>
       </div>
+      <label style={{display:'grid',gap:4,fontSize:12,fontWeight:750,
+        flex:'1 1 290px',maxWidth:480,minWidth:220,color:ink}}>
+        <span className="wilsyStandardRoleLabel" style={{color:ink,WebkitTextFillColor:ink}}>Approved role</span>
+        <select aria-label="Approved role for interview standards" style={{...control,minHeight:38,padding:'7px 10px'}}
+          value={roleId} onChange={e=>setRoleId(e.target.value)}>
+          <option value="">Choose an approved requisition</option>
+          {approved.map(row=><option key={row.id} value={row.id}>
+            {row.title||'Approved position'} · {row.id}
+          </option>)}
+        </select>
+      </label>
       {isMaker&&role&&status==='VERIFIED'&&<button type="button"
-        style={{...action,background:'#173c70',color:'#fff'}}
+        style={{...action,background:'#173c70',color:'#fff',minHeight:38}}
         onClick={()=>{
           if(!expanded)applyStarter(recommendedTemplateId);
           setExpanded(v=>!v);setSelected('');operationKey.current=null;
@@ -277,16 +288,6 @@ export default function HrInterviewPlanWorkbench({
         {expanded?'Close preparation':'Prepare assessment plan'}
       </button>}
     </div>
-    <label style={{display:'grid',gap:5,fontSize:13,fontWeight:750,maxWidth:480,color:ink}}>
-      <span className="wilsyStandardRoleLabel" style={{color:ink,WebkitTextFillColor:ink}}>Approved role</span>
-      <select aria-label="Approved role for interview standards" style={control}
-        value={roleId} onChange={e=>setRoleId(e.target.value)}>
-        <option value="">Choose an approved requisition</option>
-        {approved.map(row=><option key={row.id} value={row.id}>
-          {row.title||'Approved position'} · {row.id}
-        </option>)}
-      </select>
-    </label>
     {approved.length===0&&<p role="status" style={{fontSize:13,color:'#86540d'}}>
       An approved requisition is required before creating an interview standard.
     </p>}
@@ -474,7 +475,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.7.0-HR20-AUTOLINK-APPROVED-REQUISITION
+ * VERSION: v1.8.0-HR20-COMPACT-STANDARDS-TASK-STRIP
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
