@@ -5,8 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR
- * CHANGELOG: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR closes the source-gated reviewer/checker JSX expression so the full Hiring pipeline compiles.\n * CHANGELOG: v2.57.0-HR19-REVIEWER-SELECTION-UI mounts verified scorecard-based recommendations and independent HR Director selection for current interview/reference-check candidate rows.\n * HISTORICAL CHANGELOG: v2.56.0-HR19-INTERVIEW-OPERATIONS-UI mounts exact-candidate interview scheduling and management with source readback, guarded commands and unchanged footer/navigation.\n * CHANGELOG: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS carries the source-approved employment type into the selected candidate offer composer to avoid manual rewriting or mismatched offer drafts.\n  * HISTORICAL CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.\n * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
+ * VERSION: v2.58.0-HR19-DISCOVERABLE-INTERVIEW-AND-OFFER-WORKSPACES
+ * CHANGELOG: v2.58.0-HR19-DISCOVERABLE-INTERVIEW-AND-OFFER-WORKSPACES adds persistent URL-addressable Interviews navigation, actual candidate-stage readiness and direct Offers navigation without fabricating interview records.\nHISTORICAL CHANGELOG: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR closes the source-gated reviewer/checker JSX expression so the full Hiring pipeline compiles.\n * CHANGELOG: v2.57.0-HR19-REVIEWER-SELECTION-UI mounts verified scorecard-based recommendations and independent HR Director selection for current interview/reference-check candidate rows.\n * HISTORICAL CHANGELOG: v2.56.0-HR19-INTERVIEW-OPERATIONS-UI mounts exact-candidate interview scheduling and management with source readback, guarded commands and unchanged footer/navigation.\n * CHANGELOG: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS carries the source-approved employment type into the selected candidate offer composer to avoid manual rewriting or mismatched offer drafts.\n  * HISTORICAL CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.\n * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
  * HISTORICAL CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects mismatched source offer IDs, revisions and non-executable receipt.
  * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
@@ -4977,12 +4977,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const secondaryPeopleModules = firstUseVerified
     ? peopleModules.filter(module => !firstUsePrimaryTabs.has(module.id))
     : [];
+  const hiringView = new URLSearchParams(location.search).get('workspace') === 'interviews' ? 'interviews' : 'pipeline';
   const hiringCandidatesVerified = isVerifiedReadState(datasetReadStates.candidates);
   const hiringRequisitionsVerified = isVerifiedReadState(datasetReadStates.jobOpenings);
   const hiringOffersVerified = isVerifiedReadState(datasetReadStates.offers);
   const hiringPipelineVerified = hiringCandidatesVerified && hiringRequisitionsVerified && hiringOffersVerified;
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
   const hiringVisibleCandidates=hiringLoadedCandidates.filter(item=>{
+    if(hiringView === 'interviews' && item.stage !== 'INTERVIEW') return false;
     if(hiringStageFilter!=='ALL' && item.stage!==hiringStageFilter)return false;
     const query=hiringCandidateSearch.trim().toLocaleLowerCase();
     return !query || [item.candidate_id,item.requisition_id,item.stage].some(value=>
@@ -6064,8 +6066,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             style={{background:'#fff',border:'1px solid #ccd9e8',borderRadius:12,overflow:'hidden',color:'#183451'}}>
             <div style={{padding:'21px 24px',display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,flexWrap:'wrap',borderBottom:'1px solid #e1e9f3'}}>
               <div>
-                <h2 id="people-hiring-heading" style={{color:'#102744',fontSize:23,lineHeight:1.3,fontWeight:750}}>Hiring pipeline</h2>
-                <p style={{marginTop:6,fontSize:13,color:'#455e79'}}>Move from approved roles to candidates, interviews and offers.</p>
+                <h2 id="people-hiring-heading" style={{color:'#102744',fontSize:23,lineHeight:1.3,fontWeight:750}}>{hiringView==='interviews'?'Interview operations':'Hiring pipeline'}</h2>
+                <p style={{marginTop:6,fontSize:13,color:'#455e79'}}>{hiringView==='interviews'?'Schedule, conduct and decide interviews from authorized candidate records.':'Move from approved roles to candidates, interviews and offers.'}</p>
               </div>
               <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
                 {currentCapacity==='tenant_hr_director'
@@ -6094,13 +6096,30 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <small style={{fontSize:11,color:'#5c7086'}}>{metric.verified ? metric.detail : 'Awaiting verification'}</small>
               </div>)}
             </div>
+            <nav aria-label="Hiring workspaces" style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',padding:'12px 20px',borderBottom:'1px solid #e1e9f3',background:'#fff'}}>
+              {[{label:'Candidate pipeline',view:'pipeline'},{label:'Interviews',view:'interviews'}].map(entry => <button key={entry.view} type="button"
+                aria-current={hiringView===entry.view?'page':undefined}
+                onClick={()=>navigate(entry.view==='pipeline'?'/people/hiring':'/people/hiring?workspace=interviews')}
+                style={{minHeight:42,padding:'9px 15px',border:'1px solid '+(hiringView===entry.view?'#173c70':'#a9bed5'),borderRadius:8,fontSize:13,fontWeight:750,background:hiringView===entry.view?'#173c70':'#fff',color:hiringView===entry.view?'#fff':'#173c70'}}>{entry.label}</button>)}
+              <button type="button" onClick={()=>changeTab('offers')} style={{minHeight:42,padding:'9px 15px',border:'1px solid #a9bed5',borderRadius:8,fontSize:13,fontWeight:750,background:'#fff',color:'#173c70'}}>Offer workbench <ArrowUpRight size={14} aria-hidden /></button>
+            </nav>
+            {hiringView==='interviews' && <div style={{padding:'16px 20px',borderBottom:'1px solid #e1e9f3',display:'grid',gap:8}} aria-label="Interview operating readiness">
+              <strong style={{color:'#153451',fontSize:15}}>Interview work queue</strong>
+              <p style={{color:'#435c78',fontSize:13,lineHeight:1.55}}>Interviews are created against a verified candidate in the Interview stage, after an approved requisition and evidence-backed screening. The assigned reviewer records attendance, a structured scorecard and recommendation; an independently authorized HR Director decides selection.</p>
+              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                <button type="button" onClick={()=>{navigate('/people/hiring');beginHiringCommand('candidateCreate');}} disabled={!hiringHasApprovedRequisition} style={{minHeight:40,padding:'9px 12px',borderRadius:7,background:'#173c70',color:'#fff',fontSize:13,fontWeight:700,opacity:hiringHasApprovedRequisition?1:0.55}}>Add candidate</button>
+                <button type="button" onClick={()=>changeTab('jobOpenings')} style={{minHeight:40,padding:'9px 12px',borderRadius:7,border:'1px solid #b0c3d6',color:'#173c70',fontWeight:700}}>Approved roles</button>
+                <button type="button" onClick={()=>changeTab('offers')} style={{minHeight:40,padding:'9px 12px',borderRadius:7,border:'1px solid #b0c3d6',color:'#173c70',fontWeight:700}}>Manage offers</button>
+              </div>
+              {hiringCandidatesVerified && <p role="status" style={{fontSize:12,color:'#536982'}}>{hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW').length} interview-stage candidates on this authorized page. {datasets.candidates.hasMore?'Additional candidate pages exist; this is not a tenant-wide interview total.':''}</p>}
+            </div>}
             {shownState?.status === HR_READ_STATE.PENDING && <p role="status" style={{padding:22,color:'#455e79'}}>Checking the current hiring pipeline…</p>}
             {shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE && <p role="status" style={{padding:22,color:'#455e79'}}>The hiring pipeline is temporarily unavailable. Refresh to try again.</p>}
             {shownState?.status === HR_READ_STATE.ACCESS_DENIED && <p role="alert" style={{padding:22,color:'#455e79'}}>This capacity cannot access the hiring pipeline.</p>}
             {isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total === 0 && <div style={{padding:'27px 24px',display:'grid',gap:13}}>
               <div>
-                <h3 style={{fontSize:17,fontWeight:750,color:'#142d4b'}}>No candidates yet</h3>
-                <p style={{color:'#4b607a',fontSize:13,marginTop:6,lineHeight:1.6}}>Start with approved headcount, then create your first candidate. Each application follows its own review and evidence process.</p>
+                <h3 style={{fontSize:17,fontWeight:750,color:'#142d4b'}}>{hiringView==='interviews'?'No interviews ready to schedule':'No candidates yet'}</h3>
+                <p style={{color:'#4b607a',fontSize:13,marginTop:6,lineHeight:1.6}}>{hiringView==='interviews'?'No authorized candidate exists on this page. Admit a real candidate against an approved role, complete screening with evidence, then return here to schedule an interview.':'Start with approved headcount, then create your first candidate. Each application follows its own review and evidence process.'}</p>
               </div>
               <div style={{display:'flex',gap:9,flexWrap:'wrap'}}>
                 <button type="button" onClick={() => changeTab('jobOpenings')}
@@ -6132,7 +6151,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <select aria-label="Filter candidate stage" value={hiringStageFilter}
                     onChange={event=>setHiringStageFilter(event.target.value)}
                     style={{minHeight:42,padding:'9px 12px',color:'#173451',border:'1px solid #9cb4d0',borderRadius:8,background:'#fff'}}>
-                    <option value="ALL">All stages</option>
+                    <option value="ALL">{hiringView==='interviews'?'Interview-stage candidates':'All stages'}</option>
                     {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK','SELECTED','DECLINED','WITHDRAWN'].map(stage=>
                       <option key={stage} value={stage}>{stage.replaceAll('_',' ')}</option>)}
                   </select>
@@ -6141,7 +6160,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   onClick={()=>{setHiringCandidateSearch('');setHiringStageFilter('ALL');}}
                   style={{minHeight:42,padding:'9px 13px',border:'1px solid #9cb4d0',background:'#fff',color:'#173c70',borderRadius:8,fontWeight:700}}>Clear pipeline filters</button>
               </div>
-              {hiringVisibleCandidates.length===0 && <p role="status" style={{fontSize:13,color:'#526982'}}>No candidate records on this verified page match the current filters.</p>}
+              {hiringVisibleCandidates.length===0 && <p role="status" style={{fontSize:13,color:'#526982'}}>{hiringView==='interviews'?'No candidates at Interview stage on this authorized page. Open Candidate pipeline to progress an actual application with evidence.':'No candidate records on this verified page match the current filters.'}</p>}
               {hiringVisibleCandidates.map(item => {
                 const recruitingRole=hiringApprovedRoles.find(role=>role.id===item.requisition_id);
                 const stagePresentation={
@@ -7419,7 +7438,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR
+ * VERSION: v2.58.0-HR19-DISCOVERABLE-INTERVIEW-AND-OFFER-WORKSPACES
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
