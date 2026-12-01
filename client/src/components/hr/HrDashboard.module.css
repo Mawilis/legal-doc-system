@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE
- * Changelog:      v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE replaces oversized purple review strips with compact neutral task rows and forces legible sentence-case calendar status against inherited legacy styles.\n * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
+ * Version:        v2.20.0-HR21-CALENDAR-UTILITY-HEADER
+ * Changelog:      v2.20.0-HR21-CALENDAR-UTILITY-HEADER removes the large calendar enrollment slab and aligns the status/menu with other People header utilities without blocking decision activity.\n * Historical Changelog: v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE replaces oversized purple review strips with compact neutral task rows and forces legible sentence-case calendar status against inherited legacy styles.\n * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
  * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
@@ -3161,8 +3161,67 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   .overview .overviewDirectorAttention > button {width:auto;justify-self:start}
 }
 
+
+/* HR21: a setup utility belongs beside navigation, never above decision work. */
+.overview .overviewIntro {
+  overflow:visible !important;
+  position:relative;
+  z-index:2;
+}
+.overview .overviewHeaderUtilities {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  flex:1 1 auto;
+  min-width:0;
+  flex-wrap:wrap;
+}
+.overview .overviewHeaderUtilities .overviewActions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin:0;
+  align-items:center;
+}
+.overview .overviewHeaderUtilities section[aria-label="Interview calendar connections"] {
+  flex:0 0 auto;
+  width:auto !important;
+  min-height:32px;
+  min-width:0;
+  background:transparent !important;
+  border:0 !important;
+  padding:0 !important;
+  margin:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  color:#17324d !important;
+}
+.overview .overviewHeaderUtilities section[aria-label="Interview calendar connections"] > div[role="alert"] {
+  max-width:320px;
+}
+.overview .overviewHeaderUtilities section[aria-label="Interview calendar connections"] > div[role="group"] {
+  text-align:left;
+}
+.overview .overviewHeaderUtilities section[aria-label="Interview calendar connections"] button:focus-visible {
+  outline:3px solid #2563eb !important;
+  outline-offset:2px;
+}
+@media (max-width:900px) {
+  .overview .overviewHeaderUtilities {
+    justify-content:flex-start;
+  }
+}
+@media (max-width:580px) {
+  .overview .overviewHeaderUtilities {width:100%}
+  .overview .overviewHeaderUtilities section[aria-label="Interview calendar connections"] > div[role="group"] {
+    left:0;
+    right:auto !important;
+  }
+}
+
 /* ARTIFACT: client/src/components/hr/HrDashboard.module.css
- * VERSION: v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE
+ * VERSION: v2.20.0-HR21-CALENDAR-UTILITY-HEADER
  * AUTHORITY BOUNDARY: Presentation only; EOS retains reviewer permissions.
  * TENANT POSTURE: No tenant or principal data changes.
  * FAIL-CLOSED POSTURE: Pending and blocked states remain visible, not green.
