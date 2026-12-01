@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected interview invitation and RSVP outbox.
-VERSION: v1.1.0-HR19-NO-DUPLICATE-DISPATCH
+VERSION: v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist source-bound interview invitation dispatch intents and distinguish
     provider acceptance, recipient delivery, candidate RSVP and cancellation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated interview-session EOS router and
     separately admitted invitation worker/verified candidate portal.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-NO-DUPLICATE-DISPATCH adds an immutable worker-owned IN_FLIGHT lease gate, blocking duplicate provider submits and quarantining uncertain send outcomes.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INVITATION-RECEIPT-CHAIN establishes tenant-scoped
+CHANGELOG: v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING indexes source-generated opaque SES correlation and provider message ID after accepted receipt, enabling non-enumerating worker-only receipt routing.\nHISTORICAL CHANGELOG: v1.1.0-HR19-NO-DUPLICATE-DISPATCH adds an immutable worker-owned IN_FLIGHT lease gate, blocking duplicate provider submits and quarantining uncertain send outcomes.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INVITATION-RECEIPT-CHAIN establishes tenant-scoped
     idempotent dispatch intent, immutable status evidence, externally sourced
     delivery and candidate confirmation receipts, with monotonic trust boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -32,7 +32,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.1.0-HR19-NO-DUPLICATE-DISPATCH"
+VERSION = "v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING"
 COLLECTION = "wilsy_hr_interview_invitation_outbox"
 EVENT_COLLECTION = "wilsy_hr_interview_invitation_events"
 SCHEMA = "wilsy.hr.interview_invitation.v1"
@@ -143,6 +143,15 @@ class InterviewInvitationOutbox:
             records.create_index([("tenant_id", ASCENDING), ("interview_id", ASCENDING),
                                   ("interview_revision", ASCENDING)], unique=True,
                                  name="uq_hr19_interview_revision_invitation")
+            records.create_index(
+                [("receipt_correlation", ASCENDING)], unique=True,
+                partialFilterExpression={"receipt_correlation":{"$type":"string"}},
+                name="uq_hr19_invitation_opaque_receipt_route",
+            )
+            records.create_index(
+                [("receipt_correlation", ASCENDING),("provider_message_id",ASCENDING)],
+                name="ix_hr19_invitation_provider_receipt",
+            )
             events.create_index([("tenant_id", ASCENDING), ("idempotency_key", ASCENDING)],
                                 unique=True, name="uq_hr19_invitation_replay")
             events.create_index([("tenant_id", ASCENDING), ("invitation_id", ASCENDING),
@@ -217,6 +226,10 @@ class InterviewInvitationOutbox:
                 "interview_id": interview, "candidate_id": candidate,
                 "interview_revision": interview_revision,
                 "source_fingerprint": source_fingerprint, "status": "QUEUED",
+                "receipt_correlation": sha3_512(
+                    (tenant + "|" + interview + "|" + str(interview_revision)).encode(),
+                ).hexdigest()[:32],
+                "provider_message_id": None,
                 "revision": 1, "created_at": now, "updated_at": now,
                 "schema": SCHEMA, "version": VERSION,
             }
@@ -312,6 +325,10 @@ class InterviewInvitationOutbox:
             now = _now()
             changed = {"status": target_status, "revision": expected_revision + 1,
                        "updated_at": now}
+            if target_status == "PROVIDER_ACCEPTED":
+                if not isinstance(receipt_ref, str) or not 4 <= len(receipt_ref) <= 255:
+                    raise InterviewInvitationError("INVITATION_PROVIDER_MESSAGE_INVALID")
+                changed["provider_message_id"] = receipt_ref
             result = self.records.update_one(
                 {"tenant_id": tenant, "invitation_id": identifier,
                  "status": current["status"], "revision": expected_revision},
@@ -369,7 +386,7 @@ class InterviewInvitationOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_invitation_outbox.py
-# VERSION: v1.1.0-HR19-NO-DUPLICATE-DISPATCH
+# VERSION: v1.2.0-HR19-SES-OPAQUE-RECEIPT-ROUTING
 # AUTHORITY BOUNDARY: Trusted EOS worker/portal caller must independently admit receipts.
 # TENANT POSTURE: Exact tenant sources, indexes, events and idempotent replay.
 # FAIL-CLOSED POSTURE: QUEUED is not sent; no unverified delivery or RSVP.
