@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS privileged interview calendar provider execution worker.
-VERSION: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE
+VERSION: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Revalidate tenant/source/panel/calendar consent before provider event
     transmission and persist exact readback or durable uncertain result.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: calendar connection KMS registry, event outbox,
     canonical interview registry, panel IAM source and provider adapter.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE introduces a privileged
+CHANGELOG: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE canonicalizes interview UTC offsets versus provider Z timestamps and revalidates current source after provider write before green custody readback.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE introduces a privileged
     one-shot job executor with exact tenant interviewer authorization, encrypted
     provider token reads, all-panel free/busy and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -123,9 +123,15 @@ class InterviewCalendarEventWorker:
             if interview is None:
                 raise CalendarWorkerError("CALENDAR_INTERVIEW_SOURCE_NOT_CURRENT")
             booking=interview["booking"]
-            if (not isinstance(booking,dict)
-                    or booking.get("starts_at")!=row["starts_at"]
-                    or booking.get("ends_at")!=row["ends_at"]):
+            if not isinstance(booking,dict):
+                raise CalendarWorkerError("CALENDAR_INTERVIEW_TIME_MISMATCH")
+            try:
+                source_window=CalendarWindow(
+                    booking.get("starts_at"),booking.get("ends_at"))
+            except CalendarProviderError as error:
+                raise CalendarWorkerError("CALENDAR_INTERVIEW_TIME_MISMATCH") from error
+            if (source_window.start_utc!=row["starts_at"]
+                or source_window.end_utc!=row["ends_at"]):
                 raise CalendarWorkerError("CALENDAR_INTERVIEW_TIME_MISMATCH")
             panel=booking.get("panel_principal_ids")
             if not isinstance(panel,list) or not panel or len(panel)!=len(set(panel)):
@@ -198,14 +204,30 @@ class InterviewCalendarEventWorker:
             source=self._tx(lambda tx:self._database[INTERVIEWS].find_one(
                 {"tenant_id":tenant_id,"interview_id":claimed["interview_id"],
                  "revision":claimed["interview_revision"],"status":"SCHEDULED",
-                 "booking.starts_at":claimed["starts_at"],
-                 "booking.ends_at":claimed["ends_at"]},session=tx))
+                 },session=tx))
             if source is None:
+                raise CalendarWorkerError("CALENDAR_INTERVIEW_CHANGED_DURING_SYNC")
+            verify_window=CalendarWindow(
+                source["booking"]["starts_at"],source["booking"]["ends_at"])
+            if (verify_window.start_utc!=window.start_utc
+                or verify_window.end_utc!=window.end_utc):
                 raise CalendarWorkerError("CALENDAR_INTERVIEW_CHANGED_DURING_SYNC")
             provider=providers[claimed["connection_id"]]
             verified=provider.create_and_readback(
                 calendar_id=claimed["calendar_id"],window=window,
                 correlation=claimed["correlation"])
+            after=self._tx(lambda tx:self._database[INTERVIEWS].find_one({
+                "tenant_id":tenant_id,"interview_id":claimed["interview_id"],
+                "revision":claimed["interview_revision"],"status":"SCHEDULED",
+            },session=tx))
+            if after is None:
+                verified=None
+            else:
+                final_window=CalendarWindow(
+                    after["booking"]["starts_at"],after["booking"]["ends_at"])
+                if (final_window.start_utc!=window.start_utc
+                    or final_window.end_utc!=window.end_utc):
+                    verified=None
         except (CalendarWorkerError,CalendarProviderError,
                 CalendarConnectionError,CalendarEventError):
             # The exact failure is only reported to privileged operations.
@@ -220,7 +242,7 @@ class InterviewCalendarEventWorker:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_event_worker.py
-# VERSION: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE
+# VERSION: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE
 # AUTHORITY BOUNDARY: Privileged source and independent IAM, no public route.
 # TENANT POSTURE: Exact source tenant, panel accounts and provider connections.
 # FAIL-CLOSED POSTURE: Uncertain writes never become provider-verified bookings.
