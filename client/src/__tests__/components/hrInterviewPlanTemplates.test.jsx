@@ -1,9 +1,11 @@
 /**
  * TITLE: WILSY HR19 structured assessment template operations certification
- * VERSION: v1.0.0-HR19-TEMPLATE-PRODUCTIVITY-MOUNTED
+ * VERSION: v1.1.0-HR20-MULTISECTOR-MOUNTED
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify non-authoritative starter templates reduce manual drafting
  *   without inventing approved job-analysis evidence or making EOS mutations.
+ * CHANGELOG: v1.1.0-HR20-MULTISECTOR-MOUNTED validates real multi-sector catalogue selection, original source-appropriate anchors and no synthetic EOS writes.
+ * HISTORICAL CHANGELOG: v1.0.0-HR19-TEMPLATE-PRODUCTIVITY-MOUNTED verifies the Senior Architect-only source editing path.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * TENANT BOUNDARY: Synthetic HR Manager and approved requisition only.
  * AUTHORITY BOUNDARY: Source permissions and independent approval remain in EOS.
@@ -22,9 +24,9 @@ vi.mock('../../services/hrService.js',()=>({
 }));
 
 const role={id:'REQ-A',title:'Senior Architect',status:'APPROVED'};
-const mount=(capacity='tenant_hr_manager')=>render(
+const mount=(capacity='tenant_hr_manager',currentRole=role)=>render(
   <HrInterviewPlanWorkbench tenantId="TENANT-A" principalId="manager-A"
-    scopeKey="TENANT-A:manager-A:session" capacity={capacity} approvedRoles={[role]}/>
+    scopeKey="TENANT-A:manager-A:session" capacity={capacity} approvedRoles={[currentRole]}/>
 );
 
 describe('HR19 task-first interview assessment starters',()=>{
@@ -41,12 +43,31 @@ describe('HR19 task-first interview assessment starters',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Use Senior Architect starter'}));
     expect(screen.getByText(/loaded as an editable suggestion/)).toBeInTheDocument();
     expect(screen.getByDisplayValue(/Walk through an architecture you designed/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/Cannot connect design choices to constraints/)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(/architecture trade-offs, controls and validated outcomes/)).toBeInTheDocument();
     const evidence=screen.getByPlaceholderText('Job-analysis document or policy reference');
     expect(evidence).toHaveValue('');
     expect(evidence).toBeRequired();
     expect(screen.getAllByRole('spinbutton')).toHaveLength(4);
     expect(screen.getAllByRole('spinbutton')[0]).toHaveValue(25);
+    expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
+  });
+
+  it('lets a finance recruiter select a clinically oriented template only after explicit choice, preserving editability and evidence requirements',async()=>{
+    vi.clearAllMocks();
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+    mount('tenant_hr_manager',{id:'REQ-F',title:'Financial Analyst',status:'APPROVED'});
+    fireEvent.change(screen.getByRole('combobox',{name:'Approved role for interview standards'}),{
+      target:{value:'REQ-F'},
+    });
+    await screen.findByText('Role assessment plans · 0');
+    fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    expect(screen.getByText(/Suggested for Financial Analyst: Business & financial operations/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox',{name:'Interview template library'}),{
+      target:{value:'health-clinical'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Load selected template'}));
+    expect(screen.getByDisplayValue(/Describe a clinical decision within your scope of practice/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Job-analysis document or policy reference')).toHaveValue('');
     expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
   });
 
@@ -65,7 +86,7 @@ describe('HR19 task-first interview assessment starters',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
- * VERSION: v1.0.0-HR19-TEMPLATE-PRODUCTIVITY-MOUNTED
+ * VERSION: v1.1.0-HR20-MULTISECTOR-MOUNTED
  * AUTHORITY BOUNDARY: No approval or source evidence inferred.
  * TENANT POSTURE: Synthetic exact-scope inputs.
  * FAIL-CLOSED POSTURE: Templates cannot mutate EOS on selection.
