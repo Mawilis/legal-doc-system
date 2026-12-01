@@ -3160,3 +3160,12 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   .overview .overviewDirectorAttention {grid-template-columns:minmax(0,1fr)}
   .overview .overviewDirectorAttention > button {width:auto;justify-self:start}
 }
+
+/* ARTIFACT: client/src/components/hr/HrDashboard.module.css
+ * VERSION: v2.19.0-HR-DIRECTOR-COMPACT-NEUTRAL-WORKSPACE
+ * AUTHORITY BOUNDARY: Presentation only; EOS retains reviewer permissions.
+ * TENANT POSTURE: No tenant or principal data changes.
+ * FAIL-CLOSED POSTURE: Pending and blocked states remain visible, not green.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
