@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.13.0-HR21-GOVERNED-CALENDAR-EVENT-QUEUE
+VERSION: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.13.0-HR21-GOVERNED-CALENDAR-EVENT-QUEUE exposes EOS-authenticated source-checked calendar event intent and receipt endpoints, binds active interviewer connection and approved plan, and keeps external provider writes worker-only.\nHISTORICAL CHANGELOG: v1.12.1-HR21-EXPLICIT-PANEL-SLOT-INJECTION exposes the exact panel slot collection binding as a testable function without weakening production reservations or source IAM.\nHISTORICAL CHANGELOG: v1.12.0-HR21-TRANSACTIONAL-PANEL-CONFLICT-GATE serializes per-tenant interviewer reservations with Mongo write locks on schedule/reschedule and releases on terminal cancellation, preserving replay and maker authority.\nHISTORICAL CHANGELOG: v1.11.1-HR20-LEGACY-CLOSURE-PROOF inspects the exact recommendation scorecard ID for legacy versus round schema, preserving verified exact-lookup and fingerprint checks without requiring an absent legacy field.
+CHANGELOG: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW exposes bounded candidate+interview authorized calendar event custody with EOS source checks, no token or RSVP claims.
+HISTORICAL CHANGELOG: v1.13.0-HR21-GOVERNED-CALENDAR-EVENT-QUEUE exposes EOS-authenticated source-checked calendar event intent and receipt endpoints, binds active interviewer connection and approved plan, and keeps external provider writes worker-only.\nHISTORICAL CHANGELOG: v1.12.1-HR21-EXPLICIT-PANEL-SLOT-INJECTION exposes the exact panel slot collection binding as a testable function without weakening production reservations or source IAM.\nHISTORICAL CHANGELOG: v1.12.0-HR21-TRANSACTIONAL-PANEL-CONFLICT-GATE serializes per-tenant interviewer reservations with Mongo write locks on schedule/reschedule and releases on terminal cancellation, preserving replay and maker authority.\nHISTORICAL CHANGELOG: v1.11.1-HR20-LEGACY-CLOSURE-PROOF inspects the exact recommendation scorecard ID for legacy versus round schema, preserving verified exact-lookup and fingerprint checks without requiring an absent legacy field.
 HISTORICAL CHANGELOG: v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION requires an independently approved frozen job plan at new booking, preserves plan on reschedule, and rejects round scoring against any substituted plan version.\nHISTORICAL CHANGELOG: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS rejects new reviewer recommendations from historic ISC scorecards; only approved-plan exact-round IRS evidence can authorize new decision.\nHISTORICAL CHANGELOG: v1.10.1-HR19-STRICT-ROUND-RATINGS rejects float, string, bool and out-of-band round ratings at Pydantic HTTP admission.\nHISTORICAL CHANGELOG: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF validates exact-session V2 scorecard proof for reviewer recommendations and all-panel completion while retaining historical V1 receipts.\nHISTORICAL CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.\nHISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.\nHISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.\nHISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
@@ -664,6 +665,38 @@ async def queue_interview_calendar_event(
 
 
 @router.get(
+    "/candidates/{candidate_id}/interviews/{interview_id}/calendar-events",
+)
+async def list_interview_calendar_events(
+    candidate_id: str, interview_id: str,
+    limit: int = Query(default=20,ge=1,le=20),
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str,object]:
+    """Read source-verified calendar execution state for one current interview.
+
+    PROVIDER_VERIFIED proves an event exists, never invitation delivery or
+    candidate attendance. Stale interview identifiers never reveal other
+    candidate or tenant jobs.
+    """
+    def query(sessions,hiring,requisitions,tx):
+        current=sessions.get(
+            tenant_id=context.tenant_id,interview_id=interview_id,session=tx)
+        if current["candidate_id"]!=candidate_id:
+            raise HTTPException(status_code=404,detail="INTERVIEW_SESSION_NOT_FOUND")
+        hiring.get_candidate(
+            tenant_id=context.tenant_id,candidate_id=candidate_id,session=tx)
+        db=get_database()
+        if db is None:
+            raise HTTPException(status_code=503,detail="CALENDAR_SOURCE_UNAVAILABLE")
+        return InterviewCalendarEventOutbox(
+            records=db[CALENDAR_EVENTS],audit=db[CALENDAR_EVENT_AUDIT]
+        ).list_interview(
+            tenant_id=context.tenant_id,interview_id=interview_id,
+            session=tx,limit=limit)
+    return _source_transaction(query,mutate=False)
+
+
+@router.get(
     "/candidates/{candidate_id}/interviews/{interview_id}/calendar-events/{job_id}",
 )
 async def read_interview_calendar_event(
@@ -1230,7 +1263,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.13.0-HR21-GOVERNED-CALENDAR-EVENT-QUEUE
+# VERSION: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
