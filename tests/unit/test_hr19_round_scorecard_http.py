@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 approved-plan round scorecard HTTP contracts.
-VERSION: v1.1.0-HR19-IMMUTABLE-BOOKING-PLAN-TEST
+VERSION: v1.2.0-HR19-NO-POSTHOC-RUBRIC-SUBSTITUTION
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Deny non-panel, stale and unapproved interview scoring before custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_round_scorecard_http.py
 COLLABORATION / OWNERSHIP: Interview session HTTP, approved plan and round registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-IMMUTABLE-BOOKING-PLAN-TEST certifies scorer accepts only a plan ID/digest already frozen at scheduled interview booking.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PANEL-PLAN-AUTHORIZATION adds direct post-IAM
+CHANGELOG: v1.2.0-HR19-NO-POSTHOC-RUBRIC-SUBSTITUTION blocks post-booking substitution of an approved role plan or its immutable fingerprint before protected evidence read.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-BOOKING-PLAN-TEST certifies scorer accepts only a plan ID/digest already frozen at scheduled interview booking.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PANEL-PLAN-AUTHORIZATION adds direct post-IAM
     tests for current panel, approved plan, custody and inactive source refusal.
 COMPLIANCE: AGENTS.md; POPIA section 19; employment assessment fairness.
 SECURITY / PRIVACY POSTURE: Synthetic identity and fake private evidence.
@@ -43,6 +43,8 @@ class Session:
     revision=4
     panel=[ACTOR]
     candidate_id=CID
+    assessment_plan_id=PLAN
+    assessment_plan_fingerprint="a"*128
 
     def get(self,*,tenant_id,interview_id,session):
         """Return the exact transaction-owned session identity."""
@@ -57,8 +59,8 @@ class Session:
                 "starts_at":START.isoformat(),
                 "ends_at":(START+timedelta(minutes=60)).isoformat(),
                 "panel_principal_ids":self.panel,
-                "assessment_plan_id":PLAN,
-                "assessment_plan_fingerprint":"a"*128,
+                "assessment_plan_id":self.assessment_plan_id,
+                "assessment_plan_fingerprint":self.assessment_plan_fingerprint,
                 "competency_codes":[
                     "role_competence","problem_solving",
                     "communication","professional_conduct",
@@ -145,6 +147,8 @@ def setup(monkeypatch):
     Session.revision=4
     Session.panel=[ACTOR]
     Session.candidate_id=CID
+    Session.assessment_plan_id=PLAN
+    Session.assessment_plan_fingerprint="a"*128
     PlanRegistry.status="APPROVED"
     PlanRegistry.gets=0
     Evidence.gets=0
@@ -210,6 +214,22 @@ def test_stale_foreign_inactive_or_unassigned_source_denies_without_write(
     assert Scores.writes==0 and Evidence.gets==0 and PlanRegistry.gets==0
 
 
+def test_session_frozen_plan_cannot_be_substituted_after_scheduling(monkeypatch):
+    """A different approved plan or digest never authorizes scoring this round."""
+    setup(monkeypatch)
+    Session.assessment_plan_id="IAP-"+"C"*32
+    with pytest.raises(HTTPException) as error:
+        call()
+    assert error.value.detail=="INTERVIEW_APPROVED_ROLE_PLAN_REQUIRED"
+    assert Scores.writes==0 and Evidence.gets==0
+    setup(monkeypatch)
+    Session.assessment_plan_fingerprint="c"*128
+    with pytest.raises(HTTPException) as error:
+        call()
+    assert error.value.detail=="INTERVIEW_APPROVED_ROLE_PLAN_REQUIRED"
+    assert Scores.writes==0 and Evidence.gets==0
+
+
 def test_unapproved_role_plan_fails_before_private_custody(monkeypatch):
     """A job plan draft is never accepted as authorized scoring standards."""
     setup(monkeypatch)
@@ -221,7 +241,7 @@ def test_unapproved_role_plan_fails_before_private_custody(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr19_round_scorecard_http.py
-# VERSION: v1.1.0-HR19-IMMUTABLE-BOOKING-PLAN-TEST
+# VERSION: v1.2.0-HR19-NO-POSTHOC-RUBRIC-SUBSTITUTION
 # AUTHORITY BOUNDARY: Source and panel bound before scoring; real IAM separate.
 # TENANT POSTURE: Exact session/requisition/reviewer and source proof.
 # FAIL-CLOSED POSTURE: No stale, foreign, inactive or draft-plan write.
