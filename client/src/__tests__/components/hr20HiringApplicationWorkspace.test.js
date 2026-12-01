@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.6.1-HR20-COMPACT-SOURCE-ASSERTIONS
+ * VERSION: v1.7.0-HR20-SCREENING-DECISION-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +8,8 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.6.1-HR20-COMPACT-SOURCE-ASSERTIONS certifies condensed navigation, accessible stage colors and capitalized department names.
+ * CHANGELOG: v1.7.0-HR20-SCREENING-DECISION-CERT protects stage-specific screening outcomes, mandatory document verification and high-contrast responsive decision controls.
+ * HISTORICAL CHANGELOG: v1.6.1-HR20-COMPACT-SOURCE-ASSERTIONS certifies condensed navigation, accessible stage colors and capitalized department names.
  * HISTORICAL CHANGELOG: v1.5.1-HR20-ROLE-INK-CERT certifies candidate-list title contrast against inherited legacy text fill.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-ON-DEMAND-ACTIVITY-UX-CERT protects compact candidate details and on-demand source status diagnostics without inventing activity.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-RECRUITER-FIRST-CONTRACT protects recruiter-facing labels, hidden backend IDs and advanced exact-search disclosure without weakening canonical source actions.
@@ -148,6 +149,28 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(activity).not.toContain('fakeChatMessages');
   });
 
+  it('uses a guided screening decision instead of a raw next-stage dropdown', () => {
+    expect(source).toContain("hiringCommand.kind === 'candidateTransition' ? 'Review application'");
+    expect(source).toContain("'wilsyScreeningDecision'");
+    expect(source).toContain('What should happen next?');
+    expect(source).toContain('name="candidate-screening-outcome"');
+    expect(source).toContain("SCREENING:'Start screening'");
+    expect(source).toContain("DECLINED:'Decline application'");
+    expect(source).toContain("WITHDRAWN:'Record withdrawal'");
+    expect(source).toContain("hiringForm.target_stage==='DECLINED'");
+    expect(source).toContain('Assessment evidence');
+    expect(source).toContain('Document verified');
+    expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
+    expect(source).toContain("required maxLength={2000} rows={3}");
+    expect(source).toContain(".wilsyScreeningDecision .screeningChoices");
+    expect(source).toContain('grid-template-columns:1fr');
+    expect(source).toContain('outline:3px solid #2563eb');
+    expect(source).toContain('background:#fff!important');
+    expect(source).toContain("beginHiringCommand('candidateTransition',item)");
+    expect(source).toContain('hrService.transitionHiringCandidate(aggregateId, payload, tenantId, idempotencyKey)');
+    expect(source).not.toContain('<label><span>Next stage *</span>');
+  });
+
   it('keeps the candidate job title readable on the live compact row', () => {
     expect(source).toContain('data-hiring-candidate-row="true"');
     expect(source).toContain("WebkitTextFillColor:'#143351'");
@@ -204,7 +227,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.6.1-HR20-COMPACT-SOURCE-ASSERTIONS
+ * VERSION: v1.7.0-HR20-SCREENING-DECISION-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
