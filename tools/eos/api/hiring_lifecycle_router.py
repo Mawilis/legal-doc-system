@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION
+VERSION: v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
+  v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
+  HISTORICAL v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
   v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE — Permits multiple independently verified terminal interview rounds at one candidate revision, but denies reference-check progression with any unfinished round, duplicates or incomplete bounded source.
   v2.22.0-HR19-RETIRE-UNAPPROVED-LEGACY-SCORING — Retires unapproved legacy candidate-revision scorecard POST with 410; keeps historical immutable GET and uses approved-plan per-interview round scoring for new records.
   v2.21.0-HR19-VERSIONED-ROLE-PLAN-ROUTES — Mounts tenant-scoped requisition interview plans with separate HR maker and independent HR Director checker commands.
@@ -163,7 +164,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION"
+VERSION = "v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -802,11 +803,20 @@ async def intake_candidate(
 async def list_candidates(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE_LIMIT),
     offset: int = Query(default=0, ge=0, le=MAX_PAGE_OFFSET),
+    candidate_id: str | None = Query(default=None, min_length=1, max_length=180),
+    requisition_id: str | None = Query(default=None, min_length=1, max_length=180),
+    stage: CandidateStage | None = Query(default=None),
     context: TenantAuthorizationContext = Depends(_CANDIDATE_READ),
 ):
-    """Read one bounded candidate page for the exact authorized tenant."""
+    """Read authorized exact-tenant candidate facets without applicant PII.
+
+    Identity, requisition and stage filter values never control tenant scope.
+    No broad text, regex or decrypted profile search is authorized here.
+    """
     items, total = _transaction(lambda registry, tx: registry.list_candidates(
         tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
+        candidate_id=candidate_id, requisition_id=requisition_id,
+        stage=stage.value if stage is not None else None,
     ), read_only=True)
     return {
         "items": [item.to_dict() for item in items],
@@ -1805,7 +1815,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION
+# VERSION: v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
