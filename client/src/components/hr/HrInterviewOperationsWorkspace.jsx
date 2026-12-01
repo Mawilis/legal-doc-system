@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.6.0-HR19-CONSENTED-INVITE-QUEUE-UI
+ * VERSION: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.6.0-HR19-CONSENTED-INVITE-QUEUE-UI mounts exact-revision invitation intent and source-truth receipt status without implying email delivery.\n * HISTORICAL CHANGELOG: v1.5.0-HR19-SELF-PANEL-ATTENDANCE-MOUNT embeds self-attested panel confirmation and participation with direct EOS readback, no candidate RSVP claims.\n * HISTORICAL CHANGELOG: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER supports source-verified panel principal inputs, non-authorizing suggestions and safely prefilled reschedules.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
+ * CHANGELOG: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE requires a current approved job plan at interview booking and preserves the exact plan on reschedule, with source readback.\n * HISTORICAL CHANGELOG: v1.6.0-HR19-CONSENTED-INVITE-QUEUE-UI mounts exact-revision invitation intent and source-truth receipt status without implying email delivery.\n * HISTORICAL CHANGELOG: v1.5.0-HR19-SELF-PANEL-ATTENDANCE-MOUNT embeds self-attested panel confirmation and participation with direct EOS readback, no candidate RSVP claims.\n * HISTORICAL CHANGELOG: v1.4.0-HR19-AUTHORIZED-PANEL-COMPOSER supports source-verified panel principal inputs, non-authorizing suggestions and safely prefilled reschedules.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-SOURCE-PREFILLED-RESCHEDULE prepopulates rescheduling from exact persisted interview booking, retaining user-local time.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-CONFIRMATION-TRUTH labels operator-entered confirmation as internal and never presents it as candidate RSVP.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-SCOPE-SAFE-READBACK rejects stale async pages after tenant/session or candidate switching and discards action keys across distinct commands.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-OPERATIONS-WORKSPACE creates an accessible
  *            candidate-bound appointment composer and revision-checked action
  *            register with exact EOS readback, source errors and scope resets.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -44,7 +44,7 @@ const tones = {
 };
 const initialForm = {
   interview_type: 'STRUCTURED', channel: 'VIDEO', location_reference: '',
-  starts_at: '', ends_at: '', panel_principals: '', competency_codes: 'role_competence,problem_solving,communication,professional_conduct',
+  starts_at: '', ends_at: '', assessment_plan_id:'', panel_principals: '', competency_codes: 'role_competence,problem_solving,communication,professional_conduct',
 };
 
 const localDateTime = value => {
@@ -72,6 +72,7 @@ export default function HrInterviewOperationsWorkspace({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [records, setRecords] = useState([]);
+  const [plans, setPlans] = useState([]);
   const [status, setStatus] = useState('PENDING');
   const [message, setMessage] = useState('');
   const [form, setForm] = useState(initialForm);
@@ -90,6 +91,7 @@ export default function HrInterviewOperationsWorkspace({
   useEffect(() => {
     const generation = ++fence.current;
     setRecords([]);
+    setPlans([]);
     setMessage('');
     setStatus(allowed ? 'PENDING' : 'BLOCKED');
     setActiveId('');
@@ -98,10 +100,14 @@ export default function HrInterviewOperationsWorkspace({
     setForm({...initialForm, panel_principals: principalId || ''});
     commandKey.current = null;
     if (!allowed) return undefined;
-    hrService.getHiringInterviewSessions(candidateId, tenantId)
-      .then(page => {
+    Promise.all([
+      hrService.getHiringInterviewSessions(candidateId, tenantId),
+      hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId),
+    ]).then(([page, plans]) => {
         if (generation !== fence.current) return;
         setRecords(page.items);
+        setPlans(plans.filter(plan => plan.status==='APPROVED'
+          && plan.requisition_id===candidate.requisition_id));
         setStatus('VERIFIED');
       })
       .catch(error => {
@@ -123,6 +129,10 @@ export default function HrInterviewOperationsWorkspace({
   };
 
   const booking = () => {
+    const currentPlan=plans.find(row=>row.plan_id===form.assessment_plan_id);
+    if(!currentPlan || currentPlan.status!=='APPROVED'){
+      throw new Error('Choose an independently approved job assessment plan before booking.');
+    }
     const codes = form.competency_codes.split(',').map(value => value.trim()).filter(Boolean);
     const panel = form.panel_principals.split(',').map(value => value.trim()).filter(Boolean);
     if (!panel.length || panel.length > 12 || panel.length !== new Set(panel).size) {
@@ -142,6 +152,8 @@ export default function HrInterviewOperationsWorkspace({
       location_reference: form.location_reference.trim(),
       starts_at: start.toISOString(), ends_at: end.toISOString(),
       panel_principal_ids: panel, competency_codes: codes,
+      assessment_plan_id: currentPlan.plan_id,
+      assessment_plan_fingerprint: currentPlan.rubric_fingerprint,
     };
   };
 
@@ -232,6 +244,23 @@ export default function HrInterviewOperationsWorkspace({
 
   const formFields = (
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:12}}>
+      <label style={{fontSize:13,color:ink}}>Approved interview assessment plan *
+        <select required style={field} value={form.assessment_plan_id}
+          onChange={e=>{
+            const approved=plans.find(plan=>plan.plan_id===e.target.value);
+            setForm(v=>({...v,assessment_plan_id:approved?.plan_id||'',
+              competency_codes:approved?.criteria?.map(c=>c.code).join(',')||''}));
+            commandKey.current=null;
+          }}>
+          <option value="">Choose independently approved role standard</option>
+          {plans.map(plan=><option key={plan.plan_id} value={plan.plan_id}>
+            Version {plan.plan_version} · {plan.plan_id}
+          </option>)}
+        </select>
+        {plans.length===0&&<small style={{display:'block',color:'#9a6118'}}>
+          Prepare and independently approve the role's interview standards before booking.
+        </small>}
+      </label>
       <label style={{fontSize:13,color:ink}}>Interview type
         <select style={field} value={form.interview_type}
           onChange={e => setForm(v => ({...v,interview_type:e.target.value}))}>
@@ -337,6 +366,7 @@ export default function HrInterviewOperationsWorkspace({
               onClick={() => {setActiveId(v=>v===record.interview_id?'':record.interview_id);
                 setForm({
                   interview_type: record.booking.interview_type || 'STRUCTURED',
+                  assessment_plan_id: record.booking.assessment_plan_id || '',
                   channel: record.booking.channel || 'VIDEO',
                   location_reference: record.booking.location_reference || '',
                   starts_at: localDateTime(record.booking.starts_at),
@@ -390,7 +420,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.6.0-HR19-CONSENTED-INVITE-QUEUE-UI
+ * VERSION: v1.7.0-HR19-FROZEN-BOOKING-PLAN-SCHEDULE
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
