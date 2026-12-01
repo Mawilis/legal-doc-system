@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS
+ * VERSION: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,13 +13,14 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
+ * CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
+ * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
  * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
  * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION retires the fixed CRM/Operations/Legal task modal in favor of a source-verified in-place full-canvas execution region, with normal document focus/scroll and unchanged EOS commands, revision checks, draft guard and audit readback.
  * CHANGELOG: v1.42.0-MY-WORK-FULL-CANVAS-NAVIGATION provides an explicit return to the canonical Headquarters home from the full My Work application, without changing independently authorized source commands.
  * CHANGELOG: v1.41.0-MY-WORK-READABILITY-AND-HR-HANDOFF improves source-filtered empty state with HR handoff, replaces faded draft actions with legible contrast, and allows full width within the application canvas.
  * CHANGELOG: v1.40.0-HR03-APPROVAL-WORK-DESTINATION routes independently admitted HR approval work to the exact Founder decision identity; source EOS rechecks authorization and no work completion authority changes.
- * CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
+ * CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS closes source tasks back to the actual originating Daily Attention route rather than dropping the principal into a different My Work list; draft/command safeguards remain.
  * CHANGELOG: v1.38.0-ATTENTION-REVERIFIED-SOURCE-KEY routes source-key-only Projects attention handoffs through an independently EOS-verified My Work record before entering the canonical Projects task, never inferring a project ID from a paginated attention result.
  * CHANGELOG: v1.37.0-ROLE-AWARE-CANONICAL-SOURCE-ROUTING opens verified Projects tasks in their source-owned Projects panel. Fixes modal title contrast and duplicate due-date prefix; source commands and IAM remain unchanged.
  * CHANGELOG: v1.36.0-UNIFIED-SOURCE-NEUTRAL-DETAILS applies the shared Projects readiness component to all admitted My Work sources, retiring the remaining duplicate legacy metadata/provenance panel; source-specific completion commands remain governed in EOS.
@@ -186,6 +187,7 @@
  */
 import UnifiedTaskReadiness from './UnifiedTaskReadiness.jsx';
 import UnifiedTaskHeader from './UnifiedTaskHeader.jsx';
+import HrFinanceMyWorkDecision from './HrFinanceMyWorkDecision.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
 import {
@@ -1225,6 +1227,33 @@ export default function MyWorkWorkspace(props = {}) {
                 </section>
               )}
 
+              {selectedItem.source === 'HR' && (
+                (selectedItem.kind === 'HR_FINANCE_BUDGET_DECISION'
+                  && selectedItem.work_item_id.startsWith('FINANCE:BUDGET:'))
+                || (selectedItem.kind === 'HR_FINANCE_OFFER_REVIEW'
+                  && selectedItem.work_item_id.startsWith('FINANCE:OFFER:'))
+              ) && (
+                <HrFinanceMyWorkDecision
+                  key={scopeKey + ':' + selectedItem.source_key}
+                  task={selectedItem}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  scopeKey={scopeKey}
+                  onVerified={async () => {
+                    const currentScope = scopeKey;
+                    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, authUser?.tenantId));
+                    const confirmed = await load({ quiet: true });
+                    if (scopeRef.current !== currentScope || !confirmed
+                      || confirmed.items.some(row => row.source_key === selectedItem.source_key)) {
+                      return false;
+                    }
+                    setSelectedKey(null);
+                    setActionError('');
+                    return true;
+                  }}
+                />
+              )}
+
               {selectedItem.source === 'LEGAL' ? (
                 <section className="min-w-0 space-y-3 border-t border-white/10 pt-4" aria-label="Legal completion evidence">
                   <p className="text-xs text-slate-400">EOS requires source evidence for this Legal completion. My Work cannot create or infer that evidence.</p>
@@ -1798,7 +1827,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS
+ * VERSION: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
