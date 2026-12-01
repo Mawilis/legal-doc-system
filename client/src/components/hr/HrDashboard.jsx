@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION
- * CHANGELOG: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION labels the applicant count as interview-stage candidates, never as created interview sessions.
+ * VERSION: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE
+ * CHANGELOG: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE lifts interview scheduling out of applicant disclosure and advanced reference search, replacing the queue with a focused, source-bound work surface and a return action; authorization, EOS session and role-plan authority are unchanged.
+ * HISTORICAL CHANGELOG: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION labels the applicant count as interview-stage candidates, never as created interview sessions.
  * HISTORICAL CHANGELOG: v2.77.1-HR20-INTERVIEW-PLAN-ONRAMP routes missing approved interview standards to the existing governed interview plan workbench.
  * HISTORICAL CHANGELOG: v2.77.0-HR20-SCREENING-REVIEW-FIRST-ORDER places the decision record and generated assessment before the upload-and-verify action, keeping the stage review in task order.
  * HISTORICAL CHANGELOG: v2.76.2-HR20-SCREENING-API-DOCUMENTATION-LOCK restores precise documentation ownership for independent report composition and provider custody verification.
@@ -2521,6 +2522,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [hiringAdvancedOpen,setHiringAdvancedOpen] = useState(false);
   const [hiringAuditOpen,setHiringAuditOpen] = useState(null);
   const [hiringFocusedCandidate,setHiringFocusedCandidate] = useState(null);
+  const [hiringSchedulerCandidate,setHiringSchedulerCandidate] = useState(null);
   const [hiringWorkFilter,setHiringWorkFilter] = useState('ALL');
   const [hiringExactSearchType,setHiringExactSearchType] = useState('candidate_id');
   const [hiringServerFilters,setHiringServerFilters] = useState({candidate_id:'',requisition_id:''});
@@ -6340,7 +6342,47 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               {!canPrepareHiringCandidate && <p role="status" style={{fontSize:13,fontWeight:650,color:'#86540d'}}>Candidate intake requires HR Manager capacity. Your HR Director capacity remains available for reviews and decisions.</p>}
               {canPrepareHiringCandidate && !hiringHasApprovedRequisition && <p style={{fontSize:13,color:'#405975'}}>An approved recruiting role must be loaded first. Open Headcount &amp; roles to find an approved requisition before adding candidates.</p>}
             </div>}
-            {isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'9px 13px',display:'grid',gap:7}}>
+            {hiringSchedulerCandidate && hiringSchedulerCandidate.scopeKey===tenantScopeKey &&
+              isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 &&
+              (() => {
+                const candidate=hiringLoadedCandidates.find(row=>
+                  row.candidate_id===hiringSchedulerCandidate.candidateId && row.stage==='INTERVIEW');
+                if (!candidate) return <div role="status" style={{padding:18,color:'#173451'}}>
+                  Interview candidate is no longer on the current authorized page.
+                  <button type="button" onClick={()=>setHiringSchedulerCandidate(null)}
+                    style={{marginLeft:12,padding:'8px 12px',border:'1px solid #9aafd0',background:'#fff',color:'#173c70',borderRadius:8}}>Return to applicants</button>
+                </div>;
+                const approvedRole=hiringApprovedRoles.find(role=>role.id===candidate.requisition_id);
+                return <section role="region" aria-label="Focused interview scheduling" data-testid="focused-interview-scheduler"
+                  style={{padding:'12px 16px 20px',display:'grid',gap:12,background:'#f8faff'}}>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',
+                    flexWrap:'wrap',gap:12,borderBottom:'1px solid #dbe2f0',paddingBottom:12}}>
+                    <div style={{display:'grid',gap:4}}>
+                      <span style={{fontSize:12,color:'#6b21a8',WebkitTextFillColor:'#6b21a8',fontWeight:800}}>
+                        People · Hiring · Interview
+                      </span>
+                      <h3 style={{fontSize:19,color:'#173451',WebkitTextFillColor:'#173451',
+                        fontWeight:800,margin:0}}>Schedule · {approvedRole?.title||'Candidate interview'}</h3>
+                      <span style={{fontSize:12,color:'#405975',WebkitTextFillColor:'#405975'}}>
+                        Source-backed interview scheduling · Candidate stage: Interview
+                      </span>
+                    </div>
+                    <button type="button" onClick={()=>setHiringSchedulerCandidate(null)}
+                      style={{minHeight:42,padding:'9px 14px',border:'1px solid #a9bbd3',
+                        background:'#fff',borderRadius:8,color:'#173c70',WebkitTextFillColor:'#173c70',
+                        fontWeight:750}}>Back to applicants</button>
+                  </div>
+                  <HrInterviewOperationsWorkspace
+                    key={'focus:'+tenantScopeKey+':'+candidate.candidate_id}
+                    tenantId={tenantId} principalId={principalId}
+                    scopeKey={tenantScopeKey} candidate={candidate}
+                    onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}
+                    onOpenStandards={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews');}}
+                  />
+                </section>;
+              })()}
+            {(!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey!==tenantScopeKey) &&
+              isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'9px 13px',display:'grid',gap:7}}>
               <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                 <strong style={{fontSize:13,color:'#173451',WebkitTextFillColor:'#173451'}}>Applicant queue</strong>
                 <span role="status" style={{fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>{hiringVisibleCandidates.length} shown{shownDataset.hasMore?' · More applicants available':''}</span>
@@ -6479,7 +6521,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
                       <button type="button" disabled={hiringCommandState.status==='PENDING'}
                         onClick={()=>item.stage==='INTERVIEW'
-                          ? setHiringFocusedCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id})
+                          ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}))
                           : beginHiringCommand('candidateTransition',item)}
                         style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
                           padding:'8px 12px',borderRadius:8,color:'#173c70',
@@ -6528,7 +6570,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {['DECLINED','WITHDRAWN'].includes(item.stage) &&
                       <span role="status" style={{fontSize:12,color:'#991b1b'}}>This application is closed.</span>}
                   </section>}
-                  {dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified && (
+                  {false && dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified && (
                     <HrInterviewOperationsWorkspace
                       key={tenantScopeKey + ':' + item.candidate_id}
                       tenantId={tenantId} principalId={principalId}
@@ -8003,7 +8045,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.77.2-HR20-INTERVIEW-STAGE-NOT-SESSION
+ * VERSION: v2.78.0-HR20-FOCUSED-SCHEDULER-WORKSPACE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
