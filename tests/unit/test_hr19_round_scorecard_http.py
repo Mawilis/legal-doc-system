@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 approved-plan round scorecard HTTP contracts.
-VERSION: v1.0.0-HR19-ROUND-PANEL-PLAN-AUTHORIZATION
+VERSION: v1.1.0-HR19-IMMUTABLE-BOOKING-PLAN-TEST
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Deny non-panel, stale and unapproved interview scoring before custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_round_scorecard_http.py
 COLLABORATION / OWNERSHIP: Interview session HTTP, approved plan and round registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-ROUND-PANEL-PLAN-AUTHORIZATION adds direct post-IAM
+CHANGELOG: v1.1.0-HR19-IMMUTABLE-BOOKING-PLAN-TEST certifies scorer accepts only a plan ID/digest already frozen at scheduled interview booking.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PANEL-PLAN-AUTHORIZATION adds direct post-IAM
     tests for current panel, approved plan, custody and inactive source refusal.
 COMPLIANCE: AGENTS.md; POPIA section 19; employment assessment fairness.
 SECURITY / PRIVACY POSTURE: Synthetic identity and fake private evidence.
@@ -57,6 +57,8 @@ class Session:
                 "starts_at":START.isoformat(),
                 "ends_at":(START+timedelta(minutes=60)).isoformat(),
                 "panel_principal_ids":self.panel,
+                "assessment_plan_id":PLAN,
+                "assessment_plan_fingerprint":"a"*128,
                 "competency_codes":[
                     "role_competence","problem_solving",
                     "communication","professional_conduct",
@@ -219,7 +221,7 @@ def test_unapproved_role_plan_fails_before_private_custody(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr19_round_scorecard_http.py
-# VERSION: v1.0.0-HR19-ROUND-PANEL-PLAN-AUTHORIZATION
+# VERSION: v1.1.0-HR19-IMMUTABLE-BOOKING-PLAN-TEST
 # AUTHORITY BOUNDARY: Source and panel bound before scoring; real IAM separate.
 # TENANT POSTURE: Exact session/requisition/reviewer and source proof.
 # FAIL-CLOSED POSTURE: No stale, foreign, inactive or draft-plan write.
