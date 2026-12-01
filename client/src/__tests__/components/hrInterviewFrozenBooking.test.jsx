@@ -136,8 +136,8 @@ describe('HR19 frozen source-assessment booking',()=>{
       items:[{
         ...sourceRecord,booking:{interview_type:'STRUCTURED',channel:'VIDEO',
           starts_at:'2027-01-10T09:00:00Z',ends_at:'2027-01-10T10:00:00Z',
-          panel_principal_ids:['manager-A'],competency_codes:['role_competence']},
-        status:'SCHEDULED',
+          panel_principal_ids:['assigned-other'],competency_codes:['role_competence']},
+        status:'CONFIRMED',
       }],total:1,limit:20,offset:0,hasMore:false,
     });
     service.getHiringInterviewCalendarEvents.mockResolvedValue({
@@ -159,8 +159,8 @@ describe('HR19 frozen source-assessment booking',()=>{
       items:[{
         ...sourceRecord,booking:{interview_type:'STRUCTURED',channel:'VIDEO',
           starts_at:'2027-01-10T09:00:00Z',ends_at:'2027-01-10T10:00:00Z',
-          panel_principal_ids:['manager-A'],competency_codes:['role_competence']},
-        status:'SCHEDULED',
+          panel_principal_ids:['assigned-other'],competency_codes:['role_competence']},
+        status:'CONFIRMED',
       }],total:1,limit:20,offset:0,hasMore:false,
     });
     service.getHiringInterviewCalendarEvents.mockRejectedValue({response:{status:403}});
