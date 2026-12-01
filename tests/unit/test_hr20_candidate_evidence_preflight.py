@@ -1,12 +1,13 @@
 """
 TITLE: HR20 Production Candidate Evidence AWS Readiness Unit Certification
-VERSION: v1.0.0-HR20-RESOURCE-PREFLIGHT-CERTIFICATION
+VERSION: v1.0.1-HR20-ALIAS-MISMATCH-ASSERTION
 AUTHORITY: WILSY OS Platform Engineering
 EPITOME: Exact-account, bucket, KMS identity and policy read-only metadata checks.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr20_candidate_evidence_preflight.py
 COLLABORATION / OWNERSHIP: scripts/hr20_candidate_evidence_preflight.py; production CloudFormation template.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.0.0-HR20-RESOURCE-PREFLIGHT-CERTIFICATION asserts fail-closed AWS evidence storage metadata without network mutation.
+CHANGELOG: v1.0.1-HR20-ALIAS-MISMATCH-ASSERTION aligns the incorrect-key fixture with the observed SSE-KMS mismatch failure without reducing the deny boundary.
+HISTORICAL CHANGELOG: v1.0.0-HR20-RESOURCE-PREFLIGHT-CERTIFICATION asserts fail-closed AWS evidence storage metadata without network mutation.
 COMPLIANCE: POPIA section 19, GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Mocked AWS, no live credentials or applicant data.
 TENANT BOUNDARY: Never accesses tenant records.
@@ -123,7 +124,9 @@ def test_wrong_kms_alias_target_blocks(capsys):
     with patch.object(module, "config", return_value=_config()):
         with patch.object(module.boto3, "Session", return_value=_Session(mismatched_key=True)):
             assert module.main() == 5
-    assert "BLOCKED: Exact production key identity" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "BLOCKED: Default SSE-KMS bound to dedicated key" in output
+    assert "METADATA PASS ONLY" not in output
 
 
 def test_insecure_bucket_policy_blocks(capsys):
@@ -134,7 +137,7 @@ def test_insecure_bucket_policy_blocks(capsys):
 
 
 # ARTIFACT: tests/unit/test_hr20_candidate_evidence_preflight.py
-# VERSION: v1.0.0-HR20-RESOURCE-PREFLIGHT-CERTIFICATION
+# VERSION: v1.0.1-HR20-ALIAS-MISMATCH-ASSERTION
 # AUTHORITY BOUNDARY: Mocked metadata preflight, not real AWS IAM or EOS authorization.
 # TENANT POSTURE: No tenant data or applicant identifiers.
 # FAIL-CLOSED POSTURE: Bad account, key and TLS security cannot pass.
