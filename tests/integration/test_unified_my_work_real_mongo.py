@@ -1,17 +1,18 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT
+VERSION: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
-CERTIFICATION / UPDATE DATE: 2026-11-17.
-CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT explicitly excludes independently IAM-gated Organization approvals from Operations-only My Work HTTP fixture without weakening live source authorization.
-CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT explicitly
+CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
+HISTORICAL CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT explicitly excludes independently IAM-gated Organization approvals from Operations-only My Work HTTP fixture without weakening live source authorization.
+CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST explicitly
            disables independently gated Projects IAM in the Operations-only
            synthetic HTTP fixture, preserving real Projects source admission
            for authenticated participants in the separate route certificate.
-CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT gives the synthetic
+CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST gives the synthetic
            source-integration subscription both legal.core and crm.core
            because the fixture creates real CRM tasks. It does not alter
            canonical customer or Founder records or weaken IAM.
@@ -252,6 +253,7 @@ def test_authenticated_my_work_http_reads_real_operations_queue_inside_owner_tra
     app.dependency_overrides[my_work._OFFER_SUBMIT] = lambda: None
     app.dependency_overrides[my_work._OFFER_DECIDE] = lambda: None
     app.dependency_overrides[my_work._OFFER_SEND] = lambda: None
+    app.dependency_overrides[my_work._FINANCE_REVIEW] = lambda: None
     app.dependency_overrides[my_work._ORGANIZATION_READ] = lambda: None
     app.dependency_overrides[my_work._ORGANIZATION_DECIDE] = lambda: None
 
@@ -747,7 +749,7 @@ def test_legal_partner_my_work_reads_live_assigned_legal_work_from_replica_set(
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT
+# VERSION: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
