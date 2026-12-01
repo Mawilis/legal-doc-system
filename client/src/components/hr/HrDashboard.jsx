@@ -6476,6 +6476,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       key={tenantScopeKey + ':' + item.candidate_id}
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item}
+                      onRecordScorecard={()=>beginHiringCommand('candidateScorecard',item)}
                     />
                   )}
                   {dossierOpen && ['INTERVIEW','REFERENCE_CHECK'].includes(item.stage) && hiringCandidatesVerified && (
