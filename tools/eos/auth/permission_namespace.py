@@ -5,15 +5,16 @@ EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-17
+CHANGELOG: v1.67.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
 CHANGELOG: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION adds a dedicated nonpossessory canonical employer permission for independent corporate evidence review, without assigning it to the Founder.
 CHANGELOG: v1.67.0-FOUNDER-CORPORATE-EVIDENCE-PERMISSIONS adds bounded read/upload rights for private Founder CIPC evidence, not corporate identity proof or employment admission.
-CHANGELOG: v1.66.1-ORGANIZATION-CONFIDENTIAL-READ gives draft and submitted organization records a dedicated tenant/platform-employer read permission; directory visibility is no longer sufficient to inspect staffing proposals.
-CHANGELOG: v1.66.1-ORGANIZATION-CONFIDENTIAL-READ defines exact tenant and canonical platform-employer organization create/decide metadata only, without granting possession, admission, financial execution or bypass authority.
-CHANGELOG: v1.66.1-ORGANIZATION-CONFIDENTIAL-READ adds separate own-tenant,
+CHANGELOG: v1.67.0-HR18-OFFER-FINANCE-PERMISSIONS gives draft and submitted organization records a dedicated tenant/platform-employer read permission; directory visibility is no longer sufficient to inspect staffing proposals.
+CHANGELOG: v1.67.0-HR18-OFFER-FINANCE-PERMISSIONS defines exact tenant and canonical platform-employer organization create/decide metadata only, without granting possession, admission, financial execution or bypass authority.
+CHANGELOG: v1.67.0-HR18-OFFER-FINANCE-PERMISSIONS adds separate own-tenant,
 project-record-gated reader and contributor permission metadata. Neither
 implies project-owner scope, participant possession, employee admission,
 financial authority or access without current authenticated IAM.
-CHANGELOG: v1.66.1-ORGANIZATION-CONFIDENTIAL-READ defines a separate own-tenant
+CHANGELOG: v1.67.0-HR18-OFFER-FINANCE-PERMISSIONS defines a separate own-tenant
            CRM task-edit permission; metadata alone grants no assignment,
            entitlement, command, transaction or cross-tenant access.
 CHANGELOG: v1.63.0-PROJECT-PERMISSION-VOCABULARY — Preserves exact permission namespace semantics.
@@ -285,7 +286,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.66.1-ORGANIZATION-CONFIDENTIAL-READ"
+VERSION = "v1.67.0-HR18-OFFER-FINANCE-PERMISSIONS"
 
 
 class PermissionDisposition(StrEnum):
@@ -350,6 +351,9 @@ _PERMISSIONS: Final = MappingProxyType(
         "hr:hiring_candidate:read": _meta("hr:hiring_candidate:read", "TENANT", "TENANT", "read own-tenant candidate lifecycle evidence", tenant=True),
         "hr:hiring_candidate:create": _meta("hr:hiring_candidate:create", "TENANT", "TENANT", "create own-tenant candidate applications", tenant=True),
         "hr:hiring_candidate:transition": _meta("hr:hiring_candidate:transition", "TENANT", "TENANT", "advance own-tenant candidate lifecycle with evidence", tenant=True),
+        "hr:offer_budget:prepare": _meta("hr:offer_budget:prepare", "TENANT", "TENANT", "prepare own-tenant employer budget allocation proposals only", tenant=True),
+        "hr:offer_budget:authorize": _meta("hr:offer_budget:authorize", "TENANT", "TENANT", "independently authorize own-tenant employer hiring budget after source checks", tenant=True),
+        "hr:offer_finance:review": _meta("hr:offer_finance:review", "TENANT", "TENANT", "independently review own-tenant offer affordability and delegated expenditure", tenant=True),
         "hr:hiring_offer:read": _meta("hr:hiring_offer:read", "TENANT", "TENANT", "read own-tenant employment offer evidence", tenant=True),
         "hr:hiring_offer:create": _meta("hr:hiring_offer:create", "TENANT", "TENANT", "prepare own-tenant employment offers", tenant=True),
         "hr:hiring_offer:submit": _meta("hr:hiring_offer:submit", "TENANT", "TENANT", "submit own-tenant offers for independent approval", tenant=True),
