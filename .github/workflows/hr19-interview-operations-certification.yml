@@ -1,12 +1,12 @@
 # TITLE: WILSY HR19 Interview Operations Exact-Head Certification
-# VERSION: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT
+# VERSION: v1.3.0-HR19-REVIEWER-AUTHORITY-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
 #   and certify the exact mounted hiring client with production Vite build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
 # COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT starts a MongoDB replica set and requires persisted HR19 replay, CAS, rollback, and UTC readback.\n# HISTORICAL CHANGELOG: v1.1.0-HR19-AUTHENTICATED-POST-GATE-TEST adds direct post-IAM completion and panel-authority denial regressions.\n# HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE adds exact-head
+# CHANGELOG: v1.3.0-HR19-REVIEWER-AUTHORITY-CERT includes exact-tenant panel IAM, invitation source compile and read-only authority denial tests.\n# HISTORICAL CHANGELOG: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT starts a MongoDB replica set and requires persisted HR19 replay, CAS, rollback, and UTC readback.\n# HISTORICAL CHANGELOG: v1.1.0-HR19-AUTHENTICATED-POST-GATE-TEST adds direct post-IAM completion and panel-authority denial regressions.\n# HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-PYTHON-CLIENT-GATE adds exact-head
 #   Python compile and contract tests plus locked client production build.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 # SECURITY / PRIVACY POSTURE: Synthetic identities; no live tenant/PDF/candidate data.
@@ -21,10 +21,13 @@ on:
       - eos/hr19-interview-operations-forensic-20261201
     paths:
       - tools/eos/api/interview_session_router.py
+      - tools/eos/saas/hr/interview_panel_authority.py
+      - tools/eos/saas/hr/interview_invitation_outbox.py
       - tools/eos/api/hiring_lifecycle_router.py
       - tools/eos/saas/hr/interview_session_registry.py
       - tests/unit/test_hr19_interview_session_registry.py
       - tests/unit/test_hr19_interview_http.py
+      - tests/unit/test_hr19_interview_panel_authority.py
       - tests/integration/test_hr19_interview_sessions_real_mongo.py
       - client/src/components/hr/HrDashboard.jsx
       - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
@@ -33,10 +36,13 @@ on:
   pull_request:
     paths:
       - tools/eos/api/interview_session_router.py
+      - tools/eos/saas/hr/interview_panel_authority.py
+      - tools/eos/saas/hr/interview_invitation_outbox.py
       - tools/eos/api/hiring_lifecycle_router.py
       - tools/eos/saas/hr/interview_session_registry.py
       - tests/unit/test_hr19_interview_session_registry.py
       - tests/unit/test_hr19_interview_http.py
+      - tests/unit/test_hr19_interview_panel_authority.py
       - tests/integration/test_hr19_interview_sessions_real_mongo.py
       - client/src/components/hr/HrDashboard.jsx
       - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
@@ -84,12 +90,15 @@ jobs:
           python -m py_compile \
             tools/eos/saas/hr/interview_session_registry.py \
             tools/eos/api/interview_session_router.py \
+            tools/eos/saas/hr/interview_panel_authority.py \
+            tools/eos/saas/hr/interview_invitation_outbox.py \
             tools/eos/api/hiring_lifecycle_router.py \
             tests/unit/test_hr19_interview_session_registry.py \
             tests/unit/test_hr19_interview_http.py \
+            tests/unit/test_hr19_interview_panel_authority.py \
             tests/integration/test_hr19_interview_sessions_real_mongo.py
       - name: Run deterministic interview registry contracts
-        run: python -m pytest -q tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/integration/test_hr19_interview_sessions_real_mongo.py
+        run: python -m pytest -q tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_interview_panel_authority.py tests/integration/test_hr19_interview_sessions_real_mongo.py
 
   interview-client:
     name: Interview task-first production client build
@@ -111,7 +120,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
-# VERSION: v1.2.0-HR19-REAL-MONGO-TRANSACTION-CERT
+# VERSION: v1.3.0-HR19-REVIEWER-AUTHORITY-CERT
 # AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
 # TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
 # FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
