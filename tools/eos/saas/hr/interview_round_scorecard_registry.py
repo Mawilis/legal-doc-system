@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS immutable interview-round scorecard registry.
-VERSION: v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS
+VERSION: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Store one independently verified reviewer rubric per exact interview
     round and approved versioned job-specific scoring policy.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Interview HTTP router, approved assessment plans,
     source interview sessions, KMS-backed applicant evidence and reviewer IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS creates exact interview
+CHANGELOG: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF validates every scorecard against its immutable command event on read, page and replay, refusing orphaned or altered source rows.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS creates exact interview
     identity, plan digest, immutable score event, protected evidence reference
     and idempotent tenant-first Mongo persistence without modifying legacy V1.
 COMPLIANCE: AGENTS.md; POPIA section 19; Employment Equity Act, WCAG 2.2 AA.
@@ -37,7 +37,7 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     COMPETENCIES, InterviewPlanError,
 )
 
-VERSION = "v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS"
+VERSION = "v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF"
 SCHEMA = "wilsy.hr.interview_round_scorecard.v2"
 COLLECTION = "wilsy_hr_interview_round_scorecards"
 EVENT_COLLECTION = "wilsy_hr_interview_round_scorecard_events"
@@ -243,7 +243,7 @@ class InterviewRoundScorecardRegistry:
                 )
                 if current is None or current.get("fingerprint") != prior.get("fingerprint"):
                     raise InterviewRoundScorecardError("INTERVIEW_ROUND_REPLAY_SOURCE_MISSING")
-                return _public(current)
+                return self._prove_event(current, session)
             identifier = "IRS-" + secrets.token_hex(16).upper()
             now = _clock()
             row = {
@@ -263,13 +263,30 @@ class InterviewRoundScorecardRegistry:
                 "fingerprint": row["fingerprint"], "action": "ROUND_SCORECARD_RECORDED",
                 "occurred_at": now, "schema": SCHEMA,
             }, session=session)
-            return _public(row)
+            return self._prove_event(row, session)
         except InterviewRoundScorecardError:
             raise
         except DuplicateKeyError as error:
             raise InterviewRoundScorecardConflict("INTERVIEW_ROUND_REVIEWER_ALREADY_SCORED") from error
         except PyMongoError as error:
             raise InterviewRoundScorecardError("INTERVIEW_ROUND_WRITE_UNAVAILABLE") from error
+
+    def _prove_event(self, row: Mapping[str, object], session: object) -> dict[str, object]:
+        """Require corresponding immutable command-event receipt for each score read."""
+        verified = _public(row)
+        event = self.events.find_one({
+            "tenant_id": verified["tenant_id"],
+            "scorecard_id": verified["scorecard_id"],
+        }, session=session)
+        if (event is None
+            or event.get("action") != "ROUND_SCORECARD_RECORDED"
+            or event.get("fingerprint") != verified["fingerprint"]
+            or event.get("candidate_id") != verified["candidate_id"]
+            or event.get("interview_id") != verified["interview_id"]
+            or event.get("interview_revision") != verified["interview_revision"]
+            or event.get("reviewer_principal_id") != verified["reviewer_principal_id"]):
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_EVENT_PROOF_INVALID")
+        return verified
 
     def get(
         self, *, tenant_id: str, candidate_id: str,
@@ -288,7 +305,7 @@ class InterviewRoundScorecardRegistry:
             }, session=session)
             if row is None:
                 raise InterviewRoundScorecardNotFound("INTERVIEW_ROUND_SCORECARD_NOT_FOUND")
-            return _public(row)
+            return self._prove_event(row, session)
         except InterviewRoundScorecardError:
             raise
         except PyMongoError as error:
@@ -310,7 +327,7 @@ class InterviewRoundScorecardRegistry:
             rows = self.records.find(predicate, {"_id": False}, session=session).sort([
                 ("created_at", DESCENDING), ("scorecard_id", ASCENDING),
             ]).skip(offset).limit(limit)
-            items = [_public(row) for row in rows]
+            items = [self._prove_event(row, session) for row in rows]
             return {
                 "items": items, "total": total, "limit": limit,
                 "offset": offset, "hasMore": offset+len(items) < total,
@@ -322,7 +339,7 @@ class InterviewRoundScorecardRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_round_scorecard_registry.py
-# VERSION: v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS
+# VERSION: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF
 # AUTHORITY BOUNDARY: Only caller-authorized, approved-plan panel assessments.
 # TENANT POSTURE: Exact tenant+interview+revision reviewer uniqueness and events.
 # FAIL-CLOSED POSTURE: No unapproved rubric, counterfeit score or inferred hire.
