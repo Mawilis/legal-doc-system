@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK
+VERSION: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -15,8 +15,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/un
 COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
-CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK adds only separately IAM-admitted, verified source-graph approval rows to existing HR My Work; no independent command or fabricated assignee edge.
+CERTIFICATION / UPDATE DATE: 2026-12-01
+CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
+HISTORICAL CHANGELOG: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK adds only separately IAM-admitted, verified source-graph approval rows to existing HR My Work; no independent command or fabricated assignee edge.
 CHANGELOG: v1.7.0-EXACT-PROJECT-ATTENTION-ADMISSION admits Project work only
            through independent participant:read IAM and one EOS source-owned
            transaction; no Founder shortcut or fabricated task completion.
@@ -94,6 +95,7 @@ from tools.eos.api.project_attention_source import read_project_attention
 from tools.eos.api import legal_operations_router as legal_source
 from tools.eos.api import headcount_requisition_router as headcount_source
 from tools.eos.api import hiring_lifecycle_router as hiring_source
+from tools.eos.api import offer_finance_router as finance_source
 from tools.eos.api import hr_approval_work_graph as approval_graph_source
 from tools.eos.kernel.db import get_database
 from tools.eos.api import owner_commercial_workspace_router as crm_source
@@ -159,6 +161,10 @@ _OFFER_SEND = OptionalTenantAuthorization(
     "hr:hiring_offer:send", "hr_hiring_offer_send",
     platform_employer_permission_id="platform_employer:hiring_offer:send",
     platform_employer_operation="platform_employer_hiring_offer_send",
+)
+
+_FINANCE_REVIEW = OptionalTenantAuthorization(
+    "hr:offer_finance:review", "hr_offer_finance_review",
 )
 
 _TRANSPORT_FAILURE_TYPES = (
@@ -348,6 +354,7 @@ def _read_hr(
     offer_send: TenantAuthorizationContext | None,
     organization_read: TenantAuthorizationContext | None = None,
     organization_decide: TenantAuthorizationContext | None = None,
+    finance_review: TenantAuthorizationContext | None = None,
 ) -> dict[str, Any] | None:
     """Read only safe HR action projections after independent IAM admission.
 
@@ -409,6 +416,31 @@ def _read_hr(
                     "source_verified": True,
                     "critical_gate": False, "critical_gate_evidence_ref": None,
                 },
+            })
+    if finance_review is not None:
+        admitted = True
+        if finance_review.tenant_id != tenant_id or finance_review.identity.identity_id != principal_id:
+            raise HTTPException(403, "MY_WORK_FINANCE_AUTHORITY_MISMATCH")
+        queue = finance_source.finance_work_queue(
+            limit=100, offset=0, context=finance_review,
+        )
+        if queue.get("tenant_id") != tenant_id or queue.get("source") != "EOS_OFFER_FINANCE_AUTHORITY":
+            raise HTTPException(503, "MY_WORK_FINANCE_PROVENANCE_INVALID")
+        if queue.get("hasMore"):
+            raise HTTPException(503, "MY_WORK_FINANCE_QUEUE_INCOMPLETE")
+        for row in queue["items"]:
+            if not isinstance(row, dict) or row.get("status") != "PENDING_ACTION":
+                raise HTTPException(503, "MY_WORK_FINANCE_ITEM_INVALID")
+            items.append({
+                "tenant_id": tenant_id,
+                "work_item_id": row["work_item_id"],
+                "title": row["next_action"],
+                "status": row["status"],
+                "priority": row["priority"],
+                "kind": row["kind"],
+                "due_at": row["due_at"],
+                "revision": row["revision"],
+                "owner_principal_id": principal_id,
             })
     return {"tenant_id": tenant_id, "items": items} if admitted else None
 
@@ -509,6 +541,7 @@ async def read_my_work(
     offer_submit_context: TenantAuthorizationContext | None = Depends(_OFFER_SUBMIT),
     offer_decide_context: TenantAuthorizationContext | None = Depends(_OFFER_DECIDE),
     offer_send_context: TenantAuthorizationContext | None = Depends(_OFFER_SEND),
+    finance_review_context: TenantAuthorizationContext | None = Depends(_FINANCE_REVIEW),
     organization_read_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_READ),
     organization_decide_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_DECIDE),
 ) -> dict[str, Any]:
@@ -536,6 +569,7 @@ async def read_my_work(
         offer_submit_context,
         offer_decide_context,
         offer_send_context,
+        finance_review_context,
         organization_read_context,
         organization_decide_context,
     )
@@ -580,6 +614,7 @@ async def read_my_work(
             ),
         ))
     if (headcount_read_context is not None or offer_read_context is not None
+            or finance_review_context is not None
             or (organization_read_context is not None and organization_decide_context is not None)):
         source_reads.append((
             "HR",
@@ -595,6 +630,7 @@ async def read_my_work(
                 offer_send=offer_send_context,
                 organization_read=organization_read_context,
                 organization_decide=organization_decide_context,
+                finance_review=finance_review_context,
             ),
         ))
 
@@ -655,7 +691,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK
+# VERSION: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.

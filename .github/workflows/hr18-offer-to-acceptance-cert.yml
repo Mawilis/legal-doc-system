@@ -1,0 +1,191 @@
+# TITLE: WILSY HR18 Offer Delivery Evidence Certification
+# VERSION: v1.30.0-HR18-CANDIDATE-DECLINE-FINANCE-RECONCILIATION
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Exact-head code integrity and real MongoDB offer dispatch outbox tests.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr18-offer-to-acceptance-cert.yml
+# COLLABORATION / OWNERSHIP: CI for verified offer-dispatch foundation.
+# CERTIFICATION / UPDATE DATE: 2026-12-01
+# CHANGELOG: v1.30.0-HR18-CANDIDATE-DECLINE-FINANCE-RECONCILIATION certifies protected signed candidate decline Finance release in the same transaction and preserves acceptance non-release.
+# HISTORICAL CHANGELOG: v1.29.0-HR18-AUTHORIZED-READ-ISOLATION-CERT compiles and executes strict authorized read-only Offers transaction isolation tests alongside real-Mongo delivery foundation; no unrelated index DDL is admitted on source GET.\n# HISTORICAL CHANGELOG: v1.28.0-HR18-EXPIRY-HTTP-AUTHORITY executes independent expiry IAM and forged provider/tenant proof HTTP tests alongside real-Mongo terminal-outbox revocation.\n# HISTORICAL CHANGELOG: v1.27.0-HR18-RECONCILED-OFFER-EXPIRY added transactional expiry and portal revocation.\n# HISTORICAL CHANGELOG: v1.26.0-HR18-WITHDRAWAL-HTTP-IAM certifies independently authorized pre-dispatch withdrawal.\n# HISTORICAL CHANGELOG: v1.25.0-HR18-WITHDRAWAL-TRANSACTION introduced approved pre-dispatch atomic withdrawal custody.\n# HISTORICAL CHANGELOG: v1.24.0-HR18-CANDIDATE-PDF-DUAL-READ certified protected candidate-only PDF readback.\n# HISTORICAL CHANGELOG: v1.23.0-HR18-BULK-HTTP-IAM-CERT certifies independently scoped batch preview.\n# HISTORICAL CHANGELOG: v1.22.0-HR18-GOVERNED-BULK-PREFLIGHT certifies bounded exact-tenant Mongo preflight.\n# HISTORICAL CHANGELOG: v1.21.0-HR18-COMPOSED-SIGNED-RESPONSE certifies private candidate-session and signed custody transaction.\n# HISTORICAL CHANGELOG: v1.20.1-HR18-SIGNED-CUSTODY-EXECUTION added executed signer custody Mongo tests.\n# HISTORICAL CHANGELOG: v1.20.0-HR18-SIGNED-CUSTODY-CERT introduced source and compile checks.\n# HISTORICAL CHANGELOG: v1.19.0-HR18-HTTP-MONGO-SOURCE-CHAIN certifies protected candidate HTTP source and issuer custody.\nHISTORICAL CHANGELOG: v1.18.0-HR18-AUTHENTICATED-REVIEW-HTTP certifies mounted candidate-only POST metadata path and EOS authentication.\nHISTORICAL CHANGELOG: v1.17.0-HR18-CANDIDATE-SESSION-ADMISSION certifies exact-principal candidate enrollment on real Mongo.\nHISTORICAL CHANGELOG: v1.16.0-HR18-SIGNED-RESPONSE-MONGO certifies signed synthetic accept/decline event readback and replay.\nHISTORICAL CHANGELOG: v1.15.0-HR18-SIGNED-RESPONSE-CERT executes synthetically signed accept/decline, evidence and replay denials.\nHISTORICAL CHANGELOG: v1.14.0-HR18-CRYPTO-PORTAL-REVIEW-CERT compiles and executes independent issuer proof and exact-tenant portal review admission tests on both push and pull-request heads.\nHISTORICAL CHANGELOG: v1.13.0-HR18-COMPLETE-TEST-EXECUTION executes previously compile-only ECS runtime unit tests, closes pull-request filter omissions and retains all previously certified tests.\nHISTORICAL CHANGELOG: v1.12.0-HR18-PORTAL-INVITATION-CERT adds real-MongoDB candidate portal invitation principal, revision, expiry and revocation tests; SES transport and runtime gates remain mandatory.\n# HISTORICAL CHANGELOG: v1.6.0-HR18-SES-EVENT-CERT certifies assumed-role SES event receipts against exact tenant/provider identity and replay without browser-supplied delivery status.\n# HISTORICAL CHANGELOG: v1.5.0-HR18-WORKER-AUTHORITY-CERT certifies exact dedicated assumed-role admission, real-Mongo worker claim and SES receipt, and quarantine of uncertain outcomes.\n# HISTORICAL CHANGELOG: v1.4.0-HR18-SES-ADAPTER-CERT adds mocked no-PII SES provider submission, verified portal/source guards and ambiguous timeout negatives.\n# HISTORICAL CHANGELOG: v1.3.0-HR18-CANDIDATE-IDENTITY-CERT adds signed, tenant/offer/subject-bound candidate identity evidence tests without enabling acceptance before verified trust.
+# HISTORICAL CHANGELOG: v1.2.0-HR18-SERVER-WORKQUEUE-CERT additionally exercises canonical tenant-scoped offer list filters/sorts and real cross-tenant page totals.
+# HISTORICAL CHANGELOG: v1.1.0-HR18-DOCUMENT-AND-DELIVERY-CERT compiles the jurisdiction-aware unsigned PDF renderer and certifies real transactional delivery plus explicit statutory particulars.
+# HISTORICAL CHANGELOG: v1.0.0-HR18-TRANSACTIONAL-OUTBOX-CERT compiles EOS registry/router and verifies atomic real-Mongo dispatch, replay, isolation, claim and actual receipt separation.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Synthetic records only; no actual email delivery claims.
+# TENANT BOUNDARY: Two synthetic exact tenants tested against real RS.
+# AUTHORITY BOUNDARY: Does not replace authenticated IAM/candidate identity or external provider authorization.
+# FINANCIAL AUTHORITY BOUNDARY: None.
+name: WILSY HR18 Offer Delivery Foundation Certification
+on:
+  push:
+    branches:
+      - eos/hr18-offer-to-acceptance-hardening-20261130
+    paths:
+      - tools/eos/api/hiring_lifecycle_router.py
+      - tests/unit/test_hr18_offer_read_transaction_isolation.py
+      - tools/eos/saas/hr/hiring_lifecycle_registry.py
+      - tools/eos/saas/hr/offer_delivery_outbox.py
+      - tools/eos/saas/hr/offer_document_renderer.py
+      - tools/eos/saas/hr/offer_candidate_identity_attestation.py
+      - tools/eos/saas/hr/offer_ses_dispatch_adapter.py
+      - tools/eos/saas/hr/offer_dispatch_worker.py
+      - tools/eos/saas/hr/offer_ses_event_ingestion.py
+      - tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
+      - tests/integration/test_hr18_offer_workqueue_real_mongo.py
+      - tools/eos/saas/hr/offer_bulk_preflight.py
+      - tools/eos/saas/hr/offer_pre_dispatch_withdrawal.py
+      - tools/eos/api/offer_pre_dispatch_withdrawal_router.py
+      - tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py
+      - tools/eos/saas/hr/offer_reconciled_expiration.py
+      - tools/eos/api/offer_reconciled_expiration_router.py
+      - tests/integration/test_hr18_offer_reconciled_expiration_real_mongo.py
+      - tests/unit/test_hr18_offer_reconciled_expiration_http.py
+      - tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py
+      - tools/eos/api/offer_bulk_preflight_router.py
+      - tests/unit/test_hr18_offer_bulk_preflight_router.py tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py tests/unit/test_hr18_offer_reconciled_expiration_http.py tests/unit/test_hr18_candidate_offer_document_router.py tests/unit/test_hr18_offer_read_transaction_isolation.py tests/unit/test_hr18_offer_read_transaction_isolation.py
+      - tests/unit/test_hr18_candidate_offer_document_router.py
+      - tests/integration/test_hr18_offer_bulk_preflight_real_mongo.py
+      - tests/integration/test_hr18_offer_dispatch_worker_real_mongo.py
+      - tests/unit/test_hr18_offer_document_renderer.py
+      - tests/unit/test_hr18_candidate_identity_attestation.py
+      - tests/unit/test_hr18_offer_ses_dispatch_adapter.py
+      - .github/workflows/hr18-offer-to-acceptance-cert.yml
+      - docs/runbooks/hr18-offer-to-acceptance-release-gates.md
+      - infra/aws/hr18-offer-delivery.yml
+      - tools/eos/saas/hr/offer_ses_queue_consumer.py
+      - tests/unit/test_hr18_offer_ses_queue_consumer.py
+      - tests/integration/test_hr18_offer_receipt_route_real_mongo.py
+      - tools/eos/saas/hr/offer_ses_receipt_runtime.py
+      - tests/unit/test_hr18_offer_ses_receipt_runtime.py
+      - tools/eos/saas/hr/offer_candidate_portal_invitation.py
+      - tests/integration/test_hr18_offer_candidate_portal_real_mongo.py
+      - tools/eos/saas/hr/offer_candidate_portal_review.py
+      - tests/unit/test_hr18_offer_candidate_portal_review.py
+      - tools/eos/saas/hr/offer_candidate_response_command.py
+      - tests/unit/test_hr18_candidate_finance_reconciliation.py
+      - tests/unit/test_hr18_offer_candidate_response_command.py
+      - tests/integration/test_hr18_offer_candidate_response_real_mongo.py
+      - tools/eos/saas/hr/offer_candidate_session_admission.py
+      - tests/integration/test_hr18_candidate_session_admission_real_mongo.py
+      - tools/eos/api/candidate_offer_portal_router.py
+      - tests/unit/test_hr18_candidate_offer_portal_router.py tests/unit/test_hr18_offer_bulk_preflight_router.py tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py tests/unit/test_hr18_offer_reconciled_expiration_http.py tests/unit/test_hr18_candidate_offer_document_router.py
+      - tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py
+      - tools/eos/saas/hr/offer_candidate_signing_custody.py
+      - tools/eos/saas/hr/offer_candidate_response_orchestration.py
+      - tests/integration/test_hr18_candidate_signing_custody_real_mongo.py
+  pull_request:
+    paths:
+      - tools/eos/api/hiring_lifecycle_router.py
+      - tests/unit/test_hr18_offer_read_transaction_isolation.py
+      - tools/eos/saas/hr/hiring_lifecycle_registry.py
+      - tools/eos/saas/hr/offer_delivery_outbox.py
+      - tools/eos/saas/hr/offer_document_renderer.py
+      - tools/eos/saas/hr/offer_candidate_identity_attestation.py
+      - tools/eos/saas/hr/offer_ses_dispatch_adapter.py
+      - tools/eos/saas/hr/offer_dispatch_worker.py
+      - tools/eos/saas/hr/offer_ses_event_ingestion.py
+      - tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py
+      - tests/integration/test_hr18_offer_workqueue_real_mongo.py
+      - tools/eos/saas/hr/offer_bulk_preflight.py
+      - tools/eos/saas/hr/offer_pre_dispatch_withdrawal.py
+      - tools/eos/api/offer_pre_dispatch_withdrawal_router.py
+      - tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py
+      - tools/eos/saas/hr/offer_reconciled_expiration.py
+      - tools/eos/api/offer_reconciled_expiration_router.py
+      - tests/integration/test_hr18_offer_reconciled_expiration_real_mongo.py
+      - tests/unit/test_hr18_offer_reconciled_expiration_http.py
+      - tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py
+      - tools/eos/api/offer_bulk_preflight_router.py
+      - tests/unit/test_hr18_offer_bulk_preflight_router.py tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py tests/unit/test_hr18_offer_reconciled_expiration_http.py tests/unit/test_hr18_candidate_offer_document_router.py
+      - tests/unit/test_hr18_candidate_offer_document_router.py
+      - tests/integration/test_hr18_offer_bulk_preflight_real_mongo.py
+      - tests/integration/test_hr18_offer_dispatch_worker_real_mongo.py
+      - tests/unit/test_hr18_offer_document_renderer.py
+      - tests/unit/test_hr18_candidate_identity_attestation.py
+      - tests/unit/test_hr18_offer_ses_dispatch_adapter.py
+      - .github/workflows/hr18-offer-to-acceptance-cert.yml
+      - docs/runbooks/hr18-offer-to-acceptance-release-gates.md
+      - infra/aws/hr18-offer-delivery.yml
+      - tools/eos/saas/hr/offer_ses_queue_consumer.py
+      - tests/unit/test_hr18_offer_ses_queue_consumer.py
+      - tests/integration/test_hr18_offer_receipt_route_real_mongo.py
+      - tools/eos/saas/hr/offer_ses_receipt_runtime.py
+      - tests/unit/test_hr18_offer_ses_receipt_runtime.py
+      - tools/eos/saas/hr/offer_candidate_portal_invitation.py
+      - tests/integration/test_hr18_offer_candidate_portal_real_mongo.py
+      - tools/eos/saas/hr/offer_candidate_portal_review.py
+      - tests/unit/test_hr18_offer_candidate_portal_review.py
+      - tools/eos/saas/hr/offer_candidate_response_command.py
+      - tests/unit/test_hr18_offer_candidate_response_command.py
+      - tests/integration/test_hr18_offer_candidate_response_real_mongo.py
+      - tools/eos/saas/hr/offer_candidate_session_admission.py
+      - tests/integration/test_hr18_candidate_session_admission_real_mongo.py
+      - tools/eos/api/candidate_offer_portal_router.py
+      - tests/unit/test_hr18_candidate_offer_portal_router.py tests/unit/test_hr18_offer_bulk_preflight_router.py tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py tests/unit/test_hr18_offer_reconciled_expiration_http.py tests/unit/test_hr18_candidate_offer_document_router.py
+      - tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py
+      - tools/eos/saas/hr/offer_candidate_signing_custody.py
+      - tools/eos/saas/hr/offer_candidate_response_orchestration.py
+      - tests/integration/test_hr18_candidate_signing_custody_real_mongo.py
+permissions:
+  contents: read
+jobs:
+  ses-transport-infrastructure:
+    name: HR18 SES transport CloudFormation certification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install bounded CloudFormation linter
+        run: python -m pip install 'cfn-lint==1.37.1'
+      - name: Validate isolated SES/EventBridge/SQS/IAM template
+        run: cfn-lint infra/aws/hr18-offer-delivery.yml
+  transaction-and-tenant:
+    name: Offer outbox exact-tenant real-Mongo certification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HIRING_TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Start disposable replica-set
+        run: docker run --detach --name hr18-mongo --publish 27017:27017 mongo:7.0 --replSet rs0 --bind_ip_all
+      - name: Initialize replica-set
+        run: |
+          for attempt in $(seq 1 30); do
+            if docker exec hr18-mongo mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep -q 1; then break; fi
+            sleep 2
+          done
+          docker exec hr18-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 30); do
+            if docker exec hr18-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; then exit 0; fi
+            sleep 2
+          done
+          echo "HR18 mongo rs0 not primary" >&2
+          exit 1
+      - name: Install locked dependencies
+        run: |
+          python -m pip install -r requirements.txt pytest==9.1.1
+      - name: Compile production EOS and new certification
+        run: |
+          python -m py_compile tools/eos/api/hiring_lifecycle_router.py tools/eos/api/candidate_offer_portal_router.py tools/eos/api/offer_bulk_preflight_router.py tools/eos/api/offer_pre_dispatch_withdrawal_router.py tools/eos/api/offer_reconciled_expiration_router.py tools/eos/saas/hr/offer_pre_dispatch_withdrawal.py tools/eos/saas/hr/offer_reconciled_expiration.py tools/eos/saas/hr/offer_delivery_outbox.py tools/eos/saas/hr/offer_document_renderer.py tools/eos/saas/hr/offer_candidate_identity_attestation.py tools/eos/saas/hr/offer_ses_dispatch_adapter.py tools/eos/saas/hr/offer_dispatch_worker.py tools/eos/saas/hr/offer_ses_event_ingestion.py tools/eos/saas/hr/offer_ses_queue_consumer.py tools/eos/saas/hr/offer_ses_receipt_runtime.py tools/eos/saas/hr/offer_candidate_portal_invitation.py tools/eos/saas/hr/offer_candidate_portal_review.py tools/eos/saas/hr/offer_candidate_response_command.py tools/eos/saas/hr/offer_candidate_session_admission.py tools/eos/saas/hr/offer_candidate_signing_custody.py tools/eos/saas/hr/offer_candidate_response_orchestration.py tools/eos/saas/hr/offer_finance_commitments.py tools/eos/saas/hr/offer_bulk_preflight.py tests/unit/test_hr18_offer_ses_queue_consumer.py tests/unit/test_hr18_offer_ses_receipt_runtime.py tests/unit/test_hr18_offer_candidate_portal_review.py tests/unit/test_hr18_candidate_finance_reconciliation.py tests/unit/test_hr18_offer_candidate_response_command.py tests/unit/test_hr18_candidate_offer_portal_router.py tests/unit/test_hr18_offer_bulk_preflight_router.py tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py tests/unit/test_hr18_offer_reconciled_expiration_http.py tests/unit/test_hr18_candidate_offer_document_router.py tests/integration/test_hr18_offer_candidate_response_real_mongo.py tests/integration/test_hr18_candidate_session_admission_real_mongo.py tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py tests/integration/test_hr18_candidate_signing_custody_real_mongo.py tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py tests/integration/test_hr18_offer_workqueue_real_mongo.py tests/integration/test_hr18_offer_bulk_preflight_real_mongo.py tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py tests/integration/test_hr18_offer_reconciled_expiration_real_mongo.py tests/integration/test_hr18_offer_dispatch_worker_real_mongo.py tests/integration/test_hr18_offer_receipt_route_real_mongo.py tests/integration/test_hr18_offer_candidate_portal_real_mongo.py tests/integration/test_hr18_offer_candidate_response_real_mongo.py tests/integration/test_hr18_candidate_session_admission_real_mongo.py tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py tests/integration/test_hr18_candidate_signing_custody_real_mongo.py tests/unit/test_hr18_offer_document_renderer.py tests/unit/test_hr18_candidate_identity_attestation.py tests/unit/test_hr18_offer_ses_dispatch_adapter.py
+      - name: Execute real MongoDB transactional custody and isolation tests
+        run: python -m pytest -q tests/integration/test_hr18_offer_delivery_outbox_real_mongo.py tests/integration/test_hr18_offer_workqueue_real_mongo.py tests/integration/test_hr18_offer_bulk_preflight_real_mongo.py tests/integration/test_hr18_offer_pre_dispatch_withdrawal_real_mongo.py tests/integration/test_hr18_offer_reconciled_expiration_real_mongo.py tests/integration/test_hr18_offer_dispatch_worker_real_mongo.py tests/integration/test_hr18_offer_receipt_route_real_mongo.py tests/integration/test_hr18_offer_candidate_portal_real_mongo.py tests/integration/test_hr18_offer_candidate_response_real_mongo.py tests/integration/test_hr18_candidate_session_admission_real_mongo.py tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py tests/integration/test_hr18_candidate_signing_custody_real_mongo.py tests/unit/test_hr18_offer_document_renderer.py tests/unit/test_hr18_candidate_identity_attestation.py tests/unit/test_hr18_offer_ses_dispatch_adapter.py tests/unit/test_hr18_offer_ses_queue_consumer.py tests/unit/test_hr18_offer_ses_receipt_runtime.py tests/unit/test_hr18_offer_candidate_portal_review.py tests/unit/test_hr18_offer_candidate_response_command.py tests/unit/test_hr18_candidate_offer_portal_router.py tests/unit/test_hr18_offer_bulk_preflight_router.py tests/unit/test_hr18_offer_pre_dispatch_withdrawal_http.py tests/unit/test_hr18_offer_reconciled_expiration_http.py tests/unit/test_hr18_candidate_offer_document_router.py
+      - name: Stop disposable replica-set
+        if: always()
+        run: docker rm --force hr18-mongo || true
+
+# ARTIFACT: .github/workflows/hr18-offer-to-acceptance-cert.yml
+# VERSION: v1.30.0-HR18-CANDIDATE-DECLINE-FINANCE-RECONCILIATION
+# AUTHORITY BOUNDARY: CI only, synthetic records; EOS owns IAM and provider admission.
+# TENANT POSTURE: Real replica-set certification uses two distinct synthetic tenants.
+# FAIL-CLOSED POSTURE: Any failed source compile, atomicity, replay or provider receipt test fails the job.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT

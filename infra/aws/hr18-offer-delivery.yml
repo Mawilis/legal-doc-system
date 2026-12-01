@@ -1,0 +1,168 @@
+# TITLE: WILSY OS HR18 isolated SES delivery infrastructure
+# VERSION: v1.0.1-CONFIGURATION-SCOPED-RECEIPTS
+# AUTHORITY: WILSY OS Core Governance
+# EPITOME: Provision distinct AWS send and delivery-receipt task roles plus private SES EventBridge/SQS transport.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/hr18-offer-delivery.yml
+# COLLABORATION / OWNERSHIP: EOS offer dispatch worker, SES event verifier and deployment operators.
+# CERTIFICATION / UPDATE DATE: 2026-11-30
+# CHANGELOG: v1.0.1-CONFIGURATION-SCOPED-RECEIPTS restricts EventBridge receipt intake to the exact offer configuration set and uses canonical SES event type values.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No web ingress, no event-to-truth shortcut, least-privilege queue consumption.
+# TENANT BOUNDARY: EOS consumer must independently verify exact tenant, offer, provider ID and source revision.
+# AUTHORITY BOUNDARY: No browser role, candidate permission, employment admission, or auto-deployment.
+# FINANCIAL AUTHORITY BOUNDARY: Cloud resource expenditure requires authorized operator approval.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: WILSY HR18 SES offer notification and authenticated private delivery receipt infrastructure
+Parameters:
+  EnvironmentName:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{2,30}$'
+    Description: Unique deployment name
+  VerifiedSesIdentityArn:
+    Type: String
+    AllowedPattern: '^arn:aws:ses:[a-z]{2}-[a-z]+-[0-9]:[0-9]{12}:identity/[A-Za-z0-9@._-]+$'
+    Description: Existing verified sender identity in the deployment account and region
+Resources:
+  DeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'wilsy-${EnvironmentName}-hr18-ses-dlq'
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600
+  PrivateReceiptQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'wilsy-${EnvironmentName}-hr18-ses-receipts'
+      SqsManagedSseEnabled: true
+      VisibilityTimeout: 120
+      MessageRetentionPeriod: 345600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt DeadLetterQueue.Arn
+        maxReceiveCount: 5
+  OfferConfigurationSet:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: !Sub 'wilsy-${EnvironmentName}-hr18-offers'
+      ReputationOptions:
+        ReputationMetricsEnabled: true
+  SesEventDestination:
+    Type: AWS::SES::ConfigurationSetEventDestination
+    Properties:
+      ConfigurationSetName: !Ref OfferConfigurationSet
+      EventDestination:
+        Name: !Sub 'wilsy-${EnvironmentName}-hr18-provider-events'
+        Enabled: true
+        MatchingEventTypes:
+          - DELIVERY
+          - BOUNCE
+          - COMPLAINT
+        EventBridgeDestination:
+          EventBusArn: !Sub 'arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:event-bus/default'
+  SesReceiptRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub 'wilsy-${EnvironmentName}-hr18-ses-receipts'
+      State: ENABLED
+      Description: Provider receipts are untrusted until the isolated consumer verifies them against exact EOS evidence
+      EventPattern:
+        source:
+          - aws.ses
+        account:
+          - !Ref AWS::AccountId
+        region:
+          - !Ref AWS::Region
+        detail:
+          eventType:
+            - Delivery
+            - Bounce
+            - Complaint
+          mail:
+            tags:
+              'ses:configuration-set':
+                - !Ref OfferConfigurationSet
+      Targets:
+        - Id: private-ses-receipts
+          Arn: !GetAtt PrivateReceiptQueue.Arn
+  ReceiptQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref PrivateReceiptQueue
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EventBridgeOnly
+            Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sqs:SendMessage
+            Resource: !GetAtt PrivateReceiptQueue.Arn
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !GetAtt SesReceiptRule.Arn
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+  OfferSenderTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'wilsy-${EnvironmentName}-hr18-sender'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SendFromApprovedSesIdentity
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource:
+                  - !Ref VerifiedSesIdentityArn
+                  - !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${OfferConfigurationSet}'
+  OfferReceiptConsumerTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'wilsy-${EnvironmentName}-hr18-receipts'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ReadPrivateSesReceiptQueue
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                Resource: !GetAtt PrivateReceiptQueue.Arn
+Outputs:
+  ConfigurationSet:
+    Value: !Ref OfferConfigurationSet
+  ReceiptQueueUrl:
+    Value: !Ref PrivateReceiptQueue
+  ReceiptQueueArn:
+    Value: !GetAtt PrivateReceiptQueue.Arn
+  DeadLetterQueueArn:
+    Value: !GetAtt DeadLetterQueue.Arn
+  SenderRoleArn:
+    Value: !GetAtt OfferSenderTaskRole.Arn
+  ReceiptConsumerRoleArn:
+    Value: !GetAtt OfferReceiptConsumerTaskRole.Arn
+# ARTIFACT: infra/aws/hr18-offer-delivery.yml
+# VERSION: v1.0.1-CONFIGURATION-SCOPED-RECEIPTS
+# AUTHORITY BOUNDARY: Separate ECS roles are not EOS browser/candidate authority.
+# TENANT POSTURE: Provider events require exact-tenant app correlation before receipt persistence.
+# FAIL-CLOSED POSTURE: No stack deployment or sender verification claimed; runtime source gates remain mandatory.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

@@ -1,13 +1,23 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.3.0-GOVERNED-ONBOARDING-PREPARATION
+VERSION: v2.15.0-HR18-FINANCE-COMMAND-ROUTES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hiring_lifecycle_router.py
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
-CERTIFICATION / UPDATE DATE: 2026-11-29.
+CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
+  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Mounts separately authenticated Owner/Finance offer budget and delegation commands and Finance review queue without inheriting Owner approval power.
+  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Approved offers require independently approved Finance commitment in the same offer-decision transaction; dispatch requires active unrevoked reservation. No budget source is minted and a missing source denies.
+  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Draft offer creation now requires a current approved exact-tenant requisition and matching position, employment type and location in the same transaction; no budget authorization is implied.
+  v2.15.0-HR18-FINANCE-COMMAND-ROUTES — Authenticated offer/candidate list/detail snapshot reads no longer require unrelated custody/index DDL, but retain canonical Mongo session, exact tenant permission and fail-closed results; write path unchanged.
+  v2.11.0-POST-DISPATCH-RESCISSION-MOUNT — Mounts independently IAM-gated reason-bound post-dispatch rescission, preserving sent delivery truth and no legal notice claim.
+  v2.10.0-RECONCILED-EXPIRY-MOUNT — Mounts independently IAM-guarded sent-offer expiration requiring reconciled terminal provider receipt and revocation of active candidate invitation.\n  HISTORICAL v2.9.0-WITHDRAWAL-EXCEPTION-MOUNT — Adds pre-dispatch approved withdrawal.\n  HISTORICAL v2.8.0-CANONICAL-OFFER-FACET-FILTERS — Adds canonical requisition, position, location and employment type filters.\n  HISTORICAL v2.7.0-GOVERNED-BULK-PREFLIGHT-MOUNT — Mounts IAM-separate read-only batch preview.
+  HISTORICAL v2.6.0-CANDIDATE-ONLY-PORTAL-REVIEW — Mounts candidate-only protected offer review, retaining disabled acceptance.
+  v2.10.0-RECONCILED-EXPIRY-MOUNT — Preserves the V1 unfiltered offer page response shape while emitting explicit sort/filter metadata only for actual filtered requests.
+  HISTORICAL v2.5.0-OFFERS-GOVERNED-QUEUE-FILTERS — Adds authorized server-side status, exact offer/candidate identity filters and expiry-aware sorting to consistent offer pages.
+  HISTORICAL v2.4.1-TENANT-OFFER-DELIVERY-READBACK — Joins exact-tenant dispatch status into canonical paginated and detail reads so UI cannot infer delivery from SENT.
+  HISTORICAL v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
   v2.2.0-POLICY-ROUTED-OFFER-DECISIONS — Couples existing offer submit/decision to exact-tenant policy capacity work edges and immutable events in the same transaction, with limited legacy-source adoption and a capacity-scoped pending offer queue.
   v2.1.0-EXACT-SCORECARD-READBACK — Adds direct scorecard proof read and bounded paginated interview history with independent exact candidate authorization, avoiding false complete-history claims.
   v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
@@ -41,7 +51,7 @@ import hashlib
 import hmac
 import json
 import os
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import boto3
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
@@ -52,6 +62,12 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from tools.eos.api.tenant_authorization_http import RequireTenantAuthorization, TenantAuthorizationContext
+from tools.eos.api.offer_finance_router import router as offer_finance_router
+from tools.eos.api.candidate_offer_portal_router import router as candidate_offer_portal_router
+from tools.eos.api.offer_bulk_preflight_router import router as offer_bulk_preflight_router
+from tools.eos.api.offer_pre_dispatch_withdrawal_router import router as offer_pre_dispatch_withdrawal_router
+from tools.eos.api.offer_reconciled_expiration_router import router as offer_reconciled_expiration_router
+from tools.eos.api.offer_post_dispatch_rescission_router import router as offer_post_dispatch_rescission_router
 from tools.eos.kernel.db import get_client, get_database
 from tools.eos.saas.domain.hiring_lifecycle import (
     CandidateApplication, CandidateStage, CandidateStageEvidence,
@@ -98,6 +114,12 @@ from tools.eos.saas.hr.onboarding_preparation_registry import (
     OnboardingPreparationRegistry, OnboardingPreparationError,
     OnboardingPreparationConflict, OnboardingPreparationNotFound,
 )
+from tools.eos.saas.hr.offer_finance_commitments import (
+    OfferFinanceCommitmentRegistry, OfferFundingConflict, OfferFundingError,
+)
+from tools.eos.saas.hr.offer_delivery_outbox import (
+    OfferDeliveryOutbox, OfferDeliveryOutboxError,
+)
 from tools.eos.saas.hr.offer_approval_work_graph import (
     COLLECTION as OFFER_WORK_COLLECTION,
     EVENT_COLLECTION as OFFER_WORK_EVENT_COLLECTION,
@@ -121,7 +143,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.3.0-GOVERNED-ONBOARDING-PREPARATION"
+VERSION = "v2.15.0-HR18-FINANCE-COMMAND-ROUTES"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -320,7 +342,7 @@ def _registry(db: Any) -> HiringLifecycleRegistry:
     )
 
 
-def _transaction(callback):
+def _transaction(callback, *, read_only: bool = False):
     """Run one registry operation in the existing caller-owned snapshot transaction.
 
     This boundary ensures indexes before use, translates persistence failures to
@@ -331,23 +353,26 @@ def _transaction(callback):
         raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
     try:
         registry = _registry(db)
-        HiringLifecycleRegistry.ensure_indexes(
-            db.get_collection(CANDIDATE_COLLECTION),
-            db.get_collection(OFFER_COLLECTION),
-            db.get_collection(EVENT_COLLECTION),
-        )
-        CandidateEvidenceRegistry.ensure_indexes(
-            db.get_collection(CANDIDATE_EVIDENCE_COLLECTION),
-            db.get_collection(CANDIDATE_EVIDENCE_EVENT_COLLECTION),
-        )
-        InstitutionalSignatureEvidenceRegistry.ensure_indexes(
-            db[INSTITUTIONAL_SIGNATURE_COLLECTION],
-            db[INSTITUTIONAL_SIGNATURE_EVENT_COLLECTION],
-        )
-        InstitutionalSignerEnrollmentRegistry.ensure_indexes(
-            db[INSTITUTIONAL_SIGNER_COLLECTION],
-            db[INSTITUTIONAL_SIGNER_EVENT_COLLECTION],
-        )
+        # Authorized GETs must not require unrelated signature/evidence index DDL.
+        # Mutations retain all existing index and majority transaction checks.
+        if not read_only:
+            HiringLifecycleRegistry.ensure_indexes(
+                db.get_collection(CANDIDATE_COLLECTION),
+                db.get_collection(OFFER_COLLECTION),
+                db.get_collection(EVENT_COLLECTION),
+            )
+            CandidateEvidenceRegistry.ensure_indexes(
+                db.get_collection(CANDIDATE_EVIDENCE_COLLECTION),
+                db.get_collection(CANDIDATE_EVIDENCE_EVENT_COLLECTION),
+            )
+            InstitutionalSignatureEvidenceRegistry.ensure_indexes(
+                db[INSTITUTIONAL_SIGNATURE_COLLECTION],
+                db[INSTITUTIONAL_SIGNATURE_EVENT_COLLECTION],
+            )
+            InstitutionalSignerEnrollmentRegistry.ensure_indexes(
+                db[INSTITUTIONAL_SIGNER_COLLECTION],
+                db[INSTITUTIONAL_SIGNER_EVENT_COLLECTION],
+            )
         with client.start_session() as session:
             return session.with_transaction(
                 lambda tx: callback(registry, tx),
@@ -355,6 +380,8 @@ def _transaction(callback):
                 write_concern=WriteConcern(w="majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except OfferDeliveryOutboxError as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
     except HiringLifecycleNotFound as error:
         raise HTTPException(status_code=404, detail=error.code) from error
     except HiringLifecycleRegistryConflict as error:
@@ -738,7 +765,7 @@ async def list_candidates(
     """Read one bounded candidate page for the exact authorized tenant."""
     items, total = _transaction(lambda registry, tx: registry.list_candidates(
         tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
-    ))
+    ), read_only=True)
     return {
         "items": [item.to_dict() for item in items],
         "total": total,
@@ -753,7 +780,7 @@ async def read_candidate(candidate_id: str, context: TenantAuthorizationContext 
     """Read one candidate only within the authenticated tenant."""
     return _transaction(lambda registry, tx: registry.get_candidate(
         tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
-    )).to_dict()
+    ), read_only=True).to_dict()
 
 
 def _interview_registry(database: Any) -> InterviewScorecardRegistry:
@@ -981,12 +1008,39 @@ async def create_offer(
     idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
     context: TenantAuthorizationContext = Depends(_OFFER_CREATE),
 ):
-    """Prepare an offer only for a selected candidate in the same tenant."""
+    """Prepare a draft only from a current approved exact-tenant requisition.
+
+    Headcount approval is not compensation or budget authorization. No draft
+    created here constitutes a funded commitment, employment, or payroll.
+    """
     now = datetime.now(timezone.utc)
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    headcount = HeadcountRequisitionRegistry(
+        database[HEADCOUNT_COLLECTION], database[HEADCOUNT_EVENT_COLLECTION],
+    )
+
     def command(registry, tx):
         candidate = registry.get_candidate(tenant_id=context.tenant_id, candidate_id=body.candidate_id, session=tx)
         if candidate.requisition_id != body.requisition_id or candidate.stage is not CandidateStage.SELECTED:
-            raise ValueError("HIRING_CANDIDATE_NOT_SELECTED_FOR_OFFER")
+            raise HTTPException(status_code=409, detail="HIRING_CANDIDATE_NOT_SELECTED_FOR_OFFER")
+        try:
+            requisition = headcount.get(
+                tenant_id=context.tenant_id, requisition_id=body.requisition_id, session=tx,
+            )
+        except HeadcountRequisitionNotFound as error:
+            raise HTTPException(status_code=409, detail="OFFER_APPROVED_REQUISITION_REQUIRED") from error
+        except HeadcountRequisitionRegistryError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
+        if requisition.status is not RequisitionStatus.APPROVED:
+            raise HTTPException(status_code=409, detail="OFFER_APPROVED_REQUISITION_REQUIRED")
+        if (
+            requisition.position_title != body.position_title
+            or requisition.employment_type != body.employment_type
+            or requisition.work_location != body.work_location
+        ):
+            raise HTTPException(status_code=409, detail="OFFER_REQUISITION_TERMS_MISMATCH")
         value = EmploymentOffer(
             tenant_id=context.tenant_id, offer_id=body.offer_id,
             requisition_id=body.requisition_id, candidate_id=body.candidate_id,
@@ -1010,27 +1064,92 @@ async def create_offer(
 async def list_offers(
     limit: int = Query(default=50, ge=1, le=MAX_PAGE_LIMIT),
     offset: int = Query(default=0, ge=0, le=MAX_PAGE_OFFSET),
+    status: OfferStatus | None = Query(default=None),
+    offer_id: str | None = Query(default=None, min_length=1, max_length=180),
+    candidate_id: str | None = Query(default=None, min_length=1, max_length=180),
+    requisition_id: str | None = Query(default=None, min_length=1, max_length=180),
+    position_title: str | None = Query(default=None, min_length=1, max_length=240),
+    work_location: str | None = Query(default=None, min_length=1, max_length=240),
+    employment_type: str | None = Query(default=None, min_length=1, max_length=120),
+    sort: Literal["newest", "oldest", "expiry_soon"] = Query(default="newest"),
     context: TenantAuthorizationContext = Depends(_OFFER_READ),
 ):
     """Read one bounded, offer-authorized page for the exact tenant."""
-    items, total = _transaction(lambda registry, tx: registry.list_offers(
-        tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
-    ))
-    return {
-        "items": [item.to_dict() for item in items],
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "HIRING_DATABASE_UNAVAILABLE")
+
+    def query(registry, tx):
+        items, total = registry.list_offers(
+            tenant_id=context.tenant_id, limit=limit, offset=offset, session=tx,
+            status=status.value if status is not None else None,
+            offer_id=offer_id, candidate_id=candidate_id,
+            requisition_id=requisition_id, position_title=position_title,
+            work_location=work_location, employment_type=employment_type,
+            sort=sort,
+        )
+        outbox = OfferDeliveryOutbox(
+            database[OfferDeliveryOutbox.COLLECTION],
+            database[OfferDeliveryOutbox.EVENT_COLLECTION],
+        )
+        data = []
+        for offer in items:
+            row = offer.to_dict()
+            if offer.status in {OfferStatus.SENT, OfferStatus.ACCEPTED}:
+                delivery = outbox.read(tenant_id=context.tenant_id, offer_id=offer.offer_id, session=tx)
+                row["delivery_state"] = delivery["state"] if delivery else "DELIVERY_UNPROVEN_LEGACY"
+                row["recipient_delivered"] = bool(delivery and delivery.get("recipient_delivered_at"))
+                row["provider_accepted"] = bool(delivery and delivery.get("provider_accepted_at"))
+            else:
+                row["delivery_state"] = "NOT_QUEUED"
+                row["recipient_delivered"] = False
+                row["provider_accepted"] = False
+            data.append(row)
+        return data, total
+
+    data, total = _transaction(query, read_only=True)
+    page = {
+        "items": data,
         "total": total,
         "limit": limit,
         "offset": offset,
-        "hasMore": offset + len(items) < total,
+        "hasMore": offset + len(data) < total,
     }
+    # The unfiltered canonical response retains its certified V1 envelope;
+    # explicit query metadata is added only for non-default server filters.
+    if (status is not None or offer_id is not None or candidate_id is not None
+        or requisition_id is not None or position_title is not None
+        or work_location is not None or employment_type is not None or sort != "newest"):
+        page["sort"] = sort
+        page["filters"] = {"status": status.value if status is not None else None,
+                           "offer_id": offer_id, "candidate_id": candidate_id,
+                           "requisition_id": requisition_id,
+                           "position_title": position_title,
+                           "work_location": work_location,
+                           "employment_type": employment_type}
+    return page
 
 
 @router.get("/offers/{offer_id}")
 async def read_offer(offer_id: str, context: TenantAuthorizationContext = Depends(_OFFER_READ)):
     """Read one offer, including terms, only within the authenticated tenant."""
-    return _transaction(lambda registry, tx: registry.get_offer(
-        tenant_id=context.tenant_id, offer_id=offer_id, session=tx,
-    )).to_dict()
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "HIRING_DATABASE_UNAVAILABLE")
+
+    def query(registry, tx):
+        offer = registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        delivery = OfferDeliveryOutbox(
+            database[OfferDeliveryOutbox.COLLECTION],
+            database[OfferDeliveryOutbox.EVENT_COLLECTION],
+        ).read(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        return {**offer.to_dict(),
+                "delivery_state": delivery["state"] if delivery else (
+                    "DELIVERY_UNPROVEN_LEGACY" if offer.status is OfferStatus.SENT else "NOT_QUEUED"),
+                "provider_accepted": bool(delivery and delivery.get("provider_accepted_at")),
+                "recipient_delivered": bool(delivery and delivery.get("recipient_delivered_at"))}
+
+    return _transaction(query, read_only=True)
 
 
 def _offer_work_graph(db: Any) -> OfferApprovalWorkGraph:
@@ -1136,6 +1255,11 @@ async def decide_offer(
     if db is None:
         raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
     graph = _offer_work_graph(db)
+    finance = OfferFinanceCommitmentRegistry(db)
+    try:
+        finance.ensure_indexes()
+    except OfferFundingError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
 
     def command(registry, tx):
         action = "OFFER_APPROVED" if body.approved else "OFFER_REJECTED"
@@ -1144,6 +1268,17 @@ async def decide_offer(
         if replay is not None:
             return replay
         current = registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        if body.approved:
+            try:
+                finance.reserve(
+                    tenant_id=context.tenant_id, offer=current,
+                    checker_principal_id=context.identity.identity_id,
+                    session=tx, occurred_at=now,
+                )
+            except OfferFundingConflict as error:
+                raise HTTPException(status_code=409, detail=error.code) from error
+            except OfferFundingError as error:
+                raise HTTPException(status_code=503, detail=error.code) from error
         decision = OfferDecision(
             decision_id=_idempotent_id(context.tenant_id, f"{offer_id}:{body.expected_revision}", "HOD"),
             actor_principal_id=context.identity.identity_id, approved=body.approved,
@@ -1177,25 +1312,110 @@ async def decide_offer(
 @router.post("/offers/{offer_id}/send")
 async def send_offer(
     offer_id: str, expected_revision: int = Header(alias="Expected-Revision", ge=1),
-    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=16, max_length=160),
     context: TenantAuthorizationContext = Depends(_OFFER_SEND),
 ):
-    """Send only an independently approved offer at the expected revision."""
+    """Authorize offer dispatch and atomically queue intent, NOT recipient delivery.
+
+    The historical OFFER_SENT lifecycle means authorized handoff. No delivery
+    claim is made until separately authenticated provider delivery events
+    confirm the recipient. The outbox insert and canonical transition commit
+    in the SAME caller-owned MongoDB transaction.
+    """
     now = datetime.now(timezone.utc)
+    db = get_database()
+    if db is None:
+        raise HTTPException(503, "HIRING_DATABASE_UNAVAILABLE")
+    finance = OfferFinanceCommitmentRegistry(db)
+    try:
+        finance.ensure_indexes()
+    except OfferFundingError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+    outbox = OfferDeliveryOutbox(
+        db[OfferDeliveryOutbox.COLLECTION], db[OfferDeliveryOutbox.EVENT_COLLECTION],
+    )
+    try:
+        OfferDeliveryOutbox.ensure_indexes(outbox.current, outbox.events)
+    except Exception as error:
+        raise HTTPException(503, "OFFER_DELIVERY_OUTBOX_INDEX_UNAVAILABLE") from error
+
     def command(registry, tx):
         command_hash = _command_fingerprint(tenant_id=context.tenant_id, actor_id=context.identity.identity_id, aggregate_id=offer_id, action="OFFER_SENT", payload={"expected_revision": expected_revision})
         replay = registry.get_transition_replay(tenant_id=context.tenant_id, aggregate_type="OFFER", aggregate_id=offer_id, action="OFFER_SENT", idempotency_key=idempotency_key, command_fingerprint=command_hash, session=tx)
         if replay is not None:
-            return replay
+            receipt = outbox.read(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+            if receipt is None:
+                raise HTTPException(409, "OFFER_DELIVERY_REPLAY_WITHOUT_INTENT")
+            return replay, receipt
         current = registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        try:
+            finance.require_active(
+                tenant_id=context.tenant_id, offer=current, session=tx, occurred_at=now,
+            )
+        except OfferFundingConflict as error:
+            raise HTTPException(status_code=409, detail=error.code) from error
+        except OfferFundingError as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
         updated = current.send(actor_principal_id=context.identity.identity_id, sent_at=now, expected_revision=expected_revision)
-        return registry.transition_offer(
+        persisted = registry.transition_offer(
             current=current, updated=updated, actor_principal_id=context.identity.identity_id,
             action="OFFER_SENT", occurred_at=now, expected_revision=expected_revision, session=tx,
             idempotency_key=idempotency_key,
             command_fingerprint=command_hash,
         )
-    return _transaction(command).to_dict()
+        queued = outbox.enqueue(
+            tenant_id=context.tenant_id, offer_id=offer_id,
+            candidate_id=persisted.candidate_id,
+            source_revision=persisted.revision,
+            source_fingerprint=persisted.fingerprint,
+            actor_id=context.identity.identity_id,
+            idempotency_key=idempotency_key,
+            now=now, session=tx,
+        )
+        return persisted, queued
+
+    persisted, receipt = _transaction(command)
+    return {**persisted.to_dict(),
+            "delivery_state": receipt["state"],
+            "provider_accepted": receipt.get("provider_accepted_at") is not None,
+            "recipient_delivered": receipt.get("recipient_delivered_at") is not None,
+            "delivery_note": "OFFER_DISPATCH_QUEUED_NOT_DELIVERED"}
+
+
+@router.get("/offers/{offer_id}/delivery-status")
+async def read_offer_delivery_status(
+    offer_id: str,
+    context: TenantAuthorizationContext = Depends(_OFFER_READ),
+) -> dict[str, Any]:
+    """Read tenant-authorized offer dispatch status, never infer delivery.
+
+    No recipient address, compensation, raw provider payload, or another
+    tenant's offer identity is returned.
+    """
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "HIRING_DATABASE_UNAVAILABLE")
+
+    def query(registry, tx):
+        source = registry.get_offer(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        outbox = OfferDeliveryOutbox(
+            database[OfferDeliveryOutbox.COLLECTION],
+            database[OfferDeliveryOutbox.EVENT_COLLECTION],
+        )
+        receipt = outbox.read(tenant_id=context.tenant_id, offer_id=offer_id, session=tx)
+        if receipt is None:
+            return {"state": "NOT_QUEUED", "source_revision": source.revision,
+                    "provider_accepted": False, "recipient_delivered": False}
+        if source.revision < receipt["source_revision"]:
+            raise HTTPException(409, "OFFER_DELIVERY_SOURCE_REVISION_CONFLICT")
+        return {"state": receipt["state"], "source_revision": receipt["source_revision"],
+                "attempts": receipt["attempts"], "next_attempt_at": receipt.get("next_attempt_at"),
+                "last_failure_code": receipt.get("last_failure_code"),
+                "provider_accepted": receipt.get("provider_accepted_at") is not None,
+                "recipient_delivered": receipt.get("recipient_delivered_at") is not None}
+    result = _transaction(query)
+    return {"schema": "WILSY-OFFER-DELIVERY-STATUS/V1",
+            "tenant_id": context.tenant_id, "offer_id": offer_id, **result}
 
 
 def _onboarding_registry(db: Any) -> OnboardingPreparationRegistry:
@@ -1470,11 +1690,22 @@ async def accept_offer(
     )
 
 
+# Candidate-only sessions use independent enrollment and cryptographic offer custody,
+# never the human HR/Owner offer-accept permission namespace.
+router.include_router(candidate_offer_portal_router)
+# Finance authority routes remain separately EOS-IAM gated by operation/capacity.
+router.include_router(offer_finance_router)
+# Independent HR operation permissions are enforced by the mounted router.
+router.include_router(offer_bulk_preflight_router)
+router.include_router(offer_pre_dispatch_withdrawal_router)
+router.include_router(offer_reconciled_expiration_router)
+router.include_router(offer_post_dispatch_rescission_router)
+
 __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.3.0-GOVERNED-ONBOARDING-PREPARATION
+# VERSION: v2.15.0-HR18-FINANCE-COMMAND-ROUTES
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.

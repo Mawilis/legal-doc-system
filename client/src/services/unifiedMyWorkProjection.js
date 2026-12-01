@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.6.0-HR03-APPROVAL-DESTINATION
+ * VERSION: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/unifiedMyWorkProjection.js
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
- * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.6.0-HR03-APPROVAL-DESTINATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
+ * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
+ * HISTORICAL CHANGELOG: v1.6.0-HR03-APPROVAL-DESTINATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
  * CHANGELOG: v1.4.1-READINESS-VERSION-SKEW-FAIL-SAFE accepts
  *            a wholly absent optional readiness extension from older EOS
  *            without asserting READY; partially present or inconsistent
@@ -155,6 +156,17 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
             || item.audience_source_revision < 1
             || (item.critical_gate && item.audience !== 'PLATFORM_BUILD')))
       ))
+      || (item.source === 'HR' && (
+        item.kind === 'HR_FINANCE_BUDGET_DECISION'
+        || item.kind === 'HR_FINANCE_OFFER_REVIEW'
+      ) && (
+        !Number.isSafeInteger(item.revision) || item.revision < 1
+        || item.owner_principal_id !== payload.principal_id
+        || !item.work_item_id.startsWith(
+          item.kind === 'HR_FINANCE_BUDGET_DECISION'
+            ? 'FINANCE:BUDGET:' : 'FINANCE:OFFER:'
+        )
+      ))
       || (item.source === 'HR' && item.kind === 'APPROVAL' && (
         !/^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
         || item.work_item_id !== 'approval:' + item.approval_request_id
@@ -293,7 +305,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.6.0-HR03-APPROVAL-DESTINATION
+ * VERSION: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.

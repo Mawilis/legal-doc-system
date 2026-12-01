@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK
+ * VERSION: v1.22.1-HR18-AXIOS-RESPONSE-SHAPE-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.22.1-HR18-AXIOS-RESPONSE-SHAPE-CERT wraps the source mock in Axios {data} so the mounted direct Offers reader receives the same shape as the real authenticated transport.\n * HISTORICAL CHANGELOG: v1.22.0-HR18-AUTHENTICATED-OFFERS-API-GET proves the mounted Offers workbench dispatches a real authenticated API GET with tenant header and bounded filters instead of only calling a mocked service stub; source failure, absence of fabricated drafts and all independent gates remain guarded.\n * HISTORICAL CHANGELOG: v1.21.0-HR18-RETRY-SCHEDULES-OFFERS-GET certifies the actual Retry sources click schedules Offers alongside Candidates and Headcount, and never enables or submits offer creation during an outage.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-MULTISOURCE-UNAVAILABLE-READBACK accepts source-aware multi-failure labels such as Offers and approved positions, while requiring an accessible red alert, user-facing recovery text and no internal EOS error codes.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-SEMANTIC-FAILURE-STATE-CERT certifies source-unavailable red alert, readable recovery wording and no raw EOS error code; creation remains disabled and existing dialog identity checks remain.\n * HISTORICAL CHANGELOG: v1.19.3-HR18-DIALOG-SCOPED-HEADING-CERT validates the guided form heading within the actual EOS hiring command dialog while preserving the separate page-level offer creation heading.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-EXPLICIT-SOURCE-RETRY-CERT retains a scope-preserving user-initiated offers read retry contract while certifying real picker state.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-OFFER-HEADING-DIALOG-CERT verifies the existing independently labeled Python EOS command dialog and the new Prepare employment offer heading, without weakening command authorization.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-TASK-FIRST-CANDIDATE-PICKER-CERT certifies visible fail-closed offer creation, selection from EOS-verified candidate/approved requisition, and no unsolicited draft mutation.\n * HISTORICAL CHANGELOG: v1.18.2-HR18-OFFER-ROW-PRESENTATION-ASSERTION asserts the full displayed offer-reference label while retaining exact EOS identity verification and compensation non-disclosure.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies mounted protected-profile creation followed by server-issued candidate intake and exact-source fingerprint readback, preserving stable distinct idempotency keys and rejection of legacy write transport.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK mounts the current canonical HR dashboard under MemoryRouter, retaining real navigation hooks and all race, 401, source-readback, and PII-denial regression assertions.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies application-prefixed immutable candidate IDs, the role-first Hiring display and source-bound task-first protected intake labels without introducing manual identities, source mutation, or bypasses.
@@ -94,6 +95,7 @@ vi.mock('../../services/hrService', () => {
     getRecruitmentCandidates: mockState.legacyCandidateRead,
     getHiringCandidates: mockState.candidateRead,
     getHiringOffers: mockState.offerRead,
+    retryHiringOffersSource: vi.fn(),
     createHiringCandidate: mockState.legacyCandidateCreate,
     createHiringApplicantProfile: mockState.applicantProfileCreate,
     intakeHiringCandidate: mockState.candidateCreate,
@@ -295,7 +297,9 @@ beforeEach(() => {
   mockState.legacyCandidateDelete.mockReset();
   mockState.jobOpeningRead.mockReset().mockResolvedValue(emptyPage);
   mockState.jobOpeningCreate.mockReset().mockResolvedValue({ id: 'synthetic-opening-1' });
-  mockState.apiGet.mockImplementation((path) => {
+  mockState.apiGet.mockImplementation((path, config = {}) => {
+    if (path === '/hr/hiring/offers') return mockState.offerRead(config.params?.tenantId, config.params)
+      .then(page => ({data:page}));
     if (path === '/hr/workforce/overview') return Promise.resolve({ data: {
       schema: 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1', source: 'AUTHORISED_HR_EMPLOYEE_REGISTRY',
       tenant_id: mockState.auth.tenantId, metrics: { active_employees: 1, departments: 1 },
@@ -462,13 +466,86 @@ describe('mounted HR dashboard read-state boundaries', () => {
     expect(mockState.candidateRead).toHaveBeenCalledWith('TENANT-HR-A', expect.objectContaining({ limit: 12, offset: 0 }));
 
     await openLane('Offers');
-    expect(await screen.findByText('OFFER-EOS-2026-01')).toBeInTheDocument();
+    expect(await screen.findByText('Offer OFFER-EOS-2026-01')).toBeInTheDocument();
     expect(screen.queryByText('123456789')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Prepare offer', exact: true })).not.toBeInTheDocument();
-    expect(mockState.offerRead).toHaveBeenCalledWith('TENANT-HR-A', expect.objectContaining({ limit: 12, offset: 0 }));
+    expect(screen.getByTestId('offer-prepare-primary')).toBeDisabled();
+    expect(screen.getByTestId('offer-candidate-picker')).toBeDisabled();
+    expect(mockState.apiGet).toHaveBeenCalledWith('/hr/hiring/offers',expect.objectContaining({
+      headers:{'X-Tenant-ID':'TENANT-HR-A'}, disableSourceBackoff:true,
+      params:expect.objectContaining({tenantId:'TENANT-HR-A',limit:12,offset:0}),
+    }));
     expect(mockState.legacyCandidateRead).not.toHaveBeenCalled();
     expect(mockState.legacyCandidateCreate).not.toHaveBeenCalled();
     expect(mockState.legacyCandidateDelete).not.toHaveBeenCalled();
+  });
+
+  it('keeps offer creation visible but locked on unavailable source, never issuing a command', async () => {
+    mockState.offerRead.mockRejectedValue(Object.assign(new Error('network offline'), {code:'ERR_NETWORK'}));
+    await renderDashboard();
+    await openLane('Offers');
+    const prepare=await screen.findByTestId('offer-prepare-primary');
+    const unavailable=await screen.findByTestId('offer-source-status');
+    await waitFor(()=>expect(unavailable).toHaveAttribute('data-tone','unavailable'));
+    expect(unavailable).toHaveAttribute('role','alert');
+    expect(within(unavailable).getByText('Offer preparation unavailable')).toBeInTheDocument();
+    expect(within(unavailable).getByText(/Offers.*could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/HR_SOURCE_UNAVAILABLE|EOS:/)).not.toBeInTheDocument();
+    expect(prepare).toBeDisabled();
+    expect(screen.getByTestId('offer-candidate-picker')).toBeDisabled();
+    expect(screen.queryByRole('group',{name:'Offer status filters'})).not.toBeInTheDocument();
+    expect(mockState.offerCreate).not.toHaveBeenCalled();
+  });
+
+  it('clicking Retry sources schedules an Offers GET as well as candidate and requisition reads', async () => {
+    mockState.offerRead.mockRejectedValue(
+      Object.assign(new Error('source unavailable'), {response:{status:503}})
+    );
+    await renderDashboard();
+    await openLane('Offers');
+    const retry=await screen.findByRole('button',{name:'Retry sources'});
+    await waitFor(()=>expect(mockState.offerRead).toHaveBeenCalled());
+    const offersBefore=mockState.apiGet.mock.calls.filter(([path])=>path==='/hr/hiring/offers').length;
+    const candidatesBefore=mockState.candidateRead.mock.calls.length;
+    const overviewBefore=mockState.apiGet.mock.calls.filter(([path])=>
+      path==='/hr/headcount-requisitions/overview').length;
+    fireEvent.click(retry);
+    await waitFor(()=>{
+      expect(mockState.apiGet.mock.calls.filter(([path])=>path==='/hr/hiring/offers').length).toBeGreaterThan(offersBefore);
+      expect(mockState.candidateRead.mock.calls.length).toBeGreaterThan(candidatesBefore);
+      expect(mockState.apiGet.mock.calls.filter(([path])=>
+        path==='/hr/headcount-requisitions/overview').length).toBeGreaterThan(overviewBefore);
+    });
+    expect(mockState.apiGet).toHaveBeenCalledWith('/hr/hiring/offers',
+      expect.objectContaining({
+        headers:{'X-Tenant-ID':'TENANT-HR-A'}, disableSourceBackoff:true,
+        params:expect.objectContaining({tenantId:'TENANT-HR-A',limit:12,offset:0}),
+      }));
+    expect(screen.getByTestId('offer-prepare-primary')).toBeDisabled();
+    expect(mockState.offerCreate).not.toHaveBeenCalled();
+  });
+
+  it('shows selected candidate and approved position before opening governed offer terms', async () => {
+    admitApprovedRequisition('REQ-OFFER-GUIDED');
+    mockState.candidateRead.mockResolvedValue({
+      items:[{tenant_id:'TENANT-HR-A',candidate_id:'CAN-OFFER-GUIDED',
+        requisition_id:'REQ-OFFER-GUIDED',source:'CAREERS_PORTAL',
+        stage:'SELECTED',revision:5,fingerprint:'d'.repeat(128)}],
+      total:1,limit:12,offset:0,hasMore:false,
+    });
+    await renderDashboard();
+    await openLane('Offers');
+    const picker=await screen.findByTestId('offer-candidate-picker');
+    await waitFor(()=>expect(picker).toBeEnabled());
+    const prepare=screen.getByTestId('offer-prepare-primary');
+    expect(prepare).toBeDisabled();
+    expect(within(picker).getByRole('option',{name:/Synthetic Hiring Position.*CAN-OFFER-GUIDED/})).toBeInTheDocument();
+    fireEvent.change(picker,{target:{value:'CAN-OFFER-GUIDED'}});
+    expect(screen.getByTestId('offer-approved-position')).toHaveTextContent('Synthetic Hiring Position');
+    expect(prepare).toBeEnabled();
+    fireEvent.click(prepare);
+    expect(await screen.findByRole('dialog', {name:'Python EOS hiring command'})).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog',{name:'Python EOS hiring command'})).getByRole('heading',{name:'Prepare employment offer'})).toBeInTheDocument();
+    expect(mockState.offerCreate).not.toHaveBeenCalled();
   });
 
   it('requires matching EOS custody readback before enabling a candidate stage transition', async () => {
@@ -795,7 +872,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK
+ * VERSION: v1.22.1-HR18-AXIOS-RESPONSE-SHAPE-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.

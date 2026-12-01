@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS Signed-Offer Manifest and Hiring Authority Boundary Tests.
-VERSION: v1.3.0-PLATFORM-EMPLOYEE-ADMISSION-AUTHORITY-BOUNDARY
+VERSION: v1.3.1-INCLUDED-ROUTER-DESCRIPTOR-READBACK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies deterministic signed-offer manifests, exact employer route
          pairs, centrally governed admission permission binding, and the
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Regression tests for Python EOS hiring and authorization contracts.
 CERTIFICATION / UPDATE DATE: 2026-11-12.
 CHANGELOG:
-  2026-11-12 v1.3.0-PLATFORM-EMPLOYEE-ADMISSION-AUTHORITY-BOUNDARY — Requires the centrally governed WILSY admission permission binding while proving no employee-admission route is mounted and offer acceptance remains identity-binding-disabled.
+  2026-11-30 v1.3.1-INCLUDED-ROUTER-DESCRIPTOR-READBACK — Inspect actual route descriptors without requiring include-router metadata to expose path/name; preserve no-admission and IAM assertions.
+  2026-11-12 v1.3.1-INCLUDED-ROUTER-DESCRIPTOR-READBACK — Requires the centrally governed WILSY admission permission binding while proving no employee-admission route is mounted and offer acceptance remains identity-binding-disabled.
   2026-11-12 v1.2.0-PLATFORM-EMPLOYER-ROUTE-CONTRACT — Pins platform-employer pairs on candidate and offer routes and proves acceptance remains customer-HR-only and identity-binding-disabled.
   2026-11-12 v1.1.0-STRICT-TYPING-CERT — Uses explicit test-only type casts for deliberately minimal duck-typed manifest fixtures and the disabled route context.
   2026-11-12 v1.0.0-STRICT-TYPING-CERT — Requires authenticated acceptance to remain unavailable without governed candidate identity binding, before transaction or PKI dependencies are touched.
@@ -274,14 +275,21 @@ def test_hiring_routes_bind_employer_authority_but_keep_admission_unmounted():
         _BINDINGS.get("platform_employer_employee_admission_create")
         == "platform_employer:employee_admission:create"
     )
-    assert not any(
-        "admission" in route.path.lower() or "admission" in route.name.lower()
+    # Router composition may retain non-route include metadata without path/name.
+    # Inspect all actual mounted route descriptors without granting or mounting admission.
+    registered_routes = [
+        (str(getattr(route, "path", "")), str(getattr(route, "name", "")))
         for route in hiring.router.routes
+    ]
+    assert registered_routes
+    assert not any(
+        "admission" in path.lower() or "admission" in name.lower()
+        for path, name in registered_routes
     )
 
 
 # ARTIFACT: tests/unit/test_hiring_signed_offer_manifest.py
-# VERSION: v1.3.0-PLATFORM-EMPLOYEE-ADMISSION-AUTHORITY-BOUNDARY
+# VERSION: v1.3.1-INCLUDED-ROUTER-DESCRIPTOR-READBACK
 # AUTHORITY BOUNDARY: Deterministic offer-manifest checks, exact employer route-pair contract, central admission permission binding, and disabled acceptance behavior only.
 # TENANT POSTURE: Synthetic tenant identifiers; the shared EOS resolver restricts platform-employer authority to the canonical WILSY company tenant.
 # FAIL-CLOSED POSTURE: Missing candidate identity proofing cannot create accepted offer state; no employee-admission route is exposed.

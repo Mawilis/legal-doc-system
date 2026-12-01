@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Authorization Composition.
-VERSION: v1.69.0-HR16-CORPORATE-EVIDENCE-OPERATION-BINDINGS
+VERSION: v1.70.0-HR18-INDEPENDENT-OFFER-EXCEPTION-BINDINGS
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
 EPITOME: Produces deterministic fail-closed tenant authorization decisions,
 including the own-tenant WILSY AI usage-capacity and billing-intelligence
@@ -16,6 +16,7 @@ binding, exact WILSY platform-employer tenant restriction, and governed platform
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-17
+CHANGELOG: v1.70.0-HR18-INDEPENDENT-OFFER-EXCEPTION-BINDINGS maps separately assignable withdraw, expire and rescind operations without granting any current role; current tenant, membership, entitlement and platform-employer fences remain mandatory.
 CHANGELOG: v1.69.0-HR16-CORPORATE-EVIDENCE-OPERATION-BINDINGS adds exact documentary read/upload and independent review operation-to-permission bindings under existing canonical-tenant, active membership, selected capacity and assigned IAM checks; no employment admission or self-verification.
 CHANGELOG: v1.68.1-ORGANIZATION-CONFIDENTIAL-READ-BINDING adds separately authorized own-tenant and WILSY employer organization proposal read, without inheriting employee-directory or headcount access.
 CHANGELOG: v1.68.1-ORGANIZATION-CONFIDENTIAL-READ-BINDING binds own-tenant and canonical platform-employer organization create/decide operations to dedicated exact permissions; current principal, membership, business-role and canonical company-tenant fences remain required. No grants are issued.
@@ -658,8 +659,23 @@ _BINDINGS = MappingProxyType({
     "company_operating_document_publish": "company_operating_document:publish",
 })
 
+# HR18 exception operations have dedicated identities; adding an operation map
+# is not a grant. Active separately authorized assignments remain required.
+_BINDINGS = MappingProxyType({
+    **_BINDINGS,
+    "hr_hiring_offer_withdraw": "hr:hiring_offer:withdraw",
+    "hr_hiring_offer_expire": "hr:hiring_offer:expire",
+    "hr_hiring_offer_rescind": "hr:hiring_offer:rescind",
+    "platform_employer_hiring_offer_withdraw":
+        "platform_employer:hiring_offer:withdraw",
+    "platform_employer_hiring_offer_expire":
+        "platform_employer:hiring_offer:expire",
+    "platform_employer_hiring_offer_rescind":
+        "platform_employer:hiring_offer:rescind",
+})
+
 # ARTIFACT: tools/eos/auth/tenant_authorization.py
-# VERSION: v1.69.0-HR16-CORPORATE-EVIDENCE-OPERATION-BINDINGS
+# VERSION: v1.70.0-HR18-INDEPENDENT-OFFER-EXCEPTION-BINDINGS
 # AUTHORITY BOUNDARY: current-truth composition only; no mutation or transport
 # TENANT POSTURE: platform_employer and the internal Projects Platform Owner grant are restricted to the canonical WILSY company tenant; all operations still require exact active membership, eligible business role, exact permission-operation pair, and active granting role
 # FAIL-CLOSED POSTURE: unknown, inactive, missing, ambiguous, unavailable, out-of-scope, mismatched, or financial requests deny; admission has no route or command and offer acceptance remains unbound
