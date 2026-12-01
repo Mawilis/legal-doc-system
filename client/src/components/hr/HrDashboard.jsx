@@ -5,7 +5,8 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION
+ * VERSION: v2.41.0-HR22-DIRECTOR-SOURCE-TRUTH
+ * CHANGELOG: v2.41.0-HR22-DIRECTOR-SOURCE-TRUTH adds high-contrast source failure recovery, truthful decision counts, source-specific action states and first-position decision queue while preserving EOS business authorization.
  * CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
  * CHANGELOG: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE renders the current verified candidate page as restrained role-first application rows with distinct lifecycle-stage colours, exact source identifiers and appropriate next command; no decrypted applicant PII, invented status or new authority.
  * CHANGELOG: v2.39.0-HR15-CANDIDATE-TASK-FIRST-INTAKE replaces compliance-heavy candidate intake with compact source-backed role context, readable application provenance and personal details, scoped light-surface contrast, and explicit existing approved-requisition validation. Preserves encrypted profile custody, EOS-issued candidate ID, current IAM, idempotent commands, and durable readback.
@@ -4989,6 +4990,39 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <button type="button" onClick={() => changeTab('offers')}>Employment offers <ArrowUpRight size={15} aria-hidden /></button>
                 </div>
               </section>
+              {overviewHasAuthorizedSource && overviewSources.some(source => !isVerifiedReadState(source.state)) && (
+                <section role="status" aria-label="People source verification incomplete"
+                  style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:12,padding:'14px 16px',
+                    background:'#fff8ed',border:'2px solid #a35c0b',borderRadius:10,marginBottom:16}}>
+                  <div style={{flex:'1 1 290px',minWidth:0}}>
+                    <strong style={{display:'block',fontSize:15,color:'#38240b',fontWeight:750}}>
+                      Some People decisions cannot be verified
+                    </strong>
+                    <p style={{fontSize:13,lineHeight:1.55,color:'#49351a',marginTop:4}}>
+                      Unverified EOS sources are not empty queues. Verified work remains accessible;
+                      complete decision counts are unavailable until source verification succeeds.
+                    </p>
+                    <div style={{display:'flex',flexWrap:'wrap',gap:6,marginTop:9}}>
+                      {overviewSources.filter(source => !isVerifiedReadState(source.state)).map(source =>
+                        <button type="button" key={source.id} onClick={() => changeTab(source.id)}
+                          style={{padding:'8px 10px',minHeight:36,border:'1px solid #92550e',
+                            borderRadius:7,background:'#fff',color:'#51300b',fontSize:12,fontWeight:700,
+                            outlineOffset:3}}>
+                          {source.label}: {source.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'Access denied'
+                            : source.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Unavailable'
+                            : source.state?.status === HR_READ_STATE.AUTHENTICATION_REQUIRED ? 'Sign in required'
+                            : 'Not verified'} <ArrowUpRight size={13} style={{display:'inline'}} aria-hidden />
+                        </button>)}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => loadDashboard()} disabled={isRefreshing}
+                    style={{minHeight:42,padding:'10px 14px',border:'2px solid #173c70',
+                      borderRadius:8,background:'#173c70',color:'#fff',fontSize:13,fontWeight:750,
+                      outlineOffset:3,opacity:isRefreshing ? 0.65 : 1}}>
+                    {isRefreshing ? 'Verifying sources…' : 'Retry verification'}
+                  </button>
+                </section>
+              )}
               {!overviewHasAuthorizedSource && (
                 <section className={styles.overviewRecovery} role="status" aria-label="People source admission">
                   <div className={styles.overviewRecoverySummary}>
@@ -5033,38 +5067,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </section>
               )}
               {overviewHasAuthorizedSource && <React.Fragment>
-              <section className={styles.overviewSection} aria-labelledby="people-brief-heading">
-                <div className={styles.overviewSectionHead}>
-                  <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Workforce snapshot</p><h3 id="people-brief-heading">People lifecycle at a glance</h3></div>
-                  <span>Select a measure to open its source</span>
-                </div>
-                <div className={styles.peopleKpiGrid} style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,225px),1fr))',gap:0,border:'1px solid #cbd7e6',borderRadius:12,overflow:'hidden',background:'#fff'}}>
-                  {[
-                    { title: 'Active workforce', state: snapshotReadState, total: snapshot.summary?.employee?.total, action: 'employees', note: 'Employee authority', empty: 'No active employees yet' },
-                    { title: 'Hiring candidates', state: datasetReadStates.candidates, total: datasets.candidates.total, action: 'candidates', note: 'Candidate pipeline', empty: 'No candidates yet' },
-                    { title: 'Employment offers', state: datasetReadStates.offers, total: datasets.offers.total, action: 'offers', note: 'Offer governance', empty: 'No offers yet' },
-                    { title: 'Headcount requests', state: datasetReadStates.jobOpenings, total: datasets.jobOpenings.total, action: 'jobOpenings', note: 'Position request authority', empty: 'Ready to plan a position' },
-                  ].map(metric => {
-                    const verified = isVerifiedReadState(metric.state);
-                    const empty = verified && metric.total === 0;
-                    return <button key={metric.title} type="button" className={styles.peopleKpi}
-                      onClick={() => changeTab(metric.action)}
-                      aria-label={`${metric.title}: ${verified ? metric.total : 'not currently verified'}. Open ${metric.note}`}
-                      style={{minHeight:96,outlineOffset:-3,border:'none',borderRight:'1px solid #e1e8f1',borderRadius:0,background:'transparent',boxShadow:'none',padding:'16px 18px',transition:'background 150ms ease'}}>
-                      <span style={{color:'#243e60'}}>{metric.title}</span>
-                      <strong style={{color:'#112f53'}}>{verified ? metric.total : '—'}</strong>
-                      <small style={{color:'#4b607a',fontSize:12,lineHeight:1.45,textTransform:'none',letterSpacing:0,fontWeight:500}}>
-                        {empty ? metric.empty : verified ? metric.note
-                          : metric.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'Access denied · inspect source'
-                          : metric.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Source unavailable · inspect'
-                          : 'Verification pending'}
-                      </small>
-                    </button>;
-                  })}
-                </div>
-              </section>
               <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,470px),1fr))',gap:24,alignItems:'start'}}>
-                <section className={styles.overviewSection} aria-labelledby="people-queue-heading" style={{minWidth:0}}>
+              <section className={styles.overviewSection} aria-labelledby="people-queue-heading" style={{minWidth:0}}>
                   <div className={styles.overviewSectionHead}>
                     <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Today's work · independent decisions</p><h3 id="people-queue-heading">Decisions & next actions</h3></div>
                     <span>Every action is checked by EOS</span>
@@ -5090,7 +5094,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     ];
                     const visible = peopleQueueFilter === 'all' ? items : items.filter(item => item.source === peopleQueueFilter);
                     const filteredEmpty = peopleQueueFilter !== 'all';
-                    const verifiedWorkSources = ['jobOpenings','offers','candidates'].every(key => isVerifiedReadState(datasetReadStates[key]));
+                    const verifiedWorkSources = overviewSources.every(source => isVerifiedReadState(source.state));
+                    const selectedSourceVerified = peopleQueueFilter === 'all' ? verifiedWorkSources
+                      : isVerifiedReadState(datasetReadStates[peopleQueueFilter]);
                     return <React.Fragment>
                       <div role="group" aria-label="Filter authorized People decisions" style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:12}}>
                         {[
@@ -5101,19 +5107,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           style={{padding:'7px 11px',borderRadius:7,border:'1px solid #bacadd',fontSize:12,fontWeight:650,
                             background:peopleQueueFilter === filter.id ? '#173c70' : '#fff',
                             color:peopleQueueFilter === filter.id ? '#fff' : '#173c70'}}>
-                          {filter.label}{filter.id === 'all' ? ` · ${items.length}` : ''}
+                          {filter.label}{filter.id === 'all' ? ` · ${verifiedWorkSources ? items.length : 'Unknown'}` : ''}
                         </button>)}
                       </div>
                       {visible.length === 0 ? <div className={styles.queueEmpty} role="status" style={{padding:'20px 22px',borderStyle:'solid',background:'#fff',borderRadius:12}}>
                         <strong style={{display:'block',fontSize:15,color:'#183755',marginBottom:5}}>
-                          {filteredEmpty ? 'No decisions match this filter'
-                            : verifiedWorkSources ? 'Nothing needs review in these pages'
-                            : 'Some sources still need verification'}
+                          {!selectedSourceVerified ? 'Decision coverage is not verified'
+                            : filteredEmpty ? 'No decisions match this filter'
+                            : 'Nothing needs review in these pages'}
                         </strong>
                         <p style={{fontSize:12,color:'#4b607a',lineHeight:1.55}}>
-                          {filteredEmpty ? 'The selected queue has no matching work in the loaded source pages. Clear the filter to see other decisions.'
-                            : verifiedWorkSources ? 'There are no decisions requiring attention in the verified pages. Start with headcount or open another People source.'
-                            : 'Some sources are not verified. Open a source to inspect its status before acting.'}
+                          {!selectedSourceVerified ? 'This queue cannot be counted as empty. Inspect the unverified source or retry verification.'
+                            : filteredEmpty ? 'The selected queue has no matching work in the loaded source pages. Clear the filter to see other decisions.'
+                            : 'No actions appear in the verified source pages; this is not a full-history assertion.'}
                         </p>
                         {filteredEmpty
                           ? <button type="button" onClick={() => setPeopleQueueFilter('all')}
@@ -5139,7 +5145,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         </article>)}
                       </div>}
                       <p style={{fontSize:11,color:'#536781',marginTop:10}}>
-                        Showing authorized pages, not complete history.
+                        Showing authorized source pages, not complete history. Unverified sources are excluded; totals remain unknown until verified.
                         {overviewSources.some(source => isVerifiedReadState(source.state) && source.state.verifiedAt)
                           ? ' Last browser verification: ' + new Date(Math.max(...overviewSources.filter(source => isVerifiedReadState(source.state) && source.state.verifiedAt).map(source => Date.parse(source.state.verifiedAt)).filter(Number.isFinite))).toLocaleString()
                           : ' No completed source verification timestamp.'}
@@ -5195,6 +5201,36 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </div>
                 </aside>
               </div>
+                <section className={styles.overviewSection} aria-labelledby="people-brief-heading">
+                <div className={styles.overviewSectionHead}>
+                  <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Workforce snapshot</p><h3 id="people-brief-heading">People lifecycle at a glance</h3></div>
+                  <span>Select a measure to open its source</span>
+                </div>
+                <div className={styles.peopleKpiGrid} style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,225px),1fr))',gap:0,border:'1px solid #cbd7e6',borderRadius:12,overflow:'hidden',background:'#fff'}}>
+                  {[
+                    { title: 'Active workforce', state: snapshotReadState, total: snapshot.summary?.employee?.total, action: 'employees', note: 'Employee authority', empty: 'No active employees yet' },
+                    { title: 'Hiring candidates', state: datasetReadStates.candidates, total: datasets.candidates.total, action: 'candidates', note: 'Candidate pipeline', empty: 'No candidates yet' },
+                    { title: 'Employment offers', state: datasetReadStates.offers, total: datasets.offers.total, action: 'offers', note: 'Offer governance', empty: 'No offers yet' },
+                    { title: 'Headcount requests', state: datasetReadStates.jobOpenings, total: datasets.jobOpenings.total, action: 'jobOpenings', note: 'Position request authority', empty: 'Ready to plan a position' },
+                  ].map(metric => {
+                    const verified = isVerifiedReadState(metric.state);
+                    const empty = verified && metric.total === 0;
+                    return <button key={metric.title} type="button" className={styles.peopleKpi}
+                      onClick={() => changeTab(metric.action)}
+                      aria-label={`${metric.title}: ${verified ? metric.total : 'not currently verified'}. Open ${metric.note}`}
+                      style={{minHeight:96,outlineOffset:-3,border:'none',borderRight:'1px solid #e1e8f1',borderRadius:0,background:'transparent',boxShadow:'none',padding:'16px 18px',transition:'background 150ms ease'}}>
+                      <span style={{color:'#243e60'}}>{metric.title}</span>
+                      <strong style={{color:'#112f53'}}>{verified ? metric.total : '—'}</strong>
+                      <small style={{color:'#4b607a',fontSize:12,lineHeight:1.45,textTransform:'none',letterSpacing:0,fontWeight:500}}>
+                        {empty ? metric.empty : verified ? metric.note
+                          : metric.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'Access denied · inspect source'
+                          : metric.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Source unavailable · inspect'
+                          : 'Verification pending'}
+                      </small>
+                    </button>;
+                  })}
+                </div>
+              </section>
               </React.Fragment>}
 
             </div>
@@ -6732,7 +6768,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION
+ * VERSION: v2.41.0-HR22-DIRECTOR-SOURCE-TRUTH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
