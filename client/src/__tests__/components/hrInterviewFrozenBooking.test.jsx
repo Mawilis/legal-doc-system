@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE
+ * VERSION: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE certifies the first-session scheduler auto-opens from the real empty register while approved plans and absent-plan denial remain mandatory.
+ * CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
+ * HISTORICAL CHANGELOG: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE certifies the first-session scheduler auto-opens from the real empty register while approved plans and absent-plan denial remain mandatory.
  * HISTORICAL CHANGELOG: v1.0.1-HR19-TIMEZONE-LABEL-ACCEPTANCE matches explicit local timezone labels instead of assuming unlabeled dates.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-IMMUTABLE-BOOKING-PLAN-RENDER exercises role plan
  * selection, source receipt, no-plans denial and no fabricated booking.
@@ -60,8 +61,8 @@ describe('HR19 frozen source-assessment booking',()=>{
     mount();
     await screen.findByText(/No interview has been initiated/);
     expect(screen.getByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
-    expect(screen.getByLabelText('Approved interview assessment plan *')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Approved interview assessment plan *'),{
+    expect(screen.getByLabelText(/^Approved interview assessment plan/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Approved interview assessment plan/),{
       target:{value:plan.plan_id},
     });
     fireEvent.change(screen.getByLabelText(/^Start ·/),{
@@ -93,7 +94,7 @@ describe('HR19 frozen source-assessment booking',()=>{
     mount();
     await screen.findByText(/No interview has been initiated/);
     expect(screen.getByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
-    expect(screen.getByLabelText('Approved interview assessment plan *')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Approved interview assessment plan/)).toBeInTheDocument();
     expect(screen.getByText(/Prepare and independently approve the role/))
       .toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
@@ -102,7 +103,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.1.0-HR20-ZERO-SESSION-SCHEDULER-ACCEPTANCE
+ * VERSION: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
