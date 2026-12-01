@@ -1,10 +1,15 @@
 /**
  * TITLE: WILSY HR19 structured assessment template operations certification
- * VERSION: v1.1.0-HR20-MULTISECTOR-MOUNTED
+ * VERSION: v1.1.1-HR20-REPOSITORY-GOVERNANCE-HEADER
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify non-authoritative starter templates reduce manual drafting
  *   without inventing approved job-analysis evidence or making EOS mutations.
- * CHANGELOG: v1.1.0-HR20-MULTISECTOR-MOUNTED validates real multi-sector catalogue selection, original source-appropriate anchors and no synthetic EOS writes.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
+ * COLLABORATION / OWNERSHIP: HR20 occupational template catalogue and HrInterviewPlanWorkbench mounted certification.
+ * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * SECURITY / PRIVACY POSTURE: Synthetic approved job titles only; no candidate data or live tenants.
+ * CHANGELOG: v1.1.1-HR20-REPOSITORY-GOVERNANCE-HEADER supplies the mandatory sovereign header fields without weakening coverage.
+ * HISTORICAL CHANGELOG: v1.1.0-HR20-MULTISECTOR-MOUNTED validates real multi-sector catalogue selection, original source-appropriate anchors and no synthetic EOS writes.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-TEMPLATE-PRODUCTIVITY-MOUNTED verifies the Senior Architect-only source editing path.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * TENANT BOUNDARY: Synthetic HR Manager and approved requisition only.
@@ -86,7 +91,7 @@ describe('HR19 task-first interview assessment starters',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
- * VERSION: v1.1.0-HR20-MULTISECTOR-MOUNTED
+ * VERSION: v1.1.1-HR20-REPOSITORY-GOVERNANCE-HEADER
  * AUTHORITY BOUNDARY: No approval or source evidence inferred.
  * TENANT POSTURE: Synthetic exact-scope inputs.
  * FAIL-CLOSED POSTURE: Templates cannot mutate EOS on selection.
