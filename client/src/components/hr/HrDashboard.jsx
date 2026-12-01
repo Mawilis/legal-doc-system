@@ -5,8 +5,9 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.71.2-HR20-SCORECARD-ISOLATION
- * CHANGELOG: v2.71.2-HR20-SCORECARD-ISOLATION scopes the guided evidence UI to stage transitions and preserves the existing interview scorecard custody controls.
+ * VERSION: v2.72.0-HR20-UPLOAD-FAILURE-TRUTH
+ * CHANGELOG: v2.72.0-HR20-UPLOAD-FAILURE-TRUTH reports the original upload failure and limits custody readback to confirmed or uncertain provider writes.
+ * HISTORICAL CHANGELOG: v2.71.2-HR20-SCORECARD-ISOLATION scopes the guided evidence UI to stage transitions and preserves the existing interview scorecard custody controls.
  * HISTORICAL CHANGELOG: v2.71.1-HR20-DECISION-EVIDENCE-RESET clears a previous stage decision's evidence selection whenever outcome changes, and gates save on complete authorized inputs.
  * HISTORICAL CHANGELOG: v2.71.0-HR20-GUIDED-SCREENING replaces raw transition dropdown and unreadable evidence controls with guided screening decisions and accessible source-bound evidence.
  * HISTORICAL CHANGELOG: v2.70.0-HR20-COMPACT-COLOUR-HIRING collapses redundant Hiring navigation and summary strips, adds stage-coloured work queues and title-cases department names while preserving EOS actions.
@@ -3827,6 +3828,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     }));
     let expectedDigest = selection.expectedDigest;
     let uploadReceipt = null;
+    let uploadUncertain = false;
+    let operationPhase = upload ? 'UPLOAD' : 'READBACK';
     try {
       if (selection.file && !expectedDigest) {
         expectedDigest = sha3_512(new Uint8Array(await selection.file.arrayBuffer()));
@@ -3844,16 +3847,24 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           );
         } catch (uploadError) {
           if (classifyHrReadFailure(uploadError) === HR_READ_STATE.AUTHENTICATION_REQUIRED) throw uploadError;
-          setCandidateEvidenceState((previous) => ({
-            ...previous, expectedDigest, status: 'VERIFYING',
-            detail: 'Upload acknowledgement was unavailable. Checking the same exact evidence version before reporting an outcome.',
+          const status=Number(uploadError?.response?.status||uploadError?.status||0);
+          const code=String(uploadError?.response?.data?.detail||uploadError?.code||'');
+          // Only uncertain writes need reconciliation. Definitive 4xx
+          // rejections must never be hidden by a speculative GET 404.
+          uploadUncertain=status===0||status===202||status===409||status>=500
+            ||code==='HR_EVIDENCE_CUSTODY_RECEIPT_INVALID';
+          if(!uploadUncertain) throw uploadError;
+          setCandidateEvidenceState(previous=>({
+            ...previous,expectedDigest,status:'VERIFYING',
+            detail:'The upload outcome is uncertain. Reconciling this exact document version.',
           }));
         }
       }
       if (tenantScopeKeyRef.current !== requestedScope || candidateEvidenceOperationRef.current !== operationToken) return;
+      operationPhase='READBACK';
       setCandidateEvidenceState((previous) => ({
         ...previous, expectedDigest, status: 'VERIFYING',
-        detail: 'Verifying the exact candidate evidence version and SHA3-512 readback from Python EOS.',
+        detail: 'Checking the registered document and SHA3-512 digest in EOS.',
       }));
       const readback = await hrService.readHiringCandidateEvidence(
         selection.candidateId, selection.evidenceId, selection.evidenceVersionId, tenantId,
@@ -3890,9 +3901,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         return;
       }
       setHiringForm((previous) => ({ ...previous, evidence_reference: '', evidence_fingerprint: '' }));
-      setCandidateEvidenceState((previous) => ({
-        ...previous, expectedDigest, status: 'UNVERIFIED',
-        detail: `Candidate evidence is not verified (${errorCode}). No stage command is enabled. Use “Check existing evidence” for this same version or discard the draft.`,
+      const status=Number(error?.response?.status||error?.status||0);
+      const code=String(error?.response?.data?.detail||error?.code||errorCode).slice(0,120);
+      const missing=operationPhase==='READBACK'&&status===404&&code==='CANDIDATE_EVIDENCE_NOT_FOUND';
+      const failedUpload=operationPhase==='UPLOAD';
+      const message=failedUpload
+        ? `Document upload was rejected (${code}, HTTP ${status||'network'}). No custody was registered. Retry only after correcting the source failure.`
+        : missing
+          ? `This document version is not registered in EOS. ${uploadUncertain?'The upload is still unconfirmed.':'The upload acknowledgement did not match a durable custody record.'} No screening decision was saved.`
+          : `Document verification failed (${code}). No screening decision was saved.`;
+      setCandidateEvidenceState(previous=>({
+        ...previous,expectedDigest,status:failedUpload&&selection.file?'SELECTED':'UNVERIFIED',detail:message,
       }));
     } finally {
       if (candidateEvidenceOperationRef.current === operationToken) candidateEvidenceOperationRef.current = null;
@@ -7624,7 +7643,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
                         {candidateEvidenceState.status==='UPLOADING'?'Uploading…':'Upload and verify evidence'}</button>
                       {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
-                        onClick={()=>void verifyCandidateEvidence()}>Recheck verification</button>}
+                        onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
                     </div>
                     {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE'].includes(candidateEvidenceState.status)?'alert':'status'}>{candidateEvidenceState.detail}</p>}
@@ -7866,7 +7885,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.71.2-HR20-SCORECARD-ISOLATION
+ * VERSION: v2.72.0-HR20-UPLOAD-FAILURE-TRUTH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
