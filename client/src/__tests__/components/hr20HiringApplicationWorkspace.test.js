@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST
+ * VERSION: v1.4.0-HR20-RECRUITER-FIRST-CONTRACT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, HrInterviewOperationsWorkspace.jsx,
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST verifies the exact server-search light-surface label/select/focus styles cannot inherit gold.
+ * CHANGELOG: v1.4.0-HR20-RECRUITER-FIRST-CONTRACT protects recruiter-facing labels, hidden backend IDs and advanced exact-search disclosure without weakening canonical source actions.
+ * HISTORICAL CHANGELOG: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST verifies the exact server-search light-surface label/select/focus styles cannot inherit gold.
  * HISTORICAL CHANGELOG: v1.3.0-HR20-IMMUTABLE-CANDIDATE-ACTIVITY-CERT certifies exact-tenant immutable event readback, source redaction, authorized timeline mounting and fail-closed statuses.
  * HISTORICAL CHANGELOG: v1.2.0-HR20-CANDIDATE-SOURCE-FACETS-CERT protects tenant-exact candidate reference search through router, registry and client, including page-local text search distinction.
  * HISTORICAL CHANGELOG: v1.1.0-HR20-HIRING-CONTRAST-CERTIFICATION enforces the live Hiring label, input, placeholder and keyboard focus CSS contract against inherited gold.
@@ -90,7 +91,7 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(operations).toContain('getHiringInterviewSessions');
     expect(decisions).toContain('getHiringInterviewRecommendations');
     expect(decisions).toContain('getHiringInterviewRoundScorecards');
-    expect(source).toContain('Protected applicant identity remains in encrypted EOS custody');
+    expect(source).toContain('Personal contact information requires separate authorized access.');
     expect(source).not.toContain('fakeCandidateProfile');
   });
 
@@ -115,10 +116,10 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(registry).toContain('CandidateStage(stage).value');
     expect(registry).toContain('query = {"tenant_id": tenant}');
     expect(transport).toContain('...(params.candidate_id ? {candidate_id:params.candidate_id} : {})');
-    expect(source).toContain('Search all authorized applications by reference');
+    expect(source).toContain('Find matching application');
     expect(source).toContain("activeTab==='candidates' ? hiringServerFilters : {}");
-    expect(source).toContain('Exact source filter:');
-    expect(source).toContain('role and department text filters apply only to the loaded result page');
+    expect(source).toContain('Reference: {hiringServerFilters.candidate_id||hiringServerFilters.requisition_id}');
+    expect(source).toContain('General search filters the currently loaded results.');
   });
 
   it('reads immutable candidate stage events without decrypted profiles or invented chat', () => {
@@ -139,12 +140,26 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(activity).not.toContain('fakeChatMessages');
   });
 
+  it('keeps backend IDs and exact reference search behind accessible disclosure', () => {
+    expect(source).toContain('Advanced reference search');
+    expect(source).toContain('aria-expanded={hiringAdvancedOpen}');
+    expect(source).toContain('hiringAdvancedOpen && <div id="hiring-advanced-search"');
+    expect(source).toContain('Audit details');
+    expect(source).toContain('hiringAuditOpen===item.candidate_id && <div');
+    expect(source).toContain('Search applicants');
+    expect(source).toContain('Search by job, department or stage');
+    expect(source).toContain("beginHiringCommand('candidateTransition',item)");
+    expect(source).toContain("beginHiringCommand('offerCreate',item)");
+    expect(source).not.toContain('<span>Application {item.candidate_id}</span>');
+    expect(source).not.toContain('EOS source · revision');
+  });
+
   it('does not misrepresent source page counts, verification or applicant identity', () => {
-    expect(source).toContain('authorized applications ·');
-    expect(source).toContain('More pages available');
+    expect(source).toContain('Applications</span>');
+    expect(source).toContain('More applicants available');
     expect(source).toContain('Role not on this authorized page');
     expect(source).toContain('Not exposed by source');
-    expect(source).toContain('Offers awaiting verification');
+    expect(source).toContain('Offers not yet available');
     expect(source).toContain('No matching applications on this page');
     expect(source).toContain('no candidate status has changed');
   });
@@ -152,7 +167,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.3.1-HR20-EXACT-SERVER-SEARCH-CONTRAST
+ * VERSION: v1.4.0-HR20-RECRUITER-FIRST-CONTRACT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
