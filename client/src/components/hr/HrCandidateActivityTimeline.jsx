@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR20 Candidate Immutable Activity Timeline
- * VERSION: v1.0.0-HR20-EXACT-TENANT-LEDGER-TIMELINE
+ * VERSION: v1.1.0-HR20-COMPACT-ACTIVITY-DIAGNOSTICS
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: View one authorized application's immutable EOS candidate events, without disclosing encrypted applicant information.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCandidateActivityTimeline.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, hrService.js and Python EOS hiring lifecycle event reader.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR20-EXACT-TENANT-LEDGER-TIMELINE mounts bounded, scoped, paginated source event history and exact read/error states.
+ * CHANGELOG: v1.1.0-HR20-COMPACT-ACTIVITY-DIAGNOSTICS gives compact on-demand activity rows and actionable status-specific diagnostics without retries that mutate records.
+ * HISTORICAL CHANGELOG: v1.0.0-HR20-EXACT-TENANT-LEDGER-TIMELINE mounts bounded, scoped, paginated source event history and exact read/error states.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Never requests or displays names, contact, decrypted PII, event snapshots or unverified chats.
  * TENANT BOUNDARY: Authenticated exact-tenant source and candidate IDs; stale reads discarded on scope change.
@@ -52,89 +53,96 @@ export default function HrCandidateActivityTimeline({tenantId,scopeKey,candidate
   const revision=candidate?.revision;
   const [offset,setOffset]=useState(0);
   const [refresh,setRefresh]=useState(0);
-  const [read,setRead]=useState({state:'PENDING',rows:[],total:0,hasMore:false,offset:0,scopeKey:null,candidateId:null});
+  const [expanded,setExpanded]=useState(false);
+  const [read,setRead]=useState({state:'IDLE',rows:[],total:0,hasMore:false,offset:0,scopeKey:null,candidateId:null,diagnostic:null});
   useEffect(()=>{
     let alive=true;
+    if(!expanded)return ()=>{alive=false;};
     if(!tenantId||!scopeKey||!candidateId){
-      setRead({state:'DENIED',rows:[],total:0,hasMore:false,offset:0,scopeKey,candidateId});
+      setRead({state:'DENIED',rows:[],total:0,hasMore:false,offset:0,scopeKey,candidateId,diagnostic:null});
       return ()=>{alive=false;};
     }
     const expectedScope=scopeKey, expectedCandidate=candidateId;
-    setRead({state:'PENDING',rows:[],total:0,hasMore:false,offset,scopeKey:expectedScope,candidateId:expectedCandidate});
+    setRead({state:'PENDING',rows:[],total:0,hasMore:false,offset,scopeKey:expectedScope,candidateId:expectedCandidate,diagnostic:null});
     (async()=>{
       try {
         const page=await hrService.getHiringCandidateActivity(expectedCandidate,tenantId,{limit:20,offset});
         if(!alive)return;
         setRead({state:'VERIFIED',rows:page.items,total:page.total,hasMore:page.hasMore,offset,
-          scopeKey:expectedScope,candidateId:expectedCandidate});
+          scopeKey:expectedScope,candidateId:expectedCandidate,diagnostic:null});
       } catch(error) {
         if(!alive)return;
-        const status=error?.response?.status||error?.status;
-        setRead({state:status===401||status===403?'DENIED':'UNAVAILABLE',
-          rows:[],total:0,hasMore:false,offset,scopeKey:expectedScope,candidateId:expectedCandidate});
+        const status=Number(error?.response?.status||error?.status||0);
+        const code=String(error?.response?.data?.detail||error?.code||'').slice(0,100);
+        const diagnostic=status===404?'ROUTE_MISSING'
+          :status===401||status===403?'ACCESS_DENIED'
+          :status===502||code==='HR_CANDIDATE_ACTIVITY_SOURCE_INVALID'?'INVALID_SOURCE'
+          :status===503?'SERVICE_UNAVAILABLE':'NETWORK_OR_RUNTIME';
+        setRead({state:diagnostic==='ACCESS_DENIED'?'DENIED':'UNAVAILABLE',
+          rows:[],total:0,hasMore:false,offset,scopeKey:expectedScope,candidateId:expectedCandidate,
+          diagnostic});
       }
     })();
     return ()=>{alive=false;};
-  },[tenantId,scopeKey,candidateId,revision,offset,refresh]);
+  },[tenantId,scopeKey,candidateId,revision,offset,refresh,expanded]);
 
   const current=read.scopeKey===scopeKey&&read.candidateId===candidateId;
-  const state=current?read.state:'PENDING';
-  return <section aria-label="Verified application activity" style={{gridColumn:'1 / -1',minWidth:0,
-    background:'#fff',border:'1px solid #cad7e6',borderRadius:9,padding:'12px 14px',display:'grid',gap:10}}>
-    <header style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',justifyContent:'space-between'}}>
-      <div>
-        <h3 style={{fontSize:14,fontWeight:800,color:INK,WebkitTextFillColor:INK}}>Application activity</h3>
-        <p style={{fontSize:12,color:NEUTRAL,WebkitTextFillColor:NEUTRAL,marginTop:3}}>
-          Immutable EOS candidate-stage events only. Messages and interview conversations are separate protected records.
-        </p>
+  const state=!expanded?'IDLE':current?read.state:'PENDING';
+  const message=read.diagnostic==='ROUTE_MISSING'
+    ? 'Activity service is not available in the running EOS version. Restart the existing backend after synchronizing its source.'
+    :read.diagnostic==='INVALID_SOURCE'
+      ? 'Activity was returned in an unexpected format. The record was not changed.'
+      :read.diagnostic==='SERVICE_UNAVAILABLE'
+        ? 'The activity service cannot read its records right now.'
+        : 'Activity could not be loaded. Check the current network request.';
+  return <section aria-label="Application activity" style={{gridColumn:'1 / -1',minWidth:0,
+    background:'#fff',borderTop:'1px solid #d6e1ec',padding:'7px 0',display:'grid',gap:8}}>
+    <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}>
+      <strong style={{fontSize:13,fontWeight:750,color:INK,WebkitTextFillColor:INK}}>Activity history</strong>
+      <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+        {expanded && <button type="button" onClick={()=>setRefresh(v=>v+1)} disabled={state==='PENDING'}
+          style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #a9bed5',
+            background:'#fff',color:ACTION,WebkitTextFillColor:ACTION,fontSize:12,fontWeight:700}}>Refresh</button>}
+        <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}
+          style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #a9bed5',
+            background:'#fff',color:ACTION,WebkitTextFillColor:ACTION,fontSize:12,fontWeight:750}}>
+          {expanded?'Hide history':'View history'}
+        </button>
       </div>
-      <button type="button" onClick={()=>setRefresh(v=>v+1)} disabled={state==='PENDING'}
-        style={{padding:'8px 12px',minHeight:40,borderRadius:8,border:'1px solid #9fb4cb',
-          background:'#fff',color:ACTION,WebkitTextFillColor:ACTION,fontWeight:750,fontSize:12}}>
-        Refresh activity
-      </button>
-    </header>
-    {state==='PENDING'&&<p role="status" style={{fontSize:13,color:AMBER,WebkitTextFillColor:AMBER}}>
-      Verifying candidate activity…
-    </p>}
-    {state==='DENIED'&&<p role="alert" style={{fontSize:13,color:RED,WebkitTextFillColor:RED}}>
-      Activity is not authorized in this capacity or session.
-    </p>}
-    {state==='UNAVAILABLE'&&<p role="alert" style={{fontSize:13,color:RED,WebkitTextFillColor:RED}}>
-      The activity source is unavailable. Refresh activity to retry without changing the candidate record.
-    </p>}
-    {state==='VERIFIED'&&read.total===0&&<p role="status" style={{fontSize:13,color:NEUTRAL,WebkitTextFillColor:NEUTRAL}}>
-      No candidate-stage events were returned by the authorized ledger.
-    </p>}
-    {state==='VERIFIED'&&read.rows.length>0&&<ol style={{margin:0,paddingLeft:20,display:'grid',gap:10}}>
-      {read.rows.map(row=><li key={row.event_id} style={{padding:'0 0 8px 4px',borderBottom:'1px solid #e3eaf2'}}>
-        <strong style={{color:INK,WebkitTextFillColor:INK,fontSize:13}}>{titleFor(row.action)}</strong>
-        <div style={{display:'flex',flexWrap:'wrap',gap:8,fontSize:12,color:NEUTRAL,WebkitTextFillColor:NEUTRAL,marginTop:3}}>
-          <span>{formatOccurredAt(row.occurred_at)}</span>
-          <span>Revision {row.revision}</span>
-          <span title={row.event_id}>EOS recorded event</span>
-        </div>
-      </li>)}
-    </ol>}
-    {state==='VERIFIED'&&read.total>0&&<footer style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center',justifyContent:'space-between'}}>
-      <span style={{fontSize:12,color:NEUTRAL,WebkitTextFillColor:NEUTRAL}}>
-        {read.offset+1}–{read.offset+read.rows.length} of {read.total} verified events
-      </span>
-      <div style={{display:'flex',gap:8}}>
-        <button type="button" disabled={offset===0} onClick={()=>setOffset(v=>Math.max(0,v-20))}
-          style={{minHeight:40,padding:'8px 12px',border:'1px solid #9fb4cb',borderRadius:8,
-            background:'#fff',color:ACTION,fontWeight:750,fontSize:12}}>Previous</button>
-        <button type="button" disabled={!read.hasMore} onClick={()=>setOffset(v=>v+20)}
-          style={{minHeight:40,padding:'8px 12px',border:'1px solid #9fb4cb',borderRadius:8,
-            background:'#fff',color:ACTION,fontWeight:750,fontSize:12}}>Next</button>
-      </div>
-    </footer>}
+    </div>
+    {expanded && <>
+      {state==='PENDING'&&<p role="status" style={{fontSize:12,color:AMBER,WebkitTextFillColor:AMBER}}>Loading activity…</p>}
+      {state==='DENIED'&&<p role="alert" style={{fontSize:12,color:RED,WebkitTextFillColor:RED}}>
+        This session is not permitted to view activity.
+      </p>}
+      {state==='UNAVAILABLE'&&<p role="alert" style={{fontSize:12,color:RED,WebkitTextFillColor:RED}}>
+        {message}
+      </p>}
+      {state==='VERIFIED'&&read.total===0&&<p role="status" style={{fontSize:12,color:NEUTRAL,WebkitTextFillColor:NEUTRAL}}>
+        No stage changes recorded.
+      </p>}
+      {state==='VERIFIED'&&read.rows.length>0&&<ol style={{margin:0,padding:'0 0 0 20px',display:'grid',gap:6}}>
+        {read.rows.map(row=><li key={row.event_id} style={{padding:'4px 0 6px',borderBottom:'1px solid #e3eaf2'}}>
+          <div style={{display:'flex',alignItems:'baseline',flexWrap:'wrap',gap:9}}>
+            <strong style={{fontSize:12,color:INK,WebkitTextFillColor:INK}}>{titleFor(row.action)}</strong>
+            <time style={{fontSize:12,color:NEUTRAL,WebkitTextFillColor:NEUTRAL}}>{formatOccurredAt(row.occurred_at)}</time>
+          </div>
+        </li>)}
+      </ol>}
+      {state==='VERIFIED'&&read.total>0&&<footer style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',fontSize:12,color:NEUTRAL}}>
+        <span>{read.offset+1}–{read.offset+read.rows.length} of {read.total}</span>
+        <button type="button" disabled={offset===0} onClick={()=>setOffset(value=>Math.max(0,value-20))}
+          style={{minHeight:34,padding:'5px 10px',border:'1px solid #a9bed5',borderRadius:7,background:'#fff',color:ACTION}}>Previous</button>
+        <button type="button" disabled={!read.hasMore} onClick={()=>setOffset(value=>value+20)}
+          style={{minHeight:34,padding:'5px 10px',border:'1px solid #a9bed5',borderRadius:7,background:'#fff',color:ACTION}}>Next</button>
+      </footer>}
+    </>}
   </section>;
 }
 
 /**
  * ARTIFACT: client/src/components/hr/HrCandidateActivityTimeline.jsx
- * VERSION: v1.0.0-HR20-EXACT-TENANT-LEDGER-TIMELINE
+ * VERSION: v1.1.0-HR20-COMPACT-ACTIVITY-DIAGNOSTICS
  * AUTHORITY BOUNDARY: Read-only authorized EOS event metadata, never new business state.
  * TENANT POSTURE: All reads bound to tenant, candidate and current scope; stale results withheld.
  * FAIL-CLOSED POSTURE: Denied/unavailable sources never display cached events as verified.
