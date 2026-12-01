@@ -1,13 +1,13 @@
 # WILSY OS HR19 — Interview Process, Scoring and Production-Readiness Forensic Audit
 
 TITLE: WILSY OS HR19 Interview Process, Scoring and Production Readiness
-VERSION: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT
+VERSION: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Source-verified assessment of the complete interview lifecycle and scoring controls with exact-head evidence, acceptance gates, and unapologetic non-certification where source proof is absent.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/research/hr19-interview-process-scoring-production-readiness-20261201.md
 COLLABORATION / OWNERSHIP: People HR, independently admitted reviewers, HR Director, candidate portal, Privacy/Legal, IAM, My Work, offer and finance authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
+CHANGELOG: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS — Adds verified P0 scorecard-write panel authorization gap at canonical HTTP boundary.\nHISTORICAL CHANGELOG: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT — Forensic inventory of current HR19 exact head, screenshot-based browser acceptance, scoring methodology, two-phase evidence verdict and pending P0/P1 gates.
 COMPLIANCE: AGENTS.md; POPIA; South African employment-selection fairness requirements subject to Legal interpretation; WCAG 2.2 AA; source-governed human hiring decisions.
 SECURITY / PRIVACY POSTURE: Evidence-limited and fail-closed; do not expose protected candidate information or invent recorded interviews.
 TENANT BOUNDARY: All candidate, scorecard, panel, invitation, review, decision, offer, and candidate portal actions must enforce exact tenant.
@@ -16,7 +16,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains the exclusive financial executi
 
 ## 1. Executive production verdict
 
-**NOT YET PRODUCTION-READY / NOT LIVE END-TO-END CERTIFIED.** The authenticated HR Director browser screenshot dated 2026-12-01 at approximately 09:12 Johannesburg time proves that `/people/hiring?workspace=interviews` renders a discoverable Interview operations surface with an authorized candidate page containing zero candidates in Interview stage, and two approved seats on the displayed requisitions page. It does **not** prove zero interview sessions globally; the UI's metric is explicitly candidate-stage based and the page is bounded. The Offers metric shows a dash / awaiting verification rather than a verified zero in this screenshot. Neither a live interview nor an actual scorecard, external invitation, RSVP, selection, financial reservation, or signed employment agreement was created or read back in the observed browser screenshot.
+**NOT YET PRODUCTION-READY / NOT LIVE END-TO-END CERTIFIED.** In addition to scoring-validity gaps, the legacy scorecard POST currently lacks current-interview panel authorization. The authenticated HR Director browser screenshot dated 2026-12-01 at approximately 09:12 Johannesburg time proves that `/people/hiring?workspace=interviews` renders a discoverable Interview operations surface with an authorized candidate page containing zero candidates in Interview stage, and two approved seats on the displayed requisitions page. It does **not** prove zero interview sessions globally; the UI's metric is explicitly candidate-stage based and the page is bounded. The Offers metric shows a dash / awaiting verification rather than a verified zero in this screenshot. Neither a live interview nor an actual scorecard, external invitation, RSVP, selection, financial reservation, or signed employment agreement was created or read back in the observed browser screenshot.
 
 **Exact GitHub head reviewed:** `7dda046ae8f8c7888c49adc2ef44e1cd34788e2a` on `eos/hr19-interview-operations-forensic-20261201`, draft PR #475. At this head the following GitHub workflows reported COMPLETED / SUCCESS (automated certification only):
 - WILSY Repository Integrity: run 46596032178
@@ -56,6 +56,12 @@ CI compilation, isolated mock HTTP tests, simulated React flows and a disposable
 - Interview completion checks every panel reviewer has a persisted recommendation with verified matching scorecard fingerprint before admitting `COMPLETED`.
 - Reviewer differences are preserved as individual recommendations; a disagreement flag is computed and persisted in the separate selection evidence.
 - Selection can only be issued by an independently authorized HR Director who was neither the session creator nor a reviewer. The recorded selection alone does not change candidate stage.
+
+### P0 API authorization defect — verified in code
+
+The legacy scorecard command `POST /hr/hiring/candidates/{candidate_id}/interview-scorecards` (in `tools/eos/api/hiring_lifecycle_router.py`, lines 814–887 in inspected head) is protected with `Depends(_CANDIDATE_TRANSITION)`; it verifies the candidate's INTERVIEW stage, candidate revision and existing evidence custody, then calls `scorecards.record(...reviewer_principal_id=context.identity.identity_id...)`. **It never obtains the current interview session or checks that the scoring principal belongs to the assigned interview panel.** Therefore, a principal with general candidate-transition authority can write an immutable numerical scorecard for an interview-stage candidate without being a verified assigned reviewer. Later outcome/closure checks do not erase that unauthorized score source.
+
+**P0 remediation contract:** Replace this write authority with an interview-ID-bound scoring command that independently verifies, in the same transaction: exact tenant, candidate and requisition; current interview/session revision; active assigned panel principal and scoring IAM; appropriate session lifecycle status; approved frozen rubric version; protected evidence; scorecard idempotency and source event. Deny old scorecard creation unless it can be safely migrated to this proof. Include explicit authorized-panel, non-panel, revoked-grant, stale-session, foreign tenant and multi-round replay tests. The original legacy route must not remain an alternative write path after cutover.
 
 ### P0 methodological / structural deficiencies
 1. **Missing approved role-specific question sets and behaviourally anchored scoring descriptions.** Four integer categories are not a fair, reproducible assessment protocol by themselves. No source-verified question IDs, required job competencies, versioned benchmark answer anchors for 1/3/5, or calibration evidence were demonstrated.
@@ -135,7 +141,7 @@ This is an **audited report, not a claim of production remediation**. No intervi
 ---
 
 ARTIFACT: WILSY OS HR19 Interview Process, Scoring and Production-Readiness Forensic Audit
-VERSION: v1.0.0-HR19-FORENSIC-SCORING-PRODUCTION-AUDIT
+VERSION: v1.1.0-HR19-PANEL-SCORING-AUTHORITY-FORENSICS
 AUTHORITY BOUNDARY: Documentation only; source-owned workflows and independent IAM/selection unchanged.
 TENANT POSTURE: Exact-tenant, privacy-minimal audit evidence only.
 FAIL-CLOSED POSTURE: Never replace a missing real interaction or score with a synthetic success.
