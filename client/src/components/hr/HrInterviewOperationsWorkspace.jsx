@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING
+ * VERSION: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
+ * CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
+ * HISTORICAL CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
  * HISTORICAL CHANGELOG: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY replaces the six-column booking form with three guided responsive sections, audited scoped anti-gold contrast rules, accessible duration controls and advanced reviewer identity disclosure. No booking/candidate/invitation truth is inferred.\n * HISTORICAL CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-SESSION-FIRST-INTERVIEW-WORKFLOW auto-opens the scheduler when authoritative interview history is empty, and exposes round scoring only after an actual in-progress assigned session.
  * HISTORICAL CHANGELOG: v1.9.0-HR19-APPROVED-COMPETENCY-BOOKING derives interview competencies exclusively from the frozen approved assessment rather than operator-entered codes.
@@ -523,7 +524,7 @@ export default function HrInterviewOperationsWorkspace({
           <strong style={{color:'#4c1d95',fontSize:16}}>Complete the approved interview standard first</strong>
           <p style={{color:'#334155',fontSize:13,margin:0}}>This role has no approved scoring plan yet. Prepare the role-specific criteria, obtain independent approval, then return to book the candidate. No interview has been created.</p>
           {typeof onOpenStandards==='function' && <button type="button" onClick={onOpenStandards}
-            style={{...button,background:'#5b21b6',color:'#fff',justifySelf:'start',minHeight:44}}>Prepare interview standards</button>}
+            style={{...button,background:'#ede9fe',color:'#4c1d95',WebkitTextFillColor:'#4c1d95',border:'1px solid #8b5cf6',justifySelf:'start',minHeight:44}}>Prepare interview standards</button>}
         </div>}
       {expanded && status === 'VERIFIED' && plans.length>0 && <form onSubmit={create} style={{display:'grid',gap:12}}>
         {formFields}
