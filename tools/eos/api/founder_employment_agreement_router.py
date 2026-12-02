@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Employment Agreement Dossier Authority
-VERSION: v1.4.1-HR23-COMPENSATION-PRIVACY-POSTURE
+VERSION: v1.4.2-HR23-CANCELLED-FEI-FINANCE-QUEUE-ISOLATION
 AUTHORITY: Python EOS exact Founder Owner Organization and Headcount decisions.
 EPITOME: Persist and revalidate a versioned South African employment agreement
 draft dossier against an existing FEI instruction; never claim an executed contract.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder HR17 instruction, HR18 Finance, HR Document
 custody, legal template authority and independent signing/employee admission.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.4.1-HR23-COMPENSATION-PRIVACY-POSTURE aligns the protected data classification with the internal salary and annual-cost values retained for future contract authority; public responses remain redacted.\nHISTORICAL CHANGELOG: v1.4.0-HR23-SOURCE-OWNED-FINANCE-WORK projects exact tenant, audit and FEI-certified unreviewed agreement dossiers to independently admitted Finance My Work with no fabricated principal assignment or financial settlement.\nHISTORICAL CHANGELOG: v1.3.3-HR23-DOSSIER-IDEMPOTENCY-UNIQUENESS guarantees a single tenant-principal command key across Founder dossiers, including concurrent distinct-instruction replay conflicts.\nHISTORICAL CHANGELOG: v1.3.2-HR23-FINANCE-REVIEW-FINGERPRINT-CUSTODY reconciles the current Finance-reviewed salary and cost to its exact immutable event fingerprint before readback.\nHISTORICAL CHANGELOG: v1.3.1-HR23-EXPLICIT-AUDIT-CONDITION-GROUPING groups the revision-conditional event allowlist explicitly so all revisions enforce every audit invariant.\nHISTORICAL CHANGELOG: v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW binds an independent Finance Controller's source-approved policy, exact allocation and salary band to a revisioned draft; no FTE/budget reservation, document execution or employee state is inferred.\nHISTORICAL CHANGELOG: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT validates every immutable dossier revision and previous-revision link before projecting draft or Finance truth.\nHISTORICAL CHANGELOG: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY exposes one source-owned exact FEI-to-dossier readback for Headquarters with current instruction and audit verification; no duplicate case or fabricated execution.\nHISTORICAL CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
+CHANGELOG: v1.4.2-HR23-CANCELLED-FEI-FINANCE-QUEUE-ISOLATION omits only explicitly cancelled Founder instructions from Finance actionable queue while preserving fail-closed denial for tamper and unknown source drift.\nHISTORICAL CHANGELOG: v1.4.1-HR23-COMPENSATION-PRIVACY-POSTURE aligns the protected data classification with the internal salary and annual-cost values retained for future contract authority; public responses remain redacted.\nHISTORICAL CHANGELOG: v1.4.0-HR23-SOURCE-OWNED-FINANCE-WORK projects exact tenant, audit and FEI-certified unreviewed agreement dossiers to independently admitted Finance My Work with no fabricated principal assignment or financial settlement.\nHISTORICAL CHANGELOG: v1.3.3-HR23-DOSSIER-IDEMPOTENCY-UNIQUENESS guarantees a single tenant-principal command key across Founder dossiers, including concurrent distinct-instruction replay conflicts.\nHISTORICAL CHANGELOG: v1.3.2-HR23-FINANCE-REVIEW-FINGERPRINT-CUSTODY reconciles the current Finance-reviewed salary and cost to its exact immutable event fingerprint before readback.\nHISTORICAL CHANGELOG: v1.3.1-HR23-EXPLICIT-AUDIT-CONDITION-GROUPING groups the revision-conditional event allowlist explicitly so all revisions enforce every audit invariant.\nHISTORICAL CHANGELOG: v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW binds an independent Finance Controller's source-approved policy, exact allocation and salary band to a revisioned draft; no FTE/budget reservation, document execution or employee state is inferred.\nHISTORICAL CHANGELOG: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT validates every immutable dossier revision and previous-revision link before projecting draft or Finance truth.\nHISTORICAL CHANGELOG: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY exposes one source-owned exact FEI-to-dossier readback for Headquarters with current instruction and audit verification; no duplicate case or fabricated execution.\nHISTORICAL CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
 revision audit, compare-and-swap edits and explicit external verification gates.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; ECTA section 13.
 SECURITY / PRIVACY POSTURE: No private identity numbers, contract bytes or signatures.
@@ -42,7 +42,7 @@ from tools.eos.api.headcount_requisition_router import _require_canonical_founde
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.4.1-HR23-COMPENSATION-PRIVACY-POSTURE"
+VERSION = "v1.4.2-HR23-CANCELLED-FEI-FINANCE-QUEUE-ISOLATION"
 TENANT = instructions_source.TENANT
 DOSSIERS = "founder_employment_agreement_dossiers"
 EVENTS = "founder_employment_agreement_dossier_events"
@@ -468,8 +468,14 @@ def _project_finance_my_work(*, tenant_id: str, principal_id: str):
                 continue
             if row["principal_id"] == principal_id:
                 continue
-            _instruction(row["principal_id"], row["instruction_id"],
-                         row["instruction_revision"], session)
+            try:
+                _instruction(row["principal_id"], row["instruction_id"],
+                             row["instruction_revision"], session)
+            except HTTPException as error:
+                if (error.status_code == 409
+                        and error.detail == "FOUNDER_AGREEMENT_INSTRUCTION_NOT_ACTIVE"):
+                    continue
+                raise
             audit = _check_event(row, events, session)
             item_id = "FOUNDER_AGREEMENT_FINANCE:" + row["dossier_id"] + ":REVIEW"
             items.append({
@@ -688,7 +694,7 @@ def read_finance_readiness(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_agreement_router.py
-# VERSION: v1.4.1-HR23-COMPENSATION-PRIVACY-POSTURE
+# VERSION: v1.4.2-HR23-CANCELLED-FEI-FINANCE-QUEUE-ISOLATION
 # AUTHORITY BOUNDARY: Preparation only; no legal signature or employment.
 # TENANT POSTURE: Exact canonical Owner and persistent Founder designation.
 # FAIL-CLOSED POSTURE: Deny revision drift, missing audit, unverified sources.
