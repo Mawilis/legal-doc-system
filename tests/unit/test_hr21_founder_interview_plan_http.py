@@ -1,12 +1,13 @@
 """TITLE: WILSY-only Founder assessment compensating-control HTTP certification.
-VERSION: v1.3.0-HR21-FRESH-ASGI-ROUTE-CERT
+VERSION: v1.4.0-HR21-FASTAPI-137-ASGI-ADMISSION-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Verify a source-backed institutional Founder and Owner IAM are
 required for a deliberate assessment decision, without paying-tenant bypass.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_founder_interview_plan_http.py
 COLLABORATION / OWNERSHIP: Canonical assessment router, Owner IAM, Founder custody.
 CERTIFICATION / UPDATE DATE: 2026-12-02.
-CHANGELOG: v1.3.0-HR21-FRESH-ASGI-ROUTE-CERT certifies the actual Uvicorn server-first import in a clean Python process rather than false circular-import registration failures in reused pytest state.
+CHANGELOG: v1.4.0-HR21-FASTAPI-137-ASGI-ADMISSION-CERT validates FastAPI 0.137 nested router registration through the supported OpenAPI composition and unauthenticated ASGI admission, not flat app.routes.
+HISTORICAL CHANGELOG: v1.3.0-HR21-FRESH-ASGI-ROUTE-CERT certifies the actual Uvicorn server-first import in a clean Python process rather than false circular-import registration failures in reused pytest state.
 HISTORICAL CHANGELOG: v1.2.2-HR21-ASGI-ROUTE-FAILURE-EVIDENCE captures non-sensitive registered route templates when exact Founder ASGI mounting fails, without exposing caller data.
 HISTORICAL CHANGELOG: v1.2.1-HR21-ASGI-ROUTER-PREFIX-CERT checks internal hiring router path retains its /hr/hiring prefix before server /api mounting.
 HISTORICAL CHANGELOG: v1.2.0-HR21-FOUNDER-ASGI-ROUTE-CERT proves the Founder POST endpoint is mounted by EOS server composition, not merely defined in an unmounted module.
@@ -110,16 +111,25 @@ def test_founder_endpoint_is_mounted_in_fresh_eos_asgi_process():
 
     script = """
 from tools.eos.api.server import app
+from fastapi.testclient import TestClient
 path=('/api/hr/hiring/requisitions/{requisition_id}/'
       'interview-plans/{plan_id}/founder-decision')
-mounted=[route for route in app.routes
-         if getattr(route,'path',None)==path
-         and 'POST' in getattr(route,'methods',set())]
-assert len(mounted)==1, {
-    'founder_count':len(mounted),
-    'plan_routes':[getattr(route,'path','') for route in app.routes
-                   if 'interview-plans' in getattr(route,'path','')],
+spec=app.openapi().get('paths', {})
+assert 'post' in spec.get(path, {}), {
+    'founder_in_openapi':path in spec,
+    'plan_path_count':len([p for p in spec if 'interview-plans' in p]),
 }
+# The request has deliberately invalid credentials. It must be admitted to
+# an existing route's authentication boundary, not a missing FastAPI route.
+client=TestClient(app,raise_server_exceptions=False)
+response=client.post(
+    '/api/hr/hiring/requisitions/REQ-SYNTHETIC/interview-plans/IAP-SYNTHETIC/founder-decision',
+    json={'expected_revision':2,'action':'APPROVE',
+          'reason_code':'Specific synthetic control risk accepted',
+          'reviewed_evidence':True,'accepts_self_review_risk':True},
+    headers={'Idempotency-Key':'synthetic-test'},
+)
+assert response.status_code != 404, 'FOUNDER_ROUTE_NOT_MOUNTED'
 """
     result = subprocess.run(
         [sys.executable, "-c", script], capture_output=True, text=True,
@@ -209,7 +219,7 @@ def test_acknowledgement_and_evidence_are_mandatory():
 
 
 # ARTIFACT: tests/unit/test_hr21_founder_interview_plan_http.py
-# VERSION: v1.3.0-HR21-FRESH-ASGI-ROUTE-CERT
+# VERSION: v1.4.0-HR21-FASTAPI-137-ASGI-ADMISSION-CERT
 # AUTHORITY BOUNDARY: Source-level proof; live identity unproven until browser.
 # TENANT POSTURE: No paying-tenant Founder decision.
 # FAIL-CLOSED POSTURE: No business decision without current Founder and Owner IAM.
