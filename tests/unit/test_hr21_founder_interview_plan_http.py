@@ -1,12 +1,13 @@
 """TITLE: WILSY-only Founder assessment compensating-control HTTP certification.
-VERSION: v1.0.0-HR21-FOUNDER-DECISION-BOUNDARIES
+VERSION: v1.1.0-HR21-FOUNDER-CANONICAL-AUTHORITY-BINDINGS
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Verify a source-backed institutional Founder and Owner IAM are
 required for a deliberate assessment decision, without paying-tenant bypass.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_founder_interview_plan_http.py
 COLLABORATION / OWNERSHIP: Canonical assessment router, Owner IAM, Founder custody.
 CERTIFICATION / UPDATE DATE: 2026-12-02.
-CHANGELOG: v1.0.0-HR21-FOUNDER-DECISION-BOUNDARIES certifies exact tenant,
+CHANGELOG: v1.1.0-HR21-FOUNDER-CANONICAL-AUTHORITY-BINDINGS proves Founder operation is present in both canonical permission vocabulary and operation binding, while customer tenant stays denied.
+HISTORICAL CHANGELOG: v1.0.0-HR21-FOUNDER-DECISION-BOUNDARIES certifies exact tenant,
 unique current Founder source, acknowledged risk and independent customer IAM.
 COMPLIANCE: AGENTS.md; POPIA section 19; NIST SP 800-171 AC-5; COSO.
 SECURITY / PRIVACY POSTURE: Synthetic role records, no private identity or API.
@@ -25,6 +26,8 @@ from pydantic import ValidationError
 
 from tools.eos.api import interview_assessment_plan_router as route
 from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP
+from tools.eos.auth.tenant_authorization import _BINDINGS
+from tools.eos.auth.permission_namespace import permission_metadata, PermissionDisposition
 from tools.eos.auth.tenant_authority_policy import ELIGIBILITY, ELIGIBLE, DENY
 
 
@@ -105,6 +108,9 @@ def test_founder_permission_is_separate_from_customer_checker():
     assert ELIGIBILITY["tenant_hr_director"][operation] == ELIGIBLE
     assert ELIGIBILITY["tenant_hr_manager"][operation] == DENY
     assert ELIGIBILITY["tenant_owner"]["hr_interview_plan_founder_decide"] == DENY
+    assert _BINDINGS[operation] == "platform_employer:interview_plan:founder_decide"
+    assert permission_metadata("platform_employer:interview_plan:founder_decide").disposition == PermissionDisposition.CANONICAL
+    assert permission_metadata("hr:interview_plan:founder_decide").disposition == PermissionDisposition.CANONICAL
 
 
 def test_explicit_founder_command_checks_unique_source_and_replays_eos(monkeypatch):
@@ -169,7 +175,7 @@ def test_acknowledgement_and_evidence_are_mandatory():
 
 
 # ARTIFACT: tests/unit/test_hr21_founder_interview_plan_http.py
-# VERSION: v1.0.0-HR21-FOUNDER-DECISION-BOUNDARIES
+# VERSION: v1.1.0-HR21-FOUNDER-CANONICAL-AUTHORITY-BINDINGS
 # AUTHORITY BOUNDARY: Source-level proof; live identity unproven until browser.
 # TENANT POSTURE: No paying-tenant Founder decision.
 # FAIL-CLOSED POSTURE: No business decision without current Founder and Owner IAM.
