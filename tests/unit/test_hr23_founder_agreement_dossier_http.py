@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
-VERSION: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT
+VERSION: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT
 AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
 EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
 COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
 source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
@@ -273,8 +273,26 @@ def test_instruction_case_rejects_stale_source_revision(monkeypatch):
     route = "/api/hr/founder/employment-agreements/instructions/" + FEI + "/dossier"
     assert client.get(route).status_code == 409
 
+
+def test_dossier_audit_rejects_missing_first_event_after_valid_revision(monkeypatch):
+    client, _, events, _, _ = harness(monkeypatch)
+    created = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-chain-001"})
+    assert created.status_code == 201, created.text
+    route = "/api/hr/founder/employment-agreements/drafts/" + created.json()["record"]["dossier_id"]
+    changed = client.put(route, json={
+        "expected_revision": 1, "expected_instruction_revision": 1,
+        "particulars": {**particulars(), "work_days": "Tuesday to Saturday"},
+        "founder_acknowledged": True,
+        "reason": "Update the proposed roster before legal and Finance approval.",
+    })
+    assert changed.status_code == 200, changed.text
+    assert len(events.rows) == 2
+    events.rows.pop(0)
+    assert client.get(route).status_code == 409
+
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
-# VERSION: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT
+# VERSION: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT
 # AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
 # TENANT POSTURE: Explicit exact test-only canonical Founder.
 # FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
