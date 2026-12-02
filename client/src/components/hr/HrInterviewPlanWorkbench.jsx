@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK
+ * VERSION: v1.15.0-HR21-DIRECTOR-REVIEW-EVIDENCE-FIRST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
+ * CHANGELOG: v1.15.0-HR21-DIRECTOR-REVIEW-EVIDENCE-FIRST expands submitted criteria for Director review, explains checker denial and places decisions after evidence without granting permissions.\n * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-REASON-LENGTH-BOUND bounds the role-aware reason strings within the existing 120-character EOS decision reason contract without changing the API.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-ROLE-AWARE-REASON-SUGGESTIONS replaces inherited pale-gold plan metadata with readable navy and gives draft-makers three role-aware editable submission reasons plus an explicit Other option; all reasons remain intentional user selections and EOS remains authoritative.
@@ -107,6 +107,7 @@ export default function HrInterviewPlanWorkbench({
   const [message,setMessage]=useState('');
   const [expanded,setExpanded]=useState(false);
   const [selected,setSelected]=useState('');
+  const [reviewedEvidence,setReviewedEvidence]=useState(false);
   const [criteria,setCriteria]=useState(emptyCriteria);
   const [templateNotice,setTemplateNotice]=useState('');
   const [templateId,setTemplateId]=useState('general');
@@ -142,7 +143,7 @@ export default function HrInterviewPlanWorkbench({
     fence.current+=1;
     setRoleId('');
     setPlans([]);
-    setSelected('');
+    setSelected('');setReviewedEvidence(false);
     setDecisionReason('');setReasonMode('');
     setStatus('SELECT_ROLE');
     setExpanded(false);
@@ -167,7 +168,7 @@ export default function HrInterviewPlanWorkbench({
     const generation=++fence.current;
     setPlans([]);
     setMessage('');
-    setSelected('');
+    setSelected('');setReviewedEvidence(false);
     setDecisionReason('');setReasonMode('');
     setExpanded(false);
     setCriteria(emptyCriteria());
@@ -189,6 +190,7 @@ export default function HrInterviewPlanWorkbench({
       if(requestedRole===roleId && requestedPlan &&
         rows.some(plan=>plan.plan_id===requestedPlan && plan.status==='SUBMITTED')) {
         setSelected(requestedPlan);
+        setReviewedEvidence(false);
       }
       setStatus('VERIFIED');
     }).catch(error=>{
@@ -412,7 +414,7 @@ export default function HrInterviewPlanWorkbench({
             borderRadius:999,fontWeight:750,fontSize:12}}>Awaiting decision · {submittedPlans.length}</span>
           {isChecker&&<button type="button" style={{...action,background:'#ede9fe',
             color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}
-            onClick={()=>{setSelected(submittedPlans[0].plan_id);setDecisionReason('');
+            onClick={()=>{setSelected(submittedPlans[0].plan_id);setReviewedEvidence(false);setDecisionReason('');
               setReasonMode('');operationKey.current=null;}}>
             Review and decide
           </button>}
@@ -549,12 +551,60 @@ export default function HrInterviewPlanWorkbench({
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" style={action} onClick={()=>{
               setSelected(v=>v===row.plan_id?'':row.plan_id);
+              setReviewedEvidence(false);
               setDecisionReason('');setReasonMode('');operationKey.current=null;
             }}>
               {selected===row.plan_id?'Close plan':'Open plan actions'}
             </button>
           </div>
           {selected===row.plan_id&&<>
+            <details className="wilsyPlanEvidenceDetails"
+              open={row.status==='SUBMITTED'&&isChecker ? true : undefined}
+              style={{border:'1px solid #d5e2ef',borderRadius:9,padding:'10px 12px'}}>
+              <summary style={{cursor:'pointer',color:'#173c70',fontSize:13,fontWeight:750}}>
+                {row.status==='SUBMITTED'&&isChecker?'Assessment evidence for Director review':'Review role questions, scoring anchors and source evidence'} · {row.criteria.length} competencies
+              </summary>
+              <div style={{display:'grid',gap:8,marginTop:12}}>
+                <details style={{fontSize:12,color:'#405a73',overflowWrap:'anywhere'}}>
+                  <summary style={{cursor:'pointer',fontWeight:700,color:'#173c70'}}>Source and audit reference</summary>
+                  <p style={{overflowWrap:'anywhere'}}>Job-analysis evidence: {row.job_analysis_reference}</p>
+                  <p>Assessment plan: {row.plan_id} · Revision {row.revision}</p>
+                </details>
+                {row.criteria.map(c=><div key={c.code}
+                  style={{display:'grid',gap:5,padding:'9px 10px',border:'1px solid #d5e2ef',
+                    borderRadius:8}}>
+                  <strong style={{fontSize:13,color:ink}}>
+                    {categories.find(x=>x[0]===c.code)?.[1]||c.code} · {c.weight_basis_points/100}%
+                  </strong>
+                  <p style={{fontSize:13,color:ink}}>{c.question}</p>
+                  <details open={row.status==='SUBMITTED'&&isChecker?true:undefined}>
+                    <summary style={{fontSize:12,color:'#173c70',cursor:'pointer',fontWeight:700}}>
+                      View 1/5, 3/5 and 5/5 rating anchors
+                    </summary>
+                    {['1','3','5'].map(mark=><p key={mark}
+                      style={{fontSize:12,color:subtle}}><strong style={{color:ink}}>{mark}/5</strong> — {c.anchors[mark]}</p>)}
+                  </details>
+                </div>)}
+              </div>
+            </details>
+            {row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id===principalId&&
+              <p role="status" className="wilsyPlanCheckerBlocked"
+                style={{margin:0,padding:'10px 12px',background:'#fff1f2',
+                  border:'1px solid #fecdd3',borderRadius:8,fontSize:13,
+                  fontWeight:650,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>
+                Independent decision blocked: you submitted this plan. A different authorized
+                HR Director principal must review and decide. Your current session may inspect
+                the assessment evidence, but cannot approve its own submission.
+              </p>}
+            {row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id!==principalId&&
+              <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,
+                fontWeight:650,color:ink}}>
+                <input type="checkbox" checked={reviewedEvidence}
+                  onChange={event=>setReviewedEvidence(event.target.checked)}
+                  aria-label="I reviewed the submitted questions and scoring anchors"
+                  style={{marginTop:3,accentColor:'#173c70'}}/>
+                I have reviewed the submitted questions, weights and scoring anchors.
+              </label>}
             {((row.status==='DRAFT'&&isMaker&&row.created_by_principal_id===principalId)
               ||(row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id!==principalId))&&
               <div className="wilsyPlanNextAction" role="region" aria-label="Assessment plan next action"
@@ -621,40 +671,13 @@ export default function HrInterviewPlanWorkbench({
                   <button type="button" className="wilsyPlanPrimaryAction"
                     style={{...action,background:'#ede9fe',color:'#4c1d95',WebkitTextFillColor:'#4c1d95',
                       justifySelf:'start',minHeight:44}}
-                    disabled={busy||decisionReason.trim().length<4}
+                    disabled={busy||decisionReason.trim().length<4||(row.status==='SUBMITTED'&&!reviewedEvidence)}
                     onClick={()=>{void transition(row,row.status==='DRAFT'?'SUBMIT':decisionAction);}}>
                     {busy?'Recording…':row.status==='DRAFT'?'Submit for approval':'Record independent decision'}
                   </button>
                 </div>
               </div>}
-            <details className="wilsyPlanEvidenceDetails"
-              style={{border:'1px solid #d5e2ef',borderRadius:9,padding:'10px 12px'}}>
-              <summary style={{cursor:'pointer',color:'#173c70',fontSize:13,fontWeight:750}}>
-                Review role questions, scoring anchors and source evidence · {row.criteria.length} competencies
-              </summary>
-              <div style={{display:'grid',gap:8,marginTop:12}}>
-                <details style={{fontSize:12,color:'#405a73',overflowWrap:'anywhere'}}>
-                  <summary style={{cursor:'pointer',fontWeight:700,color:'#173c70'}}>Source and audit reference</summary>
-                  <p style={{overflowWrap:'anywhere'}}>Job-analysis evidence: {row.job_analysis_reference}</p>
-                  <p>Assessment plan: {row.plan_id} · Revision {row.revision}</p>
-                </details>
-                {row.criteria.map(c=><div key={c.code}
-                  style={{display:'grid',gap:5,padding:'9px 10px',border:'1px solid #d5e2ef',
-                    borderRadius:8}}>
-                  <strong style={{fontSize:13,color:ink}}>
-                    {categories.find(x=>x[0]===c.code)?.[1]||c.code} · {c.weight_basis_points/100}%
-                  </strong>
-                  <p style={{fontSize:13,color:ink}}>{c.question}</p>
-                  <details>
-                    <summary style={{fontSize:12,color:'#173c70',cursor:'pointer',fontWeight:700}}>
-                      View 1/5, 3/5 and 5/5 rating anchors
-                    </summary>
-                    {['1','3','5'].map(mark=><p key={mark}
-                      style={{fontSize:12,color:subtle}}><strong style={{color:ink}}>{mark}/5</strong> — {c.anchors[mark]}</p>)}
-                  </details>
-                </div>)}
-              </div>
-            </details>
+
           </>}
         </article>;
       })}
@@ -675,7 +698,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK
+ * VERSION: v1.15.0-HR21-DIRECTOR-REVIEW-EVIDENCE-FIRST
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
