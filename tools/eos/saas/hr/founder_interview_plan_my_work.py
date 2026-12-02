@@ -110,7 +110,7 @@ def project_founder_interview_plan_work(
 
 
 # ARTIFACT: tools/eos/saas/hr/founder_interview_plan_my_work.py
-# VERSION: v1.0.0-HR21-FOUNDER-ASSESSMENT-WORK-READ
+# VERSION: v1.0.1-HR21-REQUISITION-IDENTIFIED-WORK
 # AUTHORITY BOUNDARY: EOS source read only; decision remains separate.
 # TENANT POSTURE: Canonical Wilsy and source-verifiable Founder principal only.
 # FAIL-CLOSED POSTURE: Ambiguous/malformed source never yields actionable tasks.
