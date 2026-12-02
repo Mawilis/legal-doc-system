@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.25.1-HR21-FOUNDER-FOCUSED-DETAIL-CERT
+ * VERSION: v1.26.0-FOUNDER-EXECUTION-DESK-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.25.1-HR21-FOUNDER-FOCUSED-DETAIL-CERT opens the exact source-verified task by canonical focus handoff, matching Headquarters URL behavior and avoiding a synthetic redundant row click.
+ * CHANGELOG: v1.26.0-FOUNDER-EXECUTION-DESK-CERT certifies exact WILSY Owner executive decision desk as the default My Work view, complete-register reveal and source-owned Hiring handoff.
+ * HISTORICAL CHANGELOG: v1.25.1-HR21-FOUNDER-FOCUSED-DETAIL-CERT opens the exact source-verified task by canonical focus handoff, matching Headquarters URL behavior and avoiding a synthetic redundant row click.
  * HISTORICAL CHANGELOG: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT checks a Founder plan in My Work has an actionable exact Hiring handoff, no generic dead end and no browser-side approval.
  * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
  * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
@@ -856,6 +857,51 @@ describe('authenticated My Work execution queue', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it('opens a Founder decision desk by default and reveals its full source register on demand', async () => {
+    const plan='IAP-'+'A'.repeat(32);
+    const req='REQ-'+'B'.repeat(24);
+    const id='FOUNDER_PLAN:'+plan+':'+req;
+    api.get.mockResolvedValue({data:{
+      ...payload,tenant_id:'WILSYTENANT-4CD2FZ4O',
+      principal_id:'founder-test',
+      items:[{
+        source:'HR',source_key:'HR:'+id,work_item_id:id,
+        kind:'HR_FOUNDER_INTERVIEW_PLAN_DECISION',
+        title:'Founder interview standard · '+req,
+        status:'OPEN',priority:'HIGH',revision:2,
+        owner_principal_id:'founder-test',due_at:null,is_overdue:false,
+        completion_route:null,audience:'OPERATING',audience_source_revision:2,
+        audience_evidence_ref:id+':submitted:2',critical_gate:false,
+      }],
+      sources_included:['HR'],
+      summary:{active_count:1,overdue_count:0,source_counts:{HR:1}},
+    }});
+    render(
+      <AuthContext.Provider value={{
+        user:{id:'founder-test',tenantId:'WILSYTENANT-4CD2FZ4O',
+          businessRole:'tenant_owner'},sessionGeneration:42,
+      }}>
+        <MemoryRouter>
+          <MyWorkWorkspace/>
+          <RouteProbe/>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+    expect(await screen.findByRole('region',{name:'Founder execution desk'})).toBeTruthy();
+    expect(screen.getByRole('region',{name:'Founder decisions requiring action'}))
+      .toHaveTextContent('Founder interview standard');
+    expect(screen.queryByRole('list',{name:'Authorized work items'})).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'View all 1 work items'}));
+    expect(screen.getByRole('list',{name:'Authorized work items'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Hide full work register'})).toHaveAttribute('aria-expanded','true');
+    fireEvent.click(screen.getByRole('button',{name:'Hide full work register'}));
+    fireEvent.click(screen.getByRole('button',{name:/Founder interview standard/}));
+    await waitFor(()=>expect(screen.getByTestId('current-work-route')).toHaveTextContent(
+      '/people/hiring?workspace=interviews&requisitionId='+req+'&planId='+plan,
+    ));
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('offers a real Founder assessment review action from Headquarters task detail', async () => {
     const plan='IAP-'+'A'.repeat(32);
     const req='REQ-'+'B'.repeat(24);
@@ -931,7 +977,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.25.1-HR21-FOUNDER-FOCUSED-DETAIL-CERT
+ * VERSION: v1.26.0-FOUNDER-EXECUTION-DESK-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
