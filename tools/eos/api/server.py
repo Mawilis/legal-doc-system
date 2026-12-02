@@ -7,7 +7,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE
+VERSION: v1.64.0-HR21-INTERVIEW-PLAN-ASGI-MOUNT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
@@ -18,7 +18,8 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-11-27
-CHANGELOG: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE mounts the separately dual-authorized exact Founder position-headcount link service without granting candidate, employee, corporate verification or payroll state.
+CHANGELOG: v1.64.0-HR21-INTERVIEW-PLAN-ASGI-MOUNT certifies all interview-plan endpoints in the actual ASGI app and recovers an absent nested-router snapshot without duplicated or partially mounted routes, preserving EOS dependencies.
+HISTORICAL CHANGELOG: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE mounts the separately dual-authorized exact Founder position-headcount link service without granting candidate, employee, corporate verification or payroll state.
 CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-HTTP mounts the separately authorized canonical Founder private CIPC PDF custody router; no director verification or employee admission is inferred.
 CHANGELOG: v1.61.0-HR03-DURABLE-APPROVAL-GRAPH mounts separately authorized source-owned pending approval work reads and explicit reconciliation, no new decision authority or permissions.
 CHANGELOG: v1.60.0-M03-HR03-ORGANIZATION-LIFECYCLE-COMPOSITION mounts HR business activity context and department change routers before the workforce detail reader, preserving independent tenant IAM and legacy route hygiene.
@@ -180,6 +181,7 @@ from .legal_operations_router import router as legal_operations_router
 from .owner_commercial_workspace_router import router as owner_commercial_workspace_router
 from .headcount_requisition_router import router as headcount_requisition_router
 from .hiring_lifecycle_router import router as hiring_lifecycle_router
+from .interview_assessment_plan_router import router as interview_assessment_plan_router
 from .candidate_evidence_upload_router import router as candidate_evidence_upload_router
 from .tenant_module_workspace_router import router as tenant_module_workspace_router
 from .unified_my_work_router import router as unified_my_work_router
@@ -1285,6 +1287,30 @@ class WilsyAPIServer:
         app.include_router(owner_commercial_workspace_router, prefix="/api")
         app.include_router(headcount_requisition_router, prefix="/api")
         app.include_router(hiring_lifecycle_router, prefix="/api")
+        # FastAPI copies APIRouter routes at inclusion time. A nested
+        # interview-plan router can be finalized after the Hiring router
+        # snapshot in a circular-import composition. Ensure that every
+        # source-owned assessment route is mounted exactly once in the
+        # actual ASGI application, rather than merely in its module.
+        plan_prefix = "/api/hr/hiring"
+        expected_plan_routes = {
+            plan_prefix + route.path
+            for route in interview_assessment_plan_router.routes
+        }
+        mounted_plan_routes = {
+            route.path for route in app.routes
+            if route.path in expected_plan_routes
+        }
+        if not mounted_plan_routes:
+            app.include_router(
+                interview_assessment_plan_router, prefix=plan_prefix,
+            )
+        elif mounted_plan_routes != expected_plan_routes:
+            raise RuntimeError("EOS_INTERVIEW_PLAN_PARTIAL_ROUTE_MOUNT")
+        if not expected_plan_routes or not expected_plan_routes.issubset({
+            route.path for route in app.routes
+        }):
+            raise RuntimeError("EOS_INTERVIEW_PLAN_ROUTE_MOUNT_MISSING")
         app.include_router(candidate_evidence_upload_router, prefix="/api")
         app.include_router(tenant_module_workspace_router, prefix="/api")
         app.include_router(unified_my_work_router, prefix="/api")
@@ -1378,7 +1404,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE
+# VERSION: v1.64.0-HR21-INTERVIEW-PLAN-ASGI-MOUNT
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
