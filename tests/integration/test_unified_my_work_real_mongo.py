@@ -1,12 +1,12 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY
+VERSION: v1.7.0-HR23-DOSSIER-FINANCE-REAL-MONGO
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-02.
-CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
+CHANGELOG: v1.7.0-HR23-DOSSIER-FINANCE-REAL-MONGO certifies majority-transacted FEI dossier creation, source revision and independent Finance compensation review against isolated live replica-set Mongo.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
 HISTORICAL CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT explicitly excludes independently IAM-gated Organization approvals from Operations-only My Work HTTP fixture without weakening live source authorization.
 CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST explicitly
            disables independently gated Projects IAM in the Operations-only
@@ -825,8 +825,132 @@ def test_founder_agreement_my_work_is_source_verified_in_isolated_replica_set(
     assert exc.value.detail == "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED"
 
 
+
+def test_founder_employment_agreement_finance_review_real_replica_set(
+    mongo_context, monkeypatch: Any,
+) -> None:
+    """Real transactional dossier and Finance source; only synthetic IAM mocks."""
+    from tools.eos.api import founder_employment_agreement_router as agreements
+    from tools.eos.api import founder_employment_instruction_router as founder
+    from tools.eos.api import offer_finance_router as finance
+    from types import SimpleNamespace
+    from datetime import timedelta
+    client, database = mongo_context
+    actor = PRINCIPAL + "-hr23-owner"
+    controller = PRINCIPAL + "-hr23-controller"
+    fei = "FEI-" + "A" * 32
+    link = "FAL-" + "B" * 32
+    execution = "EXEC-" + "C" * 32
+    requisition = "REQ-" + "D" * 24
+    allocation_id = "FBUD-HR23-TEST"
+    policy_ref = "E" * 128
+    now = datetime.now(timezone.utc)
+    instruction_rows = database["hr23_real_instructions"]
+    instruction_events = database["hr23_real_instruction_events"]
+    instruction_rows.insert_one({
+        "tenant_id": TENANT, "principal_id": actor,
+        "instruction_id": fei, "link_id": link, "execution_id": execution,
+        "requisition_id": requisition, "revision": 1,
+        "command_fingerprint": "f" * 128, "created_at": now,
+        "status": "PREPARED_AGREEMENT_REQUIRED",
+    })
+    instruction_events.insert_one({
+        "tenant_id": TENANT, "instruction_id": fei,
+        "link_id": link, "execution_id": execution,
+        "revision": 1, "actor_principal_id": actor,
+        "command_fingerprint": "f" * 128,
+        "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+    })
+    database[finance.ALLOCATIONS].insert_one({
+        "tenant_id": TENANT, "allocation_id": allocation_id,
+        "requisition_id": requisition, "status": "APPROVED",
+        "currency": "ZAR", "policy_version": policy_ref,
+        "revision": 2, "decision_by_principal_id": controller,
+        "valid_until": now + timedelta(days=40),
+        "available_minor": 100000000, "available_fte": 1,
+        "compensation_policy": {
+            "base_annual_min_minor": 4000000, "base_annual_max_minor": 20000000,
+            "annual_allowances_minor": 0, "annual_benefits_minor": 0,
+            "one_time_hiring_minor": 0, "employer_contributions_bps": 0,
+        },
+    })
+    monkeypatch.setattr(agreements, "get_database", lambda: database)
+    monkeypatch.setattr(agreements, "get_client", lambda: client)
+    monkeypatch.setattr(agreements, "_require_canonical_founder_designation",
+                        lambda **kwargs: None)
+    monkeypatch.setattr(founder, "_sources", lambda: (
+        client, None, None, None, instruction_rows, instruction_events,
+    ))
+    monkeypatch.setattr(founder, "_current_link", lambda **kwargs: {"link_id": link})
+    app = FastAPI()
+    app.include_router(agreements.router)
+    owner = SimpleNamespace(tenant_id=TENANT,
+        identity=SimpleNamespace(identity_id=actor),
+        decision=SimpleNamespace(business_role="tenant_owner"))
+    reviewer = SimpleNamespace(tenant_id=TENANT,
+        identity=SimpleNamespace(identity_id=controller),
+        decision=SimpleNamespace(business_role="tenant_offer_finance_controller"))
+    for dep in (agreements.link_source._ORG_READ, agreements.link_source._HC_READ,
+                agreements.link_source._ORG_DECIDE, agreements.link_source._HC_DECIDE):
+        app.dependency_overrides[dep] = lambda: owner
+    app.dependency_overrides[finance._FINANCE_REVIEW] = lambda: reviewer
+    body = {
+        "instruction_id": fei, "expected_instruction_revision": 1,
+        "founder_acknowledged": True,
+        "reason": "Prepare a verified Senior Architect draft under current headcount for independent legal and Finance review.",
+        "particulars": {
+            "employer_legal_name": "Wilsy (Pty) Ltd",
+            "workplace": "Johannesburg, South Africa", "occupation": "Senior Architect",
+            "role_description_reference": "ROLE-SA-1",
+            "work_days": "Monday to Friday", "ordinary_hours_per_week": 40,
+            "remuneration_period": "MONTHLY",
+            "remuneration_authority_reference": allocation_id,
+            "approved_policy_reference": policy_ref,
+            "leave_policy_reference": "LEAVE-SOURCE-1",
+            "notice_policy_reference": "NOTICE-SOURCE-1",
+            "deductions_policy_reference": "DEDUCTIONS-SOURCE-1",
+            "legal_template_reference": "LEGAL-TEMPLATE-SOURCE-1",
+            "bargaining_council_basis": "Requires independent legal verification",
+            "other_documents_reference": "EMPLOYMENT-ANNEXURES-1",
+        },
+    }
+    with TestClient(app) as api:
+        created = api.post("/api/hr/founder/employment-agreements/drafts", json=body,
+            headers={"Idempotency-Key": "test-hr23-real-mongo-001"})
+        assert created.status_code == 201, created.text
+        id = created.json()["record"]["dossier_id"]
+        case = api.get("/api/hr/founder/employment-agreements/instructions/" + fei + "/dossier")
+        assert case.status_code == 200, case.text
+        assert case.json()["case"]["dossier"]["dossier_id"] == id
+        review_task = agreements._project_finance_my_work(
+            tenant_id=TENANT, principal_id=controller)
+        assert [v["work_item_id"] for v in review_task["items"]] == [
+            "FOUNDER_AGREEMENT_FINANCE:" + id + ":REVIEW"
+        ]
+        finance_read = api.get("/api/hr/founder/employment-agreements/drafts/" + id
+            + "/finance-readiness")
+        assert finance_read.status_code == 200, finance_read.text
+        reviewed = api.post("/api/hr/founder/employment-agreements/drafts/" + id
+            + "/finance-review", json={
+                "expected_revision": 1, "expected_allocation_revision": 2,
+                "gross_compensation_minor": 500000,
+                "reason": "Independent policy-approved salary review inside Finance source; no budget or FTE commitment.",
+            })
+        assert reviewed.status_code == 200, reviewed.text
+        assert reviewed.json()["budget_reserved"] is False
+        assert reviewed.json()["dossier_revision"] == 2
+        assert agreements._project_finance_my_work(
+            tenant_id=TENANT, principal_id=controller)["items"] == []
+        readback = api.get("/api/hr/founder/employment-agreements/drafts/" + id)
+        assert readback.status_code == 200, readback.text
+        assert readback.json()["record"]["finance_terms_review_recorded"] is True
+        assert readback.json()["record"]["agreement_executed"] is False
+        assert readback.json()["record"]["employee_admitted"] is False
+        assert len(list(database[agreements.EVENTS].find({"tenant_id": TENANT}))) == 2
+
+
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY
+# VERSION: v1.7.0-HR23-DOSSIER-FINANCE-REAL-MONGO
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
