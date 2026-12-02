@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Unified My Work Projection Contract Tests
- * VERSION: v1.5.0-SOURCE-TASK-DESTINATION-CERT
+ * VERSION: v1.6.0-HR23-FOUNDER-AGREEMENT-PROJECTION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies one shared fail-closed client contract for EOS aggregate
  *          scope, source coverage, row identity and summary reconciliation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/unifiedMyWorkProjection.test.js
  * COLLABORATION / OWNERSHIP: unifiedMyWorkProjection.js and EOS /api/my-work.
- * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.5.0-SOURCE-TASK-DESTINATION-CERT proves identical source-local IDs in CRM and Projects never cross-route: CRM opens the current source-owned My Work task shell, Projects returns its existing separately authorized task locator; malformed source keys fail closed.
+ * CERTIFICATION / UPDATE DATE: 2026-12-02
+ * CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-PROJECTION-CERT verifies exact Founder FEI My Work task ID, principal and revision, with foreign-source denial.\n * HISTORICAL CHANGELOG: v1.5.0-SOURCE-TASK-DESTINATION-CERT proves identical source-local IDs in CRM and Projects never cross-route: CRM opens the current source-owned My Work task shell, Projects returns its existing separately authorized task locator; malformed source keys fail closed.
  * CHANGELOG: v1.4.1-MIXED-EOS-READINESS-CERT confirms
  *            absent legacy readiness keeps the queue available with unknown
  *            readiness, while incomplete/forged evidence is rejected.
@@ -271,6 +271,38 @@ describe('unified My Work projection contract', () => {
     })).toThrow('MY_WORK_PROJECT_DESTINATION_INVALID');
   });
 
+  it('accepts only exact sourced Founder agreement items and current revisions', () => {
+    const row = {
+      source: 'HR',
+      source_key: 'HR:FOUNDER_AGREEMENT:FEI-'+'A'.repeat(32)+':EXECUTE',
+      work_item_id: 'FOUNDER_AGREEMENT:FEI-'+'A'.repeat(32)+':EXECUTE',
+      kind: 'HR_FOUNDER_AGREEMENT_EXECUTION',
+      title: 'Complete Senior Architect employment agreement',
+      status: 'PENDING_ACTION',
+      priority: 'HIGH',
+      revision: 2,
+      owner_principal_id: 'principal-a',
+      completion_route: null,
+      due_at: null,
+      is_overdue: false,
+    };
+    const payload = valid();
+    payload.items = [row];
+    payload.sources_included = ['HR'];
+    payload.summary = {active_count:1,overdue_count:0,source_counts:{HR:1}};
+    expect(assertUnifiedMyWorkProjection(payload)).toBe(payload);
+    for(const modified of [
+      {...row,revision:0},
+      {...row,owner_principal_id:'foreign'},
+      {...row,work_item_id:'FOUNDER_AGREEMENT:FEI-INVALID:EXECUTE',
+        source_key:'HR:FOUNDER_AGREEMENT:FEI-INVALID:EXECUTE'},
+      {...row,completion_route:'/employee-admission'},
+    ]) {
+      const bad = {...payload,items:[modified]};
+      expect(()=>assertUnifiedMyWorkProjection(bad)).toThrow();
+    }
+  });
+
   it('returns a known source label without labelling unknown sources', () => {
     expect(unifiedMyWorkSourceLabel('LEGAL')).toBe('Legal');
     expect(unifiedMyWorkSourceLabel('HR')).toBe('HR & Hiring');
@@ -280,7 +312,7 @@ describe('unified My Work projection contract', () => {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.test.js
- * VERSION: v1.5.0-SOURCE-TASK-DESTINATION-CERT
+ * VERSION: v1.6.0-HR23-FOUNDER-AGREEMENT-PROJECTION-CERT
  * AUTHORITY BOUNDARY: Deterministic projection contract evidence only.
  * TENANT POSTURE: Synthetic exact-scope and mismatch tests.
  * FAIL-CLOSED POSTURE: Unknown or divergent source metadata is rejected.
