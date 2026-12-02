@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.15.1-HR21-SAME-PRINCIPAL-CAPACITY-EXPLANATION
+ * VERSION: v1.16.0-HR21-INDEPENDENT-REVIEW-BLOCKER-ROUTING
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.15.1-HR21-SAME-PRINCIPAL-CAPACITY-EXPLANATION explains that different HR capacities under one authenticated principal remain the same maker/checker identity, and guides source identity investigation without bypassing EOS.\n * HISTORICAL CHANGELOG: v1.15.0-HR21-DIRECTOR-REVIEW-EVIDENCE-FIRST expands submitted criteria for Director review, explains checker denial and places decisions after evidence without granting permissions.\n * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
+ * CHANGELOG: v1.16.0-HR21-INDEPENDENT-REVIEW-BLOCKER-ROUTING makes same-principal submitted plans explicit independent-review dependencies rather than actionable Director decisions, preserving source-bound review and no bypass.
+ * HISTORICAL CHANGELOG: v1.15.1-HR21-SAME-PRINCIPAL-CAPACITY-EXPLANATION explains that different HR capacities under one authenticated principal remain the same maker/checker identity, and guides source identity investigation without bypassing EOS.\n * HISTORICAL CHANGELOG: v1.15.0-HR21-DIRECTOR-REVIEW-EVIDENCE-FIRST expands submitted criteria for Director review, explains checker denial and places decisions after evidence without granting permissions.\n * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-REASON-LENGTH-BOUND bounds the role-aware reason strings within the existing 120-character EOS decision reason contract without changing the API.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-ROLE-AWARE-REASON-SUGGESTIONS replaces inherited pale-gold plan metadata with readable navy and gives draft-makers three role-aware editable submission reasons plus an explicit Other option; all reasons remain intentional user selections and EOS remains authoritative.
@@ -124,6 +125,8 @@ export default function HrInterviewPlanWorkbench({
   const current=plans.find(row=>row.plan_id===selected);
   const approvedPlans=plans.filter(row=>row.status==='APPROVED');
   const submittedPlans=plans.filter(row=>row.status==='SUBMITTED');
+  const independentlyReviewable=submittedPlans.filter(row=>
+    row.created_by_principal_id!==principalId);
   const templates=listInterviewTemplates();
   const recommendedTemplateId=recommendInterviewTemplate(role?.title);
   const submissionSuggestions=suggestInterviewStandardSubmissionReasons(role?.title);
@@ -399,25 +402,30 @@ export default function HrInterviewPlanWorkbench({
           border:'1px solid #c4b5fd',borderRadius:9}}>
         <div style={{display:'grid',gap:3,flex:'1 1 360px'}}>
           <strong style={{fontSize:14,color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}>
-            {isChecker?'Your next action · Review submitted interview standard':
-              'Next action · Independent HR Director approval'}
+            {isChecker
+              ? independentlyReviewable.length>0
+                ? 'Your next action · Review submitted interview standard'
+                : 'Independent reviewer required · Creator identity conflict'
+              : 'Next action · Independent HR Director approval'}
           </strong>
           <span style={{fontSize:13,color:'#334155',WebkitTextFillColor:'#334155'}}>
             {isChecker
-              ? 'Open the submitted assessment, review its job-related questions, then approve or reject it with a recorded reason.'
-              : 'The HR Manager submission is complete. An independently authorized HR Director must approve or reject this assessment before the interview can be booked.'}
+              ? independentlyReviewable.length>0
+                ? 'Review the job-related criteria, then record an evidence-based decision. EOS verifies the independent principal.'
+                : 'The plan creator and current Director share one authenticated principal. Switching capacities does not satisfy independent review. A different authorized HR Director identity is required.'
+              : 'The HR Manager submission is complete. An independently authorized HR Director must decide before booking.'}
           </span>
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
           <span className="wilsyHandoffPending" style={{padding:'6px 10px',
             background:'#ede9fe',color:'#5b21b6',WebkitTextFillColor:'#5b21b6',
-            borderRadius:999,fontWeight:750,fontSize:12}}>Awaiting decision · {submittedPlans.length}</span>
+            borderRadius:999,fontWeight:750,fontSize:12}}>{isChecker&&independentlyReviewable.length===0?'Independent review needed':'Awaiting decision'} · {submittedPlans.length}</span>
           {isChecker&&<button type="button" style={{...action,background:'#ede9fe',
             color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}
             onClick={()=>{setSelected(submittedPlans[0].plan_id);setReviewedEvidence(false);setDecisionReason('');
               setReasonMode('');operationKey.current=null;}}>
-            Review and decide
-          </button>}
+            {independentlyReviewable.length>0?'Review and decide':'Inspect submitted evidence'}
+          </button>
           <button type="button" style={action} disabled={busy}
             onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>
             Check approval status
@@ -595,10 +603,10 @@ export default function HrInterviewPlanWorkbench({
                 Independent review requires a different person, not merely a different
                 capacity. EOS records the plan creator by authenticated principal ID.
                 Your current HR Director session has the same principal ID as the plan
-                creator, even if it was prepared while acting as HR Manager. A separately
-                authenticated and authorized HR Director must decide. If another person
-                actually created this plan, its recorded creator identity needs an EOS
-                evidence investigation before any decision.
+                creator, even if it was prepared while acting as HR Manager. A separate human reviewer needs a genuine authenticated principal,
+                tenant membership and a currently authorized HR Director assignment.
+                The existing plan remains submitted; do not recreate it or switch
+                capacity to attempt self-approval.
               </p>}
             {row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id!==principalId&&
               <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,
