@@ -1855,7 +1855,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF
+ * VERSION: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
