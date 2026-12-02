@@ -446,7 +446,7 @@ def test_cancelled_founder_instruction_omits_finance_review_without_false_comple
     assert agreement._project_finance_my_work(
         tenant_id=TENANT, principal_id="independent-controller")["items"] == []
     assert len(dossiers.rows) == 1 and len(events.rows) == 1
-    assert dossiers.rows[0]["finance_review"] if "finance_review" in dossiers.rows[0] else None is None
+    assert dossiers.rows[0].get("finance_review") is None
 
 
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
