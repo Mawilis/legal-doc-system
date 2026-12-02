@@ -1,15 +1,20 @@
 /**
  * TITLE: Founder source-verified execution desk certification.
- * VERSION: v1.0.0-HR21-FOUNDER-DESK-CERT
+ * VERSION: v1.0.1-HR21-FOUNDER-DESK-INTEGRITY
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Verify evidence-based Founder decisions and register toggle,
  * without creating synthetic work or invoking source commands.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderWorkDesk.test.jsx
  * COLLABORATION / OWNERSHIP: FounderWorkDesk and MyWorkWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-12-02.
- * CHANGELOG: v1.0.0-HR21-FOUNDER-DESK-CERT covers source counts, action
+ * CHANGELOG: v1.0.1-HR21-FOUNDER-DESK-INTEGRITY certifies complete source/test sovereignty metadata and preserves bounded authorized-only work.
+ * HISTORICAL CHANGELOG: v1.0.0-HR21-FOUNDER-DESK-CERT covers source counts, action
  * routing, empty-source truth, and accessible register reveal.
  * COMPLIANCE: WCAG 2.2 AA; POPIA s19.
+ * SECURITY / PRIVACY POSTURE: Synthetic tenant work only; no secrets, customer data, or provider credentials.
+ * TENANT BOUNDARY: Rendered only under the parent exact WILSY Owner session guard.
+ * AUTHORITY BOUNDARY: No self-grant; EOS source owns decisions.
+ * FINANCIAL AUTHORITY BOUNDARY: No spend authority, financial commitments or payment execution.
  */
 import React from 'react';
 import {describe, expect, it, vi} from 'vitest';
@@ -71,7 +76,7 @@ describe('Founder execution desk',()=>{
 
 /*
  * ARTIFACT: FounderWorkDesk.test.jsx
- * VERSION: v1.0.0-HR21-FOUNDER-DESK-CERT
+ * VERSION: v1.0.1-HR21-FOUNDER-DESK-INTEGRITY
  * AUTHORITY BOUNDARY: No business command execution.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
