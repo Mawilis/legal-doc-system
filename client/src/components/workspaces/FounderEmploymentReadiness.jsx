@@ -1,14 +1,14 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY
+ * VERSION: v1.14.0-FOUNDER-AGREEMENT-EXECUTION-BOUNDARY
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderEmploymentReadiness.jsx
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
- * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY reconciles the Corporate Director source-check row against persisted Founder declaration and displays completed internal governance in green without claiming external CIPC verification.\n * HISTORICAL CHANGELOG: v1.13.2-FOUNDER-NEXT-ACTION-STATUS removes stale independent HR Director blocker and shows Founder declaration completion from exact source evidence.\n * HISTORICAL CHANGELOG: v1.13.1-FOUNDER-DECLARATION-TDZ-REPAIR derives the current held disclosure and Founder declaration before evaluating nextAction, eliminating the render-time temporal-dead-zone ReferenceError.\n * HISTORICAL CHANGELOG: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE creates source-backed sole Founder declaration under Owner IAM, with explicit acknowledgement, retained idempotency and readback, without implying independent CIPC verification.
+ * CERTIFICATION / UPDATE DATE: 2026-12-02
+ * CHANGELOG: v1.14.0-FOUNDER-AGREEMENT-EXECUTION-BOUNDARY surfaces the authoritative HR17 instruction as an unfinished work item, adds a clear grounded agreement-execution boundary and authorized HR source handoff, and keeps audit data secondary without inventing signing, acceptance or admission.\n * HISTORICAL v1.14.0-FOUNDER-AGREEMENT-EXECUTION-BOUNDARY reconciles the Corporate Director source-check row against persisted Founder declaration and displays completed internal governance in green without claiming external CIPC verification.\n * HISTORICAL CHANGELOG: v1.13.2-FOUNDER-NEXT-ACTION-STATUS removes stale independent HR Director blocker and shows Founder declaration completion from exact source evidence.\n * HISTORICAL CHANGELOG: v1.13.1-FOUNDER-DECLARATION-TDZ-REPAIR derives the current held disclosure and Founder declaration before evaluating nextAction, eliminating the render-time temporal-dead-zone ReferenceError.\n * HISTORICAL CHANGELOG: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE creates source-backed sole Founder declaration under Owner IAM, with explicit acknowledgement, retained idempotency and readback, without implying independent CIPC verification.
  * HISTORICAL CHANGELOG: v1.12.1-EXPLICIT-INDEPENDENT-REVIEWER names the required separate HR Director reviewer and clarifies that no staff assignment is automatically established; never implies switching Founder capacity satisfies maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-COMPACT-EVIDENCE-ACTION-UX limits evidence rows to latest secure custody by kind, collapses old/incomplete history without deleting it, explains the independent current-disclosure gate, and uses explicit success/attention/error semantics.\n * HISTORICAL CHANGELOG: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT distinguishes original CIPC CoR14.1A appointment receipt from current director verification, supports protected notice registration without duplicating CoR14.3 or manually retyping issue date.\n * HISTORICAL CHANGELOG: v1.10.0-DIRECTOR-READINESS-RECONCILIATION displays actual authenticated CIPC director verification blocker from protected evidence and enterprise-enquiry sources without claiming independent identity proof.\n * HISTORICAL CHANGELOG: v1.9.3-DIRECTOR-ATTENTION-STATUS-CERT maps independently pending Corporate Director verification to explicit amber attention, retains red denial and neutral source loading.\n * HISTORICAL CHANGELOG: v1.9.2-SEMANTIC-STATUS-SPECIFICITY-CERT ensures state classes beat the broad navy typography selector, marks pending employment admission as amber action, and leaves future start dates informational.\n * HISTORICAL CHANGELOG: v1.9.1-SEMANTIC-STATE-STATUS-CERT distinguishes encrypted custody success, separate director verification pending, date passed, future date and agreement action required with compact semantic status styling.\n * HISTORICAL CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
@@ -64,6 +64,12 @@ const css=`
 .founderEmployment__notice{padding:12px;background:#f6f9fd;border:1px solid #cbd9e9;border-radius:8px;font-size:12px;line-height:1.6}
 .founderEmployment__evidence{display:grid;gap:12px;padding:15px;border:1px solid #d2deeb;border-radius:10px}
 .founderEmployment__evidence h3{font-size:15px;font-weight:800}
+.founderEmployment__executionNext{display:grid;gap:10px;padding:13px 15px;background:#fff9eb;border:1px solid #bd8a2a;border-radius:8px;color:#593a06!important;-webkit-text-fill-color:#593a06!important}
+.founderEmployment__executionNext strong,.founderEmployment__executionNext p{color:#593a06!important;-webkit-text-fill-color:#593a06!important}
+.founderEmployment__executionNext p{margin:0;line-height:1.55;font-size:13px}
+.founderEmployment__executionNext ol{margin:0;padding-left:22px;display:grid;gap:5px;font-size:13px}
+.founderEmployment__executionNext li{color:#593a06!important;-webkit-text-fill-color:#593a06!important}
+.founderEmployment__executionNext .founderEmployment__button{justify-self:start}
 .founderEmployment__instructionWorkspace{border:1px solid #d2deeb;border-radius:10px;min-width:0}
 .founderEmployment__instructionSummary{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 15px}
 .founderEmployment__instructionSummaryText{display:grid;gap:4px;min-width:0}
@@ -1256,7 +1262,7 @@ export default function FounderEmploymentReadiness({
           <h3>Senior Architect employment agreement</h3>
           <span className="founderEmployment__instructionHelp">
             {existingInstruction
-              ?existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Recorded · Audit verified':'Preparation instruction recorded'
+              ?existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Instruction recorded · Agreement outstanding':'Instruction recorded · Agreement outstanding'
               :instructionSubmit.status==='PENDING'?'Processing your agreement instruction…'
               :instructionSubmit.status==='FAILED'?'Action requires attention'
               :currentInstructions.status==='PENDING'?'Checking EOS records…'
@@ -1268,7 +1274,7 @@ export default function FounderEmploymentReadiness({
             aria-expanded={instructionExpanded} aria-controls="founderEmploymentInstructionDetails"
             onClick={()=>setInstructionExpanded(open=>!open)}
             disabled={instructionSubmit.status==='PENDING'}>
-            {instructionExpanded?'Close agreement task':existingInstruction?'View instruction':'Prepare agreement'}
+            {instructionExpanded?'Close agreement task':existingInstruction?'Continue agreement task':'Prepare agreement'}
           </button>
           {instructionExpanded&&<button type="button" className="founderEmployment__button"
             onClick={refreshInstructions}>Refresh</button>}
@@ -1377,6 +1383,17 @@ export default function FounderEmploymentReadiness({
             <span className="founderEmployment__statusAttention"> Signed agreement and identity-bound acceptance</span>
             <span className="founderEmployment__statusNeutral"> before employee admission.</span>
           </p>}
+          {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&<div className="founderEmployment__executionNext" role="region" aria-label="Next required agreement execution action">
+            <strong>Agreement execution is still blocked — preparation is not a signed contract.</strong>
+            <p>EOS verified instruction <code>{existingInstruction.instruction_id}</code>, revision {existingInstruction.revision??1}. The current HR17 service records preparation and history only; it does not issue an agreement for signing or verify acceptance. The intended start remains {existingInstruction.intended_start_date}.</p>
+            <ol>
+              <li>Validate employment terms against an approved compensation and employment-policy source.</li>
+              <li>Obtain separate authorized employer execution and protected document custody.</li>
+              <li>Verify identity-bound employee acceptance before requesting employee admission.</li>
+            </ol>
+            <p>No agreement has been generated, dispatched, signed or accepted by this instruction. This task must remain outstanding until those separate EOS operations and readbacks exist.</p>
+            {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>Open authorized HR sources</button>}
+          </div>}
           <details className="founderEmployment__receiptAudit">
             <summary>View EOS instruction and audit evidence</summary>
             <dl>
@@ -1506,7 +1523,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY
+// VERSION: v1.14.0-FOUNDER-AGREEMENT-EXECUTION-BOUNDARY
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
