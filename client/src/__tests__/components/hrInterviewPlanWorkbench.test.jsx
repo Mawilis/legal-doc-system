@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.8.0-HR21-INDEPENDENT-CHECKER-BLOCKER-CERT
- * CHANGELOG: v1.8.0-HR21-INDEPENDENT-CHECKER-BLOCKER-CERT rejects false own-decision CTA on same principal and still permits read-only evidence; checker authorization remains distinct.\n * HISTORICAL CHANGELOG: v1.7.1-HR21-SAME-IDENTITY-CAPACITY-EXPLANATION certifies that same-principal checker refusal explains capacity switching is not independent review.\n * HISTORICAL CHANGELOG: v1.7.0-HR21-SCHEDULER-ROLE-HANDOFF-CERT pins source-backed candidate requisition handoff from interview scheduling to the existing Director assessment review without manufacturing permission.
+ * VERSION: v1.8.1-HR21-SUBMISSION-COPY-CERT
+ * CHANGELOG: v1.8.1-HR21-SUBMISSION-COPY-CERT aligns the pending HR Manager handoff assertion with concise Director decision copy, without changing maker-checker behavior.\n * HISTORICAL CHANGELOG: v1.8.0-HR21-INDEPENDENT-CHECKER-BLOCKER-CERT rejects false own-decision CTA on same principal and still permits read-only evidence; checker authorization remains distinct.\n * HISTORICAL CHANGELOG: v1.7.1-HR21-SAME-IDENTITY-CAPACITY-EXPLANATION certifies that same-principal checker refusal explains capacity switching is not independent review.\n * HISTORICAL CHANGELOG: v1.7.0-HR21-SCHEDULER-ROLE-HANDOFF-CERT pins source-backed candidate requisition handoff from interview scheduling to the existing Director assessment review without manufacturing permission.
  * HISTORICAL CHANGELOG: v1.6.0-HR21-DIRECTOR-EVIDENCE-FIRST-ACCEPTANCE checks submitted role evidence/anchors are expanded on review, requires explicit review acknowledgement, and clarifies same-principal maker-checker denial.\n * HISTORICAL CHANGELOG: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-PENDING-APPROVAL-ACTION-CERT checks submitted maker handoff, checker-specific review action, pending status and no implicit approval; displayed completion state is never mistaken for permission.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-NO-GOLD-TYPOGRAPHY-CERT blocks regression of gold/amber palette, giant uppercase helper-copy, and repetitive training text in governed interview standards; enforced in the HR19 client CI suite.
@@ -172,7 +172,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     await screen.findByText('SUBMITTED');
     const handoff=screen.getByRole('region',{name:'Interview standard approval handoff'});
     expect(handoff).toHaveTextContent('Next action · Independent HR Director approval');
-    expect(handoff).toHaveTextContent('must approve or reject this assessment before the interview can be booked');
+    expect(handoff).toHaveTextContent('must decide before booking');
     expect(screen.getByText('Awaiting decision · 1')).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Check approval status'})).toBeEnabled();
     expect(screen.queryByRole('button',{name:'Review and decide'})).not.toBeInTheDocument();
@@ -262,7 +262,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.8.0-HR21-INDEPENDENT-CHECKER-BLOCKER-CERT
+ * VERSION: v1.8.1-HR21-SUBMISSION-COPY-CERT
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
