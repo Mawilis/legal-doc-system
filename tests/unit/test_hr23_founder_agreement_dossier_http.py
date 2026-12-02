@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
-VERSION: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT
+VERSION: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT
 AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
 EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
 COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
 source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
@@ -238,8 +238,43 @@ def test_finance_readback_requires_independent_source_and_blocks_contract(monkey
     assert client.get(route).status_code == 403
 
 
+
+def test_instruction_case_reconciles_missing_then_persisted_dossier(monkeypatch):
+    client, dossiers, events, instruction_rows, _ = harness(monkeypatch)
+    route = "/api/hr/founder/employment-agreements/instructions/" + FEI + "/dossier"
+    absent = client.get(route)
+    assert absent.status_code == 200, absent.text
+    case = absent.json()["case"]
+    assert case["instruction_id"] == FEI
+    assert case["instruction_revision"] == 1
+    assert case["status"] == "DRAFT_NOT_PREPARED"
+    assert case["dossier"] is None
+    assert case["agreement_executed"] is False
+    created = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-case-001"})
+    assert created.status_code == 201, created.text
+    returned = client.get(route)
+    assert returned.status_code == 200, returned.text
+    case = returned.json()["case"]
+    assert case["dossier"]["dossier_id"] == created.json()["record"]["dossier_id"]
+    assert case["status"] == "DRAFT_REQUIRES_INDEPENDENT_VERIFICATION"
+    assert case["dossier"]["employee_admitted"] is False
+    events.rows.clear()
+    assert client.get(route).status_code == 409
+    assert len(dossiers.rows) == 1
+
+
+def test_instruction_case_rejects_stale_source_revision(monkeypatch):
+    client, _, _, instruction_rows, _ = harness(monkeypatch)
+    created = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-case-002"})
+    assert created.status_code == 201, created.text
+    instruction_rows.rows[0]["revision"] = 2
+    route = "/api/hr/founder/employment-agreements/instructions/" + FEI + "/dossier"
+    assert client.get(route).status_code == 409
+
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
-# VERSION: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT
+# VERSION: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT
 # AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
 # TENANT POSTURE: Explicit exact test-only canonical Founder.
 # FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
