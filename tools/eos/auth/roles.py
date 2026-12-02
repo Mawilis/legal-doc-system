@@ -270,7 +270,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.65.0-HR19-SELECTION-CHECKER-POSSESSION"
+VERSION = "v1.66.0-WILSY-FOUNDER-PLAN-DECISION-POSSESSION"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
