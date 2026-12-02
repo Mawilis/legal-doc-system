@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
- * VERSION: v1.4.0-AGREEMENT-EXECUTION-BOUNDARY-CERT
+ * VERSION: v1.5.0-AGREEMENT-MY-WORK-READBACK-CERT
  * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
  * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.4.0-AGREEMENT-EXECUTION-BOUNDARY-CERT verifies the Founder execution handoff and verifies no signing, acceptance or employee admission is asserted.\n * HISTORICAL CHANGELOG: v1.3.2-ACTION-COLOR-SPECIFICITY-CERT ensures scoped semantic colors override the global navy selector and admission remains a distinct pending action.\n * HISTORICAL CHANGELOG: v1.3.1-SEMANTIC-DATE-NEXT-ACTION-CERT verifies future, overdue and cancelled instruction dates plus action-required coloring without increasing typography or card size.\n * HISTORICAL CHANGELOG: v1.3.0-GOVERNED-LIFECYCLE-CLIENT-CERT verifies revision-checked rescheduling, cancellation, compact date chooser, persisted audit and no automatic duplicate commands.\n * HISTORICAL CHANGELOG: v1.2.3-COMPACT-AUDIT-RECEIPT-CERT verifies source-backed completion tone, expandable FEI/EXEC audit details and removal of duplicated technical banners.\n * HISTORICAL CHANGELOG: v1.2.2-TASK-FIRST-COLLAPSE-CERT verifies collapsed idle task, accessible disclosure and inline status without changing submit semantics.\n * HISTORICAL CHANGELOG: v1.2.1-VALID-DATE-SUBMISSION-CERT executes the real submit regex against YYYY-MM-DD and proves invalid-date feedback instead of silent return.\n * HISTORICAL CHANGELOG: v1.2.0-DECISION-AUDIT-CERT verifies matching decision preflight, 201 receipt, readback, and immutable event correlation before success.\n * HISTORICAL CHANGELOG: v1.1.1-SUBMISSION-ERROR-READBACK-CERT verifies precise EOS error surfacing and read-only reconciliation of ambiguous POST outcomes.\n * HISTORICAL CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
+ * CHANGELOG: v1.5.0-AGREEMENT-MY-WORK-READBACK-CERT certifies exact FEI/revision My Work handoff, EOS prerequisite readback, stale-source attention, and no invented signing/admission.\n * HISTORICAL CHANGELOG: v1.4.0-AGREEMENT-EXECUTION-BOUNDARY-CERT verifies the Founder execution handoff and verifies no signing, acceptance or employee admission is asserted.\n * HISTORICAL CHANGELOG: v1.3.2-ACTION-COLOR-SPECIFICITY-CERT ensures scoped semantic colors override the global navy selector and admission remains a distinct pending action.\n * HISTORICAL CHANGELOG: v1.3.1-SEMANTIC-DATE-NEXT-ACTION-CERT verifies future, overdue and cancelled instruction dates plus action-required coloring without increasing typography or card size.\n * HISTORICAL CHANGELOG: v1.3.0-GOVERNED-LIFECYCLE-CLIENT-CERT verifies revision-checked rescheduling, cancellation, compact date chooser, persisted audit and no automatic duplicate commands.\n * HISTORICAL CHANGELOG: v1.2.3-COMPACT-AUDIT-RECEIPT-CERT verifies source-backed completion tone, expandable FEI/EXEC audit details and removal of duplicated technical banners.\n * HISTORICAL CHANGELOG: v1.2.2-TASK-FIRST-COLLAPSE-CERT verifies collapsed idle task, accessible disclosure and inline status without changing submit semantics.\n * HISTORICAL CHANGELOG: v1.2.1-VALID-DATE-SUBMISSION-CERT executes the real submit regex against YYYY-MM-DD and proves invalid-date feedback instead of silent return.\n * HISTORICAL CHANGELOG: v1.2.0-DECISION-AUDIT-CERT verifies matching decision preflight, 201 receipt, readback, and immutable event correlation before success.\n * HISTORICAL CHANGELOG: v1.1.1-SUBMISSION-ERROR-READBACK-CERT verifies precise EOS error surfacing and read-only reconciliation of ambiguous POST outcomes.\n * HISTORICAL CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
  * COMPLIANCE: AGENTS.md, POPIA section 19.
  * SECURITY / PRIVACY POSTURE: No real employment terms, PII, or secrets.
  * TENANT BOUNDARY: Existing authenticated canonical Founder context only.
@@ -17,6 +17,7 @@ import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const source=readFileSync(resolve(process.cwd(),'src/components/workspaces/FounderEmploymentReadiness.jsx'),'utf8');
+const myWorkSource=readFileSync(resolve(process.cwd(),'src/components/workspaces/MyWorkWorkspace.jsx'),'utf8');
 describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
   it('reads and authenticates an exact persisted instruction list',()=>{
     expect(source).toContain("api.get('/hr/founder/employment-instructions'");
@@ -189,6 +190,23 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('Employee admission outstanding');
     expect(source).toContain('Admission outstanding · Action required');
   });
+  it('reads only matching EOS agreement readiness and preserves verified case focus',()=>{
+    expect(source).toContain('WILSY-FOUNDER-AGREEMENT-READINESS/V1');
+    expect(source).toContain("verifyAgreementReadiness(existingInstruction)");
+    expect(source).toContain("data.instruction_id!==id||data.instruction_revision!==revision");
+    expect(source).toContain("data.link_id!==record.link_id||data.audit_verified!==true");
+    expect(source).toContain("data.agreement_execution_admitted!==false");
+    expect(source).toContain("Agreement execution remains blocked");
+    expect(source).toContain("useLocation");
+    expect(source).toContain("params.get('employment_instruction')");
+    expect(source).toContain("row.instruction_id===id && item.revision===revision".replace('row.','item.'));
+    expect(source).toContain("requestedInstructionRevision!==existingInstruction.revision");
+    expect(source).toContain("The selected My Work instruction revision is no longer current.");
+    expect(myWorkSource).toContain("HR_FOUNDER_AGREEMENT_EXECUTION");
+    expect(myWorkSource).toContain("FOUNDER_AGREEMENT:FEI-[A-F0-9]{32}:EXECUTE");
+    expect(myWorkSource).toContain("employment_instruction=");
+    expect(myWorkSource).toContain("String(selectedItem.revision)");
+  });
   it('has functional explicit calendar and leaves employment unadmitted',()=>{
     expect(source).toContain('aria-label="Choose employment start date"');
     expect(source).toContain('aria-expanded={instructionCalendarOpen}');
@@ -203,7 +221,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
-// VERSION: v1.4.0-AGREEMENT-EXECUTION-BOUNDARY-CERT
+// VERSION: v1.5.0-AGREEMENT-MY-WORK-READBACK-CERT
 // AUTHORITY BOUNDARY: No client approval or employment creation.
 // TENANT POSTURE: Canonical EOS source only.
 // FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.
