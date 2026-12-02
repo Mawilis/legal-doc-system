@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Employment Agreement Dossier Authority
-VERSION: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER
+VERSION: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK
 AUTHORITY: Python EOS exact Founder Owner Organization and Headcount decisions.
 EPITOME: Persist and revalidate a versioned South African employment agreement
 draft dossier against an existing FEI instruction; never claim an executed contract.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder HR17 instruction, HR18 Finance, HR Document
 custody, legal template authority and independent signing/employee admission.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
+CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
 revision audit, compare-and-swap edits and explicit external verification gates.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; ECTA section 13.
 SECURITY / PRIVACY POSTURE: Stores no private identity numbers, contract bytes,
@@ -33,11 +33,12 @@ from pymongo.write_concern import WriteConcern
 
 from tools.eos.api import founder_employment_instruction_router as instructions_source
 from tools.eos.api import founder_appointment_link_router as link_source
+from tools.eos.api import offer_finance_router as finance_source
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER"
+VERSION = "v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK"
 TENANT = instructions_source.TENANT
 DOSSIERS = "founder_employment_agreement_dossiers"
 EVENTS = "founder_employment_agreement_dossier_events"
@@ -246,6 +247,7 @@ def prepare_dossier(
             "dossier_id": "FAG-" + uuid4().hex.upper(),
             "instruction_id": instruction["instruction_id"],
             "instruction_revision": instruction["revision"],
+            "requisition_id": instruction["requisition_id"],
             "link_id": instruction["link_id"], "revision": 1,
             "particulars": particulars, "content_sha3_512": _digest(particulars),
             "command_key_hash": key_hash, "command_fingerprint": fingerprint,
@@ -344,10 +346,78 @@ def revise_dossier(
             "tenant_id": TENANT, "record": _run(client, revise)}
 
 
+
+@router.get("/drafts/{dossier_id}/finance-readiness")
+def read_finance_readiness(
+    dossier_id: str,
+    context: TenantAuthorizationContext = Depends(finance_source._FINANCE_REVIEW),
+):
+    """Verify source-owned approved allocation in the Finance Controller capacity.
+
+    Budget authorization does not prove salary affordability or employee signature.
+    This projection discloses no monetary values and never reserves FTE or funds.
+    """
+    if not _DOSSIER.fullmatch(dossier_id):
+        raise HTTPException(422, "FOUNDER_AGREEMENT_DOSSIER_ID_INVALID")
+    if (context.tenant_id != TENANT
+            or context.decision.business_role != "tenant_offer_finance_controller"
+            or not context.identity.identity_id):
+        raise HTTPException(403, "FOUNDER_AGREEMENT_FINANCE_CAPACITY_REQUIRED")
+    client, dossiers, events = _sources()
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "FOUNDER_AGREEMENT_FINANCE_SOURCE_UNAVAILABLE")
+
+    def inspect(session):
+        row = dossiers.find_one({
+            "tenant_id": TENANT, "dossier_id": dossier_id,
+        }, session=session)
+        if row is None:
+            raise HTTPException(404, "FOUNDER_AGREEMENT_DOSSIER_NOT_FOUND")
+        _check_event(row, events, session)
+        allocation_id = row["particulars"]["remuneration_authority_reference"]
+        policy_ref = row["particulars"]["approved_policy_reference"]
+        allocation = database[finance_source.ALLOCATIONS].find_one({
+            "tenant_id": TENANT, "allocation_id": allocation_id,
+            "requisition_id": row["requisition_id"] if "requisition_id" in row
+            else None, "status": "APPROVED",
+        }, session=session)
+        if allocation is None:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_APPROVED_ALLOCATION_REQUIRED")
+        if (allocation.get("policy_version") != policy_ref
+                or allocation.get("currency") != "ZAR"
+                or allocation.get("decision_by_principal_id") is None
+                or allocation.get("decision_by_principal_id") == row["principal_id"]
+                or type(allocation.get("revision")) is not int
+                or allocation["revision"] < 2
+                or type(allocation.get("available_fte")) is not int
+                or allocation["available_fte"] < 1
+                or type(allocation.get("available_minor")) is not int
+                or allocation["available_minor"] <= 0
+                or finance_source._source_time(allocation["valid_until"])
+                    <= datetime.now(timezone.utc)):
+            raise HTTPException(409, "FOUNDER_AGREEMENT_FINANCE_AUTHORITY_NOT_CURRENT")
+        return {
+            "schema": "WILSY-FOUNDER-AGREEMENT-FINANCE-READINESS/V1",
+            "tenant_id": TENANT, "dossier_id": dossier_id,
+            "dossier_revision": row["revision"],
+            "allocation_id": allocation_id,
+            "allocation_revision": allocation["revision"],
+            "approved_policy_reference": allocation["policy_version"],
+            "approved_allocation_verified": True,
+            "salary_affordability_verified": False,
+            "allocation_reserved_for_employment": False,
+            "agreement_executed": False, "employee_admitted": False,
+            "next_action": "AUTHORIZE_EXACT_COMPENSATION_AND_LEGAL_TERMS",
+        }
+
+    return _run(client, inspect)
+
+
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_agreement_router.py
-# VERSION: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER
+# VERSION: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK
 # AUTHORITY BOUNDARY: Preparation only; no legal signature or employment.
 # TENANT POSTURE: Exact canonical Owner and persistent Founder designation.
 # FAIL-CLOSED POSTURE: Deny revision drift, missing audit, unverified sources.
