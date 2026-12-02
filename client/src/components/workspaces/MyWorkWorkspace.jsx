@@ -5,15 +5,15 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF
+ * VERSION: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/MyWorkWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
- * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
+ * CERTIFICATION / UPDATE DATE: 2026-12-02
+ * CHANGELOG: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF routes exact-source Founder agreement tasks to the canonical Headquarters HR17 case with matched FEI and revision; EOS repeats authority on arrival.\n * HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
  * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
  * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION retires the fixed CRM/Operations/Legal task modal in favor of a source-verified in-place full-canvas execution region, with normal document focus/scroll and unchanged EOS commands, revision checks, draft guard and audit readback.
@@ -1227,6 +1227,23 @@ export default function MyWorkWorkspace(props = {}) {
                 </section>
               )}
 
+              {selectedItem.source === 'HR'
+                && selectedItem.kind === 'HR_FOUNDER_AGREEMENT_EXECUTION'
+                && /^FOUNDER_AGREEMENT:FEI-[A-F0-9]{32}:EXECUTE$/.test(selectedItem.work_item_id)
+                && Number.isSafeInteger(selectedItem.revision) && selectedItem.revision>=1
+                && selectedItem.owner_principal_id===authUser?.id
+                && <section aria-label="Founder employment agreement work" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-900">Senior Architect agreement · Action required</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-800">
+                    Open the same EOS instruction in Headquarters. Its revision and staffing link will be checked again before any work proceeds. This is not a signed agreement.
+                  </p>
+                  <button type="button" className="mt-3 min-h-11 rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                    onClick={()=>navigate({pathname:'/headquarters',search:'?section=hr-workspace&employment_instruction='
+                      +encodeURIComponent(selectedItem.work_item_id.split(':')[1])
+                      +'&revision='+encodeURIComponent(String(selectedItem.revision))})}>
+                    Open Senior Architect agreement
+                  </button>
+                </section>}
               {selectedItem.source === 'HR'
                 && selectedItem.kind === 'HR_INTERVIEW_TASK'
                 && /^INTERVIEW:(ATTENDANCE|SCORECARD|RECOMMEND|SELECTION):IVS-[A-F0-9]{32}:[A-Za-z0-9._:-]+$/.test(selectedItem.work_item_id)
