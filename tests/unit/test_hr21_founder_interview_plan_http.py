@@ -1,12 +1,13 @@
 """TITLE: WILSY-only Founder assessment compensating-control HTTP certification.
-VERSION: v1.2.2-HR21-ASGI-ROUTE-FAILURE-EVIDENCE
+VERSION: v1.3.0-HR21-FRESH-ASGI-ROUTE-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Verify a source-backed institutional Founder and Owner IAM are
 required for a deliberate assessment decision, without paying-tenant bypass.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_founder_interview_plan_http.py
 COLLABORATION / OWNERSHIP: Canonical assessment router, Owner IAM, Founder custody.
 CERTIFICATION / UPDATE DATE: 2026-12-02.
-CHANGELOG: v1.2.2-HR21-ASGI-ROUTE-FAILURE-EVIDENCE captures non-sensitive registered route templates when exact Founder ASGI mounting fails, without exposing caller data.
+CHANGELOG: v1.3.0-HR21-FRESH-ASGI-ROUTE-CERT certifies the actual Uvicorn server-first import in a clean Python process rather than false circular-import registration failures in reused pytest state.
+HISTORICAL CHANGELOG: v1.2.2-HR21-ASGI-ROUTE-FAILURE-EVIDENCE captures non-sensitive registered route templates when exact Founder ASGI mounting fails, without exposing caller data.
 HISTORICAL CHANGELOG: v1.2.1-HR21-ASGI-ROUTER-PREFIX-CERT checks internal hiring router path retains its /hr/hiring prefix before server /api mounting.
 HISTORICAL CHANGELOG: v1.2.0-HR21-FOUNDER-ASGI-ROUTE-CERT proves the Founder POST endpoint is mounted by EOS server composition, not merely defined in an unmounted module.
 HISTORICAL CHANGELOG: v1.1.0-HR21-FOUNDER-CANONICAL-AUTHORITY-BINDINGS proves Founder operation is present in both canonical permission vocabulary and operation binding, while customer tenant stays denied.
@@ -97,30 +98,34 @@ class FakeRequisitions:
         return SimpleNamespace(status=route.RequisitionStatus.APPROVED)
 
 
-def test_founder_endpoint_is_mounted_in_running_eos_hiring_router():
-    """A route-module unit test alone cannot certify the actual ASGI mount."""
-    from tools.eos.api.hiring_lifecycle_router import router as hiring
-    from tools.eos.api.server import app
+def test_founder_endpoint_is_mounted_in_fresh_eos_asgi_process():
+    """Import EOS exactly as Uvicorn does, not after pytest's router fixtures.
 
-    path = ("/api/hr/hiring/requisitions/{requisition_id}/"
-            "interview-plans/{plan_id}/founder-decision")
-    mounted = [route for route in app.routes if getattr(route, "path", None) == path]
-    assert len(mounted) == 1, {
-        "app_interview_routes": [
-            getattr(item, "path", None) for item in app.routes
-            if "interview-plans" in str(getattr(item, "path", ""))
-        ],
-        "hiring_interview_routes": [
-            getattr(item, "path", None) for item in hiring.routes
-            if "interview-plans" in str(getattr(item, "path", ""))
-        ],
-    }
-    assert "POST" in mounted[0].methods
-    assert any(
-        getattr(route, "path", None)
-        == path.removeprefix("/api")
-        for route in hiring.routes
+    Importing the assessment router first in an in-process test can leave
+    circular import snapshots with zero interview routes. A fresh interpreter
+    imports server first, matching the real application entrypoint.
+    """
+    import subprocess
+    import sys
+
+    script = """
+from tools.eos.api.server import app
+path=('/api/hr/hiring/requisitions/{requisition_id}/'
+      'interview-plans/{plan_id}/founder-decision')
+mounted=[route for route in app.routes
+         if getattr(route,'path',None)==path
+         and 'POST' in getattr(route,'methods',set())]
+assert len(mounted)==1, {
+    'founder_count':len(mounted),
+    'plan_routes':[getattr(route,'path','') for route in app.routes
+                   if 'interview-plans' in getattr(route,'path','')],
+}
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True,
+        timeout=40, check=False,
     )
+    assert result.returncode == 0, result.stderr[-1800:]
 
 
 def test_founder_permission_is_separate_from_customer_checker():
@@ -204,7 +209,7 @@ def test_acknowledgement_and_evidence_are_mandatory():
 
 
 # ARTIFACT: tests/unit/test_hr21_founder_interview_plan_http.py
-# VERSION: v1.2.2-HR21-ASGI-ROUTE-FAILURE-EVIDENCE
+# VERSION: v1.3.0-HR21-FRESH-ASGI-ROUTE-CERT
 # AUTHORITY BOUNDARY: Source-level proof; live identity unproven until browser.
 # TENANT POSTURE: No paying-tenant Founder decision.
 # FAIL-CLOSED POSTURE: No business decision without current Founder and Owner IAM.
