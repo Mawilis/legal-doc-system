@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Employment Agreement Dossier Authority
-VERSION: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL
+VERSION: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY
 AUTHORITY: Python EOS exact Founder Owner Organization and Headcount decisions.
 EPITOME: Persist and revalidate a versioned South African employment agreement
 draft dossier against an existing FEI instruction; never claim an executed contract.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder HR17 instruction, HR18 Finance, HR Document
 custody, legal template authority and independent signing/employee admission.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
+CHANGELOG: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY exposes one source-owned exact FEI-to-dossier readback for Headquarters with current instruction and audit verification; no duplicate case or fabricated execution.\nHISTORICAL CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
 revision audit, compare-and-swap edits and explicit external verification gates.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; ECTA section 13.
 SECURITY / PRIVACY POSTURE: Stores no private identity numbers, contract bytes,
@@ -38,7 +38,7 @@ from tools.eos.api.headcount_requisition_router import _require_canonical_founde
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL"
+VERSION = "v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY"
 TENANT = instructions_source.TENANT
 DOSSIERS = "founder_employment_agreement_dossiers"
 EVENTS = "founder_employment_agreement_dossier_events"
@@ -293,6 +293,54 @@ def read_dossier(
             "tenant_id": TENANT, "record": _run(client, read)}
 
 
+
+@router.get("/instructions/{instruction_id}/dossier")
+def read_instruction_dossier(
+    instruction_id: str,
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_READ),
+):
+    """Reconcile one exact FEI to its unique current agreement dossier."""
+    actor = link_source._scope(organization, headcount)
+    if not _ID.fullmatch(instruction_id):
+        raise HTTPException(422, "FOUNDER_AGREEMENT_INSTRUCTION_ID_INVALID")
+    client, dossiers, events = _sources()
+
+    def inspect(session):
+        _, _, _, _, instructions, _ = instructions_source._sources()
+        record = instructions.find_one({
+            "tenant_id": TENANT, "principal_id": actor,
+            "instruction_id": instruction_id,
+        }, session=session)
+        if record is None:
+            raise HTTPException(404, "FOUNDER_AGREEMENT_INSTRUCTION_NOT_FOUND")
+        revision = record.get("revision", 1)
+        if type(revision) is not int or revision < 1:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_INSTRUCTION_REVISION_INVALID")
+        _instruction(actor, instruction_id, revision, session)
+        row = dossiers.find_one({
+            "tenant_id": TENANT, "principal_id": actor,
+            "instruction_id": instruction_id,
+        }, session=session)
+        if row is None:
+            return {"instruction_id": instruction_id,
+                    "instruction_revision": revision,
+                    "status": "DRAFT_NOT_PREPARED",
+                    "dossier": None, "agreement_executed": False,
+                    "employee_admitted": False}
+        _check_event(row, events, session)
+        if row["instruction_revision"] != revision:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_STALE_INSTRUCTION")
+        return {"instruction_id": instruction_id,
+                "instruction_revision": revision,
+                "status": "DRAFT_REQUIRES_INDEPENDENT_VERIFICATION",
+                "dossier": _public(row), "agreement_executed": False,
+                "employee_admitted": False}
+
+    return {"schema": "WILSY-FOUNDER-AGREEMENT-CASE/V1", "tenant_id": TENANT,
+            "case": _run(client, inspect)}
+
+
 @router.put("/drafts/{dossier_id}")
 def revise_dossier(
     dossier_id: str, command: AgreementDraftRevision,
@@ -420,7 +468,7 @@ def read_finance_readiness(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_agreement_router.py
-# VERSION: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL
+# VERSION: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY
 # AUTHORITY BOUNDARY: Preparation only; no legal signature or employment.
 # TENANT POSTURE: Exact canonical Owner and persistent Founder designation.
 # FAIL-CLOSED POSTURE: Deny revision drift, missing audit, unverified sources.
