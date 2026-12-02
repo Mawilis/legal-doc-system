@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Unified My Work Projection Contract Tests
- * VERSION: v1.6.0-HR21-FOUNDER-PLAN-WORK-CLIENT-CERT
+ * VERSION: v1.6.1-HR21-FOUNDER-ATTENTION-DEEPLINK-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies one shared fail-closed client contract for EOS aggregate
  *          scope, source coverage, row identity and summary reconciliation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/unifiedMyWorkProjection.test.js
  * COLLABORATION / OWNERSHIP: unifiedMyWorkProjection.js and EOS /api/my-work.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.6.0-HR21-FOUNDER-PLAN-WORK-CLIENT-CERT pins exact WILSY Founder task identity, principal and tenant denial, and source-backed navigation to Hiring assessment.
+ * CHANGELOG: v1.6.1-HR21-FOUNDER-ATTENTION-DEEPLINK-CERT proves global Attention/Calendar route launches the exact source-owned Founder assessment instead of a generic task shell.
+ * HISTORICAL CHANGELOG: v1.6.0-HR21-FOUNDER-PLAN-WORK-CLIENT-CERT pins exact WILSY Founder task identity, principal and tenant denial, and source-backed navigation to Hiring assessment.
  * HISTORICAL CHANGELOG: v1.5.0-SOURCE-TASK-DESTINATION-CERT proves identical source-local IDs in CRM and Projects never cross-route: CRM opens the current source-owned My Work task shell, Projects returns its existing separately authorized task locator; malformed source keys fail closed.
  * CHANGELOG: v1.4.1-MIXED-EOS-READINESS-CERT confirms
  *            absent legacy readiness keeps the queue available with unknown
@@ -299,6 +300,11 @@ describe('unified My Work projection contract', () => {
       kind:'HR_FOUNDER_INTERVIEW_PLAN',
       locator:{plan_id:plan,requisition_id:req,workspace:'INTERVIEW_STANDARDS'},
     });
+    expect(resolveUnifiedWorkRoute(item)).toEqual({
+      pathname:'/people/hiring',
+      search:'?workspace=interviews&requisitionId='+req+'&planId='+plan,
+      state:null,
+    });
     expect(()=>assertUnifiedMyWorkProjection({
       ...projection,principal_id:'another-person',
     })).toThrow('ATTENTION_ITEM_INVALID');
@@ -320,7 +326,7 @@ describe('unified My Work projection contract', () => {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.test.js
- * VERSION: v1.6.0-HR21-FOUNDER-PLAN-WORK-CLIENT-CERT
+ * VERSION: v1.6.1-HR21-FOUNDER-ATTENTION-DEEPLINK-CERT
  * AUTHORITY BOUNDARY: Deterministic projection contract evidence only.
  * TENANT POSTURE: Synthetic exact-scope and mismatch tests.
  * FAIL-CLOSED POSTURE: Unknown or divergent source metadata is rejected.
