@@ -1,0 +1,211 @@
+"""TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
+VERSION: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT
+AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
+EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
+COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
+CERTIFICATION / UPDATE DATE: 2026-12-02
+CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
+COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
+SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
+TENANT BOUNDARY: Explicit tenant and current Owner context required.
+AUTHORITY BOUNDARY: No signature or employee admission asserted.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+import pytest
+
+from tools.eos.api import founder_employment_agreement_router as agreement
+from tools.eos.api import founder_employment_instruction_router as instruction
+
+TENANT = agreement.TENANT
+ACTOR = "test-founder"
+FEI = "FEI-" + "A" * 32
+LINK = "FAL-" + "B" * 32
+EXEC = "EXEC-" + "C" * 32
+NOW = datetime.now(timezone.utc)
+
+
+class Rows:
+    """Synthetic session-bound Mongo operations; no production collections."""
+    def __init__(self, initial=()):
+        self.rows = [dict(v) for v in initial]
+
+    def find_one(self, query, *, session):
+        return next((v for v in self.rows
+                     if all(v.get(k) == x for k, x in query.items())), None)
+
+    def insert_one(self, value, *, session):
+        self.rows.append(dict(value))
+        return SimpleNamespace(inserted_id="test")
+
+    def update_one(self, query, value, *, session):
+        row = self.find_one(query, session=session)
+        if row is None:
+            return SimpleNamespace(modified_count=0)
+        row.update(value["$set"])
+        return SimpleNamespace(modified_count=1)
+
+    def create_index(self, *args, **kwargs):
+        return None
+
+
+def harness(monkeypatch, *, tenant=TENANT, role="tenant_owner", actor=ACTOR):
+    """Override only synthetic dependencies; retain production admission logic."""
+    app = FastAPI()
+    app.include_router(agreement.router)
+    ctx = SimpleNamespace(
+        tenant_id=tenant, identity=SimpleNamespace(identity_id=actor),
+        decision=SimpleNamespace(business_role=role),
+    )
+    for dependency in (agreement.link_source._ORG_READ,
+                       agreement.link_source._HC_READ,
+                       agreement.link_source._ORG_DECIDE,
+                       agreement.link_source._HC_DECIDE):
+        app.dependency_overrides[dependency] = lambda: ctx
+    dossiers, events = Rows(), Rows()
+    instruction_rows = Rows([{
+        "tenant_id": TENANT, "principal_id": ACTOR,
+        "instruction_id": FEI, "link_id": LINK,
+        "execution_id": EXEC, "revision": 1,
+        "command_fingerprint": "d" * 128,
+        "created_at": NOW, "status": "PREPARED_AGREEMENT_REQUIRED",
+    }])
+    instruction_events = Rows([{
+        "tenant_id": TENANT, "instruction_id": FEI, "link_id": LINK,
+        "execution_id": EXEC, "revision": 1,
+        "actor_principal_id": ACTOR, "command_fingerprint": "d" * 128,
+        "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+    }])
+    monkeypatch.setattr(agreement, "_sources", lambda: (object(), dossiers, events))
+    monkeypatch.setattr(agreement, "_run", lambda client, fn: fn("TEST_TRANSACTION"))
+    monkeypatch.setattr(agreement, "_require_canonical_founder_designation",
+                        lambda **kwargs: None)
+    monkeypatch.setattr(instruction, "_sources", lambda: (
+        object(), object(), object(), object(), instruction_rows, instruction_events,
+    ))
+    monkeypatch.setattr(instruction, "_current_link",
+                        lambda **kwargs: {"link_id": LINK})
+    return TestClient(app), dossiers, events, instruction_rows, instruction_events
+
+
+def particulars():
+    return {
+        "employer_legal_name": "Wilsy (Pty) Ltd",
+        "workplace": "Johannesburg, Gauteng, South Africa",
+        "occupation": "Senior Architect",
+        "role_description_reference": "ROLE-SENIOR-ARCHITECT-1",
+        "work_days": "Monday through Friday",
+        "ordinary_hours_per_week": 40,
+        "remuneration_period": "MONTHLY",
+        "remuneration_authority_reference": "FINANCE-ALLOCATION-UNVERIFIED",
+        "approved_policy_reference": "COMPENSATION-POLICY-UNVERIFIED",
+        "leave_policy_reference": "LEAVE-POLICY-UNVERIFIED",
+        "notice_policy_reference": "NOTICE-POLICY-UNVERIFIED",
+        "deductions_policy_reference": "DEDUCTIONS-POLICY-UNVERIFIED",
+        "legal_template_reference": "SA-BCEA-LEGAL-TEMPLATE-UNVERIFIED",
+        "bargaining_council_basis": "Requires independent statutory review",
+        "other_documents_reference": "EMPLOYMENT-ANNEXURES-UNVERIFIED",
+    }
+
+
+def draft():
+    return {
+        "instruction_id": FEI, "expected_instruction_revision": 1,
+        "particulars": particulars(), "founder_acknowledged": True,
+        "reason": "Prepare this draft only; obtain independent Finance and legal verification before any contract execution.",
+    }
+
+
+def test_dossier_creation_exact_audit_and_authority_gaps(monkeypatch):
+    client, dossiers, events, _, _ = harness(monkeypatch)
+    route = "/api/hr/founder/employment-agreements/drafts"
+    headers = {"Idempotency-Key": "synthetic-agreement-custody-001"}
+    response = client.post(route, json=draft(), headers=headers)
+    assert response.status_code == 201, response.text
+    row = response.json()["record"]
+    assert row["dossier_id"].startswith("FAG-")
+    assert row["instruction_id"] == FEI and row["revision"] == 1
+    assert row["status"] == "DRAFT_REQUIRES_INDEPENDENT_VERIFICATION"
+    assert row["agreement_executed"] is False
+    assert row["employer_signature_verified"] is False
+    assert row["employee_signature_verified"] is False
+    assert row["employee_admitted"] is False
+    assert row["legal_template_approved"] is False
+    assert row["compensation_authorized"] is False
+    assert len(events.rows) == 1 and len(dossiers.rows) == 1
+    assert events.rows[0]["content_sha3_512"] == row["content_sha3_512"]
+    assert len(row["content_sha3_512"]) == 128
+    assert client.post(route, json=draft(), headers=headers).json()["replayed"] is True
+    assert len(events.rows) == 1
+    assert client.get(route + "/" + row["dossier_id"]).status_code == 200
+    assert "FINANCE-ALLOCATION-UNVERIFIED" not in response.text
+
+
+def test_dossier_cas_revision_and_tamper_denial(monkeypatch):
+    client, dossiers, events, _, _ = harness(monkeypatch)
+    headers = {"Idempotency-Key": "synthetic-agreement-custody-002"}
+    record = client.post("/api/hr/founder/employment-agreements/drafts",
+                         json=draft(), headers=headers).json()["record"]
+    route = "/api/hr/founder/employment-agreements/drafts/" + record["dossier_id"]
+    change = {
+        "expected_revision": 1, "expected_instruction_revision": 1,
+        "particulars": {**particulars(), "workplace": "Pretoria, Gauteng, South Africa"},
+        "founder_acknowledged": True,
+        "reason": "The requested working location has changed; legal verification must run again before any signature.",
+    }
+    updated = client.put(route, json=change)
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["record"]["revision"] == 2
+    assert len(events.rows) == 2
+    assert client.put(route, json=change).status_code == 409
+    events.rows[-1]["content_sha3_512"] = "0" * 128
+    assert client.get(route).status_code == 409
+    assert dossiers.rows[0]["revision"] == 2
+
+
+def test_dossier_rejects_stale_instruction_missing_audit_and_foreign_scope(monkeypatch):
+    client, dossiers, events, source, audit = harness(monkeypatch)
+    endpoint = "/api/hr/founder/employment-agreements/drafts"
+    source.rows[0]["revision"] = 2
+    assert client.post(endpoint, json=draft(),
+        headers={"Idempotency-Key": "synthetic-agreement-custody-003"}).status_code == 409
+    source.rows[0]["revision"] = 1
+    audit.rows.clear()
+    assert client.post(endpoint, json=draft(),
+        headers={"Idempotency-Key": "synthetic-agreement-custody-003"}).status_code == 409
+    assert dossiers.rows == [] and events.rows == []
+
+    foreign, _, _, _, _ = harness(monkeypatch, tenant="FOREIGN-TENANT")
+    assert foreign.post(endpoint, json=draft(),
+        headers={"Idempotency-Key": "synthetic-agreement-custody-004"}).status_code == 403
+    assert foreign.get(endpoint + "/FAG-" + "A" * 32).status_code == 403
+
+
+def test_dossier_rejects_unacknowledged_and_unknown_extra_fields(monkeypatch):
+    client, dossiers, events, _, _ = harness(monkeypatch)
+    endpoint = "/api/hr/founder/employment-agreements/drafts"
+    assert client.post(endpoint, json={**draft(), "founder_acknowledged": False},
+        headers={"Idempotency-Key": "synthetic-agreement-custody-005"}).status_code == 422
+    assert client.post(endpoint, json={**draft(), "employee_admitted": True},
+        headers={"Idempotency-Key": "synthetic-agreement-custody-005"}).status_code == 422
+    assert client.post(endpoint, json={**draft(), "particulars": {
+        **particulars(), "occupation": "Director"}},
+        headers={"Idempotency-Key": "synthetic-agreement-custody-005"}).status_code == 422
+    assert dossiers.rows == [] and events.rows == []
+
+
+# ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
+# VERSION: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT
+# AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
+# TENANT POSTURE: Explicit exact test-only canonical Founder.
+# FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
