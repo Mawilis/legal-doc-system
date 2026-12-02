@@ -1,12 +1,13 @@
 """TITLE: WILSY-only Founder assessment compensating-control HTTP certification.
-VERSION: v1.2.0-HR21-FOUNDER-ASGI-ROUTE-CERT
+VERSION: v1.2.1-HR21-ASGI-ROUTER-PREFIX-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Verify a source-backed institutional Founder and Owner IAM are
 required for a deliberate assessment decision, without paying-tenant bypass.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_founder_interview_plan_http.py
 COLLABORATION / OWNERSHIP: Canonical assessment router, Owner IAM, Founder custody.
 CERTIFICATION / UPDATE DATE: 2026-12-02.
-CHANGELOG: v1.2.0-HR21-FOUNDER-ASGI-ROUTE-CERT proves the Founder POST endpoint is mounted by EOS server composition, not merely defined in an unmounted module.
+CHANGELOG: v1.2.1-HR21-ASGI-ROUTER-PREFIX-CERT checks internal hiring router path retains its /hr/hiring prefix before server /api mounting.
+HISTORICAL CHANGELOG: v1.2.0-HR21-FOUNDER-ASGI-ROUTE-CERT proves the Founder POST endpoint is mounted by EOS server composition, not merely defined in an unmounted module.
 HISTORICAL CHANGELOG: v1.1.0-HR21-FOUNDER-CANONICAL-AUTHORITY-BINDINGS proves Founder operation is present in both canonical permission vocabulary and operation binding, while customer tenant stays denied.
 HISTORICAL CHANGELOG: v1.0.0-HR21-FOUNDER-DECISION-BOUNDARIES certifies exact tenant,
 unique current Founder source, acknowledged risk and independent customer IAM.
@@ -107,7 +108,7 @@ def test_founder_endpoint_is_mounted_in_running_eos_hiring_router():
     assert "POST" in mounted[0].methods
     assert any(
         getattr(route, "path", None)
-        == path.removeprefix("/api/hr/hiring")
+        == path.removeprefix("/api")
         for route in hiring.routes
     )
 
@@ -193,7 +194,7 @@ def test_acknowledgement_and_evidence_are_mandatory():
 
 
 # ARTIFACT: tests/unit/test_hr21_founder_interview_plan_http.py
-# VERSION: v1.2.0-HR21-FOUNDER-ASGI-ROUTE-CERT
+# VERSION: v1.2.1-HR21-ASGI-ROUTER-PREFIX-CERT
 # AUTHORITY BOUNDARY: Source-level proof; live identity unproven until browser.
 # TENANT POSTURE: No paying-tenant Founder decision.
 # FAIL-CLOSED POSTURE: No business decision without current Founder and Owner IAM.
