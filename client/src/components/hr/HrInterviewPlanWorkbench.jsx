@@ -710,7 +710,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.15.0-HR21-DIRECTOR-REVIEW-EVIDENCE-FIRST
+ * VERSION: v1.16.0-HR21-INDEPENDENT-REVIEW-BLOCKER-ROUTING
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
