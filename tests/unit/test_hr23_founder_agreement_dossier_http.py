@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
-VERSION: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT
+VERSION: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT
 AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
 EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
 COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+CHANGELOG: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT proves audit-backed Finance My Work task appears before review, disappears after source-certified review and is rejected for tampering.\nHISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
 source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
@@ -45,6 +45,14 @@ class Rows:
     def insert_one(self, value, *, session):
         self.rows.append(dict(value))
         return SimpleNamespace(inserted_id="test")
+    def find(self, query, projection, *, session):
+        rows=[dict(v) for v in self.rows if all(v.get(k)==x for k,x in query.items())]
+        class Cursor:
+            def __init__(self, values): self.values=values
+            def sort(self, fields): return self
+            def limit(self, number): self.values=self.values[:number]; return self
+            def __iter__(self): return iter(self.values)
+        return Cursor(rows)
 
     def update_one(self, query, value, *, session):
         row = self.find_one(query, session=session)
@@ -396,8 +404,39 @@ def test_finance_controller_denies_out_of_band_proposal(monkeypatch):
     assert dossiers.rows[0]["revision"] == 1
 
 
+
+def test_finance_work_source_task_has_exact_revision_and_audit(monkeypatch):
+    client, dossiers, events, _, _ = harness(monkeypatch)
+    created = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-finance-task-001"})
+    assert created.status_code == 201, created.text
+    id = created.json()["record"]["dossier_id"]
+    source = agreement._project_finance_my_work(
+        tenant_id=TENANT, principal_id="independent-controller",
+    )
+    assert len(source["items"]) == 1
+    task = source["items"][0]
+    assert task["work_item_id"] == "FOUNDER_AGREEMENT_FINANCE:" + id + ":REVIEW"
+    assert task["kind"] == "HR_FOUNDER_AGREEMENT_FINANCE_REVIEW"
+    assert task["revision"] == 1
+    assert task["owner_principal_id"] == "independent-controller"
+    assert task["audience_evidence"]["source_revision"] == 1
+    assert source["tenant_id"] == TENANT
+    assert agreement._project_finance_my_work(
+        tenant_id=TENANT, principal_id=ACTOR)["items"] == []
+    with pytest.raises(agreement.HTTPException) as error:
+        agreement._project_finance_my_work(
+            tenant_id="FOREIGN", principal_id="independent-controller")
+    assert error.value.status_code == 403
+    events.rows[0]["content_sha3_512"] = "0" * 128
+    with pytest.raises(agreement.HTTPException) as error:
+        agreement._project_finance_my_work(
+            tenant_id=TENANT, principal_id="independent-controller")
+    assert error.value.status_code == 409
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
-# VERSION: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT
+# VERSION: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT
 # AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
 # TENANT POSTURE: Explicit exact test-only canonical Founder.
 # FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
