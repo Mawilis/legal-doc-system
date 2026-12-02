@@ -1,13 +1,15 @@
 /**
  * TITLE: WILSY OS Unified My Work Projection Contract Tests
- * VERSION: v1.5.0-SOURCE-TASK-DESTINATION-CERT
+ * VERSION: v1.6.1-HR21-FOUNDER-ATTENTION-DEEPLINK-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies one shared fail-closed client contract for EOS aggregate
  *          scope, source coverage, row identity and summary reconciliation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/unifiedMyWorkProjection.test.js
  * COLLABORATION / OWNERSHIP: unifiedMyWorkProjection.js and EOS /api/my-work.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.5.0-SOURCE-TASK-DESTINATION-CERT proves identical source-local IDs in CRM and Projects never cross-route: CRM opens the current source-owned My Work task shell, Projects returns its existing separately authorized task locator; malformed source keys fail closed.
+ * CHANGELOG: v1.6.1-HR21-FOUNDER-ATTENTION-DEEPLINK-CERT proves global Attention/Calendar route launches the exact source-owned Founder assessment instead of a generic task shell.
+ * HISTORICAL CHANGELOG: v1.6.0-HR21-FOUNDER-PLAN-WORK-CLIENT-CERT pins exact WILSY Founder task identity, principal and tenant denial, and source-backed navigation to Hiring assessment.
+ * HISTORICAL CHANGELOG: v1.5.0-SOURCE-TASK-DESTINATION-CERT proves identical source-local IDs in CRM and Projects never cross-route: CRM opens the current source-owned My Work task shell, Projects returns its existing separately authorized task locator; malformed source keys fail closed.
  * CHANGELOG: v1.4.1-MIXED-EOS-READINESS-CERT confirms
  *            absent legacy readiness keeps the queue available with unknown
  *            readiness, while incomplete/forged evidence is rejected.
@@ -271,6 +273,50 @@ describe('unified My Work projection contract', () => {
     })).toThrow('MY_WORK_PROJECT_DESTINATION_INVALID');
   });
 
+  it('routes source-authenticated Founder assessment work to the exact Hiring plan', () => {
+    const plan='IAP-'+'A'.repeat(32);
+    const req='REQ-'+'B'.repeat(24);
+    const id='FOUNDER_PLAN:'+plan+':'+req;
+    const item={
+      source:'HR', source_key:'HR:'+id, work_item_id:id,
+      kind:'HR_FOUNDER_INTERVIEW_PLAN_DECISION',
+      title:'Founder decision · Interview assessment standard',
+      status:'OPEN',priority:'HIGH',revision:2,owner_principal_id:'founder-A',
+      audience:'OPERATING',audience_source_revision:2,
+      audience_evidence_ref:id+':submitted:2',
+      critical_gate:false,due_at:null,is_overdue:false,
+      completion_route:null,
+    };
+    const projection=valid();
+    projection.tenant_id='WILSYTENANT-4CD2FZ4O';
+    projection.principal_id='founder-A';
+    projection.items=[item];
+    projection.summary={active_count:1,overdue_count:0,source_counts:{HR:1}};
+    projection.sources_included=['HR'];
+    expect(assertUnifiedMyWorkProjection(projection, {
+      tenantId:'WILSYTENANT-4CD2FZ4O',principalId:'founder-A',
+    })).toBe(projection);
+    expect(resolveUnifiedWorkDestination(item)).toEqual({
+      kind:'HR_FOUNDER_INTERVIEW_PLAN',
+      locator:{plan_id:plan,requisition_id:req,workspace:'INTERVIEW_STANDARDS'},
+    });
+    expect(resolveUnifiedWorkRoute(item)).toEqual({
+      pathname:'/people/hiring',
+      search:'?workspace=interviews&requisitionId='+req+'&planId='+plan,
+      state:null,
+    });
+    expect(()=>assertUnifiedMyWorkProjection({
+      ...projection,principal_id:'another-person',
+    })).toThrow('ATTENTION_ITEM_INVALID');
+    expect(()=>assertUnifiedMyWorkProjection({
+      ...projection,tenant_id:'PAYING-TENANT',
+    })).toThrow('ATTENTION_ITEM_INVALID');
+    expect(()=>resolveUnifiedWorkDestination({
+      ...item,work_item_id:'FOUNDER_PLAN:'+plan+':REQ-UNVERIFIED',
+      source_key:'HR:FOUNDER_PLAN:'+plan+':REQ-UNVERIFIED',
+    })).toThrow('MY_WORK_FOUNDER_PLAN_DESTINATION_INVALID');
+  });
+
   it('returns a known source label without labelling unknown sources', () => {
     expect(unifiedMyWorkSourceLabel('LEGAL')).toBe('Legal');
     expect(unifiedMyWorkSourceLabel('HR')).toBe('HR & Hiring');
@@ -280,7 +326,7 @@ describe('unified My Work projection contract', () => {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.test.js
- * VERSION: v1.5.0-SOURCE-TASK-DESTINATION-CERT
+ * VERSION: v1.6.1-HR21-FOUNDER-ATTENTION-DEEPLINK-CERT
  * AUTHORITY BOUNDARY: Deterministic projection contract evidence only.
  * TENANT POSTURE: Synthetic exact-scope and mismatch tests.
  * FAIL-CLOSED POSTURE: Unknown or divergent source metadata is rejected.

@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI
- * CHANGELOG: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI replaces the static Founder request card with an exact-tenant, capacity-verified full-register EOS summary, fail-closed loading/error, and contextual review/history navigation.
+ * VERSION: v4.27.0-HR21-FOUNDER-MULTISOURCE-DECISION-TILE
+ * CHANGELOG: v4.27.0-HR21-FOUNDER-MULTISOURCE-DECISION-TILE surfaces exact-source pending Founder interview assessments alongside independently verified headcount counts and routes the decision tile to the actionable source, without misclassifying interview approval as a headcount record.
+ * HISTORICAL CHANGELOG: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI replaces the static Founder request card with an exact-tenant, capacity-verified full-register EOS summary, fail-closed loading/error, and contextual review/history navigation.
  * CHANGELOG: v4.26.1-CUSTOMER-HIRING-ACTION-CONTEXT distinguishes generic tenant Hiring from canonical Founder decision navigation, preserving the original independently authorized headcount route for non-Founder employers.
  * CHANGELOG: v4.26.0-FOUNDER-HEADCOUNT-HQ-ROUTING exposes Founder decisions in Headquarters' sidebar and main overview, preserves section=hiring across refresh, and stops legacy headcount reads from overwriting the new source-owned Founder queue.
  * CHANGELOG: v2.4.3-FOUNDER-HEADCOUNT-HQ-INTEGRATION routes canonical WILSY Owner's hiring decisions through the new source-owned Founder queue under Headquarters, exposes it in sidebar and ensures browser refresh deep-link continuity. Legacy command panel is not mounted for this Owner path.
@@ -217,7 +218,7 @@ import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
 import WilsySystemFooter from '../chrome/WilsySystemFooter.jsx';
-import { unifiedMyWorkSourceLabel } from '../../services/unifiedMyWorkProjection.js';
+import { unifiedMyWorkSourceLabel, resolveUnifiedWorkDestination } from '../../services/unifiedMyWorkProjection.js';
 import { readAttentionSourceActions, completeAttentionSourceWork } from '../../services/attentionFeedClient.js';
 import { isWilsyPlatformTenant, WILSY_PLATFORM_LOGO_SRC } from '../os/wilsyDashboardChromeConfig.js';
 import CompanyOperatingDocumentViewer from './CompanyOperatingDocumentViewer.jsx';
@@ -1008,6 +1009,21 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     ? founderHeadcountSummary : null;
   const currentFounderHeadcountState = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
     ? founderHeadcountSummaryState : 'LOADING';
+  // A submitted Founder interview standard is not a headcount requisition.
+  // Both counts come from their independently admitted EOS sources, and must
+  // remain separate even when surfaced in one Headquarters decision tile.
+  const founderInterviewDecisionItems = platformOwnerWorkspace
+    && operatingCapacity === 'tenant_owner'
+    && currentSnapshot?.tenant_id === workTenantId
+    && currentSnapshot?.principal_id === authUser.id
+    && currentSnapshot?.sources_included?.includes('HR')
+    ? currentSnapshot.items.filter((item) =>
+      item.source === 'HR'
+      && item.kind === 'HR_FOUNDER_INTERVIEW_PLAN_DECISION'
+      && item.owner_principal_id === authUser.id
+      && item.status === 'OPEN')
+    : [];
+  const founderInterviewDecisionCount = founderInterviewDecisionItems.length;
   const currentRequisitions = requisitionsScope === workScope ? requisitions : null;
   const pendingApprovalCount = currentRequisitions
     ? currentRequisitions.items.filter((item) => item.status === 'SUBMITTED').length
@@ -1033,6 +1049,26 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   };
   const openGovernedWork = (item) => {
     if (!item || typeof item.source_key !== 'string') return;
+    // The exact Founder plan locator comes exclusively from the validated
+    // current-session My Work projection; navigation never grants authority.
+    if (item.source === 'HR'
+        && item.kind === 'HR_FOUNDER_INTERVIEW_PLAN_DECISION'
+        && currentSnapshot?.items.some((row) => row.source_key === item.source_key)) {
+      try {
+        const destination = resolveUnifiedWorkDestination(item);
+        if (destination.kind === 'HR_FOUNDER_INTERVIEW_PLAN') {
+          const query = new URLSearchParams({
+            workspace: 'interviews',
+            requisitionId: destination.locator.requisition_id,
+            planId: destination.locator.plan_id,
+          });
+          navigate({pathname:'/people/hiring', search:'?' + query.toString()});
+          return;
+        }
+      } catch {
+        return; // Never fabricate a source locator from incomplete task IDs.
+      }
+    }
     if (item.source === 'HR' && item.kind === 'APPROVAL'
       && /^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
       && item.work_item_id === 'approval:' + item.approval_request_id) {
@@ -1209,15 +1245,39 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 <section className="hq-kpis" aria-label="Executive operating indicators">
                   <button type="button" onClick={() => openMyWork()} className="hq-kpi"><span className="hq-round hq-blue"><CheckCircle2 size={22}/></span><span><small>My Work</small><strong>{currentSnapshot && !myWorkLoading && !myWorkError ? currentSnapshot.summary.active_count : '—'}</strong><em>View tasks <ArrowUpRight size={12}/></em></span></button>
                   <button type="button" onClick={() => navigateSection('projects')} className="hq-kpi" data-source-state={currentProjectsSummaryState} aria-label={currentProjectsSummaryState === 'READY' ? `Projects: ${currentProjectsSummary.total} verified` : `Projects: ${currentProjectsSummaryError || currentProjectsSummaryState}`}><span className="hq-round hq-purple"><Code2 size={22}/></span><span><small>Projects</small><strong className="hq-kpi-label">{currentProjectsSummaryState === 'READY' ? currentProjectsSummary.total : currentProjectsSummaryState === 'LOADING' ? 'Verifying…' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'Entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'Access denied' : currentProjectsSummaryError === 'AUTHENTICATION_REQUIRED' ? 'Sign in required' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route unavailable' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'Service unavailable' : currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'Request timed out' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'Invalid source response' : 'Source unavailable'}</strong><em>{currentProjectsSummaryState === 'READY' ? `${currentProjectsSummary.active} active · View projects` : currentProjectsSummaryState === 'LOADING' ? 'Checking authorized EOS source' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'Running EOS has no Projects route' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS returned a server failure' : 'Open Projects for source details'} <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => navigateSection('hiring')} className="hq-kpi"><span className={`hq-round ${platformOwnerWorkspace ? currentFounderHeadcountState !== 'VERIFIED' ? 'hq-neutral' : currentFounderHeadcountSummary.submitted > 0 ? 'hq-blue' : 'hq-green' : 'hq-green'}`}><BriefcaseBusiness size={22}/></span><span><small>{platformOwnerWorkspace ? 'Founder headcount' : 'Approvals'}</small><strong className="hq-kpi-label">{platformOwnerWorkspace
-                    ? currentFounderHeadcountState !== 'VERIFIED' ? currentFounderHeadcountState === 'LOADING' ? 'Checking decisions…' : 'Status unavailable'
-                      : currentFounderHeadcountSummary.submitted > 0 ? `${currentFounderHeadcountSummary.submitted} awaiting decision`
-                      : currentFounderHeadcountSummary.total === 0 ? 'No headcount requests yet' : 'No decisions pending'
-                    : pendingApprovalCount === null ? 'Not verified' : pendingApprovalCount}</strong><em>{platformOwnerWorkspace
-                    ? currentFounderHeadcountState !== 'VERIFIED' ? 'Open authorized headcount'
-                      : currentFounderHeadcountSummary.submitted > 0 ? 'Review pending decisions'
-                      : `${currentFounderHeadcountSummary.approved} approved · ${currentFounderHeadcountSummary.rejected} rejected · View history`
-                    : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em></span></button>
+                  <button type="button"
+                    onClick={() => founderInterviewDecisionCount > 0
+                      ? openGovernedWork(founderInterviewDecisionItems[0])
+                      : navigateSection('hiring')}
+                    className="hq-kpi"
+                    aria-label={platformOwnerWorkspace && founderInterviewDecisionCount > 0
+                      ? 'Review ' + founderInterviewDecisionCount + ' pending Founder interview assessment decision'
+                      : 'Open Founder headcount decisions'}>
+                    <span className={`hq-round ${platformOwnerWorkspace
+                      ? founderInterviewDecisionCount > 0 || currentFounderHeadcountSummary?.submitted > 0
+                        ? 'hq-blue' : currentFounderHeadcountState !== 'VERIFIED'
+                          ? 'hq-neutral' : 'hq-green'
+                      : 'hq-green'}`}><BriefcaseBusiness size={22}/></span>
+                    <span>
+                      <small>{platformOwnerWorkspace ? 'Founder headcount & interviews' : 'Approvals'}</small>
+                      <strong className="hq-kpi-label">{platformOwnerWorkspace
+                        ? founderInterviewDecisionCount > 0
+                          ? `${founderInterviewDecisionCount} interview standard${founderInterviewDecisionCount === 1 ? '' : 's'} pending`
+                          : currentFounderHeadcountState !== 'VERIFIED'
+                            ? currentFounderHeadcountState === 'LOADING' ? 'Checking headcount…' : 'Headcount unavailable'
+                            : currentFounderHeadcountSummary.submitted > 0
+                              ? `${currentFounderHeadcountSummary.submitted} headcount decision${currentFounderHeadcountSummary.submitted === 1 ? '' : 's'} pending`
+                              : currentFounderHeadcountSummary.total === 0 ? 'No headcount requests yet' : 'No decisions pending'
+                        : pendingApprovalCount === null ? 'Not verified' : pendingApprovalCount}</strong>
+                      <em>{platformOwnerWorkspace
+                        ? founderInterviewDecisionCount > 0
+                          ? `${currentFounderHeadcountState === 'VERIFIED' ? currentFounderHeadcountSummary.submitted + ' headcount · ' : 'Headcount unverified · '}${founderInterviewDecisionCount} interview · Review`
+                          : currentFounderHeadcountState !== 'VERIFIED' ? 'Open authorized headcount'
+                            : currentFounderHeadcountSummary.submitted > 0 ? 'Review headcount'
+                              : `${currentFounderHeadcountSummary.approved} approved · ${currentFounderHeadcountSummary.rejected} rejected · View history`
+                        : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em>
+                    </span>
+                  </button>
                   <button type="button" onClick={() => setSection('people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>Team</small><strong>{Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
                 </section>
                 <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
@@ -1943,7 +2003,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI
+ * VERSION: v4.27.0-HR21-FOUNDER-MULTISOURCE-DECISION-TILE
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

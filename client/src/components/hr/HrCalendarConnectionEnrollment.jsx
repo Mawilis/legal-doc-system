@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Calendar Connection Enrollment
- * VERSION: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT
+ * VERSION: v1.4.0-HR21-SINGLE-CALENDAR-STATUS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Operator-managed Google/Microsoft calendar consent with browser PKCE,
  *   independently authenticated EOS token custody and own-principal readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCalendarConnectionEnrollment.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard overview, hrService OAuth and Python EOS.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
+ * CHANGELOG: v1.4.0-HR21-SINGLE-CALENDAR-STATUS removes the inherited Calendar title paint and combines availability into one legible source-derived status; no separate decorative label or false success.\n * HISTORICAL CHANGELOG: v1.3.1-HR21-RENDERED-UTILITY-REPAIR removes duplicated inline errors, keeps exact EOS failure in the on-demand menu and adds stable control hooks for legible styling.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-HEADER-CALENDAR-UTILITY replaces the oversized enrollment slab with an inline status control and on-demand Google/Microsoft connection and management menu; preserves exact EOS consent and error evidence.\n * HISTORICAL CHANGELOG: v1.2.0-HR21-COMPACT-SEMANTIC-CONSENT removes the repeated long consent disclaimer, shows short actionable status copy and preserves distinct denied/pending/verified semantics.\n * HISTORICAL CHANGELOG: v1.1.0-HR21-RESTART-SAFE-PKCE-CALLBACK completes a single OAuth code exchange across React StrictMode effect restarts, rejects incorrect callback routes and displays actionable configuration denial.\n * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
  *   bound PKCE redirect and callback, source verified connections and revocation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Access/refresh tokens never enter browser; the
@@ -44,11 +44,13 @@ const s256=async verifier=>{
 const errorText=error=>{
   const code=error?.response?.data?.detail;
   if(error?.response?.status===403)return 'EOS denied calendar enrollment for this capacity.';
+  if(code==='HR_CALENDAR_OAUTH_REDIRECT_MISMATCH')
+    return 'Calendar callback does not return to this People Overview. Configure the provider and EOS HTTPS redirect to the exact /people/overview route on this domain.';
   if(typeof code==='string' && code.includes('NOT_CONFIGURED'))
     return 'Calendar provider enrollment is not configured in EOS. Provider credentials and the HTTPS callback must be provisioned.';
   if(error?.response?.status>=500)
     return 'Calendar connection could not be verified. No provider consent or synchronization is claimed.';
-  return 'Calendar authorization could not be confirmed. Restart consent using your current WILSY session.';
+  return 'Connection not verified. Check EOS authorization and restart provider consent.';
 };
 
 /**
@@ -57,8 +59,10 @@ const errorText=error=>{
  */
 export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   const [view,setView]=useState({status:'PENDING',items:[],message:''});
+  const [expanded,setExpanded]=useState(false);
   const fence=useRef(0);
   const busy=useRef(false);
+  const callbackAttempt=useRef(null);
   const allowed=Boolean(tenantId&&principalId);
 
   const reload=useCallback(async()=>{
@@ -67,7 +71,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
     try{
       const page=await listHiringCalendarConnections(tenantId,principalId);
       if(generation===fence.current)
-        setView(v=>({...v,status:'VERIFIED',items:page.items}));
+        setView({status:'VERIFIED',items:page.items,message:''});
     }catch(error){
       if(generation===fence.current)
         setView({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',
@@ -82,45 +86,62 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
     }
     const query=new URLSearchParams(window.location.search);
     const isCallback=query.has('state')&&(query.has('code')||query.has('error'));
-    if(!isCallback){reload();return ()=>{fence.current+=1;};}
-    const state=query.get('state')||'';
-    const code=query.get('code')||'';
-    const denied=query.get('error')||'';
-    // OAuth codes must not linger in URL, copied links or navigation history.
-    const sanitized=new URL(window.location.href);
-    for(const key of ['code','state','error','error_description','scope'])
-      sanitized.searchParams.delete(key);
-    window.history.replaceState(window.history.state,'',
-      sanitized.pathname+sanitized.search+sanitized.hash);
-    let pending=null;
-    try{pending=JSON.parse(sessionStorage.getItem(storageKey)||'null');}
-    catch{pending=null;}
-    sessionStorage.removeItem(storageKey);
-    if(!pending || pending.tenantId!==tenantId || pending.principalId!==principalId
-      || pending.state!==state || !['GOOGLE','MICROSOFT'].includes(pending.provider)
-      || !/^[A-Za-z0-9._~-]{43,128}$/.test(pending.verifier||'')){
-      setView({status:'UNAVAILABLE',items:[],
-        message:'Calendar callback did not match your active WILSY session. No connection was recorded.'});
-      return ()=>{fence.current+=1;};
+    if(isCallback){
+      const state=query.get('state')||'';
+      const code=query.get('code')||'';
+      const denied=query.get('error')||'';
+      // Remove provider authorization codes before any navigation or display.
+      const sanitized=new URL(window.location.href);
+      for(const key of ['code','state','error','error_description','scope'])
+        sanitized.searchParams.delete(key);
+      window.history.replaceState(window.history.state,'',
+        sanitized.pathname+sanitized.search+sanitized.hash);
+      let pending=null;
+      try{pending=JSON.parse(sessionStorage.getItem(storageKey)||'null');}
+      catch{pending=null;}
+      sessionStorage.removeItem(storageKey);
+      if(!pending || pending.tenantId!==tenantId || pending.principalId!==principalId
+        || pending.state!==state || !['GOOGLE','MICROSOFT'].includes(pending.provider)
+        || !/^[A-Za-z0-9._~-]{43,128}$/.test(pending.verifier||'')){
+        callbackAttempt.current=null;
+        setView({status:'UNAVAILABLE',items:[],
+          message:'Calendar callback did not match your active WILSY session. No connection was recorded.'});
+        return ()=>{fence.current+=1;};
+      }
+      if(denied || !code){
+        callbackAttempt.current=null;
+        setView({status:'UNAVAILABLE',items:[],
+          message:'Calendar consent was declined or incomplete. No connection was recorded.'});
+        return ()=>{fence.current+=1;};
+      }
+      // Cache exactly one exchange promise. React StrictMode tears down and
+      // replays effects; a second effect must observe the original promise,
+      // never submit the consumed authorization code a second time.
+      callbackAttempt.current={
+        tenantId,principalId,
+        promise:completeHiringCalendarAuthorization(
+          pending.provider,state,code,pending.verifier,tenantId,principalId),
+      };
     }
-    if(denied || !code){
-      setView({status:'UNAVAILABLE',items:[],
-        message:'Calendar consent was declined or incomplete. No connection was recorded.'});
-      return ()=>{fence.current+=1;};
+    const attempt=callbackAttempt.current;
+    if(attempt && attempt.tenantId===tenantId && attempt.principalId===principalId){
+      let cancelled=false;
+      setView(v=>({...v,status:'PENDING',message:'Verifying provider consent…'}));
+      attempt.promise.then(()=>{
+        if(cancelled)return;
+        callbackAttempt.current=null;
+        setView(v=>({...v,message:'Calendar connection recorded and verified by EOS.'}));
+        return reload();
+      }).catch(error=>{
+        if(cancelled)return;
+        callbackAttempt.current=null;
+        setView({status:'UNAVAILABLE',items:[],message:errorText(error)});
+      });
+      return ()=>{cancelled=true;fence.current+=1;};
     }
-    let cancelled=false;
-    setView(v=>({...v,status:'PENDING',message:'Verifying provider consent…'}));
-    completeHiringCalendarAuthorization(
-      pending.provider,state,code,pending.verifier,tenantId,principalId,
-    ).then(()=>{
-      if(cancelled)return;
-      setView(v=>({...v,message:'Calendar connection recorded and verified by EOS.'}));
-      return reload();
-    }).catch(error=>{
-      if(cancelled)return;
-      setView({status:'UNAVAILABLE',items:[],message:errorText(error)});
-    });
-    return ()=>{cancelled=true;fence.current+=1;};
+    callbackAttempt.current=null;
+    reload();
+    return ()=>{fence.current+=1;};
   },[tenantId,principalId,allowed,reload]);
 
   const connect=async provider=>{
@@ -159,48 +180,75 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   if(!allowed)return null;
   const locked=['PENDING','WORKING'].includes(view.status);
   const active=view.items.filter(row=>row.status==='ACTIVE');
-  return <section aria-label="Interview calendar connections"
-    style={{background:'#f8fbff',border:'1px solid #bdcfe4',borderRadius:10,
-      padding:'12px 15px',display:'grid',gap:10,marginBottom:14,color:'#163654'}}>
-    <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',
-      justifyContent:'space-between'}}>
-      <div style={{display:'grid',gap:3}}>
-        <strong style={{fontSize:14,color:'#163654'}}>Interview calendars</strong>
-        <span style={{fontSize:12,color:secondary}}>
-          Connect your own calendar to enable separately governed provider availability.
-        </span>
-      </div>
-      <button type="button" onClick={reload} disabled={locked} style={button}>
-        {locked?'Verifying…':'Refresh connections'}
+  const blocked=['DENIED','UNAVAILABLE'].includes(view.status);
+  const status=locked?'Calendar · Checking…'
+    : blocked?'Calendar · Not verified'
+    : active.length===0?'Calendar · Not connected'
+    : active.length===1
+      ? (active[0].provider==='GOOGLE'?'Calendar · Google connected':'Calendar · Outlook connected')
+      : 'Calendar · '+active.length+' connected';
+  const statusColor=blocked?'#991b1b':active.length>0?'#166534':'#475569';
+  return <section className="hr21-calendar-utility" aria-label="Interview calendar connections"
+    style={{position:'relative',minWidth:0,color:'#17324d',fontSize:12}}>
+    <div className="hr21-calendar-summary" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+      <span className="hr21-calendar-status" role="status" style={{display:'inline-flex',alignItems:'center',
+        border:'1px solid '+(blocked?'#fecaca':active.length?'#bbf7d0':'#cbd5e1'),
+        background:blocked?'#fff7f7':active.length?'#f0fdf4':'#f8fafc',
+        color:statusColor,WebkitTextFillColor:statusColor,
+        padding:'5px 9px',borderRadius:6,fontSize:12,fontWeight:700,lineHeight:1.25,
+        textTransform:'none',letterSpacing:'normal'}}>{status}</span>
+      <button className="hr21-calendar-toggle" type="button" aria-expanded={expanded}
+        aria-controls="interview-calendar-connection-options"
+        onClick={()=>setExpanded(open=>!open)}
+        style={{...button,minHeight:32,padding:'5px 10px',
+          fontWeight:650,borderColor:'#9db1ca'}}>
+        {expanded?'Close':active.length?'Manage':'Connect'} <span aria-hidden="true">▾</span>
       </button>
     </div>
-    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-      <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('GOOGLE')}>Connect Google Calendar</button>
-      <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('MICROSOFT')}>Connect Microsoft Outlook</button>
-    </div>
-    {view.status==='VERIFIED' && active.length===0 &&
-      <p role="status" style={{fontSize:12,color:secondary}}>
-        No active calendar connection verified for this principal.</p>}
-    {active.map(row=><div key={row.connection_id}
-      style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8}}>
-      <strong style={{fontSize:12,color:'#166534'}}>
-        {row.provider==='GOOGLE'?'Google Calendar':'Microsoft Outlook'} · Connected
-      </strong>
-      <button type="button" disabled={locked} style={button}
-        onClick={()=>revoke(row)}>Disconnect</button>
-    </div>)}
-    {view.message && <p role={view.status==='DENIED'?'alert':'status'}
-      style={{color:view.status==='DENIED'?'#991b1b':'#374b64',
-        fontSize:12,lineHeight:1.5,fontWeight:650}}>{view.message}</p>}
-    <small style={{fontSize:12,color:secondary}}>
-      Connection consent is not proof of a synchronized event, delivered invitation or candidate RSVP.
-    </small>
+    {expanded && <div className="hr21-calendar-menu" id="interview-calendar-connection-options"
+      role="group" aria-label="Manage interview calendars"
+      style={{position:'absolute',top:'calc(100% + 7px)',right:0,zIndex:30,
+        width:'min(340px,calc(100vw - 48px))',padding:12,
+        background:'#ffffff',border:'1px solid #b7c8dc',borderRadius:10,
+        boxShadow:'0 12px 32px rgba(15,35,61,.15)',
+        display:'grid',gap:9}}>
+      <strong style={{color:'#17324d',fontSize:13}}>Calendar connections</strong>
+      <div className="hr21-calendar-provider-actions" style={{display:'grid',gap:6}}>
+        <button type="button" style={{...button,textAlign:'left'}}
+          disabled={locked} onClick={()=>connect('GOOGLE')}>
+          Connect Google Calendar
+        </button>
+        <button type="button" style={{...button,textAlign:'left'}}
+          disabled={locked} onClick={()=>connect('MICROSOFT')}>
+          Connect Microsoft Outlook
+        </button>
+      </div>
+      {active.map(row=><div key={row.connection_id}
+        style={{display:'flex',gap:8,alignItems:'center',justifyContent:'space-between'}}>
+        <strong style={{fontSize:12,color:'#166534',WebkitTextFillColor:'#166534'}}>
+          {row.provider==='GOOGLE'?'Google Calendar':'Microsoft Outlook'} · Connected
+        </strong>
+        <button type="button" disabled={locked}
+          onClick={()=>revoke(row)}
+          style={{...button,minHeight:32,padding:'5px 9px'}}>Disconnect</button>
+      </div>)}
+      {view.status==='VERIFIED' && active.length===0 &&
+        <p role="status" style={{margin:0,color:secondary,fontSize:12}}>
+          No active calendar connection verified for this principal.</p>}
+      {view.message && <p className="hr21-calendar-message" role={blocked?'alert':'status'}
+        style={{margin:0,color:blocked?'#991b1b':'#475569',
+          WebkitTextFillColor:blocked?'#991b1b':'#475569',
+          fontSize:12,lineHeight:1.4,textTransform:'none',
+          letterSpacing:'normal'}}>{view.message}</p>}
+      <button type="button" onClick={reload} disabled={locked}
+        style={{...button,minHeight:32,justifySelf:'start',padding:'5px 9px'}}>
+        Refresh connections
+      </button>
+    </div>}
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrCalendarConnectionEnrollment.jsx
- * VERSION: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT
+ * VERSION: v1.4.0-HR21-SINGLE-CALENDAR-STATUS
  * AUTHORITY BOUNDARY: Authenticated Python EOS has final enrollment authority.
  * TENANT POSTURE: Exact shell principal and tenant callback binding.
  * FAIL-CLOSED POSTURE: Missing state, PKCE, source or credentials never connect.

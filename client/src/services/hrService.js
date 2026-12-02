@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT
+ * VERSION: v2.41.0-HR21-WILSY-FOUNDER-PLAN-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
+ * CHANGELOG: v2.41.0-HR21-WILSY-FOUNDER-PLAN-TRANSPORT adds explicit Founder risk-accepted interview standard decision transport, separate from normal checker and without implicit approval.
+HISTORICAL CHANGELOG: v1.34.0-HR21-GOVERNED-CALENDAR-QUEUE-TRANSPORT adds revision- and connection-fenced interview calendar sync intent transport; queued is not provider-verified.\n * HISTORICAL CHANGELOG: v1.33.0-HR21-CALENDAR-REDIRECT-ORIGIN-FENCE verifies the provider's configured redirect is exactly this app's calendar enrollment return path before leaving the authenticated session.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
@@ -868,6 +869,19 @@ export const transitionHiringInterviewPlan = (
   body,tenantId,idempotencyKey,
 );
 
+/**
+ * @description Explicit canonical WILSY Founder self-review risk acceptance.
+ * Not a normal HR Director or paying-tenant checker command; EOS verifies
+ * current active TENANT_OWNER possession, unique Founder designation,
+ * revision and source audit before recording an immutable decision receipt.
+ */
+export const decideWilsyFounderInterviewPlan = (
+  requisitionId,planId,body,tenantId,idempotencyKey,
+) => postHiringCommand(
+  `/hr/hiring/requisitions/${encodeURIComponent(requisitionId)}/interview-plans/${encodeURIComponent(planId)}/founder-decision`,
+  body,tenantId,idempotencyKey,
+);
+
 export const createHiringInterviewSession = (candidateId, body, tenantId, idempotencyKey) =>
   postHiringCommand(
     `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews`,
@@ -918,8 +932,21 @@ export const beginHiringCalendarAuthorization = async (provider, challenge, tena
   if(target.protocol!=='https:' || target.hostname!==host
     || target.username || target.password || target.hash
     || target.searchParams.get('code_challenge')!==challenge
+    || target.searchParams.get('code_challenge_method')!=='S256'
+    || target.searchParams.get('response_type')!=='code'
     || !/^[A-Za-z0-9_-]{40,256}$/.test(target.searchParams.get('state')||'')) {
     throw createHrTransportError('HR_CALENDAR_OAUTH_PROVIDER_URL_UNVERIFIED',502);
+  }
+  let callback;
+  try {
+    callback=new URL(target.searchParams.get('redirect_uri')||'');
+  } catch {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_REDIRECT_MISMATCH',409);
+  }
+  if(callback.origin!==window.location.origin
+    || callback.pathname!=='/people/overview'
+    || callback.search || callback.hash || callback.username || callback.password) {
+    throw createHrTransportError('HR_CALENDAR_OAUTH_REDIRECT_MISMATCH',409);
   }
   return {...result,state:target.searchParams.get('state')};
 };
@@ -1015,6 +1042,37 @@ export const revokeHiringCalendarConnection = async (
     throw createHrTransportError('HR_CALENDAR_REVOKE_READBACK_INVALID',502);
   }
   return row;
+};
+
+/**
+ * @description Submit an independently EOS-authorized calendar event intent
+ * for a current source interview using the actor's active connection.
+ * HTTP 202 is queued work, not an event or delivered invitation.
+ * @param {string} candidateId - Current EOS candidate identity.
+ * @param {string} interviewId - Exact source interview identity.
+ * @param {object} body - Expected interview and connection revisions.
+ * @param {string} tenantId - Current authenticated tenant scope.
+ * @param {string} idempotencyKey - Stable replay identity for this proposal.
+ * @returns {Promise<object>} Source job receipt requiring verified list readback.
+ */
+export const queueHiringInterviewCalendarEvent = (
+  candidateId,interviewId,body,tenantId,idempotencyKey,
+) => {
+  if(!/^IVS-[A-F0-9]{32}$/.test(interviewId||'')
+    || !candidateId || !body
+    || !Number.isSafeInteger(body.expected_interview_revision)
+    || body.expected_interview_revision<1
+    || !/^CCN-[A-F0-9]{32}$/.test(body.connection_id||'')
+    || !Number.isSafeInteger(body.connection_revision)
+    || body.connection_revision<1) {
+    throw createHrTransportError('HR_CALENDAR_QUEUE_INVALID',422);
+  }
+  return postHiringCommand(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/calendar-events`,
+    {expected_interview_revision:body.expected_interview_revision,
+      connection_id:body.connection_id,connection_revision:body.connection_revision},
+    tenantId,idempotencyKey,
+  );
 };
 
 export const getHiringInterviewCalendarEvents = async (candidateId, interviewId, tenantId) => {
@@ -1899,7 +1957,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT
+ * VERSION: v2.41.0-HR21-WILSY-FOUNDER-PLAN-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.

@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT
+ * VERSION: v1.40.0-HR21-FOUNDER-HEADQUARTERS-TILE-CERT
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT tests the full-canvas operating return journey without looking for the intentionally hidden Headquarters sidebar inside My Work; it verifies restored queue and clean source focus after returning.
+ * CHANGELOG: v1.40.0-HR21-FOUNDER-HEADQUARTERS-TILE-CERT proves the Founder Headquarters tile distinguishes verified headcount from an admitted interview-plan decision and opens the exact source review without invoking a command.
+ * HISTORICAL CHANGELOG: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT tests the full-canvas operating return journey without looking for the intentionally hidden Headquarters sidebar inside My Work; it verifies restored queue and clean source focus after returning.
  * CHANGELOG: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT additionally requires My Work to record its canonical route for browser refresh and return navigation.
  * CHANGELOG: v1.37.0-MY-WORK-FULL-CANVAS-CERT verifies My Work claims the complete Headquarters canvas with one global footer, and restores the normal layout after returning to Headquarters.
  * CHANGELOG: v1.36.0-HR03-CAPACITY-CORRECT-HQ-CERT certifies HR Director-owned People application and footer only under an HR Director session, and no longer assumes Owner capacity is an HR operating grant.
@@ -519,6 +520,59 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(layout.className).toContain('hq-layout--navigation-collapsed');
     fireEvent.click(screen.getByRole('button', { name: 'Open Headquarters navigation' }));
     expect(layout.className).not.toContain('hq-layout--navigation-collapsed');
+  });
+
+  it('shows a pending Founder interview standard in the Headquarters decision tile without inflating headcount', async () => {
+    const tenant='WILSYTENANT-4CD2FZ4O';
+    const plan='IAP-'+'A'.repeat(32);
+    const req='REQ-'+'B'.repeat(24);
+    const id='FOUNDER_PLAN:'+plan+':'+req;
+    const prior=api.get.getMockImplementation();
+    api.get.mockImplementation((path,config={})=>{
+      if(path==='/my-work'){
+        const result=workProjection();
+        return Promise.resolve({data:{
+          ...result,tenant_id:tenant,principal_id:exactPrincipal,
+          items:[{
+            tenant_id:tenant,source:'HR',source_key:'HR:'+id,work_item_id:id,
+            title:'Founder interview standard · '+req,
+            description:'Review the submitted scoring standard',
+            kind:'HR_FOUNDER_INTERVIEW_PLAN_DECISION',
+            status:'OPEN',priority:'HIGH',revision:2,owner_principal_id:exactPrincipal,
+            due_at:null,is_overdue:false,completion_route:null,
+            audience:'OPERATING',audience_source_revision:2,
+            audience_evidence_ref:id+':submitted:2',critical_gate:false,
+          }],
+          sources_included:['HR'],
+          summary:{active_count:1,overdue_count:0,source_counts:{HR:1}},
+        }});
+      }
+      if(path==='/hr/headcount-requisitions/status-summary')
+        return Promise.resolve({data:{
+          schema:'WILSY-HEADCOUNT-STATUS-SUMMARY/V1',
+          source:'EOS_HEADCOUNT_REQUISITIONS',tenant_id:tenant,
+          generated_at:'2026-12-02T08:00:00+00:00',
+          total:2,draft:0,submitted:0,approved:2,rejected:0,
+        }});
+      return prior(path,config);
+    });
+    try {
+      const founder={...auth,user:{...auth.user,tenantId:tenant}};
+      renderHeadquarters(['/headquarters'],founder,tenant);
+      const tile=await screen.findByRole('button',{
+        name:'Review 1 pending Founder interview assessment decision',
+      });
+      expect(tile).toHaveTextContent('Founder headcount & interviews');
+      expect(tile).toHaveTextContent('1 interview standard pending');
+      expect(tile).toHaveTextContent('0 headcount · 1 interview');
+      fireEvent.click(tile);
+      await waitFor(()=>expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
+        '/people/hiring?workspace=interviews&requisitionId='+req+'&planId='+plan,
+      ));
+      expect(api.post).not.toHaveBeenCalled();
+    } finally {
+      api.get.mockImplementation(prior);
+    }
   });
 
   it('presents the company operating environment and the verified Projects summary', async () => {
@@ -1125,7 +1179,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.39.0-FULL-CANVAS-RETURN-JOURNEY-CERT
+ * VERSION: v1.40.0-HR21-FOUNDER-HEADQUARTERS-TILE-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.

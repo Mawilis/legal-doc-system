@@ -1,11 +1,11 @@
 """TITLE: WILSY HR21 pinned OAuth provider adversarial certification.
-VERSION: v1.1.0-HR21-OAUTH-CALENDAR-IDENTITY-TESTS
+VERSION: v1.2.0-HR21-EXPLICIT-LOCAL-CALLBACK-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify callback, PKCE, pinned consent and strict confidential token exchange.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_oauth_provider.py
 COLLABORATION / OWNERSHIP: interview_calendar_oauth_provider and EOS calendar registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-OAUTH-CALENDAR-IDENTITY-TESTS validates Microsoft primary calendar identity readback and standard offline token response scope semantics.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-PKCE-TESTS certifies safe redirect and
+CHANGELOG: v1.2.0-HR21-EXPLICIT-LOCAL-CALLBACK-CERT proves loopback callback requires explicit flag, exact host, path and port while production HTTPS remains enforced.\nHISTORICAL CHANGELOG: v1.1.0-HR21-OAUTH-CALENDAR-IDENTITY-TESTS validates Microsoft primary calendar identity readback and standard offline token response scope semantics.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-PKCE-TESTS certifies safe redirect and
     scope/refresh failures using synthetic provider responses.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic secrets only, no outbound provider traffic.
@@ -60,6 +60,35 @@ def provider(kind="GOOGLE",payload=None):
         redirect_uri="https://app.example.test/people/overview",
         opener=opener)
     return client,opener
+
+@pytest.mark.parametrize("uri",[
+    "http://127.0.0.1:5173/people/overview",
+    "http://localhost:5173/people/overview",
+])
+def test_local_loopback_requires_explicit_nonproduction_opt_in(uri):
+    with pytest.raises(CalendarOAuthError,match="CALENDAR_OAUTH_REDIRECT_NOT_CONFIGURED"):
+        CalendarOAuthProvider(provider="GOOGLE",client_id="test-client",
+            client_secret="test-client-secret",redirect_uri=uri)
+    client=CalendarOAuthProvider(provider="GOOGLE",client_id="test-client",
+        client_secret="test-client-secret",redirect_uri=uri,
+        allow_local_loopback=True)
+    assert client._redirect == uri
+
+
+@pytest.mark.parametrize("uri",[
+    "http://example.com:5173/people/overview",
+    "http://127.0.0.1:9095/people/overview",
+    "http://127.0.0.1:5173/people/hiring",
+    "http://127.0.0.1:5173/people/overview?code=x",
+    "http://127.0.0.1:5173@evil.example/people/overview",
+    "http://127.0.0.1:5173/people/overview#fragment",
+])
+def test_local_opt_in_never_allows_untrusted_callback(uri):
+    with pytest.raises(CalendarOAuthError,match="CALENDAR_OAUTH_REDIRECT_NOT_CONFIGURED"):
+        CalendarOAuthProvider(provider="GOOGLE",client_id="test-client",
+            client_secret="test-client-secret",redirect_uri=uri,
+            allow_local_loopback=True)
+
 
 @pytest.mark.parametrize("kind,host",[
     ("GOOGLE","accounts.google.com"),
@@ -157,7 +186,7 @@ def test_malformed_pkce_denied():
         client.exchange(code="synthetic-code",code_verifier="short")
 
 # ARTIFACT: tests/unit/test_hr21_calendar_oauth_provider.py
-# VERSION: v1.1.0-HR21-OAUTH-CALENDAR-IDENTITY-TESTS
+# VERSION: v1.2.0-HR21-EXPLICIT-LOCAL-CALLBACK-CERT
 # AUTHORITY BOUNDARY: Adversarial OAuth transport tests, no IAM changes.
 # TENANT POSTURE: No tenant credentials or PII in test fixtures.
 # FAIL-CLOSED POSTURE: No missing scopes, refresh token or unsafe redirects.

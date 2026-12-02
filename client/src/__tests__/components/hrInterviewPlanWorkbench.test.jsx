@@ -1,7 +1,10 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT
- * CHANGELOG: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
+ * VERSION: v1.9.1-HR21-FOUNDER-MISSING-ROUTE-ALERT-CERT
+ * CHANGELOG: v1.9.1-HR21-FOUNDER-MISSING-ROUTE-ALERT-CERT verifies missing live Founder POST endpoint reports an inline alert and never simulates approval.
+ * HISTORICAL CHANGELOG: v1.9.0-HR21-FOUNDER-DECISION-RENDERED-ACCEPTANCE validates WILSY Founder acknowledgement, risk checkbox, authorized command transport and exact source receipt independently of customer checker.
+ * HISTORICAL CHANGELOG: v1.8.1-HR21-SUBMISSION-COPY-CERT aligns the pending HR Manager handoff assertion with concise Director decision copy, without changing maker-checker behavior.\n * HISTORICAL CHANGELOG: v1.8.0-HR21-INDEPENDENT-CHECKER-BLOCKER-CERT rejects false own-decision CTA on same principal and still permits read-only evidence; checker authorization remains distinct.\n * HISTORICAL CHANGELOG: v1.7.1-HR21-SAME-IDENTITY-CAPACITY-EXPLANATION certifies that same-principal checker refusal explains capacity switching is not independent review.\n * HISTORICAL CHANGELOG: v1.7.0-HR21-SCHEDULER-ROLE-HANDOFF-CERT pins source-backed candidate requisition handoff from interview scheduling to the existing Director assessment review without manufacturing permission.
+ * HISTORICAL CHANGELOG: v1.6.0-HR21-DIRECTOR-EVIDENCE-FIRST-ACCEPTANCE checks submitted role evidence/anchors are expanded on review, requires explicit review acknowledgement, and clarifies same-principal maker-checker denial.\n * HISTORICAL CHANGELOG: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-PENDING-APPROVAL-ACTION-CERT checks submitted maker handoff, checker-specific review action, pending status and no implicit approval; displayed completion state is never mistaken for permission.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-NO-GOLD-TYPOGRAPHY-CERT blocks regression of gold/amber palette, giant uppercase helper-copy, and repetitive training text in governed interview standards; enforced in the HR19 client CI suite.
  * HISTORICAL CHANGELOG: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT certifies three Senior Architect role-scoped suggestions, Other, editable notes, and no preselected business justification or unauthorized submission.
@@ -32,6 +35,7 @@ vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewPlans:vi.fn(),
   createHiringInterviewPlan:vi.fn(),
   transitionHiringInterviewPlan:vi.fn(),
+  decideWilsyFounderInterviewPlan:vi.fn(),
 }));
 const tenant='TENANT-A';
 const role={id:'REQ-A',title:'Senior Architect',status:'APPROVED'};
@@ -56,10 +60,12 @@ const submitted={...draft,status:'SUBMITTED',revision:2};
 const approved={...draft,status:'APPROVED',revision:3,
   decided_by_principal_id:'director-B'};
 
-const mount=(capacity='tenant_hr_manager',principal='manager-A')=>
-  render(<HrInterviewPlanWorkbench tenantId={tenant} scopeKey={'tenant:'+principal}
+const mount=(capacity='tenant_hr_manager',principal='manager-A',tenantScope=tenant)=>
+  render(<HrInterviewPlanWorkbench tenantId={tenantScope} scopeKey={'tenant:'+principal}
     principalId={principal} capacity={capacity} approvedRoles={[role]}/>);
 
+const hiringDashboardSource=readFileSync(resolve(process.cwd(),
+  'src/components/hr/HrDashboard.jsx'),'utf8');
 const standardsSource=readFileSync(resolve(process.cwd(),
   'src/components/hr/HrInterviewPlanWorkbench.jsx'),'utf8');
 const bannedGoldTokens=['#fef3c7','#92400e','#854d0e','#86540d','#fffbeb','#e6bd65'];
@@ -69,6 +75,14 @@ describe('HR19 role-specific assessment standards workbench',()=>{
   beforeEach(()=>{
     vi.clearAllMocks();
     service.getHiringInterviewPlans.mockResolvedValue([]);
+  });
+
+  it('returns scheduler to exact source-approved role without resetting requisition selection',()=>{
+    expect(hiringDashboardSource).toContain("approvedRole?.id===candidate.requisition_id");
+    expect(hiringDashboardSource).toContain("'&requisitionId='+encodeURIComponent(approvedRole.id)");
+    expect(hiringDashboardSource).toContain("navigate('/people/hiring?workspace=interviews'+query)");
+    expect(standardsSource).toContain("rows.some(plan=>plan.plan_id===requestedPlan && plan.status==='SUBMITTED')");
+    expect(standardsSource).toContain("approvedRoles.some(option=>option.id===requested)");
   });
 
   it('fails closed when pale-gold or giant uppercase interview helper text is reintroduced',()=>{
@@ -161,7 +175,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     await screen.findByText('SUBMITTED');
     const handoff=screen.getByRole('region',{name:'Interview standard approval handoff'});
     expect(handoff).toHaveTextContent('Next action · Independent HR Director approval');
-    expect(handoff).toHaveTextContent('must approve or reject this assessment before the interview can be booked');
+    expect(handoff).toHaveTextContent('must decide before booking');
     expect(screen.getByText('Awaiting decision · 1')).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Check approval status'})).toBeEnabled();
     expect(screen.queryByRole('button',{name:'Review and decide'})).not.toBeInTheDocument();
@@ -196,13 +210,16 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     expect(screen.queryByRole('button',{name:'Prepare assessment plan'})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Open plan actions'}));
     expect(screen.getByRole('region',{name:'Assessment plan next action'})).toBeInTheDocument();
-    const details=screen.getByText(/Review role questions, scoring anchors and source evidence/).closest('details');
-    fireEvent.click(screen.getByText(/Review role questions, scoring anchors and source evidence/));
+    const details=screen.getByText(/Assessment evidence for Director review/).closest('details');
     expect(details).toHaveAttribute('open');
+    expect(details.querySelectorAll('details[open]')).toHaveLength(4);
     expect(screen.getByText(rubric[0].question)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Decision reason *'),{
       target:{value:'calibrated job requirements confirmed'},
     });
+    expect(screen.getByRole('button',{name:'Record independent decision'})).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('I reviewed the submitted questions and scoring anchors'));
+    expect(screen.getByRole('button',{name:'Record independent decision'})).toBeEnabled();
     fireEvent.click(screen.getByRole('button',{name:'Record independent decision'}));
     await waitFor(()=>expect(service.transitionHiringInterviewPlan).toHaveBeenCalledWith(
       'REQ-A',draft.plan_id,{
@@ -211,6 +228,97 @@ describe('HR19 role-specific assessment standards workbench',()=>{
       },tenant,expect.any(String),
     ));
     expect(await screen.findByText(/Assessment approved and verified in EOS. Interview booking may now proceed./)).toBeInTheDocument();
+  });
+
+  it('shows a submitted maker-checker conflict without revealing a decision action',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValueOnce([
+      {...submitted,created_by_principal_id:'director-B'},
+    ]);
+    mount('tenant_hr_director','director-B');
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    await screen.findByText('SUBMITTED');
+    expect(screen.getByRole('region',{name:'Interview standard approval handoff'})).toHaveTextContent('Independent reviewer required');
+    expect(screen.queryByRole('button',{name:'Review and decide'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Inspect submitted evidence'}));
+    expect(screen.getByText(/Assessment evidence for Director review/).closest('details'))
+      .toHaveAttribute('open');
+    expect(screen.getByText(rubric[0].question)).toBeInTheDocument();
+    expect(screen.getByText(/Independent review requires a different person, not merely a different/))
+      .toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Record independent decision'}))
+      .not.toBeInTheDocument();
+    expect(screen.getByText(/A separate human reviewer needs a genuine authenticated principal/)).toBeInTheDocument();
+    expect(service.transitionHiringInterviewPlan).not.toHaveBeenCalled();
+  });
+
+  it('offers solely WILSY Founder an explicitly risk-acknowledged source decision',async()=>{
+    const own={...submitted,tenant_id:'WILSYTENANT-4CD2FZ4O',
+      created_by_principal_id:'founder-A'};
+    const decided={...own,status:'APPROVED',revision:3,
+      decided_by_principal_id:'founder-A',
+      decision_control_mode:'FOUNDER_COMPENSATING_CONTROL',
+      control_risk_acknowledged:true};
+    service.getHiringInterviewPlans.mockResolvedValueOnce([own])
+      .mockResolvedValueOnce([decided]);
+    service.decideWilsyFounderInterviewPlan.mockResolvedValue(decided);
+    mount('tenant_hr_director','founder-A','WILSYTENANT-4CD2FZ4O');
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    await screen.findByText('SUBMITTED');
+    expect(screen.getByRole('region',{name:'Interview standard approval handoff'}))
+      .toHaveTextContent('Founder decision');
+    fireEvent.click(screen.getByRole('button',{name:'Review and decide as Founder'}));
+    expect(screen.getByText(/Assessment evidence for Director review/).closest('details'))
+      .toHaveAttribute('open');
+    const decide=screen.getByRole('button',{name:'Record Founder decision in EOS'});
+    expect(decide).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Founder decision reason'),{
+      target:{value:'Scoring criteria and anchors meet approved Senior Architect role basis.'},
+    });
+    fireEvent.click(screen.getByLabelText('I reviewed the Founder assessment evidence'));
+    expect(decide).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('I accept Founder self-review control risk'));
+    expect(decide).toBeEnabled();
+    fireEvent.click(decide);
+    await waitFor(()=>expect(service.decideWilsyFounderInterviewPlan)
+      .toHaveBeenCalledWith('REQ-A',own.plan_id,{
+        expected_revision:2,action:'APPROVE',
+        reason_code:'Scoring criteria and anchors meet approved Senior Architect role basis.',
+        reviewed_evidence:true,accepts_self_review_risk:true,
+      },'WILSYTENANT-4CD2FZ4O',expect.any(String)));
+    expect(await screen.findByText(/Founder decision verified in EOS/))
+      .toBeInTheDocument();
+    expect(service.transitionHiringInterviewPlan).not.toHaveBeenCalled();
+  });
+
+  it('shows a missing EOS Founder route beside the decision without false approval',async()=>{
+    const own={...submitted,tenant_id:'WILSYTENANT-4CD2FZ4O',
+      created_by_principal_id:'founder-A'};
+    service.getHiringInterviewPlans.mockResolvedValueOnce([own]);
+    service.decideWilsyFounderInterviewPlan.mockRejectedValueOnce({
+      response:{status:404,data:{detail:'Not Found'}},
+    });
+    mount('tenant_hr_director','founder-A','WILSYTENANT-4CD2FZ4O');
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    await screen.findByText('SUBMITTED');
+    fireEvent.click(screen.getByRole('button',{name:'Review and decide as Founder'}));
+    fireEvent.change(screen.getByLabelText('Founder decision reason'),{
+      target:{value:'Reviewed all four job-related criteria and accept control risk.'},
+    });
+    fireEvent.click(screen.getByLabelText('I reviewed the Founder assessment evidence'));
+    fireEvent.click(screen.getByLabelText('I accept Founder self-review control risk'));
+    fireEvent.click(screen.getByRole('button',{name:'Record Founder decision in EOS'}));
+    const panel=screen.getByRole('region',{name:'WILSY Founder decision'});
+    await waitFor(()=>expect(panel.querySelector('[role="alert"]'))
+      .toHaveTextContent('route is not available in the running EOS backend'));
+    expect(panel).toHaveTextContent('no decision was recorded');
+    expect(panel).not.toHaveTextContent('Assessment approved; scheduling may proceed');
+    expect(service.decideWilsyFounderInterviewPlan).toHaveBeenCalledTimes(1);
   });
 
   it('does not infer approval from denied plan source',async()=>{
@@ -225,7 +333,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT
+ * VERSION: v1.9.1-HR21-FOUNDER-MISSING-ROUTE-ALERT-CERT
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.

@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed role-specific interview assessment plan registry.
-VERSION: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE
+VERSION: v1.2.0-WILSY-FOUNDER-PLAN-RISK-ACCEPTANCE
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Versioned, independently approved requisition-specific structured
     interview questions, behaviour anchors and weighting policy.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: HR Manager prepares plan; independent HR Director
     approves only against a current approved requisition in EOS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE adds bounded exact-tenant SUBMITTED assessment source read for Director decision queue without treating it as independent checker admission.\nHISTORICAL CHANGELOG: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION — Requires exact tenant/requisition/version unique index so concurrent plans cannot reuse an approved revision.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY — Creates
+CHANGELOG: v1.2.0-WILSY-FOUNDER-PLAN-RISK-ACCEPTANCE introduces explicit canonical-WILSY Founder assessment risk acceptance with immutable decision mode/reference, revision and idempotency integrity while retaining regular cross-principal checker denial.
+HISTORICAL CHANGELOG: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE adds bounded exact-tenant SUBMITTED assessment source read for Director decision queue without treating it as independent checker admission.\nHISTORICAL CHANGELOG: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION — Requires exact tenant/requisition/version unique index so concurrent plans cannot reuse an approved revision.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY — Creates
     source-issued plan, frozen rubric fingerprint, strict four-competency
     job-linked questions and anchors, maker-checker revisioned decision events.
 COMPLIANCE: AGENTS.md; POPIA sections 14/19; Employment Equity Act.
@@ -148,6 +149,12 @@ def _public(row: Mapping[str, object]) -> dict[str, object]:
     ):
         raise InterviewPlanError("INTERVIEW_PLAN_FINGERPRINT_MISMATCH")
     public = {k: row[k] for k in fields}
+    # Backward-compatible additional custody fields exist only on explicit
+    # Founder risk-accepted decisions, never inferred for historical rows.
+    for key in ("decision_control_mode", "founder_designation_ref",
+                "control_risk_acknowledged"):
+        if key in row:
+            public[key] = row[key]
     for key in ("created_at", "updated_at"):
         stamp = public[key]
         if not isinstance(stamp, datetime):
@@ -274,8 +281,11 @@ class InterviewAssessmentPlanRegistry:
 
     def transition(self, *, tenant_id: str, plan_id: str, expected_revision: int,
                    action: str, actor_principal_id: str, reason_code: str,
-                   idempotency_key: str, session: object) -> dict[str, object]:
-        """Submit or independently approve/reject, preserving immutable rubric."""
+                   idempotency_key: str, session: object,
+                   founder_compensating_control: bool = False,
+                   founder_designation_ref: str | None = None,
+                   control_risk_acknowledged: bool = False) -> dict[str, object]:
+        """Independent check, or separately admitted WILSY Founder risk acceptance."""
         if session is None:
             raise InterviewPlanError("INTERVIEW_PLAN_TRANSACTION_REQUIRED")
         tenant = _text(tenant_id, "INTERVIEW_PLAN_TENANT_REQUIRED")
@@ -287,10 +297,29 @@ class InterviewAssessmentPlanRegistry:
             raise InterviewPlanError("INTERVIEW_PLAN_REVISION_INVALID")
         if action not in ("SUBMIT", "APPROVE", "REJECT"):
             raise InterviewPlanError("INTERVIEW_PLAN_ACTION_INVALID")
-        digest = _digest({
+        if founder_compensating_control:
+            if (tenant != "WILSYTENANT-4CD2FZ4O" or action not in ("APPROVE", "REJECT")
+                    or control_risk_acknowledged is not True):
+                raise InterviewPlanConflict("INTERVIEW_PLAN_FOUNDER_CONTROL_DENIED")
+            designation_ref = _text(
+                founder_designation_ref, "INTERVIEW_PLAN_FOUNDER_EVIDENCE_REQUIRED",
+                10, 160,
+            )
+        else:
+            if founder_designation_ref is not None or control_risk_acknowledged:
+                raise InterviewPlanConflict("INTERVIEW_PLAN_FOUNDER_CONTROL_DENIED")
+            designation_ref = None
+        digest_basis = {
             "action": action, "tenant": tenant, "plan_id": plan,
             "expected_revision": expected_revision, "actor": actor, "reason": reason,
-        })
+        }
+        if founder_compensating_control:
+            digest_basis.update({
+                "control_mode": "FOUNDER_COMPENSATING_CONTROL",
+                "founder_designation_ref": designation_ref,
+                "control_risk_acknowledged": True,
+            })
+        digest = _digest(digest_basis)
         try:
             replay = self._replay(tenant, key, digest, session)
             if replay is not None:
@@ -308,7 +337,9 @@ class InterviewAssessmentPlanRegistry:
                     raise InterviewPlanConflict("INTERVIEW_PLAN_SUBMIT_AUTHORITY_DENIED")
                 status = "SUBMITTED"
             else:
-                if current["status"] != "SUBMITTED" or actor == current["created_by_principal_id"]:
+                if current["status"] != "SUBMITTED":
+                    raise InterviewPlanConflict("INTERVIEW_PLAN_INDEPENDENT_CHECKER_REQUIRED")
+                if actor == current["created_by_principal_id"] and not founder_compensating_control:
                     raise InterviewPlanConflict("INTERVIEW_PLAN_INDEPENDENT_CHECKER_REQUIRED")
                 status = "APPROVED" if action == "APPROVE" else "REJECTED"
             changes: dict[str, object] = {
@@ -318,6 +349,10 @@ class InterviewAssessmentPlanRegistry:
             if action != "SUBMIT":
                 changes["decided_by_principal_id"] = actor
                 changes["decision_reason"] = reason
+                if founder_compensating_control:
+                    changes["decision_control_mode"] = "FOUNDER_COMPENSATING_CONTROL"
+                    changes["founder_designation_ref"] = designation_ref
+                    changes["control_risk_acknowledged"] = True
             updated = dict(current)
             updated.update(changes)
             matched = self.records.update_one(
@@ -397,7 +432,7 @@ class InterviewAssessmentPlanRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_assessment_plan_registry.py
-# VERSION: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE
+# VERSION: v1.2.0-WILSY-FOUNDER-PLAN-RISK-ACCEPTANCE
 # AUTHORITY BOUNDARY: Maker/checker commands separated by independently authenticated API.
 # TENANT POSTURE: Exact tenant, approved requisition checked by caller, immutable rubric.
 # FAIL-CLOSED POSTURE: No approved policy inferred from draft or client.

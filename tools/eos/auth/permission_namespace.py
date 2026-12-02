@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION
+VERSION: v1.71.0-WILSY-FOUNDER-ASSESSMENT-PERMISSION
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
+CHANGELOG: v1.71.0-WILSY-FOUNDER-ASSESSMENT-PERMISSION adds separate exact-WILSY Founder assessment-control vocabulary without customer grants or implicit authority.
+HISTORICAL CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
 HISTORICAL CHANGELOG: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION adds a dedicated nonpossessory canonical employer permission for independent corporate evidence review, without assigning it to the Founder.
 CHANGELOG: v1.67.0-FOUNDER-CORPORATE-EVIDENCE-PERMISSIONS adds bounded read/upload rights for private Founder CIPC evidence, not corporate identity proof or employment admission.
 CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION gives draft and submitted organization records a dedicated tenant/platform-employer read permission; directory visibility is no longer sufficient to inspect staffing proposals.
@@ -286,7 +287,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION"
+VERSION = "v1.71.0-WILSY-FOUNDER-ASSESSMENT-PERMISSION"
 
 
 class PermissionDisposition(StrEnum):
@@ -1442,6 +1443,23 @@ _PERMISSIONS = MappingProxyType({
     ),
 })
 
+# WILSY Founder control-risk acceptance is not a general HR permission.
+# The customer namespace is deliberately unassigned; the platform-employer
+# form is only possessed by TENANT_OWNER and further fenced by EOS.
+_PERMISSIONS = MappingProxyType({
+    **_PERMISSIONS,
+    "hr:interview_plan:founder_decide": _meta(
+        "hr:interview_plan:founder_decide", "TENANT", "TENANT",
+        "unassigned customer founder assessment command (never admitted)",
+        tenant=True,
+    ),
+    "platform_employer:interview_plan:founder_decide": _meta(
+        "platform_employer:interview_plan:founder_decide", "TENANT", "TENANT",
+        "WILSY Founder acknowledged assessment-risk decision",
+        tenant=True,
+    ),
+})
+
 def permission_metadata(
     permission_id: str,
 ) -> PermissionMetadata:
@@ -1525,7 +1543,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION
+# VERSION: v1.71.0-WILSY-FOUNDER-ASSESSMENT-PERMISSION
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority

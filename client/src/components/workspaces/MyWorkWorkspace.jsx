@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF
+ * VERSION: v1.50.1-FOUNDER-AUTHENTICATED-ROLE-VISIBILITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,12 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
+ * CHANGELOG: v1.50.1-FOUNDER-AUTHENTICATED-ROLE-VISIBILITY reads the real EOS AuthContext user.role (not a nonexistent businessRole) and verifies exact tenant/principal projection before showing Founder execution desk.
+ * HISTORICAL CHANGELOG: v1.50.0-FOUNDER-SOURCE-VERIFIED-EXECUTION-DESK makes exact WILSY Owner's My Work task-first with actionable Founder decisions, deadlines, delivery work and a user-expandable complete source register. Paying tenants retain the standard list; no source authority changes.
+ * HISTORICAL CHANGELOG: v1.49.1-HR21-TASK-DESCRIPTION-CONTRAST restores explicit WCAG contrast for the selected light-surface task description in Headquarters, including inherited webkit text-fill overrides.
+ * HISTORICAL CHANGELOG: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL replaces the dead-end generic completion message on Founder interview assessment tasks with a source-reverified actionable review handoff and accessible contrast, without browser-side decision power.
+ * HISTORICAL CHANGELOG: v1.48.0-HR21-FOUNDER-PLAN-WORK-HANDOFF sends EOS-admitted Founder interview-standard My Work tasks to the exact role/plan in Hiring and never duplicates the protected Founder command.
+HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
  * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
  * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION retires the fixed CRM/Operations/Legal task modal in favor of a source-verified in-place full-canvas execution region, with normal document focus/scroll and unchanged EOS commands, revision checks, draft guard and audit readback.
@@ -187,6 +192,7 @@
  */
 import UnifiedTaskReadiness from './UnifiedTaskReadiness.jsx';
 import UnifiedTaskHeader from './UnifiedTaskHeader.jsx';
+import FounderWorkDesk from './FounderWorkDesk.jsx';
 import HrFinanceMyWorkDecision from './HrFinanceMyWorkDecision.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
@@ -323,7 +329,6 @@ export default function MyWorkWorkspace(props = {}) {
     authUser?.tenantId,
     authUser?.role,
     authUser?.workspaceId,
-    authUser?.businessRole,
     authUser?.membershipRevision,
     authUser?.businessRoleRevision,
   ].map((value) => value === null || value === undefined ? '' : String(value)));
@@ -333,6 +338,7 @@ export default function MyWorkWorkspace(props = {}) {
   const requestControllerRef = useRef(null);
   const rowRefs = useRef(new Map());
   const [selectedKey, setSelectedKey] = useState(null);
+  const [founderRegisterOpen,setFounderRegisterOpen]=useState(false);
   const [taskDetailTab, setTaskDetailTab] = useState('DETAILS');
   const [crmTaskCapability, setCrmTaskCapability] = useState({ key: null, edit: false, complete: false });
   const closeButtonRef = useRef(null);
@@ -438,6 +444,7 @@ export default function MyWorkWorkspace(props = {}) {
     setDraftsError('');
     setDraftsBusy(false);
     setSelectedKey(null);
+    setFounderRegisterOpen(false);
     setCloseGuard(false);
     setSourceFilter('ALL');
     setStatusFilter('ALL');
@@ -533,11 +540,27 @@ export default function MyWorkWorkspace(props = {}) {
     UNCLASSIFIED: items.filter((item) => sourceVerifiedAudience(item) === 'UNCLASSIFIED').length,
   }), [items]);
   const selectedItem = items.find((item) => item.source_key === selectedKey) || null;
+  // EOS's authenticated browser contract stores the selected capacity under
+  // user.role; user.businessRole is not a guaranteed field. Only the exact
+  // institutional WILSY Owner capacity may see this presentation.
+  const founderDeskEnabled = projection?.tenant_id === 'WILSYTENANT-4CD2FZ4O'
+    && projection?.principal_id === authUser?.id
+    && authUser?.tenantId === 'WILSYTENANT-4CD2FZ4O'
+    && authUser?.role === 'tenant_owner';
   const openSourceOwnedWork = useCallback((item) => {
     if (!item || !items.some(row => row.source_key === item.source_key)) return;
     let destination;
     try { destination = resolveUnifiedWorkDestination(item); }
     catch { setActionError('MY_WORK_NAVIGATION_SOURCE_INVALID'); return; }
+    if (destination.kind === 'HR_FOUNDER_INTERVIEW_PLAN') {
+      const query = new URLSearchParams({
+        workspace:'interviews',
+        requisitionId:destination.locator.requisition_id,
+        planId:destination.locator.plan_id,
+      });
+      navigate({pathname:'/people/hiring',search:'?'+query.toString()});
+      return;
+    }
     if (destination.kind === 'HR_ORGANIZATION_APPROVAL') {
       navigate({pathname:'/headquarters/organization-approvals',
         search:'?approval='+encodeURIComponent(destination.locator.approval_id)});
@@ -899,7 +922,14 @@ export default function MyWorkWorkspace(props = {}) {
           {error && projection && <div role="alert" className="border-b border-rose-400/20 bg-rose-950/20 px-3 py-2 text-xs text-rose-200">Refresh failed ({error}). Displayed rows remain the prior verified snapshot.</div>}
           {actionError && <div role="alert" className="mt-3 rounded-lg border border-rose-400/25 bg-rose-950/20 px-3 py-2 text-sm text-rose-200">The source action was not confirmed in the current queue: {actionError}</div>}
 
-          <section aria-label="My Work controls" className="border-b border-white/10 py-2">
+          {founderDeskEnabled && <FounderWorkDesk items={items}
+            onOpen={openSourceOwnedWork}
+            onViewRegister={()=>setFounderRegisterOpen(value=>!value)}
+            registerOpen={founderRegisterOpen}
+            verifiedAt={formatVerified(projection.as_of)}/>}
+          <section aria-label="My Work controls"
+            hidden={founderDeskEnabled && !founderRegisterOpen}
+            className="border-b border-white/10 py-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <div role="group" aria-label="Work status filters" className="flex flex-wrap items-center gap-1.5">
                 <FilterButton active={statusFilter === 'ALL'} onClick={() => setStatusFilter('ALL')}>Active ({items.length})</FilterButton>
@@ -979,7 +1009,9 @@ export default function MyWorkWorkspace(props = {}) {
             </div>}
           </section>
 
-          <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
+          <section aria-label="Authorized work queue"
+            hidden={founderDeskEnabled && !founderRegisterOpen}
+            className={workTaskBlueprint.list}>
             <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
               <span>Work</span><span>Priority</span><span>Deadline</span><span>Status</span>
             </div>
@@ -1054,7 +1086,8 @@ export default function MyWorkWorkspace(props = {}) {
               </div>
             )}
           </section>
-          <footer className="flex flex-wrap items-center justify-between gap-2 py-3 text-[11px] text-slate-500">
+          <footer hidden={founderDeskEnabled && !founderRegisterOpen}
+            className="flex flex-wrap items-center justify-between gap-2 py-3 text-[11px] text-slate-500">
             <span>{filteredItems.length} shown · {items.length} in last verified projection · {admittedSources.length} admitted source{admittedSources.length === 1 ? '' : 's'}</span>
             <span>Commands remain owned by each source service.</span>
           </footer>
@@ -1086,8 +1119,8 @@ export default function MyWorkWorkspace(props = {}) {
             />
             <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6">
               <section className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <h3 className="text-sm font-semibold text-slate-900">Task description</h3>
-                <p id="my-work-detail-description" className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                <h3 className="text-sm font-semibold text-slate-900" style={{color:'#0f172a',WebkitTextFillColor:'#0f172a'}}>Task description</h3>
+                <p id="my-work-detail-description" className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700" style={{color:'#334155',WebkitTextFillColor:'#334155'}}>
                   {typeof selectedItem.description === 'string' && selectedItem.description.trim()
                     ? selectedItem.description : 'No description was supplied by the source.'}
                 </p>
@@ -1228,6 +1261,30 @@ export default function MyWorkWorkspace(props = {}) {
               )}
 
               {selectedItem.source === 'HR'
+                && selectedItem.kind === 'HR_FOUNDER_INTERVIEW_PLAN_DECISION'
+                && <section aria-label="Founder interview assessment action"
+                  className="rounded-lg border border-blue-300 bg-blue-50 p-4 text-slate-900">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-950">Review Founder interview standard</h3>
+                      <p className="mt-1 text-sm text-slate-800">
+                        Submitted revision {selectedItem.revision}. Inspect the four scored
+                        competencies, acknowledge the Founder control risk and record your
+                        decision in the protected EOS Hiring workflow.
+                      </p>
+                    </div>
+                    <button type="button"
+                      className="min-h-11 rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900"
+                      onClick={() => openSourceOwnedWork(selectedItem)}>
+                      Review and decide in Hiring
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs font-medium text-slate-700">
+                    My Work cannot approve the plan directly. EOS verifies active Owner IAM,
+                    the WILSY Founder designation and the exact source revision before recording anything.
+                  </p>
+                </section>}
+              {selectedItem.source === 'HR'
                 && selectedItem.kind === 'HR_INTERVIEW_TASK'
                 && /^INTERVIEW:(ATTENDANCE|SCORECARD|RECOMMEND|SELECTION):IVS-[A-F0-9]{32}:[A-Za-z0-9._:-]+$/.test(selectedItem.work_item_id)
                 && <section aria-label="Interview task action" className="rounded-lg border border-sky-200 bg-sky-50 p-3">
@@ -1298,8 +1355,8 @@ export default function MyWorkWorkspace(props = {}) {
                     aria-label="Completion note" maxLength={1000} rows={3}
                     className="min-h-24 resize-y rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white outline-none focus:border-amber-300" />
                 </label>
-              ) : (
-                <p className="border-t border-white/10 pt-4 text-xs text-slate-400">This source does not expose a completion action in the current My Work contract.</p>
+              ) : selectedItem.kind === 'HR_FOUNDER_INTERVIEW_PLAN_DECISION' ? null : (
+                <p className="border-t border-white/10 pt-4 text-xs text-slate-600">This source does not expose a completion action in the current My Work contract.</p>
               )}
 
               {actionError && <div role="alert" className="rounded-lg border border-rose-400/25 bg-rose-950/20 px-3 py-2 text-sm text-rose-200">EOS did not confirm completion: {actionError}. The work remains in the last verified queue until a fresh projection confirms its state.</div>}
@@ -1838,7 +1895,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF
+ * VERSION: v1.50.1-FOUNDER-AUTHENTICATED-ROLE-VISIBILITY
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.

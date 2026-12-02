@@ -9,9 +9,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL
+ * VERSION: v2.85.0-HR21-ACTIONABLE-CHECKER-QUEUE
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL mounts authenticated Google/Microsoft calendar enrollment in Director Overview even when other People sources fail, with tab-bound PKCE callback and EOS readback.\n * HISTORICAL CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.\n * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
+ * CHANGELOG: v2.85.0-HR21-ACTIONABLE-CHECKER-QUEUE counts only independently reviewable standards as Director decisions, and separately surfaces source-verified same-principal review dependencies.\n * HISTORICAL CHANGELOG: v2.84.0-HR21-SCHEDULER-ROLE-HANDOFF passes the exact approved requisition from the authenticated candidate scheduler into governed interview-standard review instead of resetting the role picker; existing EOS source and independent decision remain authoritative.
+ * HISTORICAL CHANGELOG: v2.83.0-HR21-CALENDAR-HEADER-UTILITY moves authorized own-calendar controls alongside compact People navigation without changing source reads, session identity or hiring decisions.\n * HISTORICAL CHANGELOG: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL mounts authenticated Google/Microsoft calendar enrollment in Director Overview even when other People sources fail, with tab-bound PKCE callback and EOS readback.\n * HISTORICAL CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.\n * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
  * HISTORICAL CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
@@ -5447,10 +5448,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         <div className={styles.peopleMain + " min-w-0 flex-1"} role="region" aria-label="People application content">
           {activeTab === 'overview' && (
             <div className={styles.overview} data-testid="people-lifecycle-overview">
-              {currentCapacity === 'tenant_hr_director' && tenantId && principalId &&
-                <HrCalendarConnectionEnrollment
-                  tenantId={tenantId} principalId={principalId}/>}
-
               {overviewHasAuthorizedSource && (datasetReadStates.employees?.status === HR_READ_STATE.ACCESS_DENIED
                 || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED) && (
                   <div className={styles.overviewAuthority} role="alert">
@@ -5469,11 +5466,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     ? 'Review what needs your decision. Follow source-backed workforce and hiring activity.'
                     : 'Follow the hire-to-exit workflow and act on verified People sources.'}</p>
                 </div>
-                <div className={styles.overviewActions} aria-label="People work navigation">
-                  <button type="button" onClick={() => changeTab('candidates')}>Hiring <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('jobOpenings')}>Headcount <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('employees')}>Workforce <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('offers')}>Offers <ArrowUpRight size={15} aria-hidden /></button>
+                <div className={styles.overviewHeaderUtilities}>
+                  <div className={styles.overviewActions} aria-label="People work navigation">
+                    <button type="button" onClick={() => changeTab('candidates')}>Hiring <ArrowUpRight size={15} aria-hidden /></button>
+                    <button type="button" onClick={() => changeTab('jobOpenings')}>Headcount <ArrowUpRight size={15} aria-hidden /></button>
+                    <button type="button" onClick={() => changeTab('employees')}>Workforce <ArrowUpRight size={15} aria-hidden /></button>
+                    <button type="button" onClick={() => changeTab('offers')}>Offers <ArrowUpRight size={15} aria-hidden /></button>
+                  </div>
+                  {currentCapacity === 'tenant_hr_director' && tenantId && principalId &&
+                    <HrCalendarConnectionEnrollment
+                      tenantId={tenantId} principalId={principalId}/>}
                 </div>
               </section>
               {!overviewHasAuthorizedSource && (
@@ -5525,14 +5527,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <div className={styles.overviewDirectorAttentionText}>
                   <strong>{directorPlanQueue.status==='VERIFIED'
                     ? directorPlanQueue.items.length>0
-                      ? `Interview standards to review · ${directorPlanQueue.items.length}${directorPlanQueue.hasMore?'+':''}`
+                      ? `Interview standards · ${directorPlanQueue.items.filter(plan=>plan.can_request_decision).length} actionable · ${directorPlanQueue.items.filter(plan=>!plan.can_request_decision).length} require another reviewer${directorPlanQueue.hasMore?' · more records':''}`
                       : 'No submitted interview standards in the verified page'
                     : directorPlanQueue.status==='DENIED' ? 'Interview approval access denied'
                     : directorPlanQueue.status==='UNAVAILABLE' ? 'Interview approval source unavailable'
                     : 'Checking submitted interview standards'}</strong>
                   <span>{directorPlanQueue.status==='VERIFIED'
                     ? directorPlanQueue.items.length>0
-                      ? 'Open a submitted standard below. Independent authorization is checked by EOS on each decision.'
+                      ? 'Review eligible standards below. Plans created by your own principal stay submitted until another independently authorized Director reviews them.'
                       : 'Open interviews to prepare or inspect role standards. Verified queue scope is limited to 12 current records.'
                     : directorPlanQueue.status==='DENIED'
                       ? 'The current Director session is not authorized to read interview decisions. No results are disclosed.'
@@ -5550,7 +5552,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       className={styles.overviewDirectorPlanRow}
                       onClick={()=>{changeTab('candidates');navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(plan.requisition_id)+'&planId='+encodeURIComponent(plan.plan_id));}}>
                       <span><strong>{plan.position_title}</strong>
-                        <small>Submitted · Revision {plan.revision} · {plan.can_request_decision?'Independent review required':'Another authorized principal must decide'}</small>
+                        <small>Submitted · Revision {plan.revision} · {plan.can_request_decision?'Your independent decision required':'Blocked for this identity · different Director principal required'}</small>
                       </span>
                       <ArrowUpRight size={16} aria-hidden />
                     </button>)}
@@ -6479,7 +6481,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     tenantId={tenantId} principalId={principalId}
                     scopeKey={tenantScopeKey} candidate={candidate}
                     onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}
-                    onOpenStandards={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews');}}
+                    onOpenStandards={()=>{
+                      setHiringSchedulerCandidate(null);
+                      // Preserve only the requisition verified on the active candidate and
+                      // approved-role source. The standards workbench rechecks EOS plans;
+                      // this URL never grants maker/checker authorization.
+                      const query=approvedRole?.id===candidate.requisition_id
+                        ? '&requisitionId='+encodeURIComponent(approvedRole.id) : '';
+                      navigate('/people/hiring?workspace=interviews'+query);
+                    }}
                   />
                 </section>;
               })()}
@@ -8140,7 +8150,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL
+ * VERSION: v2.85.0-HR21-ACTIONABLE-CHECKER-QUEUE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

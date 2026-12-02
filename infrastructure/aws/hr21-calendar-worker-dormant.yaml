@@ -1,0 +1,417 @@
+# TITLE: WILSY HR21 Protected Calendar ECS Worker Dormant Activation
+# VERSION: v1.0.1-HR21-PRIVATE-NETWORK-DORMANT-DEPLOYMENT
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Parameterized immutable image ECS worker and deliberately DISABLED periodic schedule.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infrastructure/aws/hr21-calendar-worker-dormant.yaml
+# COLLABORATION / OWNERSHIP: HR21 privileged runner, provider OAuth registry, KMS, Atlas, ECS and EventBridge Scheduler.
+# CERTIFICATION / UPDATE DATE: 2026-12-01
+# CHANGELOG: v1.0.1-HR21-PRIVATE-NETWORK-DORMANT-DEPLOYMENT requires non-public Fargate networking and identifies runtime as nonproduction; deployed NAT/static Atlas egress is separately required.\n# HISTORICAL CHANGELOG: v1.0.0-HR21-DORMANT-SCHEDULER-DEPLOYMENT adds bounded, dormant provider dispatch orchestration without enabling provider writes.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Existing secret ARN references only; no OAuth values or runtime tokens in source.
+# TENANT BOUNDARY: Explicit one-tenant runtime binding; no cross-tenant scheduling.
+# AUTHORITY BOUNDARY: Disabled scheduler, independent IAM and external consent still required.
+# FINANCIAL AUTHORITY BOUNDARY: Resources can incur cost if stack is deployed; no execution authorization here.
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "WILSY HR21 dormant, independently gated calendar worker ECS task and disabled schedule; do not activate until external consent, Atlas egress and live verification.",
+  "Parameters": {
+    "ApprovedImageUri": {
+      "Type": "String",
+      "Description": "Immutable ECR image URI with sha256 digest for exact HR21 certified source",
+      "AllowedPattern": ".+@sha256:[0-9a-f]{64}$"
+    },
+    "TenantId": {
+      "Type": "String",
+      "Description": "One exact authenticated EOS tenant for this worker",
+      "MinLength": 1,
+      "MaxLength": 240
+    },
+    "CalendarKmsKeyArn": {
+      "Type": "String",
+      "Description": "Existing customer-managed KMS key ARN authorized for HR21 token custody",
+      "AllowedPattern": "arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/.+"
+    },
+    "MongoSecretArn": {
+      "Type": "String",
+      "Description": "Existing MongoDB URI secret ARN (not plaintext)"
+    },
+    "GoogleClientIdSecretArn": {
+      "Type": "String",
+      "Description": "Existing registered Google OAuth client ID secret ARN"
+    },
+    "GoogleClientSecretSecretArn": {
+      "Type": "String",
+      "Description": "Existing registered Google OAuth client secret ARN"
+    },
+    "MicrosoftClientIdSecretArn": {
+      "Type": "String",
+      "Description": "Existing registered Microsoft OAuth client ID secret ARN"
+    },
+    "MicrosoftClientSecretSecretArn": {
+      "Type": "String",
+      "Description": "Existing registered Microsoft OAuth client secret ARN"
+    },
+    "RedirectUri": {
+      "Type": "String",
+      "Description": "Already-registered HTTPS People Overview callback",
+      "AllowedPattern": "https://[^ ]+/people/overview"
+    },
+    "SubnetIds": {
+      "Type": "List<AWS::EC2::Subnet::Id>",
+      "Description": "Private subnets with verified NAT/static Atlas and Google/Graph HTTPS egress"
+    },
+    "SecurityGroupId": {
+      "Type": "AWS::EC2::SecurityGroup::Id",
+      "Description": "Outbound 27017 Atlas and provider HTTPS policy"
+    },
+    "ClusterArn": {
+      "Type": "String",
+      "Description": "Existing WILSY EOS ECS cluster ARN"
+    }
+  },
+  "Resources": {
+    "TaskExecutionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "hr21-secret-injection",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "secretsmanager:GetSecretValue"
+                  ],
+                  "Resource": [
+                    {
+                      "Ref": "MongoSecretArn"
+                    },
+                    {
+                      "Ref": "GoogleClientIdSecretArn"
+                    },
+                    {
+                      "Ref": "GoogleClientSecretSecretArn"
+                    },
+                    {
+                      "Ref": "MicrosoftClientIdSecretArn"
+                    },
+                    {
+                      "Ref": "MicrosoftClientSecretSecretArn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "CalendarWorkerTaskRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "hr21-exact-kms-token-custody",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "kms:Decrypt",
+                    "kms:Encrypt",
+                    "kms:DescribeKey"
+                  ],
+                  "Resource": {
+                    "Ref": "CalendarKmsKeyArn"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "CalendarWorkerLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "RetentionInDays": 14
+      }
+    },
+    "CalendarWorkerTask": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Properties": {
+        "Family": "wilsy-hr21-calendar-worker",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "NetworkMode": "awsvpc",
+        "Cpu": "256",
+        "Memory": "512",
+        "ExecutionRoleArn": {
+          "Fn::GetAtt": [
+            "TaskExecutionRole",
+            "Arn"
+          ]
+        },
+        "TaskRoleArn": {
+          "Fn::GetAtt": [
+            "CalendarWorkerTaskRole",
+            "Arn"
+          ]
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "python-eos",
+            "Essential": true,
+            "Image": {
+              "Ref": "ApprovedImageUri"
+            },
+            "Command": [
+              "python",
+              "-m",
+              "tools.eos.saas.hr.interview_calendar_worker_runner"
+            ],
+            "Environment": [
+              {
+                "Name": "WILSY_ENV",
+                "Value": "nonproduction"
+              },
+              {
+                "Name": "WILSY_HR21_CALENDAR_KMS_KEY_ID",
+                "Value": {
+                  "Ref": "CalendarKmsKeyArn"
+                }
+              },
+              {
+                "Name": "WILSY_HR21_CALENDAR_WORKER_TENANT_ID",
+                "Value": {
+                  "Ref": "TenantId"
+                }
+              },
+              {
+                "Name": "WILSY_HR21_CALENDAR_REDIRECT_URI",
+                "Value": {
+                  "Ref": "RedirectUri"
+                }
+              },
+              {
+                "Name": "WILSY_HR21_CALENDAR_WORKER_BATCH_LIMIT",
+                "Value": "10"
+              }
+            ],
+            "Secrets": [
+              {
+                "Name": "MONGODB_URI",
+                "ValueFrom": {
+                  "Ref": "MongoSecretArn"
+                }
+              },
+              {
+                "Name": "WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID",
+                "ValueFrom": {
+                  "Ref": "GoogleClientIdSecretArn"
+                }
+              },
+              {
+                "Name": "WILSY_HR21_CALENDAR_GOOGLE_CLIENT_SECRET",
+                "ValueFrom": {
+                  "Ref": "GoogleClientSecretSecretArn"
+                }
+              },
+              {
+                "Name": "WILSY_HR21_CALENDAR_MICROSOFT_CLIENT_ID",
+                "ValueFrom": {
+                  "Ref": "MicrosoftClientIdSecretArn"
+                }
+              },
+              {
+                "Name": "WILSY_HR21_CALENDAR_MICROSOFT_CLIENT_SECRET",
+                "ValueFrom": {
+                  "Ref": "MicrosoftClientSecretSecretArn"
+                }
+              }
+            ],
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "CalendarWorkerLogs"
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "hr21-worker"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "SchedulerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "hr21-run-only-approved-task",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "ecs:RunTask",
+                  "Resource": {
+                    "Ref": "CalendarWorkerTask"
+                  },
+                  "Condition": {
+                    "ArnEquals": {
+                      "ecs:cluster": {
+                        "Ref": "ClusterArn"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "iam:PassRole",
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "TaskExecutionRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "CalendarWorkerTaskRole",
+                        "Arn"
+                      ]
+                    }
+                  ],
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:PassedToService": "ecs-tasks.amazonaws.com"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "DisabledCalendarSchedule": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Properties": {
+        "State": "DISABLED",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "ScheduleExpression": "rate(5 minutes)",
+        "Target": {
+          "Arn": {
+            "Ref": "ClusterArn"
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRole",
+              "Arn"
+            ]
+          },
+          "EcsParameters": {
+            "TaskDefinitionArn": {
+              "Ref": "CalendarWorkerTask"
+            },
+            "TaskCount": 1,
+            "LaunchType": "FARGATE",
+            "NetworkConfiguration": {
+              "AwsvpcConfiguration": {
+                "AssignPublicIp": "DISABLED",
+                "Subnets": {
+                  "Ref": "SubnetIds"
+                },
+                "SecurityGroups": [
+                  {
+                    "Ref": "SecurityGroupId"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "CalendarWorkerTaskArn": {
+      "Value": {
+        "Ref": "CalendarWorkerTask"
+      }
+    },
+    "CalendarScheduleName": {
+      "Value": {
+        "Ref": "DisabledCalendarSchedule"
+      }
+    },
+    "CalendarScheduleState": {
+      "Value": "DISABLED",
+      "Description": "Activation intentionally requires separate deployment approval and live provider verification"
+    },
+    "CalendarWorkerRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "CalendarWorkerTaskRole",
+          "Arn"
+        ]
+      }
+    }
+  }
+}
+# ARTIFACT: infrastructure/aws/hr21-calendar-worker-dormant.yaml
+# VERSION: v1.0.1-HR21-PRIVATE-NETWORK-DORMANT-DEPLOYMENT
+# AUTHORITY BOUNDARY: Stack remains dormant; no live event or invitation asserted.
+# TENANT POSTURE: Explicit tenant and approved image, no fallback.
+# FAIL-CLOSED POSTURE: Missing secrets/KMS/image/Atlas network prevents activation.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
