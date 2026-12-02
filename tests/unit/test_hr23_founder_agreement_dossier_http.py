@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
-VERSION: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT
+VERSION: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT
 AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
 EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
 COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
 source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
@@ -291,8 +291,113 @@ def test_dossier_audit_rejects_missing_first_event_after_valid_revision(monkeypa
     events.rows.pop(0)
     assert client.get(route).status_code == 409
 
+
+def test_finance_controller_records_policy_cost_without_budget_reservation(monkeypatch):
+    client, dossiers, events, _, _ = harness(monkeypatch)
+    submitted = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-pay-001"})
+    assert submitted.status_code == 201, submitted.text
+    id = submitted.json()["record"]["dossier_id"]
+    reviewer = SimpleNamespace(
+        tenant_id=TENANT, identity=SimpleNamespace(identity_id="independent-controller"),
+        decision=SimpleNamespace(business_role="tenant_offer_finance_controller"),
+    )
+    client.app.dependency_overrides[agreement.finance_source._FINANCE_REVIEW] = lambda: reviewer
+    allocation = {
+        "tenant_id": TENANT, "requisition_id": "REQ-" + "E" * 24,
+        "allocation_id": particulars()["remuneration_authority_reference"],
+        "status": "APPROVED", "revision": 2,
+        "policy_version": particulars()["approved_policy_reference"],
+        "currency": "ZAR", "decision_by_principal_id": "independent-controller",
+        "available_fte": 1, "available_minor": 100000000,
+        "valid_until": NOW + timedelta(days=90),
+        "compensation_policy": {
+            "base_annual_min_minor": 4000000,
+            "base_annual_max_minor": 10000000,
+            "annual_allowances_minor": 0, "annual_benefits_minor": 0,
+            "one_time_hiring_minor": 0, "employer_contributions_bps": 0,
+        },
+    }
+    class FinanceDB:
+        def __getitem__(self, collection):
+            assert collection == agreement.finance_source.ALLOCATIONS
+            return Rows([allocation])
+    monkeypatch.setattr(agreement, "get_database", lambda: FinanceDB())
+    route = "/api/hr/founder/employment-agreements/drafts/" + id
+    body = {
+        "expected_revision": 1, "expected_allocation_revision": 2,
+        "gross_compensation_minor": 500000,
+        "reason": "Finance independently confirms a proposed salary inside this approved policy; no funds are reserved.",
+    }
+    response = client.post(route + "/finance-review", json=body)
+    assert response.status_code == 200, response.text
+    value = response.json()
+    assert value["finance_review_recorded"] is True
+    assert value["budget_reserved"] is False
+    assert value["agreement_executed"] is False
+    assert value["dossier_revision"] == 2
+    assert len(events.rows) == 2
+    assert dossiers.rows[0]["finance_review"]["annual_base_minor"] == 6000000
+    assert dossiers.rows[0]["finance_review"]["state"] == "REVIEWED_NOT_RESERVED"
+    assert client.post(route + "/finance-review", json=body).status_code == 409
+    read = client.get(route)
+    assert read.status_code == 200, read.text
+    assert read.json()["record"]["finance_terms_review_recorded"] is True
+    assert read.json()["record"]["compensation_authorized"] is False
+    amended = client.put(route, json={
+        "expected_revision": 2, "expected_instruction_revision": 1,
+        "particulars": {**particulars(), "work_days": "Tuesday to Saturday"},
+        "founder_acknowledged": True,
+        "reason": "Changing the schedule invalidates the earlier independent Finance review and requires fresh approval.",
+    })
+    # Founder authority is unchanged by the Finance Controller dependency.
+    assert amended.status_code == 200, amended.text
+    assert dossiers.rows[0].get("finance_review") is None
+    assert client.get(route).json()["record"]["finance_terms_review_recorded"] is False
+
+
+def test_finance_controller_denies_out_of_band_proposal(monkeypatch):
+    client, dossiers, events, _, _ = harness(monkeypatch)
+    created = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-pay-002"})
+    assert created.status_code == 201
+    id = created.json()["record"]["dossier_id"]
+    reviewer = SimpleNamespace(
+        tenant_id=TENANT, identity=SimpleNamespace(identity_id="independent-controller"),
+        decision=SimpleNamespace(business_role="tenant_offer_finance_controller"),
+    )
+    client.app.dependency_overrides[agreement.finance_source._FINANCE_REVIEW] = lambda: reviewer
+    class FinanceDB:
+        def __getitem__(self, collection):
+            return Rows([{
+                "tenant_id": TENANT,
+                "allocation_id": particulars()["remuneration_authority_reference"],
+                "requisition_id": "REQ-" + "E" * 24, "status": "APPROVED",
+                "revision": 2, "policy_version": particulars()["approved_policy_reference"],
+                "currency": "ZAR",
+                "decision_by_principal_id": "independent-controller",
+                "available_minor": 100000000, "available_fte": 1,
+                "valid_until": NOW + timedelta(days=90),
+                "compensation_policy": {
+                    "base_annual_min_minor": 4000000, "base_annual_max_minor": 10000000,
+                    "annual_allowances_minor": 0, "annual_benefits_minor": 0,
+                    "one_time_hiring_minor": 0, "employer_contributions_bps": 0,
+                },
+            }])
+    monkeypatch.setattr(agreement, "get_database", lambda: FinanceDB())
+    endpoint = "/api/hr/founder/employment-agreements/drafts/" + id + "/finance-review"
+    result = client.post(endpoint, json={
+        "expected_revision": 1, "expected_allocation_revision": 2,
+        "gross_compensation_minor": 10000000,
+        "reason": "This proposed amount exceeds the approved compensation band and must be denied.",
+    })
+    assert result.status_code == 409, result.text
+    assert len(events.rows) == 1
+    assert dossiers.rows[0]["revision"] == 1
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
-# VERSION: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT
+# VERSION: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT
 # AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
 # TENANT POSTURE: Explicit exact test-only canonical Founder.
 # FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
