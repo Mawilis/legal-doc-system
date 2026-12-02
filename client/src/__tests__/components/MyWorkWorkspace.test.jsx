@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
+ * VERSION: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
+ * CHANGELOG: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT checks a Founder plan in My Work has an actionable exact Hiring handoff, no generic dead end and no browser-side approval.
+ * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
  * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
  * CHANGELOG: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT ensures CRM work opened from Daily attention closes back to its originating route and reopens Daily attention, never dropping into an unrelated work list.
  * CHANGELOG: v1.21.0-CANONICAL-PROJECT-SOURCE-ROUTING-CERT proves exact source-verified Projects work opens the canonical Projects route and does not mutate work or open the incomplete My Work details.
@@ -854,6 +855,49 @@ describe('authenticated My Work execution queue', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it('offers a real Founder assessment review action from Headquarters task detail', async () => {
+    const plan='IAP-'+'A'.repeat(32);
+    const req='REQ-'+'B'.repeat(24);
+    const workId='FOUNDER_PLAN:'+plan+':'+req;
+    api.get.mockResolvedValue({ data: {
+      ...payload,tenant_id:'WILSYTENANT-4CD2FZ4O',
+      principal_id:'founder-test',
+      items: [{
+        source:'HR',source_key:'HR:'+workId,work_item_id:workId,
+        kind:'HR_FOUNDER_INTERVIEW_PLAN_DECISION',
+        title:'Founder interview standard · '+req,
+        description:'Submitted Founder assessment',
+        status:'OPEN',priority:'HIGH',revision:2,
+        owner_principal_id:'founder-test',due_at:null,is_overdue:false,
+        completion_route:null,
+        audience:'OPERATING',audience_source_revision:2,
+        audience_evidence_ref:workId+':submitted:2',critical_gate:false,
+      }],
+      sources_included:['HR'],
+      summary:{active_count:1,overdue_count:0,source_counts:{HR:1}},
+    }});
+    render(
+      <AuthContext.Provider value={{
+        user:{id:'founder-test',tenantId:'WILSYTENANT-4CD2FZ4O',
+          businessRole:'tenant_owner'},
+        sessionGeneration:42,
+      }}>
+        <MemoryRouter>
+          <MyWorkWorkspace/>
+          <RouteProbe/>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+    await openRow('Founder interview standard');
+    expect(screen.getByRole('region',{name:'Founder interview assessment action'})).toBeTruthy();
+    expect(screen.queryByText('This source does not expose a completion action in the current My Work contract.')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Review and decide in Hiring'}));
+    await waitFor(()=>expect(screen.getByTestId('current-work-route')).toHaveTextContent(
+      '/people/hiring?workspace=interviews&requisitionId='+req+'&planId='+plan));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
   it('shows only navigation for an admitted HR item and no generic action', async () => {
     api.get.mockResolvedValueOnce({ data: {
       ...payload,
@@ -886,7 +930,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
+ * VERSION: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
