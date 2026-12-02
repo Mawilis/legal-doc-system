@@ -1,12 +1,12 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST
+VERSION: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
+CERTIFICATION / UPDATE DATE: 2026-12-02.
+CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
 HISTORICAL CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT explicitly excludes independently IAM-gated Organization approvals from Operations-only My Work HTTP fixture without weakening live source authorization.
 CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST explicitly
            disables independently gated Projects IAM in the Operations-only
@@ -748,8 +748,85 @@ def test_legal_partner_my_work_reads_live_assigned_legal_work_from_replica_set(
     assert payload["authority"]["permits_completion"] is False
 
 
+
+def test_founder_agreement_my_work_is_source_verified_in_isolated_replica_set(
+    mongo_context, monkeypatch: Any,
+) -> None:
+    """Real session/majority proof, with a synthetic Founder designation only."""
+    from tools.eos.api import founder_employment_instruction_router as founder
+    from fastapi import HTTPException
+    client, database = mongo_context
+    actor = PRINCIPAL + "-founder-agreement"
+    link_id = "FAL-" + "A" * 32
+    instruction_id = "FEI-" + "B" * 32
+    execution_id = "EXEC-" + "C" * 32
+    requisition_id = "REQ-" + "D" * 24
+    created_at = datetime.now(timezone.utc)
+    position = database["founder_agreement_test_positions"]
+    requisitions = database["founder_agreement_test_headcount"]
+    links = database["founder_agreement_test_links"]
+    instructions = database["founder_agreement_test_instructions"]
+    events = database["founder_agreement_test_events"]
+    position.insert_one({
+        "tenant_id": TENANT, "record_id": "POS-SENIOR-ARCHITECT",
+        "kind": "POSITION", "name": "Senior Architect", "status": "APPROVED",
+        "revision": 3, "capacity": 1, "department_id": "DEP-OPERATIONS",
+        "effective_from": "2026-01-01",
+    })
+    requisitions.insert_one({
+        "tenant_id": TENANT, "requisition_id": requisition_id,
+        "status": "APPROVED", "revision": 4,
+        "position_title": "Senior Architect", "headcount": 1,
+        "department_id": "DEP-OPERATIONS",
+    })
+    links.insert_one({
+        "tenant_id": TENANT, "principal_id": actor, "link_id": link_id,
+        "position_id": "POS-SENIOR-ARCHITECT", "requisition_id": requisition_id,
+        "position_revision": 3, "requisition_revision": 4,
+    })
+    instructions.insert_one({
+        "tenant_id": TENANT, "principal_id": actor, "link_id": link_id,
+        "instruction_id": instruction_id, "execution_id": execution_id,
+        "position_id": "POS-SENIOR-ARCHITECT", "requisition_id": requisition_id,
+        "position_revision": 3, "requisition_revision": 4,
+        "created_at": created_at, "revision": 1,
+        "command_fingerprint": "a" * 128,
+        "intended_start_date": "2026-12-10",
+        "status": "PREPARED_AGREEMENT_REQUIRED",
+    })
+    events.insert_one({
+        "tenant_id": TENANT, "instruction_id": instruction_id,
+        "execution_id": execution_id, "link_id": link_id,
+        "revision": 1, "actor_principal_id": actor,
+        "command_fingerprint": "a" * 128,
+        "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+        "occurred_at": created_at,
+    })
+    monkeypatch.setattr(founder, "_sources", lambda: (
+        client, position, requisitions, links, instructions, events,
+    ))
+    monkeypatch.setattr(founder, "_require_canonical_founder_designation",
+                        lambda **kwargs: None)
+    source = founder._project_my_work(tenant_id=TENANT, principal_id=actor)
+    assert source["tenant_id"] == TENANT
+    assert len(source["items"]) == 1
+    assert source["items"][0]["work_item_id"] == (
+        "FOUNDER_AGREEMENT:" + instruction_id + ":EXECUTE"
+    )
+    assert source["items"][0]["revision"] == 1
+    assert source["items"][0]["audience_evidence"]["source_verified"] is True
+    position.update_one({"record_id": "POS-SENIOR-ARCHITECT"}, {"$set": {"revision": 4}})
+    changed = founder._project_my_work(tenant_id=TENANT, principal_id=actor)
+    assert changed["items"][0]["title"] == "Review Senior Architect staffing before agreement"
+    events.delete_one({"tenant_id": TENANT, "instruction_id": instruction_id})
+    with pytest.raises(HTTPException) as exc:
+        founder._project_my_work(tenant_id=TENANT, principal_id=actor)
+    assert exc.value.status_code == 409
+    assert exc.value.detail == "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED"
+
+
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST
+# VERSION: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
