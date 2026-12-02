@@ -1,13 +1,13 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL
+VERSION: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_projection.py
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
-CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
+CERTIFICATION / UPDATE DATE: 2026-12-02
+CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
 HISTORICAL CHANGELOG: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT asserts exact Finance task revision/owner propagation without inventing audience classification.
 HISTORICAL CHANGELOG: v1.2.0-PREDECESSOR-EVIDENCE-CERT verifies
          exact-source predecessor readiness and denial of conflicting counts.
@@ -330,8 +330,59 @@ def test_finance_work_preserves_only_exact_source_revision_and_assignee():
         )
 
 
+
+def test_founder_agreement_work_retains_exact_source_revision_and_identity():
+    fei = "FEI-" + "A" * 32
+    key = "FOUNDER_AGREEMENT:" + fei + ":EXECUTE"
+    task = {
+        "tenant_id": TENANT, "work_item_id": key,
+        "title": "Complete Senior Architect employment agreement",
+        "description": "Separate signing and acceptance required",
+        "kind": "HR_FOUNDER_AGREEMENT_EXECUTION",
+        "status": "PENDING_ACTION", "priority": "HIGH",
+        "revision": 2, "owner_principal_id": PRINCIPAL,
+        "audience_evidence": {
+            "tenant_id": TENANT, "source": "HR",
+            "record_id": key, "source_revision": 2,
+            "audience": "OPERATING",
+            "evidence_ref": "EXEC-opaque:revision:2", "source_verified": True,
+            "critical_gate": False, "critical_gate_evidence_ref": None,
+        },
+    }
+    payload = build_unified_my_work(
+        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+        hr={"tenant_id": TENANT, "items": [task]},
+    )
+    assert len(payload["items"]) == 1
+    row = payload["items"][0]
+    assert row["source_key"] == "HR:" + key
+    assert row["revision"] == 2
+    assert row["owner_principal_id"] == PRINCIPAL
+    assert row["kind"] == "HR_FOUNDER_AGREEMENT_EXECUTION"
+    assert row["audience"] == "OPERATING"
+    assert row["audience_source_revision"] == 2
+    for bad in (
+        {**task, "owner_principal_id": "foreign"},
+        {**task, "revision": 0},
+        {**task, "work_item_id": "FOUNDER_AGREEMENT:FEI-INVALID:EXECUTE"},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR_FOUNDER_AGREEMENT_SOURCE_IDENTITY_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+                hr={"tenant_id": TENANT, "items": [bad]},
+            )
+    stale = {**task, "revision": 3}
+    with pytest.raises(UnifiedMyWorkProjectionError,
+                       match="WORK_AUDIENCE_REVISION_MISMATCH"):
+        build_unified_my_work(
+            tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+            hr={"tenant_id": TENANT, "items": [stale]},
+        )
+
+
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL
+# VERSION: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
