@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.16.2-HR21-ELIGIBLE-PLAN-CHOICE
+ * VERSION: v1.17.0-HR21-WILSY-FOUNDER-DECISION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.16.2-HR21-ELIGIBLE-PLAN-CHOICE selects the first independently reviewable submitted plan before any self-submitted blocker when both are present.\n * HISTORICAL CHANGELOG: v1.16.1-HR21-REVIEW-HANDOFF-JSX-CLOSURE closes conditional review-button JSX and restores compiled interview operations.\n * HISTORICAL CHANGELOG: v1.16.0-HR21-INDEPENDENT-REVIEW-BLOCKER-ROUTING makes same-principal submitted plans explicit independent-review dependencies rather than actionable Director decisions, preserving source-bound review and no bypass.
+ * CHANGELOG: v1.17.0-HR21-WILSY-FOUNDER-DECISION gives exact WILSY Founder an explicit risk-acknowledged same-principal decision path with evidence review and exact EOS provenance/readback, leaving paying tenants under independent checker.
+ * HISTORICAL CHANGELOG: v1.16.2-HR21-ELIGIBLE-PLAN-CHOICE selects the first independently reviewable submitted plan before any self-submitted blocker when both are present.\n * HISTORICAL CHANGELOG: v1.16.1-HR21-REVIEW-HANDOFF-JSX-CLOSURE closes conditional review-button JSX and restores compiled interview operations.\n * HISTORICAL CHANGELOG: v1.16.0-HR21-INDEPENDENT-REVIEW-BLOCKER-ROUTING makes same-principal submitted plans explicit independent-review dependencies rather than actionable Director decisions, preserving source-bound review and no bypass.
  * HISTORICAL CHANGELOG: v1.15.1-HR21-SAME-PRINCIPAL-CAPACITY-EXPLANATION explains that different HR capacities under one authenticated principal remain the same maker/checker identity, and guides source identity investigation without bypassing EOS.\n * HISTORICAL CHANGELOG: v1.15.0-HR21-DIRECTOR-REVIEW-EVIDENCE-FIRST expands submitted criteria for Director review, explains checker denial and places decisions after evidence without granting permissions.\n * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-REASON-LENGTH-BOUND bounds the role-aware reason strings within the existing 120-character EOS decision reason contract without changing the API.
@@ -109,6 +110,7 @@ export default function HrInterviewPlanWorkbench({
   const [expanded,setExpanded]=useState(false);
   const [selected,setSelected]=useState('');
   const [reviewedEvidence,setReviewedEvidence]=useState(false);
+  const [founderRiskAccepted,setFounderRiskAccepted]=useState(false);
   const [criteria,setCriteria]=useState(emptyCriteria);
   const [templateNotice,setTemplateNotice]=useState('');
   const [templateId,setTemplateId]=useState('general');
@@ -121,6 +123,7 @@ export default function HrInterviewPlanWorkbench({
   const approved=approvedRoles.filter(row=>row?.id&&row?.status==='APPROVED');
   const isMaker=capacity==='tenant_hr_manager';
   const isChecker=capacity==='tenant_hr_director';
+  const isWilsyFounderScope=tenantId==='WILSYTENANT-4CD2FZ4O'&&isChecker;
   const role=approved.find(row=>row.id===roleId);
   const current=plans.find(row=>row.plan_id===selected);
   const approvedPlans=plans.filter(row=>row.status==='APPROVED');
@@ -146,7 +149,7 @@ export default function HrInterviewPlanWorkbench({
     fence.current+=1;
     setRoleId('');
     setPlans([]);
-    setSelected('');setReviewedEvidence(false);
+    setSelected('');setReviewedEvidence(false);setFounderRiskAccepted(false);
     setDecisionReason('');setReasonMode('');
     setStatus('SELECT_ROLE');
     setExpanded(false);
@@ -193,7 +196,7 @@ export default function HrInterviewPlanWorkbench({
       if(requestedRole===roleId && requestedPlan &&
         rows.some(plan=>plan.plan_id===requestedPlan && plan.status==='SUBMITTED')) {
         setSelected(requestedPlan);
-        setReviewedEvidence(false);
+        setReviewedEvidence(false);setFounderRiskAccepted(false);
       }
       setStatus('VERIFIED');
     }).catch(error=>{
@@ -293,6 +296,44 @@ export default function HrInterviewPlanWorkbench({
     }catch(error){
       if(generation===fence.current)setMessage(
         error?.response?.data?.detail||error?.message||'Plan decision not recorded.',
+      );
+    }finally{if(generation===fence.current)setBusy(false);}
+  };
+
+  const founderTransition=async(row,actionName)=>{
+    if(busy||status!=='VERIFIED'||!isWilsyFounderScope
+      ||row.status!=='SUBMITTED'||row.created_by_principal_id!==principalId
+      ||!reviewedEvidence||!founderRiskAccepted||decisionReason.trim().length<12)return;
+    const generation=fence.current;
+    setBusy(true);setMessage('');
+    try{
+      if(!operationKey.current)operationKey.current=crypto.randomUUID();
+      const saved=await hrService.decideWilsyFounderInterviewPlan(
+        roleId,row.plan_id,{
+          expected_revision:row.revision,action:actionName,
+          reason_code:decisionReason.trim(),
+          reviewed_evidence:true,accepts_self_review_risk:true,
+        },tenantId,operationKey.current);
+      if(generation!==fence.current)return;
+      const rows=await refresh();
+      if(generation!==fence.current)return;
+      const expected=actionName==='APPROVE'?'APPROVED':'REJECTED';
+      if(!rows?.some(source=>source.plan_id===row.plan_id
+        &&source.revision===saved.revision &&source.status===expected
+        &&source.rubric_fingerprint===row.rubric_fingerprint
+        &&source.decision_control_mode==='FOUNDER_COMPENSATING_CONTROL'
+        &&source.control_risk_acknowledged===true
+        &&source.decided_by_principal_id===principalId)){
+        throw new Error('Founder decision custody readback did not match EOS.');
+      }
+      setDecisionReason('');setReviewedEvidence(false);
+      setFounderRiskAccepted(false);operationKey.current=null;
+      setMessage(expected==='APPROVED'
+        ? 'Founder decision verified in EOS. Assessment approved; scheduling may proceed.'
+        : 'Founder rejection verified in EOS. Prepare a corrected assessment standard.');
+    }catch(error){
+      if(generation===fence.current)setMessage(
+        error?.response?.data?.detail||error?.message||'Founder decision not admitted by EOS.',
       );
     }finally{if(generation===fence.current)setBusy(false);}
   };
@@ -405,26 +446,30 @@ export default function HrInterviewPlanWorkbench({
             {isChecker
               ? independentlyReviewable.length>0
                 ? 'Your next action · Review submitted interview standard'
-                : 'Independent reviewer required · Creator identity conflict'
+                : isWilsyFounderScope
+                  ? 'Founder decision · Explicit control-risk acknowledgement'
+                  : 'Independent reviewer required · Creator identity conflict'
               : 'Next action · Independent HR Director approval'}
           </strong>
           <span style={{fontSize:13,color:'#334155',WebkitTextFillColor:'#334155'}}>
             {isChecker
               ? independentlyReviewable.length>0
                 ? 'Review the job-related criteria, then record an evidence-based decision. EOS verifies the independent principal.'
-                : 'The plan creator and current Director share one authenticated principal. Switching capacities does not satisfy independent review. A different authorized HR Director identity is required.'
+                : isWilsyFounderScope
+                  ? 'WILSY Founder may accept the documented self-review risk and decide, provided EOS verifies active Owner IAM and the institutional Founder designation. No approval is automatic.'
+                  : 'The plan creator and current Director share one authenticated principal. Switching capacities does not satisfy independent review. A different authorized HR Director identity is required.'
               : 'The HR Manager submission is complete. An independently authorized HR Director must decide before booking.'}
           </span>
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
           <span className="wilsyHandoffPending" style={{padding:'6px 10px',
             background:'#ede9fe',color:'#5b21b6',WebkitTextFillColor:'#5b21b6',
-            borderRadius:999,fontWeight:750,fontSize:12}}>{isChecker&&independentlyReviewable.length===0?'Independent review needed':'Awaiting decision'} · {submittedPlans.length}</span>
+            borderRadius:999,fontWeight:750,fontSize:12}}>{isChecker&&independentlyReviewable.length===0?(isWilsyFounderScope?'Founder decision required':'Independent review needed'):'Awaiting decision'} · {submittedPlans.length}</span>
           {isChecker&&<button type="button" style={{...action,background:'#ede9fe',
             color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}
-            onClick={()=>{setSelected((independentlyReviewable[0]||submittedPlans[0]).plan_id);setReviewedEvidence(false);setDecisionReason('');
+            onClick={()=>{setSelected((independentlyReviewable[0]||submittedPlans[0]).plan_id);setReviewedEvidence(false);setFounderRiskAccepted(false);setDecisionReason('');
               setReasonMode('');operationKey.current=null;}}>
-            {independentlyReviewable.length>0?'Review and decide':'Inspect submitted evidence'}
+            {independentlyReviewable.length>0?'Review and decide':isWilsyFounderScope?'Review and decide as Founder':'Inspect submitted evidence'}
           </button>}
           <button type="button" style={action} disabled={busy}
             onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>
@@ -559,7 +604,7 @@ export default function HrInterviewPlanWorkbench({
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" style={action} onClick={()=>{
               setSelected(v=>v===row.plan_id?'':row.plan_id);
-              setReviewedEvidence(false);
+              setReviewedEvidence(false);setFounderRiskAccepted(false);
               setDecisionReason('');setReasonMode('');operationKey.current=null;
             }}>
               {selected===row.plan_id?'Close plan':'Open plan actions'}
@@ -595,7 +640,7 @@ export default function HrInterviewPlanWorkbench({
                 </div>)}
               </div>
             </details>
-            {row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id===principalId&&
+            {row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id===principalId&&!isWilsyFounderScope&&
               <p role="status" className="wilsyPlanCheckerBlocked"
                 style={{margin:0,padding:'10px 12px',background:'#fff1f2',
                   border:'1px solid #fecdd3',borderRadius:8,fontSize:13,
@@ -608,6 +653,60 @@ export default function HrInterviewPlanWorkbench({
                 The existing plan remains submitted; do not recreate it or switch
                 capacity to attempt self-approval.
               </p>}
+            {row.status==='SUBMITTED'&&isWilsyFounderScope&&row.created_by_principal_id===principalId&&
+              <div role="region" aria-label="WILSY Founder decision"
+                style={{display:'grid',gap:11,padding:14,background:'#eff6ff',
+                  border:'1px solid #93c5fd',borderRadius:9}}>
+                <strong style={{fontSize:14,color:'#173451',WebkitTextFillColor:'#173451'}}>
+                  WILSY · Founder assessment decision
+                </strong>
+                <span style={{fontSize:12,color:'#334155',WebkitTextFillColor:'#334155'}}>
+                  You created this standard under HR Manager capacity. WILSY's sole-Founder
+                  governance permits an explicit Owner-authorized decision only after you
+                  accept the self-review risk. EOS verifies your active institutional
+                  Founder designation and separate Owner IAM permission and writes the
+                  control mode into the immutable revision receipt. Paying tenants retain
+                  independent approval.
+                </span>
+                <label style={{display:'flex',gap:8,alignItems:'flex-start',color:ink,fontSize:12}}>
+                  <input type="checkbox" checked={reviewedEvidence}
+                    onChange={e=>setReviewedEvidence(e.target.checked)}
+                    aria-label="I reviewed the Founder assessment evidence"
+                    style={{marginTop:3,accentColor:'#173c70'}}/>
+                  I reviewed all four questions, weights, anchors and approved requisition evidence.
+                </label>
+                <label style={{display:'flex',gap:8,alignItems:'flex-start',color:ink,fontSize:12}}>
+                  <input type="checkbox" checked={founderRiskAccepted}
+                    onChange={e=>{setFounderRiskAccepted(e.target.checked);operationKey.current=null;}}
+                    aria-label="I accept Founder self-review control risk"
+                    style={{marginTop:3,accentColor:'#173c70'}}/>
+                  I accept and authorize the documented segregation-of-duties risk
+                  for this assessment as WILSY's Founder. Record my decision and
+                  preserve the evidence for audit.
+                </label>
+                <label style={{display:'grid',gap:5,fontSize:12,fontWeight:650,color:ink}}>
+                  Founder decision
+                  <select style={control} value={decisionAction}
+                    onChange={e=>{setDecisionAction(e.target.value);operationKey.current=null;}}>
+                    <option value="APPROVE">Approve assessment</option>
+                    <option value="REJECT">Reject assessment</option>
+                  </select>
+                </label>
+                <label style={{display:'grid',gap:5,fontSize:12,fontWeight:650,color:ink}}>
+                  Evidence-based Founder reason (minimum 12 characters)
+                  <textarea aria-label="Founder decision reason" style={control}
+                    value={decisionReason} maxLength={120} rows={2}
+                    placeholder="Record the assessment evidence and your business decision"
+                    onChange={e=>{setDecisionReason(e.target.value);operationKey.current=null;}}/>
+                </label>
+                <button type="button" className="wilsyPlanFounderAction"
+                  style={{...action,background:'#173c70',color:'#fff',
+                    WebkitTextFillColor:'#fff',justifySelf:'start'}}
+                  disabled={busy||!reviewedEvidence||!founderRiskAccepted||decisionReason.trim().length<12}
+                  onClick={()=>{void founderTransition(row,decisionAction);}}>
+                  {busy?'Recording…':'Record Founder decision in EOS'}
+                </button>
+              </div>}
             {row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id!==principalId&&
               <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,
                 fontWeight:650,color:ink}}>
@@ -710,7 +809,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.16.2-HR21-ELIGIBLE-PLAN-CHOICE
+ * VERSION: v1.17.0-HR21-WILSY-FOUNDER-DECISION
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
