@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.8.0-HR21-FOUNDER-ASSESSMENT-WORK-DESTINATION
+ * VERSION: v1.8.1-HR21-FOUNDER-GLOBAL-WORK-ROUTING
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.8.0-HR21-FOUNDER-ASSESSMENT-WORK-DESTINATION validates only exact WILSY Founder plan tasks and routes their source-issued plan/requisition identity to the governed Hiring review without granting decision rights.
+ * CHANGELOG: v1.8.1-HR21-FOUNDER-GLOBAL-WORK-ROUTING opens source-verified Founder interview plan tasks directly in Hiring from global Daily Attention and work calendar, avoiding the generic My Work dead-end.
+ * HISTORICAL CHANGELOG: v1.8.0-HR21-FOUNDER-ASSESSMENT-WORK-DESTINATION validates only exact WILSY Founder plan tasks and routes their source-issued plan/requisition identity to the governed Hiring review without granting decision rights.
 HISTORICAL CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
  * HISTORICAL CHANGELOG: v1.6.0-HR03-APPROVAL-DESTINATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
  * CHANGELOG: v1.4.1-READINESS-VERSION-SKEW-FAIL-SAFE accepts
@@ -313,6 +314,14 @@ export function resolveUnifiedWorkRoute(item) {
       state: { focusWorkItem: item.source_key } };
   }
   const destination = resolveUnifiedWorkDestination(item);
+  if (destination.kind === 'HR_FOUNDER_INTERVIEW_PLAN') {
+    const query=new URLSearchParams({
+      workspace:'interviews',
+      requisitionId:destination.locator.requisition_id,
+      planId:destination.locator.plan_id,
+    });
+    return {pathname:'/people/hiring',search:'?'+query.toString(),state:null};
+  }
   if (destination.kind === 'PROJECTS_TASK') {
     const query = new URLSearchParams({
       section: 'projects', project: destination.locator.project_id,
@@ -329,7 +338,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.8.0-HR21-FOUNDER-ASSESSMENT-WORK-DESTINATION
+ * VERSION: v1.8.1-HR21-FOUNDER-GLOBAL-WORK-ROUTING
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
