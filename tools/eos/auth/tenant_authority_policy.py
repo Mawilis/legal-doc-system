@@ -256,7 +256,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY"
+VERSION = "v1.75.0-WILSY-FOUNDER-PLAN-COMPENSATING-CONTROL"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
