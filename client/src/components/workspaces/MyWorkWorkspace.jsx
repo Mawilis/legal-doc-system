@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.48.0-HR21-FOUNDER-PLAN-WORK-HANDOFF
+ * VERSION: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.48.0-HR21-FOUNDER-PLAN-WORK-HANDOFF sends EOS-admitted Founder interview-standard My Work tasks to the exact role/plan in Hiring and never duplicates the protected Founder command.
+ * CHANGELOG: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL replaces the dead-end generic completion message on Founder interview assessment tasks with a source-reverified actionable review handoff and accessible contrast, without browser-side decision power.
+ * HISTORICAL CHANGELOG: v1.48.0-HR21-FOUNDER-PLAN-WORK-HANDOFF sends EOS-admitted Founder interview-standard My Work tasks to the exact role/plan in Hiring and never duplicates the protected Founder command.
 HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
  * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
@@ -1238,6 +1239,30 @@ export default function MyWorkWorkspace(props = {}) {
               )}
 
               {selectedItem.source === 'HR'
+                && selectedItem.kind === 'HR_FOUNDER_INTERVIEW_PLAN_DECISION'
+                && <section aria-label="Founder interview assessment action"
+                  className="rounded-lg border border-blue-300 bg-blue-50 p-4 text-slate-900">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-950">Review Founder interview standard</h3>
+                      <p className="mt-1 text-sm text-slate-800">
+                        Submitted revision {selectedItem.revision}. Inspect the four scored
+                        competencies, acknowledge the Founder control risk and record your
+                        decision in the protected EOS Hiring workflow.
+                      </p>
+                    </div>
+                    <button type="button"
+                      className="min-h-11 rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900"
+                      onClick={() => openSourceOwnedWork(selectedItem)}>
+                      Review and decide in Hiring
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs font-medium text-slate-700">
+                    My Work cannot approve the plan directly. EOS verifies active Owner IAM,
+                    the WILSY Founder designation and the exact source revision before recording anything.
+                  </p>
+                </section>}
+              {selectedItem.source === 'HR'
                 && selectedItem.kind === 'HR_INTERVIEW_TASK'
                 && /^INTERVIEW:(ATTENDANCE|SCORECARD|RECOMMEND|SELECTION):IVS-[A-F0-9]{32}:[A-Za-z0-9._:-]+$/.test(selectedItem.work_item_id)
                 && <section aria-label="Interview task action" className="rounded-lg border border-sky-200 bg-sky-50 p-3">
@@ -1308,8 +1333,8 @@ export default function MyWorkWorkspace(props = {}) {
                     aria-label="Completion note" maxLength={1000} rows={3}
                     className="min-h-24 resize-y rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white outline-none focus:border-amber-300" />
                 </label>
-              ) : (
-                <p className="border-t border-white/10 pt-4 text-xs text-slate-400">This source does not expose a completion action in the current My Work contract.</p>
+              ) : selectedItem.kind === 'HR_FOUNDER_INTERVIEW_PLAN_DECISION' ? null : (
+                <p className="border-t border-white/10 pt-4 text-xs text-slate-600">This source does not expose a completion action in the current My Work contract.</p>
               )}
 
               {actionError && <div role="alert" className="rounded-lg border border-rose-400/25 bg-rose-950/20 px-3 py-2 text-sm text-rose-200">EOS did not confirm completion: {actionError}. The work remains in the last verified queue until a fresh projection confirms its state.</div>}
@@ -1848,7 +1873,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.48.0-HR21-FOUNDER-PLAN-WORK-HANDOFF
+ * VERSION: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
