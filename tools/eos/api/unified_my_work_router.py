@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.12.0-FOUNDER-AGREEMENT-SOURCE-PARITY
+VERSION: v1.13.0-FOUNDER-AGREEMENT-FINANCE-MY-WORK
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,7 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.12.0-FOUNDER-AGREEMENT-SOURCE-PARITY admits Founder agreement work only after exact canonical Owner Organization plus Headcount read and decision IAM, then reads the source-owned FEI projection without duplicate browser truth.\nHISTORICAL CHANGELOG: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY preserves existing direct-call My Work tests by normalizing only unresolved optional interview dependency descriptors to absent, without weakening explicit IAM contexts.\nHISTORICAL CHANGELOG: v1.10.0-HR19-INTERVIEW-PRODUCTIVE-WORK projects independently IAM-authorized exact-principal panel attendance, reviewer scorecards and HR Director selection into unified My Work from source-owned transactional interview records.\nHISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
+CHANGELOG: v1.13.0-FOUNDER-AGREEMENT-FINANCE-MY-WORK composes a separate source-owned HR23 Finance queue only under existing Finance Controller IAM, alongside HR18 review tasks.\nHISTORICAL CHANGELOG: v1.12.0-FOUNDER-AGREEMENT-SOURCE-PARITY admits Founder agreement work only after exact canonical Owner Organization plus Headcount read and decision IAM, then reads the source-owned FEI projection without duplicate browser truth.\nHISTORICAL CHANGELOG: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY preserves existing direct-call My Work tests by normalizing only unresolved optional interview dependency descriptors to absent, without weakening explicit IAM contexts.\nHISTORICAL CHANGELOG: v1.10.0-HR19-INTERVIEW-PRODUCTIVE-WORK projects independently IAM-authorized exact-principal panel attendance, reviewer scorecards and HR Director selection into unified My Work from source-owned transactional interview records.\nHISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
 HISTORICAL CHANGELOG: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK adds only separately IAM-admitted, verified source-graph approval rows to existing HR My Work; no independent command or fabricated assignee edge.
 CHANGELOG: v1.7.0-EXACT-PROJECT-ATTENTION-ADMISSION admits Project work only
            through independent participant:read IAM and one EOS source-owned
@@ -101,6 +101,7 @@ from tools.eos.api import headcount_requisition_router as headcount_source
 from tools.eos.api import hiring_lifecycle_router as hiring_source
 from tools.eos.api import offer_finance_router as finance_source
 from tools.eos.api import founder_employment_instruction_router as founder_agreement_source
+from tools.eos.api import founder_employment_agreement_router as founder_agreement_dossier_source
 from tools.eos.saas.hr.interview_my_work_projection import project_interview_my_work, InterviewMyWorkError
 from tools.eos.api import hr_approval_work_graph as approval_graph_source
 from tools.eos.kernel.db import get_database, get_client
@@ -482,6 +483,11 @@ def _read_hr(
                 "revision": row["revision"],
                 "owner_principal_id": principal_id,
             })
+        if tenant_id == founder_agreement_dossier_source.TENANT:
+            agreement_tasks = founder_agreement_dossier_source._project_finance_my_work(
+                tenant_id=tenant_id, principal_id=principal_id,
+            )
+            items.extend(_safe_hr_items(agreement_tasks, tenant_id=tenant_id))
     if interview_read is not None:
         admitted = True
         for context in (interview_read, interview_review, interview_selection):
@@ -777,7 +783,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.12.0-FOUNDER-AGREEMENT-SOURCE-PARITY
+# VERSION: v1.13.0-FOUNDER-AGREEMENT-FINANCE-MY-WORK
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
