@@ -1,6 +1,6 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY
-CHANGELOG: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY validates exact FEI task identity, source principal and revision and forwards that revision to My Work without permitting completion authority.\nHISTORICAL CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
+VERSION: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY
+CHANGELOG: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY classifies source audience evidence failures as structured projection denials before My Work responds; never leaks raw unhandled policy errors.\nHISTORICAL CHANGELOG: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY validates exact FEI task identity, source principal and revision and forwards that revision to My Work without permitting completion authority.\nHISTORICAL CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
 HISTORICAL CHANGELOG: v1.10.1-HR18-SOVEREIGN-CHANGELOG-CORRECTION repairs historical version attribution without changing HR Finance source revision semantics.
 HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-WORK-REVISION-CUSTODY forwards only exact HR Finance task revision and principal ownership from the authenticated source, without exposing compensation or granting decision authority.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION carries only exact EOS-attested approval IDs through My Work for governed destination routing.
@@ -56,9 +56,9 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Iterable, Mapping
 
-from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience
+from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY"
+VERSION = "v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
@@ -252,12 +252,15 @@ def build_unified_my_work(
             if priority not in _PRIORITY:
                 raise UnifiedMyWorkProjectionError("SOURCE_PRIORITY_INVALID")
             due_at = _instant(raw.get("due_at"), "SOURCE_DUE_AT_INVALID")
-            classification = evaluate_work_audience(
-                tenant_id=tenant_id, source=source, record_id=item_id,
-                source_revision=(raw.get("revision")
-                                 if raw.get("audience_evidence") is not None else None),
-                evidence=raw.get("audience_evidence"),
-            )
+            try:
+                classification = evaluate_work_audience(
+                    tenant_id=tenant_id, source=source, record_id=item_id,
+                    source_revision=(raw.get("revision")
+                                     if raw.get("audience_evidence") is not None else None),
+                    evidence=raw.get("audience_evidence"),
+                )
+            except WorkAudiencePolicyError as error:
+                raise UnifiedMyWorkProjectionError(error.code) from error
             key = (source, item_id)
             candidate = {
                 "source": source,
@@ -358,7 +361,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY
+# VERSION: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
