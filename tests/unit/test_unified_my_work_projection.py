@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY
+VERSION: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
+CHANGELOG: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY verifies exact Finance Controller dossier task ID, reviewer principal and revision, including cross-principal rejection.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
 HISTORICAL CHANGELOG: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT asserts exact Finance task revision/owner propagation without inventing audience classification.
 HISTORICAL CHANGELOG: v1.2.0-PREDECESSOR-EVIDENCE-CERT verifies
          exact-source predecessor readiness and denial of conflicting counts.
@@ -381,8 +381,37 @@ def test_founder_agreement_work_retains_exact_source_revision_and_identity():
         )
 
 
+
+def test_founder_agreement_finance_queue_preserves_exact_controller_and_revision():
+    id = "FOUNDER_AGREEMENT_FINANCE:FAG-" + "B" * 32 + ":REVIEW"
+    row = {
+        "tenant_id": TENANT, "work_item_id": id, "kind": "HR_FOUNDER_AGREEMENT_FINANCE_REVIEW",
+        "title": "Review Senior Architect agreement compensation",
+        "status": "PENDING_ACTION", "priority": "HIGH",
+        "revision": 4, "owner_principal_id": PRINCIPAL,
+    }
+    data = build_unified_my_work(
+        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+        hr={"tenant_id": TENANT, "items": [row]},
+    )
+    assert data["items"][0]["source_key"] == "HR:" + id
+    assert data["items"][0]["revision"] == 4
+    assert data["items"][0]["owner_principal_id"] == PRINCIPAL
+    for invalid in (
+        {**row, "owner_principal_id": "other-controller"},
+        {**row, "revision": 0},
+        {**row, "work_item_id": "FOUNDER_AGREEMENT_FINANCE:FAG-INVALID:REVIEW"},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR23_FINANCE_WORK_IDENTITY_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+                hr={"tenant_id": TENANT, "items": [invalid]},
+            )
+
+
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY
+# VERSION: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
