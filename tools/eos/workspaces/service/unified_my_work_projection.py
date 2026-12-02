@@ -58,7 +58,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience
 
-VERSION = "v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE"
+VERSION = "v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
