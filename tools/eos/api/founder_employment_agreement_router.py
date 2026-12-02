@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Employment Agreement Dossier Authority
-VERSION: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT
+VERSION: v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW
 AUTHORITY: Python EOS exact Founder Owner Organization and Headcount decisions.
 EPITOME: Persist and revalidate a versioned South African employment agreement
 draft dossier against an existing FEI instruction; never claim an executed contract.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder HR17 instruction, HR18 Finance, HR Document
 custody, legal template authority and independent signing/employee admission.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT validates every immutable dossier revision and previous-revision link before projecting draft or Finance truth.\nHISTORICAL CHANGELOG: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY exposes one source-owned exact FEI-to-dossier readback for Headquarters with current instruction and audit verification; no duplicate case or fabricated execution.\nHISTORICAL CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
+CHANGELOG: v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW binds an independent Finance Controller's source-approved policy, exact allocation and salary band to a revisioned draft; no FTE/budget reservation, document execution or employee state is inferred.\nHISTORICAL CHANGELOG: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT validates every immutable dossier revision and previous-revision link before projecting draft or Finance truth.\nHISTORICAL CHANGELOG: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY exposes one source-owned exact FEI-to-dossier readback for Headquarters with current instruction and audit verification; no duplicate case or fabricated execution.\nHISTORICAL CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
 revision audit, compare-and-swap edits and explicit external verification gates.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; ECTA section 13.
 SECURITY / PRIVACY POSTURE: Stores no private identity numbers, contract bytes,
@@ -23,6 +23,7 @@ from hashlib import sha3_512
 import json
 import re
 from uuid import uuid4
+from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -34,11 +35,12 @@ from pymongo.write_concern import WriteConcern
 from tools.eos.api import founder_employment_instruction_router as instructions_source
 from tools.eos.api import founder_appointment_link_router as link_source
 from tools.eos.api import offer_finance_router as finance_source
+from tools.eos.saas.hr.offer_finance_commitments import annual_employer_cost, OfferFundingConflict
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT"
+VERSION = "v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW"
 TENANT = instructions_source.TENANT
 DOSSIERS = "founder_employment_agreement_dossiers"
 EVENTS = "founder_employment_agreement_dossier_events"
@@ -85,6 +87,15 @@ class AgreementDraftRevision(BaseModel):
     particulars: AgreementParticulars
     founder_acknowledged: bool
     reason: str = Field(min_length=30, max_length=1500)
+
+
+class AgreementFinanceReview(BaseModel):
+    """Independently reviewed compensation proposal, no budget reservation."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    expected_revision: int = Field(strict=True, ge=1)
+    expected_allocation_revision: int = Field(strict=True, ge=2)
+    gross_compensation_minor: int = Field(strict=True, gt=0, le=10**14)
+    reason: str = Field(min_length=30, max_length=2000)
 
 
 def _sources():
@@ -182,9 +193,10 @@ def _check_event(row, events, session):
             "tenant_id": TENANT, "dossier_id": row["dossier_id"],
             "revision": revision, "instruction_id": row["instruction_id"],
         }, session=session)
-        if (event is None or event.get("event_type") !=
-                ("FOUNDER_AGREEMENT_DRAFT_RECORDED" if revision == 1
-                 else "FOUNDER_AGREEMENT_DRAFT_REVISED")
+        if (event is None or event.get("event_type") not in
+                ("FOUNDER_AGREEMENT_DRAFT_RECORDED",) if revision == 1
+                else ("FOUNDER_AGREEMENT_DRAFT_REVISED",
+                      "FOUNDER_AGREEMENT_FINANCE_TERMS_REVIEWED")
                 or event.get("previous_revision") != (revision - 1 if revision > 1 else None)
                 or not re.fullmatch(r"[a-f0-9]{128}", event.get("content_sha3_512", ""))
                 or event.get("event_id") is None):
@@ -208,6 +220,8 @@ def _public(row):
         "created_at": row["created_at"].isoformat(),
         "updated_at": row["updated_at"].isoformat(),
         "legal_template_approved": False, "compensation_authorized": False,
+        "finance_terms_review_recorded": row.get("finance_review") is not None,
+        "finance_reserved": False,
         "employer_signature_verified": False, "employee_identity_verified": False,
         "employee_signature_verified": False, "document_custody_verified": False,
         "agreement_executed": False, "employee_admitted": False, "iam_granted": False,
@@ -388,7 +402,8 @@ def revise_dossier(
             "dossier_id": dossier_id, "revision": row["revision"],
             "content_sha3_512": row["content_sha3_512"],
         }, {"$set": {"particulars": particulars, "content_sha3_512": digest,
-                     "updated_at": now, "revision": row["revision"] + 1}}, session=session)
+                     "updated_at": now, "revision": row["revision"] + 1,
+                     "finance_review": None}}, session=session)
         if changed.modified_count != 1:
             raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_CONCURRENT_CHANGE")
         events.insert_one({
@@ -401,11 +416,136 @@ def revise_dossier(
             "content_sha3_512": digest, "occurred_at": now,
         }, session=session)
         row.update({"particulars": particulars, "content_sha3_512": digest,
-                    "revision": row["revision"] + 1, "updated_at": now})
+                    "revision": row["revision"] + 1, "updated_at": now,
+                    "finance_review": None})
         return _public(row)
     return {"schema": "WILSY-FOUNDER-AGREEMENT-DOSSIER/V1",
             "tenant_id": TENANT, "record": _run(client, revise)}
 
+
+
+
+@router.post("/drafts/{dossier_id}/finance-review")
+def review_compensation(
+    dossier_id: str, command: AgreementFinanceReview,
+    context: TenantAuthorizationContext = Depends(finance_source._FINANCE_REVIEW),
+):
+    """Record an independent, source-calculated compensation review.
+
+    The approval is NOT a budget reservation or an agreement-execution gate.
+    It cannot mark employment, sign documents, or consume/allocate FTE.
+    """
+    if not _DOSSIER.fullmatch(dossier_id):
+        raise HTTPException(422, "FOUNDER_AGREEMENT_DOSSIER_ID_INVALID")
+    if (context.tenant_id != TENANT
+            or context.decision.business_role != "tenant_offer_finance_controller"
+            or not context.identity.identity_id):
+        raise HTTPException(403, "FOUNDER_AGREEMENT_FINANCE_CAPACITY_REQUIRED")
+    client, dossiers, events = _sources()
+    db = get_database()
+    if db is None:
+        raise HTTPException(503, "FOUNDER_AGREEMENT_FINANCE_SOURCE_UNAVAILABLE")
+    _indexes(dossiers, events)
+
+    def approve(session):
+        row = dossiers.find_one({
+            "tenant_id": TENANT, "dossier_id": dossier_id,
+        }, session=session)
+        if row is None:
+            raise HTTPException(404, "FOUNDER_AGREEMENT_DOSSIER_NOT_FOUND")
+        row = dict(row)
+        if row["principal_id"] == context.identity.identity_id:
+            raise HTTPException(403, "FOUNDER_AGREEMENT_FINANCE_MAKER_CHECKER_DENIED")
+        _instruction(row["principal_id"], row["instruction_id"],
+                     row["instruction_revision"], session)
+        _check_event(row, events, session)
+        if row["revision"] != command.expected_revision:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_REVISION_CHANGED")
+        if row.get("finance_review") is not None:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_FINANCE_ALREADY_REVIEWED")
+        allocation = db[finance_source.ALLOCATIONS].find_one({
+            "tenant_id": TENANT,
+            "allocation_id": row["particulars"]["remuneration_authority_reference"],
+            "requisition_id": row["requisition_id"], "status": "APPROVED",
+        }, session=session)
+        if allocation is None:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_APPROVED_ALLOCATION_REQUIRED")
+        if (allocation.get("policy_version") != row["particulars"]["approved_policy_reference"]
+                or allocation.get("currency") != "ZAR"
+                or allocation.get("revision") != command.expected_allocation_revision
+                or allocation.get("decision_by_principal_id") in (None, row["principal_id"])
+                or type(allocation.get("available_fte")) is not int
+                or allocation["available_fte"] < 1
+                or type(allocation.get("available_minor")) is not int
+                or allocation["available_minor"] <= 0
+                or finance_source._source_time(allocation["valid_until"])
+                    <= datetime.now(timezone.utc)):
+            raise HTTPException(409, "FOUNDER_AGREEMENT_FINANCE_AUTHORITY_NOT_CURRENT")
+        if row["particulars"]["remuneration_period"] != "MONTHLY":
+            raise HTTPException(409, "FOUNDER_AGREEMENT_FINANCE_FREQUENCY_UNSUPPORTED")
+        policy = allocation.get("compensation_policy")
+        if not isinstance(policy, dict):
+            raise HTTPException(409, "FOUNDER_AGREEMENT_COMPENSATION_POLICY_REQUIRED")
+        try:
+            annual_base, annual_cost = annual_employer_cost(
+                SimpleNamespace(pay_frequency="MONTHLY",
+                                gross_compensation_minor=command.gross_compensation_minor),
+                policy,
+            )
+        except OfferFundingConflict as error:
+            raise HTTPException(409, error.code) from error
+        if (annual_base < policy.get("base_annual_min_minor", -1)
+                or annual_base > policy.get("base_annual_max_minor", -1)
+                or annual_cost > allocation["available_minor"]):
+            raise HTTPException(409, "FOUNDER_AGREEMENT_COMPENSATION_OUTSIDE_APPROVED_POLICY")
+        now = datetime.now(timezone.utc)
+        review = {
+            "allocation_id": allocation["allocation_id"],
+            "allocation_revision": allocation["revision"],
+            "policy_version": allocation["policy_version"],
+            "gross_monthly_minor": command.gross_compensation_minor,
+            "annual_base_minor": annual_base, "annual_employer_cost_minor": annual_cost,
+            "reviewer_principal_id": context.identity.identity_id,
+            "reviewed_at": now,
+            "reason_sha3_512": _digest({"reason": command.reason}),
+            "state": "REVIEWED_NOT_RESERVED",
+        }
+        changed = dossiers.update_one({
+            "tenant_id": TENANT, "dossier_id": dossier_id,
+            "revision": row["revision"], "content_sha3_512": row["content_sha3_512"],
+        }, {"$set": {"finance_review": review, "revision": row["revision"] + 1,
+                     "updated_at": now}}, session=session)
+        if changed.modified_count != 1:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_CONCURRENT_FINANCE_REVIEW")
+        events.insert_one({
+            "tenant_id": TENANT, "dossier_id": dossier_id,
+            "instruction_id": row["instruction_id"],
+            "revision": row["revision"] + 1, "previous_revision": row["revision"],
+            "event_id": "FAGE-" + uuid4().hex.upper(),
+            "event_type": "FOUNDER_AGREEMENT_FINANCE_TERMS_REVIEWED",
+            "actor_principal_id": context.identity.identity_id,
+            "content_sha3_512": row["content_sha3_512"],
+            "finance_review_digest": _digest({
+                "allocation_id": allocation["allocation_id"],
+                "allocation_revision": allocation["revision"],
+                "policy_version": allocation["policy_version"],
+                "annual_base_minor": annual_base,
+                "annual_employer_cost_minor": annual_cost,
+                "reviewer_principal_id": context.identity.identity_id,
+            }),
+            "occurred_at": now,
+        }, session=session)
+        return {"schema": "WILSY-FOUNDER-AGREEMENT-FINANCE-REVIEW/V1",
+                "tenant_id": TENANT, "dossier_id": dossier_id,
+                "dossier_revision": row["revision"] + 1,
+                "allocation_id": allocation["allocation_id"],
+                "allocation_revision": allocation["revision"],
+                "finance_review_recorded": True,
+                "budget_reserved": False, "agreement_executed": False,
+                "employee_admitted": False,
+                "next_action": "INDEPENDENT_LEGAL_REVIEW_AND_BUDGET_RESERVATION"}
+
+    return _run(client, approve)
 
 
 @router.get("/drafts/{dossier_id}/finance-readiness")
@@ -480,7 +620,7 @@ def read_finance_readiness(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_agreement_router.py
-# VERSION: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT
+# VERSION: v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW
 # AUTHORITY BOUNDARY: Preparation only; no legal signature or employment.
 # TENANT POSTURE: Exact canonical Owner and persistent Founder designation.
 # FAIL-CLOSED POSTURE: Deny revision drift, missing audit, unverified sources.
