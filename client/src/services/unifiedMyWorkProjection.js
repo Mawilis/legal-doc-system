@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR
+ * VERSION: v1.8.0-HR21-FOUNDER-ASSESSMENT-WORK-DESTINATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
+ * CHANGELOG: v1.8.0-HR21-FOUNDER-ASSESSMENT-WORK-DESTINATION validates only exact WILSY Founder plan tasks and routes their source-issued plan/requisition identity to the governed Hiring review without granting decision rights.
+HISTORICAL CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
  * HISTORICAL CHANGELOG: v1.6.0-HR03-APPROVAL-DESTINATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
  * CHANGELOG: v1.4.1-READINESS-VERSION-SKEW-FAIL-SAFE accepts
  *            a wholly absent optional readiness extension from older EOS
@@ -167,6 +168,14 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
             ? 'FINANCE:BUDGET:' : 'FINANCE:OFFER:'
         )
       ))
+      || (item.source === 'HR' && item.kind === 'HR_FOUNDER_INTERVIEW_PLAN_DECISION' && (
+        payload.tenant_id !== 'WILSYTENANT-4CD2FZ4O'
+        || item.owner_principal_id !== payload.principal_id
+        || !Number.isSafeInteger(item.revision) || item.revision < 2
+        || item.status !== 'OPEN'
+        || !/^FOUNDER_PLAN:IAP-[A-F0-9]{32}:REQ-[A-F0-9]{24,64}$/.test(item.work_item_id)
+        || item.completion_route != null
+      ))
       || (item.source === 'HR' && item.kind === 'APPROVAL' && (
         !/^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
         || item.work_item_id !== 'approval:' + item.approval_request_id
@@ -250,6 +259,21 @@ export function resolveUnifiedWorkDestination(item) {
     || item.source_key !== item.source + ':' + item.work_item_id) {
     throw new Error('MY_WORK_NAVIGATION_SOURCE_INVALID');
   }
+  if (item.source === 'HR' && item.kind === 'HR_FOUNDER_INTERVIEW_PLAN_DECISION') {
+    const match=/^FOUNDER_PLAN:(IAP-[A-F0-9]{32}):(REQ-[A-F0-9]{24,64})$/
+      .exec(item.work_item_id);
+    if (!match || item.status !== 'OPEN'
+      || !Number.isSafeInteger(item.revision) || item.revision < 2
+      || !Number.isSafeInteger(item.audience_source_revision)
+      || item.audience_source_revision !== item.revision
+      || item.owner_principal_id == null) {
+      throw new Error('MY_WORK_FOUNDER_PLAN_DESTINATION_INVALID');
+    }
+    return {kind:'HR_FOUNDER_INTERVIEW_PLAN',locator:{
+      plan_id:match[1], requisition_id:match[2],
+      workspace:'INTERVIEW_STANDARDS',
+    }};
+  }
   if (item.source === 'HR' && item.kind === 'APPROVAL') {
     if (typeof item.approval_request_id !== 'string'
       || !/^apw_[a-f0-9]{40}$/.test(item.approval_request_id)
@@ -305,7 +329,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR
+ * VERSION: v1.8.0-HR21-FOUNDER-ASSESSMENT-WORK-DESTINATION
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
