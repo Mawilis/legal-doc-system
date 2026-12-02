@@ -1,0 +1,355 @@
+"""TITLE: WILSY OS Founder Employment Agreement Dossier Authority
+VERSION: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER
+AUTHORITY: Python EOS exact Founder Owner Organization and Headcount decisions.
+EPITOME: Persist and revalidate a versioned South African employment agreement
+draft dossier against an existing FEI instruction; never claim an executed contract.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/founder_employment_agreement_router.py
+COLLABORATION / OWNERSHIP: Founder HR17 instruction, HR18 Finance, HR Document
+custody, legal template authority and independent signing/employee admission.
+CERTIFICATION / UPDATE DATE: 2026-12-02
+CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
+revision audit, compare-and-swap edits and explicit external verification gates.
+COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; ECTA section 13.
+SECURITY / PRIVACY POSTURE: Stores no private identity numbers, contract bytes,
+signatures, or remuneration values; unverified references cannot grant authority.
+TENANT BOUNDARY: Canonical WILSY exact Owner, verified Founder and current link.
+AUTHORITY BOUNDARY: Draft only; no legal approval, signing or employee admission.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively; no financial execution.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from hashlib import sha3_512
+import json
+import re
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from pymongo.errors import DuplicateKeyError
+from pymongo.read_concern import ReadConcern
+from pymongo.read_preferences import ReadPreference
+from pymongo.write_concern import WriteConcern
+
+from tools.eos.api import founder_employment_instruction_router as instructions_source
+from tools.eos.api import founder_appointment_link_router as link_source
+from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
+from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
+from tools.eos.kernel.db import get_client, get_database
+
+VERSION = "v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER"
+TENANT = instructions_source.TENANT
+DOSSIERS = "founder_employment_agreement_dossiers"
+EVENTS = "founder_employment_agreement_dossier_events"
+router = APIRouter(prefix="/api/hr/founder/employment-agreements", tags=["Founder employment agreements"])
+_ID = re.compile(r"^FEI-[A-F0-9]{32}$")
+_DOSSIER = re.compile(r"^FAG-[A-F0-9]{32}$")
+
+
+class AgreementParticulars(BaseModel):
+    """BCEA section 29 drafting particulars, not confirmed legal or financial truth."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    employer_legal_name: str = Field(min_length=3, max_length=160)
+    workplace: str = Field(min_length=4, max_length=250)
+    occupation: str = Field(pattern=r"^Senior Architect$")
+    role_description_reference: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{2,127}$")
+    work_days: str = Field(min_length=3, max_length=160)
+    ordinary_hours_per_week: int = Field(strict=True, ge=1, le=60)
+    remuneration_period: str = Field(pattern=r"^(MONTHLY|WEEKLY)$")
+    remuneration_authority_reference: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{2,127}$")
+    approved_policy_reference: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{2,127}$")
+    leave_policy_reference: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{2,127}$")
+    notice_policy_reference: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{2,127}$")
+    deductions_policy_reference: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{2,127}$")
+    legal_template_reference: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{2,127}$")
+    bargaining_council_basis: str = Field(min_length=3, max_length=250)
+    other_documents_reference: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{2,127}$")
+
+
+class AgreementDraftCommand(BaseModel):
+    """Revision-bound candidate employer dossier proposal, not a signature."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    instruction_id: str = Field(pattern=r"^FEI-[A-F0-9]{32}$")
+    expected_instruction_revision: int = Field(strict=True, ge=1)
+    particulars: AgreementParticulars
+    founder_acknowledged: bool
+    reason: str = Field(min_length=30, max_length=1500)
+
+
+class AgreementDraftRevision(BaseModel):
+    """Explicit CAS revision; stale or cancelled agreements cannot be overwritten."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    expected_revision: int = Field(strict=True, ge=1)
+    expected_instruction_revision: int = Field(strict=True, ge=1)
+    particulars: AgreementParticulars
+    founder_acknowledged: bool
+    reason: str = Field(min_length=30, max_length=1500)
+
+
+def _sources():
+    """Return only majority-custodied collections under an EOS transaction."""
+    client = get_client()
+    database = get_database()
+    if client is None or database is None:
+        raise HTTPException(503, "FOUNDER_AGREEMENT_DATABASE_UNAVAILABLE")
+    def coll(name):
+        return database.get_collection(
+            name, read_concern=ReadConcern("majority"),
+            write_concern=WriteConcern(w="majority", j=True),
+        )
+    return client, coll(DOSSIERS), coll(EVENTS)
+
+
+def _run(client, operation):
+    """Commit one source-verification and dossier CAS operation atomically."""
+    try:
+        with client.start_session() as session:
+            return session.with_transaction(
+                operation, read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+    except HTTPException:
+        raise
+    except DuplicateKeyError as error:
+        raise HTTPException(409, "FOUNDER_AGREEMENT_CONCURRENT_CONFLICT") from error
+    except Exception as error:
+        raise HTTPException(503, "FOUNDER_AGREEMENT_TRANSACTION_UNAVAILABLE") from error
+
+
+def _digest(payload):
+    """SHA3-512 deterministic content integrity; excludes Mongo internal IDs."""
+    return sha3_512(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def _indexes(dossiers, events):
+    """Protect one dossier per FEI, unique revision events and retry keys."""
+    dossiers.create_index([("tenant_id", 1), ("instruction_id", 1)], unique=True)
+    dossiers.create_index([("tenant_id", 1), ("dossier_id", 1)], unique=True)
+    events.create_index([("tenant_id", 1), ("dossier_id", 1), ("revision", 1)], unique=True)
+    events.create_index([("tenant_id", 1), ("dossier_id", 1), ("event_id", 1)], unique=True)
+
+
+def _instruction(actor, instruction_id, expected_revision, session):
+    """Resolve original FEI, full audit and current staffing in same session."""
+    if not _ID.fullmatch(instruction_id):
+        raise HTTPException(422, "FOUNDER_AGREEMENT_INSTRUCTION_ID_INVALID")
+    _require_canonical_founder_designation(principal_id=actor, session=session)
+    _, positions, requisitions, links, records, events = instructions_source._sources()
+    row = records.find_one({
+        "tenant_id": TENANT, "principal_id": actor, "instruction_id": instruction_id,
+    }, session=session)
+    if row is None:
+        raise HTTPException(404, "FOUNDER_AGREEMENT_INSTRUCTION_NOT_FOUND")
+    if row.get("status", "PREPARED_AGREEMENT_REQUIRED") != "PREPARED_AGREEMENT_REQUIRED":
+        raise HTTPException(409, "FOUNDER_AGREEMENT_INSTRUCTION_NOT_ACTIVE")
+    if type(row.get("revision", 1)) is not int or row.get("revision", 1) != expected_revision:
+        raise HTTPException(409, "FOUNDER_AGREEMENT_INSTRUCTION_REVISION_CHANGED")
+    first = events.find_one({
+        "tenant_id": TENANT, "instruction_id": instruction_id, "revision": 1,
+        "link_id": row["link_id"], "execution_id": row.get("execution_id"),
+        "command_fingerprint": row["command_fingerprint"],
+        "actor_principal_id": actor,
+        "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+    }, session=session)
+    if first is None:
+        raise HTTPException(409, "FOUNDER_AGREEMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+    for index in range(2, expected_revision + 1):
+        event = events.find_one({
+            "tenant_id": TENANT, "instruction_id": instruction_id,
+            "link_id": row["link_id"], "execution_id": row.get("execution_id"),
+            "actor_principal_id": actor, "revision": index,
+            "previous_revision": index - 1,
+        }, session=session)
+        if event is None or (index == expected_revision and
+                             event.get("event_type") != row.get("last_event_type")):
+            raise HTTPException(409, "FOUNDER_AGREEMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+    link = instructions_source._current_link(
+        actor=actor, link_id=row["link_id"], positions=positions,
+        requisitions=requisitions, links=links, session=session,
+    )
+    return row, link
+
+
+def _check_event(row, events, session):
+    """Verify the current immutable event matches the dossier revision and digest."""
+    latest = events.find_one({
+        "tenant_id": TENANT, "dossier_id": row["dossier_id"],
+        "revision": row["revision"],
+        "content_sha3_512": row["content_sha3_512"],
+        "instruction_id": row["instruction_id"],
+        "actor_principal_id": row["principal_id"],
+    }, session=session)
+    if latest is None or _digest(row["particulars"]) != row["content_sha3_512"]:
+        raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_AUDIT_UNVERIFIED")
+    return latest
+
+
+def _public(row):
+    """Safe status and references only, never contract bytes or private compensation."""
+    return {
+        "dossier_id": row["dossier_id"], "instruction_id": row["instruction_id"],
+        "instruction_revision": row["instruction_revision"],
+        "revision": row["revision"], "status": "DRAFT_REQUIRES_INDEPENDENT_VERIFICATION",
+        "content_sha3_512": row["content_sha3_512"],
+        "created_at": row["created_at"].isoformat(),
+        "updated_at": row["updated_at"].isoformat(),
+        "legal_template_approved": False, "compensation_authorized": False,
+        "employer_signature_verified": False, "employee_identity_verified": False,
+        "employee_signature_verified": False, "document_custody_verified": False,
+        "agreement_executed": False, "employee_admitted": False, "iam_granted": False,
+        "next_action": "INDEPENDENT_FINANCE_AND_LEGAL_VERIFICATION",
+    }
+
+
+@router.post("/drafts", status_code=201)
+def prepare_dossier(
+    command: AgreementDraftCommand,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_DECIDE),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_DECIDE),
+):
+    """Persist a bounded draft and immutable event; never authorize contract terms."""
+    actor = link_source._scope(organization, headcount)
+    if command.founder_acknowledged is not True:
+        raise HTTPException(422, "FOUNDER_AGREEMENT_ACKNOWLEDGEMENT_REQUIRED")
+    if not idempotency_key or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{15,127}", idempotency_key):
+        raise HTTPException(422, "FOUNDER_AGREEMENT_IDEMPOTENCY_KEY_REQUIRED")
+    client, dossiers, events = _sources()
+    _indexes(dossiers, events)
+    particulars = command.particulars.model_dump(mode="json")
+    fingerprint = _digest({
+        "tenant_id": TENANT, "actor": actor,
+        "instruction_id": command.instruction_id,
+        "instruction_revision": command.expected_instruction_revision,
+        "particulars": particulars, "reason": command.reason,
+    })
+    key_hash = _digest({"tenant_id": TENANT, "actor": actor, "key": idempotency_key})
+
+    def create(session):
+        instruction, _ = _instruction(actor, command.instruction_id,
+                                      command.expected_instruction_revision, session)
+        if command.particulars.occupation != "Senior Architect":
+            raise HTTPException(422, "FOUNDER_AGREEMENT_OCCUPATION_INVALID")
+        existing = dossiers.find_one({
+            "tenant_id": TENANT, "instruction_id": command.instruction_id,
+        }, session=session)
+        if existing is not None:
+            _check_event(existing, events, session)
+            if (existing["command_key_hash"] != key_hash
+                    or existing["command_fingerprint"] != fingerprint):
+                raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_EXISTS")
+            return existing, True
+        now = datetime.now(timezone.utc)
+        record = {
+            "tenant_id": TENANT, "principal_id": actor,
+            "dossier_id": "FAG-" + uuid4().hex.upper(),
+            "instruction_id": instruction["instruction_id"],
+            "instruction_revision": instruction["revision"],
+            "link_id": instruction["link_id"], "revision": 1,
+            "particulars": particulars, "content_sha3_512": _digest(particulars),
+            "command_key_hash": key_hash, "command_fingerprint": fingerprint,
+            "created_at": now, "updated_at": now,
+        }
+        dossiers.insert_one(record, session=session)
+        events.insert_one({
+            "tenant_id": TENANT, "dossier_id": record["dossier_id"],
+            "instruction_id": record["instruction_id"], "revision": 1,
+            "event_id": "FAGE-" + uuid4().hex.upper(),
+            "event_type": "FOUNDER_AGREEMENT_DRAFT_RECORDED",
+            "actor_principal_id": actor, "content_sha3_512": record["content_sha3_512"],
+            "command_fingerprint": fingerprint, "occurred_at": now,
+        }, session=session)
+        return record, False
+
+    record, replayed = _run(client, create)
+    return {"schema": "WILSY-FOUNDER-AGREEMENT-DOSSIER/V1",
+            "tenant_id": TENANT, "record": _public(record), "replayed": replayed}
+
+
+@router.get("/drafts/{dossier_id}")
+def read_dossier(
+    dossier_id: str,
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_READ),
+):
+    """Revalidate original instruction, current staffing and immutable custody."""
+    actor = link_source._scope(organization, headcount)
+    if not _DOSSIER.fullmatch(dossier_id):
+        raise HTTPException(422, "FOUNDER_AGREEMENT_DOSSIER_ID_INVALID")
+    client, dossiers, events = _sources()
+    def read(session):
+        row = dossiers.find_one({
+            "tenant_id": TENANT, "principal_id": actor, "dossier_id": dossier_id,
+        }, session=session)
+        if row is None:
+            raise HTTPException(404, "FOUNDER_AGREEMENT_DOSSIER_NOT_FOUND")
+        _instruction(actor, row["instruction_id"], row["instruction_revision"], session)
+        _check_event(row, events, session)
+        return _public(row)
+    return {"schema": "WILSY-FOUNDER-AGREEMENT-DOSSIER/V1",
+            "tenant_id": TENANT, "record": _run(client, read)}
+
+
+@router.put("/drafts/{dossier_id}")
+def revise_dossier(
+    dossier_id: str, command: AgreementDraftRevision,
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_DECIDE),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_DECIDE),
+):
+    """CAS-update only an unsigned draft with event custody and no execution."""
+    actor = link_source._scope(organization, headcount)
+    if not _DOSSIER.fullmatch(dossier_id):
+        raise HTTPException(422, "FOUNDER_AGREEMENT_DOSSIER_ID_INVALID")
+    if command.founder_acknowledged is not True:
+        raise HTTPException(422, "FOUNDER_AGREEMENT_ACKNOWLEDGEMENT_REQUIRED")
+    client, dossiers, events = _sources()
+    _indexes(dossiers, events)
+    particulars = command.particulars.model_dump(mode="json")
+    def revise(session):
+        row = dossiers.find_one({
+            "tenant_id": TENANT, "principal_id": actor, "dossier_id": dossier_id,
+        }, session=session)
+        if row is None:
+            raise HTTPException(404, "FOUNDER_AGREEMENT_DOSSIER_NOT_FOUND")
+        _instruction(actor, row["instruction_id"], command.expected_instruction_revision, session)
+        _check_event(row, events, session)
+        if row["revision"] != command.expected_revision:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_REVISION_CHANGED")
+        if row["instruction_revision"] != command.expected_instruction_revision:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_SOURCE_REVISION_CHANGED")
+        now = datetime.now(timezone.utc)
+        digest = _digest(particulars)
+        changed = dossiers.update_one({
+            "tenant_id": TENANT, "principal_id": actor,
+            "dossier_id": dossier_id, "revision": row["revision"],
+            "content_sha3_512": row["content_sha3_512"],
+        }, {"$set": {"particulars": particulars, "content_sha3_512": digest,
+                     "updated_at": now, "revision": row["revision"] + 1}}, session=session)
+        if changed.modified_count != 1:
+            raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_CONCURRENT_CHANGE")
+        events.insert_one({
+            "tenant_id": TENANT, "dossier_id": dossier_id,
+            "instruction_id": row["instruction_id"], "revision": row["revision"] + 1,
+            "previous_revision": row["revision"],
+            "event_id": "FAGE-" + uuid4().hex.upper(),
+            "event_type": "FOUNDER_AGREEMENT_DRAFT_REVISED",
+            "actor_principal_id": actor,
+            "content_sha3_512": digest, "occurred_at": now,
+        }, session=session)
+        row.update({"particulars": particulars, "content_sha3_512": digest,
+                    "revision": row["revision"] + 1, "updated_at": now})
+        return _public(row)
+    return {"schema": "WILSY-FOUNDER-AGREEMENT-DOSSIER/V1",
+            "tenant_id": TENANT, "record": _run(client, revise)}
+
+
+__all__ = ["VERSION", "router"]
+
+# ARTIFACT: tools/eos/api/founder_employment_agreement_router.py
+# VERSION: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER
+# AUTHORITY BOUNDARY: Preparation only; no legal signature or employment.
+# TENANT POSTURE: Exact canonical Owner and persistent Founder designation.
+# FAIL-CLOSED POSTURE: Deny revision drift, missing audit, unverified sources.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
