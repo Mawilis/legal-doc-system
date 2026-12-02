@@ -312,7 +312,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR
+ * VERSION: v1.8.0-HR23-FOUNDER-AGREEMENT-VALIDATOR
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
