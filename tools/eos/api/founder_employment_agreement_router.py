@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Employment Agreement Dossier Authority
-VERSION: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK
+VERSION: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT
 AUTHORITY: Python EOS exact Founder Owner Organization and Headcount decisions.
 EPITOME: Persist and revalidate a versioned South African employment agreement
 draft dossier against an existing FEI instruction; never claim an executed contract.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder HR17 instruction, HR18 Finance, HR Document
 custody, legal template authority and independent signing/employee admission.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
+CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
 revision audit, compare-and-swap edits and explicit external verification gates.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; ECTA section 13.
 SECURITY / PRIVACY POSTURE: Stores no private identity numbers, contract bytes,
@@ -38,7 +38,7 @@ from tools.eos.api.headcount_requisition_router import _require_canonical_founde
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK"
+VERSION = "v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT"
 TENANT = instructions_source.TENANT
 DOSSIERS = "founder_employment_agreement_dossiers"
 EVENTS = "founder_employment_agreement_dossier_events"
@@ -314,6 +314,7 @@ def revise_dossier(
         }, session=session)
         if row is None:
             raise HTTPException(404, "FOUNDER_AGREEMENT_DOSSIER_NOT_FOUND")
+        row = dict(row)  # immutable pre-CAS snapshot, even with mock collections
         _instruction(actor, row["instruction_id"], command.expected_instruction_revision, session)
         _check_event(row, events, session)
         if row["revision"] != command.expected_revision:
@@ -417,7 +418,7 @@ def read_finance_readiness(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_agreement_router.py
-# VERSION: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK
+# VERSION: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT
 # AUTHORITY BOUNDARY: Preparation only; no legal signature or employment.
 # TENANT POSTURE: Exact canonical Owner and persistent Founder designation.
 # FAIL-CLOSED POSTURE: Deny revision drift, missing audit, unverified sources.
