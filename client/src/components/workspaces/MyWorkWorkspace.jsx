@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL
+ * VERSION: v1.49.1-HR21-TASK-DESCRIPTION-CONTRAST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL replaces the dead-end generic completion message on Founder interview assessment tasks with a source-reverified actionable review handoff and accessible contrast, without browser-side decision power.
+ * CHANGELOG: v1.49.1-HR21-TASK-DESCRIPTION-CONTRAST restores explicit WCAG contrast for the selected light-surface task description in Headquarters, including inherited webkit text-fill overrides.
+ * HISTORICAL CHANGELOG: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL replaces the dead-end generic completion message on Founder interview assessment tasks with a source-reverified actionable review handoff and accessible contrast, without browser-side decision power.
  * HISTORICAL CHANGELOG: v1.48.0-HR21-FOUNDER-PLAN-WORK-HANDOFF sends EOS-admitted Founder interview-standard My Work tasks to the exact role/plan in Hiring and never duplicates the protected Founder command.
 HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
@@ -1097,8 +1098,8 @@ export default function MyWorkWorkspace(props = {}) {
             />
             <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6">
               <section className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <h3 className="text-sm font-semibold text-slate-900">Task description</h3>
-                <p id="my-work-detail-description" className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                <h3 className="text-sm font-semibold text-slate-900" style={{color:'#0f172a',WebkitTextFillColor:'#0f172a'}}>Task description</h3>
+                <p id="my-work-detail-description" className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700" style={{color:'#334155',WebkitTextFillColor:'#334155'}}>
                   {typeof selectedItem.description === 'string' && selectedItem.description.trim()
                     ? selectedItem.description : 'No description was supplied by the source.'}
                 </p>
@@ -1873,7 +1874,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL
+ * VERSION: v1.49.1-HR21-TASK-DESCRIPTION-CONTRAST
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
