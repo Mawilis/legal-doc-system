@@ -218,7 +218,7 @@ import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
 import WilsySystemFooter from '../chrome/WilsySystemFooter.jsx';
-import { unifiedMyWorkSourceLabel } from '../../services/unifiedMyWorkProjection.js';
+import { unifiedMyWorkSourceLabel, resolveUnifiedWorkDestination } from '../../services/unifiedMyWorkProjection.js';
 import { readAttentionSourceActions, completeAttentionSourceWork } from '../../services/attentionFeedClient.js';
 import { isWilsyPlatformTenant, WILSY_PLATFORM_LOGO_SRC } from '../os/wilsyDashboardChromeConfig.js';
 import CompanyOperatingDocumentViewer from './CompanyOperatingDocumentViewer.jsx';
