@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
-VERSION: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT
+VERSION: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT
 AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
 EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
 COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
 source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
@@ -74,6 +74,7 @@ def harness(monkeypatch, *, tenant=TENANT, role="tenant_owner", actor=ACTOR):
     instruction_rows = Rows([{
         "tenant_id": TENANT, "principal_id": ACTOR,
         "instruction_id": FEI, "link_id": LINK,
+        "requisition_id": "REQ-" + "E" * 24,
         "execution_id": EXEC, "revision": 1,
         "command_fingerprint": "d" * 128,
         "created_at": NOW, "status": "PREPARED_AGREEMENT_REQUIRED",
@@ -202,8 +203,43 @@ def test_dossier_rejects_unacknowledged_and_unknown_extra_fields(monkeypatch):
     assert dossiers.rows == [] and events.rows == []
 
 
+
+def test_finance_readback_requires_independent_source_and_blocks_contract(monkeypatch):
+    client, dossiers, events, _, _ = harness(monkeypatch)
+    created = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-finance-001"})
+    assert created.status_code == 201, created.text
+    id = created.json()["record"]["dossier_id"]
+    finance_context = SimpleNamespace(
+        tenant_id=TENANT, identity=SimpleNamespace(identity_id="independent-finance"),
+        decision=SimpleNamespace(business_role="tenant_offer_finance_controller"),
+    )
+    client.app.dependency_overrides[agreement.finance_source._FINANCE_REVIEW] = lambda: finance_context
+    class FinanceDB:
+        def __getitem__(self, name):
+            assert name == agreement.finance_source.ALLOCATIONS
+            return Rows([{
+                "tenant_id": TENANT,
+                "allocation_id": particulars()["remuneration_authority_reference"],
+                "requisition_id": "REQ-" + "E" * 24, "status": "APPROVED",
+                "policy_version": particulars()["approved_policy_reference"],
+                "currency": "ZAR", "decision_by_principal_id": "independent-finance",
+                "revision": 2, "available_fte": 1, "available_minor": 100,
+                "valid_until": NOW + timedelta(days=90),
+            }])
+    monkeypatch.setattr(agreement, "get_database", lambda: FinanceDB())
+    route = "/api/hr/founder/employment-agreements/drafts/" + id + "/finance-readiness"
+    verified = client.get(route)
+    assert verified.status_code == 200, verified.text
+    assert verified.json()["approved_allocation_verified"] is True
+    assert verified.json()["salary_affordability_verified"] is False
+    assert verified.json()["agreement_executed"] is False
+    finance_context.decision.business_role = "tenant_owner"
+    assert client.get(route).status_code == 403
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
-# VERSION: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT
+# VERSION: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT
 # AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
 # TENANT POSTURE: Explicit exact test-only canonical Founder.
 # FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
