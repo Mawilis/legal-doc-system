@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT
+ * VERSION: v1.25.1-HR21-FOUNDER-FOCUSED-DETAIL-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT checks a Founder plan in My Work has an actionable exact Hiring handoff, no generic dead end and no browser-side approval.
+ * CHANGELOG: v1.25.1-HR21-FOUNDER-FOCUSED-DETAIL-CERT opens the exact source-verified task by canonical focus handoff, matching Headquarters URL behavior and avoiding a synthetic redundant row click.
+ * HISTORICAL CHANGELOG: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT checks a Founder plan in My Work has an actionable exact Hiring handoff, no generic dead end and no browser-side approval.
  * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
  * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
  * CHANGELOG: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT ensures CRM work opened from Daily attention closes back to its originating route and reopens Daily attention, never dropping into an unrelated work list.
@@ -883,12 +884,12 @@ describe('authenticated My Work execution queue', () => {
         sessionGeneration:42,
       }}>
         <MemoryRouter>
-          <MyWorkWorkspace/>
+          <MyWorkWorkspace focusWorkItem={'HR:'+workId}/>
           <RouteProbe/>
         </MemoryRouter>
       </AuthContext.Provider>,
     );
-    await openRow('Founder interview standard');
+    await screen.findByRole('region',{name:'Task execution: Founder interview standard · '+req});
     expect(screen.getByRole('region',{name:'Founder interview assessment action'})).toBeTruthy();
     expect(screen.queryByText('This source does not expose a completion action in the current My Work contract.')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:'Review and decide in Hiring'}));
@@ -930,7 +931,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT
+ * VERSION: v1.25.1-HR21-FOUNDER-FOCUSED-DETAIL-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
