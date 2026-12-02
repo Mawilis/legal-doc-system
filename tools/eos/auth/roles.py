@@ -872,7 +872,7 @@ ROLE_PERMISSIONS_MAP["TENANT_OWNER"].append(
 )
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION
+# VERSION: v1.66.0-WILSY-FOUNDER-PLAN-DECISION-POSSESSION
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
