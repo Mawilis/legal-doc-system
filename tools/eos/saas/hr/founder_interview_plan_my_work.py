@@ -1,5 +1,5 @@
 """TITLE: WILSY source-owned Founder interview standard My Work projection.
-VERSION: v1.0.0-HR21-FOUNDER-ASSESSMENT-WORK-READ
+VERSION: v1.0.1-HR21-REQUISITION-IDENTIFIED-WORK
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Discover submitted interview plans requiring the exact WILSY Founder
 decision without creating assignments, approvals, or candidate visibility.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Interview assessment registry owns statuses and revisions;
 unified My Work owns authenticated source aggregation.
 CERTIFICATION / UPDATE DATE: 2026-12-02.
-CHANGELOG: v1.0.0-HR21-FOUNDER-ASSESSMENT-WORK-READ projects only exact-principal
+CHANGELOG: v1.0.1-HR21-REQUISITION-IDENTIFIED-WORK includes the verified requisition reference in the task title so multiple pending standards are distinguishable without exposing applicants.
+HISTORICAL CHANGELOG: v1.0.0-HR21-FOUNDER-ASSESSMENT-WORK-READ projects only exact-principal
 submitted plans after independently admitted Owner IAM and unique active Founder
 designation, preserving source identity and bounded snapshot reads.
 COMPLIANCE: AGENTS.md; POPIA section 19; COSO alternative control evidence.
@@ -24,7 +25,7 @@ from typing import Any
 
 from tools.eos.saas.hr.interview_assessment_plan_registry import COLLECTION as PLANS
 
-VERSION = "v1.0.0-HR21-FOUNDER-ASSESSMENT-WORK-READ"
+VERSION = "v1.0.1-HR21-REQUISITION-IDENTIFIED-WORK"
 WILSY_TENANT = "WILSYTENANT-4CD2FZ4O"
 FOUNDERS = "institutional_principal_designations"
 _PLAN = re.compile(r"IAP-[A-F0-9]{32}\Z")
@@ -92,7 +93,7 @@ def project_founder_interview_plan_work(
             "tenant_id": tenant_id,
             "work_item_id": work_id,
             "kind": "HR_FOUNDER_INTERVIEW_PLAN_DECISION",
-            "title": "Founder decision · Interview assessment standard",
+            "title": "Founder interview standard · " + req_id,
             "description": "Review submitted role criteria and accept or reject with recorded control evidence.",
             "status": "OPEN", "priority": "HIGH",
             "revision": revision, "owner_principal_id": principal_id,
