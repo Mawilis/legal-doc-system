@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
-VERSION: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT
+VERSION: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT
 AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
 EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
 COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT proves audit-backed Finance My Work task appears before review, disappears after source-certified review and is rejected for tampering.\nHISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+CHANGELOG: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT verifies cancelled Founder instruction removes only its own Finance review task without suppressing other source work.\nHISTORICAL CHANGELOG: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT proves audit-backed Finance My Work task appears before review, disappears after source-certified review and is rejected for tampering.\nHISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
 source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
@@ -435,8 +435,22 @@ def test_finance_work_source_task_has_exact_revision_and_audit(monkeypatch):
     assert error.value.status_code == 409
 
 
+def test_cancelled_founder_instruction_omits_finance_review_without_false_completion(monkeypatch):
+    client, dossiers, events, instructions, _ = harness(monkeypatch)
+    created = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-finance-cancel-001"})
+    assert created.status_code == 201, created.text
+    assert len(agreement._project_finance_my_work(
+        tenant_id=TENANT, principal_id="independent-controller")["items"]) == 1
+    instructions.rows[0]["status"] = "CANCELLED"
+    assert agreement._project_finance_my_work(
+        tenant_id=TENANT, principal_id="independent-controller")["items"] == []
+    assert len(dossiers.rows) == 1 and len(events.rows) == 1
+    assert dossiers.rows[0]["finance_review"] if "finance_review" in dossiers.rows[0] else None is None
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
-# VERSION: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT
+# VERSION: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT
 # AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
 # TENANT POSTURE: Explicit exact test-only canonical Founder.
 # FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
