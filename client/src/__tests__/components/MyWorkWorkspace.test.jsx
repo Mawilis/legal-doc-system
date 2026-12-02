@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.26.0-FOUNDER-EXECUTION-DESK-CERT
+ * VERSION: v1.27.0-FOUNDER-AUTHCONTEXT-ROLE-CONTRACT-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.26.0-FOUNDER-EXECUTION-DESK-CERT certifies exact WILSY Owner executive decision desk as the default My Work view, complete-register reveal and source-owned Hiring handoff.
+ * CHANGELOG: v1.27.0-FOUNDER-AUTHCONTEXT-ROLE-CONTRACT-CERT uses EOS authenticated user.role rather than invented user.businessRole, preventing mocks from hiding the Founder-only presentation bug.
+ * HISTORICAL CHANGELOG: v1.26.0-FOUNDER-EXECUTION-DESK-CERT certifies exact WILSY Owner executive decision desk as the default My Work view, complete-register reveal and source-owned Hiring handoff.
  * HISTORICAL CHANGELOG: v1.25.1-HR21-FOUNDER-FOCUSED-DETAIL-CERT opens the exact source-verified task by canonical focus handoff, matching Headquarters URL behavior and avoiding a synthetic redundant row click.
  * HISTORICAL CHANGELOG: v1.25.0-HR21-FOUNDER-DETAIL-ACTION-CERT checks a Founder plan in My Work has an actionable exact Hiring handoff, no generic dead end and no browser-side approval.
  * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
@@ -879,7 +880,7 @@ describe('authenticated My Work execution queue', () => {
     render(
       <AuthContext.Provider value={{
         user:{id:'founder-test',tenantId:'WILSYTENANT-4CD2FZ4O',
-          businessRole:'tenant_owner'},sessionGeneration:42,
+          role:'tenant_owner'},sessionGeneration:42,
       }}>
         <MemoryRouter>
           <MyWorkWorkspace/>
@@ -926,7 +927,7 @@ describe('authenticated My Work execution queue', () => {
     render(
       <AuthContext.Provider value={{
         user:{id:'founder-test',tenantId:'WILSYTENANT-4CD2FZ4O',
-          businessRole:'tenant_owner'},
+          role:'tenant_owner'},
         sessionGeneration:42,
       }}>
         <MemoryRouter>
@@ -977,7 +978,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.26.0-FOUNDER-EXECUTION-DESK-CERT
+ * VERSION: v1.27.0-FOUNDER-AUTHCONTEXT-ROLE-CONTRACT-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
