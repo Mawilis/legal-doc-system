@@ -1,13 +1,13 @@
 """TITLE: WILSY OS — Founder Senior Architect Employment Instruction
-VERSION: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE
+VERSION: v1.4.0-AGREEMENT-READINESS-RECONCILIATION
 AUTHORITY: Existing exact Owner Organization + Headcount EOS decisions.
 EPITOME: Persist a source-bound instruction to prepare an employment agreement,
 without claiming contract execution, employee admission, or additional IAM.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/founder_employment_instruction_router.py
 COLLABORATION / OWNERSHIP: Founder appointment links, future independent
 employment agreement acceptance and HR employee-admission authorities.
-CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
+CERTIFICATION / UPDATE DATE: 2026-12-02
+CHANGELOG: v1.4.0-AGREEMENT-READINESS-RECONCILIATION adds exact-instruction agreement readiness with immutable audit verification and explicit unverified legal/compensation/signature boundaries; never grants execution or employment.\nHISTORICAL CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
 instruction and audit, exact-source checks, idempotency and safe readback.
 COMPLIANCE: AGENTS.md, POPIA section 19, GDPR article 32.
 SECURITY / PRIVACY POSTURE: No names, identity numbers, compensation,
@@ -36,7 +36,7 @@ from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE"
+VERSION = "v1.4.0-AGREEMENT-READINESS-RECONCILIATION"
 TENANT = link_source.TENANT
 INSTRUCTIONS = "founder_senior_architect_employment_instructions"
 EVENTS = "founder_senior_architect_employment_instruction_events"
@@ -454,6 +454,94 @@ def cancel_instruction(
             "employee_admitted": False}
 
 
+@router.get("/{instruction_id}/agreement-readiness")
+def read_agreement_readiness(
+    instruction_id: str,
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_READ),
+):
+    """Read one exact Founder case, current staffing link and immutable audit.
+
+    This is an authorized read-only prerequisite projection. Neither a pending
+    signed document nor an absent compensation-policy integration is treated as
+    proof that an agreement, authorization or acceptance exists. No new
+    entitlement, compensation disclosure, admission or mutation occurs.
+    """
+    if not __import__("re").fullmatch(r"FEI-[A-F0-9]{32}", instruction_id):
+        raise HTTPException(422, "FOUNDER_EMPLOYMENT_INSTRUCTION_ID_INVALID")
+    actor = link_source._scope(organization, headcount)
+    client, positions, requisitions, links, instructions, events = _sources()
+
+    def inspect(session):
+        _require_canonical_founder_designation(principal_id=actor, session=session)
+        row = instructions.find_one({
+            "tenant_id": TENANT, "principal_id": actor,
+            "instruction_id": instruction_id,
+        }, session=session)
+        if row is None:
+            raise HTTPException(404, "FOUNDER_EMPLOYMENT_INSTRUCTION_NOT_FOUND")
+        creation = events.find_one({
+            "tenant_id": TENANT, "instruction_id": instruction_id,
+            "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+            "actor_principal_id": actor, "link_id": row["link_id"],
+            "command_fingerprint": row["command_fingerprint"],
+            "execution_id": row.get("execution_id"),
+            "revision": 1,
+        }, session=session)
+        if creation is None:
+            raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+        revision = row.get("revision", 1)
+        if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+            raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_REVISION_INVALID")
+        for number in range(2, revision + 1):
+            step = events.find_one({
+                "tenant_id": TENANT, "instruction_id": instruction_id,
+                "actor_principal_id": actor, "link_id": row["link_id"],
+                "execution_id": row.get("execution_id"),
+                "revision": number, "previous_revision": number - 1,
+            }, session=session)
+            if step is None or (number == revision and
+                                step.get("event_type") != row.get("last_event_type")):
+                raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+        state = row.get("status", "PREPARED_AGREEMENT_REQUIRED")
+        if state != "CANCELLED":
+            try:
+                _current_link(actor=actor, link_id=row["link_id"], positions=positions,
+                              requisitions=requisitions, links=links, session=session)
+            except HTTPException as error:
+                if error.status_code not in (404, 409):
+                    raise
+                state = "SOURCE_CHANGED"
+        return row, state
+
+    row, state = _run(client, inspect)
+    staffing_current = state == "PREPARED_AGREEMENT_REQUIRED"
+    return {
+        "schema": "WILSY-FOUNDER-AGREEMENT-READINESS/V1",
+        "tenant_id": TENANT,
+        "instruction_id": row["instruction_id"],
+        "instruction_revision": row.get("revision", 1),
+        "link_id": row["link_id"],
+        "record": _public(row, state),
+        "audit_verified": True,
+        "checks": {
+            "instruction_audit": "VERIFIED",
+            "approved_staffing": "VERIFIED" if staffing_current else "BLOCKED",
+            "compensation_policy": "NOT_VERIFIED_BY_THIS_SERVICE",
+            "employment_legal_template": "NOT_VERIFIED_BY_THIS_SERVICE",
+            "employer_signing_custody": "NOT_VERIFIED_BY_THIS_SERVICE",
+            "employee_identity_acceptance": "NOT_VERIFIED_BY_THIS_SERVICE",
+        },
+        "next_action": "RECONCILE_GOVERNED_TERMS_AND_LEGAL_EXECUTION"
+                       if staffing_current else "RESOLVE_INSTRUCTION_OR_STAFFING",
+        "agreement_executed": False,
+        "identity_acceptance_verified": False,
+        "employee_admitted": False,
+        "identity_granted": False,
+        "agreement_execution_admitted": False,
+    }
+
+
 @router.get("")
 def list_instructions(
     organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
@@ -492,7 +580,7 @@ def list_instructions(
 
 
 # ARTIFACT: tools/eos/api/founder_employment_instruction_router.py
-# VERSION: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE
+# VERSION: v1.4.0-AGREEMENT-READINESS-RECONCILIATION
 # AUTHORITY BOUNDARY: Dual exact Owner authorizations; no employee authority.
 # TENANT POSTURE: Canonical Founder employer only.
 # FAIL-CLOSED POSTURE: Source revision drift, replay conflicts deny.
