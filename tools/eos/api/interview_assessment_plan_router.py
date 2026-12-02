@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS role-specific interview plan HTTP authority.
-VERSION: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS
+VERSION: v1.3.0-WILSY-FOUNDER-PLAN-CONTROL
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prepare, submit and independently approve job-specific interview
     questions, behavioural anchors, weights and their immutable source version.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Mounted beneath /hr/hiring; canonical headcount,
     IAM and interview assessment plan registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS exposes independently checker-authorized bounded submitted role standards tasks, verifies each current approved requisition and signals same-principal conflict without deciding.\nHISTORICAL CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
+CHANGELOG: v1.3.0-WILSY-FOUNDER-PLAN-CONTROL provides a distinct canonical-WILSY Founder decision command, gated by exact active institutional Founder designation, current EOS Owner IAM and explicit self-review risk acknowledgement; paying-tenant checker remains unchanged.
+HISTORICAL CHANGELOG: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS exposes independently checker-authorized bounded submitted role standards tasks, verifies each current approved requisition and signals same-principal conflict without deciding.\nHISTORICAL CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
 HISTORICAL CHANGELOG: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES — Splits submit and approve/reject into independently authenticated HTTP routes, preventing a forced intersection of maker/checker permissions.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP — Exposes authenticated
     exact-tenant requisition plan creation, submission, independent HR Director
     approval/rejection and source readback without inventing role standards.
@@ -64,6 +65,15 @@ _CHECKER = RequireTenantAuthorization(
     platform_employer_permission_id="platform_employer:interview_selection:decide",
     platform_employer_operation="platform_employer_interview_selection_decide",
 )
+# Distinct permission: static possession only on TENANT_OWNER, never HR_DIRECTOR.
+# Current business capacity may be Owner or Director for the same Founder.
+_FOUNDER = RequireTenantAuthorization(
+    "hr:interview_plan:founder_decide", "hr_interview_plan_founder_decide",
+    platform_employer_permission_id="platform_employer:interview_plan:founder_decide",
+    platform_employer_operation="platform_employer_interview_plan_founder_decide",
+)
+WILSY_FOUNDER_TENANT = "WILSYTENANT-4CD2FZ4O"
+FOUNDER_DESIGNATIONS = "institutional_principal_designations"
 
 
 class Strict(BaseModel):
@@ -97,6 +107,16 @@ class PlanAction(Strict):
     expected_revision: int = Field(strict=True, ge=1)
     action: Literal["SUBMIT", "APPROVE", "REJECT"]
     reason_code: str = Field(min_length=4, max_length=120)
+
+
+class FounderPlanAction(Strict):
+    """Deliberate WILSY Founder control-risk acceptance, never implicit."""
+
+    expected_revision: int = Field(strict=True, ge=1)
+    action: Literal["APPROVE", "REJECT"]
+    reason_code: str = Field(min_length=12, max_length=120)
+    reviewed_evidence: Literal[True]
+    accepts_self_review_risk: Literal[True]
 
 
 def _transaction(command, *, mutate: bool):
@@ -332,8 +352,60 @@ async def decide_interview_plan(
     return _transaction(command, mutate=True)
 
 
+@router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/founder-decision")
+async def decide_interview_plan_as_wilsy_founder(
+    requisition_id: str, plan_id: str, body: FounderPlanAction,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_FOUNDER),
+) -> dict[str, object]:
+    """Exact WILSY Owner control: no customer tenant or generic maker bypass.
+
+    The authenticated principal MUST currently possess independently assigned
+    TENANT_OWNER permission, selected Owner/Director business eligibility,
+    membership and HR entitlement through _FOUNDER. The Founder designation
+    is independently verified inside the same Mongo transaction. A formal
+    immutable receipt makes the risk acceptance visible on future audit.
+    """
+    if context.tenant_id != WILSY_FOUNDER_TENANT:
+        raise HTTPException(status_code=403, detail="WILSY_FOUNDER_TENANT_ONLY")
+
+    def command(plans, requisitions, tx):
+        _approved(requisitions, tenant=context.tenant_id,
+                  requisition_id=requisition_id, tx=tx)
+        database = get_database()
+        if database is None:
+            raise HTTPException(status_code=503, detail="FOUNDER_DESIGNATION_SOURCE_UNAVAILABLE")
+        founders = list(database[FOUNDER_DESIGNATIONS].find({
+            "tenant_id": WILSY_FOUNDER_TENANT,
+            "designation": "Founder",
+            "business_role": "tenant_owner",
+            "state": "ACTIVE",
+            "grants_permissions": False,
+        }, {"principal_id": 1, "decision": 1}, session=tx).limit(2))
+        if len(founders) != 1 or founders[0].get("principal_id") != context.identity.identity_id:
+            raise HTTPException(status_code=403, detail="WILSY_FOUNDER_DESIGNATION_REQUIRED")
+        designation_ref = founders[0].get("decision")
+        if (not isinstance(designation_ref, str) or not
+                designation_ref.startswith("WILSY-INSTITUTIONAL-FOUNDER-DESIGNATION-")):
+            raise HTTPException(status_code=503, detail="WILSY_FOUNDER_EVIDENCE_INVALID")
+        record = plans.get(tenant_id=context.tenant_id, plan_id=plan_id, session=tx)
+        if record["requisition_id"] != requisition_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_PLAN_SOURCE_NOT_FOUND")
+        return plans.transition(
+            tenant_id=context.tenant_id, plan_id=plan_id,
+            expected_revision=body.expected_revision,
+            action=body.action, actor_principal_id=context.identity.identity_id,
+            reason_code=body.reason_code, idempotency_key=idempotency_key,
+            session=tx, founder_compensating_control=True,
+            founder_designation_ref=designation_ref,
+            control_risk_acknowledged=True,
+        )
+
+    return _transaction(command, mutate=True)
+
+
 # ARTIFACT: tools/eos/api/interview_assessment_plan_router.py
-# VERSION: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS
+# VERSION: v1.3.0-WILSY-FOUNDER-PLAN-CONTROL
 # AUTHORITY BOUNDARY: Maker and checker distinct authenticated capabilities.
 # TENANT POSTURE: Exact authenticated source, approved requisition check.
 # FAIL-CLOSED POSTURE: No free approval, no mocked questions or weight policy.
