@@ -1,12 +1,13 @@
 # TITLE: WILSY HR19 Interview Operations Exact-Head Certification
-# VERSION: v1.44.0-HR21-FOUNDER-MY-WORK-ADMISSION-CERT
+# VERSION: v1.45.0-HR21-FOUNDER-HEADQUARTERS-ACTION-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
 #   and certify the exact mounted hiring client with production Vite build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
 # COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.44.0-HR21-FOUNDER-MY-WORK-ADMISSION-CERT tests Founder-specific My Work optional authorization, bounded read and cross-principal source outages in EOS aggregation.
+# CHANGELOG: v1.45.0-HR21-FOUNDER-HEADQUARTERS-ACTION-CERT certifies mounted Headquarters Founder tile, executable My Work detail and exact Hiring deep link alongside interview controls, independent of unrelated People overview regressions.
+# HISTORICAL CHANGELOG: v1.44.0-HR21-FOUNDER-MY-WORK-ADMISSION-CERT tests Founder-specific My Work optional authorization, bounded read and cross-principal source outages in EOS aggregation.
 # HISTORICAL CHANGELOG: v1.43.0-HR21-FOUNDER-MY-WORK-QUEUE-CERT certifies exact WILSY Founder My Work source projection, client destination, restricted owner/revision validation and disappearance after decision.
 # HISTORICAL CHANGELOG: v1.42.0-WILSY-FOUNDER-PLAN-DECISION-CERT compiles the separately authorized WILSY Founder interview decision contract and certifies positive/negative exact-tenant, role, source and React acknowledgement journeys.
 # HISTORICAL CHANGELOG: v1.41.0-HR21-KMS-ROUNDTRIP-CERT exercises the synthetic AWS KMS context-bound encrypt/decrypt probe without tokens or real AWS network.\n# HISTORICAL CHANGELOG: v1.40.0-HR21-MONGO-KMS-PREFLIGHT-CERT runs metadata-only EOS Mongo/KMS custody preflight regression at exact head.\n# HISTORICAL CHANGELOG: v1.39.0-HR21-DORMANT-INFRA-CONTRACT-CERT verifies the disabled ECS scheduler, immutable HR21 image and secret-bound runtime against the committed template.\n# HISTORICAL CHANGELOG: v1.38.0-HR21-AWS-READINESS-GATE-CERT compiles and tests fail-closed immutable-image, provider credentials and live ECS task preflight.\n# HISTORICAL CHANGELOG: v1.37.0-HR21-BOUNDED-DISPATCH-CI-CERT compiles and tests the privileged exact-tenant HR21 worker runner and triggers CI for its source and tests.
@@ -53,6 +54,8 @@ on:
       - tests/unit/test_unified_my_work_router.py
       - client/src/services/unifiedMyWorkProjection.js
       - client/src/__tests__/services/unifiedMyWorkProjection.test.js
+      - client/src/__tests__/components/MyWorkWorkspace.test.jsx
+      - client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
       - tools/eos/workspaces/service/unified_my_work_projection.py
       - tools/eos/api/unified_my_work_router.py
       - client/src/App.jsx
@@ -157,6 +160,8 @@ on:
       - tests/unit/test_unified_my_work_router.py
       - client/src/services/unifiedMyWorkProjection.js
       - client/src/__tests__/services/unifiedMyWorkProjection.test.js
+      - client/src/__tests__/components/MyWorkWorkspace.test.jsx
+      - client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
       - tools/eos/workspaces/service/unified_my_work_projection.py
       - tools/eos/api/unified_my_work_router.py
       - client/src/App.jsx
@@ -350,12 +355,12 @@ jobs:
       - name: Install reproducible client dependencies
         run: npm ci --no-audit --no-fund
       - name: Test reviewer/checker task-first React source and denial states
-        run: npm run test:run -- src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx src/__tests__/components/hrInterviewCalendarSync.test.jsx src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx src/__tests__/components/hrInterviewPanelAttendance.test.jsx src/__tests__/components/hrInterviewScoreInput.test.jsx src/__tests__/components/hrInterviewPlanWorkbench.test.jsx src/__tests__/services/unifiedMyWorkProjection.test.js src/__tests__/components/hrInterviewPlanTemplates.test.jsx src/__tests__/components/hrInterviewTemplateLibrary.test.js src/__tests__/components/hrInterviewFrozenBooking.test.jsx src/__tests__/components/hrApplicantPhoneField.test.jsx src/__tests__/components/hrHiringStrictBodyTransport.test.js src/__tests__/components/hrHiringContrast.test.js
+        run: npm run test:run -- src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx src/__tests__/components/hrInterviewCalendarSync.test.jsx src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx src/__tests__/components/hrInterviewPanelAttendance.test.jsx src/__tests__/components/hrInterviewScoreInput.test.jsx src/__tests__/components/hrInterviewPlanWorkbench.test.jsx src/__tests__/components/MyWorkWorkspace.test.jsx src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx src/__tests__/services/unifiedMyWorkProjection.test.js src/__tests__/components/hrInterviewPlanTemplates.test.jsx src/__tests__/components/hrInterviewTemplateLibrary.test.js src/__tests__/components/hrInterviewFrozenBooking.test.jsx src/__tests__/components/hrApplicantPhoneField.test.jsx src/__tests__/components/hrHiringStrictBodyTransport.test.js src/__tests__/components/hrHiringContrast.test.js
       - name: Build exact-head React interview workspace
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
-# VERSION: v1.44.0-HR21-FOUNDER-MY-WORK-ADMISSION-CERT
+# VERSION: v1.45.0-HR21-FOUNDER-HEADQUARTERS-ACTION-CERT
 # AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
 # TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
 # FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
