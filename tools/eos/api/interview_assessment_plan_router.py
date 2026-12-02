@@ -47,7 +47,7 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     InterviewPlanConflict, InterviewPlanNotFound,
 )
 
-VERSION = "v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS"
+VERSION = "v1.3.0-WILSY-FOUNDER-PLAN-CONTROL"
 router = APIRouter(tags=["Hiring Assessment Plans"])
 
 _READ = RequireTenantAuthorization(
