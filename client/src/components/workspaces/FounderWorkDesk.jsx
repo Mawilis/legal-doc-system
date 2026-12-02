@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder Execution Desk
- * VERSION: v1.0.0-HR21-FOUNDER-EXECUTION-DESK
+ * VERSION: v1.0.1-HR21-FOUNDER-EXECUTION-INTEGRITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: A source-verified, task-first Founder cockpit that presents
  *   actionable decisions, risk and business work before the full register.
@@ -8,11 +8,14 @@
  * COLLABORATION / OWNERSHIP: Unified My Work projection is EOS-owned;
  *   all task commands remain with source workspaces.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.0.0-HR21-FOUNDER-EXECUTION-DESK creates source-backed executive
+ * CHANGELOG: v1.0.1-HR21-FOUNDER-EXECUTION-INTEGRITY completes sovereign privacy, tenant and financial metadata while retaining verified source-only action routing.
+ * HISTORICAL CHANGELOG: v1.0.0-HR21-FOUNDER-EXECUTION-DESK creates source-backed executive
  *   decision/risk/work sections with an optional complete task register.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
- * SECURITY: No local grant, synthetic work or client-side approval.
- * TENANT: Render only when caller has exact WILSY Owner context.
+ * SECURITY / PRIVACY POSTURE: No client-side decision, credentials, external token or private applicant data.
+ * TENANT BOUNDARY: Parent must verify exact WILSY Owner session; this component only displays admitted tasks.
+ * AUTHORITY BOUNDARY: Every action returns to the original source-authorized workflow.
+ * FINANCIAL AUTHORITY BOUNDARY: No spending or financial commitment is executed.
  */
 import React from 'react';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
@@ -124,9 +127,10 @@ export default function FounderWorkDesk({items,onOpen,onViewRegister,registerOpe
 
 /*
  * ARTIFACT: FounderWorkDesk.jsx
- * VERSION: v1.0.0-HR21-FOUNDER-EXECUTION-DESK
+ * VERSION: v1.0.1-HR21-FOUNDER-EXECUTION-INTEGRITY
  * AUTHORITY BOUNDARY: No command, Owner role grant or inferred business decision.
  * TENANT POSTURE: Parent enforces exact WILSY authenticated Owner capacity.
  * FAIL-CLOSED POSTURE: Empty/denied sources do not manufacture actions.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
