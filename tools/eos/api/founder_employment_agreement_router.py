@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Employment Agreement Dossier Authority
-VERSION: v1.3.2-HR23-FINANCE-REVIEW-FINGERPRINT-CUSTODY
+VERSION: v1.3.3-HR23-DOSSIER-IDEMPOTENCY-UNIQUENESS
 AUTHORITY: Python EOS exact Founder Owner Organization and Headcount decisions.
 EPITOME: Persist and revalidate a versioned South African employment agreement
 draft dossier against an existing FEI instruction; never claim an executed contract.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder HR17 instruction, HR18 Finance, HR Document
 custody, legal template authority and independent signing/employee admission.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.3.2-HR23-FINANCE-REVIEW-FINGERPRINT-CUSTODY reconciles the current Finance-reviewed salary and cost to its exact immutable event fingerprint before readback.\nHISTORICAL CHANGELOG: v1.3.1-HR23-EXPLICIT-AUDIT-CONDITION-GROUPING groups the revision-conditional event allowlist explicitly so all revisions enforce every audit invariant.\nHISTORICAL CHANGELOG: v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW binds an independent Finance Controller's source-approved policy, exact allocation and salary band to a revisioned draft; no FTE/budget reservation, document execution or employee state is inferred.\nHISTORICAL CHANGELOG: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT validates every immutable dossier revision and previous-revision link before projecting draft or Finance truth.\nHISTORICAL CHANGELOG: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY exposes one source-owned exact FEI-to-dossier readback for Headquarters with current instruction and audit verification; no duplicate case or fabricated execution.\nHISTORICAL CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
+CHANGELOG: v1.3.3-HR23-DOSSIER-IDEMPOTENCY-UNIQUENESS guarantees a single tenant-principal command key across Founder dossiers, including concurrent distinct-instruction replay conflicts.\nHISTORICAL CHANGELOG: v1.3.2-HR23-FINANCE-REVIEW-FINGERPRINT-CUSTODY reconciles the current Finance-reviewed salary and cost to its exact immutable event fingerprint before readback.\nHISTORICAL CHANGELOG: v1.3.1-HR23-EXPLICIT-AUDIT-CONDITION-GROUPING groups the revision-conditional event allowlist explicitly so all revisions enforce every audit invariant.\nHISTORICAL CHANGELOG: v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW binds an independent Finance Controller's source-approved policy, exact allocation and salary band to a revisioned draft; no FTE/budget reservation, document execution or employee state is inferred.\nHISTORICAL CHANGELOG: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT validates every immutable dossier revision and previous-revision link before projecting draft or Finance truth.\nHISTORICAL CHANGELOG: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY exposes one source-owned exact FEI-to-dossier readback for Headquarters with current instruction and audit verification; no duplicate case or fabricated execution.\nHISTORICAL CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
 revision audit, compare-and-swap edits and explicit external verification gates.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; ECTA section 13.
 SECURITY / PRIVACY POSTURE: Stores no private identity numbers, contract bytes,
@@ -40,7 +40,7 @@ from tools.eos.api.headcount_requisition_router import _require_canonical_founde
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.3.2-HR23-FINANCE-REVIEW-FINGERPRINT-CUSTODY"
+VERSION = "v1.3.3-HR23-DOSSIER-IDEMPOTENCY-UNIQUENESS"
 TENANT = instructions_source.TENANT
 DOSSIERS = "founder_employment_agreement_dossiers"
 EVENTS = "founder_employment_agreement_dossier_events"
@@ -138,6 +138,7 @@ def _indexes(dossiers, events):
     """Protect one dossier per FEI, unique revision events and retry keys."""
     dossiers.create_index([("tenant_id", 1), ("instruction_id", 1)], unique=True)
     dossiers.create_index([("tenant_id", 1), ("dossier_id", 1)], unique=True)
+    dossiers.create_index([("tenant_id", 1), ("principal_id", 1), ("command_key_hash", 1)], unique=True)
     events.create_index([("tenant_id", 1), ("dossier_id", 1), ("revision", 1)], unique=True)
     events.create_index([("tenant_id", 1), ("dossier_id", 1), ("event_id", 1)], unique=True)
 
@@ -637,7 +638,7 @@ def read_finance_readiness(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_agreement_router.py
-# VERSION: v1.3.2-HR23-FINANCE-REVIEW-FINGERPRINT-CUSTODY
+# VERSION: v1.3.3-HR23-DOSSIER-IDEMPOTENCY-UNIQUENESS
 # AUTHORITY BOUNDARY: Preparation only; no legal signature or employment.
 # TENANT POSTURE: Exact canonical Owner and persistent Founder designation.
 # FAIL-CLOSED POSTURE: Deny revision drift, missing audit, unverified sources.
