@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.17.0-HR21-WILSY-FOUNDER-DECISION
+ * VERSION: v1.17.1-HR21-FOUNDER-ROUTE-ERROR-VISIBILITY
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.17.0-HR21-WILSY-FOUNDER-DECISION gives exact WILSY Founder an explicit risk-acknowledged same-principal decision path with evidence review and exact EOS provenance/readback, leaving paying tenants under independent checker.
+ * CHANGELOG: v1.17.1-HR21-FOUNDER-ROUTE-ERROR-VISIBILITY surfaces missing EOS Founder POST route inline beside the decision action and never reports approval on a 404 response.
+ * HISTORICAL CHANGELOG: v1.17.0-HR21-WILSY-FOUNDER-DECISION gives exact WILSY Founder an explicit risk-acknowledged same-principal decision path with evidence review and exact EOS provenance/readback, leaving paying tenants under independent checker.
  * HISTORICAL CHANGELOG: v1.16.2-HR21-ELIGIBLE-PLAN-CHOICE selects the first independently reviewable submitted plan before any self-submitted blocker when both are present.\n * HISTORICAL CHANGELOG: v1.16.1-HR21-REVIEW-HANDOFF-JSX-CLOSURE closes conditional review-button JSX and restores compiled interview operations.\n * HISTORICAL CHANGELOG: v1.16.0-HR21-INDEPENDENT-REVIEW-BLOCKER-ROUTING makes same-principal submitted plans explicit independent-review dependencies rather than actionable Director decisions, preserving source-bound review and no bypass.
  * HISTORICAL CHANGELOG: v1.15.1-HR21-SAME-PRINCIPAL-CAPACITY-EXPLANATION explains that different HR capacities under one authenticated principal remain the same maker/checker identity, and guides source identity investigation without bypassing EOS.\n * HISTORICAL CHANGELOG: v1.15.0-HR21-DIRECTOR-REVIEW-EVIDENCE-FIRST expands submitted criteria for Director review, explains checker denial and places decisions after evidence without granting permissions.\n * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
@@ -111,6 +112,7 @@ export default function HrInterviewPlanWorkbench({
   const [selected,setSelected]=useState('');
   const [reviewedEvidence,setReviewedEvidence]=useState(false);
   const [founderRiskAccepted,setFounderRiskAccepted]=useState(false);
+  const [founderCommandError,setFounderCommandError]=useState('');
   const [criteria,setCriteria]=useState(emptyCriteria);
   const [templateNotice,setTemplateNotice]=useState('');
   const [templateId,setTemplateId]=useState('general');
@@ -149,7 +151,7 @@ export default function HrInterviewPlanWorkbench({
     fence.current+=1;
     setRoleId('');
     setPlans([]);
-    setSelected('');setReviewedEvidence(false);setFounderRiskAccepted(false);
+    setSelected('');setReviewedEvidence(false);setFounderRiskAccepted(false);setFounderCommandError('');
     setDecisionReason('');setReasonMode('');
     setStatus('SELECT_ROLE');
     setExpanded(false);
@@ -305,7 +307,7 @@ export default function HrInterviewPlanWorkbench({
       ||row.status!=='SUBMITTED'||row.created_by_principal_id!==principalId
       ||!reviewedEvidence||!founderRiskAccepted||decisionReason.trim().length<12)return;
     const generation=fence.current;
-    setBusy(true);setMessage('');
+    setBusy(true);setMessage('');setFounderCommandError('');
     try{
       if(!operationKey.current)operationKey.current=crypto.randomUUID();
       const saved=await hrService.decideWilsyFounderInterviewPlan(
@@ -327,14 +329,20 @@ export default function HrInterviewPlanWorkbench({
         throw new Error('Founder decision custody readback did not match EOS.');
       }
       setDecisionReason('');setReviewedEvidence(false);
-      setFounderRiskAccepted(false);operationKey.current=null;
+      setFounderRiskAccepted(false);setFounderCommandError('');operationKey.current=null;
       setMessage(expected==='APPROVED'
         ? 'Founder decision verified in EOS. Assessment approved; scheduling may proceed.'
         : 'Founder rejection verified in EOS. Prepare a corrected assessment standard.');
     }catch(error){
-      if(generation===fence.current)setMessage(
-        error?.response?.data?.detail||error?.message||'Founder decision not admitted by EOS.',
-      );
+      if(generation===fence.current){
+        const missingRoute=error?.response?.status===404
+          &&error?.response?.data?.detail==='Not Found';
+        const reason=missingRoute
+          ? 'Founder decision route is not available in the running EOS backend. Restart the existing Python EOS service with the current source; no decision was recorded.'
+          : error?.response?.data?.detail||error?.message||'Founder decision not admitted by EOS.';
+        setFounderCommandError(reason);
+        setMessage(reason);
+      }
     }finally{if(generation===fence.current)setBusy(false);}
   };
 
@@ -699,6 +707,14 @@ export default function HrInterviewPlanWorkbench({
                     placeholder="Record the assessment evidence and your business decision"
                     onChange={e=>{setDecisionReason(e.target.value);operationKey.current=null;}}/>
                 </label>
+                {founderCommandError&&
+                  <p role="alert" className="wilsyPlanFounderError"
+                    style={{margin:0,padding:'10px 12px',borderRadius:7,
+                      background:'#fff1f2',border:'1px solid #fda4af',
+                      color:'#991b1b',WebkitTextFillColor:'#991b1b',
+                      fontSize:13,fontWeight:650}}>
+                    {founderCommandError}
+                  </p>}
                 <button type="button" className="wilsyPlanFounderAction"
                   style={{...action,background:'#173c70',color:'#fff',
                     WebkitTextFillColor:'#fff',justifySelf:'start'}}
@@ -809,7 +825,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.17.0-HR21-WILSY-FOUNDER-DECISION
+ * VERSION: v1.17.1-HR21-FOUNDER-ROUTE-ERROR-VISIBILITY
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
