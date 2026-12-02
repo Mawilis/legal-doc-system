@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.7.0-HR21-SCHEDULER-ROLE-HANDOFF-CERT
- * CHANGELOG: v1.7.0-HR21-SCHEDULER-ROLE-HANDOFF-CERT pins source-backed candidate requisition handoff from interview scheduling to the existing Director assessment review without manufacturing permission.
+ * VERSION: v1.7.1-HR21-SAME-IDENTITY-CAPACITY-EXPLANATION
+ * CHANGELOG: v1.7.1-HR21-SAME-IDENTITY-CAPACITY-EXPLANATION certifies that same-principal checker refusal explains capacity switching is not independent review.\n * HISTORICAL CHANGELOG: v1.7.0-HR21-SCHEDULER-ROLE-HANDOFF-CERT pins source-backed candidate requisition handoff from interview scheduling to the existing Director assessment review without manufacturing permission.
  * HISTORICAL CHANGELOG: v1.6.0-HR21-DIRECTOR-EVIDENCE-FIRST-ACCEPTANCE checks submitted role evidence/anchors are expanded on review, requires explicit review acknowledgement, and clarifies same-principal maker-checker denial.\n * HISTORICAL CHANGELOG: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-PENDING-APPROVAL-ACTION-CERT checks submitted maker handoff, checker-specific review action, pending status and no implicit approval; displayed completion state is never mistaken for permission.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-NO-GOLD-TYPOGRAPHY-CERT blocks regression of gold/amber palette, giant uppercase helper-copy, and repetitive training text in governed interview standards; enforced in the HR19 client CI suite.
@@ -240,7 +240,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     expect(screen.getByText(/Assessment evidence for Director review/).closest('details'))
       .toHaveAttribute('open');
     expect(screen.getByText(rubric[0].question)).toBeInTheDocument();
-    expect(screen.getByText(/Independent decision blocked: you submitted this plan/))
+    expect(screen.getByText(/Independent review requires a different person, not merely a different/))
       .toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Record independent decision'}))
       .not.toBeInTheDocument();
