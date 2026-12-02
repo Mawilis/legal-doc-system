@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.9.0-HR21-FOUNDER-DECISION-RENDERED-ACCEPTANCE
- * CHANGELOG: v1.9.0-HR21-FOUNDER-DECISION-RENDERED-ACCEPTANCE validates WILSY Founder acknowledgement, risk checkbox, authorized command transport and exact source receipt independently of customer checker.
+ * VERSION: v1.9.1-HR21-FOUNDER-MISSING-ROUTE-ALERT-CERT
+ * CHANGELOG: v1.9.1-HR21-FOUNDER-MISSING-ROUTE-ALERT-CERT verifies missing live Founder POST endpoint reports an inline alert and never simulates approval.
+ * HISTORICAL CHANGELOG: v1.9.0-HR21-FOUNDER-DECISION-RENDERED-ACCEPTANCE validates WILSY Founder acknowledgement, risk checkbox, authorized command transport and exact source receipt independently of customer checker.
  * HISTORICAL CHANGELOG: v1.8.1-HR21-SUBMISSION-COPY-CERT aligns the pending HR Manager handoff assertion with concise Director decision copy, without changing maker-checker behavior.\n * HISTORICAL CHANGELOG: v1.8.0-HR21-INDEPENDENT-CHECKER-BLOCKER-CERT rejects false own-decision CTA on same principal and still permits read-only evidence; checker authorization remains distinct.\n * HISTORICAL CHANGELOG: v1.7.1-HR21-SAME-IDENTITY-CAPACITY-EXPLANATION certifies that same-principal checker refusal explains capacity switching is not independent review.\n * HISTORICAL CHANGELOG: v1.7.0-HR21-SCHEDULER-ROLE-HANDOFF-CERT pins source-backed candidate requisition handoff from interview scheduling to the existing Director assessment review without manufacturing permission.
  * HISTORICAL CHANGELOG: v1.6.0-HR21-DIRECTOR-EVIDENCE-FIRST-ACCEPTANCE checks submitted role evidence/anchors are expanded on review, requires explicit review acknowledgement, and clarifies same-principal maker-checker denial.\n * HISTORICAL CHANGELOG: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-PENDING-APPROVAL-ACTION-CERT checks submitted maker handoff, checker-specific review action, pending status and no implicit approval; displayed completion state is never mistaken for permission.
@@ -293,6 +294,33 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     expect(service.transitionHiringInterviewPlan).not.toHaveBeenCalled();
   });
 
+  it('shows a missing EOS Founder route beside the decision without false approval',async()=>{
+    const own={...submitted,tenant_id:'WILSYTENANT-4CD2FZ4O',
+      created_by_principal_id:'founder-A'};
+    service.getHiringInterviewPlans.mockResolvedValueOnce([own]);
+    service.decideWilsyFounderInterviewPlan.mockRejectedValueOnce({
+      response:{status:404,data:{detail:'Not Found'}},
+    });
+    mount('tenant_hr_director','founder-A','WILSYTENANT-4CD2FZ4O');
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    await screen.findByText('SUBMITTED');
+    fireEvent.click(screen.getByRole('button',{name:'Review and decide as Founder'}));
+    fireEvent.change(screen.getByLabelText('Founder decision reason'),{
+      target:{value:'Reviewed all four job-related criteria and accept control risk.'},
+    });
+    fireEvent.click(screen.getByLabelText('I reviewed the Founder assessment evidence'));
+    fireEvent.click(screen.getByLabelText('I accept Founder self-review control risk'));
+    fireEvent.click(screen.getByRole('button',{name:'Record Founder decision in EOS'}));
+    const panel=screen.getByRole('region',{name:'WILSY Founder decision'});
+    await waitFor(()=>expect(panel.querySelector('[role="alert"]'))
+      .toHaveTextContent('route is not available in the running EOS backend'));
+    expect(panel).toHaveTextContent('no decision was recorded');
+    expect(panel).not.toHaveTextContent('Assessment approved; scheduling may proceed');
+    expect(service.decideWilsyFounderInterviewPlan).toHaveBeenCalledTimes(1);
+  });
+
   it('does not infer approval from denied plan source',async()=>{
     service.getHiringInterviewPlans.mockRejectedValue({response:{status:403}});
     mount();
@@ -305,7 +333,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.9.0-HR21-FOUNDER-DECISION-RENDERED-ACCEPTANCE
+ * VERSION: v1.9.1-HR21-FOUNDER-MISSING-ROUTE-ALERT-CERT
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
