@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.50.0-FOUNDER-SOURCE-VERIFIED-EXECUTION-DESK
+ * VERSION: v1.50.1-FOUNDER-AUTHENTICATED-ROLE-VISIBILITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.50.0-FOUNDER-SOURCE-VERIFIED-EXECUTION-DESK makes exact WILSY Owner's My Work task-first with actionable Founder decisions, deadlines, delivery work and a user-expandable complete source register. Paying tenants retain the standard list; no source authority changes.
+ * CHANGELOG: v1.50.1-FOUNDER-AUTHENTICATED-ROLE-VISIBILITY reads the real EOS AuthContext user.role (not a nonexistent businessRole) and verifies exact tenant/principal projection before showing Founder execution desk.
+ * HISTORICAL CHANGELOG: v1.50.0-FOUNDER-SOURCE-VERIFIED-EXECUTION-DESK makes exact WILSY Owner's My Work task-first with actionable Founder decisions, deadlines, delivery work and a user-expandable complete source register. Paying tenants retain the standard list; no source authority changes.
  * HISTORICAL CHANGELOG: v1.49.1-HR21-TASK-DESCRIPTION-CONTRAST restores explicit WCAG contrast for the selected light-surface task description in Headquarters, including inherited webkit text-fill overrides.
  * HISTORICAL CHANGELOG: v1.49.0-HR21-FOUNDER-PLAN-ACTIONABLE-DETAIL replaces the dead-end generic completion message on Founder interview assessment tasks with a source-reverified actionable review handoff and accessible contrast, without browser-side decision power.
  * HISTORICAL CHANGELOG: v1.48.0-HR21-FOUNDER-PLAN-WORK-HANDOFF sends EOS-admitted Founder interview-standard My Work tasks to the exact role/plan in Hiring and never duplicates the protected Founder command.
@@ -328,7 +329,6 @@ export default function MyWorkWorkspace(props = {}) {
     authUser?.tenantId,
     authUser?.role,
     authUser?.workspaceId,
-    authUser?.businessRole,
     authUser?.membershipRevision,
     authUser?.businessRoleRevision,
   ].map((value) => value === null || value === undefined ? '' : String(value)));
@@ -540,8 +540,13 @@ export default function MyWorkWorkspace(props = {}) {
     UNCLASSIFIED: items.filter((item) => sourceVerifiedAudience(item) === 'UNCLASSIFIED').length,
   }), [items]);
   const selectedItem = items.find((item) => item.source_key === selectedKey) || null;
-  const founderDeskEnabled = authUser?.tenantId === 'WILSYTENANT-4CD2FZ4O'
-    && authUser?.businessRole === 'tenant_owner';
+  // EOS's authenticated browser contract stores the selected capacity under
+  // user.role; user.businessRole is not a guaranteed field. Only the exact
+  // institutional WILSY Owner capacity may see this presentation.
+  const founderDeskEnabled = projection?.tenant_id === 'WILSYTENANT-4CD2FZ4O'
+    && projection?.principal_id === authUser?.id
+    && authUser?.tenantId === 'WILSYTENANT-4CD2FZ4O'
+    && authUser?.role === 'tenant_owner';
   const openSourceOwnedWork = useCallback((item) => {
     if (!item || !items.some(row => row.source_key === item.source_key)) return;
     let destination;
@@ -1890,7 +1895,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.50.0-FOUNDER-SOURCE-VERIFIED-EXECUTION-DESK
+ * VERSION: v1.50.1-FOUNDER-AUTHENTICATED-ROLE-VISIBILITY
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
