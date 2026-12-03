@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Universal Workforce Emission Acceptance Contract
-VERSION: v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING
+VERSION: v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF
 AUTHORITY: EOS authoritative module emitters, source-owned task events, IAM.
 EPITOME: Certify module workforce integration only with four independently
          sourced EOS records and seven real-tenant acceptance gates.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: My Work aggregation; HR, Sales, CRM, Billing, POS,
          Legal, Finance, AI, Analytics, Security, HQ, Customer Success emitters.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING pins each independent EOS evidence record and acceptance gate to exact surface, role, authority and business model; CRM work cannot certify POS/Billing by relabeling.
+CHANGELOG: v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF requires source events to explicitly attest WORK_EMITTED, OWNER_ASSIGNED and WORK_COMPLETED, with the canonical work state COMPLETED; labels alone no longer pass.
+HISTORICAL CHANGELOG: v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING pins each independent EOS evidence record and acceptance gate to exact surface, role, authority and business model; CRM work cannot certify POS/Billing by relabeling.
 HISTORICAL CHANGELOG: v1.0.0-P0-THIRTEEN-SURFACE-WORK-EMISSION-CONTRACT registers
            §2 surfaces, validates source-emission, owner edge, completion-event
            and seven-gate evidence without accepting UI/seed/mock records.
@@ -24,7 +25,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any, Final, Mapping
 
-VERSION: Final[str] = "v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING"
+VERSION: Final[str] = "v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF"
 SCHEMA: Final[str] = "WILSY-WORKFORCE-MODULE-EMISSION-ATTESTATION/V1"
 
 
@@ -60,6 +61,12 @@ REQUIRED_LINKS: Final[tuple[str, ...]] = (
     "AUTHENTICATED_OWNER_EDGE",
     "AUTHORITATIVE_COMPLETION_EVENT",
 )
+EVENT_SEMANTICS: Final[dict[str, str]] = {
+    "DOMAIN_EMISSION_EVENT": "WORK_EMITTED",
+    "CANONICAL_WORK_ITEM": "COMPLETED",
+    "AUTHENTICATED_OWNER_EDGE": "OWNER_ASSIGNED",
+    "AUTHORITATIVE_COMPLETION_EVENT": "WORK_COMPLETED",
+}
 FORBIDDEN_ORIGINS: Final[frozenset[str]] = frozenset({
     "MOCK", "SEED", "ILLUSTRATION", "REACT_STATE", "CLIENT_ONLY", "SCREENSHOT",
     "DASHBOARD", "ADAPTER", "SERVICE_FILE",
@@ -84,6 +91,7 @@ def _ref(record: Any, *, tenant_id: str, work_id: str,
         record.get("tenant_id") != tenant_id
         or record.get("work_id") != work_id
         or record.get("evidence_type") != category
+        or record.get("authoritative_transition") != EVENT_SEMANTICS[category]
         or record.get("surface") != surface.value
         or record.get("role") != role
         or record.get("authority") != authority
@@ -205,12 +213,13 @@ def pending_surfaces(
 
 __all__ = [
     "VERSION", "SCHEMA", "WorkforceSurface", "SURFACES", "GATES",
-    "REQUIRED_LINKS", "FORBIDDEN_ORIGINS", "WorkforceEmissionError",
+    "REQUIRED_LINKS", "EVENT_SEMANTICS", "FORBIDDEN_ORIGINS",
+    "WorkforceEmissionError",
     "WorkforceEmissionCertificate", "certify_workforce_emission",
     "pending_surfaces",
 ]
 # ARTIFACT: tools/eos/workspaces/domain/workforce_module_emission_contract.py
-# VERSION: v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING
+# VERSION: v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF
 # AUTHORITY BOUNDARY: Validating source evidence does not create authority.
 # TENANT POSTURE: Exact worker/tenant/work identity.
 # FAIL-CLOSED POSTURE: No event/owner/completion or gate => NOT CERTIFIED.
