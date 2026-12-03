@@ -105,7 +105,7 @@ const styles=`
 @media(max-width:620px){.hr23Desk{padding:12px}.hr23Desk__step{flex-wrap:wrap}.hr23Desk__tag{margin-left:0}}
 `;
 
-export default function FounderAgreementExecutionDesk({instruction,scopeKey}){
+export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOpenHrSources}){
  const id=instruction?.instruction_id,revision=instruction?.revision;
  const valid=FEI.test(id||'')&&Number.isSafeInteger(revision)&&revision>=1
    &&instruction?.status==='PREPARED_AGREEMENT_REQUIRED';
@@ -218,6 +218,9 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey}){
        </button>}
        {checks.document_issuance_intent==='VERIFIED'&&
          <span className="hr23Desk__audit">Issuance intent recorded · {state.intent?.status.replaceAll('_',' ').toLowerCase()}</span>}
+       {!ready&&checks.document_issuance_intent==='BLOCKED'
+         &&typeof onOpenHrSources==='function'&&<button type="button" className="hr23Desk__button"
+           onClick={onOpenHrSources}>Open authorized People sources</button>}
      </div>
      <p className="hr23Desk__audit">The document viewer opens only after a protected read route is independently authorized. No downloadable PDF, employer signature, employee acceptance or admission is inferred from this desk.</p>
    </>}
