@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
+ * VERSION: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/MyWorkWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
- * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT certifies CRM completion only after authenticated source status, exact actor-bound immutable COMPLETE before/after history and queue reconciliation; absent audit keeps task open with truthful error.
+ * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
  * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
  * CHANGELOG: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT ensures CRM work opened from Daily attention closes back to its originating route and reopens Daily attention, never dropping into an unrelated work list.
  * CHANGELOG: v1.21.0-CANONICAL-PROJECT-SOURCE-ROUTING-CERT proves exact source-verified Projects work opens the canonical Projects route and does not mutate work or open the incomplete My Work details.
@@ -299,6 +300,103 @@ describe('authenticated My Work execution queue', () => {
       '/crm/owner-workspace/work-items/crm-1',
       expect.objectContaining({ forceNetworkRetry: true, signal: expect.anything() }),
     );
+  });
+
+
+  it.each([
+    ['verified', false],
+    ['missing audit', true],
+  ])('requires CRM immutable completion audit readback: %s', async (_label, missingAudit) => {
+    const item = {
+      ...payload.items[0], source: 'CRM', source_key: 'CRM:crm-complete',
+      work_item_id: 'crm-complete', title: 'Audited CRM follow-up',
+      status: 'OPEN',
+    };
+    const original = {
+      schema: 'WILSY-OWNER-COMMERCIAL-WORK-ITEM/V1',
+      tenant_id: 'tenant-a', work_item_id: item.work_item_id,
+      title: item.title, description: item.description,
+      kind: 'TASK', status: 'OPEN', priority: 'HIGH',
+      owner_principal_id: 'principal-a', source_type: null, source_id: null,
+      due_at: item.due_at, created_at: '2026-11-01T10:00:00+00:00',
+      updated_at: '2026-11-06T10:00:00+00:00',
+      completed_at: null, completion_note: null,
+    };
+    const after = {
+      ...original, status: 'COMPLETED',
+      completion_note: 'Verified customer completion',
+      updated_at: '2026-11-06T12:00:00+00:00',
+      completed_at: '2026-11-06T12:00:00+00:00',
+    };
+    let completed = false;
+    const queue = {
+      ...payload, items: [item], sources_included: ['CRM'],
+      summary: {active_count:1, overdue_count:1, source_counts:{CRM:1}},
+    };
+    const emptyQueue = {
+      ...queue, items: [],
+      summary: {active_count:0, overdue_count:0, source_counts:{CRM:0}},
+    };
+    api.get.mockImplementation(async (path) => {
+      if (path === '/my-work') return { data: completed ? emptyQueue : queue };
+      if (path === '/crm/owner-workspace/work-items/crm-complete') {
+        return { data: completed ? after : original };
+      }
+      if (path === '/crm/owner-workspace/work-items/crm-complete/history') {
+        return { data: {
+          tenant_id: 'tenant-a', work_item_id: 'crm-complete',
+          events: completed && !missingAudit ? [{
+            tenant_id: 'tenant-a', work_item_id: 'crm-complete',
+            operation: 'COMPLETE', actor_principal_id: 'principal-a',
+            recorded_at: after.completed_at, before: original, after,
+          }] : [],
+        } };
+      }
+      throw new Error('UNEXPECTED_SOURCE_ROUTE');
+    });
+    api.post.mockImplementation(async (path) => {
+      if (path !== '/crm/owner-workspace/work-items/crm-complete/complete') {
+        throw new Error('UNEXPECTED_COMMAND_ROUTE');
+      }
+      completed = true;
+      return { data: after };
+    });
+    readAttentionSourceActions.mockResolvedValue({
+      sourceActions: {CRM:['COMPLETE']}, unavailableSources:[],
+    });
+    render(
+      <AuthContext.Provider value={{sessionGeneration:4,user:{
+        id:'principal-a',tenantId:'tenant-a',
+      }}}>
+        <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
+      </AuthContext.Provider>,
+    );
+    await openRow('Audited CRM follow-up');
+    await screen.findByText('Persisted source record verified for this tenant');
+    const completeButton = await screen.findByRole('button', {name:'Complete through CRM'});
+    fireEvent.change(screen.getByLabelText('Completion note'), {
+      target:{value:'Verified customer completion'},
+    });
+    fireEvent.click(completeButton);
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(
+      api.get.mock.calls.some(([path]) =>
+        path === '/crm/owner-workspace/work-items/crm-complete/history'
+      ),
+    ).toBe(true));
+    if (missingAudit) {
+      expect((await screen.findAllByText(/CRM_COMPLETION_AUDIT_READBACK_UNVERIFIED/)).length)
+        .toBeGreaterThan(0);
+      expect(screen.getByLabelText('Completion note').value)
+        .toBe('Verified customer completion');
+      expect(screen.getByRole('region', {name:'Task execution: Audited CRM follow-up'}))
+        .toBeTruthy();
+    } else {
+      await waitFor(() => expect(screen.queryByRole('region', {
+        name:'Task execution: Audited CRM follow-up',
+      })).toBeNull());
+      expect(screen.queryByText('Audited CRM follow-up')).toBeNull();
+    }
   });
 
 
@@ -886,7 +984,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
+ * VERSION: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
