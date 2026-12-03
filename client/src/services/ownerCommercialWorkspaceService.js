@@ -37,6 +37,30 @@ export async function completeOwnerCommercialWorkItem(workItemId, completionNote
   return response?.data;
 }
 
+export async function readPersonalSalesWork() {
+  const response = await api.get('/crm/owner-workspace/my-sales-work');
+  const data = response?.data;
+  if (
+    data?.schema !== 'WILSY-SALES-PERSONAL-WORK/V1'
+    || typeof data.tenant_id !== 'string'
+    || typeof data.principal_id !== 'string'
+    || !Array.isArray(data.items)
+    || data.items.some(item => (
+      item.tenant_id !== data.tenant_id
+      || item.owner_principal_id !== data.principal_id
+      || item.source_type !== 'CRM_LEAD'
+      || typeof item.source_id !== 'string'
+      || typeof item.work_item_id !== 'string'
+    ))
+  ) {
+    throw new Error('SALES_PERSONAL_WORK_SOURCE_INVALID');
+  }
+  return Object.freeze({
+    tenantId: data.tenant_id, principalId: data.principal_id,
+    items: Object.freeze(data.items.map(item => Object.freeze({ ...item }))),
+  });
+}
+
 export async function readActionableSalesLeads() {
   const response = await api.get('/crm/owner-workspace/sales-leads/actionable');
   const value = response?.data;
