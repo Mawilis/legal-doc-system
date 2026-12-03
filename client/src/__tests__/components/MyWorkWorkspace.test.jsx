@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT
+ * VERSION: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT waits for the independently authorized CRM execution control rather than source detail copy in the collapsed workbench, retaining exact completion-audit positive and denial assertions.
+ * CHANGELOG: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT confirms independent module event+task readback before removing completed source task, retaining notes on missing audit.
+ * HISTORICAL CHANGELOG: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT waits for the independently authorized CRM execution control rather than source detail copy in the collapsed workbench, retaining exact completion-audit positive and denial assertions.
  * HISTORICAL CHANGELOG: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT certifies CRM completion only after authenticated source status, exact actor-bound immutable COMPLETE before/after history and queue reconciliation; absent audit keeps task open with truthful error.
  * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
  * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
@@ -121,6 +122,28 @@ const payload = {
     },
   ],
 };
+
+const MODULE_COMPLETED_AT = '2026-11-06T11:00:00+00:00';
+const moduleCompletionEvidence = (note = 'Reviewed and reconciled.') => ({
+  schema: 'WILSY-MODULE-COMPLETION-READBACK/V1',
+  verified: true, tenant_id: 'tenant-a', module: 'operations',
+  work_item_id: 'ops-1', owner_principal_id: 'principal-a',
+  assignment_revision: 0,
+  task: {
+    tenant_id: 'tenant-a', work_item_id: 'ops-1',
+    status: 'COMPLETED', completion_note: note,
+    completed_at: MODULE_COMPLETED_AT, updated_at: MODULE_COMPLETED_AT,
+  },
+  event: {
+    tenant_id: 'tenant-a', module: 'operations', work_item_id: 'ops-1',
+    actor_principal_id: 'principal-a', owner_principal_id: 'principal-a',
+    assignment_revision: 0, operation: 'COMPLETE', before_status: 'OPEN',
+    after_status: 'COMPLETED', completion_note: note,
+    completed_at: MODULE_COMPLETED_AT,
+    after_updated_at: MODULE_COMPLETED_AT,
+    fingerprint: 'a'.repeat(128),
+  },
+});
 
 const renderWorkspace = (props = {}) => render(
   <MemoryRouter><MyWorkWorkspace {...props} /></MemoryRouter>,
@@ -889,10 +912,17 @@ describe('authenticated My Work execution queue', () => {
   });
 
   it('submits one source command, confirms the receipt, refreshes and reflects authoritative readback', async () => {
-    api.get.mockResolvedValueOnce({ data: payload }).mockResolvedValueOnce({ data: {
-      ...payload,
-      items: [payload.items[1]],
-      summary: { active_count: 1, overdue_count: 0, source_counts: { OPERATIONS: 0, LEGAL: 1 } },
+    api.get
+      .mockResolvedValueOnce({ data: payload })
+      .mockResolvedValueOnce({ data: moduleCompletionEvidence() })
+      .mockResolvedValueOnce({ data: {
+        ...payload,
+        items: [payload.items[1]],
+        summary: { active_count: 1, overdue_count: 0, source_counts: { OPERATIONS: 0, LEGAL: 1 } },
+      } });
+    api.post.mockResolvedValueOnce({ data: {
+      work_item_id: 'ops-1', status: 'COMPLETED',
+      completed_at: MODULE_COMPLETED_AT,
     } });
     renderWorkspace();
     await openRow('Prepare daily operations report');
@@ -906,6 +936,30 @@ describe('authenticated My Work execution queue', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: /Task execution:/ })).toBeNull());
     expect(screen.queryByText('Prepare daily operations report')).toBeNull();
     expect(screen.getAllByText('1').length).toBeGreaterThan(0);
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(api.get).toHaveBeenCalledWith(
+      '/tenant-modules/operations/workspace/work-items/ops-1/completion-evidence',
+      { forceNetworkRetry: true },
+    );
+  });
+
+  it('rejects missing immutable Operations completion evidence and retains draft', async () => {
+    api.get.mockResolvedValueOnce({ data: payload })
+      .mockResolvedValueOnce({ data: { verified: false } });
+    api.post.mockResolvedValueOnce({ data: {
+      work_item_id: 'ops-1', status: 'COMPLETED',
+      completed_at: MODULE_COMPLETED_AT,
+    } });
+    renderWorkspace();
+    await openRow('Prepare daily operations report');
+    fireEvent.change(screen.getByLabelText('Completion note'), {
+      target: { value: 'Retain pending audited readback.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Complete through Operations' }));
+    expect((await screen.findAllByText(/MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED/)).length)
+      .toBeGreaterThan(0);
+    expect(screen.getByLabelText('Completion note').value)
+      .toBe('Retain pending audited readback.');
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
@@ -924,7 +978,15 @@ describe('authenticated My Work execution queue', () => {
   });
 
   it('does not close the detail when fresh EOS readback still contains the active row', async () => {
-    api.get.mockResolvedValue({ data: payload });
+    api.get.mockImplementation(async (path) => ({
+      data: path.includes('/completion-evidence')
+        ? moduleCompletionEvidence('Source reports completed.')
+        : payload,
+    }));
+    api.post.mockResolvedValueOnce({ data: {
+      work_item_id: 'ops-1', status: 'COMPLETED',
+      completed_at: MODULE_COMPLETED_AT,
+    } });
     renderWorkspace();
     await openRow('Prepare daily operations report');
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Source reports completed.' } });
@@ -984,7 +1046,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT
+ * VERSION: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
