@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Permission Namespace Canon Certification.
-VERSION: v1.29.0-CRM-REASSIGN-PERMISSION-DISPOSITION-CERT
+VERSION: v1.30.0-P0-MODULE-DELEGATION-PERMISSION-CERT
 AUTHORITY: Certification of immutable permission vocabulary semantics only.
 EPITOME: Proves bounded namespaces, fail-closed metadata, deterministic policy
 bytes, and exact own-tenant subscription/plan/WILSY AI capacity,
@@ -14,7 +14,7 @@ semantics and exact WILSY platform-employer permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_permission_namespace.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.29.0-CRM-REASSIGN-PERMISSION-DISPOSITION-CERT certifies the exact non-financial CRM reassignment permission, its separate operation binding and the 220-member canonical permission catalogue; it does not grant current role assignment or recipient eligibility.
+CHANGELOG: v1.30.0-P0-MODULE-DELEGATION-PERMISSION-CERT certifies the exact non-financial CRM reassignment permission, its separate operation binding and the 220-member canonical permission catalogue; it does not grant current role assignment or recipient eligibility.
 HISTORICAL CHANGELOG: v1.26.1-HR19-FULL-PERMISSION-COUNT-CERT certifies 219 canonical permissions plus three non-canonical disposition records; existing exact identity and metadata checks unchanged.
 HISTORICAL CHANGELOG: v1.26.0-HR19-PERMISSION-CATALOGUE-CERT certifies current HR19 permission namespace policy provenance and 219 exact permission records without removing any individual permission security assertions.
 HISTORICAL CHANGELOG: v1.25.0-HR16-CORPORATE-PERMISSION-CERT certifies 214 canonical permissions and 217 total rows after three independent, canonical-tenant corporate-evidence permissions; historical Organization entries and their separate authorization remain unchanged.
@@ -447,6 +447,12 @@ def test_permission_canon_properties() -> None:
         "wilsy_ai:usage_capacity:read",
         "billing_intelligence:evidence:read",
         "crm:work_item:reassign",
+        "operations:work_item:assign",
+        "operations:work_item:reassign",
+        "operations:work_item:revoke",
+        "intelligence:work_item:assign",
+        "intelligence:work_item:reassign",
+        "intelligence:work_item:revoke",
         "operations:work_item:read",
         "operations:work_item:create",
         "operations:work_item:complete",
@@ -530,9 +536,9 @@ def test_permission_canon_properties() -> None:
             for row in rows
             if row["disposition"] == "CANONICAL"
         ]
-    ) == 220
+    ) == 226
 
-    assert len(rows) == 223
+    assert len(rows) == 229
 
     for org_permission in (
         "hr:organization:read", "hr:organization:create", "hr:organization:decide",
@@ -1309,7 +1315,7 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
 
 
 # ARTIFACT: tests/unit/test_permission_namespace.py
-# VERSION: v1.29.0-CRM-REASSIGN-PERMISSION-DISPOSITION-CERT
+# VERSION: v1.30.0-P0-MODULE-DELEGATION-PERMISSION-CERT
 # AUTHORITY BOUNDARY: certifies permission metadata and designated static role definitions only; assignments and current authorization remain separate
 # TENANT POSTURE: exact WILSY employer tenant enforcement and customer HR entitlement checks remain independent runtime gates
 # FAIL-CLOSED POSTURE: offer acceptance is absent; employee admission has one unassigned role and no operation binding or route
