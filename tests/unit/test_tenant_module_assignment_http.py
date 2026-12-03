@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Assignment Command HTTP Authority Certification
-VERSION: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS
+VERSION: v1.1.0-P0-SUPERVISOR-REVIEW-IAM-TRANSACTION-CERT
 AUTHORITY: Synthetic route and current-IAM transaction certification only.
 EPITOME: Assert separate assign/reassign/revoke operation gates, actor binding,
          exact source transaction and failed IAM non-execution.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Module workspace HTTP, tenant IAM composer,
          source-owned assignment service and readback.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS ensures independent
+CHANGELOG: v1.1.0-P0-SUPERVISOR-REVIEW-IAM-TRANSACTION-CERT confirms managerial completion review requires independent current permission within source transaction and does not invent WORM custody.
+HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS ensures independent
            operation bindings and no source call following denied current IAM.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic identities and source commands.
@@ -99,6 +100,60 @@ def test_current_manager_iam_is_rechecked_inside_transaction(monkeypatch, slug, 
     assert calls[0]["recipient_principal_id"] == payload.recipient_principal_id
 
 
+@pytest.mark.parametrize("slug", ["operations", "intelligence"])
+def test_supervisor_review_rechecks_distinct_manager_authority_inside_transaction(
+    monkeypatch, slug,
+):
+    calls = []
+    marker = object()
+    expected = {
+        "verified": True, "schema": "WILSY-MODULE-COMPLETION-REVIEW/V1",
+        "external_immutable_custody_verified": False,
+    }
+    service = SimpleNamespace(
+        supervisor_completion_review=lambda **kwargs: calls.append(kwargs) or expected,
+    )
+    monkeypatch.setattr(
+        module, "_transaction",
+        lambda product, collection, callback: callback(service, marker),
+    )
+    monkeypatch.setattr(module.tenant_iam, "get_role_assignment_repository",
+                        lambda: object())
+    monkeypatch.setattr(module.tenant_iam, "get_principal_authority_repository",
+                        lambda: object())
+    monkeypatch.setattr(module.tenant_iam, "get_tenant_membership_repository",
+                        lambda: object())
+    decisions = []
+    def reject(**kwargs):
+        decisions.append(kwargs)
+        return SimpleNamespace(authorized=False)
+    monkeypatch.setattr(module, "authorize_tenant_operation", reject)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(endpoint(f"{slug}_work_item_completion_review")(
+            "task-worker", context(),
+        ))
+    assert error.value.status_code == 403
+    assert calls == []
+    assert len(decisions) == 1
+    assert decisions[0]["tenant_id"] == "tenant-A"
+    assert decisions[0]["principal_id"] == "manager-A"
+    assert decisions[0]["permission_id"] == f"{slug}:work_item:reassign"
+    assert decisions[0]["operation"] == f"{slug}_work_item_reassign"
+    assert decisions[0]["session"] is marker
+
+    monkeypatch.setattr(module, "authorize_tenant_operation",
+                        lambda **kwargs: SimpleNamespace(authorized=True))
+    actual = asyncio.run(endpoint(f"{slug}_work_item_completion_review")(
+        "task-worker", context(),
+    ))
+    assert actual == expected
+    assert calls == [{
+        "tenant_id": "tenant-A",
+        "work_item_id": "task-worker",
+        "session": marker,
+    }]
+
+
 @pytest.mark.parametrize("action,wrong", [
     ("assign", {"expected_revision": 2}),
     ("assign", {"recipient_principal_id": None}),
@@ -123,7 +178,7 @@ def test_invalid_transition_is_denied_before_any_database_work(monkeypatch, acti
 
 
 # ARTIFACT: tests/unit/test_tenant_module_assignment_http.py
-# VERSION: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS
+# VERSION: v1.1.0-P0-SUPERVISOR-REVIEW-IAM-TRANSACTION-CERT
 # AUTHORITY BOUNDARY: Synthetic source manager gate only.
 # TENANT POSTURE: Exact tenant/principal and independent module action.
 # FAIL-CLOSED POSTURE: Denied IAM and invalid actions never reach source CAS.
