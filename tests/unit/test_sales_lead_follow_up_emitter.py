@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Source-Owned Daily Work Emission Certification
-VERSION: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT
+VERSION: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT
 AUTHORITY: Synthetic CRM Lead domain and existing source work service.
 EPITOME: Exact owner and tenant, domain-event provenance, once-only replay,
          persisted work and source completion coordinates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM Lead registry and commercial work service.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT proves no fabricated lead,
+CHANGELOG: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT verifies post-refresh completed work readback, no work on GET and revoked/former owner privacy after reassignment.
+HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT proves no fabricated lead,
            duplicate, incorrect owner, or unscheduled seller task.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identities; no customer contact data.
@@ -24,7 +25,7 @@ import pytest
 from tools.eos.crm.domain.crm_lead import CrmLeadStatus, CrmLeadPriority
 from tools.eos.crm.service.sales_lead_follow_up_emitter import (
     SOURCE_EVENT, WORK_TYPE, SalesLeadWorkEmissionDenied,
-    emit_sales_lead_follow_up,
+    emit_sales_lead_follow_up, read_sales_lead_follow_up,
 )
 
 NOW = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
@@ -66,6 +67,7 @@ class Work:
             owner_principal_id=kwargs["principal_id"],
             source_type=kwargs["source_type"], source_id=kwargs["source_id"],
             status=SimpleNamespace(value="OPEN"),
+            completed_at=None, completion_note=None,
         )
         self.stored[item.work_item_id] = item
         return item
@@ -139,6 +141,40 @@ def test_replay_detects_source_work_owner_or_coordinate_divergence():
     assert len(work.created) == 1
 
 
+def test_readback_reconciles_actual_completed_source_without_creating_work():
+    leads, work, emissions = setup()
+    created = emit(leads, work, emissions)
+    params = dict(
+        tenant_id="tenant-A", actor_principal_id="worker-A",
+        lead_id="lead-A", lead_registry=leads, work_service=work,
+        emissions=emissions, session=object(),
+    )
+    read = read_sales_lead_follow_up(**params)
+    assert read["work_item_id"] == created["work_item_id"]
+    assert read["work_status"] == "OPEN"
+    assert len(work.created) == 1
+    work.stored[created["work_item_id"]].status = SimpleNamespace(value="COMPLETED")
+    work.stored[created["work_item_id"]].completed_at = NOW
+    work.stored[created["work_item_id"]].completion_note = "Recorded result"
+    read = read_sales_lead_follow_up(**params)
+    assert read["work_status"] == "COMPLETED"
+    assert read["completion_note_present"] is True
+    assert len(work.created) == 1
+
+
+def test_former_assignee_cannot_read_reassigned_task_source():
+    leads, work, emissions = setup()
+    emit(leads, work, emissions)
+    work.stored["owk_actual-source-record"].owner_principal_id = "worker-B"
+    with pytest.raises(SalesLeadWorkEmissionDenied,
+                       match="SALES_LEAD_WORK_NOT_OWNED"):
+        read_sales_lead_follow_up(
+            tenant_id="tenant-A", actor_principal_id="worker-A",
+            lead_id="lead-A", lead_registry=leads, work_service=work,
+            emissions=emissions, session=object(),
+        )
+
+
 def test_actor_can_never_select_another_principal():
     leads, work, emissions = setup()
     with pytest.raises(SalesLeadWorkEmissionDenied,
@@ -148,7 +184,7 @@ def test_actor_can_never_select_another_principal():
 
 
 # ARTIFACT: tests/unit/test_sales_lead_follow_up_emitter.py
-# VERSION: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT
+# VERSION: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT
 # AUTHORITY BOUNDARY: Synthetic test; not real authenticated production task.
 # TENANT POSTURE: Exact source owner, lead and tenant.
 # FAIL-CLOSED POSTURE: No source, consent assumptions, guessed actor or task.
