@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work HTTP Authority
-VERSION: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP
+VERSION: v1.4.0-P0-SUPERVISOR-COMPLETION-REVIEW-HTTP
 AUTHORITY: Existing exact-tenant IAM for Operations and Intelligence.
 EPITOME: Separate module read, creation and completion operations; completion
 requires the exact authenticated task creator until governed delegation exists.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/te
 COLLABORATION / OWNERSHIP: Tenant Authorization HTTP, module work service,
 registry, product entitlement and EOS My Work projection.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP registers same-transaction immutable completion custody and principal-scoped independent evidence GET.
+CHANGELOG: v1.4.0-P0-SUPERVISOR-COMPLETION-REVIEW-HTTP adds separately manager-IAM-gated completion-review read and recomposes current authorization in the same Mongo transaction.
+HISTORICAL CHANGELOG: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP registers same-transaction immutable completion custody and principal-scoped independent evidence GET.
 HISTORICAL CHANGELOG: v1.2.0-P0-AUTHORIZED-MODULE-ASSIGNMENT-COMMANDS adds distinct IAM-admitted assign/reassign/revoke routes with same-transaction manager IAM and recipient source checks.
 HISTORICAL CHANGELOG: v1.1.0-ACTOR-BOUND-OPERATING-COMPLETION passes authenticated
 actor principal to all module completion calls rather than only tenant ID.
@@ -273,6 +274,22 @@ def _register_module(
             )
         return _transaction(product_id, collection_name, read)
 
+    async def review_completed_work(
+        work_item_id: str,
+        context: TenantAuthorizationContext = Depends(reassign_auth),
+    ):
+        """Supervisor evidence access requires independent current manager IAM."""
+        def read(service: TenantModuleWorkspaceService, session: Any):
+            _revalidate_manager(
+                context=context, operation=f"{operation_prefix}_work_item_reassign",
+                permission=reassign_permission, session=session,
+            )
+            return service.supervisor_completion_review(
+                tenant_id=context.tenant_id,
+                work_item_id=work_item_id, session=session,
+            )
+        return _transaction(product_id, collection_name, read)
+
     def _transfer(
         *, action: str, body: ModuleWorkTransferRequest,
         work_item_id: str, idempotency_key: str, context: TenantAuthorizationContext,
@@ -357,6 +374,11 @@ def _register_module(
         name=f"{slug}_work_item_completion_evidence",
     )
     router.add_api_route(
+        f"{prefix}/work-items/{{work_item_id}}/completion-review",
+        review_completed_work, methods=["GET"],
+        name=f"{slug}_work_item_completion_review",
+    )
+    router.add_api_route(
         f"{prefix}/work-items/{{work_item_id}}/assign", assign_work_item,
         methods=["POST"], name=f"{slug}_work_item_assign",
     )
@@ -392,7 +414,7 @@ _register_module(
 __all__ = ["router", "ModuleWorkCreateRequest", "ModuleWorkCompleteRequest", "ModuleWorkTransferRequest"]
 
 # ARTIFACT: tools/eos/api/tenant_module_workspace_router.py
-# VERSION: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP
+# VERSION: v1.4.0-P0-SUPERVISOR-COMPLETION-REVIEW-HTTP
 # AUTHORITY BOUNDARY: Existing module IAM plus task creator ownership.
 # TENANT POSTURE: Exact tenant and actor from authenticated EOS context.
 # FAIL-CLOSED POSTURE: Cross-principal completion denied without disclosure.
