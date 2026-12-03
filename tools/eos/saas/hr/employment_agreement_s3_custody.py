@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR23 Versioned Encrypted Pre-Employment Document Custody
-VERSION: v1.1.0-HR23-WORM-KMS-CUSTODY
+VERSION: v1.2.0-HR23-PER-VERSION-RETENTION-PROOF
 AUTHORITY: Provider-level KMS/S3 pre-employment contract draft custody.
 EPITOME: Bind exact tenant, FEI, FAG, revision and PDF digest to a versioned
 SSE-KMS S3 object, then verify the actual stored bytes and provider metadata.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: HR23 source binder, Legal PDF composer, eventual
 signer and protected employee portal; separate EOS IAM controls caller.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-HR23-WORM-KMS-CUSTODY requires Object Lock COMPLIANCE default retention in addition to S3 versioning, SSE-KMS and exact readback.\nHISTORICAL CHANGELOG: v1.0.0-HR23-KMS-S3-DRAFT-CUSTODY-PORT introduces fail-closed
+CHANGELOG: v1.2.0-HR23-PER-VERSION-RETENTION-PROOF requires Object Lock COMPLIANCE default retention in addition to S3 versioning, SSE-KMS and exact readback.\nHISTORICAL CHANGELOG: v1.0.0-HR23-KMS-S3-DRAFT-CUSTODY-PORT introduces fail-closed
 S3 versioning/KMS custody with exact data digest, key binding, readback and
 no success on failed provider evidence.
 COMPLIANCE: AGENTS.md; POPIA section 19.
@@ -19,6 +19,7 @@ FINANCIAL AUTHORITY BOUNDARY: No Finance execution or reserved funds.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime,timezone
 from hashlib import sha3_256,sha3_512
 import os
 import re
@@ -27,7 +28,7 @@ from typing import Any
 from botocore.exceptions import ClientError,BotoCoreError
 import boto3
 
-VERSION="v1.1.0-HR23-WORM-KMS-CUSTODY"
+VERSION="v1.2.0-HR23-PER-VERSION-RETENTION-PROOF"
 _BUCKET=re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
 _REGION=re.compile(r"^af-south-1$")
 _ARN=re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[a-fA-F0-9-]{36}$")
@@ -180,6 +181,21 @@ class VersionedKmsAgreementDraftCustody:
             blob=body.read(_MAX_PDF+1)
         except (ClientError,BotoCoreError) as error:
             raise AgreementDocumentCustodyError("HR23_DRAFT_CUSTODY_READ_FAILED") from error
+        # Bucket defaults are policy, not proof that this exact object version
+        # received retention. Inspect the version directly before accepting custody.
+        try:
+            retention=self.client.get_object_retention(
+                Bucket=self.bucket,Key=evidence.storage_key,
+                VersionId=evidence.object_version_id,
+            ).get("Retention") or {}
+        except (ClientError,BotoCoreError) as error:
+            raise AgreementDocumentCustodyError("HR23_DRAFT_CUSTODY_RETENTION_READ_FAILED") from error
+        until=retention.get("RetainUntilDate")
+        if (retention.get("Mode")!="COMPLIANCE"
+            or not isinstance(until,datetime)
+            or until.tzinfo is None
+            or until.astimezone(timezone.utc)<=datetime.now(timezone.utc)):
+            raise AgreementDocumentCustodyError("HR23_DRAFT_CUSTODY_VERSION_RETENTION_INVALID")
         fields=response.get("Metadata") or {}
         if (response.get("VersionId")!=evidence.object_version_id
             or response.get("ContentLength")!=evidence.byte_length
@@ -202,7 +218,7 @@ __all__=["VERSION","DraftCustodyEvidence","AgreementDocumentCustodyError",
          "VersionedKmsAgreementDraftCustody"]
 
 # ARTIFACT: tools/eos/saas/hr/employment_agreement_s3_custody.py
-# VERSION: v1.1.0-HR23-WORM-KMS-CUSTODY
+# VERSION: v1.2.0-HR23-PER-VERSION-RETENTION-PROOF
 # AUTHORITY BOUNDARY: Versioned encrypted PDF draft; never a signature.
 # TENANT POSTURE: Exact FEI + FAG + tenant + revision identity.
 # FAIL-CLOSED POSTURE: Provider key/version/digest/metadata mismatch denied.
