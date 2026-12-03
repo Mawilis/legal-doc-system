@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.22.3-P0-CANDIDATE-ARTICLE-IDENTITY-CERT
+ * VERSION: v1.22.4-P0-ASYNCHRONOUS-CUSTODY-ADMISSION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,7 +8,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.22.3-P0-CANDIDATE-ARTICLE-IDENTITY-CERT asserts current accessible source-bound application article identities instead of obsolete visible private ID labels; stage filtering, source custody and readback tests remain intact.
+ * CHANGELOG: v1.22.4-P0-ASYNCHRONOUS-CUSTODY-ADMISSION-CERT waits for independently loaded applicant KMS configuration before interacting with protected PII form fields, and keeps backend requisition IDs non-visible in a task-first application queue.
+ * HISTORICAL CHANGELOG: v1.22.3-P0-CANDIDATE-ARTICLE-IDENTITY-CERT asserts current accessible source-bound application article identities instead of obsolete visible private ID labels; stage filtering, source custody and readback tests remain intact.
  * HISTORICAL CHANGELOG: v1.22.2-HR20-APPLICANT-READINESS-TEST-CONTRACT adds explicit synthetic readiness-source preflight to mounted candidate intake; no KMS verification, admission or success is fabricated.
  * HISTORICAL CHANGELOG: v1.22.1-HR18-AXIOS-RESPONSE-SHAPE-CERT wraps the source mock in Axios {data} so the mounted direct Offers reader receives the same shape as the real authenticated transport.\n * HISTORICAL CHANGELOG: v1.22.0-HR18-AUTHENTICATED-OFFERS-API-GET proves the mounted Offers workbench dispatches a real authenticated API GET with tenant header and bounded filters instead of only calling a mocked service stub; source failure, absence of fabricated drafts and all independent gates remain guarded.\n * HISTORICAL CHANGELOG: v1.21.0-HR18-RETRY-SCHEDULES-OFFERS-GET certifies the actual Retry sources click schedules Offers alongside Candidates and Headcount, and never enables or submits offer creation during an outage.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-MULTISOURCE-UNAVAILABLE-READBACK accepts source-aware multi-failure labels such as Offers and approved positions, while requiring an accessible red alert, user-facing recovery text and no internal EOS error codes.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-SEMANTIC-FAILURE-STATE-CERT certifies source-unavailable red alert, readable recovery wording and no raw EOS error code; creation remains disabled and existing dialog identity checks remain.\n * HISTORICAL CHANGELOG: v1.19.3-HR18-DIALOG-SCOPED-HEADING-CERT validates the guided form heading within the actual EOS hiring command dialog while preserving the separate page-level offer creation heading.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-EXPLICIT-SOURCE-RETRY-CERT retains a scope-preserving user-initiated offers read retry contract while certifying real picker state.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-OFFER-HEADING-DIALOG-CERT verifies the existing independently labeled Python EOS command dialog and the new Prepare employment offer heading, without weakening command authorization.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-TASK-FIRST-CANDIDATE-PICKER-CERT certifies visible fail-closed offer creation, selection from EOS-verified candidate/approved requisition, and no unsolicited draft mutation.\n * HISTORICAL CHANGELOG: v1.18.2-HR18-OFFER-ROW-PRESENTATION-ASSERTION asserts the full displayed offer-reference label while retaining exact EOS identity verification and compensation non-disclosure.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies mounted protected-profile creation followed by server-issued candidate intake and exact-source fingerprint readback, preserving stable distinct idempotency keys and rejection of legacy write transport.
@@ -248,9 +249,9 @@ const admitApprovedRequisition = requisitionId => {
   });
 };
 
-const fillProtectedApplicant = (candidate) => {
+const fillProtectedApplicant = async (candidate) => {
   // The user enters PII; EOS issues both identity references.
-  fireEvent.change(screen.getByRole('combobox',{name:/Hiring for/}), {
+  fireEvent.change(await screen.findByRole('combobox',{name:/Hiring for/}), {
     target: { value: candidate.requisition_id },
   });
   fireEvent.change(screen.getByLabelText(/How did this person apply/), {
@@ -458,7 +459,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
     expect(await screen.findByRole('button', { name: /Tenant A Verified Employee/ })).toBeInTheDocument();
     await openLane('Hiring');
     expect(await screen.findByRole('article',{name:'Application CAN-EOS-2026-01'})).toBeInTheDocument();
-    expect(screen.getByText(/REQ-EOS-2026-01/)).toBeInTheDocument();
+    expect(screen.queryByText(/REQ-EOS-2026-01/)).not.toBeInTheDocument();
     expect(screen.queryByText('PROFILE-PRIVATE-REF')).not.toBeInTheDocument();
     const stageFilter=screen.getByRole('combobox',{name:'Filter candidate stage'});
     fireEvent.change(stageFilter,{target:{value:'INTERVIEW'}});
@@ -694,7 +695,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
       expect(await screen.findByRole('heading', { name: 'No candidates yet' })).toBeInTheDocument();
       await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
       fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
-      fillProtectedApplicant(candidate);
+      await fillProtectedApplicant(candidate);
       fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
 
       expect(await screen.findByRole('article',{name:'Application '+candidate.candidate_id})).toBeInTheDocument();
@@ -743,7 +744,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
       expect(await screen.findByRole('heading', { name: 'No candidates yet' })).toBeInTheDocument();
       await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
       fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
-      fillProtectedApplicant(candidate);
+      await fillProtectedApplicant(candidate);
       fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
       expect(await screen.findByText(/tenant-scoped durable readback is unavailable/i)).toBeInTheDocument();
       expect(screen.queryByRole('article',{name:'Application '+candidate.candidate_id})).not.toBeInTheDocument();
@@ -867,7 +868,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
     });
     await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
     fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
-    fillProtectedApplicant(candidate);
+    await fillProtectedApplicant(candidate);
     fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
     expect(await screen.findByText(/current source page does not prove the exact identity/)).toHaveTextContent('No success is claimed.');
     expect(screen.queryByText(/is confirmed by the current tenant-scoped EOS readback/)).not.toBeInTheDocument();
@@ -877,7 +878,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.22.3-P0-CANDIDATE-ARTICLE-IDENTITY-CERT
+ * VERSION: v1.22.4-P0-ASYNCHRONOUS-CUSTODY-ADMISSION-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.
