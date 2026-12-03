@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Source-Owned Work Registry
-VERSION: v1.8.1-P0-OWNER-RECOVERY-REASSIGN
+VERSION: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT
 AUTHORITY: Python EOS CRM persistence under caller-owned Mongo transactions.
 EPITOME: Persist exact-tenant commercial task creation, completion and an
          independently permission-gated edit with immutable audit evidence.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/pe
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspaceService, owner CRM router,
          strict OwnerCommercialWorkItem domain and active session IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.8.1-P0-OWNER-RECOVERY-REASSIGN permits an independently admitted manager to take ownership of another worker's task while rejecting a recipient who already owns it, preserving active-task CAS, audit and replay.
+CHANGELOG: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT rejects stale expected revisions before evaluating already-owned recipient conflicts, preserving active-task CAS, independent admission, audit and replay.
+HISTORICAL CHANGELOG: v1.8.1-P0-OWNER-RECOVERY-REASSIGN permits independent manager ownership recovery while denying already-owned recipients.
 HISTORICAL CHANGELOG: v1.8.0-P0-ATOMIC-CRM-OWNER-REASSIGN adds revision-checked, idempotent, immutable-audited CRM work ownership handoff, changing the exact source owner in the same caller-owned transaction. Independent reassignment IAM and recipient workforce admission are enforced by service/API, never inferred by this registry.
 HISTORICAL CHANGELOG: v1.7.0-P0-AUDITED-CRM-WORK-COMPLETION appends an immutable source-owned COMPLETE event with exact authenticated actor, command fingerprint and before/after snapshots in the same caller-owned transaction as work status CAS. A fixed work-specific replay coordinate denies altered actor/note and historical completions without audit.
 HISTORICAL CHANGELOG: v1.6.0-P0-ACTIONABLE-OWNER-QUEUE-LIMIT filters canonical actionable statuses OPEN/IN_PROGRESS/BLOCKED in Mongo before the principal's bounded queue, so stale drafts and terminal CRM history cannot starve active work. Keeps tenant, owner and status compound index, source readback validation and source-owned completion.
@@ -419,10 +420,10 @@ class OwnerCommercialWorkRegistry:
                 OwnerWorkStatus.BLOCKED,
             ):
                 raise OwnerWorkRegistryConflict("OWNER_WORK_REASSIGN_NOT_ACTIVE")
-            if current.owner_principal_id == recipient:
-                raise OwnerWorkRegistryConflict("OWNER_WORK_REASSIGN_ALREADY_OWNED")
             if current.updated_at != expected:
                 raise OwnerWorkRegistryConflict("OWNER_WORK_STALE_REVISION")
+            if current.owner_principal_id == recipient:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_REASSIGN_ALREADY_OWNED")
             if observed <= current.updated_at:
                 raise OwnerWorkRegistryConflict("OWNER_WORK_CLOCK_REGRESSION")
             updated = replace(
@@ -818,7 +819,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/crm/persistence/owner_commercial_work_registry.py
-# VERSION: v1.8.1-P0-OWNER-RECOVERY-REASSIGN
+# VERSION: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT
 # AUTHORITY BOUNDARY: CRM source-only transactional updates; IAM owned by API.
 # TENANT POSTURE: Exact tenant for task, replay and append-only audit event.
 # FAIL-CLOSED POSTURE: Stale CAS, replay divergence, corrupt input or missing audit store reject.
