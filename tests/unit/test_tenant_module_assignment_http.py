@@ -1,0 +1,131 @@
+"""TITLE: WILSY OS Module Assignment Command HTTP Authority Certification
+VERSION: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS
+AUTHORITY: Synthetic route and current-IAM transaction certification only.
+EPITOME: Assert separate assign/reassign/revoke operation gates, actor binding,
+         exact source transaction and failed IAM non-execution.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_module_assignment_http.py
+COLLABORATION / OWNERSHIP: Module workspace HTTP, tenant IAM composer,
+         source-owned assignment service and readback.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS ensures independent
+           operation bindings and no source call following denied current IAM.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic identities and source commands.
+TENANT BOUNDARY: Exact tenant and server-provided principal only.
+AUTHORITY BOUNDARY: No mocked decision grants production permission.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+
+from tools.eos.api import tenant_module_workspace_router as module
+
+
+def endpoint(name):
+    return next(route.endpoint for route in module.router.routes
+                if route.name == name)
+
+
+def context():
+    return SimpleNamespace(
+        tenant_id="tenant-A",
+        identity=SimpleNamespace(
+            identity_id="manager-A", principal_scope="GLOBAL",
+            roles=["tenant_owner"],
+        ),
+    )
+
+
+def body(**kwargs):
+    values = dict(recipient_principal_id="worker-A",
+                  expected_assignee_principal_id=None, expected_revision=0,
+                  reason="Independently approved task assignment")
+    values.update(kwargs)
+    return module.ModuleWorkTransferRequest(**values)
+
+
+@pytest.mark.parametrize("slug", ["operations", "intelligence"])
+@pytest.mark.parametrize("action", ["assign", "reassign", "revoke"])
+def test_current_manager_iam_is_rechecked_inside_transaction(monkeypatch, slug, action):
+    calls = []
+    marker = object()
+    service = SimpleNamespace(
+        transfer_work_assignment=lambda **kwargs: calls.append(kwargs) or {"revision": 1},
+    )
+    monkeypatch.setattr(module, "_transaction",
+                        lambda product, collection, callback: callback(service, marker))
+    monkeypatch.setattr(module.tenant_iam, "get_role_assignment_repository",
+                        lambda: object())
+    monkeypatch.setattr(module.tenant_iam, "get_principal_authority_repository",
+                        lambda: object())
+    monkeypatch.setattr(module.tenant_iam, "get_tenant_membership_repository",
+                        lambda: object())
+    authorization = []
+    def verify(**kwargs):
+        authorization.append(kwargs)
+        return SimpleNamespace(authorized=False)
+    monkeypatch.setattr(module, "authorize_tenant_operation", verify)
+    payload = (
+        body() if action == "assign"
+        else body(expected_revision=1, expected_assignee_principal_id="worker-A",
+                  recipient_principal_id="worker-B" if action == "reassign" else None)
+    )
+    with pytest.raises(HTTPException) as denied:
+        asyncio.run(endpoint(f"{slug}_work_item_{action}")(
+            "task-1", payload, "command-1", context(),
+        ))
+    assert denied.value.status_code == 403
+    assert calls == []
+    assert len(authorization) == 1
+    assert authorization[0]["permission_id"] == f"{slug}:work_item:{action}"
+    assert authorization[0]["operation"] == f"{slug}_work_item_{action}"
+    assert authorization[0]["principal_id"] == "manager-A"
+    assert authorization[0]["tenant_id"] == "tenant-A"
+    assert authorization[0]["session"] is marker
+    monkeypatch.setattr(module, "authorize_tenant_operation",
+                        lambda **kwargs: SimpleNamespace(authorized=True))
+    outcome = asyncio.run(endpoint(f"{slug}_work_item_{action}")(
+        "task-1", payload, "command-1", context(),
+    ))
+    assert outcome == {"revision": 1}
+    assert calls[0]["actor_principal_id"] == "manager-A"
+    assert calls[0]["tenant_id"] == "tenant-A"
+    assert calls[0]["session"] is marker
+    assert calls[0]["recipient_principal_id"] == payload.recipient_principal_id
+
+
+@pytest.mark.parametrize("action,wrong", [
+    ("assign", {"expected_revision": 2}),
+    ("assign", {"recipient_principal_id": None}),
+    ("reassign", {"expected_revision": 0}),
+    ("reassign", {"recipient_principal_id": None,
+                  "expected_revision": 1, "expected_assignee_principal_id": "worker-A"}),
+    ("revoke", {"expected_revision": 0}),
+    ("revoke", {"expected_revision": 1,
+                "expected_assignee_principal_id": "worker-A",
+                "recipient_principal_id": "worker-B"}),
+])
+def test_invalid_transition_is_denied_before_any_database_work(monkeypatch, action, wrong):
+    called = []
+    monkeypatch.setattr(module, "_transaction",
+                        lambda *args: called.append(args))
+    with pytest.raises(HTTPException) as denied:
+        asyncio.run(endpoint(f"operations_work_item_{action}")(
+            "task-1", body(**wrong), "bad-command", context(),
+        ))
+    assert denied.value.status_code == 422
+    assert called == []
+
+
+# ARTIFACT: tests/unit/test_tenant_module_assignment_http.py
+# VERSION: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS
+# AUTHORITY BOUNDARY: Synthetic source manager gate only.
+# TENANT POSTURE: Exact tenant/principal and independent module action.
+# FAIL-CLOSED POSTURE: Denied IAM and invalid actions never reach source CAS.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
