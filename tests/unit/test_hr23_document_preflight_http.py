@@ -19,7 +19,7 @@ from __future__ import annotations
 from fastapi import HTTPException
 from tools.eos.api import founder_agreement_document_preflight_router as subject
 from tools.eos.api import founder_employment_agreement_router as agreements
-from tests.unit import test_hr23_founder_agreement_dossier_http as dossier_test
+import test_hr23_founder_agreement_dossier_http as dossier_test
 
 TENANT=subject.TENANT
 
