@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Work Actor-Owned Registry Unit Certification
-VERSION: v1.4.0-P0-OWNER-HANDOFF-AND-REVOCATION-CERT
+VERSION: v1.4.1-P0-MONGO-EXISTS-CAS-FAKE-PARITY
 AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
 My Work source consumer, and disposable test Mongo when configured.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.4.0-P0-OWNER-HANDOFF-AND-REVOCATION-CERT verifies source owner differs from immutable creator and revoked owner cannot execute, with manager inventory readback.
+CHANGELOG: v1.4.1-P0-MONGO-EXISTS-CAS-FAKE-PARITY implements Mongo $exists CAS matching in disposable unit collection; preserves all owner and revocation assertions.
+HISTORICAL CHANGELOG: v1.4.0-P0-OWNER-HANDOFF-AND-REVOCATION-CERT verifies source owner differs from immutable creator and revoked owner cannot execute, with manager inventory readback.
 HISTORICAL CHANGELOG: v1.3.0-P0-SOURCE-OWNER-CAS-AND-INDEX-CERT adds owner-index and real Mongo $or/$exists fake query parity; creator identity remains immutable.
 HISTORICAL CHANGELOG: v1.2.0-P0-INDEXED-PERSONAL-QUEUE-CERT verifies indexed creator scope, actionable status and 260-foreign-worker non-starvation.
 HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
@@ -79,7 +80,15 @@ class Collection:
 
     def update_one(self, query, update, session=None):
         assert session is not None
-        row = next((row for row in self.rows if all(row.get(k) == v for k, v in query.items())), None)
+        def matches(row, criteria):
+            for key, value in criteria.items():
+                if isinstance(value, dict) and "$exists" in value:
+                    if (key in row) is not value["$exists"]:
+                        return False
+                elif row.get(key) != value:
+                    return False
+            return True
+        row = next((row for row in self.rows if matches(row, query)), None)
         if row is None:
             return type("Result", (), {"matched_count": 0})()
         row.update(update["$set"])
@@ -288,7 +297,7 @@ def test_second_principal_cannot_complete_or_replay_same_tenant_task():
                           now=NOW,session=object())
 
 # ARTIFACT: tests/unit/test_tenant_module_work_registry.py
-# VERSION: v1.4.0-P0-OWNER-HANDOFF-AND-REVOCATION-CERT
+# VERSION: v1.4.1-P0-MONGO-EXISTS-CAS-FAKE-PARITY
 # AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
 # TENANT POSTURE: Same tenant is insufficient without original creator scope.
 # FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
