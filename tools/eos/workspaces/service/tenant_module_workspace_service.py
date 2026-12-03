@@ -1,7 +1,21 @@
-"""Tenant module work queue orchestration over exact D22B2 entitlement truth.
-
-Each product receives its own registry collection and exact product entitlement.
-The service never treats module availability as IAM or business-role authority.
+"""TITLE: WILSY OS Tenant Module Workspace Service
+VERSION: v1.1.0-PRINCIPAL-OWNED-EXECUTION
+AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
+EPITOME: Tenant product entitlement, durable personal work creation and
+principal-owned completion, not ungoverned task reassignment.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workspaces/service/tenant_module_workspace_service.py
+COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
+tenant entitlement sources and unified My Work reader.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.1.0-PRINCIPAL-OWNED-EXECUTION binds module completion to
+the authenticated actor and preserves caller-owned transaction semantics.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No employee PII or unverified assignment inference.
+TENANT BOUNDARY: Existing tenant entitlement and actor-bound repository mutation.
+AUTHORITY BOUNDARY: Work creator only until authorized assignment graph exists.
+TRANSACTION / IDEMPOTENCY BOUNDARY: Registry owns idempotency and CAS; caller
+owns majority transaction.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -108,14 +122,22 @@ class TenantModuleWorkspaceService:
         )
 
     def complete(
-        self, *, tenant_id: str, work_item_id: str, completion_note: str,
-        now: datetime, session: Any,
+        self, *, tenant_id: str, work_item_id: str, principal_id: str,
+        completion_note: str, now: datetime, session: Any,
     ) -> TenantModuleWorkItem:
         self._require_product(tenant_id, session)
         return self._registry.complete(
-            tenant_id=tenant_id, work_item_id=work_item_id,
+            tenant_id=tenant_id, work_item_id=work_item_id, principal_id=principal_id,
             completion_note=completion_note, now=now, session=session,
         )
 
 
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
+
+# ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
+# VERSION: v1.1.0-PRINCIPAL-OWNED-EXECUTION
+# AUTHORITY BOUNDARY: No cross-worker completion or role grant.
+# TENANT POSTURE: Exact tenant + caller principal at registry.
+# FAIL-CLOSED POSTURE: Non-owner completion rejected.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
