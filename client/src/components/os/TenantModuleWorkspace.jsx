@@ -1,11 +1,12 @@
 /** WILSY OS / TENANT MODULE PRODUCTIVE WORKSPACE
- * VERSION: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE
+ * VERSION: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK
  * AUTHORITY: Exact EOS work source and separately authorized assignment commands.
  * EPITOME: Compact task-level assign, reassign, revoke and restoration using source-verified workers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/TenantModuleWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Tenant module worker picker and My Work readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE binds module creation acknowledgement to exact tenant and module before changing UI state.
+ * CHANGELOG: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK distinguishes source-verified assignment from independent worker-session My Work acceptance.
+ * HISTORICAL CHANGELOG: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE binds module creation acknowledgement to exact tenant and module before changing UI state.
  * HISTORICAL CHANGELOG: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE blocks stale same-tenant cross-module fetch responses and assignment/complete callbacks; no wrong module queue shown.
  * HISTORICAL CHANGELOG: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION requires independent completion evidence and source queue removal before reporting task done.
  * HISTORICAL CHANGELOG: v1.0.0-P0-ADMITTED-WORKER-EXECUTION-UI adds task-level assignments with exact source readback.
@@ -214,7 +215,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
       setReason('');
       setActionMessage(action === 'revoke'
         ? 'EOS confirms the assignment was revoked. The task remains open for governed reassignment.'
-        : 'EOS confirms the current worker and assignment revision. The new worker can see the task in My Work.');
+        : 'EOS verifies the new task owner and assignment revision. Worker-session My Work readback is still required.');
     } catch (failure) {
       if (activeScopeRef.current === scope) {
         setError(failure?.message?.startsWith('MODULE_') ? failure.message
@@ -475,7 +476,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
 }
 
 // ARTIFACT: client/src/components/os/TenantModuleWorkspace.jsx
-// VERSION: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE
+// VERSION: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK
 // AUTHORITY BOUNDARY: EOS admission and CAS remain independently required.
 // TENANT POSTURE: Exact authenticated tenant and task owner.
 // FAIL-CLOSED POSTURE: Missing receipt/current readback never claims successful change.
