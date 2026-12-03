@@ -14,6 +14,7 @@
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
  * CHANGELOG: v1.55.0-P0-CRM-WORKFORCE-REASSIGNMENT-WORKBENCH makes the independently authorized CRM worker-picker and reassign command available within the actual My Work task surface. EOS-owned source, immutable actor audit and fresh owner-queue reconciliation are mandatory before closing the source task.
+ * CHANGELOG: v1.55.0-P0-MODULE-COMPLETION-AUDIT-READBACK requires independently verified persisted module completion evidence before removing Operations/Intelligence task from My Work.
  * HISTORICAL CHANGELOG: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK reconciles CRM completion against the exact CRM source record and immutable actor-bound COMPLETE event before removing task details from My Work; denied or missing audit retains the task and draft note, without conferring IAM or synthetic success.
  * HISTORICAL CHANGELOG: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION performs the governed agreement preparation command directly in My Work with source and receipt reconciliation and independently verified task removal.
  * HISTORICAL CHANGELOG: v1.52.0-P0-TENANT-AGREEMENT-EXECUTION-HANDOFF routes exact-principal HR agreement work to its offer in People for EOS-governed execution.
@@ -840,6 +841,48 @@ export default function MyWorkWorkspace(props = {}) {
             && event?.after?.updated_at === record.updated_at;
         })();
         if (!verified) throw new Error('CRM_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+      } else if (item.source === 'OPERATIONS' || item.source === 'INTELLIGENCE') {
+        // A completion POST receipt is insufficient: read back persisted task
+        // and immutable source audit through the independently gated source GET.
+        const { data: evidence } = await api.get(
+          '/tenant-modules/' + item.source.toLowerCase()
+            + '/workspace/work-items/' + encodeURIComponent(item.work_item_id)
+            + '/completion-evidence',
+          { forceNetworkRetry: true },
+        );
+        if (scopeRef.current !== commandScope) return;
+        const event = evidence?.event;
+        const record = evidence?.task;
+        if (
+          evidence?.verified !== true
+          || evidence?.schema !== 'WILSY-MODULE-COMPLETION-READBACK/V1'
+          || evidence?.module !== item.source.toLowerCase()
+          || evidence?.tenant_id !== authUser?.tenantId
+          || evidence?.work_item_id !== item.work_item_id
+          || evidence?.owner_principal_id !== authUser?.id
+          || !Number.isSafeInteger(evidence?.assignment_revision)
+          || evidence.assignment_revision < 0
+          || event?.tenant_id !== evidence.tenant_id
+          || event?.module !== evidence.module
+          || event?.work_item_id !== item.work_item_id
+          || event?.actor_principal_id !== authUser?.id
+          || event?.owner_principal_id !== authUser?.id
+          || event?.assignment_revision !== evidence.assignment_revision
+          || event?.operation !== 'COMPLETE'
+          || !['OPEN', 'IN_PROGRESS', 'BLOCKED'].includes(event?.before_status)
+          || event?.after_status !== 'COMPLETED'
+          || !/^[a-f0-9]{128}$/.test(String(event?.fingerprint || ''))
+          || event?.completion_note !== note
+          || record?.work_item_id !== item.work_item_id
+          || record?.tenant_id !== authUser?.tenantId
+          || record?.status !== 'COMPLETED'
+          || record?.completion_note !== note
+          || record?.completed_at !== event?.completed_at
+          || record?.updated_at !== event?.after_updated_at
+          || receipt?.completed_at !== record.completed_at
+        ) {
+          throw new Error('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+        }
       }
 
       invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, authUser?.tenantId));
