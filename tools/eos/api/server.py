@@ -7,7 +7,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.68.0-HR23-INDEPENDENT-EMPLOYEE-IDENTITY-RECEIPT
+VERSION: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
@@ -225,6 +225,7 @@ from .founder_employment_agreement_router import router as founder_employment_ag
 from .founder_agreement_reservation_router import router as founder_agreement_reservation_router
 from .founder_employment_legal_template_router import router as founder_employment_legal_template_router
 from .founder_agreement_document_preflight_router import router as founder_agreement_document_preflight_router
+from .founder_agreement_document_issuance_router import router as founder_agreement_document_issuance_router
 from .founder_employment_identity_source_router import router as founder_employment_identity_source_router
 from .hr_workforce_directory_router import router as hr_workforce_directory_router
 from .hr_organization_lifecycle_router import router as hr_organization_lifecycle_router
@@ -1363,6 +1364,7 @@ class WilsyAPIServer:
         app.include_router(founder_agreement_reservation_router)
         app.include_router(founder_employment_legal_template_router)
         app.include_router(founder_agreement_document_preflight_router)
+        app.include_router(founder_agreement_document_issuance_router)
         app.include_router(founder_employment_identity_source_router)
         app.include_router(hr_organization_assignment_router)
         app.include_router(hr_organization_business_context_router)
