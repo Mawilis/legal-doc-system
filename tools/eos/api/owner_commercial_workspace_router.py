@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.9.0-P0-VERIFIED-RECIPIENT-SELECTOR-HTTP
+VERSION: v1.10.0-P0-SALES-LEAD-TO-DAILY-CRM-WORK
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.9.0-P0-VERIFIED-RECIPIENT-SELECTOR-HTTP exposes an independently REASSIGN-IAM-authorized, cursor-bounded, active-workforce recipient picker. It enumerates no foreign tenant or unadmitted member, never infers names or grants identity, and leaves source assignment under the separate command.
+CHANGELOG: v1.10.0-P0-SALES-LEAD-TO-DAILY-CRM-WORK adds source-verified Sales lead-created event materialization into existing owner CRM My Work with exact IAM, tenant owner, entitlement and atomic emission lineage.
+HISTORICAL CHANGELOG: v1.9.0-P0-VERIFIED-RECIPIENT-SELECTOR-HTTP exposes an independently REASSIGN-IAM-authorized, cursor-bounded, active-workforce recipient picker. It enumerates no foreign tenant or unadmitted member, never infers names or grants identity, and leaves source assignment under the separate command.
 HISTORICAL CHANGELOG: v1.8.0-P0-GOVERNED-CRM-WORK-REASSIGN-HTTP adds independently IAM-gated CRM work reassignment with authenticated actor, recipient current workforce/role admission, source revision/idempotency and immutable audit.
 HISTORICAL CHANGELOG: v1.7.0-P0-PRINCIPAL-BOUND-CRM-COMPLETION passes only the authenticated EOS principal to the CRM source completion guard, preventing tenant-authorized non-owner completion without leaking task existence.
 HISTORICAL CHANGELOG: v1.6.0-DIRECT-DRAFT-CREATE-HTTP accepts optional initial
@@ -67,6 +68,15 @@ from tools.eos.crm.persistence.owner_commercial_work_registry import (
 )
 from tools.eos.crm.service.owner_commercial_workspace_service import (
     OwnerCommercialWorkspaceError, OwnerCommercialWorkspaceService,
+)
+from tools.eos.crm.persistence.crm_lead_registry import (
+    COLLECTION as CRM_LEADS_COLLECTION, CrmLeadRegistry,
+    CrmLeadRegistryNotFoundError, CrmLeadRegistryError,
+)
+from tools.eos.crm.service.sales_lead_follow_up_emitter import (
+    COLLECTION as SALES_EMISSIONS_COLLECTION,
+    SalesLeadWorkEmissionDenied, emit_sales_lead_follow_up,
+    ensure_sales_lead_emission_indexes,
 )
 from tools.eos.crm.service.owner_commercial_work_recipient_admission import CRMRecipientAdmissionDenied
 from tools.eos.kernel.db import get_client, get_database
@@ -253,6 +263,64 @@ async def create_owner_work_item(
         )
         return item.to_dict()
     return _transaction(create)
+
+
+@router.post("/sales-leads/{lead_id}/emit-follow-up", status_code=status.HTTP_201_CREATED)
+async def emit_sales_lead_owner_follow_up(
+    lead_id: str,
+    context: TenantAuthorizationContext = Depends(_CREATE),
+) -> dict[str, object]:
+    """Materialize the actual CRM lead-created event into personal EOS work.
+
+    CRM Lead truth must already be persisted. Only its current authenticated
+    principal-owner, with current CRM CREATE IAM and entitlement, can emit.
+    The resulting FOLLOW_UP is stored in the existing CRM My Work registry;
+    a separate lead-event lineage row is atomically committed in Mongo.
+    No client-selected owner, financial action, customer message or seed task.
+    """
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "SALES_LEAD_SOURCE_UNAVAILABLE")
+    try:
+        emissions = database.get_collection(
+            SALES_EMISSIONS_COLLECTION,
+            write_concern=WriteConcern(w="majority", j=True),
+            read_concern=ReadConcern("majority"),
+        )
+        ensure_sales_lead_emission_indexes(emissions)
+    except Exception as error:
+        raise HTTPException(
+            503, "SALES_LEAD_EMISSION_INDEXES_UNAVAILABLE",
+        ) from error
+
+    def emit(service: OwnerCommercialWorkspaceService, session: Any):
+        try:
+            return emit_sales_lead_follow_up(
+                tenant_id=context.tenant_id,
+                actor_principal_id=context.identity.identity_id,
+                lead_id=lead_id,
+                lead_registry=CrmLeadRegistry(
+                    database.get_collection(CRM_LEADS_COLLECTION)
+                ),
+                work_service=service,
+                emissions=emissions,
+                session=session, observed_at=datetime.now(timezone.utc),
+            )
+        except CrmLeadRegistryNotFoundError as error:
+            raise HTTPException(404, "SALES_LEAD_NOT_FOUND") from error
+        except CrmLeadRegistryError as error:
+            raise HTTPException(503, "SALES_LEAD_SOURCE_UNAVAILABLE") from error
+        except SalesLeadWorkEmissionDenied as error:
+            raise HTTPException(
+                403 if error.code == "SALES_LEAD_NOT_CURRENT_OWNER"
+                else 409 if error.code in {
+                    "SALES_LEAD_FOLLOW_UP_NOT_ACTIONABLE",
+                    "SALES_LEAD_EMISSION_CONFLICT",
+                    "SALES_LEAD_WORK_SOURCE_DIVERGED",
+                }
+                else 422, error.code,
+            ) from error
+    return _transaction(emit)
 
 
 @router.get("/drafts")
@@ -484,7 +552,7 @@ async def complete_owner_work_item(
 __all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "OwnerWorkReassignRequest", "read_eligible_crm_work_recipients", "reassign_owner_work_item", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
 
 # ARTIFACT: tools/eos/api/owner_commercial_workspace_router.py
-# VERSION: v1.9.0-P0-VERIFIED-RECIPIENT-SELECTOR-HTTP
+# VERSION: v1.10.0-P0-SALES-LEAD-TO-DAILY-CRM-WORK
 # AUTHORITY BOUNDARY: Existing CRM read IAM and owner source entitlement.
 # TENANT POSTURE: Authorized tenant only; foreign work is indistinguishable from absent.
 # FAIL-CLOSED POSTURE: 401/403/404/503 remain distinct without fabricated evidence.
