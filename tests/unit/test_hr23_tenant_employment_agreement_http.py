@@ -13,11 +13,15 @@ def records(tenant):
     return (
         SimpleNamespace(tenant_id=tenant,offer_id="OFF-0001",revision=3,
                         requisition_id="REQ-0001",candidate_id="CAN-0001",
-                        status=SimpleNamespace(value="APPROVED")),
+                        status=SimpleNamespace(value="APPROVED"),
+                        terms=SimpleNamespace(position_title="Accountant",
+                                              employment_type="PERMANENT",
+                                              work_location="Johannesburg")),
         SimpleNamespace(tenant_id=tenant,candidate_id="CAN-0001",revision=2,
                         requisition_id="REQ-0001"),
         SimpleNamespace(tenant_id=tenant,requisition_id="REQ-0001",
                         revision=4,position_title="Accountant",
+                        employment_type="PERMANENT",work_location="Johannesburg",
                         status=subject.RequisitionStatus.APPROVED),
     )
 
@@ -94,3 +98,15 @@ def test_database_failure_never_becomes_empty_case(monkeypatch):
     api,source,_=harness(monkeypatch)
     source["database"]=False
     assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==503
+
+
+def test_different_position_or_employment_terms_cannot_bypass_approved_requisition(monkeypatch):
+    api,source,_=harness(monkeypatch)
+    source["offer"].terms.position_title="Sales Executive"
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==409
+    source["offer"].terms.position_title="Accountant"
+    source["offer"].terms.employment_type="CONTRACT"
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==409
+    source["offer"].terms.employment_type="PERMANENT"
+    source["offer"].terms.work_location="Different location"
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==409
