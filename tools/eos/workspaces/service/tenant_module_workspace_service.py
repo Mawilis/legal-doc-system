@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE
+VERSION: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE exposes indexed creator-owned actionable read after entitlement, distinct from tenant-wide workspace inventory.
+CHANGELOG: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK reads canonical string entitlement lifecycle without invalid enum .value; no policy relaxation.
+HISTORICAL CHANGELOG: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE exposes indexed creator-owned actionable read after entitlement, distinct from tenant-wide workspace inventory.
 HISTORICAL CHANGELOG: v1.1.0-PRINCIPAL-OWNED-EXECUTION binds module completion to
 the authenticated actor and preserves caller-owned transaction semantics.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -93,7 +94,7 @@ class TenantModuleWorkspaceService:
             "entitlement_id": entitlement.entitlement_id,
             "entitlement_revision": entitlement.lifecycle_revision,
             "entitlement_fingerprint": entitlement.fingerprint,
-            "entitlement_state": entitlement.lifecycle_state.value,
+            "entitlement_state": entitlement.lifecycle_state,
             "items": self._registry.daily_queue(tenant_id=tenant_id, now=now, session=session),
         }
 
@@ -150,7 +151,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE
+# VERSION: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
