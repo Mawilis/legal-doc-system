@@ -1,0 +1,96 @@
+"""HR23 tenant agreement source boundary: no Founder privilege required."""
+from types import SimpleNamespace
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from fastapi import HTTPException
+from tools.eos.api import tenant_employment_agreement_router as subject
+
+def actor(tenant,principal="hr-user"):
+    return SimpleNamespace(tenant_id=tenant,identity=SimpleNamespace(identity_id=principal),
+                           decision=SimpleNamespace(business_role="tenant_hr_manager"))
+
+def records(tenant):
+    return (
+        SimpleNamespace(tenant_id=tenant,offer_id="OFF-0001",revision=3,
+                        requisition_id="REQ-0001",candidate_id="CAN-0001",
+                        status=SimpleNamespace(value="APPROVED")),
+        SimpleNamespace(tenant_id=tenant,candidate_id="CAN-0001",revision=2,
+                        requisition_id="REQ-0001"),
+        SimpleNamespace(tenant_id=tenant,requisition_id="REQ-0001",
+                        revision=4,position_title="Accountant",
+                        status=subject.RequisitionStatus.APPROVED),
+    )
+
+def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user"):
+    app=FastAPI()
+    app.include_router(subject.router)
+    source={"offer":records(tenant)[0],"candidate":records(tenant)[1],
+            "requisition":records(tenant)[2],"database":True}
+    actor_context=actor(tenant,principal)
+    for dep in (subject.hiring._OFFER_READ,subject.hiring._CANDIDATE_READ,
+                subject.headcount._READ):
+        app.dependency_overrides[dep]=lambda c=actor_context:c
+    class Registry:
+        def get_offer(self,*,tenant_id,offer_id,session):
+            if tenant_id!=source["offer"].tenant_id or offer_id!=source["offer"].offer_id:
+                raise HTTPException(404,"OFFER_NOT_FOUND")
+            return source["offer"]
+        def get_candidate(self,*,tenant_id,candidate_id,session):
+            if tenant_id!=source["candidate"].tenant_id or candidate_id!=source["candidate"].candidate_id:
+                raise HTTPException(404,"CANDIDATE_NOT_FOUND")
+            return source["candidate"]
+    class Requisitions:
+        def __init__(self,*args):pass
+        def get(self,*,tenant_id,requisition_id,session):
+            if tenant_id!=source["requisition"].tenant_id or requisition_id!=source["requisition"].requisition_id:
+                raise subject.HeadcountRequisitionNotFound("missing")
+            return source["requisition"]
+    monkeypatch.setattr(subject,"get_database",lambda:object() if source["database"] else None)
+    monkeypatch.setattr(subject,"HeadcountRequisitionRegistry",Requisitions)
+    monkeypatch.setattr(subject.hiring,"_transaction",lambda fn,read_only=False:fn(Registry(),"snapshot"))
+    return TestClient(app),source,app
+
+def test_hr_manager_and_second_tenant_same_engine_without_founder(monkeypatch):
+    for tenant in ("TENANT-ALPHA","TENANT-BETA"):
+        api,source,app=harness(monkeypatch,tenant=tenant)
+        response=api.get("/hr/employment-agreements/offers/OFF-0001")
+        assert response.status_code==200,response.text
+        row=response.json()["case"]
+        assert row["tenant_id"]==tenant
+        assert row["position_title"]=="Accountant"
+        assert row["candidate_id"]=="CAN-0001"
+        assert row["requisition_revision"]==4
+        assert row["agreement_executed"] is False
+        assert row["employee_admitted"] is False
+        assert row["iam_granted"] is False
+        assert "salary" not in response.text
+        assert "profile" not in response.text
+
+def test_cross_tenant_and_mismatched_source_refused(monkeypatch):
+    api,source,app=harness(monkeypatch)
+    source["candidate"]=records("TENANT-BETA")[1]
+    response=api.get("/hr/employment-agreements/offers/OFF-0001")
+    assert response.status_code==404
+    source["candidate"]=records("TENANT-ALPHA")[1]
+    source["requisition"]=records("TENANT-BETA")[2]
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==409
+
+def test_rejects_cross_principal_permissions_before_database(monkeypatch):
+    api,source,app=harness(monkeypatch)
+    app.dependency_overrides[subject.headcount._READ]=lambda:actor("TENANT-ALPHA","another-person")
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==403
+    app.dependency_overrides[subject.headcount._READ]=lambda:actor("TENANT-BETA")
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==403
+
+def test_missing_or_unapproved_requisition_denied(monkeypatch):
+    api,source,_=harness(monkeypatch)
+    source["requisition"].status=subject.RequisitionStatus.SUBMITTED
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==409
+    source["requisition"].status=subject.RequisitionStatus.APPROVED
+    source["candidate"].requisition_id="REQ-FOREIGN"
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==409
+
+def test_database_failure_never_becomes_empty_case(monkeypatch):
+    api,source,_=harness(monkeypatch)
+    source["database"]=False
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==503
