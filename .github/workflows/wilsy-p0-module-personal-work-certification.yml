@@ -66,9 +66,12 @@ jobs:
         run: |
           python -m py_compile \
             tools/eos/workspaces/persistence/tenant_module_work_registry.py \
+            tools/eos/workspaces/persistence/tenant_module_assignment_registry.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py \
             tests/unit/test_tenant_module_work_registry.py \
+            tests/unit/test_tenant_module_assignment_registry.py \
+            tests/integration/test_tenant_module_assignment_real_mongo.py \
             tests/unit/test_unified_my_work_router.py \
             tests/integration/test_tenant_module_work_registry_real_mongo.py
       - name: Install Pyright
@@ -79,6 +82,7 @@ jobs:
         run: |
           npx --yes pyright --pythonpath "$(command -v python)" \
             tools/eos/workspaces/persistence/tenant_module_work_registry.py \
+            tools/eos/workspaces/persistence/tenant_module_assignment_registry.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py
       - name: Start isolated MongoDB replica set
@@ -121,8 +125,12 @@ jobs:
           python -m pytest -q -rs \
             --junitxml=test-results/module-personal-work.xml \
             tests/unit/test_tenant_module_work_registry.py \
+            tests/unit/test_tenant_module_assignment_registry.py \
+            tests/integration/test_tenant_module_assignment_real_mongo.py \
             tests/unit/test_unified_my_work_router.py \
-            tests/integration/test_tenant_module_work_registry_real_mongo.py
+            tests/integration/test_tenant_module_work_registry_real_mongo.py \
+            tests/unit/test_tenant_module_assignment_registry.py \
+            tests/integration/test_tenant_module_assignment_real_mongo.py
       - name: Reject skipped, failed or absent tests
         run: |
           python - <<'PY'
