@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work Registry
-VERSION: v1.1.0-ACTOR-BOUND-COMPLETION
+VERSION: v1.2.0-INDEXED-CREATOR-QUEUE
 AUTHORITY: Tenant module work repository; caller independently enforces IAM.
 EPITOME: Majority-transaction tenant registry, idempotency and principal-owned
 completion until approved assignment edges are implemented.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, module HTTP router,
 My Work source projection, module work domain, tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-ACTOR-BOUND-COMPLETION blocks one tenant worker from
+CHANGELOG: v1.2.0-INDEXED-CREATOR-QUEUE adds a source-owned indexed creator/status read before limit to prevent cross-principal queue starvation; no delegation or grant.
+HISTORICAL CHANGELOG: v1.1.0-ACTOR-BOUND-COMPLETION blocks one tenant worker from
 completing another worker's item and repeats actor binding in Mongo CAS.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Non-owner receives not-found without item disclosure.
@@ -37,6 +38,7 @@ COLLECTION = "tenant_module_work_items"
 IDENTITY_INDEX = "module_work_tenant_identity_unique"
 IDEMPOTENCY_INDEX = "module_work_tenant_idempotency_unique"
 QUEUE_INDEX = "module_work_tenant_status_due"
+PRINCIPAL_QUEUE_INDEX = "module_work_tenant_creator_status_due"
 
 
 class ModuleWorkRegistryError(RuntimeError):
@@ -102,6 +104,11 @@ def ensure_indexes(collection: Any) -> None:
             [("tenant_id", ASCENDING), ("status", ASCENDING),
              ("due_at", ASCENDING), ("priority", ASCENDING)],
             name=QUEUE_INDEX,
+        )
+        target.create_index(
+            [("tenant_id", ASCENDING), ("created_by_principal_id", ASCENDING),
+             ("status", ASCENDING), ("due_at", ASCENDING), ("created_at", ASCENDING)],
+            name=PRINCIPAL_QUEUE_INDEX,
         )
     except PyMongoError as error:
         raise ModuleWorkRegistryError("MODULE_WORK_INDEX_UNAVAILABLE") from error
@@ -222,6 +229,39 @@ class TenantModuleWorkRegistry:
             raise ModuleWorkRegistryConflict("MODULE_WORK_CONCURRENT_TRANSITION")
         return updated
 
+    def daily_queue_for_principal(
+        self, *, tenant_id: str, principal_id: str, now: Any,
+        session: Any, limit: int = 250,
+    ) -> tuple[dict[str, object], ...]:
+        """Read the authenticated creator's actionable module work before limiting.
+
+        This is creator ownership, not delegated assignment. Caller must first
+        admit module read IAM and entitlement, and must bind principal_id to the
+        authenticated identity. No other principal's work may enter this query.
+        """
+        tenant = _exact(tenant_id, "MODULE_WORK_TENANT_INVALID")
+        principal = _exact(principal_id, "MODULE_WORK_PRINCIPAL_INVALID")
+        tx = _session(session)
+        if type(limit) is not int or not 1 <= limit <= 1000:
+            raise ModuleWorkRegistryError("MODULE_WORK_LIMIT_INVALID")
+        try:
+            rows = self._collection.find(
+                {"tenant_id": tenant, "created_by_principal_id": principal,
+                 "status": {"$in": [
+                     ModuleWorkStatus.OPEN.value,
+                     ModuleWorkStatus.IN_PROGRESS.value,
+                     ModuleWorkStatus.BLOCKED.value,
+                 ]}},
+                session=tx,
+            ).sort([("due_at", ASCENDING), ("created_at", ASCENDING)]).limit(limit)
+            items = tuple(_hydrate(row) for row in rows)
+            if any(item.tenant_id != tenant
+                   or item.created_by_principal_id != principal for item in items):
+                raise ModuleWorkRegistryError("MODULE_WORK_PRINCIPAL_SOURCE_INVALID")
+            return build_daily_queue(items, tenant_id=tenant, now=now)
+        except PyMongoError as error:
+            raise ModuleWorkRegistryError("MODULE_WORK_PERSISTENCE_UNAVAILABLE") from error
+
     def daily_queue(
         self, *, tenant_id: str, now: Any, session: Any, limit: int = 250,
     ) -> tuple[dict[str, object], ...]:
@@ -237,7 +277,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_work_registry.py
-# VERSION: v1.1.0-ACTOR-BOUND-COMPLETION
+# VERSION: v1.2.0-INDEXED-CREATOR-QUEUE
 # AUTHORITY BOUNDARY: Existing IAM + principal ownership; no delegation.
 # TENANT POSTURE: Exact tenant and creator CAS for completion.
 # FAIL-CLOSED POSTURE: Non-owner denied even on completed-item replay.
