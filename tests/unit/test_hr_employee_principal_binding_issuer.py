@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
-VERSION: v1.4.0-P0-ISSUER-KEY-PIN-TEST
+VERSION: v1.5.0-P0-EXTERNAL-ACCREDITATION-ISSUANCE-CERT
 AUTHORITY: Synthetic source commands only; not production identity evidence.
 EPITOME: Independent maker/checker, verified external evidence, strict tenant,
          no trust without receipt and no implicit employee/IAM admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
 COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.4.0-P0-ISSUER-KEY-PIN-TEST includes signed issuer key ID to guarantee exact independently approved Ed25519 trust selection.
+CHANGELOG: v1.5.0-P0-EXTERNAL-ACCREDITATION-ISSUANCE-CERT proves external issuer accreditation withdrawal blocks independent identity issue even when approved signing key remains.
+HISTORICAL CHANGELOG: v1.4.0-P0-ISSUER-KEY-PIN-TEST includes signed issuer key ID to guarantee exact independently approved Ed25519 trust selection.
 HISTORICAL CHANGELOG: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT denies forged signature, unapproved trust, wrong signed subject, expiry and checker self-issuer.
 HISTORICAL CHANGELOG: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT signs synthetic exact employee claim with Ed25519 and tests approved trust proof before identity binding.
 HISTORICAL CHANGELOG: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY makes unit source mock apply real Mongo $set/$inc CAS changes before testing stale revocation.
@@ -27,6 +28,9 @@ import json
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 from tools.eos.workforce.service.employee_identity_signature_verifier import SCHEMA
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
+    ACCREDITATIONS,
+)
 from types import SimpleNamespace
 
 import pytest
@@ -125,6 +129,28 @@ def sources(*, issuer=True, actor="checker-A"):
             "effective_from": NOW - timedelta(days=1),
             "expires_at": NOW + timedelta(days=2),
             "public_key_base64": public_key,
+            "public_key_sha3_512": __import__("hashlib").sha3_512(
+                private_key.public_key().public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                ),
+            ).hexdigest(),
+            "accreditation_reference": "independent-accreditation-A",
+            "external_verified_by": "outside-accreditor",
+            "created_by": "separate-trust-maker",
+        }]),
+        ACCREDITATIONS: Collection([{
+            "tenant_id": "tenant-A",
+            "issuer_id": "issuer-independent",
+            "accreditation_reference": "independent-accreditation-A",
+            "public_key_sha3_512": __import__("hashlib").sha3_512(
+                private_key.public_key().public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                ),
+            ).hexdigest(),
+            "status": "VERIFIED", "verified_by": "outside-accreditor",
+            "expires_at": NOW + timedelta(days=3),
         }]),
     }
     return db, proposed, bindings
@@ -212,6 +238,18 @@ def test_signed_receipt_cannot_be_forged_or_reused(monkeypatch, tamper):
     assert bindings.inserts == []
 
 
+def test_external_accreditation_withdrawal_denies_identity_issuance(monkeypatch):
+    db, proposals, bindings = sources()
+    db[ACCREDITATIONS].rows[0]["status"] = "REVOKED"
+    install(monkeypatch, db, proposals, bindings)
+    with pytest.raises(HTTPException, match="EXTERNAL_ACCREDITATION_NOT_CURRENT"):
+        subject.decide_binding(
+            "HIB-001", decision(), "idempotent-checker-001",
+            context("checker-A"),
+        )
+    assert bindings.rows == []
+
+
 def test_changed_tenant_or_missing_subject_denied(monkeypatch):
     db, proposals, bindings = sources()
     db["tenant_memberships"].rows[0]["tenant_id"] = "foreign"
@@ -287,7 +325,7 @@ def test_identity_verifier_cannot_self_revoke(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
-# VERSION: v1.4.0-P0-ISSUER-KEY-PIN-TEST
+# VERSION: v1.5.0-P0-EXTERNAL-ACCREDITATION-ISSUANCE-CERT
 # AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
 # TENANT POSTURE: Exact tenant, independently verified subject source.
 # FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.
