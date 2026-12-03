@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Sales Daily Execution Source Authority Tests
- * VERSION: v2.1.0-P0-STRICT-SELLER-PRINCIPAL-READBACK
+ * VERSION: v2.2.0-P0-SALES-COMPLETION-AUDIT-SUCCESS-CERT
  * AUTHORITY: Client contract tests; EOS remains sole durable work source.
  * EPITOME: Fail closed without real sources; source lead → CRM My Work →
  *          exact completion audit and independent readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/SalesDashboardAuthorityBoundary.test.jsx
  * COLLABORATION / OWNERSHIP: SalesDashboard and owner CRM source service.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v2.1.0-P0-STRICT-SELLER-PRINCIPAL-READBACK exercises strict personal Sales work service, exact principal agreement and fail-closed cross-tenant readback.
+ * CHANGELOG: v2.2.0-P0-SALES-COMPLETION-AUDIT-SUCCESS-CERT requires signed-off persisted CRM completion audit evidence before seller UI reports the action closed.
+ * HISTORICAL CHANGELOG: v2.1.0-P0-STRICT-SELLER-PRINCIPAL-READBACK exercises strict personal Sales work service, exact principal agreement and fail-closed cross-tenant readback.
  * HISTORICAL CHANGELOG: v2.0.0-P0-SALES-DAILY-EXECUTION-ACCEPTANCE replaces legacy static
  *            screen expectation with executable source owner work assertions.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -104,6 +105,8 @@ describe('SalesDashboard exact source daily execution', () => {
       schema: 'WILSY-SALES-LEAD-WORK-EMISSION/V1',
       lead_id: 'lead-a', work_item_id: 'owk-a', work_status: 'COMPLETED',
       completion_note_present: true, source_verified: true,
+      completion_audit_verified: true,
+      completion_audit_fingerprint: 'a'.repeat(128),
     });
     mocks.completeOwnerCommercialWorkItem.mockResolvedValue({ status: 'COMPLETED' });
     render(<SalesDashboard />);
@@ -166,7 +169,7 @@ describe('SalesDashboard exact source daily execution', () => {
 
 /*
  * ARTIFACT: SalesDashboardAuthorityBoundary.test.jsx
- * VERSION: v2.1.0-P0-STRICT-SELLER-PRINCIPAL-READBACK
+ * VERSION: v2.2.0-P0-SALES-COMPLETION-AUDIT-SUCCESS-CERT
  * AUTHORITY BOUNDARY: UI tests are synthetic; live browser admission pending.
  * TENANT POSTURE: Exact authenticated tenant, owner and work readbacks.
  * FAIL-CLOSED POSTURE: EOS denial cannot become fake active sales success.
