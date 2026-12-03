@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO
+VERSION: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO checks tenant-preparation revision, source fingerprint and immutable audit ownership under real snapshot transactions; foreign and altered records deny retirement.
+CHANGELOG: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO seeds foreign-principal CRM work under the same tenant and proves authenticated My Work cannot disclose it while retaining the creator's own work and independently admitted module tasks.
+HISTORICAL CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO checks tenant-preparation revision, source fingerprint and immutable audit ownership under real snapshot transactions; foreign and altered records deny retirement.
 HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO isolates the real-Mongo operations test from unrelated optional HR23 IAM sources without changing live tenant/Legal authorization.
 HISTORICAL CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO certifies majority-transacted FEI dossier creation, source revision and independent Finance compensation review against isolated live replica-set Mongo.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
 HISTORICAL CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT explicitly excludes independently IAM-gated Organization approvals from Operations-only My Work HTTP fixture without weakening live source authorization.
@@ -645,6 +646,20 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
             now=NOW,
             session=active,
         ))
+        session.with_transaction(lambda active: crm_service.create(
+            tenant_id=tenant_id,
+            principal_id=principal_id + "-other-worker",
+            title="Foreign principal CRM private task",
+            description="Must remain outside the authenticated My Work projection.",
+            kind=OwnerWorkKind.TASK,
+            priority=OwnerWorkPriority.HIGH,
+            due_at=None,
+            source_type=None,
+            source_id=None,
+            idempotency_key="live-iam-crm-other-worker",
+            now=NOW,
+            session=active,
+        ))
 
     for slug in ("operations", "intelligence"):
         product_id, _workspace, collection_name, _prefix = module_source._PRODUCTS[slug]
@@ -701,6 +716,8 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     assert payload["summary"]["active_count"] == 3
     assert {row["source"] for row in payload["items"]} == {"OPERATIONS", "INTELLIGENCE", "CRM"}
     assert any(row["title"] == "Live IAM CRM owner follow-up" for row in payload["items"])
+    assert all(row["title"] != "Foreign principal CRM private task" for row in payload["items"])
+    assert database["owner_commercial_work_items"].count_documents({"tenant_id": tenant_id}) >= 2
     assert foreign.status_code == 403
     assert foreign.json()["detail"] == "MY_WORK_NO_AUTHORIZED_SOURCE"
 
@@ -1024,7 +1041,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO
+# VERSION: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
