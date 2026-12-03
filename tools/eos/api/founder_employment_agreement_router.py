@@ -191,6 +191,7 @@ def _check_event(row, events, session):
     if type(row.get("revision")) is not int or not 1 <= row["revision"] <= 1000:
         raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_REVISION_INVALID")
     previous = None
+    draft_content_digest = None
     for revision in range(1, row["revision"] + 1):
         event = events.find_one({
             "tenant_id": TENANT, "dossier_id": row["dossier_id"],
@@ -204,6 +205,8 @@ def _check_event(row, events, session):
                 or not re.fullmatch(r"[a-f0-9]{128}", event.get("content_sha3_512", ""))
                 or event.get("event_id") is None):
             raise HTTPException(409, "FOUNDER_AGREEMENT_DOSSIER_AUDIT_UNVERIFIED")
+        if revision == 1:
+            draft_content_digest = event["content_sha3_512"]
         previous = event
     if (previous is None
             or previous.get("content_sha3_512") != row["content_sha3_512"]
@@ -223,6 +226,10 @@ def _check_event(row, events, session):
             "reviewer_principal_id": finance.get("reviewer_principal_id"),
         })
         if (previous.get("event_type") != "FOUNDER_AGREEMENT_FINANCE_TERMS_REVIEWED"
+                # The Finance-only transition must not alter the agreed
+                # draft particulars. Verify the original event digest too;
+                # validating only the current revision misses forged history.
+                or draft_content_digest != row["content_sha3_512"]
                 or previous.get("finance_review_digest") != fingerprint
                 or previous.get("actor_principal_id") != finance.get("reviewer_principal_id")
                 or finance.get("state") != "REVIEWED_NOT_RESERVED"):
