@@ -5,15 +5,16 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Role Definition Policy Unit Contract.
-VERSION: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION
+VERSION: v1.18.0-HR19-ROLE-PROVENANCE-CERT
 AUTHORITY: Deterministic unit verification of canonical Python role-definition policy only.
 EPITOME: Proves the exact closed role vocabulary, tenant/subscription/plan and
 WILSY AI usage-capacity and billing-intelligence evidence read permission grants, deterministic expansion,
 reverse lookup, and fail-closed non-bypass behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_roles.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-29.
-CHANGELOG: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION certifies canonical Founder headcount possession and distinct CIPC custody/reviewer role grants while preserving nonpossessory permission checks.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
+CHANGELOG: v1.18.0-HR19-ROLE-PROVENANCE-CERT certifies exact current HR19 selection-checker role provenance while preserving all possession and separation assertions.
+HISTORICAL CHANGELOG: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION certifies canonical Founder headcount possession and distinct CIPC custody/reviewer role grants while preserving nonpossessory permission checks.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT checks the exact, non-inherited organization read role grant for HR Director and Manager, including WILSY employer variants.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT pins exactly eligible HR Manager maker and HR Director maker/checker roles for tenant and WILSY employer organization commands, without treating static grants as live possession or bypassing independent checker.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT proves separately assigned viewer and
@@ -191,7 +192,7 @@ def test_project_participant_roles_never_inherit_owner_privileges() -> None:
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION"
+    assert POLICY_VERSION == "v1.65.0-HR19-SELECTION-CHECKER-POSSESSION"
 
 def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     """Verify exact HR, owner-signing, and dedicated admission-role grants."""
@@ -994,7 +995,7 @@ def test_legal_evidence_write_is_granted_only_to_partner() -> None:
 
 
 # ARTIFACT: test_roles.py
-# VERSION: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION
+# VERSION: v1.18.0-HR19-ROLE-PROVENANCE-CERT
 # AUTHORITY BOUNDARY: deterministic verification of static role definitions only; no assignment or current authorization is created
 # TENANT POSTURE: platform-employer use is restricted by the separate exact WILSY tenant authorization gate; customer HR authority remains separate
 # FAIL-CLOSED POSTURE: offer acceptance stays ungranted; admission has one unassigned role and no operation binding; unknown permissions deny
