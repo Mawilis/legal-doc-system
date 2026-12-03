@@ -499,7 +499,7 @@ def test_tenant_agreement_preparation_preserves_owner_revision_and_denies_foreig
         {**row,"owner_principal_id":"foreign-principal"},
         {**row,"revision":0},
         {**row,"status":"COMPLETED"},
-        {**row,"work_item_id":"AGREEMENT_PREPARE:invalid"},
+        {**row,"work_item_id":"AGREEMENT_PREPARE:@invalid"},
     ):
         with pytest.raises(UnifiedMyWorkProjectionError,
                            match="HR_TENANT_AGREEMENT_SOURCE_INVALID"):
