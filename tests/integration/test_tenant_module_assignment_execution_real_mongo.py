@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Operations Module Assignment Execution Real Mongo Certificate
-VERSION: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO
+VERSION: v1.0.1-P0-TRANSACTIONAL-ASSIGNEE-REVOKE-TEST
 AUTHORITY: Disposable transaction, IAM and workforce source integration evidence.
 EPITOME: Assign actual work with admitted worker, verify source owner and queue,
          prohibit unadmitted worker, and deny completion after IAM revocation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: EOS module source, canonical workforce, product entitlement,
          assignment lineage and eventual authenticated HTTP certification.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO binds real
+CHANGELOG: v1.0.1-P0-TRANSACTIONAL-ASSIGNEE-REVOKE-TEST ensures post-revocation reads and completion deny execute inside explicitly owned transactions.
+HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO binds real
            Mongo workload owner CAS with live workforce/role currentness.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic principals and disposable Mongo database.
@@ -226,16 +227,16 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
                 now=NOW + timedelta(minutes=4), session=tx,
             ))
             assert changed["status"] == "REVOKED"
-            assert service.daily_queue_for_principal(
+            assert session.with_transaction(lambda tx: service.daily_queue_for_principal(
                 tenant_id=TENANT, principal_id=worker,
                 now=NOW + timedelta(minutes=5), session=tx,
-            ) == ()
+            )) == ()
             with pytest.raises(ModuleWorkRegistryNotFound):
-                service.complete(
+                session.with_transaction(lambda tx: service.complete(
                     tenant_id=TENANT, work_item_id=created.work_item_id,
                     principal_id=worker, completion_note="Revoked",
                     now=NOW + timedelta(minutes=5), session=tx,
-                )
+                ))
         assert database[EVENT_COLLECTION].count_documents({}) == 2
         assert database[module_api._PRODUCTS["operations"][2]].find_one({
             "tenant_id": TENANT, "work_item_id": created.work_item_id,
@@ -246,7 +247,7 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
 
 
 # ARTIFACT: tests/integration/test_tenant_module_assignment_execution_real_mongo.py
-# VERSION: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO
+# VERSION: v1.0.1-P0-TRANSACTIONAL-ASSIGNEE-REVOKE-TEST
 # AUTHORITY BOUNDARY: Real Mongo source and recipient; HTTP manager IAM separate.
 # TENANT POSTURE: Exact tenant, worker and source task.
 # FAIL-CLOSED POSTURE: Absent relation and revoked assignment deny.
