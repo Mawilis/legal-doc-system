@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT
+VERSION: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT confirms source-indexed personal reads, separate authorized inventory, exact owner/tenant and corrupt-source denial.
+CHANGELOG: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT verifies current recipient distinct from immutable creator and rejects fabricated projection owner.
+HISTORICAL CHANGELOG: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT confirms source-indexed personal reads, separate authorized inventory, exact owner/tenant and corrupt-source denial.
 HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT requires authenticated CRM principal in optional entitlement-denial sources without converting absent work into empty success.
 HISTORICAL CHANGELOG: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT proves customer Legal IAM never admits WILSY-only HR23 template work while valid platform counsel can still review.
 HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-DEPENDENCY-HARNESS keeps standalone My Work ASGI tests isolated from newly registered optional HR23 and Legal IAM resolvers without altering production authorization.
@@ -588,10 +589,12 @@ def test_my_work_module_reader_uses_indexed_source_owner_query(monkeypatch):
     rows = [
         {"tenant_id": "tenant-a", "work_item_id": "mine", "title": "Mine",
          "status": "OPEN", "priority": "NORMAL",
-         "created_by_principal_id": "principal-a"},
-        {"tenant_id": "tenant-a", "work_item_id": "theirs", "title": "Theirs",
+         "created_by_principal_id": "principal-a",
+         "owner_principal_id": "principal-a"},
+        {"tenant_id": "tenant-a", "work_item_id": "delegated", "title": "Delegated",
          "status": "OPEN", "priority": "HIGH",
-         "created_by_principal_id": "principal-b"},
+         "created_by_principal_id": "principal-a",
+         "owner_principal_id": "principal-b"},
     ]
     observed = []
 
@@ -603,22 +606,24 @@ def test_my_work_module_reader_uses_indexed_source_owner_query(monkeypatch):
         def daily_queue_for_principal(self, *, tenant_id, principal_id, now, session):
             observed.append(("personal", principal_id))
             return [item for item in rows if item["tenant_id"] == tenant_id
-                    and item["created_by_principal_id"] == principal_id]
+                    and item["owner_principal_id"] == principal_id]
 
     monkeypatch.setattr(
         route.module_source, "_transaction",
         lambda product, collection, reader: reader(FakeService(), object()),
     )
-    result = route._read_module(
+    own = route._read_module(
         "operations", tenant_id="tenant-a", principal_id="principal-a",
     )
-    assert [item["work_item_id"] for item in result["items"]] == ["mine"]
-    assert result["items"][0]["owner_principal_id"] == "principal-a"
+    assert [item["work_item_id"] for item in own["items"]] == ["mine"]
+    assert own["items"][0]["owner_principal_id"] == "principal-a"
     assert observed == [("personal", "principal-a")]
-    other = route._read_module(
+    delegated = route._read_module(
         "operations", tenant_id="tenant-a", principal_id="principal-b",
     )
-    assert [item["work_item_id"] for item in other["items"]] == ["theirs"]
+    assert [item["work_item_id"] for item in delegated["items"]] == ["delegated"]
+    assert delegated["items"][0]["created_by_principal_id"] == "principal-a"
+    assert delegated["items"][0]["owner_principal_id"] == "principal-b"
     assert route._read_module("operations", tenant_id="tenant-a")["items"] == rows
     assert observed[-1] == ("inventory", "tenant-a")
     rows[0]["tenant_id"] = "tenant-b"
@@ -629,7 +634,8 @@ def test_my_work_module_reader_uses_indexed_source_owner_query(monkeypatch):
 
     def corrupt(*, tenant_id, principal_id, now, session):
         return [{"tenant_id": "tenant-a", "work_item_id": "foreign",
-                 "created_by_principal_id": "principal-b"}]
+                 "owner_principal_id": "principal-b",
+                 "created_by_principal_id": "principal-a"}]
 
     FakeService.daily_queue_for_principal = staticmethod(corrupt)
     with pytest.raises(HTTPException) as error:
@@ -681,7 +687,7 @@ def test_tenant_agreement_emission_requires_independent_exact_principal_sources(
 
 
 # ARTIFACT: tests/unit/test_unified_my_work_router.py
-# VERSION: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT
+# VERSION: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT
 # AUTHORITY BOUNDARY: Synthetic independent IAM source admissions only.
 # TENANT POSTURE: Exact principal and tenant source guard.
 # FAIL-CLOSED POSTURE: Foreign worker and corrupt scope denied.
