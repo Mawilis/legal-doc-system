@@ -1,0 +1,353 @@
+"""TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
+VERSION: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER
+AUTHORITY: Independently authorized HR employee-relation maker and organization
+           checker, joined to an independently verified identity evidence receipt.
+EPITOME: Propose, submit and independently verify a dated, exact-tenant
+         employee-to-authenticated-principal link under durable Mongo custody.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_employee_principal_binding_router.py
+COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
+         identity currentness and EOS tenant authorization.
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER adds
+           source-admitted independent maker/checker, immutable events,
+           revision CAS and identity-evidence-issuer prerequisite.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Opaque identifiers, verified evidence references only.
+TENANT BOUNDARY: All sources and unique indexes scope exact tenant.
+AUTHORITY BOUNDARY: VERIFIED binding is NOT employee admission, IAM, legal
+                    signature, role grant or workforce relationship issuance.
+TRANSACTION BOUNDARY: One snapshot-majority Mongo transaction per command.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+from hashlib import sha3_512
+from json import dumps
+from typing import Any, Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from pymongo.errors import DuplicateKeyError, PyMongoError
+from pymongo.read_concern import ReadConcern
+from pymongo.read_preferences import ReadPreference
+from pymongo.write_concern import WriteConcern
+
+from tools.eos.api.tenant_authorization_http import (
+    RequireTenantAuthorization, TenantAuthorizationContext,
+)
+from tools.eos.kernel.db import get_client, get_database
+from tools.eos.workforce.service.employee_position_currentness_gate import (
+    BINDINGS_COLLECTION, EMPLOYEES_COLLECTION,
+)
+
+router = APIRouter(
+    prefix="/api/hr/workforce/identity-bindings",
+    tags=["hr-employee-identity-bindings"],
+)
+_MAKER = RequireTenantAuthorization(
+    "hr:employee_relation:write", "hr_employee_relation_write",
+)
+_CHECKER = RequireTenantAuthorization(
+    "hr:organization:decide", "hr_organization_decide",
+)
+_PROPOSALS = "hr_employee_principal_binding_proposals"
+_EVENTS = "hr_employee_principal_binding_events"
+# Independent issuer source is not writable by this router. Absence denies.
+_IDENTITY_EVIDENCE = "hr_employee_identity_verification_receipts"
+
+
+class BindingProposal(BaseModel):
+    """Proposed identity linkage; never an immediately verified assignment."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    employee_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,179}$")
+    principal_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,179}$")
+    evidence_reference: str = Field(min_length=12, max_length=180)
+    effective_from: date
+    reason: str = Field(min_length=8, max_length=1000)
+
+
+class BindingDecision(BaseModel):
+    """Checker disposition of an exact submitted proposal revision."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    expected_revision: int = Field(strict=True, ge=1)
+    decision: Literal["VERIFY", "REJECT"]
+    reason: str = Field(min_length=8, max_length=1000)
+
+
+class BindingRevision(BaseModel):
+    """Maker submission or checker revocation requires exact source revision."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    expected_revision: int = Field(strict=True, ge=1)
+    reason: str = Field(min_length=8, max_length=1000)
+
+
+def _now() -> datetime:
+    """Authoritative current UTC transaction/decision observation time."""
+    return datetime.now(timezone.utc)
+
+
+def _public(row: dict[str, Any]) -> dict[str, Any]:
+    """Project opaque lineage without identity evidence or private data."""
+    return {k: row.get(k) for k in (
+        "proposal_id", "tenant_id", "employee_id", "principal_id",
+        "status", "revision", "effective_from", "effective_until",
+        "verified_by", "verification_reference", "decided_at",
+    )}
+
+
+def _transaction(callback: Any) -> dict[str, Any]:
+    """Own source+audit changes in a single snapshot-majority transaction."""
+    client, db = get_client(), get_database()
+    if client is None or db is None:
+        raise HTTPException(503, "HR_IDENTITY_BINDING_SOURCE_UNAVAILABLE")
+    try:
+        proposed = db.get_collection(
+            _PROPOSALS, write_concern=WriteConcern(w="majority", j=True),
+            read_concern=ReadConcern("majority"),
+        )
+        bindings = db.get_collection(
+            BINDINGS_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
+            read_concern=ReadConcern("majority"),
+        )
+        events = db.get_collection(
+            _EVENTS, write_concern=WriteConcern(w="majority", j=True),
+            read_concern=ReadConcern("majority"),
+        )
+        # Indexes created before the transaction, never after issuing trust.
+        proposed.create_index([("tenant_id", 1), ("proposal_id", 1)], unique=True)
+        bindings.create_index(
+            [("tenant_id", 1), ("principal_id", 1)], unique=True,
+            name="hr_identity_unique_principal",
+        )
+        bindings.create_index(
+            [("tenant_id", 1), ("employee_id", 1)], unique=True,
+            name="hr_identity_unique_employee",
+        )
+        events.create_index(
+            [("tenant_id", 1), ("actor_id", 1), ("key", 1)], unique=True,
+        )
+        with client.start_session() as session:
+            return session.with_transaction(
+                lambda tx: callback(db, proposed, bindings, events, tx),
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+    except HTTPException:
+        raise
+    except DuplicateKeyError as error:
+        raise HTTPException(409, "HR_IDENTITY_BINDING_CONFLICT") from error
+    except PyMongoError as error:
+        raise HTTPException(503, "HR_IDENTITY_BINDING_DATABASE_UNAVAILABLE") from error
+
+
+def _command(
+    *, context: TenantAuthorizationContext, key: str, action: str,
+    payload: dict[str, Any], callback: Any,
+) -> dict[str, Any]:
+    """Replay same actor/tenant/key/fingerprint only, never divergent commands."""
+    tenant, actor = context.tenant_id, context.identity.identity_id
+    fingerprint = sha3_512(dumps({
+        "tenant": tenant, "actor": actor, "key": key,
+        "action": action, "payload": payload,
+    }, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
+
+    def apply(db: Any, proposals: Any, bindings: Any, events: Any, tx: Any):
+        identity = {"tenant_id": tenant, "actor_id": actor, "key": key}
+        previous = events.find_one(identity, session=tx)
+        if previous is not None:
+            if previous.get("fingerprint") != fingerprint:
+                raise HTTPException(409, "HR_IDENTITY_BINDING_IDEMPOTENCY_CONFLICT")
+            return previous["response"]
+        response = callback(db, proposals, bindings, tx, tenant, actor)
+        events.insert_one({
+            **identity, "action": action, "fingerprint": fingerprint,
+            "occurred_at": _now(), "response": response,
+        }, session=tx)
+        return response
+
+    return _transaction(apply)
+
+
+@router.post("/proposals", status_code=201)
+def propose_binding(
+    body: BindingProposal,
+    key: str = Header(alias="Idempotency-Key", min_length=12, max_length=128),
+    context: TenantAuthorizationContext = Depends(_MAKER),
+) -> dict[str, Any]:
+    """Maker proposes source IDs; no proof or workforce authority is created."""
+    def apply(db, proposals, bindings, tx, tenant, actor):
+        employee = db[EMPLOYEES_COLLECTION].find_one({
+            "tenantId": tenant, "employeeId": body.employee_id,
+            "isActive": True, "deletedAt": None,
+        }, {"_id": 1}, session=tx)
+        if employee is None:
+            raise HTTPException(404, "HR_IDENTITY_EMPLOYEE_NOT_FOUND")
+        if bindings.find_one({"tenant_id": tenant, "$or": [
+            {"employee_id": body.employee_id}, {"principal_id": body.principal_id},
+        ]}, session=tx):
+            raise HTTPException(409, "HR_IDENTITY_ALREADY_LINKED")
+        proposed = {
+            "tenant_id": tenant, "proposal_id": "HIB-" + uuid4().hex.upper(),
+            "employee_id": body.employee_id, "principal_id": body.principal_id,
+            "evidence_reference": body.evidence_reference,
+            "effective_from": body.effective_from.isoformat(),
+            "created_by": actor, "status": "DRAFT", "revision": 1,
+            "created_at": _now(), "reason": body.reason,
+        }
+        proposals.insert_one(proposed, session=tx)
+        return {"schema": "WILSY-HR-IDENTITY-BINDING/V1", **_public(proposed)}
+    return _command(context=context, key=key, action="PROPOSE",
+                    payload=body.model_dump(mode="json"), callback=apply)
+
+
+@router.post("/proposals/{proposal_id}/submit")
+def submit_binding(
+    proposal_id: str, body: BindingRevision,
+    key: str = Header(alias="Idempotency-Key", min_length=12, max_length=128),
+    context: TenantAuthorizationContext = Depends(_MAKER),
+) -> dict[str, Any]:
+    """Maker submits exact version to independent verifier."""
+    def apply(db, proposals, bindings, tx, tenant, actor):
+        row = proposals.find_one({
+            "tenant_id": tenant, "proposal_id": proposal_id,
+            "revision": body.expected_revision, "status": "DRAFT",
+            "created_by": actor,
+        }, session=tx)
+        if row is None:
+            raise HTTPException(409, "HR_IDENTITY_SUBMISSION_NOT_CURRENT")
+        result = proposals.update_one({
+            "tenant_id": tenant, "proposal_id": proposal_id,
+            "revision": body.expected_revision, "status": "DRAFT",
+            "created_by": actor,
+        }, {"$set": {"status": "SUBMITTED", "submitted_at": _now(),
+                     "submitted_by": actor, "submission_reason": body.reason},
+            "$inc": {"revision": 1}}, session=tx)
+        if result.modified_count != 1:
+            raise HTTPException(409, "HR_IDENTITY_SUBMISSION_CONFLICT")
+        return {"schema": "WILSY-HR-IDENTITY-BINDING/V1",
+                "proposal_id": proposal_id, "tenant_id": tenant,
+                "status": "SUBMITTED", "revision": body.expected_revision + 1}
+    return _command(context=context, key=key, action="SUBMIT",
+                    payload={"proposal_id": proposal_id, **body.model_dump()},
+                    callback=apply)
+
+
+@router.post("/proposals/{proposal_id}/decision")
+def decide_binding(
+    proposal_id: str, body: BindingDecision,
+    key: str = Header(alias="Idempotency-Key", min_length=12, max_length=128),
+    context: TenantAuthorizationContext = Depends(_CHECKER),
+) -> dict[str, Any]:
+    """Independent checker verifies exact issuer receipt before creating a binding.
+
+    An unconfigured independent receipt issuer intentionally denies verification.
+    Neither the maker nor the subject principal may verify themselves.
+    """
+    def apply(db, proposals, bindings, tx, tenant, actor):
+        row = proposals.find_one({
+            "tenant_id": tenant, "proposal_id": proposal_id,
+            "revision": body.expected_revision, "status": "SUBMITTED",
+        }, session=tx)
+        if row is None:
+            raise HTTPException(409, "HR_IDENTITY_DECISION_NOT_CURRENT")
+        if actor in (row["created_by"], row["principal_id"],
+                     row.get("submitted_by")):
+            raise HTTPException(403, "HR_IDENTITY_INDEPENDENCE_REQUIRED")
+        if body.decision == "VERIFY":
+            employee = db[EMPLOYEES_COLLECTION].find_one({
+                "tenantId": tenant, "employeeId": row["employee_id"],
+                "isActive": True, "deletedAt": None,
+            }, {"_id": 1}, session=tx)
+            principal = db["principal_authorities"].find_one({
+                "principal_id": row["principal_id"], "status": "ACTIVE",
+            }, {"_id": 1}, session=tx)
+            member = db["tenant_memberships"].find_one({
+                "tenant_id": tenant, "principal_id": row["principal_id"],
+                "status": "ACTIVE",
+            }, {"_id": 1}, session=tx)
+            if employee is None or principal is None or member is None:
+                raise HTTPException(409, "HR_IDENTITY_SUBJECT_NOT_ACTIVE")
+            evidence = db[_IDENTITY_EVIDENCE].find_one({
+                "tenant_id": tenant, "employee_id": row["employee_id"],
+                "principal_id": row["principal_id"],
+                "evidence_reference": row["evidence_reference"],
+                "status": "VERIFIED",
+            }, {"_id": 0, "issuer_principal_id": 1,
+                "verified_at": 1, "evidence_fingerprint": 1},
+                session=tx)
+            if (evidence is None or not evidence.get("issuer_principal_id")
+                    or evidence["issuer_principal_id"] in (
+                        actor, row["created_by"], row["principal_id"])
+                    or not isinstance(evidence.get("verified_at"), datetime)
+                    or evidence["verified_at"] > _now()
+                    or not isinstance(evidence.get("evidence_fingerprint"), str)
+                    or len(evidence["evidence_fingerprint"]) != 128):
+                raise HTTPException(409, "HR_IDENTITY_INDEPENDENT_EVIDENCE_REQUIRED")
+            if bindings.find_one({"tenant_id": tenant, "$or": [
+                {"principal_id": row["principal_id"]},
+                {"employee_id": row["employee_id"]},
+            ]}, session=tx):
+                raise HTTPException(409, "HR_IDENTITY_ALREADY_LINKED")
+            if date.fromisoformat(row["effective_from"]) > _now().date():
+                raise HTTPException(409, "HR_IDENTITY_FUTURE_ACTIVATION_DENIED")
+            bindings.insert_one({
+                "tenant_id": tenant, "principal_id": row["principal_id"],
+                "employee_id": row["employee_id"], "status": "VERIFIED",
+                "verification_reference": row["evidence_reference"],
+                "verified_by": actor, "revision": 1,
+                "effective_from": row["effective_from"], "effective_until": None,
+                "verified_at": _now(), "evidence_fingerprint":
+                    evidence["evidence_fingerprint"],
+                "proposal_id": proposal_id,
+            }, session=tx)
+        result = proposals.update_one({
+            "tenant_id": tenant, "proposal_id": proposal_id,
+            "status": "SUBMITTED", "revision": body.expected_revision,
+        }, {"$set": {
+            "status": "VERIFIED" if body.decision == "VERIFY" else "REJECTED",
+            "decided_by": actor, "decided_at": _now(),
+            "decision_reason": body.reason,
+        }, "$inc": {"revision": 1}}, session=tx)
+        if result.modified_count != 1:
+            raise HTTPException(409, "HR_IDENTITY_DECISION_CONFLICT")
+        return {
+            "schema": "WILSY-HR-IDENTITY-BINDING/V1",
+            "tenant_id": tenant, "proposal_id": proposal_id,
+            "status": "VERIFIED" if body.decision == "VERIFY" else "REJECTED",
+            "revision": body.expected_revision + 1,
+            "employee_admitted": False, "iam_granted": False,
+        }
+    return _command(context=context, key=key, action="DECIDE",
+                    payload={"proposal_id": proposal_id, **body.model_dump()},
+                    callback=apply)
+
+
+@router.get("/proposals/{proposal_id}")
+def read_binding_proposal(
+    proposal_id: str,
+    context: TenantAuthorizationContext = Depends(_MAKER),
+) -> dict[str, Any]:
+    """Read exact tenant source proposal with no unverified identity disclosure."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(503, "HR_IDENTITY_BINDING_SOURCE_UNAVAILABLE")
+    row = db[_PROPOSALS].find_one({
+        "tenant_id": context.tenant_id, "proposal_id": proposal_id,
+    }, {"_id": 0, "evidence_reference": 0, "reason": 0,
+        "submission_reason": 0, "decision_reason": 0})
+    if row is None:
+        raise HTTPException(404, "HR_IDENTITY_PROPOSAL_NOT_FOUND")
+    return {"schema": "WILSY-HR-IDENTITY-BINDING/V1", **_public(row)}
+
+
+__all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
+# ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
+# VERSION: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER
+# AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
+# TENANT POSTURE: Exact tenant and independently checked evidence sources.
+# FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
