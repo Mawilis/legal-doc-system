@@ -1,4 +1,20 @@
-"""Real replica-set certification for independent Operations/Intelligence task queues."""
+"""TITLE: WILSY OS Module Work Tenant HTTP and Replica Set Certification
+VERSION: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT
+AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
+EPITOME: Verify authenticated tenant/module creator scope and prohibit
+foreign-principal completion or replay without a governed assignment.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_tenant_module_workspace_real_mongo.py
+COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
+My Work source consumer, and disposable test Mongo when configured.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
+cross-worker denial checks without introducing role or delegated authority.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic tenants/principals only; no real staff data.
+TENANT BOUNDARY: Exact tenant and original creator must match.
+AUTHORITY BOUNDARY: Source IAM plus original creator, not manager reassignment.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution.
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -277,3 +293,11 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
         )
         denied = http.get("/tenant-modules/operations/workspace")
         assert denied.status_code == 403
+
+# ARTIFACT: tests/integration/test_tenant_module_workspace_real_mongo.py
+# VERSION: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT
+# AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
+# TENANT POSTURE: Same tenant is insufficient without original creator scope.
+# FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
