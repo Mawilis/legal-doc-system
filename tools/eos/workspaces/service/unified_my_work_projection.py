@@ -1,6 +1,9 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY
-CHANGELOG: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY validates exact independent Legal template review work key, version and reviewer principal as source-owned HR tasks.\nHISTORICAL CHANGELOG: v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY validates exact reserve/release source keys, reviewer principal and revision without granting any completion authority.\nHISTORICAL CHANGELOG: v1.12.0-HR23-FINANCE-DOSSIER-WORK-CUSTODY validates immutable FEI Finance work identity, exact reviewer principal and revision before forwarding source-owned tasks to My Work.\nHISTORICAL CHANGELOG: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY classifies source audience evidence failures as structured projection denials before My Work responds; never leaks raw unhandled policy errors.\nHISTORICAL CHANGELOG: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY validates exact FEI task identity, source principal and revision and forwards that revision to My Work without permitting completion authority.\nHISTORICAL CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
+VERSION: v1.15.0-P0-MODULE-OWNER-CUSTODY
+CHANGELOG: v1.15.0-P0-MODULE-OWNER-CUSTODY rejects Operations/Intelligence
+         work without exact independently projected creator and owner principal.
+HISTORICAL CHANGELOG: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY validates
+         independent Legal source-owned template review key and reviewer identity.\nHISTORICAL CHANGELOG: v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY validates exact reserve/release source keys, reviewer principal and revision without granting any completion authority.\nHISTORICAL CHANGELOG: v1.12.0-HR23-FINANCE-DOSSIER-WORK-CUSTODY validates immutable FEI Finance work identity, exact reviewer principal and revision before forwarding source-owned tasks to My Work.\nHISTORICAL CHANGELOG: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY classifies source audience evidence failures as structured projection denials before My Work responds; never leaks raw unhandled policy errors.\nHISTORICAL CHANGELOG: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY validates exact FEI task identity, source principal and revision and forwards that revision to My Work without permitting completion authority.\nHISTORICAL CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
 HISTORICAL CHANGELOG: v1.10.1-HR18-SOVEREIGN-CHANGELOG-CORRECTION repairs historical version attribution without changing HR Finance source revision semantics.
 HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-WORK-REVISION-CUSTODY forwards only exact HR Finance task revision and principal ownership from the authenticated source, without exposing compensation or granting decision authority.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION carries only exact EOS-attested approval IDs through My Work for governed destination routing.
@@ -10,7 +13,7 @@ EPITOME: Deterministically compose independently admitted EOS source work while
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workspaces/service/unified_my_work_projection.py
 COLLABORATION / OWNERSHIP: unified_my_work_router admits Legal, Operations,
                            Intelligence, CRM and HR through their own authorities.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION
          projects only source-attested Projects readiness and predecessor
          counts; no new command permission or cross-task visibility.
@@ -58,7 +61,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY"
+VERSION = "v1.15.0-P0-MODULE-OWNER-CUSTODY"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
@@ -207,6 +210,13 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("HR_FINANCE_SOURCE_IDENTITY_INVALID")
+            if source in {"OPERATIONS", "INTELLIGENCE"} and (
+                raw.get("owner_principal_id") != principal_id
+                or raw.get("created_by_principal_id") != principal_id
+            ):
+                raise UnifiedMyWorkProjectionError(
+                    "MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"
+                )
             if source == "HR" and raw.get("kind") == "HR_FOUNDER_AGREEMENT_EXECUTION" and (
                 raw.get("owner_principal_id") != principal_id
                 or type(raw.get("revision")) is not int
@@ -397,7 +407,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY
+# VERSION: v1.15.0-P0-MODULE-OWNER-CUSTODY
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
