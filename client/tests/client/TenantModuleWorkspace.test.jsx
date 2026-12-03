@@ -135,7 +135,7 @@ describe('independent tenant module daily-use workspace', () => {
       }),
       expect.any(String),
     ));
-    expect(await screen.findByText(/EOS confirms the current worker and assignment revision/))
+    expect(await screen.findByText(/EOS verifies the new task owner and assignment revision/))
       .toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
   });
