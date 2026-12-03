@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE
+VERSION: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE revalidates current principal, tenant capacity, exact CRM completion IAM and active workforce relationship on Sales list, personal work, emission and readback in same transaction.
+CHANGELOG: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ independently reads immutable source CRM completion event alongside Sales task, refusing success without actor/time/before-after/fingerprint match.
+HISTORICAL CHANGELOG: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE revalidates current principal, tenant capacity, exact CRM completion IAM and active workforce relationship on Sales list, personal work, emission and readback in same transaction.
 HISTORICAL CHANGELOG: v1.14.1-P0-GROUNDED-SELLER-PAGINATION uses a bounded extra authenticated source row to report has_more accurately instead of assuming a full page implies additional leads.
 HISTORICAL CHANGELOG: v1.14.0-P0-SOURCE-PRIORITIZED-SELLER-QUEUE applies source_type CRM_LEAD in owner-indexed Mongo BEFORE queue limit to prevent cross-module task starvation.
 HISTORICAL CHANGELOG: v1.13.0-P0-INDEXED-SELLER-PERSONAL-SOURCE-WORK adds independent CRM READ IAM-gated personal Sales work, indexed by actual EOS principal before pagination, denying tenant-wide queue leakage.
@@ -417,6 +418,7 @@ async def read_sales_lead_work_emission(
                 ),
                 work_service=service,
                 emissions=database.get_collection(SALES_EMISSIONS_COLLECTION),
+                completion_events=database.get_collection(EVENTS_COLLECTION),
                 session=session,
             )
         except CrmLeadRegistryNotFoundError as error:
@@ -726,7 +728,7 @@ async def complete_owner_work_item(
 __all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "OwnerWorkReassignRequest", "read_eligible_crm_work_recipients", "reassign_owner_work_item", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
 
 # ARTIFACT: tools/eos/api/owner_commercial_workspace_router.py
-# VERSION: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE
+# VERSION: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ
 # AUTHORITY BOUNDARY: Existing CRM read IAM and owner source entitlement.
 # TENANT POSTURE: Authorized tenant only; foreign work is indistinguishable from absent.
 # FAIL-CLOSED POSTURE: 401/403/404/503 remain distinct without fabricated evidence.
