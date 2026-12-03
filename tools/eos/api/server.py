@@ -7,7 +7,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT
+VERSION: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
@@ -18,7 +18,8 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT mounts tenant HR agreement preparation under independent hiring permissions without granting Founder authority to customers.
+CHANGELOG: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT mounts governed employee-principal binding proposal, independent checker and readback endpoints without admitting any employee.
+HISTORICAL CHANGELOG: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT mounts tenant HR agreement preparation under independent hiring permissions without granting Founder authority to customers.
 HISTORICAL CHANGELOG: v1.68.0-HR23-INDEPENDENT-EMPLOYEE-IDENTITY-RECEIPT mounts read-only verified Founder agreement document-gate preflight without issuing unverified documents or admission.\nHISTORICAL CHANGELOG: v1.66.0-HR23-INDEPENDENT-EMPLOYMENT-LEGAL-TEMPLATES mounts distinct Legal-authorized employment template proposal and maker-checker approval, without converting template approval into a signed contract.\nHISTORICAL CHANGELOG: v1.65.0-HR23-ATOMIC-FINANCE-RESERVATION-MOUNT mounts the separately Finance-authorized HR23 allocation reservation/release source with CAS and audit; no payment, signing or employee admission.\nHISTORICAL CHANGELOG: v1.64.0-HR23-FOUNDER-AGREEMENT-DOSSIER-MOUNT mounts the separately authenticated Founder agreement dossier, Finance readback and revision-audited case routes without granting signature, compensation approval, employee admission or payroll authority.
 CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-HTTP mounts the separately authorized canonical Founder private CIPC PDF custody router; no director verification or employee admission is inferred.
 CHANGELOG: v1.61.0-HR03-DURABLE-APPROVAL-GRAPH mounts separately authorized source-owned pending approval work reads and explicit reconciliation, no new decision authority or permissions.
@@ -233,6 +234,7 @@ from .hr_workforce_directory_router import router as hr_workforce_directory_rout
 from .hr_organization_lifecycle_router import router as hr_organization_lifecycle_router
 from .hr_organization_business_context_router import router as hr_organization_business_context_router
 from .hr_organization_assignment_router import router as hr_organization_assignment_router
+from .hr_employee_principal_binding_router import router as hr_employee_principal_binding_router
 from .hr_approval_work_graph_router import router as hr_approval_work_graph_router
 from .company_operating_document_router import router as company_operating_document_router
 from .projects_router import router as projects_router
@@ -1370,6 +1372,7 @@ class WilsyAPIServer:
         app.include_router(tenant_employment_agreement_router, prefix="/api")
         app.include_router(founder_employment_identity_source_router)
         app.include_router(hr_organization_assignment_router)
+        app.include_router(hr_employee_principal_binding_router)
         app.include_router(hr_organization_business_context_router)
         app.include_router(hr_approval_work_graph_router)
         app.include_router(hr_organization_lifecycle_router)
@@ -1393,7 +1396,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT
+# VERSION: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
