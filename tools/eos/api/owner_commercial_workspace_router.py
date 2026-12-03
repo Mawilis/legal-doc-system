@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.14.1-P0-GROUNDED-SELLER-PAGINATION
+VERSION: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.14.1-P0-GROUNDED-SELLER-PAGINATION uses a bounded extra authenticated source row to report has_more accurately instead of assuming a full page implies additional leads.
+CHANGELOG: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE revalidates current principal, tenant capacity, exact CRM completion IAM and active workforce relationship on Sales list, personal work, emission and readback in same transaction.
+HISTORICAL CHANGELOG: v1.14.1-P0-GROUNDED-SELLER-PAGINATION uses a bounded extra authenticated source row to report has_more accurately instead of assuming a full page implies additional leads.
 HISTORICAL CHANGELOG: v1.14.0-P0-SOURCE-PRIORITIZED-SELLER-QUEUE applies source_type CRM_LEAD in owner-indexed Mongo BEFORE queue limit to prevent cross-module task starvation.
 HISTORICAL CHANGELOG: v1.13.0-P0-INDEXED-SELLER-PERSONAL-SOURCE-WORK adds independent CRM READ IAM-gated personal Sales work, indexed by actual EOS principal before pagination, denying tenant-wide queue leakage.
 HISTORICAL CHANGELOG: v1.12.0-P0-ACTIONABLE-SELLER-SOURCE-WORKLIST exposes bounded authenticated owner CRM leads with source emission state for real Sales daily action, no raw IDs or fabricated zeros.
@@ -83,7 +84,9 @@ from tools.eos.crm.service.sales_lead_follow_up_emitter import (
     SalesLeadWorkEmissionDenied, emit_sales_lead_follow_up,
     read_sales_lead_follow_up, ensure_sales_lead_emission_indexes,
 )
-from tools.eos.crm.service.owner_commercial_work_recipient_admission import CRMRecipientAdmissionDenied
+from tools.eos.crm.service.owner_commercial_work_recipient_admission import (
+    CRMRecipientAdmissionDenied, require_current_crm_recipient,
+)
 from tools.eos.kernel.db import get_client, get_database
 from tools.eos.saas.entitlement.tenant_product_entitlement_registry import (
     CURRENT_COLLECTION, HISTORY_COLLECTION,
@@ -281,6 +284,12 @@ async def read_authenticated_personal_sales_work(
     This preserves independent My Work access and avoids task starvation.
     """
     def read(service: OwnerCommercialWorkspaceService, session: Any):
+        require_current_crm_recipient(
+            tenant_id=context.tenant_id,
+            recipient_principal_id=context.identity.identity_id,
+            database=get_database(), session=session,
+            observed_at=datetime.now(timezone.utc),
+        )
         rows = service.daily_queue_for_owner(
             tenant_id=context.tenant_id,
             owner_principal_id=context.identity.identity_id,
@@ -319,6 +328,12 @@ async def read_actionable_sales_leads(
     if database is None:
         raise HTTPException(503, "SALES_LEAD_SOURCE_UNAVAILABLE")
     def read(service: OwnerCommercialWorkspaceService, session: Any):
+        require_current_crm_recipient(
+            tenant_id=context.tenant_id,
+            recipient_principal_id=context.identity.identity_id,
+            database=database, session=session,
+            observed_at=datetime.now(timezone.utc),
+        )
         service._require_entitlement(context.tenant_id, session)
         try:
             page_with_next = CrmLeadRegistry(
@@ -386,6 +401,12 @@ async def read_sales_lead_work_emission(
     if database is None:
         raise HTTPException(503, "SALES_LEAD_SOURCE_UNAVAILABLE")
     def read(service: OwnerCommercialWorkspaceService, session: Any):
+        require_current_crm_recipient(
+            tenant_id=context.tenant_id,
+            recipient_principal_id=context.identity.identity_id,
+            database=database, session=session,
+            observed_at=datetime.now(timezone.utc),
+        )
         try:
             return read_sales_lead_follow_up(
                 tenant_id=context.tenant_id,
@@ -441,6 +462,12 @@ async def emit_sales_lead_owner_follow_up(
         ) from error
 
     def emit(service: OwnerCommercialWorkspaceService, session: Any):
+        require_current_crm_recipient(
+            tenant_id=context.tenant_id,
+            recipient_principal_id=context.identity.identity_id,
+            database=database, session=session,
+            observed_at=datetime.now(timezone.utc),
+        )
         try:
             return emit_sales_lead_follow_up(
                 tenant_id=context.tenant_id,
@@ -699,7 +726,7 @@ async def complete_owner_work_item(
 __all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "OwnerWorkReassignRequest", "read_eligible_crm_work_recipients", "reassign_owner_work_item", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
 
 # ARTIFACT: tools/eos/api/owner_commercial_workspace_router.py
-# VERSION: v1.14.1-P0-GROUNDED-SELLER-PAGINATION
+# VERSION: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE
 # AUTHORITY BOUNDARY: Existing CRM read IAM and owner source entitlement.
 # TENANT POSTURE: Authorized tenant only; foreign work is indistinguishable from absent.
 # FAIL-CLOSED POSTURE: 401/403/404/503 remain distinct without fabricated evidence.
