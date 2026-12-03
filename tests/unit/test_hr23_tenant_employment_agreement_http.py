@@ -125,3 +125,18 @@ def test_required_hr_capability_denial_fails_before_source_read(monkeypatch):
         (_ for _ in ()).throw(HTTPException(403,"TENANT_AUTHORIZATION_DENIED"))
     )
     assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==403
+
+
+def test_offer_state_projects_distinct_hr_maker_checker_actions(monkeypatch):
+    api,source,_=harness(monkeypatch)
+    for status,next_action in (
+        ("DRAFT","SUBMIT_OFFER_FOR_INDEPENDENT_APPROVAL"),
+        ("SUBMITTED","INDEPENDENTLY_DECIDE_OFFER"),
+        ("APPROVED","VERIFY_TENANT_AGREEMENT_POLICY_AND_SIGNING_SOURCES"),
+        ("REJECTED","RESOLVE_TERMINAL_OFFER_BEFORE_AGREEMENT"),
+    ):
+        source["offer"].status=SimpleNamespace(value=status)
+        response=api.get("/hr/employment-agreements/offers/OFF-0001")
+        assert response.status_code==200,response.text
+        assert response.json()["case"]["next_action"]==next_action
+        assert response.json()["case"]["agreement_executed"] is False
