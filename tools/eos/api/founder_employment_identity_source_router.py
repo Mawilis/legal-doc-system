@@ -1,5 +1,5 @@
 """TITLE: WILSY HR23 Externally Verified Founder Employee Identity Source
-VERSION: v1.0.0-HR23-INDEPENDENT-IDENTITY-ATTESTATION-REGISTRY
+VERSION: v1.0.1-HR23-IDENTITY-UTC-TRUST-CURRENTNESS
 AUTHORITY: Independently IAM-admitted HR Director, cryptographically approved issuer.
 EPITOME: Register external signed exact-FEI identity proof against preverified
 protected subject binding; store only receipt digests, never identity documents.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR23 FEI, protected issuer trust, subject-binding
 source, Ed25519 identity verifier and future employee identity-bound acceptance.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-HR23-INDEPENDENT-IDENTITY-ATTESTATION-REGISTRY implements
+CHANGELOG: v1.0.1-HR23-IDENTITY-UTC-TRUST-CURRENTNESS normalizes MongoDB UTC expiry timestamps and rechecks approved trust window before claiming current identity status.\nHISTORICAL CHANGELOG: v1.0.0-HR23-INDEPENDENT-IDENTITY-ATTESTATION-REGISTRY implements
 separate HR Director source-read/write authority, external cryptographic issuer,
 non-PII receipt and revocation-aware current source verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; ECTA section 13.
@@ -39,7 +39,7 @@ from tools.eos.saas.hr.founder_employment_identity_attestation import (
     verify_founder_employee_identity,FounderEmploymentIdentityError,
 )
 
-VERSION="v1.0.0-HR23-INDEPENDENT-IDENTITY-ATTESTATION-REGISTRY"
+VERSION="v1.0.1-HR23-IDENTITY-UTC-TRUST-CURRENTNESS"
 TENANT=agreements.TENANT
 RECEIPTS="hr23_founder_employee_identity_attestation_receipts"
 TRUST="hr23_founder_employee_identity_issuer_trust"
@@ -123,6 +123,12 @@ def _receipt(*,principal_id,instruction_id,revision,session):
         "approval_purpose":"FOUNDER_EMPLOYMENT_IDENTITY",
     },session=session)
     now=datetime.now(timezone.utc)
+    expiry=row.get("expires_at")
+    if isinstance(expiry,datetime) and expiry.tzinfo is None:
+        expiry=expiry.replace(tzinfo=timezone.utc)
+    valid_until=trust.get("valid_until") if trust else None
+    if isinstance(valid_until,datetime) and valid_until.tzinfo is None:
+        valid_until=valid_until.replace(tzinfo=timezone.utc)
     if (trust is None
         or trust.get("approved_by_principal_id") in (None,principal_id)
         or not isinstance(row.get("claim_sha3_512"),str)
@@ -133,9 +139,8 @@ def _receipt(*,principal_id,instruction_id,revision,session):
         or row.get("issuer_approved_by_principal_id")
            !=trust.get("approved_by_principal_id")
         or row.get("registered_by_principal_id") in (None,principal_id)
-        or not isinstance(row.get("expires_at"),datetime)
-        or row["expires_at"].replace(tzinfo=timezone.utc)
-            if row["expires_at"].tzinfo is None else row["expires_at"] <=now):
+        or not isinstance(expiry,datetime) or expiry<=now
+        or not isinstance(valid_until,datetime) or valid_until<=now):
         raise HTTPException(409,"HR23_IDENTITY_ATTESTATION_NOT_CURRENT")
     return row
 
@@ -256,7 +261,7 @@ def read_identity(
 __all__=["VERSION","router","_receipt"]
 
 # ARTIFACT: tools/eos/api/founder_employment_identity_source_router.py
-# VERSION: v1.0.0-HR23-INDEPENDENT-IDENTITY-ATTESTATION-REGISTRY
+# VERSION: v1.0.1-HR23-IDENTITY-UTC-TRUST-CURRENTNESS
 # AUTHORITY BOUNDARY: Identity attestation only, no signature or employment.
 # TENANT POSTURE: Exact WILSY Founder FEI, independent Director and issuer.
 # FAIL-CLOSED POSTURE: No subject source/trust/proof means no verified receipt.
