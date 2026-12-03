@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY
+VERSION: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -17,8 +17,9 @@ tenant_legal_client-only client-matter projection read eligibility, plus the
 exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY binds a separate interview selection capability only to exact HR Director capacity and active IAM assignment.\nHISTORICAL CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY restricts offer budget preparation to Owner and offer budget authorization/review to a separate Finance controller capacity, without granting IAM possession.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
+HISTORICAL CHANGELOG: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY binds a separate interview selection capability only to exact HR Director capacity and active IAM assignment.\nHISTORICAL CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY restricts offer budget preparation to Owner and offer budget authorization/review to a separate Finance controller capacity, without granting IAM possession.
 HISTORICAL CHANGELOG: v1.72.0-CORPORATE-REVIEW-ELIGIBILITY makes corporate evidence independent review eligible only under the separately authorized HR Director business capacity, without permitting the Founder Owner to self-certify or relaxing tenant admission.
 CHANGELOG: v1.71.0-FOUNDER-CORPORATE-EVIDENCE-ELIGIBILITY introduces two independent, exact-WILSY Owner corporate evidence permissions; eligibility does not grant possession, company verification, employee admission or any customer right.
 CHANGELOG: v1.70.0-WILSY-OWNER-HEADCOUNT-ELIGIBILITY makes canonical Owner eligible for separately assigned platform employer headcount read and decision IAM. No automatic grant; other tenant permissions remain unchanged.
@@ -255,7 +256,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY"
+VERSION = "v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -1506,6 +1507,14 @@ _hr18_finance_eligibility = {
     role: dict(operations) for role, operations in ELIGIBILITY.items()
 }
 _hr18_finance_eligibility.setdefault("tenant_offer_finance_controller", {})
+# The Finance Controller tenant role is introduced after Projects participant
+# eligibility was composed. Carry forward only this pre-existing shared
+# participant-capacity eligibility, without granting actual Projects IAM,
+# entitlement, record scope, delegation, or Owner capacity.
+for _participant_op in ("project_participant_detail", "project_participant_contribute"):
+    _hr18_finance_eligibility["tenant_offer_finance_controller"][_participant_op] = (
+        ELIGIBLE if "tenant_offer_finance_controller" in TENANT_ROLES else DENY
+    )
 for _role, _row in _hr18_finance_eligibility.items():
     for _op in _HR18_FINANCE_OPS:
         _row[_op] = ELIGIBLE if (
@@ -1541,7 +1550,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY
+# VERSION: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
