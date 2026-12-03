@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH
+VERSION: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH records the actual legacy tenant-wide queue limitation under 260 older completed records (no fabricated active truth), contrasting the source-indexed personal active queue that remains complete.
+CHANGELOG: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO certifies source-owned CRM reassignment against a real transactional Mongo replica set with recipient workforce/IAM denial, immutable actor/owner history, new-worker My Work visibility and revocation freeze.
+HISTORICAL CHANGELOG: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH records the actual legacy tenant-wide queue limitation under 260 older completed records (no fabricated active truth), contrasting the source-indexed personal active queue that remains complete.
 HISTORICAL CHANGELOG: v1.15.0-P0-COMPLETION-EVIDENCE-HTTP-READBACK certifies authenticated CRM completion → immutable actor/before/after audit → exact source history HTTP readback → exact replay and divergent retry denial before role revocation, while the separate original task stays OPEN after revocation.
 HISTORICAL CHANGELOG: v1.14.0-P0-TERMINAL-HISTORY-QUEUE-EXCLUSION inserts 260 older source-valid completed tasks for the *same* owner, plus 260 foreign active tasks, proving terminal history and other workers cannot displace one genuine active task from the bounded source-backed My Work read.
 HISTORICAL CHANGELOG: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL certifies that a still-authorized tenant principal cannot complete a different worker's CRM work item; after role revocation the owner also loses completion, preserving immutable source truth.
@@ -75,6 +76,17 @@ from tools.eos.legal_operations.domain.legal_work_assignment import LegalWorkAss
 from tools.eos.legal_operations.domain.legal_work_item import LegalWorkItem
 from tools.eos.legal_operations.registry.legal_work_assignment_registry import LegalWorkAssignmentRegistry
 from tools.eos.legal_operations.registry.legal_work_item_registry import LegalWorkItemRegistry
+from tools.eos.crm.service.owner_commercial_work_recipient_admission import (
+    CRMRecipientAdmissionDenied,
+)
+from tools.eos.workforce.domain.workforce_relationship import (
+    WorkforceRelationship, WorkforceScopeKind, WorkforceRelationshipType,
+    WorkforceRelationshipStatus,
+)
+from tools.eos.workforce.registry.workforce_relationship_registry import (
+    ensure_indexes as ensure_relationship_indexes,
+    persist_revision as persist_workforce_relationship,
+)
 from tools.eos.crm.domain.owner_commercial_work_item import (
     OwnerCommercialWorkItem, OwnerWorkKind, OwnerWorkPriority, OwnerWorkStatus,
 )
@@ -852,6 +864,129 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     })["status"] == "OPEN"
 
 
+def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_handoff(
+    mongo_context, monkeypatch: Any,
+) -> None:
+    """Actual replica-set source CAS, workforce custody, replay and IAM revocation."""
+    client, database = mongo_context
+    tenant_id = TENANT + "-crm-reassignment"
+    manager_id = PRINCIPAL + "-crm-manager"
+    worker_id = PRINCIPAL + "-crm-worker"
+    issuer_id = PRINCIPAL + "-crm-issuer"
+    _seed_live_owner_iam(database, manager_id, tenant_id)
+    _seed_live_owner_iam(database, worker_id, tenant_id)
+    _seed_live_commercial_issuer(database, tenant_id, issuer_id)
+    _seed_live_legal_subscription(client, database, tenant_id, issuer_id, monkeypatch)
+    monkeypatch.setattr(
+        my_work.crm_source.subscription_registry_module,
+        "subscriptions_collection", database["subscriptions"],
+    )
+    crm_service = my_work.crm_source._service(database)
+    with client.start_session() as session:
+        created = session.with_transaction(lambda tx: crm_service.create(
+            tenant_id=tenant_id, principal_id=manager_id,
+            title="Assign owned customer response",
+            description="Work exists in CRM, not a browser task list",
+            kind=OwnerWorkKind.TASK, priority=OwnerWorkPriority.HIGH,
+            due_at=None, source_type=None, source_id=None,
+            idempotency_key="crm-reassign-source-work",
+            now=NOW, session=tx,
+        ))
+    command = dict(
+        tenant_id=tenant_id, work_item_id=created.work_item_id,
+        actor_principal_id=manager_id,
+        recipient_principal_id=worker_id,
+        expected_updated_at=created.updated_at,
+        reason="Worker admitted and scheduled for customer response",
+        idempotency_key="crm-reassignment-001",
+        now=NOW + timedelta(minutes=3), database=database,
+    )
+    with client.start_session() as session:
+        with pytest.raises(CRMRecipientAdmissionDenied):
+            session.with_transaction(
+                lambda tx: crm_service.reassign(**command, session=tx)
+            )
+    assert database["owner_commercial_work_items"].find_one({
+        "tenant_id": tenant_id, "work_item_id": created.work_item_id,
+    })["owner_principal_id"] == manager_id
+    assert database["owner_commercial_work_events"].count_documents({
+        "tenant_id": tenant_id, "work_item_id": created.work_item_id,
+    }) == 0
+
+    relationships = database["workforce_relationship_history"]
+    ensure_relationship_indexes(relationships)
+    relationship = WorkforceRelationship(
+        relationship_id="crm-worker-contract-001",
+        revision=1, scope_kind=WorkforceScopeKind.TENANT, scope_id=tenant_id,
+        principal_id=worker_id,
+        relationship_type=WorkforceRelationshipType.CONTRACTOR,
+        status=WorkforceRelationshipStatus.ACTIVE,
+        effective_from=NOW - timedelta(days=1),
+        effective_until=None,
+        status_effective_at=NOW - timedelta(days=1),
+        reason_reference="synthetic:independent-contractor-admission",
+        supersedes_fingerprint=None,
+    )
+    with client.start_session() as session:
+        session.with_transaction(lambda tx: persist_workforce_relationship(
+            relationship, collection=relationships, session=tx,
+        ))
+    with client.start_session() as session:
+        transferred = session.with_transaction(lambda tx: crm_service.reassign(
+            **command, session=tx,
+        ))
+        same_replay = session.with_transaction(lambda tx: crm_service.reassign(
+            **command, session=tx,
+        ))
+        manager_queue = session.with_transaction(lambda tx: crm_service.daily_queue_for_owner(
+            tenant_id=tenant_id, owner_principal_id=manager_id,
+            now=NOW + timedelta(minutes=4), session=tx,
+        ))
+        worker_queue = session.with_transaction(lambda tx: crm_service.daily_queue_for_owner(
+            tenant_id=tenant_id, owner_principal_id=worker_id,
+            now=NOW + timedelta(minutes=4), session=tx,
+        ))
+    assert transferred == same_replay
+    assert transferred.owner_principal_id == worker_id
+    assert manager_queue == ()
+    assert [row["work_item_id"] for row in worker_queue] == [created.work_item_id]
+    event = database["owner_commercial_work_events"].find_one({
+        "tenant_id": tenant_id, "work_item_id": created.work_item_id,
+        "operation": "REASSIGN",
+    })
+    assert event is not None
+    assert event["actor_principal_id"] == manager_id
+    assert event["recipient_principal_id"] == worker_id
+    assert event["before"]["owner_principal_id"] == manager_id
+    assert event["after"]["owner_principal_id"] == worker_id
+    assert database["owner_commercial_work_events"].count_documents({
+        "tenant_id": tenant_id, "work_item_id": created.work_item_id,
+    }) == 1
+    with client.start_session() as session:
+        session.with_transaction(lambda tx: RoleAssignmentRepository.compare_and_swap(
+            RoleAssignmentAuthority(
+                worker_id, tenant_id, "TENANT_OWNER",
+                RoleAssignmentStatus.REVOKED, 1,
+            ), expected_revision=0,
+            collection=database["role_assignments"], session=tx,
+        ))
+    with client.start_session() as session:
+        with pytest.raises(CRMRecipientAdmissionDenied):
+            session.with_transaction(lambda tx: crm_service.reassign(
+                **{
+                    **command, "actor_principal_id": manager_id,
+                    "work_item_id": created.work_item_id,
+                    "recipient_principal_id": worker_id,
+                    "idempotency_key": "crm-reassign-after-revocation",
+                    "expected_updated_at": transferred.updated_at,
+                    "now": NOW + timedelta(minutes=5),
+                }, session=tx,
+            ))
+    assert database["owner_commercial_work_items"].find_one({
+        "tenant_id": tenant_id, "work_item_id": created.work_item_id,
+    })["owner_principal_id"] == worker_id
+
+
 def test_legal_partner_my_work_reads_live_assigned_legal_work_from_replica_set(
     mongo_context, monkeypatch: Any
 ) -> None:
@@ -1171,7 +1306,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH
+# VERSION: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
