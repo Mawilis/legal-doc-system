@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Operations and Intelligence Assignment Recipient Admission
-VERSION: v1.0.0-P0-MODULE-RECIPIENT-LIVE-AUTHORITY
+VERSION: v1.1.0-P0-EFFECTIVE-EMPLOYEE-POSITION-ADMISSION
 AUTHORITY: Existing EOS principal, tenant, IAM and workforce history sources.
 EPITOME: Fail-closed, module-specific eligibility for transferring operational
          work to an actually admitted current tenant worker.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Module assignment command service, canonical
          principal/role/relationship repositories and source-owned lineage.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-P0-MODULE-RECIPIENT-LIVE-AUTHORITY composes exact-module
+CHANGELOG: v1.1.0-P0-EFFECTIVE-EMPLOYEE-POSITION-ADMISSION requires an independently bound and effective HR employee-position source before admitting EMPLOYEE recipients, preserving contractor admission scope.
+HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-RECIPIENT-LIVE-AUTHORITY composes exact-module
            current completion eligibility without any IAM grant or assignment.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No recipient personal data in denial messages.
@@ -38,9 +39,12 @@ from tools.eos.workforce.registry.workforce_relationship_registry import (
 from tools.eos.workforce.domain.workforce_relationship_currentness import (
     derive_workforce_relationship_currentness,
 )
-from tools.eos.workforce.domain.workforce_relationship import WorkforceScopeKind
+from tools.eos.workforce.domain.workforce_relationship import WorkforceScopeKind, WorkforceRelationshipType
+from tools.eos.workforce.service.employee_position_currentness_gate import (
+    EmployeePositionCurrentnessDenied, require_effective_employee_position,
+)
 
-VERSION: Final[str] = "v1.0.0-P0-MODULE-RECIPIENT-LIVE-AUTHORITY"
+VERSION: Final[str] = "v1.1.0-P0-EFFECTIVE-EMPLOYEE-POSITION-ADMISSION"
 _ALLOWED: Final[frozenset[str]] = frozenset({"operations", "intelligence"})
 
 
@@ -120,6 +124,20 @@ def require_current_module_recipient(
                 active.append(current)
         if len(active) != 1:
             raise ModuleRecipientAdmissionDenied()
+        # For EMPLOYEEs, current workforce standing alone is not evidence
+        # of approved effective-dated position or principal-to-employee identity.
+        # Contractors keep their separately governed nonemployee IAM/workforce
+        # admission and do not receive a fabricated HR employee position.
+        if active[0].relationship.relationship_type is WorkforceRelationshipType.EMPLOYEE:
+            try:
+                require_effective_employee_position(
+                    tenant_id=tenant_id, principal_id=recipient_principal_id,
+                    database=database, session=session, observed_at=now,
+                )
+            except EmployeePositionCurrentnessDenied as error:
+                raise ModuleRecipientAdmissionDenied(
+                    "MODULE_WORK_EMPLOYEE_POSITION_NOT_VERIFIED"
+                ) from error
     except ModuleRecipientAdmissionDenied:
         raise
     except Exception as error:
@@ -129,7 +147,7 @@ def require_current_module_recipient(
 __all__ = ["VERSION", "ModuleRecipientAdmissionDenied", "require_current_module_recipient"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_work_recipient_admission.py
-# VERSION: v1.0.0-P0-MODULE-RECIPIENT-LIVE-AUTHORITY
+# VERSION: v1.1.0-P0-EFFECTIVE-EMPLOYEE-POSITION-ADMISSION
 # AUTHORITY BOUNDARY: Worker receipt is prerequisite, never a permission grant.
 # TENANT POSTURE: Exact tenant/principal/operation, no existence disclosure.
 # FAIL-CLOSED POSTURE: Absent, ambiguous, revoked or unreadable sources deny.
