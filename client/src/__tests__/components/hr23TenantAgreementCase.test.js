@@ -46,7 +46,8 @@ describe('HR23 tenant agreement case in People Offers',()=>{
   });
   it('offers tenant-specific preparation only for approved selected source and reconciles receipt',()=>{
     expect(desk).toContain("row.offer_status==='APPROVED'");
-    expect(desk).toContain("row.candidate_stage==='SELECTED'");
+    expect(desk).toContain("row.candidate_stage!=='SELECTED'");
+    expect(desk).toContain("state.caseRow.candidate_stage==='SELECTED'");
     expect(desk).toContain("preparation.status==='ABSENT'");
     expect(desk).toContain("expected_offer_revision:row.offer_revision");
     expect(desk).toContain("expected_candidate_revision:row.candidate_revision");
