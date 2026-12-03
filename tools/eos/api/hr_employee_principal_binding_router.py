@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
-VERSION: v1.2.0-P0-IDENTITY-LINK-REVOCATION
+VERSION: v1.3.0-P0-CRYPTOGRAPHIC-IDENTITY-ISSUANCE
 AUTHORITY: Independently authorized HR employee-relation maker and organization
            checker, joined to an independently verified identity evidence receipt.
 EPITOME: Propose, submit and independently verify a dated, exact-tenant
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
          identity currentness and EOS tenant authorization.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-IDENTITY-LINK-REVOCATION adds checker-authorized exact-revision identity link revocation, preserving historical event and freezing employee-position read gate.
+CHANGELOG: v1.3.0-P0-CRYPTOGRAPHIC-IDENTITY-ISSUANCE verifies Ed25519 signed exact subject evidence against independently approved current issuer trust before binding write.
+HISTORICAL CHANGELOG: v1.2.0-P0-IDENTITY-LINK-REVOCATION adds checker-authorized exact-revision identity link revocation, preserving historical event and freezing employee-position read gate.
 HISTORICAL CHANGELOG: v1.1.0-P0-VERIFIED-IDENTITY-READBACK exposes exact-tenant, checker-only verified binding and evidence provenance readback without employment or IAM claims.
 HISTORICAL CHANGELOG: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER adds
            source-admitted independent maker/checker, immutable events,
@@ -40,6 +41,9 @@ from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
 from tools.eos.kernel.db import get_client, get_database
+from tools.eos.workforce.service.employee_identity_signature_verifier import (
+    verify_employee_identity_attestation, EmployeeIdentityProofDenied,
+)
 from tools.eos.workforce.service.employee_position_currentness_gate import (
     BINDINGS_COLLECTION, EMPLOYEES_COLLECTION,
 )
@@ -58,6 +62,7 @@ _PROPOSALS = "hr_employee_principal_binding_proposals"
 _EVENTS = "hr_employee_principal_binding_events"
 # Independent issuer source is not writable by this router. Absence denies.
 _IDENTITY_EVIDENCE = "hr_employee_identity_verification_receipts"
+_IDENTITY_TRUST = "hr_employee_identity_issuer_trust"
 
 
 class BindingProposal(BaseModel):
@@ -277,17 +282,33 @@ def decide_binding(
                 "principal_id": row["principal_id"],
                 "evidence_reference": row["evidence_reference"],
                 "status": "VERIFIED",
-            }, {"_id": 0, "issuer_principal_id": 1,
-                "verified_at": 1, "evidence_fingerprint": 1},
-                session=tx)
-            if (evidence is None or not evidence.get("issuer_principal_id")
-                    or evidence["issuer_principal_id"] in (
-                        actor, row["created_by"], row["principal_id"])
-                    or not isinstance(evidence.get("verified_at"), datetime)
-                    or evidence["verified_at"] > _now()
-                    or not isinstance(evidence.get("evidence_fingerprint"), str)
-                    or len(evidence["evidence_fingerprint"]) != 128):
+            }, {"_id": 0, "claim": 1, "signature_base64": 1,
+                "issuer_id": 1}, session=tx)
+            if not isinstance(evidence, dict) or not isinstance(
+                    evidence.get("claim"), dict):
                 raise HTTPException(409, "HR_IDENTITY_INDEPENDENT_EVIDENCE_REQUIRED")
+            claim = evidence["claim"]
+            trust = db[_IDENTITY_TRUST].find_one({
+                "tenant_id": tenant, "issuer_id": evidence.get("issuer_id"),
+                "status": "APPROVED",
+            }, session=tx)
+            # Both independent signed evidence and approved trust must exist.
+            # The HR maker/checker cannot create either record in this router.
+            try:
+                fingerprint = verify_employee_identity_attestation(
+                    claim=claim, signature_base64=evidence.get("signature_base64"),
+                    trust=trust, tenant_id=tenant,
+                    employee_id=row["employee_id"],
+                    principal_id=row["principal_id"],
+                    evidence_reference=row["evidence_reference"],
+                    checker_principal_id=actor,
+                    maker_principal_id=row["created_by"],
+                    now=_now(),
+                )
+            except EmployeeIdentityProofDenied as error:
+                raise HTTPException(
+                    409, "HR_IDENTITY_INDEPENDENT_EVIDENCE_REQUIRED"
+                ) from error
             if bindings.find_one({"tenant_id": tenant, "$or": [
                 {"principal_id": row["principal_id"]},
                 {"employee_id": row["employee_id"]},
@@ -301,8 +322,7 @@ def decide_binding(
                 "verification_reference": row["evidence_reference"],
                 "verified_by": actor, "revision": 1,
                 "effective_from": row["effective_from"], "effective_until": None,
-                "verified_at": _now(), "evidence_fingerprint":
-                    evidence["evidence_fingerprint"],
+                "verified_at": _now(), "evidence_fingerprint": fingerprint,
                 "proposal_id": proposal_id,
             }, session=tx)
         result = proposals.update_one({
@@ -435,7 +455,7 @@ def read_binding_proposal(
 
 __all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
 # ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
-# VERSION: v1.2.0-P0-IDENTITY-LINK-REVOCATION
+# VERSION: v1.3.0-P0-CRYPTOGRAPHIC-IDENTITY-ISSUANCE
 # AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
 # TENANT POSTURE: Exact tenant and independently checked evidence sources.
 # FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
