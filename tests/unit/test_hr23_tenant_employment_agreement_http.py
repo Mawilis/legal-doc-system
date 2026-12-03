@@ -5,9 +5,9 @@ from fastapi.testclient import TestClient
 from fastapi import HTTPException
 from tools.eos.api import tenant_employment_agreement_router as subject
 
-def actor(tenant,principal="hr-user"):
+def actor(tenant,principal="hr-user",role="tenant_hr_manager"):
     return SimpleNamespace(tenant_id=tenant,identity=SimpleNamespace(identity_id=principal),
-                           decision=SimpleNamespace(business_role="tenant_hr_manager"))
+                           decision=SimpleNamespace(business_role=role))
 
 def records(tenant):
     return (
@@ -25,12 +25,12 @@ def records(tenant):
                         status=subject.RequisitionStatus.APPROVED),
     )
 
-def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user"):
+def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user",role="tenant_hr_manager"):
     app=FastAPI()
     app.include_router(subject.router)
     source={"offer":records(tenant)[0],"candidate":records(tenant)[1],
             "requisition":records(tenant)[2],"database":True}
-    actor_context=actor(tenant,principal)
+    actor_context=actor(tenant,principal,role)
     for dep in (subject.hiring._OFFER_READ,subject.hiring._CANDIDATE_READ,
                 subject.headcount._READ):
         app.dependency_overrides[dep]=lambda c=actor_context:c
@@ -55,8 +55,10 @@ def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user"):
     return TestClient(app),source,app
 
 def test_hr_manager_and_second_tenant_same_engine_without_founder(monkeypatch):
-    for tenant in ("TENANT-ALPHA","TENANT-BETA"):
-        api,source,app=harness(monkeypatch,tenant=tenant)
+    for tenant,role in (("TENANT-ALPHA","tenant_hr_manager"),
+                        ("TENANT-BETA","tenant_hr_director"),
+                        ("WILSYTENANT-4CD2FZ4O","tenant_hr_director")):
+        api,source,app=harness(monkeypatch,tenant=tenant,role=role)
         response=api.get("/hr/employment-agreements/offers/OFF-0001")
         assert response.status_code==200,response.text
         row=response.json()["case"]
@@ -110,3 +112,16 @@ def test_different_position_or_employment_terms_cannot_bypass_approved_requisiti
     source["offer"].terms.employment_type="PERMANENT"
     source["offer"].terms.work_location="Different location"
     assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==409
+
+
+def test_required_hr_capability_denial_fails_before_source_read(monkeypatch):
+    api,source,app=harness(monkeypatch)
+    app.dependency_overrides[subject.hiring._CANDIDATE_READ]=lambda:(
+        (_ for _ in ()).throw(HTTPException(403,"TENANT_AUTHORIZATION_DENIED"))
+    )
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==403
+    app.dependency_overrides[subject.hiring._CANDIDATE_READ]=lambda:actor("TENANT-ALPHA")
+    app.dependency_overrides[subject.hiring._OFFER_READ]=lambda:(
+        (_ for _ in ()).throw(HTTPException(403,"TENANT_AUTHORIZATION_DENIED"))
+    )
+    assert api.get("/hr/employment-agreements/offers/OFF-0001").status_code==403
