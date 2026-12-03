@@ -1,0 +1,149 @@
+# TITLE: WILSY OS P0 CRM Principal-Owned My Work Real Mongo Certification
+# VERSION: v1.0.0-P0-CRM-OWNER-LIVE-IAM-MONGO-CI
+# AUTHORITY: Disposable exact-head GitHub certification, never production IAM.
+# EPITOME: Compile, typecheck and run authenticated My Work against a real
+# replica set with 260 foreign-owned CRM tasks and one own-principal task.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-p0-crm-owner-my-work-certification.yml
+# COLLABORATION / OWNERSHIP: CRM owner registry/service, My Work read adapter,
+# unified projection and their isolated Mongo/tenant IAM integration tests.
+# CERTIFICATION / UPDATE DATE: 2026-12-03
+# CHANGELOG: v1.0.0-P0-CRM-OWNER-LIVE-IAM-MONGO-CI rejects owner task
+# starvation, foreign CRM My Work disclosure, skipped tests and invalid source.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Synthetic principals and loopback Mongo only.
+# TENANT BOUNDARY: Exact-tenant authenticated current role and task owner.
+# AUTHORITY BOUNDARY: Source-owned read only, no reassignment or IAM issuance.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+
+name: WILSY P0 CRM Owner My Work Certification
+
+on:
+  pull_request:
+    paths:
+      - 'tools/eos/crm/persistence/owner_commercial_work_registry.py'
+      - 'tools/eos/crm/service/owner_commercial_workspace_service.py'
+      - 'tools/eos/api/unified_my_work_router.py'
+      - 'tools/eos/workspaces/service/unified_my_work_projection.py'
+      - 'tests/integration/test_unified_my_work_real_mongo.py'
+      - 'tests/unit/test_unified_my_work_projection.py'
+      - '.github/workflows/wilsy-p0-crm-owner-my-work-certification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p0-crm-owner-my-work-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  crm-owner-source:
+    name: Exact-head authenticated CRM owner isolation and bound
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      TEST_VENDOR_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=wilsyCRMOwnerCertRS
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - name: Checkout exact reviewed head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install EOS test dependencies
+        run: python -m pip install -r requirements.txt pytest==9.1.1 httpx
+      - name: Compile source and tests
+        run: |
+          python -m py_compile \
+            tools/eos/crm/persistence/owner_commercial_work_registry.py \
+            tools/eos/crm/service/owner_commercial_workspace_service.py \
+            tools/eos/api/unified_my_work_router.py \
+            tools/eos/workspaces/service/unified_my_work_projection.py \
+            tests/integration/test_unified_my_work_real_mongo.py \
+            tests/unit/test_unified_my_work_projection.py
+      - name: Install Pyright runner
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Type-check source owner and projection
+        run: |
+          npx --yes pyright --pythonpath "$(command -v python)" \
+            tools/eos/crm/persistence/owner_commercial_work_registry.py \
+            tools/eos/crm/service/owner_commercial_workspace_service.py \
+            tools/eos/api/unified_my_work_router.py \
+            tools/eos/workspaces/service/unified_my_work_projection.py
+      - name: Start isolated MongoDB
+        run: |
+          docker run -d --name wilsy-crm-owner-mongo \
+            -p 127.0.0.1:27017:27017 \
+            mongo:7.0.37 mongod --replSet wilsyCRMOwnerCertRS --bind_ip_all
+      - name: Confirm writable transactional replica set
+        run: |
+          python - <<'PY'
+          import time
+          from pymongo import MongoClient
+          client = MongoClient("mongodb://127.0.0.1:27017",
+                               directConnection=True, serverSelectionTimeoutMS=2000)
+          initiated = False
+          for _ in range(75):
+              try:
+                  hello = client.admin.command("hello")
+                  if not initiated and not hello.get("setName"):
+                      client.admin.command({"replSetInitiate": {
+                          "_id": "wilsyCRMOwnerCertRS",
+                          "members": [{"_id": 0, "host": "127.0.0.1:27017"}]}})
+                      initiated = True
+                  hello = client.admin.command("hello")
+                  if (hello.get("setName") == "wilsyCRMOwnerCertRS"
+                          and hello.get("isWritablePrimary") is True
+                          and hello.get("logicalSessionTimeoutMinutes") is not None):
+                      print("CRM_OWNER_REAL_MONGO_PRIMARY=VERIFIED")
+                      break
+              except Exception:
+                  pass
+              time.sleep(1)
+          else:
+              raise SystemExit("CRM_OWNER_REAL_MONGO_UNAVAILABLE")
+          client.close()
+          PY
+      - name: Test exact authenticated CRM owner isolation and projection
+        run: |
+          mkdir -p test-results
+          python -m pytest -q -rs \
+            --junitxml=test-results/crm-owner-my-work.xml \
+            tests/unit/test_unified_my_work_projection.py \
+            tests/integration/test_unified_my_work_real_mongo.py::test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope
+      - name: Reject skipped or failed CRM owner tests
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root=ET.parse("test-results/crm-owner-my-work.xml").getroot()
+          suites=list(root.iter("testsuite"))
+          count=sum(int(s.get("tests",0)) for s in suites)
+          skipped=sum(int(s.get("skipped",0)) for s in suites)
+          failed=sum(int(s.get("failures",0))+int(s.get("errors",0)) for s in suites)
+          if count < 25 or skipped or failed:
+              raise SystemExit(f"CRM_OWNER_MY_WORK_NOT_CERTIFIED count={count} skipped={skipped} failed={failed}")
+          print(f"CRM_OWNER_MY_WORK_CERT=PASSED tests={count} skipped=0")
+          PY
+      - name: Retain only synthetic JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-crm-owner-my-work-certificate
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+# ARTIFACT: .github/workflows/wilsy-p0-crm-owner-my-work-certification.yml
+# VERSION: v1.0.0-P0-CRM-OWNER-LIVE-IAM-MONGO-CI
+# AUTHORITY BOUNDARY: Synthetic source, actual IAM HTTP checks; no grants.
+# TENANT POSTURE: Synthetic only, isolated loopback Mongo.
+# FAIL-CLOSED POSTURE: Compile, type, source, IAM and no-skips required.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
