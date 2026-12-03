@@ -1,11 +1,12 @@
 # TITLE: WILSY OS P0 Source-Owned Work Authority Certification
-# VERSION: v1.0.0-P0-SOURCE-OWNED-AUTHORITY-CI
+# VERSION: v1.1.0-P0-CANONICAL-EVIDENCE-CI
 # AUTHORITY: Exact-head synthetic source-contract certification, not tenant IAM.
 # EPITOME: Compile, type-check and deny uncurrent/foreign/revoked work.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-p0-source-owned-work-authority.yml
 # COLLABORATION / OWNERSHIP: EOS work-domain currentness and unit test owner.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.0.0-P0-SOURCE-OWNED-AUTHORITY-CI requires non-skipped
+# CHANGELOG: v1.1.0-P0-CANONICAL-EVIDENCE-CI requires an exact 35-case non-skipped suite including canonical IAM evidence correlation, not an arbitrary minimum.
+# HISTORICAL CHANGELOG: v1.0.0-P0-SOURCE-OWNED-AUTHORITY-CI requires non-skipped
 # source-currentness tests and isolated static checks at exact PR head.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No connected tenant or production secrets.
@@ -69,7 +70,7 @@ jobs:
           count = sum(int(s.get("tests", 0)) for s in suites)
           skipped = sum(int(s.get("skipped", 0)) for s in suites)
           failures = sum(int(s.get("errors", 0)) + int(s.get("failures", 0)) for s in suites)
-          if count < 20 or skipped or failures:
+          if count != 35 or skipped or failures:
               raise SystemExit(f"WORK_AUTHORITY_NOT_CERTIFIED count={count} skipped={skipped} failures={failures}")
           print(f"WORK_SOURCE_CURRENTNESS_CERT=PASSED count={count}")
           PY
@@ -83,7 +84,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-source-owned-work-authority.yml
-# VERSION: v1.0.0-P0-SOURCE-OWNED-AUTHORITY-CI
+# VERSION: v1.1.0-P0-CANONICAL-EVIDENCE-CI
 # AUTHORITY BOUNDARY: Contract-only; no tenant IAM or delegated command.
 # TENANT POSTURE: Synthetic-only.
 # FAIL-CLOSED POSTURE: Compile/typecheck/tests/skip gate mandatory.
