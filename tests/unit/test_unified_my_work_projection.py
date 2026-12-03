@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.9.0-P0-WORKER-OWNERSHIP-CERT
+VERSION: v1.10.0-P0-AGREEMENT-WORK-IDENTITY-CERT
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.9.0-P0-WORKER-OWNERSHIP-CERT denies foreign-worker
+CHANGELOG: v1.10.0-P0-AGREEMENT-WORK-IDENTITY-CERT adds exact tenant HR agreement-work owner, revision, pending status and malformed source rejection, and locates the sovereign end seal after all executable tests.
+HISTORICAL CHANGELOG: v1.9.0-P0-WORKER-OWNERSHIP-CERT denies foreign-worker
          Operations and Intelligence task projection even in the same tenant.
 HISTORICAL CHANGELOG: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY verifies
          independently assigned Legal template review identity and revision.\nHISTORICAL CHANGELOG: v1.7.0-HR23-FUNDING-WORK-REVISION-CUSTODY verifies exact reserve/release task principal and CAS revision independently of other HR/Finance work.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY verifies exact Finance Controller dossier task ID, reviewer principal and revision, including cross-principal rejection.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
@@ -514,13 +515,6 @@ def test_tenant_agreement_preparation_preserves_owner_revision_and_denies_foreig
         )
 
 
-# ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.9.0-P0-WORKER-OWNERSHIP-CERT
-# AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
-# TENANT POSTURE: exact source envelope and row validation
-# FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
-# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
-# END OF WILSY OS SOVEREIGN ARTIFACT
 
 
 def test_module_task_rejects_foreign_worker_even_when_tenant_matches():
@@ -537,3 +531,11 @@ def test_module_task_rejects_foreign_worker_even_when_tenant_matches():
                               now=NOW,intelligence={"tenant_id":TENANT,
                                                     "items":[{"work_item_id":"x",
                                                               "title":"unowned","status":"OPEN"}]})
+
+# ARTIFACT: test_unified_my_work_projection.py
+# VERSION: v1.10.0-P0-AGREEMENT-WORK-IDENTITY-CERT
+# AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
+# TENANT POSTURE: exact source envelope and row validation
+# FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
