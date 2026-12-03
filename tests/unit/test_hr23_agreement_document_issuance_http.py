@@ -1,4 +1,20 @@
-"""Synthetic HR23 issuance intent HTTP certification; no real PDF or employee."""
+"""TITLE: WILSY OS HR23 Agreement Issuance Intent HTTP Certification
+VERSION: v1.0.1-SOVEREIGN-HTTP-ISSUANCE-CERT
+AUTHORITY: Synthetic HTTP and independently admitted employment-source fixtures.
+EPITOME: Check governed issuance intent, idempotency, IAM and exact source
+readback without asserting live PDF custody, signature or employee admission.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_agreement_document_issuance_http.py
+COLLABORATION / OWNERSHIP: Founder issuance router and HR23 Finance/Legal
+approved source binder and protected custody worker tests.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.0.1-SOVEREIGN-HTTP-ISSUANCE-CERT adds required sovereign certification metadata
+without changing the existing synthetic issuance HTTP assertions.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No live employee identity, PDF or signing provider.
+TENANT BOUNDARY: Exact FEI tenant/principal source, never cross-tenant admission.
+AUTHORITY BOUNDARY: Recorded intent does not execute agreement or admit staff.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -171,3 +187,11 @@ def test_issuance_readback_requires_immutable_draft_custody_event(monkeypatch):
     events.rows[1]["custody_proof_sha3_512"]=row["custody_proof_sha3_512"]
     row["custody_proof"]["content_sha3_512"]="0"*128
     assert api.get(path).status_code==409
+
+# ARTIFACT: tests/unit/test_hr23_agreement_document_issuance_http.py
+# VERSION: v1.0.1-SOVEREIGN-HTTP-ISSUANCE-CERT
+# AUTHORITY BOUNDARY: Synthetic intent, never live PDF/signature/admission.
+# TENANT POSTURE: Exact tenant/FEI and independently verified owner.
+# FAIL-CLOSED POSTURE: Invalid source, IAM or idempotency denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
