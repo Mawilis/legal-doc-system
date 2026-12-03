@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Universal Workforce Emission Acceptance Contract
-VERSION: v1.0.0-P0-THIRTEEN-SURFACE-WORK-EMISSION-CONTRACT
+VERSION: v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING
 AUTHORITY: EOS authoritative module emitters, source-owned task events, IAM.
 EPITOME: Certify module workforce integration only with four independently
          sourced EOS records and seven real-tenant acceptance gates.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: My Work aggregation; HR, Sales, CRM, Billing, POS,
          Legal, Finance, AI, Analytics, Security, HQ, Customer Success emitters.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-THIRTEEN-SURFACE-WORK-EMISSION-CONTRACT registers
+CHANGELOG: v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING pins each independent EOS evidence record and acceptance gate to exact surface, role, authority and business model; CRM work cannot certify POS/Billing by relabeling.
+HISTORICAL CHANGELOG: v1.0.0-P0-THIRTEEN-SURFACE-WORK-EMISSION-CONTRACT registers
            §2 surfaces, validates source-emission, owner edge, completion-event
            and seven-gate evidence without accepting UI/seed/mock records.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -23,7 +24,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any, Final, Mapping
 
-VERSION: Final[str] = "v1.0.0-P0-THIRTEEN-SURFACE-WORK-EMISSION-CONTRACT"
+VERSION: Final[str] = "v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING"
 SCHEMA: Final[str] = "WILSY-WORKFORCE-MODULE-EMISSION-ATTESTATION/V1"
 
 
@@ -72,7 +73,9 @@ class WorkforceEmissionError(ValueError):
 
 
 def _ref(record: Any, *, tenant_id: str, work_id: str,
-         category: str) -> tuple[str, datetime]:
+         category: str, surface: WorkforceSurface,
+         role: str, authority: str,
+         business_model: str) -> tuple[str, datetime]:
     if not isinstance(record, Mapping):
         raise WorkforceEmissionError("WORKFORCE_SOURCE_EVIDENCE_MISSING")
     identity = record.get("record_id")
@@ -81,6 +84,10 @@ def _ref(record: Any, *, tenant_id: str, work_id: str,
         record.get("tenant_id") != tenant_id
         or record.get("work_id") != work_id
         or record.get("evidence_type") != category
+        or record.get("surface") != surface.value
+        or record.get("role") != role
+        or record.get("authority") != authority
+        or record.get("business_model") != business_model
         or not isinstance(identity, str) or not identity.strip()
         or identity != identity.strip()
         or record.get("source_verified") is not True
@@ -100,6 +107,9 @@ def _ref(record: Any, *, tenant_id: str, work_id: str,
 class WorkforceEmissionCertificate:
     tenant_id: str
     surface: WorkforceSurface
+    role: str
+    authority: str
+    business_model: str
     work_type: str
     work_id: str
     owner_principal_id: str
@@ -113,6 +123,7 @@ class WorkforceEmissionCertificate:
 def certify_workforce_emission(
     *, tenant_id: str, surface: WorkforceSurface,
     work_type: str, work_id: str, owner_principal_id: str,
+    role: str, authority: str, business_model: str,
     acceptance_scope: str, evidence: Mapping[str, Mapping[str, Any]],
     gates: Mapping[str, Mapping[str, Any]],
 ) -> WorkforceEmissionCertificate:
@@ -123,7 +134,7 @@ def certify_workforce_emission(
     a caller-provided object is NOT alone sufficient for live certification.
     """
     for value in (tenant_id, work_type, work_id, owner_principal_id,
-                  acceptance_scope):
+                  role, authority, business_model, acceptance_scope):
         if (not isinstance(value, str) or not value
                 or value != value.strip()):
             raise WorkforceEmissionError("WORKFORCE_CERTIFICATE_SCOPE_INVALID")
@@ -141,6 +152,8 @@ def certify_workforce_emission(
         record = evidence[category]
         identity, at = _ref(
             record, tenant_id=tenant_id, work_id=work_id, category=category,
+            surface=surface, role=role, authority=authority,
+            business_model=business_model,
         )
         if record.get("work_type") != work_type:
             raise WorkforceEmissionError("WORKFORCE_WORK_TYPE_MISMATCH")
@@ -158,6 +171,10 @@ def certify_workforce_emission(
             or record.get("tenant_id") != tenant_id
             or record.get("work_id") != work_id
             or record.get("owner_principal_id") != owner_principal_id
+            or record.get("surface") != surface.value
+            or record.get("role") != role
+            or record.get("authority") != authority
+            or record.get("business_model") != business_model
             or record.get("acceptance_scope") != acceptance_scope
             or record.get("source") != "EOS_INDEPENDENT_READBACK"
             or not isinstance(record.get("audit_event_id"), str)
@@ -166,7 +183,9 @@ def certify_workforce_emission(
             or record["verified_at"].tzinfo is None):
             raise WorkforceEmissionError("WORKFORCE_GATE_UNVERIFIED")
     return WorkforceEmissionCertificate(
-        tenant_id=tenant_id, surface=surface, work_type=work_type,
+        tenant_id=tenant_id, surface=surface, role=role,
+        authority=authority, business_model=business_model,
+        work_type=work_type,
         work_id=work_id, owner_principal_id=owner_principal_id,
         source_event_id=ids[0], completion_event_id=ids[-1],
         acceptance_scope=acceptance_scope,
@@ -191,7 +210,7 @@ __all__ = [
     "pending_surfaces",
 ]
 # ARTIFACT: tools/eos/workspaces/domain/workforce_module_emission_contract.py
-# VERSION: v1.0.0-P0-THIRTEEN-SURFACE-WORK-EMISSION-CONTRACT
+# VERSION: v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING
 # AUTHORITY BOUNDARY: Validating source evidence does not create authority.
 # TENANT POSTURE: Exact worker/tenant/work identity.
 # FAIL-CLOSED POSTURE: No event/owner/completion or gate => NOT CERTIFIED.
