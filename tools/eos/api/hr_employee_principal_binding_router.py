@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
-VERSION: v1.9.0-P0-INDEPENDENT-IDENTITY-AUDIT-READBACK
+VERSION: v1.10.0-P0-CURRENT-ISSUER-ACCREDITATION
 AUTHORITY: Independently authorized HR employee-relation maker and organization
            checker, joined to an independently verified identity evidence receipt.
 EPITOME: Propose, submit and independently verify a dated, exact-tenant
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
          identity currentness and EOS tenant authorization.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.9.0-P0-INDEPENDENT-IDENTITY-AUDIT-READBACK provides independent checker-only immutable identity command history readback with exact source actor/time/before-after.
+CHANGELOG: v1.10.0-P0-CURRENT-ISSUER-ACCREDITATION denies new identity issuance and verified readback when independent current issuer accreditation is absent, withdrawn or expired.
+HISTORICAL CHANGELOG: v1.9.0-P0-INDEPENDENT-IDENTITY-AUDIT-READBACK provides independent checker-only immutable identity command history readback with exact source actor/time/before-after.
 HISTORICAL CHANGELOG: v1.8.0-P0-IDENTITY-ISSUER-BEFORE-AFTER-AUDIT records immutable actor/time/tenant/proposal/employee/principal and before/after status on all issuance commands.
 HISTORICAL CHANGELOG: v1.7.0-P0-CURRENT-SIGNED-IDENTITY-READBACK verifies live signer receipt, approved trust and signed digest inside snapshot read before reporting proof_current.
 HISTORICAL CHANGELOG: v1.6.0-P0-INDEPENDENT-MAKER-PROVENANCE retains maker principal provenance for independent live signed identity receipt revalidation.
@@ -49,6 +50,9 @@ from tools.eos.api.tenant_authorization_http import (
 from tools.eos.kernel.db import get_client, get_database
 from tools.eos.workforce.service.employee_identity_signature_verifier import (
     verify_employee_identity_attestation, EmployeeIdentityProofDenied,
+)
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
+    require_current_identity_issuer_accreditation, IdentityIssuerAccreditationDenied,
 )
 from tools.eos.workforce.service.employee_position_currentness_gate import (
     BINDINGS_COLLECTION, EMPLOYEES_COLLECTION,
@@ -316,8 +320,20 @@ def decide_binding(
                 "trust_key_id": claim.get("trust_key_id"),
                 "status": "APPROVED",
             }, session=tx)
-            # Both independent signed evidence and approved trust must exist.
-            # The HR maker/checker cannot create either record in this router.
+            # The external accreditation must remain current even if the
+            # signing key row has not yet been expressly revoked.
+            try:
+                require_current_identity_issuer_accreditation(
+                    database=db, session=tx, tenant_id=tenant,
+                    trust=trust, observed_at=_now(),
+                    prohibited_principals=(
+                        actor, row["created_by"], row["principal_id"],
+                    ),
+                )
+            except IdentityIssuerAccreditationDenied as error:
+                raise HTTPException(
+                    409, "HR_IDENTITY_EXTERNAL_ACCREDITATION_NOT_CURRENT"
+                ) from error
             try:
                 fingerprint = verify_employee_identity_attestation(
                     claim=claim, signature_base64=evidence.get("signature_base64"),
@@ -457,6 +473,13 @@ def read_verified_employee_binding(
             "status": "APPROVED",
         }, session=tx)
         try:
+            require_current_identity_issuer_accreditation(
+                database=db, session=tx, tenant_id=tenant,
+                trust=trust, observed_at=_now(),
+                prohibited_principals=(
+                    actor, row["created_by"], row["principal_id"],
+                ),
+            )
             fingerprint = verify_employee_identity_attestation(
                 claim=evidence["claim"],
                 signature_base64=evidence.get("signature_base64"),
@@ -468,7 +491,10 @@ def read_verified_employee_binding(
                 maker_principal_id=row["created_by"],
                 now=_now(),
             )
-        except (EmployeeIdentityProofDenied, KeyError) as error:
+        except (
+            EmployeeIdentityProofDenied, IdentityIssuerAccreditationDenied,
+            KeyError,
+        ) as error:
             raise HTTPException(
                 409, "HR_IDENTITY_CURRENT_PROOF_UNAVAILABLE"
             ) from error
@@ -568,7 +594,7 @@ def read_binding_proposal(
 
 __all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
 # ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
-# VERSION: v1.9.0-P0-INDEPENDENT-IDENTITY-AUDIT-READBACK
+# VERSION: v1.10.0-P0-CURRENT-ISSUER-ACCREDITATION
 # AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
 # TENANT POSTURE: Exact tenant and independently checked evidence sources.
 # FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
