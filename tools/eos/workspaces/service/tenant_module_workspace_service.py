@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS
+VERSION: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS revalidates reassigned worker IAM and workforce status before source completion; creator-only historical tasks preserve existing guards.
+CHANGELOG: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY commits completion event with source CAS and validates independent audit readback.
+HISTORICAL CHANGELOG: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS revalidates reassigned worker IAM and workforce status before source completion; creator-only historical tasks preserve existing guards.
 HISTORICAL CHANGELOG: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER binds exact source owner CAS to immutable assignment lineage and current recipient admission inside one caller-owned transaction.
 HISTORICAL CHANGELOG: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK reads canonical string entitlement lifecycle without invalid enum .value; no policy relaxation.
 HISTORICAL CHANGELOG: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE exposes indexed creator-owned actionable read after entitlement, distinct from tenant-wide workspace inventory.
@@ -28,6 +29,9 @@ from datetime import datetime
 from hashlib import sha3_256
 from typing import Any
 
+from tools.eos.workspaces.persistence.tenant_module_completion_audit_registry import (
+    ModuleCompletionAuditRegistry, ModuleCompletionAuditError,
+)
 from tools.eos.workspaces.persistence.tenant_module_assignment_registry import (
     ModuleAssignmentRegistry, ModuleAssignmentConflict,
 )
@@ -60,13 +64,14 @@ class TenantModuleWorkspaceError(RuntimeError):
 class TenantModuleWorkspaceService:
     """Compose one exact product entitlement with its isolated tenant work queue."""
 
-    __slots__ = ("_registry", "_product_id", "_history", "_current", "_assignments", "_database")
+    __slots__ = ("_registry", "_product_id", "_history", "_current", "_assignments", "_database", "_completion_audit")
 
     def __init__(
         self, registry: TenantModuleWorkRegistry, product_id: TenantProductId,
         history_collection: Any, current_collection: Any,
         assignment_registry: ModuleAssignmentRegistry | None = None,
         database: Any = None,
+        completion_audit: ModuleCompletionAuditRegistry | None = None,
     ) -> None:
         if not isinstance(registry, TenantModuleWorkRegistry):
             raise TenantModuleWorkspaceError("MODULE_WORK_REGISTRY_REQUIRED")
@@ -77,6 +82,7 @@ class TenantModuleWorkspaceService:
         self._registry, self._product_id = registry, product_id
         self._history, self._current = history_collection, current_collection
         self._assignments, self._database = assignment_registry, database
+        self._completion_audit = completion_audit
 
     def _require_product(self, tenant_id: str, session: Any):
         try:
@@ -221,38 +227,99 @@ class TenantModuleWorkspaceService:
         )
         return result
 
+    def completion_evidence(
+        self, *, tenant_id: str, work_item_id: str,
+        principal_id: str, session: Any,
+    ) -> dict[str, Any]:
+        """Independent persisted source and immutable audit readback."""
+        self._require_product(tenant_id, session)
+        if self._completion_audit is None:
+            raise TenantModuleWorkspaceError("MODULE_COMPLETION_CUSTODY_UNAVAILABLE")
+        owner, revision, task = self._registry.source_assignment_state(
+            tenant_id=tenant_id, work_item_id=work_item_id, session=session,
+        )
+        from tools.eos.workspaces.persistence.tenant_module_work_registry import (
+            ModuleWorkRegistryNotFound,
+        )
+        if owner != principal_id:
+            raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
+        module = "operations" if self._product_id is TenantProductId.OPERATIONS else "intelligence"
+        event = self._completion_audit.read(
+            tenant_id=tenant_id, module=module,
+            work_item_id=work_item_id, session=session,
+        )
+        if event is None or event.get("actor_principal_id") != principal_id:
+            raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
+        verified = self._completion_audit.verify(
+            event=event, task=task, owner_principal_id=owner,
+            assignment_revision=revision,
+        )
+        return {
+            "schema": "WILSY-MODULE-COMPLETION-READBACK/V1",
+            "tenant_id": tenant_id, "module": module,
+            "work_item_id": work_item_id, "task": task.to_dict(),
+            "owner_principal_id": owner, "assignment_revision": revision,
+            "event": verified, "verified": True,
+        }
+
     def complete(
         self, *, tenant_id: str, work_item_id: str, principal_id: str,
         completion_note: str, now: datetime, session: Any,
     ) -> TenantModuleWorkItem:
         self._require_product(tenant_id, session)
-        if self._database is not None and self._assignments is not None:
-            owner, revision, _task = self._registry.source_assignment_state(
-                tenant_id=tenant_id, work_item_id=work_item_id, session=session,
+        if self._completion_audit is None:
+            raise TenantModuleWorkspaceError("MODULE_COMPLETION_CUSTODY_UNAVAILABLE")
+        owner, revision, before = self._registry.source_assignment_state(
+            tenant_id=tenant_id, work_item_id=work_item_id, session=session,
+        )
+        from tools.eos.workspaces.persistence.tenant_module_work_registry import (
+            ModuleWorkRegistryNotFound, ModuleWorkRegistryConflict,
+        )
+        if owner != principal_id:
+            raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
+        module = "operations" if self._product_id is TenantProductId.OPERATIONS else "intelligence"
+        if revision > 0:
+            if self._database is None or self._assignments is None:
+                raise TenantModuleWorkspaceError("MODULE_ASSIGNMENT_SOURCE_NOT_CONFIGURED")
+            require_current_module_recipient(
+                module=module, tenant_id=tenant_id,
+                recipient_principal_id=principal_id,
+                database=self._database, session=session, observed_at=now,
             )
-            if revision > 0:
-                if owner != principal_id:
-                    from tools.eos.workspaces.persistence.tenant_module_work_registry import (
-                        ModuleWorkRegistryNotFound,
-                    )
-                    raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
-                module = ("operations" if self._product_id is TenantProductId.OPERATIONS
-                          else "intelligence")
-                require_current_module_recipient(
-                    module=module, tenant_id=tenant_id,
-                    recipient_principal_id=principal_id,
-                    database=self._database, session=session, observed_at=now,
-                )
-        return self._registry.complete(
+        existing = self._completion_audit.read(
+            tenant_id=tenant_id, module=module,
+            work_item_id=work_item_id, session=session,
+        )
+        if before.status is ModuleWorkStatus.COMPLETED:
+            if before.completion_note != completion_note:
+                raise ModuleWorkRegistryConflict("MODULE_WORK_DIVERGENT_COMPLETION_REPLAY")
+            self._completion_audit.verify(
+                event=existing, task=before,
+                owner_principal_id=owner, assignment_revision=revision,
+            )
+            return before
+        if existing is not None:
+            raise ModuleCompletionAuditError("MODULE_COMPLETION_EVENT_WITHOUT_SOURCE")
+        after = self._registry.complete(
             tenant_id=tenant_id, work_item_id=work_item_id, principal_id=principal_id,
             completion_note=completion_note, now=now, session=session,
         )
-
+        event = self._completion_audit.persist(
+            tenant_id=tenant_id, module=module, work_item_id=work_item_id,
+            actor_principal_id=principal_id, owner_principal_id=principal_id,
+            assignment_revision=revision, before=before, after=after,
+            session=session,
+        )
+        self._completion_audit.verify(
+            event=event, task=after, owner_principal_id=principal_id,
+            assignment_revision=revision,
+        )
+        return after
 
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS
+# VERSION: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
