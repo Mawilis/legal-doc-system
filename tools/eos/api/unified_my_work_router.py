@@ -111,6 +111,7 @@ from tools.eos.api import founder_agreement_reservation_router as founder_agreem
 from tools.eos.api import founder_employment_legal_template_router as employment_legal_source
 from tools.eos.saas.hr.interview_my_work_projection import project_interview_my_work, InterviewMyWorkError
 from tools.eos.api import hr_approval_work_graph as approval_graph_source
+from tools.eos.api import tenant_employment_agreement_router as tenant_agreement_source
 from tools.eos.kernel.db import get_database, get_client
 from tools.eos.api import owner_commercial_workspace_router as crm_source
 from tools.eos.api import tenant_module_workspace_router as module_source
@@ -178,6 +179,17 @@ _OFFER_SEND = OptionalTenantAuthorization(
     "hr:hiring_offer:send", "hr_hiring_offer_send",
     platform_employer_permission_id="platform_employer:hiring_offer:send",
     platform_employer_operation="platform_employer_hiring_offer_send",
+)
+
+_OFFER_PREPARE = OptionalTenantAuthorization(
+    "hr:hiring_offer:create", "hr_hiring_offer_create",
+    platform_employer_permission_id="platform_employer:hiring_offer:create",
+    platform_employer_operation="platform_employer_hiring_offer_create",
+)
+_CANDIDATE_SOURCE_READ = OptionalTenantAuthorization(
+    "hr:hiring_candidate:read", "hr_hiring_candidate_read",
+    platform_employer_permission_id="platform_employer:hiring_candidate:read",
+    platform_employer_operation="platform_employer_hiring_candidate_read",
 )
 
 _INTERVIEW_READ = OptionalTenantAuthorization(
@@ -410,6 +422,8 @@ def _read_hr(
     interview_review: TenantAuthorizationContext | None = None,
     interview_selection: TenantAuthorizationContext | None = None,
     legal_template_review: TenantAuthorizationContext | None = None,
+    offer_prepare: TenantAuthorizationContext | None = None,
+    candidate_source_read: TenantAuthorizationContext | None = None,
 ) -> dict[str, Any] | None:
     """Read only safe HR action projections after independent IAM admission.
 
@@ -441,6 +455,16 @@ def _read_hr(
             now=datetime.now(timezone.utc),
         )
         items.extend(_safe_hr_items(offers, tenant_id=tenant_id))
+        if (offer_prepare is not None and candidate_source_read is not None
+                and headcount_read is not None):
+            for context in (offer_prepare,candidate_source_read,headcount_read):
+                if (context.tenant_id != tenant_id
+                        or context.identity.identity_id != principal_id):
+                    raise HTTPException(403,"MY_WORK_AGREEMENT_SOURCE_AUTHORITY_MISMATCH")
+            agreement_work=tenant_agreement_source.project_preparation_my_work(
+                tenant_id=tenant_id,principal_id=principal_id,
+                now=datetime.now(timezone.utc))
+            items.extend(_safe_hr_items(agreement_work,tenant_id=tenant_id))
     if organization_read is not None and organization_decide is not None:
         admitted = True
         db = get_database()
@@ -659,6 +683,8 @@ async def read_my_work(
     offer_submit_context: TenantAuthorizationContext | None = Depends(_OFFER_SUBMIT),
     offer_decide_context: TenantAuthorizationContext | None = Depends(_OFFER_DECIDE),
     offer_send_context: TenantAuthorizationContext | None = Depends(_OFFER_SEND),
+    offer_prepare_context: TenantAuthorizationContext | None = Depends(_OFFER_PREPARE),
+    candidate_source_read_context: TenantAuthorizationContext | None = Depends(_CANDIDATE_SOURCE_READ),
     finance_review_context: TenantAuthorizationContext | None = Depends(_FINANCE_REVIEW),
     legal_template_review_context: TenantAuthorizationContext | None = Depends(_LEGAL_TEMPLATE_WRITE),
     organization_read_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_READ),
@@ -684,6 +710,10 @@ async def read_my_work(
         interview_selection_context = None
     if isinstance(legal_template_review_context, DependsParameter):
         legal_template_review_context = None
+    if isinstance(offer_prepare_context, DependsParameter):
+        offer_prepare_context = None
+    if isinstance(candidate_source_read_context, DependsParameter):
+        candidate_source_read_context = None
     request_started_ns = time.perf_counter_ns()
     if not isinstance(tenant_id, str) or not tenant_id or tenant_id != tenant_id.strip():
         raise HTTPException(status_code=403, detail="TENANT_SCOPE_REQUIRED")
@@ -702,6 +732,8 @@ async def read_my_work(
         offer_submit_context,
         offer_decide_context,
         offer_send_context,
+        offer_prepare_context,
+        candidate_source_read_context,
         finance_review_context,
         legal_template_review_context,
         organization_read_context,
@@ -771,6 +803,8 @@ async def read_my_work(
                 offer_submit=offer_submit_context,
                 offer_decide=offer_decide_context,
                 offer_send=offer_send_context,
+                offer_prepare=offer_prepare_context,
+                candidate_source_read=candidate_source_read_context,
                 organization_read=organization_read_context,
                 organization_decide=organization_decide_context,
                 finance_review=finance_review_context,
