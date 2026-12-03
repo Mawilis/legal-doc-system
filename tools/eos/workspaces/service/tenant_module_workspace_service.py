@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.1.0-PRINCIPAL-OWNED-EXECUTION
+VERSION: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-PRINCIPAL-OWNED-EXECUTION binds module completion to
+CHANGELOG: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE exposes indexed creator-owned actionable read after entitlement, distinct from tenant-wide workspace inventory.
+HISTORICAL CHANGELOG: v1.1.0-PRINCIPAL-OWNED-EXECUTION binds module completion to
 the authenticated actor and preserves caller-owned transaction semantics.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No employee PII or unverified assignment inference.
@@ -99,6 +100,20 @@ class TenantModuleWorkspaceService:
     def daily_queue(self, *, tenant_id: str, now: datetime, session: Any):
         return self.read_workspace(tenant_id=tenant_id, now=now, session=session)["items"]
 
+    def daily_queue_for_principal(
+        self, *, tenant_id: str, principal_id: str, now: datetime, session: Any,
+    ) -> tuple[dict[str, object], ...]:
+        """Return source-owned current creator work after product entitlement.
+
+        This read does not admit IAM; the HTTP source must bind the principal
+        from its authenticated context and enforce the module's read operation.
+        """
+        self._require_product(tenant_id, session)
+        return self._registry.daily_queue_for_principal(
+            tenant_id=tenant_id, principal_id=principal_id,
+            now=now, session=session,
+        )
+
     def create(
         self, *, tenant_id: str, principal_id: str, title: str, description: str,
         kind: ModuleWorkKind, priority: ModuleWorkPriority, due_at: datetime | None,
@@ -135,7 +150,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.1.0-PRINCIPAL-OWNED-EXECUTION
+# VERSION: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
