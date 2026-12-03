@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 CRM Principal-Owned My Work Real Mongo Certification
-# VERSION: v1.5.0-P0-CLIENT-REASSIGNMENT-EXACT-HEAD-GATE
+# VERSION: v1.6.0-P0-ATOMIC-SALES-INTAKE-EXACT-HEAD-GATE
 # AUTHORITY: Disposable exact-head GitHub certification, never production IAM.
 # EPITOME: Compile, typecheck and run authenticated My Work against a real
 # replica set with 260 foreign-owned CRM tasks and one own-principal task.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: CRM owner registry/service, My Work read adapter,
 # unified projection and their isolated Mongo/tenant IAM integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.5.0-P0-CLIENT-REASSIGNMENT-EXACT-HEAD-GATE runs the CRM recipient picker client test alongside authenticated My Work source tests and real-Mongo actor/worker admission, audit and revocation checks.
+# CHANGELOG: v1.6.0-P0-ATOMIC-SALES-INTAKE-EXACT-HEAD-GATE checks lead source, follow-up emission and dual-IAM HTTP regression with real Mongo and no skips.
+# HISTORICAL CHANGELOG: v1.5.0-P0-CLIENT-REASSIGNMENT-EXACT-HEAD-GATE runs the CRM recipient picker client test alongside authenticated My Work source tests and real-Mongo actor/worker admission, audit and revocation checks.
 # HISTORICAL CHANGELOG: v1.4.0-P0-WORKER-REASSIGNMENT-REAL-MONGO-GATE certifies full recipient workforce admission, source owner CAS, immutable reassignment audit, replay and revocation on transactional Mongo; client and existing IAM isolation remain required.
 # HISTORICAL CHANGELOG: v1.3.0-P0-CANVAS-NATIVE-RUNNER-DEPS installs the native pixman/cairo/pango/gif/jpeg/svg build dependencies for the existing canvas package when prebuilt retrieval is unavailable, preserving pinned npm ci and client tests.
 # HISTORICAL CHANGELOG: v1.2.1-P0-CRM-CERT-YAML-REPAIR restores valid Actions YAML by making the sovereign changelog a comment and retains exact-head CRM real-Mongo audit/client execution tests.
@@ -26,6 +27,11 @@ name: WILSY P0 CRM Owner My Work Certification
 on:
   pull_request:
     paths:
+      - 'tools/eos/crm/service/sales_lead_follow_up_emitter.py'
+      - 'tools/eos/crm/persistence/crm_lead_registry.py'
+      - 'tests/unit/test_sales_lead_follow_up_emitter.py'
+      - 'tests/unit/test_sales_lead_follow_up_http.py'
+      - 'tests/integration/test_sales_lead_follow_up_real_mongo.py'
       - 'tools/eos/crm/persistence/owner_commercial_work_registry.py'
       - 'tools/eos/crm/service/owner_commercial_workspace_service.py'
       - 'tools/eos/crm/service/owner_commercial_work_recipient_admission.py'
@@ -77,6 +83,11 @@ jobs:
             tools/eos/crm/service/owner_commercial_workspace_service.py \
             tools/eos/crm/service/owner_commercial_work_recipient_admission.py \
             tools/eos/api/owner_commercial_workspace_router.py \
+            tools/eos/crm/service/sales_lead_follow_up_emitter.py \
+            tools/eos/crm/persistence/crm_lead_registry.py \
+            tests/unit/test_sales_lead_follow_up_emitter.py \
+            tests/unit/test_sales_lead_follow_up_http.py \
+            tests/integration/test_sales_lead_follow_up_real_mongo.py \
             tools/eos/api/unified_my_work_router.py \
             tools/eos/workspaces/service/unified_my_work_projection.py \
             tests/integration/test_unified_my_work_real_mongo.py \
@@ -93,6 +104,8 @@ jobs:
             tools/eos/crm/service/owner_commercial_workspace_service.py \
             tools/eos/crm/service/owner_commercial_work_recipient_admission.py \
             tools/eos/api/owner_commercial_workspace_router.py \
+            tools/eos/crm/service/sales_lead_follow_up_emitter.py \
+            tools/eos/crm/persistence/crm_lead_registry.py \
             tools/eos/api/unified_my_work_router.py \
             tools/eos/workspaces/service/unified_my_work_projection.py
       - name: Start isolated MongoDB
@@ -136,6 +149,9 @@ jobs:
             --junitxml=test-results/crm-owner-my-work.xml \
             tests/unit/test_unified_my_work_projection.py \
             tests/unit/test_owner_commercial_work_registry.py \
+            tests/unit/test_sales_lead_follow_up_emitter.py \
+            tests/unit/test_sales_lead_follow_up_http.py \
+            tests/integration/test_sales_lead_follow_up_real_mongo.py \
             tests/integration/test_unified_my_work_real_mongo.py::test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope \
             tests/integration/test_unified_my_work_real_mongo.py::test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_handoff
       - name: Reject skipped or failed CRM owner tests
@@ -171,7 +187,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-crm-owner-my-work-certification.yml
-# VERSION: v1.5.0-P0-CLIENT-REASSIGNMENT-EXACT-HEAD-GATE
+# VERSION: v1.6.0-P0-ATOMIC-SALES-INTAKE-EXACT-HEAD-GATE
 # AUTHORITY BOUNDARY: Synthetic source, actual IAM HTTP checks; no grants.
 # TENANT POSTURE: Synthetic only, isolated loopback Mongo.
 # FAIL-CLOSED POSTURE: Compile, type, source, IAM and no-skips required.
