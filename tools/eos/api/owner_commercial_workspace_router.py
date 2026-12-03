@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.17.0-P0-ATOMIC-SALES-LEAD-INTAKE-WORK
+VERSION: v1.17.1-P0-INDEPENDENT-RECEIPT-KEY-READBACK
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.17.0-P0-ATOMIC-SALES-LEAD-INTAKE-WORK binds independently permitted canonical CRM lead intake to same-transaction follow-up emission and replay receipts.
+CHANGELOG: v1.17.1-P0-INDEPENDENT-RECEIPT-KEY-READBACK refuses replay where the independent source event fingerprint differs from the intake receipt.
+HISTORICAL CHANGELOG: v1.17.0-P0-ATOMIC-SALES-LEAD-INTAKE-WORK binds independently permitted canonical CRM lead intake to same-transaction follow-up emission and replay receipts.
 HISTORICAL CHANGELOG: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ independently reads immutable source CRM completion event alongside Sales task, refusing success without actor/time/before-after/fingerprint match.
 HISTORICAL CHANGELOG: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE revalidates current principal, tenant capacity, exact CRM completion IAM and active workforce relationship on Sales list, personal work, emission and readback in same transaction.
 HISTORICAL CHANGELOG: v1.14.1-P0-GROUNDED-SELLER-PAGINATION uses a bounded extra authenticated source row to report has_more accurately instead of assuming a full page implies additional leads.
@@ -489,7 +490,9 @@ async def intake_sales_lead_with_follow_up(
                 completion_events=database.get_collection(EVENTS_COLLECTION),
                 session=session,
             )
-            if verified["work_item_id"] != receipt["work_item_id"]:
+            if (verified["work_item_id"] != receipt["work_item_id"]
+                    or verified["source_event_key"] != receipt.get("source_event_key")
+                    or verified["source_verified"] is not True):
                 raise HTTPException(409, "SALES_LEAD_INTAKE_RECEIPT_DRIFT")
             return {"schema": "WILSY-SALES-LEAD-ATOMIC-INTAKE/V1",
                     "lead_id": receipt["lead_id"],
