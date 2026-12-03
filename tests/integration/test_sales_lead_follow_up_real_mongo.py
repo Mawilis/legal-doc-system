@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Sales Lead-to-My Work Real Mongo Acceptance
-VERSION: v1.2.0-P0-INDEXED-SELLER-SOURCE-PRIVACY-MONGO
+VERSION: v1.3.0-P0-INDEPENDENT-SALES-AUDIT-READBACK-MONGO
 AUTHORITY: Disposable Mongo replica set and exact existing source CRM registries.
 EPITOME: Persist canonical lead, atomically emit owner follow-up, independently
          read personal queue, complete with source audit, reject foreign owner.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: CRM LeadRegistry, OwnerCommercialWorkRegistry,
          SalesLeadFollowUpEmitter and unified My Work source.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-INDEXED-SELLER-SOURCE-PRIVACY-MONGO verifies exact owner-indexed lead discovery before emission and foreign principal receives empty own lead list.
+CHANGELOG: v1.3.0-P0-INDEPENDENT-SALES-AUDIT-READBACK-MONGO requires independent persisted immutable COMPLETE audit actor/time/fingerprint before passing Sales completion real Mongo readback.
+HISTORICAL CHANGELOG: v1.2.0-P0-INDEXED-SELLER-SOURCE-PRIVACY-MONGO verifies exact owner-indexed lead discovery before emission and foreign principal receives empty own lead list.
 HISTORICAL CHANGELOG: v1.1.0-P0-INDEPENDENT-SALES-COMPLETION-MONGO reads back exact persisted source completion after CRM transaction and verifies no parallel Sales task.
 HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-SOURCE-EMISSION-MONGO proves real source
            emission, replay, owner personal queue and source completion custody.
@@ -172,11 +173,13 @@ def test_source_lead_event_emits_personal_work_then_completes_with_audit():
                     tenant_id=tenant, actor_principal_id="sales-worker-a",
                     lead_id=lead.lead_id, lead_registry=leads,
                     work_service=SourceWork(works), emissions=events,
-                    session=tx,
+                    completion_events=db[WORK_EVENTS], session=tx,
                 )
             )
             assert independent["work_status"] == "COMPLETED"
             assert independent["completion_note_present"] is True
+            assert independent["completion_audit_verified"] is True
+            assert len(independent["completion_audit_fingerprint"]) == 128
             assert independent["work_item_id"] == created["work_item_id"]
 
             assert db[WORK_EVENTS].count_documents({
@@ -188,7 +191,7 @@ def test_source_lead_event_emits_personal_work_then_completes_with_audit():
 
 
 # ARTIFACT: tests/integration/test_sales_lead_follow_up_real_mongo.py
-# VERSION: v1.2.0-P0-INDEXED-SELLER-SOURCE-PRIVACY-MONGO
+# VERSION: v1.3.0-P0-INDEPENDENT-SALES-AUDIT-READBACK-MONGO
 # AUTHORITY BOUNDARY: Synthetic source certificate only, not live sales session.
 # TENANT POSTURE: Exact tenant+worker+lead and source work ledger.
 # FAIL-CLOSED POSTURE: Unauthorized actor cannot materialize follow-up.
