@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.7.0-HR23-DOSSIER-FINANCE-REAL-MONGO
+VERSION: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-02.
-CHANGELOG: v1.7.0-HR23-DOSSIER-FINANCE-REAL-MONGO certifies majority-transacted FEI dossier creation, source revision and independent Finance compensation review against isolated live replica-set Mongo.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
+CHANGELOG: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO isolates the real-Mongo operations test from unrelated optional HR23 IAM sources without changing live tenant/Legal authorization.
+HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO certifies majority-transacted FEI dossier creation, source revision and independent Finance compensation review against isolated live replica-set Mongo.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
 HISTORICAL CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT explicitly excludes independently IAM-gated Organization approvals from Operations-only My Work HTTP fixture without weakening live source authorization.
 CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST explicitly
            disables independently gated Projects IAM in the Operations-only
@@ -253,6 +254,12 @@ def test_authenticated_my_work_http_reads_real_operations_queue_inside_owner_tra
     app.dependency_overrides[my_work._OFFER_SUBMIT] = lambda: None
     app.dependency_overrides[my_work._OFFER_DECIDE] = lambda: None
     app.dependency_overrides[my_work._OFFER_SEND] = lambda: None
+    app.dependency_overrides[my_work._OFFER_PREPARE] = lambda: None
+    app.dependency_overrides[my_work._CANDIDATE_SOURCE_READ] = lambda: None
+    app.dependency_overrides[my_work._LEGAL_TEMPLATE_WRITE] = lambda: None
+    app.dependency_overrides[my_work._INTERVIEW_READ] = lambda: None
+    app.dependency_overrides[my_work._INTERVIEW_REVIEW] = lambda: None
+    app.dependency_overrides[my_work._INTERVIEW_SELECTION] = lambda: None
     app.dependency_overrides[my_work._FINANCE_REVIEW] = lambda: None
     app.dependency_overrides[my_work._ORGANIZATION_READ] = lambda: None
     app.dependency_overrides[my_work._ORGANIZATION_DECIDE] = lambda: None
@@ -950,7 +957,7 @@ def test_founder_employment_agreement_finance_review_real_replica_set(
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.7.0-HR23-DOSSIER-FINANCE-REAL-MONGO
+# VERSION: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
