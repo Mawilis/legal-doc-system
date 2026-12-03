@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.21.0-INDEXED-MODULE-PERSONAL-WORK-READ
+VERSION: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,8 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.21.0-INDEXED-MODULE-PERSONAL-WORK-READ indexes Operations and Intelligence personal work through source-owned creator/status queries before bounding, retaining module-wide supervisor inventory separately.
+CHANGELOG: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ requires actual indexed source owner on personal work, allowing authenticated recipient ownership without fabricating it in projection.
+HISTORICAL CHANGELOG: v1.21.0-INDEXED-MODULE-PERSONAL-WORK-READ indexes Operations and Intelligence personal work through source-owned creator/status queries before bounding, retaining module-wide supervisor inventory separately.
 HISTORICAL CHANGELOG: v1.20.1-P0-HR-APPROVAL-TYPED-FAIL-CLOSED rejects an absent/invalid Organization decision capacity before source read and explicitly narrows four Founder contexts to authorized non-null sources for exact-head Pyright; no IAM or admission is inferred.
 HISTORICAL CHANGELOG: v1.20.0-P0-CRM-INDEXED-OWNER-PROJECTION delegates principal filtering to the CRM source's indexed owner queue before its bounded limit; source envelope and actor validation remain a second fail-closed check.
 HISTORICAL CHANGELOG: v1.19.0-P0-CRM-PRINCIPAL-WORK-ISOLATION restricts CRM My Work to its source-owned exact task principal; foreign task owners never reach the unified projection, and corrupt CRM coordinates fail closed without a tenant-wide fallback.
@@ -379,7 +380,9 @@ def _read_module(
         if any(
             not isinstance(item, dict)
             or item.get("tenant_id") != tenant_id
-            or item.get("created_by_principal_id") != principal_id
+            or item.get("owner_principal_id") != principal_id
+            or not isinstance(item.get("created_by_principal_id"), str)
+            or not item["created_by_principal_id"]
             for item in raw_items
         ):
             raise HTTPException(503, "MY_WORK_MODULE_OWNER_SOURCE_INVALID")
@@ -387,10 +390,7 @@ def _read_module(
             "tenant_id": tenant_id,
             "product_id": product_id.value,
             "workspace_key": workspace_key,
-            "items": [
-                {**item, "owner_principal_id": principal_id}
-                for item in raw_items
-            ],
+            "items": raw_items,
         }
 
     try:
@@ -916,7 +916,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.21.0-INDEXED-MODULE-PERSONAL-WORK-READ
+# VERSION: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
