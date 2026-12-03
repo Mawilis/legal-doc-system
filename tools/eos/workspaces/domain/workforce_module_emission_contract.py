@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Universal Workforce Emission Acceptance Contract
-VERSION: v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF
+VERSION: v1.3.0-P0-WORKFORCE-EVIDENCE-CURRENTNESS
 AUTHORITY: EOS authoritative module emitters, source-owned task events, IAM.
 EPITOME: Certify module workforce integration only with four independently
          sourced EOS records and seven real-tenant acceptance gates.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: My Work aggregation; HR, Sales, CRM, Billing, POS,
          Legal, Finance, AI, Analytics, Security, HQ, Customer Success emitters.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF requires source events to explicitly attest WORK_EMITTED, OWNER_ASSIGNED and WORK_COMPLETED, with the canonical work state COMPLETED; labels alone no longer pass.
+CHANGELOG: v1.3.0-P0-WORKFORCE-EVIDENCE-CURRENTNESS denies source revision regression and any of seven independent gate verifications predating actual completion.
+HISTORICAL CHANGELOG: v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF requires source events to explicitly attest WORK_EMITTED, OWNER_ASSIGNED and WORK_COMPLETED, with the canonical work state COMPLETED; labels alone no longer pass.
 HISTORICAL CHANGELOG: v1.1.0-P0-FOUR-AXIS-MODULE-EVIDENCE-PINNING pins each independent EOS evidence record and acceptance gate to exact surface, role, authority and business model; CRM work cannot certify POS/Billing by relabeling.
 HISTORICAL CHANGELOG: v1.0.0-P0-THIRTEEN-SURFACE-WORK-EMISSION-CONTRACT registers
            §2 surfaces, validates source-emission, owner edge, completion-event
@@ -25,7 +26,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any, Final, Mapping
 
-VERSION: Final[str] = "v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF"
+VERSION: Final[str] = "v1.3.0-P0-WORKFORCE-EVIDENCE-CURRENTNESS"
 SCHEMA: Final[str] = "WILSY-WORKFORCE-MODULE-EMISSION-ATTESTATION/V1"
 
 
@@ -156,6 +157,7 @@ def certify_workforce_emission(
         raise WorkforceEmissionError("WORKFORCE_SEVEN_GATES_INCOMPLETE")
     ids: list[str] = []
     chronology: list[datetime] = []
+    revisions: list[int] = []
     for category in REQUIRED_LINKS:
         record = evidence[category]
         identity, at = _ref(
@@ -169,8 +171,16 @@ def certify_workforce_emission(
             raise WorkforceEmissionError("WORKFORCE_OWNER_EDGE_INVALID")
         ids.append(identity)
         chronology.append(at)
-    if len(set(ids)) != len(ids) or chronology != sorted(chronology):
+        revisions.append(record["source_revision"])
+    if (
+        len(set(ids)) != len(ids)
+        or chronology != sorted(chronology)
+        or revisions != sorted(revisions)
+    ):
         raise WorkforceEmissionError("WORKFORCE_EVENT_LINEAGE_INVALID")
+    # The completion event must not be independently verified by an
+    # earlier gate readback. A source revision can advance but not regress.
+    completed_at = chronology[-1]
     for gate in GATES:
         record = gates[gate]
         if not isinstance(record, Mapping):
@@ -188,7 +198,9 @@ def certify_workforce_emission(
             or not isinstance(record.get("audit_event_id"), str)
             or not record["audit_event_id"]
             or not isinstance(record.get("verified_at"), datetime)
-            or record["verified_at"].tzinfo is None):
+            or record["verified_at"].tzinfo is None
+            or record["verified_at"].utcoffset() is None
+            or record["verified_at"].astimezone(timezone.utc) < completed_at):
             raise WorkforceEmissionError("WORKFORCE_GATE_UNVERIFIED")
     return WorkforceEmissionCertificate(
         tenant_id=tenant_id, surface=surface, role=role,
@@ -219,7 +231,7 @@ __all__ = [
     "pending_surfaces",
 ]
 # ARTIFACT: tools/eos/workspaces/domain/workforce_module_emission_contract.py
-# VERSION: v1.2.0-P0-DOMAIN-WORK-COMPLETION-TRANSITION-PROOF
+# VERSION: v1.3.0-P0-WORKFORCE-EVIDENCE-CURRENTNESS
 # AUTHORITY BOUNDARY: Validating source evidence does not create authority.
 # TENANT POSTURE: Exact worker/tenant/work identity.
 # FAIL-CLOSED POSTURE: No event/owner/completion or gate => NOT CERTIFIED.
