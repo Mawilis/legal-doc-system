@@ -38,9 +38,11 @@ def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user",role="tenant_h
     source={"offer":records(tenant)[0],"candidate":records(tenant)[1],
             "requisition":records(tenant)[2],"database":True}
     actor_context=actor(tenant,principal,role)
+    def current_actor():
+        return actor_context
     for dep in (subject.hiring._OFFER_READ,subject.hiring._CANDIDATE_READ,
                 subject.headcount._READ):
-        app.dependency_overrides[dep]=lambda c=actor_context:c
+        app.dependency_overrides[dep]=current_actor
     class Registry:
         def get_offer(self,*,tenant_id,offer_id,session):
             if tenant_id!=source["offer"].tenant_id or offer_id!=source["offer"].offer_id:
