@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Sales Daily Execution Source Authority Tests
- * VERSION: v2.2.0-P0-SALES-COMPLETION-AUDIT-SUCCESS-CERT
+ * VERSION: v2.3.0-P0-ATOMIC-SALES-LEAD-INTAKE-CLIENT-CERT
  * AUTHORITY: Client contract tests; EOS remains sole durable work source.
  * EPITOME: Fail closed without real sources; source lead → CRM My Work →
  *          exact completion audit and independent readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/SalesDashboardAuthorityBoundary.test.jsx
  * COLLABORATION / OWNERSHIP: SalesDashboard and owner CRM source service.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v2.2.0-P0-SALES-COMPLETION-AUDIT-SUCCESS-CERT requires signed-off persisted CRM completion audit evidence before seller UI reports the action closed.
+ * CHANGELOG: v2.3.0-P0-ATOMIC-SALES-LEAD-INTAKE-CLIENT-CERT exercises governed new-lead form and independent personal work receipt before success.
+ * HISTORICAL CHANGELOG: v2.2.0-P0-SALES-COMPLETION-AUDIT-SUCCESS-CERT requires signed-off persisted CRM completion audit evidence before seller UI reports the action closed.
  * HISTORICAL CHANGELOG: v2.1.0-P0-STRICT-SELLER-PRINCIPAL-READBACK exercises strict personal Sales work service, exact principal agreement and fail-closed cross-tenant readback.
  * HISTORICAL CHANGELOG: v2.0.0-P0-SALES-DAILY-EXECUTION-ACCEPTANCE replaces legacy static
  *            screen expectation with executable source owner work assertions.
@@ -24,6 +25,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 const mocks = vi.hoisted(() => ({
   readActionableSalesLeads: vi.fn(),
   emitSalesLeadFollowUp: vi.fn(),
+  intakeSalesLeadWithFollowUp: vi.fn(),
   readSalesLeadWorkEmission: vi.fn(),
   readPersonalSalesWork: vi.fn(),
   completeOwnerCommercialWorkItem: vi.fn(),
@@ -98,6 +100,52 @@ describe('SalesDashboard exact source daily execution', () => {
     expect(screen.getByRole('button', { name: 'Source work emitted' })).toBeDisabled();
   });
 
+  it('registers a canonical lead and only reports success after owner work readback', async () => {
+    const originalUuid = globalThis.crypto?.randomUUID;
+    const secureKey = '00000000-0000-4000-8000-000000000001';
+    if (globalThis.crypto) {
+      vi.spyOn(globalThis.crypto, 'randomUUID').mockReturnValue(secureKey);
+    }
+    mocks.intakeSalesLeadWithFollowUp.mockResolvedValue({
+      schema: 'WILSY-SALES-LEAD-ATOMIC-INTAKE/V1',
+      lead_id: 'new-lead', work_item_id: 'new-work',
+      source_verified: true, replayed: false,
+    });
+    mocks.readSalesLeadWorkEmission.mockResolvedValue({
+      work_item_id: 'new-work', owner_principal_id: 'worker-a', work_status: 'OPEN',
+    });
+    mocks.readPersonalSalesWork.mockResolvedValueOnce(work([]))
+      .mockResolvedValueOnce(work([{ ...item, source_id: 'new-lead', work_item_id: 'new-work' }]));
+    render(<SalesDashboard />);
+    expect(await screen.findByText('Synthetic Account')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Register lead' }));
+    fireEvent.change(screen.getByLabelText('Contact name'), {
+      target: { value: 'Synthetic Contact' },
+    });
+    fireEvent.change(screen.getByLabelText('Company'), {
+      target: { value: 'Synthetic Organisation' },
+    });
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'lead@example.invalid' },
+    });
+    fireEvent.change(screen.getByLabelText('Recorded processing basis'), {
+      target: { value: 'CONSENT' },
+    });
+    fireEvent.change(screen.getByLabelText('Follow-up deadline'), {
+      target: { value: '2026-12-06T10:30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create and verify follow-up' }));
+    await waitFor(() => expect(mocks.intakeSalesLeadWithFollowUp).toHaveBeenCalledTimes(1));
+    expect(mocks.intakeSalesLeadWithFollowUp.mock.calls[0][0]).toMatchObject({
+      full_name: 'Synthetic Contact', company_name: 'Synthetic Organisation',
+      consent_basis: 'CONSENT', email: 'lead@example.invalid',
+    });
+    expect(await screen.findByText(/EOS verified the new lead and assigned follow-up/))
+      .toBeInTheDocument();
+    expect(screen.getByText('Follow up on assigned Sales lead')).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
   it('requires an outcome then checks completion and queue removal', async () => {
     mocks.readPersonalSalesWork.mockResolvedValueOnce(work([item]))
       .mockResolvedValueOnce(work([]));
@@ -169,7 +217,7 @@ describe('SalesDashboard exact source daily execution', () => {
 
 /*
  * ARTIFACT: SalesDashboardAuthorityBoundary.test.jsx
- * VERSION: v2.2.0-P0-SALES-COMPLETION-AUDIT-SUCCESS-CERT
+ * VERSION: v2.3.0-P0-ATOMIC-SALES-LEAD-INTAKE-CLIENT-CERT
  * AUTHORITY BOUNDARY: UI tests are synthetic; live browser admission pending.
  * TENANT POSTURE: Exact authenticated tenant, owner and work readbacks.
  * FAIL-CLOSED POSTURE: EOS denial cannot become fake active sales success.
