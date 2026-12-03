@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT
+# VERSION: v1.4.0-P0-MODULE-IMMUTABLE-COMPLETION-E2E-GATE
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT adds exact-head assignment HTTP authorization, same-transaction manager/worker currentness, source CAS, My Work and real-Mongo revocation checks.
+# CHANGELOG: v1.4.0-P0-MODULE-IMMUTABLE-COMPLETION-E2E-GATE adds immutable completion event, source readback, client reconciliation and real-Mongo custody tests to exact-head gate.
+# HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT adds exact-head assignment HTTP authorization, same-transaction manager/worker currentness, source CAS, My Work and real-Mongo revocation checks.
 # HISTORICAL CHANGELOG: v1.2.0-P0-MODULE-RECIPIENT-ADMISSION-CERT includes independently admitted module worker source and denial tests in compile, Pyright and pytest checks.
 # HISTORICAL CHANGELOG: v1.1.0-P0-MODULE-ASSIGNMENT-LINEAGE-CERT adds source-native assignment lineage compile, Pyright and real-Mongo adversarial certification; does not assert live IAM or delegation.
 # HISTORICAL CHANGELOG: v1.0.0-P0-INDEXED-MODULE-WORK-REAL-MONGO-GATE enforces exact-head
@@ -28,6 +29,11 @@ on:
       - 'tools/eos/workspaces/persistence/tenant_module_work_registry.py'
       - 'tools/eos/workspaces/persistence/tenant_module_assignment_registry.py'
       - 'tools/eos/workspaces/service/tenant_module_work_recipient_admission.py'
+      - 'tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py'
+      - 'tests/unit/test_tenant_module_completion_audit_registry.py'
+      - 'tests/unit/test_tenant_module_workspace_service.py'
+      - 'client/src/components/workspaces/MyWorkWorkspace.jsx'
+      - 'client/src/__tests__/components/MyWorkWorkspace.test.jsx'
       - 'tools/eos/api/tenant_module_workspace_router.py'
       - 'tools/eos/auth/permission_namespace.py'
       - 'tools/eos/auth/roles.py'
@@ -80,12 +86,15 @@ jobs:
           python -m py_compile \
             tools/eos/workspaces/persistence/tenant_module_work_registry.py \
             tools/eos/workspaces/persistence/tenant_module_assignment_registry.py \
+            tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py \
             tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py \
             tools/eos/api/tenant_module_workspace_router.py \
             tests/unit/test_tenant_module_work_registry.py \
             tests/unit/test_tenant_module_assignment_registry.py \
+            tests/unit/test_tenant_module_completion_audit_registry.py \
+            tests/unit/test_tenant_module_workspace_service.py \
             tests/unit/test_tenant_module_work_recipient_admission.py \
             tests/unit/test_tenant_module_assignment_http.py \
             tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
@@ -101,6 +110,7 @@ jobs:
           npx --yes pyright --pythonpath "$(command -v python)" \
             tools/eos/workspaces/persistence/tenant_module_work_registry.py \
             tools/eos/workspaces/persistence/tenant_module_assignment_registry.py \
+            tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py \
             tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py
@@ -145,6 +155,8 @@ jobs:
             --junitxml=test-results/module-personal-work.xml \
             tests/unit/test_tenant_module_work_registry.py \
             tests/unit/test_tenant_module_assignment_registry.py \
+            tests/unit/test_tenant_module_completion_audit_registry.py \
+            tests/unit/test_tenant_module_workspace_service.py \
             tests/unit/test_tenant_module_work_recipient_admission.py \
             tests/unit/test_tenant_module_assignment_http.py \
             tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
@@ -166,6 +178,16 @@ jobs:
               )
           print(f"MODULE_PERSONAL_WORK_CERT=PASSED count={count} skipped=0")
           PY
+      - name: Install canvas native build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libpixman-1-dev libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
+      - name: Install exact client dependencies
+        run: npm ci --prefix client --no-audit --no-fund
+      - name: Certify authenticated My Work completion audit readback in client
+        run: |
+          cd client
+          npx vitest run --config vitest.config.js src/__tests__/components/MyWorkWorkspace.test.jsx
       - name: Retain synthetic JUnit
         if: always()
         uses: actions/upload-artifact@v4
@@ -176,7 +198,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT
+# VERSION: v1.4.0-P0-MODULE-IMMUTABLE-COMPLETION-E2E-GATE
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
