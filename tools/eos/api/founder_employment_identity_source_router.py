@@ -1,5 +1,5 @@
 """TITLE: WILSY HR23 Externally Verified Founder Employee Identity Source
-VERSION: v1.0.2-HR23-IDENTITY-TRUST-WINDOW-READBACK
+VERSION: v1.0.3-HR23-IDENTITY-TRUST-KEY-PINNING
 AUTHORITY: Independently IAM-admitted HR Director, cryptographically approved issuer.
 EPITOME: Register external signed exact-FEI identity proof against preverified
 protected subject binding; store only receipt digests, never identity documents.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR23 FEI, protected issuer trust, subject-binding
 source, Ed25519 identity verifier and future employee identity-bound acceptance.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.2-HR23-IDENTITY-TRUST-WINDOW-READBACK normalizes MongoDB UTC expiry timestamps and rechecks approved trust window before claiming current identity status.\nHISTORICAL CHANGELOG: v1.0.0-HR23-INDEPENDENT-IDENTITY-ATTESTATION-REGISTRY implements
+CHANGELOG: v1.0.3-HR23-IDENTITY-TRUST-KEY-PINNING normalizes MongoDB UTC expiry timestamps and rechecks approved trust window before claiming current identity status.\nHISTORICAL CHANGELOG: v1.0.0-HR23-INDEPENDENT-IDENTITY-ATTESTATION-REGISTRY implements
 separate HR Director source-read/write authority, external cryptographic issuer,
 non-PII receipt and revocation-aware current source verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; ECTA section 13.
@@ -39,7 +39,7 @@ from tools.eos.saas.hr.founder_employment_identity_attestation import (
     verify_founder_employee_identity,FounderEmploymentIdentityError,
 )
 
-VERSION="v1.0.2-HR23-IDENTITY-TRUST-WINDOW-READBACK"
+VERSION="v1.0.3-HR23-IDENTITY-TRUST-KEY-PINNING"
 TENANT=agreements.TENANT
 RECEIPTS="hr23_founder_employee_identity_attestation_receipts"
 TRUST="hr23_founder_employee_identity_issuer_trust"
@@ -145,6 +145,8 @@ def _receipt(*,principal_id,instruction_id,revision,session):
            !=binding["protected_identity_source_reference"]
         or row.get("issuer_approved_by_principal_id")
            !=trust.get("approved_by_principal_id")
+        or row.get("issuer_public_key_sha3_512")
+           !=sha3_512(trust.get("public_key_base64","").encode()).hexdigest()
         or row.get("registered_by_principal_id") in (None,principal_id)
         or not isinstance(expiry,datetime) or expiry<=now
         or not isinstance(valid_until,datetime) or valid_until<=now
@@ -229,6 +231,8 @@ def register_attestation(
             "subject_source_reference":binding["protected_identity_source_reference"],
             "issuer_id":proof["issuer_id"],"trust_key_id":proof["trust_key_id"],
             "issuer_approved_by_principal_id":trust["approved_by_principal_id"],
+            "issuer_public_key_sha3_512":sha3_512(
+                trust["public_key_base64"].encode()).hexdigest(),
             "registered_by_principal_id":director,
             "verified_at":datetime.fromisoformat(proof["verified_at"]),
             "expires_at":datetime.fromisoformat(proof["expires_at"]),
@@ -271,7 +275,7 @@ def read_identity(
 __all__=["VERSION","router","_receipt"]
 
 # ARTIFACT: tools/eos/api/founder_employment_identity_source_router.py
-# VERSION: v1.0.2-HR23-IDENTITY-TRUST-WINDOW-READBACK
+# VERSION: v1.0.3-HR23-IDENTITY-TRUST-KEY-PINNING
 # AUTHORITY BOUNDARY: Identity attestation only, no signature or employment.
 # TENANT POSTURE: Exact WILSY Founder FEI, independent Director and issuer.
 # FAIL-CLOSED POSTURE: No subject source/trust/proof means no verified receipt.
