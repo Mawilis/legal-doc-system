@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authorization Composition Certification.
-VERSION: v1.39.0-P0-CRM-REASSIGN-IAM-COMPOSITION-CERT
+VERSION: v1.40.0-P0-CRM-REASSIGN-PROJECT-COLLECTION-CERT
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
 capacity and billing-intelligence evidence reads, remain conjunctive with
@@ -14,7 +14,7 @@ permissions are restricted to the exact WILSY company tenant before authority re
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.39.0-P0-CRM-REASSIGN-IAM-COMPOSITION-CERT certifies CRM work reassignment only under matching permission, eligible current tenant role and separately ACTIVE TENANT_OWNER/ENTERPRISE_ADMIN static assignment. Crossed operation, missing role, inactive membership, and specialist business roles deny.
+CHANGELOG: v1.40.0-P0-CRM-REASSIGN-PROJECT-COLLECTION-CERT certifies CRM work reassignment only under matching permission, eligible current tenant role and separately ACTIVE TENANT_OWNER/ENTERPRISE_ADMIN static assignment. Crossed operation, missing role, inactive membership, and specialist business roles deny.
 HISTORICAL CHANGELOG: v1.38.0-HR19-TENANT-AUTH-PROVENANCE-CERT certifies current exact HR19 independently gated selection binding provenance without changing authorization, maker-checker or cross-tenant denial assertions.
 HISTORICAL CHANGELOG: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS certifies exact current CIPC operation bindings plus canonical Founder headcount and separate reviewer eligibility without altering runtime authorization.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT asserts exact canonical Owner organization read/decide eligibility while denying creation and unrelated operations without issuing IAM grants.
@@ -882,16 +882,6 @@ def test_permission_operation_binding_remains_exact() -> None:
     assert assignments.calls == []
 
 
-@pytest.mark.parametrize(
-    ("operation", "permission"),
-    [
-        ("project_list", "project:read"),
-        ("project_detail", "project:read"),
-        ("project_create", "project:create"),
-        ("project_update", "project:update"),
-        ("project_archive", "project:archive"),
-    ],
-)
 def test_crm_work_reassignment_is_independently_iam_bound_and_denied_by_default() -> None:
     """Manager eligibility does not grant delegation without ACTIVE role possession."""
     operation = "crm_work_item_reassign"
@@ -935,6 +925,16 @@ def test_crm_work_reassignment_is_independently_iam_bound_and_denied_by_default(
     assert suspended.reason is TenantAuthorizationReason.MEMBERSHIP_INACTIVE
 
 
+@pytest.mark.parametrize(
+    ("operation", "permission"),
+    [
+        ("project_list", "project:read"),
+        ("project_detail", "project:read"),
+        ("project_create", "project:create"),
+        ("project_update", "project:update"),
+        ("project_archive", "project:archive"),
+    ],
+)
 def test_project_operation_pairs_require_dedicated_assigned_role(
     operation: str, permission: str,
 ) -> None:
@@ -3368,7 +3368,7 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
 
 
 # ARTIFACT: tests/unit/test_tenant_authorization.py
-# VERSION: v1.39.0-P0-CRM-REASSIGN-IAM-COMPOSITION-CERT
+# VERSION: v1.40.0-P0-CRM-REASSIGN-PROJECT-COLLECTION-CERT
 # AUTHORITY BOUNDARY: certifies exact composition, operation policy and static role conjunctions only; fixtures create no assignment
 # TENANT POSTURE: platform-employer decisions are restricted to the canonical WILSY company tenant and require active membership, eligible business role and active assigned authorization role
 # FAIL-CLOSED POSTURE: crossed pairs deny; offer acceptance remains unbound; admission has no command or route
