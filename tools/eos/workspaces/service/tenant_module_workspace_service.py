@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY
+VERSION: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY commits completion event with source CAS and validates independent audit readback.
+CHANGELOG: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW adds source-verified supervisor completion review with distinct manager IAM responsibility and explicitly non-WORM custody status.
+HISTORICAL CHANGELOG: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY commits completion event with source CAS and validates independent audit readback.
 HISTORICAL CHANGELOG: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS revalidates reassigned worker IAM and workforce status before source completion; creator-only historical tasks preserve existing guards.
 HISTORICAL CHANGELOG: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER binds exact source owner CAS to immutable assignment lineage and current recipient admission inside one caller-owned transaction.
 HISTORICAL CHANGELOG: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK reads canonical string entitlement lifecycle without invalid enum .value; no policy relaxation.
@@ -260,6 +261,47 @@ class TenantModuleWorkspaceService:
             "work_item_id": work_item_id, "task": task.to_dict(),
             "owner_principal_id": owner, "assignment_revision": revision,
             "event": verified, "verified": True,
+            "custody_scope": "TRANSACTIONAL_MONGO_AUDIT",
+            "external_immutable_custody_verified": False,
+        }
+
+    def supervisor_completion_review(
+        self, *, tenant_id: str, work_item_id: str,
+        session: Any,
+    ) -> dict[str, Any]:
+        """Review exact tenant/module completion evidence under manager IAM.
+
+        HTTP caller MUST independently revalidate current manager delegation
+        authority in the SAME transaction; this method grants no permission,
+        does not infer a worker admission and never modifies source custody.
+        """
+        self._require_product(tenant_id, session)
+        if self._completion_audit is None:
+            raise TenantModuleWorkspaceError("MODULE_COMPLETION_CUSTODY_UNAVAILABLE")
+        owner, revision, task = self._registry.source_assignment_state(
+            tenant_id=tenant_id, work_item_id=work_item_id, session=session,
+        )
+        module = (
+            "operations" if self._product_id is TenantProductId.OPERATIONS
+            else "intelligence"
+        )
+        event = self._completion_audit.read(
+            tenant_id=tenant_id, module=module,
+            work_item_id=work_item_id, session=session,
+        )
+        verified = self._completion_audit.verify(
+            event=event, task=task, owner_principal_id=owner,
+            assignment_revision=revision,
+        )
+        return {
+            "schema": "WILSY-MODULE-COMPLETION-REVIEW/V1",
+            "tenant_id": tenant_id, "module": module,
+            "work_item_id": work_item_id, "task": task.to_dict(),
+            "owner_principal_id": owner, "assignment_revision": revision,
+            "event": verified,
+            "verified": True,
+            "custody_scope": "TRANSACTIONAL_MONGO_AUDIT",
+            "external_immutable_custody_verified": False,
         }
 
     def complete(
@@ -319,7 +361,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY
+# VERSION: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
