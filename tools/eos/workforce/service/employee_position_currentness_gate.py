@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Effective-Dated Employee Position Admission Gate
-VERSION: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE
+VERSION: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS
 AUTHORITY: Existing HR source-owned employee directory, approved organization
            structure and governed employee-position assignment; protected
            principal-to-employee identity binding must be independently verified.
@@ -9,7 +9,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workfo
 COLLABORATION / OWNERSHIP: HR03 governed assignments, HR directory, workforce
          relationship currentness and source-authorized module recipient admission.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE verifies
+CHANGELOG: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS denies a VERIFIED employee ID mapped to multiple principals and invalid effective dates; still read-only and no trust issued.
+HISTORICAL CHANGELOG: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE verifies
            independent identity linkage and dated HR graph before delegated
            EMPLOYEE work; never creates a workforce relationship or identity map.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -22,12 +23,12 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Final
 
 from pymongo.errors import PyMongoError
 
-VERSION: Final[str] = "v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE"
+VERSION: Final[str] = "v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS"
 BINDINGS_COLLECTION: Final[str] = "hr_employee_principal_bindings"
 ASSIGNMENTS_COLLECTION: Final[str] = "hr_organization_assignments"
 STRUCTURE_COLLECTION: Final[str] = "hr_organization_records"
@@ -95,6 +96,28 @@ def require_effective_employee_position(
                      or at >= binding["effective_until"]))
         ):
             raise EmployeePositionCurrentnessDenied()
+        # A principal cannot be certified if the same employee ID has more
+        # than one VERIFIED principal link. The identity issuer must enforce
+        # uniqueness at write time; the read gate also denies historical
+        # ambiguity until that protection is certified.
+        reverse = list(database[BINDINGS_COLLECTION].find(
+            {"tenant_id": tenant_id, "employee_id": employee_id,
+             "status": "VERIFIED"},
+            {"_id": 0, "principal_id": 1},
+            session=session,
+        ).limit(2))
+        if len(reverse) != 1 or reverse[0].get("principal_id") != principal_id:
+            raise EmployeePositionCurrentnessDenied()
+        for value in (
+            binding["effective_from"],
+            binding.get("effective_until"),
+        ):
+            if value is not None:
+                try:
+                    if date.fromisoformat(value).isoformat() != value:
+                        raise ValueError("non-canonical ISO date")
+                except ValueError as error:
+                    raise EmployeePositionCurrentnessDenied() from error
         employee = database[EMPLOYEES_COLLECTION].find_one(
             {"tenantId": tenant_id, "employeeId": employee_id,
              "isActive": True, "deletedAt": None},
@@ -160,7 +183,7 @@ __all__ = [
     "STRUCTURE_COLLECTION", "EMPLOYEES_COLLECTION",
 ]
 # ARTIFACT: tools/eos/workforce/service/employee_position_currentness_gate.py
-# VERSION: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE
+# VERSION: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS
 # AUTHORITY BOUNDARY: Requires independent verified binding; creates none.
 # TENANT POSTURE: Strict tenant on each source read.
 # FAIL-CLOSED POSTURE: Future, absent, released, ambiguous or unverified deny.
