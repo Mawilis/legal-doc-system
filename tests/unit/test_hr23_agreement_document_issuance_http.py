@@ -1,0 +1,101 @@
+"""Synthetic HR23 issuance intent HTTP certification; no real PDF or employee."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from tools.eos.api import founder_agreement_document_issuance_router as issue
+
+FEI="FEI-"+"A"*32
+FAG="FAG-"+"B"*32
+TENANT=issue.TENANT
+OWNER="synthetic-founder"
+KEY="synthetic-issuance-key-123456"
+
+
+class Rows:
+    def __init__(self,rows=()):
+        self.rows=[dict(row) for row in rows]
+    def find_one(self,query,*,session=None):
+        return next((row for row in self.rows
+                     if all(row.get(k)==v for k,v in query.items())),None)
+    def insert_one(self,row,*,session=None):
+        self.rows.append(dict(row))
+    def create_index(self,*args,**kwargs):
+        return None
+
+
+def harness(monkeypatch):
+    intents,events=Rows(),Rows()
+    dossier={"tenant_id":TENANT,"principal_id":OWNER,"instruction_id":FEI,
+             "instruction_revision":1,"dossier_id":FAG,"revision":2,
+             "content_sha3_512":"a"*128,"finance_review":{"state":"REVIEWED_NOT_RESERVED"}}
+    state={"legal":True,"funding":True,"identity":True}
+    app=FastAPI()
+    app.include_router(issue.router)
+    founder=SimpleNamespace(tenant_id=TENANT,identity=SimpleNamespace(identity_id=OWNER),
+                            decision=SimpleNamespace(business_role="tenant_owner"))
+    for dep in (issue.founder._ORG_DECIDE,issue.founder._HC_DECIDE,
+                issue.founder._ORG_READ,issue.founder._HC_READ):
+        app.dependency_overrides[dep]=lambda:founder
+    monkeypatch.setattr(issue.founder,"_scope",lambda *args: OWNER)
+    monkeypatch.setattr(issue,"_collections",lambda:(intents,events))
+    monkeypatch.setattr(issue.agreement,"_sources",lambda:(object(),Rows([dossier]),Rows()))
+    monkeypatch.setattr(issue.agreement,"_run",lambda client,callback: callback("transaction"))
+    monkeypatch.setattr(issue.agreement,"_instruction",lambda *args,**kwargs:None)
+    monkeypatch.setattr(issue.agreement,"_check_event",lambda *args,**kwargs:None)
+    monkeypatch.setattr(issue.agreement,"_legal_state",
+                        lambda *args,**kwargs:state["legal"])
+    monkeypatch.setattr(issue.agreement,"_funding_state",
+                        lambda *args,**kwargs:state["funding"])
+    def receipt(**kwargs):
+        if not state["identity"]:
+            from fastapi import HTTPException
+            raise HTTPException(409,"HR23_IDENTITY_EXTERNAL_ATTESTATION_REQUIRED")
+        return {"claim_sha3_512":"c"*128}
+    monkeypatch.setattr(issue.identity,"_receipt",receipt)
+    return TestClient(app),intents,events,state,dossier
+
+
+def test_source_bound_intent_replay_and_redacted_readback(monkeypatch):
+    api,intents,events,state,dossier=harness(monkeypatch)
+    path="/api/hr/founder/agreement-document-issuance/instructions/"+FEI+"/intents"
+    body={"expected_instruction_revision":1,"expected_dossier_revision":2}
+    first=api.post(path,json=body,headers={"Idempotency-Key":KEY})
+    assert first.status_code==202,first.text
+    record=first.json()["record"]
+    assert record["status"]=="WAITING_PROTECTED_SOURCE_BINDINGS"
+    assert record["pdf_created"] is False
+    assert record["agreement_executed"] is False
+    assert record["employee_admitted"] is False
+    assert len(intents.rows)==len(events.rows)==1
+    assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).json()["replayed"] is True
+    assert len(events.rows)==1
+    assert api.get(path).status_code==200
+    assert api.post(path,json=body,headers={"Idempotency-Key":KEY+"-different"}).status_code==409
+
+
+def test_issuance_refuses_missing_independent_approvals(monkeypatch):
+    api,intents,events,state,dossier=harness(monkeypatch)
+    path="/api/hr/founder/agreement-document-issuance/instructions/"+FEI+"/intents"
+    body={"expected_instruction_revision":1,"expected_dossier_revision":2}
+    for gate in ("legal","funding","identity"):
+        state[gate]=False
+        response=api.post(path,json=body,headers={"Idempotency-Key":KEY})
+        assert response.status_code==409,response.text
+        state[gate]=True
+    assert not intents.rows and not events.rows
+    assert api.post(path,json={"expected_instruction_revision":1,
+                                "expected_dossier_revision":3},
+                    headers={"Idempotency-Key":KEY}).status_code==409
+    assert api.post(path,json=body).status_code==422
+
+
+def test_issuance_audit_tampering_denies_readback(monkeypatch):
+    api,intents,events,state,dossier=harness(monkeypatch)
+    path="/api/hr/founder/agreement-document-issuance/instructions/"+FEI+"/intents"
+    body={"expected_instruction_revision":1,"expected_dossier_revision":2}
+    assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).status_code==202
+    events.rows[0]["source_fingerprint_sha3_512"]="0"*128
+    assert api.get(path).status_code==409
