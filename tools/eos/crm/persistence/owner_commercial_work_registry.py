@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Source-Owned Work Registry
-VERSION: v1.6.0-P0-ACTIONABLE-OWNER-QUEUE-LIMIT
+VERSION: v1.7.0-P0-AUDITED-CRM-WORK-COMPLETION
 AUTHORITY: Python EOS CRM persistence under caller-owned Mongo transactions.
 EPITOME: Persist exact-tenant commercial task creation, completion and an
          independently permission-gated edit with immutable audit evidence.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/pe
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspaceService, owner CRM router,
          strict OwnerCommercialWorkItem domain and active session IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.6.0-P0-ACTIONABLE-OWNER-QUEUE-LIMIT filters canonical actionable statuses OPEN/IN_PROGRESS/BLOCKED in Mongo before the principal's bounded queue, so stale drafts and terminal CRM history cannot starve active work. Keeps tenant, owner and status compound index, source readback validation and source-owned completion.
+CHANGELOG: v1.7.0-P0-AUDITED-CRM-WORK-COMPLETION appends an immutable source-owned COMPLETE event with exact authenticated actor, command fingerprint and before/after snapshots in the same caller-owned transaction as work status CAS. A fixed work-specific replay coordinate denies altered actor/note and historical completions without audit.
+HISTORICAL CHANGELOG: v1.6.0-P0-ACTIONABLE-OWNER-QUEUE-LIMIT filters canonical actionable statuses OPEN/IN_PROGRESS/BLOCKED in Mongo before the principal's bounded queue, so stale drafts and terminal CRM history cannot starve active work. Keeps tenant, owner and status compound index, source readback validation and source-owned completion.
 HISTORICAL CHANGELOG: v1.5.0-P0-OWNER-INDEXED-PERSONAL-QUEUE adds a bounded, tenant-and-owner-indexed personal queue read before pagination for canonical CRM owner work, preventing other principals' rows from starving authenticated My Work.
 HISTORICAL CHANGELOG: v1.4.0-DRAFT-TERMINAL-GUARD rejects direct completion
            of unpublished drafts; users must activate Open/In Progress first.
@@ -251,6 +252,107 @@ class OwnerCommercialWorkRegistry:
             raise OwnerWorkRegistryConflict("OWNER_WORK_CONCURRENT_TRANSITION")
         return updated
 
+
+    def complete_with_audit(
+        self, *, tenant_id: str, work_item_id: str,
+        actor_principal_id: str, completion_note: str,
+        now: datetime, session: Any,
+    ) -> OwnerCommercialWorkItem:
+        """Commit authenticated CRM completion with immutable source evidence.
+
+        The HTTP caller must separately prove current complete IAM; the CRM
+        service must check active entitlement and exact record ownership in
+        this SAME Mongo transaction. This registry grants no authority.
+        The one-per-work completion coordinate is durable: same actor and
+        note exactly replay the recorded after-state, different commands
+        conflict. Source CAS, event insert and readback MUST execute within
+        the caller-owned Mongo transaction. No synthetic audit on older
+        completed records, and no terminal cancellation is reversed.
+        """
+        tenant = _exact(tenant_id, "OWNER_WORK_TENANT_INVALID")
+        identity = _exact(work_item_id, "OWNER_WORK_ID_INVALID")
+        actor = _exact(actor_principal_id, "OWNER_WORK_ACTOR_INVALID")
+        if (not isinstance(completion_note, str)
+                or not completion_note.strip()
+                or completion_note != completion_note.strip()):
+            raise OwnerWorkRegistryError("OWNER_WORK_COMPLETION_EVIDENCE_INVALID")
+        if (not isinstance(now, datetime) or now.tzinfo is None
+                or now.utcoffset() is None):
+            raise OwnerWorkRegistryError("OWNER_WORK_COMPLETION_TIME_INVALID")
+        caller_session = _session(session)
+        if self._events is None:
+            raise OwnerWorkRegistryError("OWNER_WORK_AUDIT_STORE_REQUIRED")
+        recorded = now.astimezone(timezone.utc)
+        coordinate = {
+            "tenant_id": tenant, "work_item_id": identity,
+            "idempotency_key": "completion:" + identity,
+        }
+        command = {
+            "operation": "COMPLETE", "tenant_id": tenant,
+            "work_item_id": identity, "actor_principal_id": actor,
+            "completion_note": completion_note,
+        }
+        fingerprint = sha3_512(json.dumps(
+            command, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        ).encode("utf-8")).hexdigest()
+        try:
+            prior = self._events.find_one(coordinate, session=caller_session)
+            if prior is not None:
+                if (prior.get("fingerprint") != fingerprint
+                        or prior.get("operation") != "COMPLETE"):
+                    raise OwnerWorkRegistryConflict("OWNER_WORK_DIVERGENT_COMPLETION_REPLAY")
+                after = _hydrate(prior["after"])
+                current = self.get(
+                    tenant_id=tenant, work_item_id=identity,
+                    session=caller_session,
+                )
+                if (after != current or after.status is not OwnerWorkStatus.COMPLETED
+                        or after.owner_principal_id != actor):
+                    raise OwnerWorkRegistryError("OWNER_WORK_COMPLETION_AUDIT_DRIFT")
+                return after
+            current = self.get(
+                tenant_id=tenant, work_item_id=identity,
+                session=caller_session,
+            )
+            if current.owner_principal_id != actor:
+                raise OwnerWorkRegistryNotFound("OWNER_WORK_NOT_FOUND")
+            if current.status is OwnerWorkStatus.COMPLETED:
+                raise OwnerWorkRegistryError("OWNER_WORK_LEGACY_COMPLETION_AUDIT_MISSING")
+            if current.status in (OwnerWorkStatus.CANCELLED, OwnerWorkStatus.DRAFT):
+                raise OwnerWorkRegistryConflict("OWNER_WORK_TERMINAL_OR_DRAFT_STATE")
+            if recorded < current.updated_at:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_CLOCK_REGRESSION")
+            updated = replace(
+                current, status=OwnerWorkStatus.COMPLETED,
+                completed_at=recorded, updated_at=recorded,
+                completion_note=completion_note,
+            )
+            matched = self._collection.update_one(
+                {
+                    "tenant_id": tenant, "work_item_id": identity,
+                    "owner_principal_id": actor,
+                    "status": current.status.value,
+                    "updated_at": current.updated_at.isoformat(),
+                },
+                {"$set": updated.to_dict()}, session=caller_session,
+            )
+            if getattr(matched, "matched_count", 0) != 1:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_CONCURRENT_COMPLETION")
+            self._events.insert_one({
+                **coordinate, "fingerprint": fingerprint,
+                "operation": "COMPLETE",
+                "actor_principal_id": actor,
+                "recorded_at": recorded.isoformat(),
+                "before": current.to_dict(), "after": updated.to_dict(),
+            }, session=caller_session)
+            return updated
+        except (OwnerWorkRegistryNotFound, OwnerWorkRegistryConflict,
+                OwnerWorkRegistryError):
+            raise
+        except DuplicateKeyError as error:
+            raise OwnerWorkRegistryConflict("OWNER_WORK_CONCURRENT_COMPLETION") from error
+        except PyMongoError as error:
+            raise OwnerWorkRegistryError("OWNER_WORK_PERSISTENCE_UNAVAILABLE") from error
 
     def revise(
         self, *, tenant_id: str, work_item_id: str, actor_principal_id: str,
@@ -614,7 +716,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/crm/persistence/owner_commercial_work_registry.py
-# VERSION: v1.6.0-P0-ACTIONABLE-OWNER-QUEUE-LIMIT
+# VERSION: v1.7.0-P0-AUDITED-CRM-WORK-COMPLETION
 # AUTHORITY BOUNDARY: CRM source-only transactional updates; IAM owned by API.
 # TENANT POSTURE: Exact tenant for task, replay and append-only audit event.
 # FAIL-CLOSED POSTURE: Stale CAS, replay divergence, corrupt input or missing audit store reject.
