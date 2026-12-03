@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER
+VERSION: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER binds exact source owner CAS to immutable assignment lineage and current recipient admission inside one caller-owned transaction.
+CHANGELOG: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS revalidates reassigned worker IAM and workforce status before source completion; creator-only historical tasks preserve existing guards.
+HISTORICAL CHANGELOG: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER binds exact source owner CAS to immutable assignment lineage and current recipient admission inside one caller-owned transaction.
 HISTORICAL CHANGELOG: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK reads canonical string entitlement lifecycle without invalid enum .value; no policy relaxation.
 HISTORICAL CHANGELOG: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE exposes indexed creator-owned actionable read after entitlement, distinct from tenant-wide workspace inventory.
 HISTORICAL CHANGELOG: v1.1.0-PRINCIPAL-OWNED-EXECUTION binds module completion to
@@ -225,6 +226,23 @@ class TenantModuleWorkspaceService:
         completion_note: str, now: datetime, session: Any,
     ) -> TenantModuleWorkItem:
         self._require_product(tenant_id, session)
+        if self._database is not None and self._assignments is not None:
+            owner, revision, _task = self._registry.source_assignment_state(
+                tenant_id=tenant_id, work_item_id=work_item_id, session=session,
+            )
+            if revision > 0:
+                if owner != principal_id:
+                    from tools.eos.workspaces.persistence.tenant_module_work_registry import (
+                        ModuleWorkRegistryNotFound,
+                    )
+                    raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
+                module = ("operations" if self._product_id is TenantProductId.OPERATIONS
+                          else "intelligence")
+                require_current_module_recipient(
+                    module=module, tenant_id=tenant_id,
+                    recipient_principal_id=principal_id,
+                    database=self._database, session=session, observed_at=now,
+                )
         return self._registry.complete(
             tenant_id=tenant_id, work_item_id=work_item_id, principal_id=principal_id,
             completion_note=completion_note, now=now, session=session,
@@ -234,7 +252,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER
+# VERSION: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
