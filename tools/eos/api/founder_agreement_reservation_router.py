@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR23 Employment Agreement Finance Reservation
-VERSION: v1.0.0-HR23-ATOMIC-ALLOCATION-RESERVATION
+VERSION: v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE
 AUTHORITY: Exact independently authenticated HR18 Finance Controller.
 EPITOME: Reserve approved annual employer cost and one FTE against the canonical
 HR18 allocation; release only on audited cancellation of the source FEI.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR23 Founder agreement dossier, HR18 Finance allocations,
 HR17 Founder instruction and their independent authority layers.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-HR23-ATOMIC-ALLOCATION-RESERVATION implements allocation CAS,
+CHANGELOG: v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE projects exact finance reservation/release actions with authoritative FEI cancellation chain, while retaining journalled CAS and source ownership.\nHISTORICAL CHANGELOG: v1.0.0-HR23-ATOMIC-ALLOCATION-RESERVATION implements allocation CAS,
 journalled snapshot transactions, durable reservation records and cancellation-only
 refund with exact revision verification and separate immutable event history.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -36,7 +36,7 @@ from tools.eos.api import offer_finance_router as finance_source
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_database
 
-VERSION = "v1.0.0-HR23-ATOMIC-ALLOCATION-RESERVATION"
+VERSION = "v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE"
 TENANT = agreements.TENANT
 COLLECTION = "founder_agreement_finance_reservations"
 EVENTS = "founder_agreement_finance_reservation_events"
@@ -169,6 +169,127 @@ def _allocation(db, row, review, session):
                 <= datetime.now(timezone.utc)):
         raise HTTPException(409, "HR23_FINANCE_ALLOCATION_NOT_CURRENT")
     return allocation
+
+
+def _verify_cancelled_fei(dossiers, reservation, session, expected_revision):
+    """Require exact cancelled FEI and complete immutable Founder history."""
+    if type(expected_revision) is not int or expected_revision < 2:
+        raise HTTPException(409, "HR23_FINANCE_CANCELLATION_REVISION_INVALID")
+    _, _, _, _, instructions, instruction_events = instruction_source._sources()
+    founder = dossiers.find_one({
+        "tenant_id": TENANT, "dossier_id": reservation["dossier_id"],
+    }, session=session)
+    if founder is None or founder["instruction_id"] != reservation["instruction_id"]:
+        raise HTTPException(409, "HR23_FINANCE_DOSSIER_MISSING")
+    instruction = instructions.find_one({
+        "tenant_id": TENANT, "principal_id": founder["principal_id"],
+        "instruction_id": reservation["instruction_id"], "status": "CANCELLED",
+        "revision": expected_revision,
+        "last_event_type": "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED",
+    }, session=session)
+    if instruction is None:
+        raise HTTPException(409, "HR23_FINANCE_CANCELLED_INSTRUCTION_REQUIRED")
+    initial = instruction_events.find_one({
+        "tenant_id": TENANT, "instruction_id": reservation["instruction_id"],
+        "revision": 1,
+        "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+        "actor_principal_id": founder["principal_id"],
+        "command_fingerprint": instruction["command_fingerprint"],
+        "execution_id": instruction["execution_id"],
+        "link_id": instruction["link_id"],
+    }, session=session)
+    if initial is None:
+        raise HTTPException(409, "HR23_FINANCE_CANCELLATION_AUDIT_UNVERIFIED")
+    for n in range(2, expected_revision + 1):
+        event = instruction_events.find_one({
+            "tenant_id": TENANT, "instruction_id": reservation["instruction_id"],
+            "revision": n, "previous_revision": n - 1,
+            "actor_principal_id": founder["principal_id"],
+            "link_id": instruction["link_id"],
+            "execution_id": instruction["execution_id"],
+        }, session=session)
+        if event is None or (n == expected_revision
+                and event.get("event_type") != "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED"):
+            raise HTTPException(409, "HR23_FINANCE_CANCELLATION_HISTORY_INCOMPLETE")
+    return instruction
+
+
+def _project_finance_my_work(*, tenant_id: str, principal_id: str):
+    """Project actionable funding tasks for an independently admitted Controller.
+
+    The My Work caller first enforces current Finance IAM. This helper validates
+    exact FEI/dossier audit and reservation evidence; no task is an IAM grant.
+    """
+    if tenant_id != TENANT or not isinstance(principal_id, str) or not principal_id:
+        raise HTTPException(403, "HR23_FINANCE_WORK_SCOPE_INVALID")
+    db, reservations, reserve_events = _records()
+    client, dossiers, dossier_events = agreements._sources()
+
+    def inspect(session):
+        rows = list(dossiers.find(
+            {"tenant_id": TENANT}, {"_id": 0}, session=session,
+        ).sort([("created_at", 1), ("dossier_id", 1)]).limit(51))
+        if len(rows) > 50:
+            raise HTTPException(503, "HR23_FINANCE_WORK_PAGE_LIMIT")
+        items = []
+        for row in rows:
+            if row.get("principal_id") == principal_id or not row.get("finance_review"):
+                continue
+            reservation = reservations.find_one({
+                "tenant_id": TENANT, "dossier_id": row["dossier_id"],
+            }, session=session)
+            if reservation is None:
+                try:
+                    agreements._instruction(row["principal_id"], row["instruction_id"],
+                                            row["instruction_revision"], session)
+                except HTTPException as error:
+                    if (error.status_code == 409
+                            and error.detail == "FOUNDER_AGREEMENT_INSTRUCTION_NOT_ACTIVE"):
+                        continue
+                    raise
+                proof = agreements._check_event(row, dossier_events, session)
+                task_action, revision = "RESERVE", row["revision"]
+                evidence = proof["event_id"]
+                description = "Reserve approved annual employer cost and one FTE; no payroll execution"
+            else:
+                _verify_events(reservation, reserve_events, session)
+                if reservation["state"] != "RESERVED":
+                    continue
+                _, _, _, _, instructions, _ = instruction_source._sources()
+                current = instructions.find_one({
+                    "tenant_id": TENANT, "principal_id": row["principal_id"],
+                    "instruction_id": row["instruction_id"],
+                }, session=session)
+                if current is None:
+                    raise HTTPException(409, "HR23_FINANCE_SOURCE_INSTRUCTION_MISSING")
+                if current.get("status", "PREPARED_AGREEMENT_REQUIRED") != "CANCELLED":
+                    continue
+                verified = _verify_cancelled_fei(
+                    dossiers, reservation, session, current.get("revision"),
+                )
+                task_action, revision = "RELEASE", reservation["revision"]
+                evidence = reservation["reservation_id"] + ":FEI-R" + str(verified["revision"])
+                description = "Return held Finance cost and FTE only after audited FEI cancellation"
+            kind = "HR_FOUNDER_AGREEMENT_FUNDING_" + task_action
+            key = "FOUNDER_AGREEMENT_FUNDING:" + row["dossier_id"] + ":" + task_action
+            items.append({
+                "tenant_id": TENANT, "work_item_id": key, "title": (
+                    "Reserve Senior Architect agreement funding" if task_action == "RESERVE"
+                    else "Release cancelled agreement funding"
+                ), "description": description,
+                "kind": kind, "status": "PENDING_ACTION", "priority": "HIGH",
+                "revision": revision, "owner_principal_id": principal_id,
+                "updated_at": row["updated_at"].isoformat(),
+                "audience_evidence": {
+                    "tenant_id": TENANT, "source": "HR", "record_id": key,
+                    "source_revision": revision, "audience": "OPERATING",
+                    "evidence_ref": evidence, "source_verified": True,
+                    "critical_gate": False, "critical_gate_evidence_ref": None,
+                },
+            })
+        return {"tenant_id": TENANT, "items": items}
+
+    return agreements._run(client, inspect)
 
 
 @router.post("/dossiers/{dossier_id}", status_code=201)
@@ -310,47 +431,14 @@ def release(
             raise HTTPException(409, "HR23_FINANCE_RESERVATION_ALREADY_RELEASED")
         if body.expected_reservation_revision != row["revision"]:
             raise HTTPException(409, "HR23_RESERVATION_REVISION_CHANGED")
-        _, _, _, _, instructions, instruction_events = instruction_source._sources()
         founder = dossiers.find_one({
             "tenant_id": TENANT, "dossier_id": dossier_id,
         }, session=session)
         if founder is None:
             raise HTTPException(409, "HR23_FINANCE_DOSSIER_MISSING")
-        instruction = instructions.find_one({
-            "tenant_id": TENANT, "principal_id": founder["principal_id"],
-            "instruction_id": row["instruction_id"], "status": "CANCELLED",
-            "revision": body.expected_cancelled_instruction_revision,
-            "last_event_type": "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED",
-        }, session=session)
-        if instruction is None:
-            raise HTTPException(409, "HR23_FINANCE_CANCELLED_INSTRUCTION_REQUIRED")
-        previous = instruction_events.find_one({
-            "tenant_id": TENANT, "instruction_id": row["instruction_id"],
-            "revision": instruction["revision"],
-            "previous_revision": instruction["revision"] - 1,
-            "event_type": "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED",
-            "actor_principal_id": founder["principal_id"],
-            "link_id": instruction["link_id"],
-            "execution_id": instruction["execution_id"],
-        }, session=session)
-        initial = instruction_events.find_one({
-            "tenant_id": TENANT, "instruction_id": row["instruction_id"],
-            "revision": 1,
-            "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
-            "actor_principal_id": founder["principal_id"],
-            "command_fingerprint": instruction["command_fingerprint"],
-        }, session=session)
-        if previous is None or initial is None:
-            raise HTTPException(409, "HR23_FINANCE_CANCELLATION_AUDIT_UNVERIFIED")
-        for n in range(2, instruction["revision"] + 1):
-            if not instruction_events.find_one({
-                "tenant_id": TENANT, "instruction_id": row["instruction_id"],
-                "revision": n, "previous_revision": n - 1,
-                "actor_principal_id": founder["principal_id"],
-                "link_id": instruction["link_id"],
-                "execution_id": instruction["execution_id"],
-            }, session=session):
-                raise HTTPException(409, "HR23_FINANCE_CANCELLATION_HISTORY_INCOMPLETE")
+        _verify_cancelled_fei(
+            dossiers, row, session, body.expected_cancelled_instruction_revision,
+        )
         allocation = db[finance_source.ALLOCATIONS].find_one({
             "tenant_id": TENANT, "allocation_id": row["allocation_id"],
             "requisition_id": founder["requisition_id"],
@@ -396,7 +484,7 @@ def release(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_agreement_reservation_router.py
-# VERSION: v1.0.0-HR23-ATOMIC-ALLOCATION-RESERVATION
+# VERSION: v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE
 # AUTHORITY BOUNDARY: Current Finance Controller only, not admission/signing.
 # TENANT POSTURE: Exact tenant + FEI/FAG/allocation/requisition.
 # FAIL-CLOSED POSTURE: Atomic allocation CAS and complete release audit.
