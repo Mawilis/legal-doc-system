@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT
+VERSION: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT additionally revokes the canonical tenant role and proves authenticated CRM completion/My Work denied while task source truth persists.
+CHANGELOG: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL certifies that a still-authorized tenant principal cannot complete a different worker's CRM work item; after role revocation the owner also loses completion, preserving immutable source truth.
+HISTORICAL CHANGELOG: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT additionally revokes the canonical tenant role and proves authenticated CRM completion/My Work denied while task source truth persists.
 HISTORICAL CHANGELOG: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT verifies source-indexed owner read before the 250-record limit using 260 synthetic foreign tasks whose earlier sort order would otherwise starve personal My Work.
 HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO seeds foreign-principal CRM work under the same tenant and proves authenticated My Work cannot disclose it while retaining the creator's own work and independently admitted module tasks.
 HISTORICAL CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO checks tenant-preparation revision, source fingerprint and immutable audit ownership under real snapshot transactions; foreign and altered records deny retirement.
@@ -650,7 +651,7 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
             now=NOW,
             session=active,
         ))
-        session.with_transaction(lambda active: crm_service.create(
+        foreign_crm_item = session.with_transaction(lambda active: crm_service.create(
             tenant_id=tenant_id,
             principal_id=principal_id + "-other-worker",
             title="Foreign principal CRM private task",
@@ -741,6 +742,11 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     with TestClient(app) as api:
         admitted = api.get("/api/my-work", headers={"X-Tenant-ID": tenant_id})
         foreign = api.get("/api/my-work", headers={"X-Tenant-ID": foreign_tenant})
+        denied_foreign_owner_completion = api.post(
+            f"/api/crm/owner-workspace/work-items/{foreign_crm_item.work_item_id}/complete",
+            json={"completion_note": "Cannot complete coworker work"},
+            headers={"X-Tenant-ID": tenant_id},
+        )
         with client.start_session() as session:
             session.with_transaction(lambda tx: RoleAssignmentRepository.compare_and_swap(
                 RoleAssignmentAuthority(
@@ -767,6 +773,7 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     assert database["owner_commercial_work_items"].count_documents({"tenant_id": tenant_id}) == 262
     assert foreign.status_code == 403
     assert foreign.json()["detail"] == "MY_WORK_NO_AUTHORIZED_SOURCE"
+    assert denied_foreign_owner_completion.status_code == 404
     assert revoked_work.status_code == 403
     assert denied_completion.status_code == 403
     assert database["owner_commercial_work_items"].find_one({
@@ -1093,7 +1100,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT
+# VERSION: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
