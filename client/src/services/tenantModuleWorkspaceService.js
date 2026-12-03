@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Owned Tenant Module Work Client
- * VERSION: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT
+ * VERSION: v1.2.0-P0-CANONICAL-MODULE-OWNER-CONTRACT
  * AUTHORITY: EOS tenant module endpoints exclusively.
  * EPITOME: Fail-closed source owner readback and manager-assigned workforce execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.js
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspace and module EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT requires independently persisted completion audit before returning a successful completion receipt.
+ * CHANGELOG: v1.2.0-P0-CANONICAL-MODULE-OWNER-CONTRACT rejects missing or corrupt owner and assignment-revision readback, and requires nonempty receipt tenant.
+ * HISTORICAL CHANGELOG: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT requires independently persisted completion audit before returning a successful completion receipt.
  * HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS adds authenticated module recipient picker and revision-bound command receipt validation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No generated employee identities or authority grants.
@@ -50,6 +51,17 @@ export async function readTenantModuleWorkspace(moduleId, expectedTenantId = '')
     item.tenant_id === value.tenant_id &&
     typeof item.work_item_id === 'string' &&
     typeof item.title === 'string' &&
+    typeof item.created_by_principal_id === 'string' &&
+    item.created_by_principal_id.trim().length > 0 &&
+    Object.prototype.hasOwnProperty.call(item, 'owner_principal_id') &&
+    (item.owner_principal_id === null || (
+      typeof item.owner_principal_id === 'string' &&
+      item.owner_principal_id.trim().length > 0
+    )) &&
+    Number.isSafeInteger(item.assignment_revision) &&
+    item.assignment_revision >= 0 &&
+    (item.assignment_revision !== 0
+      || item.owner_principal_id === item.created_by_principal_id) &&
     ['TASK', 'REMINDER', 'FOLLOW_UP'].includes(item.kind) &&
     ['OPEN', 'IN_PROGRESS', 'BLOCKED'].includes(item.status) &&
     ['CRITICAL', 'HIGH', 'NORMAL', 'LOW'].includes(item.priority) &&
@@ -145,7 +157,7 @@ export async function transitionTenantModuleWorkAssignment(
     command,
     { timeout: 12000, headers: { 'Idempotency-Key': idempotencyKey } },
   );
-  if (data?.tenant_id !== command.tenant_id && command.tenant_id) {
+  if (typeof data?.tenant_id !== 'string' || !data.tenant_id.trim()) {
     throw new Error('MODULE_ASSIGNMENT_RECEIPT_SCOPE_INVALID');
   }
   if (data?.work_item_id !== workItemId || data?.module !== descriptor.path
@@ -200,7 +212,7 @@ export async function completeTenantModuleWorkItem(moduleId, workItemId, complet
 }
 
 // ARTIFACT: client/src/services/tenantModuleWorkspaceService.js
-// VERSION: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT
+// VERSION: v1.2.0-P0-CANONICAL-MODULE-OWNER-CONTRACT
 // AUTHORITY BOUNDARY: Client validates EOS receipts; no client-issued authority.
 // TENANT POSTURE: Exact tenant recipient catalogue and source owner.
 // FAIL-CLOSED POSTURE: Malformed assignment receipts rejected.
