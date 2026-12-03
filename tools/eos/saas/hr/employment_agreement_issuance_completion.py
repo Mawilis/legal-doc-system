@@ -1,11 +1,14 @@
 """TITLE: WILSY OS HR23 Verified Unsigned Draft Completion
-VERSION: v1.0.1-SOVEREIGN-AUDIT
+VERSION: v1.0.2-WORKER-ACTOR-CAS-PROVENANCE
 AUTHORITY: EOS internal worker with separately enforced institutional authority
 EPITOME: Finalize a source-bound draft only after independently verified protected custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/employment_agreement_issuance_completion.py
 COLLABORATION / OWNERSHIP: Internal HR23 worker, approved source binder and immutable event persistence.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.1-SOVEREIGN-AUDIT supplies mandatory sovereign source metadata
+CHANGELOG: v1.0.2-WORKER-ACTOR-CAS-PROVENANCE records the verified
+lease worker before unsetting lease custody on a successful CAS, preserving
+event attribution even when a collection exposes the mutable source document.
+HISTORICAL CHANGELOG: v1.0.2-WORKER-ACTOR-CAS-PROVENANCE supplies mandatory sovereign source metadata
 without changing institutional execution semantics or synthetic test assertions.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No employee personal data or signed-document claim.
@@ -85,6 +88,11 @@ def finalize_verified_draft(
         or row.get("dossier_id") != evidence.dossier_id
         or row.get("dossier_revision") != evidence.dossier_revision):
         raise HTTPException(409, "HR23_ISSUANCE_CUSTODY_INTENT_MISMATCH")
+    # Capture the authoritative worker actor before the completion CAS unsets
+    # lease ownership; in-place Mongo test adapters may expose the same mapping.
+    worker_actor = row.get("lease_owner")
+    if not isinstance(worker_actor, str) or not worker_actor:
+        raise HTTPException(409, "HR23_ISSUANCE_WORKER_OWNER_INVALID")
     storage.verify_readback(evidence)
     proof = _proof(evidence, provenance_sha3_512)
     proof_digest = _digest(proof)
@@ -152,7 +160,7 @@ def finalize_verified_draft(
             "event_type": "UNEXECUTED_DRAFT_CUSTODY_VERIFIED",
             "source_fingerprint_sha3_512": current["source_fingerprint_sha3_512"],
             "custody_proof_sha3_512": proof_digest,
-            "actor_worker_id": row["lease_owner"],
+            "actor_worker_id": worker_actor,
             "lease_attempt": lease.attempt,
             "occurred_at": now,
         }, session=session)
@@ -175,7 +183,7 @@ def finalize_verified_draft(
 __all__ = ["VERIFIED", "finalize_verified_draft"]
 
 # ARTIFACT: tools/eos/saas/hr/employment_agreement_issuance_completion.py
-# VERSION: v1.0.1-SOVEREIGN-AUDIT
+# VERSION: v1.0.2-WORKER-ACTOR-CAS-PROVENANCE
 # AUTHORITY BOUNDARY: Worker/test evidence cannot sign or admit an employee.
 # TENANT POSTURE: Exact authorized tenant/source only.
 # FAIL-CLOSED POSTURE: Stale source, missing custody or invalid lease denied.
