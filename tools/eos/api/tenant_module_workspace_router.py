@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work HTTP Authority
-VERSION: v1.2.0-P0-AUTHORIZED-MODULE-ASSIGNMENT-COMMANDS
+VERSION: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP
 AUTHORITY: Existing exact-tenant IAM for Operations and Intelligence.
 EPITOME: Separate module read, creation and completion operations; completion
 requires the exact authenticated task creator until governed delegation exists.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/te
 COLLABORATION / OWNERSHIP: Tenant Authorization HTTP, module work service,
 registry, product entitlement and EOS My Work projection.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.0-P0-AUTHORIZED-MODULE-ASSIGNMENT-COMMANDS adds distinct IAM-admitted assign/reassign/revoke routes with same-transaction manager IAM and recipient source checks.
+CHANGELOG: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP registers same-transaction immutable completion custody and principal-scoped independent evidence GET.
+HISTORICAL CHANGELOG: v1.2.0-P0-AUTHORIZED-MODULE-ASSIGNMENT-COMMANDS adds distinct IAM-admitted assign/reassign/revoke routes with same-transaction manager IAM and recipient source checks.
 HISTORICAL CHANGELOG: v1.1.0-ACTOR-BOUND-OPERATING-COMPLETION passes authenticated
 actor principal to all module completion calls rather than only tenant ID.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -38,6 +39,11 @@ from tools.eos.saas.entitlement.tenant_product_entitlement_registry import (
 )
 from tools.eos.workspaces.domain.tenant_module_work_item import (
     ModuleWorkItemError, ModuleWorkKind, ModuleWorkPriority,
+)
+from tools.eos.workspaces.persistence.tenant_module_completion_audit_registry import (
+    ModuleCompletionAuditRegistry, ModuleCompletionAuditError,
+    ModuleCompletionAuditConflict,
+    COLLECTION as COMPLETION_EVENTS, ensure_indexes as ensure_completion_indexes,
 )
 from tools.eos.workspaces.persistence.tenant_module_assignment_registry import (
     ModuleAssignmentRegistry, ModuleAssignmentError, ModuleAssignmentConflict,
@@ -114,6 +120,12 @@ def _service(database: Any, product_id: TenantProductId, collection_name: str) -
         database.get_collection(HISTORY_COLLECTION),
         database.get_collection(CURRENT_COLLECTION),
         assignment_registry=assignment_registry, database=database,
+        completion_audit=ModuleCompletionAuditRegistry(
+            database.get_collection(
+                COMPLETION_EVENTS, write_concern=WriteConcern(w="majority", j=True),
+                read_concern=ReadConcern("majority"),
+            )
+        ),
     )
 
 
@@ -127,6 +139,7 @@ def _transaction(product_id: TenantProductId, collection_name: str, callback):
             database.get_collection(ASSIGNMENT_CURRENT),
             database.get_collection(ASSIGNMENT_EVENTS),
         )
+        ensure_completion_indexes(database.get_collection(COMPLETION_EVENTS))
         with client.start_session() as session:
             return session.with_transaction(
                 lambda current: callback(_service(database, product_id, collection_name), current),
@@ -137,6 +150,10 @@ def _transaction(product_id: TenantProductId, collection_name: str, callback):
     except TenantModuleWorkspaceError as error:
         if error.code == "MODULE_WORK_PRODUCT_NOT_ENTITLED":
             raise HTTPException(status_code=403, detail=error.code) from error
+        raise HTTPException(status_code=503, detail=error.code) from error
+    except ModuleCompletionAuditConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except ModuleCompletionAuditError as error:
         raise HTTPException(status_code=503, detail=error.code) from error
     except ModuleRecipientAdmissionDenied as error:
         raise HTTPException(status_code=403, detail=error.code) from error
@@ -245,6 +262,17 @@ def _register_module(
             return item.to_dict()
         return _transaction(product_id, collection_name, complete)
 
+    async def read_completion_evidence(
+        work_item_id: str,
+        context: TenantAuthorizationContext = Depends(read_auth),
+    ):
+        def read(service: TenantModuleWorkspaceService, session: Any):
+            return service.completion_evidence(
+                tenant_id=context.tenant_id, work_item_id=work_item_id,
+                principal_id=context.identity.identity_id, session=session,
+            )
+        return _transaction(product_id, collection_name, read)
+
     def _transfer(
         *, action: str, body: ModuleWorkTransferRequest,
         work_item_id: str, idempotency_key: str, context: TenantAuthorizationContext,
@@ -324,6 +352,11 @@ def _register_module(
     router.add_api_route(f"{prefix}/work-items/{{work_item_id}}/complete", complete_work_item,
                          methods=["POST"], name=f"{slug}_work_item_complete")
     router.add_api_route(
+        f"{prefix}/work-items/{{work_item_id}}/completion-evidence",
+        read_completion_evidence, methods=["GET"],
+        name=f"{slug}_work_item_completion_evidence",
+    )
+    router.add_api_route(
         f"{prefix}/work-items/{{work_item_id}}/assign", assign_work_item,
         methods=["POST"], name=f"{slug}_work_item_assign",
     )
@@ -359,7 +392,7 @@ _register_module(
 __all__ = ["router", "ModuleWorkCreateRequest", "ModuleWorkCompleteRequest", "ModuleWorkTransferRequest"]
 
 # ARTIFACT: tools/eos/api/tenant_module_workspace_router.py
-# VERSION: v1.2.0-P0-AUTHORIZED-MODULE-ASSIGNMENT-COMMANDS
+# VERSION: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP
 # AUTHORITY BOUNDARY: Existing module IAM plus task creator ownership.
 # TENANT POSTURE: Exact tenant and actor from authenticated EOS context.
 # FAIL-CLOSED POSTURE: Cross-principal completion denied without disclosure.
