@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Work Emission HTTP Authority Certificate
-VERSION: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT
+VERSION: v1.4.0-P0-ATOMIC-SALES-INTAKE-HTTP-CERT
 AUTHORITY: Authenticated CRM CREATE/READ permission dependency contracts.
 EPITOME: Transport owns no principal, tenant or financial truth; source work
          emission and readback get exact authenticated identity and transaction.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_http.py
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspace HTTP router, Sales emitter.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT proves source emission denies revoked worker before persistence, with independent current admission required on seller reads.
+CHANGELOG: v1.4.0-P0-ATOMIC-SALES-INTAKE-HTTP-CERT verifies dual IAM, exact context, transaction session, receipt replay and divergent payload refusal.
+HISTORICAL CHANGELOG: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT proves source emission denies revoked worker before persistence, with independent current admission required on seller reads.
 HISTORICAL CHANGELOG: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT checks actionable Lead selector uses authenticated owner before limit, returns only first page and derives has_more from real extra source row.
 HISTORICAL CHANGELOG: v1.1.0-P0-EXACT-PRINCIPAL-INDEXED-WORK-HTTP verifies seller personal queue invokes indexed owner-scoped registry and never reads tenant-wide queue.
 HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-WORK-HTTP-AUTHORITY tests current owner IAM
@@ -216,8 +217,116 @@ def test_sales_readback_never_emits_or_selects_owner_from_query(monkeypatch):
     assert calls[0]["session"] is session
 
 
+
+def test_atomic_sales_intake_requires_separate_lead_and_work_authority():
+    route = _route("/sales-leads/intake-with-follow-up")
+    checks = [dependency.call for dependency in route.dependant.dependencies]
+    assert subject._LEAD_CREATE in checks
+    assert subject._CREATE in checks
+
+
+def test_atomic_sales_intake_rejects_mismatched_authenticated_context():
+    from datetime import datetime, timezone
+    body = subject.AtomicSalesLeadIntakeRequest(
+        full_name="Synthetic Seller", company_name="Synthetic Account",
+        email="seller@example.invalid", source_channel="manual",
+        priority="HIGH", consent_basis="CONSENT", score=50,
+        due_at=datetime(2026, 12, 7, tzinfo=timezone.utc),
+    )
+    foreign = SimpleNamespace(
+        tenant_id="tenant-B",
+        identity=SimpleNamespace(identity_id="worker-A"),
+    )
+    with pytest.raises(subject.HTTPException) as denied:
+        asyncio.run(subject.intake_sales_lead_with_follow_up(
+            body, "intake-key", context(), foreign,
+        ))
+    assert denied.value.status_code == 403
+
+
+def test_atomic_sales_intake_persists_lead_emission_and_receipt_in_one_session(monkeypatch):
+    from datetime import datetime, timezone
+    session = object()
+    calls = []
+    receipts = []
+    class Collection:
+        def create_index(self, *args, **kwargs):
+            pass
+        def find_one(self, query, *, session):
+            assert session is shared_session
+            return next((record for record in receipts if all(
+                record.get(k) == value for k, value in query.items()
+            )), None)
+        def insert_one(self, row, *, session):
+            assert session is shared_session
+            receipts.append(row)
+    shared_session = session
+    intake = Collection()
+    emissions = Collection()
+    class Database:
+        def get_collection(self, name, **kwargs):
+            if name == "crm_sales_lead_intake_receipts":
+                return intake
+            if name == subject.SALES_EMISSIONS_COLLECTION:
+                return emissions
+            return Collection()
+    class Lead:
+        lead_id = "synthetic-lead-A"
+    class LeadDomain:
+        @classmethod
+        def create(cls, **kwargs):
+            calls.append(("domain", kwargs))
+            return Lead()
+    class Registry:
+        def __init__(self, collection):
+            pass
+        def create_or_replay(self, lead, *, idempotency_key, session):
+            calls.append(("persist", idempotency_key, session))
+    class Service:
+        def _require_entitlement(self, tenant, session):
+            calls.append(("entitlement", tenant, session))
+    monkeypatch.setattr(subject, "get_database", lambda: Database())
+    monkeypatch.setattr(subject, "_transaction", lambda cb: cb(Service(), session))
+    monkeypatch.setattr(subject, "CrmLead", LeadDomain)
+    monkeypatch.setattr(subject, "CrmLeadRegistry", Registry)
+    monkeypatch.setattr(subject, "ensure_sales_lead_emission_indexes", lambda c: None)
+    monkeypatch.setattr(subject, "emit_sales_lead_follow_up",
+        lambda **kwargs: calls.append(("emit", kwargs)) or {
+            "work_item_id": "work-A", "source_event_key": "key-A",
+        })
+    monkeypatch.setattr(subject, "read_sales_lead_follow_up",
+        lambda **kwargs: {"work_item_id": "work-A"})
+    body = subject.AtomicSalesLeadIntakeRequest(
+        full_name="Synthetic Seller", company_name="Synthetic Account",
+        email="seller@example.invalid", source_channel="manual",
+        priority="HIGH", consent_basis="CONSENT", score=50,
+        due_at=datetime(2026, 12, 7, tzinfo=timezone.utc),
+    )
+    first = asyncio.run(subject.intake_sales_lead_with_follow_up(
+        body, "intake-key", context(), context(),
+    ))
+    assert first["replayed"] is False
+    assert first["lead_id"] == "synthetic-lead-A"
+    assert calls[1] == ("persist", "sales-intake:intake-key", session)
+    assert calls[2][0] == "emit"
+    assert calls[2][1]["session"] is session
+    assert len(receipts) == 1
+    replay = asyncio.run(subject.intake_sales_lead_with_follow_up(
+        body, "intake-key", context(), context(),
+    ))
+    assert replay["replayed"] is True
+    assert len([call for call in calls if call[0] == "emit"]) == 1
+    divergent = body.model_copy(update={"company_name": "Other company"})
+    with pytest.raises(subject.HTTPException) as conflict:
+        asyncio.run(subject.intake_sales_lead_with_follow_up(
+            divergent, "intake-key", context(), context(),
+        ))
+    assert conflict.value.status_code == 409
+    assert len(receipts) == 1
+
+
 # ARTIFACT: tests/unit/test_sales_lead_follow_up_http.py
-# VERSION: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT
+# VERSION: v1.4.0-P0-ATOMIC-SALES-INTAKE-HTTP-CERT
 # AUTHORITY BOUNDARY: CRM IAM dependency verified; live EOS browser pending.
 # TENANT POSTURE: Auth context selects tenant and worker only.
 # FAIL-CLOSED POSTURE: No client may provide worker or tenant independently.
