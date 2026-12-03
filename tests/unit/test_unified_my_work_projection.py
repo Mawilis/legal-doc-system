@@ -1,13 +1,16 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY
+VERSION: v1.9.0-P0-WORKER-OWNERSHIP-CERT
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_projection.py
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
-CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY verifies independently assigned Legal template review identity, current revision and cross-principal refusal.\nHISTORICAL CHANGELOG: v1.7.0-HR23-FUNDING-WORK-REVISION-CUSTODY verifies exact reserve/release task principal and CAS revision independently of other HR/Finance work.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY verifies exact Finance Controller dossier task ID, reviewer principal and revision, including cross-principal rejection.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.9.0-P0-WORKER-OWNERSHIP-CERT denies foreign-worker
+         Operations and Intelligence task projection even in the same tenant.
+HISTORICAL CHANGELOG: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY verifies
+         independently assigned Legal template review identity and revision.\nHISTORICAL CHANGELOG: v1.7.0-HR23-FUNDING-WORK-REVISION-CUSTODY verifies exact reserve/release task principal and CAS revision independently of other HR/Finance work.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY verifies exact Finance Controller dossier task ID, reviewer principal and revision, including cross-principal rejection.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
 HISTORICAL CHANGELOG: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT asserts exact Finance task revision/owner propagation without inventing audience classification.
 HISTORICAL CHANGELOG: v1.2.0-PREDECESSOR-EVIDENCE-CERT verifies
          exact-source predecessor readiness and denial of conflicting counts.
@@ -50,6 +53,8 @@ def item(work_item_id="task-1", *, title="Prepare report", status="OPEN",
         "status": status,
         "priority": priority,
         "due_at": due_at,
+        "created_by_principal_id": PRINCIPAL,
+        "owner_principal_id": PRINCIPAL,
     }
 
 
@@ -472,9 +477,25 @@ def test_independent_legal_template_review_work_identity_is_exact():
 
 
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY
+# VERSION: v1.9.0-P0-WORKER-OWNERSHIP-CERT
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
 # END OF WILSY OS SOVEREIGN ARTIFACT
+
+
+def test_module_task_rejects_foreign_worker_even_when_tenant_matches():
+    module_item=item("sensitive-work")
+    for field in ("created_by_principal_id","owner_principal_id"):
+        other={**module_item,field:"other-worker"}
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"):
+            build_unified_my_work(tenant_id=TENANT,principal_id=PRINCIPAL,
+                                  now=NOW,operations={"tenant_id":TENANT,"items":[other]})
+    with pytest.raises(UnifiedMyWorkProjectionError,
+                       match="MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"):
+        build_unified_my_work(tenant_id=TENANT,principal_id=PRINCIPAL,
+                              now=NOW,intelligence={"tenant_id":TENANT,
+                                                    "items":[{"work_item_id":"x",
+                                                              "title":"unowned","status":"OPEN"}]})
