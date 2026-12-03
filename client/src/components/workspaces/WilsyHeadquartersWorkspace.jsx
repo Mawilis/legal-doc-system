@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.29.1-CRM-FULL-WIDTH-CANVAS
- * CHANGELOG: v4.29.1-CRM-FULL-WIDTH-CANVAS ensures source-filtered CRM My Work receives the full application canvas, preventing a clipped nested workspace.
+ * VERSION: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME
+ * CHANGELOG: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME embeds Operations and Intelligence source workflows without a second dashboard header; their EOS module IAM and commands are unchanged.
+ * HISTORICAL CHANGELOG: v4.29.1-CRM-FULL-WIDTH-CANVAS ensures source-filtered CRM My Work receives the full application canvas, preventing a clipped nested workspace.
  * HISTORICAL CHANGELOG: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK mounts the same My Work source editor prefiltered to CRM, with a stable Headquarters deep link and no legacy CRM tenant fallback.
  * HISTORICAL CHANGELOG: v4.28.1-EXPLICIT-SOURCE-ROUTE-DENY requires exact Intelligence section rather than implicit ternary default when mounting its source owner.
  * HISTORICAL CHANGELOG: v4.28.0-HEADQUARTERS-WORK-INTELLIGENCE adds real source-owned work distribution and overdue actionable handoff to reporting rail while preserving unavailable company reporting truth.
@@ -1474,13 +1475,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           ) : section === 'crm' ? (
             <MyWorkWorkspace key={'CRM:' + (workScope || 'no-authenticated-scope')} initialSource="CRM" />
           ) : section === 'operations' ? (
-            <TenantModuleWorkspace moduleId="OPERATIONS" />
+            <TenantModuleWorkspace moduleId="OPERATIONS" embedded />
           ) : ['sales', 'pos', 'intelligence'].includes(section) ? (
             <section data-hq-source-workspace={section} aria-label={section === 'sales' ? 'Sales source-owned execution' : section === 'pos' ? 'POS source-owned operations' : 'Intelligence source-owned work'}>
               <Suspense fallback={<section role="status" className="hq-people-loading">Loading the owning EOS module; permissions are checked by its source…</section>}>
                 {section === 'sales' ? <SalesExecutionWorkspace key={workScope || 'no-authenticated-scope'}/>
                   : section === 'pos' ? <POSExecutionWorkspace key={workScope || 'no-authenticated-scope'}/>
-                  : section === 'intelligence' ? <IntelligenceExecutionWorkspace key={workScope || 'no-authenticated-scope'}/> : null}
+                  : section === 'intelligence' ? <IntelligenceExecutionWorkspace key={workScope || 'no-authenticated-scope'} embedded/> : null}
               </Suspense>
             </section>
           ) : selectedDepartment ? (
@@ -1994,7 +1995,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.29.1-CRM-FULL-WIDTH-CANVAS
+ * VERSION: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
