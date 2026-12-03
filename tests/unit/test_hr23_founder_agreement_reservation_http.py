@@ -11,7 +11,7 @@ COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic numbers, no real salary commitments.
 TENANT BOUNDARY: Exact WILSY and current controller only.
 AUTHORITY BOUNDARY: Tests cannot sign or admit.
-FINANCIAL EXECUTION AUTHORITY: Budget hold, not payment execution/settlement.
+FINANCIAL AUTHORITY BOUNDARY: Budget/FTE reservation only; Kennel EOS remains exclusive payment and settlement authority.
 """
 from __future__ import annotations
 
