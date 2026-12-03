@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
-VERSION: v1.5.0-P0-SIGNED-TRUST-KEY-IDENTITY-PINNING
+VERSION: v1.6.0-P0-INDEPENDENT-MAKER-PROVENANCE
 AUTHORITY: Independently authorized HR employee-relation maker and organization
            checker, joined to an independently verified identity evidence receipt.
 EPITOME: Propose, submit and independently verify a dated, exact-tenant
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
          identity currentness and EOS tenant authorization.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.5.0-P0-SIGNED-TRUST-KEY-IDENTITY-PINNING selects exact signed trust_key_id, refusing ambiguous issuer rotations and unpinned evidence.
+CHANGELOG: v1.6.0-P0-INDEPENDENT-MAKER-PROVENANCE retains maker principal provenance for independent live signed identity receipt revalidation.
+HISTORICAL CHANGELOG: v1.5.0-P0-SIGNED-TRUST-KEY-IDENTITY-PINNING selects exact signed trust_key_id, refusing ambiguous issuer rotations and unpinned evidence.
 HISTORICAL CHANGELOG: v1.4.0-P0-IDENTITY-TRUST-EXPIRY-CUSTODY persists signed proof expiry and exact issuer-trust key provenance for live admission currentness rechecks.
 HISTORICAL CHANGELOG: v1.3.0-P0-CRYPTOGRAPHIC-IDENTITY-ISSUANCE verifies Ed25519 signed exact subject evidence against independently approved current issuer trust before binding write.
 HISTORICAL CHANGELOG: v1.2.0-P0-IDENTITY-LINK-REVOCATION adds checker-authorized exact-revision identity link revocation, preserving historical event and freezing employee-position read gate.
@@ -323,7 +324,8 @@ def decide_binding(
                 "tenant_id": tenant, "principal_id": row["principal_id"],
                 "employee_id": row["employee_id"], "status": "VERIFIED",
                 "verification_reference": row["evidence_reference"],
-                "verified_by": actor, "revision": 1,
+                "verified_by": actor, "created_by": row["created_by"],
+                "revision": 1,
                 "effective_from": row["effective_from"], "effective_until": None,
                 "verified_at": _now(), "evidence_fingerprint": fingerprint,
                 "proof_expires_at": datetime.fromisoformat(
@@ -467,7 +469,7 @@ def read_binding_proposal(
 
 __all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
 # ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
-# VERSION: v1.5.0-P0-SIGNED-TRUST-KEY-IDENTITY-PINNING
+# VERSION: v1.6.0-P0-INDEPENDENT-MAKER-PROVENANCE
 # AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
 # TENANT POSTURE: Exact tenant and independently checked evidence sources.
 # FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
