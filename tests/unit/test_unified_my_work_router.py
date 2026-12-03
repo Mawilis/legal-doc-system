@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT
+VERSION: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT requires authenticated CRM principal in optional entitlement-denial sources without converting absent work into empty success.
+CHANGELOG: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT confirms source-indexed personal reads, separate authorized inventory, exact owner/tenant and corrupt-source denial.
+HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT requires authenticated CRM principal in optional entitlement-denial sources without converting absent work into empty success.
 HISTORICAL CHANGELOG: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT proves customer Legal IAM never admits WILSY-only HR23 template work while valid platform counsel can still review.
 HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-DEPENDENCY-HARNESS keeps standalone My Work ASGI tests isolated from newly registered optional HR23 and Legal IAM resolvers without altering production authorization.
 HISTORICAL CHANGELOG: v1.7.0-P0-TENANT-AGREEMENT-INDEPENDENT-IAM requires exact-principal offer-create, candidate-read and headcount-read before emitting tenant agreement work.
@@ -583,28 +584,60 @@ def test_customer_legal_partner_does_not_join_platform_employer_template_source(
 # END OF WILSY OS SOVEREIGN ARTIFACT
 
 
-def test_my_work_module_reader_filters_inventory_to_current_worker(monkeypatch):
-    rows=[
-        {"tenant_id":"tenant-a","work_item_id":"mine","title":"Mine",
-         "status":"OPEN","priority":"NORMAL","created_by_principal_id":"principal-a"},
-        {"tenant_id":"tenant-a","work_item_id":"theirs","title":"Theirs",
-         "status":"OPEN","priority":"HIGH","created_by_principal_id":"principal-b"},
+def test_my_work_module_reader_uses_indexed_source_owner_query(monkeypatch):
+    rows = [
+        {"tenant_id": "tenant-a", "work_item_id": "mine", "title": "Mine",
+         "status": "OPEN", "priority": "NORMAL",
+         "created_by_principal_id": "principal-a"},
+        {"tenant_id": "tenant-a", "work_item_id": "theirs", "title": "Theirs",
+         "status": "OPEN", "priority": "HIGH",
+         "created_by_principal_id": "principal-b"},
     ]
+    observed = []
+
     class FakeService:
-        def read_workspace(self,*,tenant_id,now,session):
-            return {"items":rows,"entitlement_state":"ACTIVE"}
-    monkeypatch.setattr(route.module_source,"_transaction",
-        lambda product,collection,reader:reader(FakeService(),object()))
-    result=route._read_module("operations",tenant_id="tenant-a",
-                              principal_id="principal-a")
-    assert [item["work_item_id"] for item in result["items"]]==["mine"]
-    assert result["items"][0]["owner_principal_id"]=="principal-a"
-    assert route._read_module("operations",tenant_id="tenant-a",
-                              principal_id="principal-b")["items"][0]["work_item_id"]=="theirs"
-    rows[1]["tenant_id"]="tenant-b"
+        def read_workspace(self, *, tenant_id, now, session):
+            observed.append(("inventory", tenant_id))
+            return {"items": rows, "entitlement_state": "ACTIVE"}
+
+        def daily_queue_for_principal(self, *, tenant_id, principal_id, now, session):
+            observed.append(("personal", principal_id))
+            return [item for item in rows if item["tenant_id"] == tenant_id
+                    and item["created_by_principal_id"] == principal_id]
+
+    monkeypatch.setattr(
+        route.module_source, "_transaction",
+        lambda product, collection, reader: reader(FakeService(), object()),
+    )
+    result = route._read_module(
+        "operations", tenant_id="tenant-a", principal_id="principal-a",
+    )
+    assert [item["work_item_id"] for item in result["items"]] == ["mine"]
+    assert result["items"][0]["owner_principal_id"] == "principal-a"
+    assert observed == [("personal", "principal-a")]
+    other = route._read_module(
+        "operations", tenant_id="tenant-a", principal_id="principal-b",
+    )
+    assert [item["work_item_id"] for item in other["items"]] == ["theirs"]
+    assert route._read_module("operations", tenant_id="tenant-a")["items"] == rows
+    assert observed[-1] == ("inventory", "tenant-a")
+    rows[0]["tenant_id"] = "tenant-b"
+    assert route._read_module(
+        "operations", tenant_id="tenant-a", principal_id="principal-a",
+    )["items"] == []
+    rows[0]["tenant_id"] = "tenant-a"
+
+    def corrupt(*, tenant_id, principal_id, now, session):
+        return [{"tenant_id": "tenant-a", "work_item_id": "foreign",
+                 "created_by_principal_id": "principal-b"}]
+
+    FakeService.daily_queue_for_principal = staticmethod(corrupt)
     with pytest.raises(HTTPException) as error:
-        route._read_module("operations",tenant_id="tenant-a",principal_id="principal-a")
-    assert error.value.status_code==503
+        route._read_module(
+            "operations", tenant_id="tenant-a", principal_id="principal-a",
+        )
+    assert error.value.status_code == 503
+
 
 
 def test_tenant_agreement_emission_requires_independent_exact_principal_sources(monkeypatch):
@@ -648,7 +681,7 @@ def test_tenant_agreement_emission_requires_independent_exact_principal_sources(
 
 
 # ARTIFACT: tests/unit/test_unified_my_work_router.py
-# VERSION: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT
+# VERSION: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT
 # AUTHORITY BOUNDARY: Synthetic independent IAM source admissions only.
 # TENANT POSTURE: Exact principal and tenant source guard.
 # FAIL-CLOSED POSTURE: Foreign worker and corrupt scope denied.
