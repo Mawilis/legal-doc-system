@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
-VERSION: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT
+VERSION: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT
 AUTHORITY: Synthetic source commands only; not production identity evidence.
 EPITOME: Independent maker/checker, verified external evidence, strict tenant,
          no trust without receipt and no implicit employee/IAM admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
 COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT signs synthetic exact employee claim with Ed25519 and tests approved trust proof before identity binding.
+CHANGELOG: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT denies forged signature, unapproved trust, wrong signed subject, expiry and checker self-issuer.
+HISTORICAL CHANGELOG: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT signs synthetic exact employee claim with Ed25519 and tests approved trust proof before identity binding.
 HISTORICAL CHANGELOG: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY makes unit source mock apply real Mongo $set/$inc CAS changes before testing stale revocation.
 HISTORICAL CHANGELOG: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT certifies exact-revision protected binding revocation and prevents verifier self-revocation.
 HISTORICAL CHANGELOG: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL certifies independent
@@ -181,6 +182,34 @@ def test_separate_checker_issues_only_identity_link_not_employment_or_iam(monkey
     assert observed == [("DECIDE", "tenant-A", "checker-A")]
 
 
+@pytest.mark.parametrize("tamper", [
+    "signature", "issuer_trust", "subject", "expired", "self_issuer",
+])
+def test_signed_receipt_cannot_be_forged_or_reused(monkeypatch, tamper):
+    db, proposals, bindings = sources()
+    evidence = db[subject._IDENTITY_EVIDENCE].rows[0]
+    trust = db[subject._IDENTITY_TRUST].rows[0]
+    if tamper == "signature":
+        evidence["signature_base64"] = "A" * 88
+    elif tamper == "issuer_trust":
+        trust["status"] = "PENDING"
+    elif tamper == "subject":
+        evidence["claim"]["principal_id"] = "other-worker"
+    elif tamper == "expired":
+        evidence["claim"]["expires_at"] = (NOW - timedelta(days=1)).isoformat()
+    elif tamper == "self_issuer":
+        evidence["claim"]["issuer_id"] = "checker-A"
+        evidence["issuer_id"] = "checker-A"
+        trust["issuer_id"] = "checker-A"
+    install(monkeypatch, db, proposals, bindings)
+    with pytest.raises(HTTPException) as error:
+        subject.decide_binding("HIB-001", decision(),
+                               "idempotent-checker-001", context("checker-A"))
+    assert error.value.status_code == 409
+    assert error.value.detail == "HR_IDENTITY_INDEPENDENT_EVIDENCE_REQUIRED"
+    assert bindings.inserts == []
+
+
 def test_changed_tenant_or_missing_subject_denied(monkeypatch):
     db, proposals, bindings = sources()
     db["tenant_memberships"].rows[0]["tenant_id"] = "foreign"
@@ -256,7 +285,7 @@ def test_identity_verifier_cannot_self_revoke(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
-# VERSION: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT
+# VERSION: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT
 # AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
 # TENANT POSTURE: Exact tenant, independently verified subject source.
 # FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.
