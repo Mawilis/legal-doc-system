@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Operations Module Assignment Execution Real Mongo Certificate
-VERSION: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK
+VERSION: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO
 AUTHORITY: Disposable transaction, IAM and workforce source integration evidence.
 EPITOME: Assign actual work with admitted worker, verify source owner and queue,
          prohibit unadmitted worker, and deny completion after IAM revocation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: EOS module source, canonical workforce, product entitlement,
          assignment lineage and eventual authenticated HTTP certification.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK verifies that event persistence failure aborts the source COMPLETED update within one real Mongo transaction.
+CHANGELOG: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO reads actual completed worker task from supervisor source audit without falsely asserting external immutable custody.
+HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK verifies that event persistence failure aborts the source COMPLETED update within one real Mongo transaction.
 HISTORICAL CHANGELOG: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION requires one persisted completion event and independent worker-only verified replay readback.
 HISTORICAL CHANGELOG: v1.1.0-P0-COMPLETION-AND-IAM-REVOCATION-CERT proves worker task completion before revocation and rejects current role-revoked completion without mutating source work.
 HISTORICAL CHANGELOG: v1.0.1-P0-TRANSACTIONAL-ASSIGNEE-REVOKE-TEST ensures post-revocation reads and completion deny execute inside explicitly owned transactions.
@@ -279,6 +280,19 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
             assert audit_receipt["event"]["actor_principal_id"] == worker
             assert audit_receipt["event"]["assignment_revision"] == 1
             assert audit_receipt["event"]["completion_note"] == "Verified real source completion"
+            manager_review = session.with_transaction(
+                lambda tx: service.supervisor_completion_review(
+                    tenant_id=TENANT, work_item_id=completed_task.work_item_id,
+                    session=tx,
+                )
+            )
+            assert manager_review["verified"] is True
+            assert manager_review["event"]["actor_principal_id"] == worker
+            assert manager_review["owner_principal_id"] == worker
+            assert manager_review["assignment_revision"] == 1
+            assert manager_review["custody_scope"] == "TRANSACTIONAL_MONGO_AUDIT"
+            assert manager_review["external_immutable_custody_verified"] is False
+
             with pytest.raises(ModuleWorkRegistryNotFound):
                 session.with_transaction(lambda tx: service.completion_evidence(
                     tenant_id=TENANT, work_item_id=completed_task.work_item_id,
@@ -381,7 +395,7 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
 
 
 # ARTIFACT: tests/integration/test_tenant_module_assignment_execution_real_mongo.py
-# VERSION: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK
+# VERSION: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO
 # AUTHORITY BOUNDARY: Real Mongo source and recipient; HTTP manager IAM separate.
 # TENANT POSTURE: Exact tenant, worker and source task.
 # FAIL-CLOSED POSTURE: Absent relation and revoked assignment deny.
