@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead-to-Work Emission Service
-VERSION: v1.3.0-P0-LEAD-EMISSION-REPLAY-PROVENANCE-GUARD
+VERSION: v1.3.1-P0-BSON-UTC-REPLAY-CURRENTNESS
 AUTHORITY: Canonical exact-tenant CRM Lead and CRM source-owned EOS work.
 EPITOME: Materialize a real lead's next seller action in existing CRM My Work,
          with atomic domain-event lineage and durable idempotent readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/service/sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM LeadRegistry and OwnerCommercialWorkspaceService.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.0-P0-LEAD-EMISSION-REPLAY-PROVENANCE-GUARD refuses altered source-event schema, verification flag, timestamp and recorded creation status on replay.
+CHANGELOG: v1.3.1-P0-BSON-UTC-REPLAY-CURRENTNESS normalizes persisted Mongo UTC instants before verifying source event provenance.
+HISTORICAL CHANGELOG: v1.3.0-P0-LEAD-EMISSION-REPLAY-PROVENANCE-GUARD refuses altered source-event schema, verification flag, timestamp and recorded creation status on replay.
 HISTORICAL CHANGELOG: v1.2.0-P0-INDEPENDENT-SALES-COMPLETION-EVENT-CUSTODY requires exact immutable CRM COMPLETE event actor, time, before/after snapshot and SHA3-512 command fingerprint before reporting Sales task completion.
 HISTORICAL CHANGELOG: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK provides independent source Lead event → personal work → completion-state readback without creating tasks on GET.
 HISTORICAL CHANGELOG: v1.0.0-P0-SOURCE-OWNED-SALES-LEAD-FOLLOW-UP adds verified CRM
@@ -38,7 +39,7 @@ from tools.eos.crm.service.owner_commercial_workspace_service import (
     OwnerCommercialWorkspaceService,
 )
 
-VERSION: Final[str] = "v1.3.0-P0-LEAD-EMISSION-REPLAY-PROVENANCE-GUARD"
+VERSION: Final[str] = "v1.3.1-P0-BSON-UTC-REPLAY-CURRENTNESS"
 COLLECTION: Final[str] = "crm_sales_lead_work_emissions"
 SCHEMA: Final[str] = "WILSY-SALES-LEAD-WORK-EMISSION/V1"
 SOURCE_EVENT: Final[str] = "CRM_LEAD_CREATED"
@@ -211,12 +212,19 @@ def emit_sales_lead_follow_up(
         "source_event": SOURCE_EVENT,
     }, session=session)
     if previous is not None:
+        # BSON datetime hydration may return UTC-naive values depending on
+        # Mongo client tz_aware options; normalize only this persisted instant.
+        source_instant = previous.get("source_occurred_at")
+        if isinstance(source_instant, datetime):
+            if source_instant.tzinfo is None:
+                source_instant = source_instant.replace(tzinfo=timezone.utc)
+            source_instant = source_instant.astimezone(timezone.utc)
         if (
             previous.get("schema") != SCHEMA
             or previous.get("source_verified") is not True
             or previous.get("source_event") != SOURCE_EVENT
             or previous.get("source_event_key") != event_key
-            or previous.get("source_occurred_at") != lead.created_at
+            or source_instant != lead.created_at
             or previous.get("source_status") not in ("NEW", "PROSPECTING")
             or previous.get("owner_principal_id") != actor_principal_id
             or previous.get("work_type") != WORK_TYPE
