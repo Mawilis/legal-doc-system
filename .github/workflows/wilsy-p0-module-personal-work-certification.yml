@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v1.7.0-P0-EFFECTIVE-EMPLOYEE-POSITION-CERT
+# VERSION: v1.8.0-P0-REAL-MONGO-EFFECTIVE-POSITION-CERT
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.7.0-P0-EFFECTIVE-EMPLOYEE-POSITION-CERT adds exact employee identity-and-effective-position prerequisite tests for EMPLOYEE module recipients, separate from contractor authority.
+# CHANGELOG: v1.8.0-P0-REAL-MONGO-EFFECTIVE-POSITION-CERT adds real-Mongo identity-link, approved HR graph, release and collision readback to exact-head certification.
+# HISTORICAL CHANGELOG: v1.7.0-P0-EFFECTIVE-EMPLOYEE-POSITION-CERT adds exact employee identity-and-effective-position prerequisite tests for EMPLOYEE module recipients, separate from contractor authority.
 # HISTORICAL CHANGELOG: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE certifies task-level worker picker, assign/revoke/recover source receipts, client completion audit and queue reconciliation alongside real Mongo source tests.
 # HISTORICAL CHANGELOG: v1.5.0-P0-AUTHENTICATED-MODULE-CUSTODY-HTTP-GATE adds authenticated source HTTP completion, exact actor readback and IAM revocation on a disposable Mongo replica set.
 # HISTORICAL CHANGELOG: v1.4.0-P0-MODULE-IMMUTABLE-COMPLETION-E2E-GATE adds immutable completion event, source readback, client reconciliation and real-Mongo custody tests to exact-head gate.
@@ -34,6 +35,7 @@ on:
       - 'tools/eos/workspaces/service/tenant_module_work_recipient_admission.py'
       - 'tools/eos/workforce/service/employee_position_currentness_gate.py'
       - 'tests/unit/test_employee_position_currentness_gate.py'
+      - 'tests/integration/test_employee_position_currentness_real_mongo.py'
       - 'tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py'
       - 'tests/unit/test_tenant_module_completion_audit_registry.py'
       - 'tests/unit/test_tenant_module_workspace_service.py'
@@ -109,6 +111,7 @@ jobs:
             tests/unit/test_tenant_module_workspace_service.py \
             tests/unit/test_tenant_module_work_recipient_admission.py \
             tests/unit/test_employee_position_currentness_gate.py \
+            tests/integration/test_employee_position_currentness_real_mongo.py \
             tests/unit/test_tenant_module_assignment_http.py \
             tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
             tests/integration/test_unified_my_work_real_mongo.py \
@@ -179,7 +182,8 @@ jobs:
             tests/integration/test_tenant_module_assignment_real_mongo.py \
             tests/unit/test_unified_my_work_router.py \
             tests/integration/test_tenant_module_work_registry_real_mongo.py \
-            tests/integration/test_unified_my_work_real_mongo.py::test_module_completion_http_requires_persisted_actor_audit_and_current_iam
+            tests/integration/test_unified_my_work_real_mongo.py::test_module_completion_http_requires_persisted_actor_audit_and_current_iam \
+            tests/integration/test_employee_position_currentness_real_mongo.py
       - name: Reject skipped, failed or absent tests
         run: |
           python - <<'PY'
@@ -218,7 +222,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v1.7.0-P0-EFFECTIVE-EMPLOYEE-POSITION-CERT
+# VERSION: v1.8.0-P0-REAL-MONGO-EFFECTIVE-POSITION-CERT
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
