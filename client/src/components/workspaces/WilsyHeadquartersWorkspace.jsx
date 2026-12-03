@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.28.1-EXPLICIT-SOURCE-ROUTE-DENY
- * CHANGELOG: v4.28.1-EXPLICIT-SOURCE-ROUTE-DENY requires exact Intelligence section rather than implicit ternary default when mounting its source owner.
+ * VERSION: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK
+ * CHANGELOG: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK mounts the same My Work source editor prefiltered to CRM, with a stable Headquarters deep link and no legacy CRM tenant fallback.
+ * HISTORICAL CHANGELOG: v4.28.1-EXPLICIT-SOURCE-ROUTE-DENY requires exact Intelligence section rather than implicit ternary default when mounting its source owner.
  * HISTORICAL CHANGELOG: v4.28.0-HEADQUARTERS-WORK-INTELLIGENCE adds real source-owned work distribution and overdue actionable handoff to reporting rail while preserving unavailable company reporting truth.
  * HISTORICAL CHANGELOG: v4.27.2-HEADQUARTERS-EXECUTABLE-QUICK-ACTIONS adds source-native Sales, POS and Intelligence actions to compact Headquarters shortcuts without inventing module work.
  * HISTORICAL CHANGELOG: v4.27.1-HEADQUARTERS-OPERATING-SURFACES exposes POS and Intelligence as visible governed modules and keeps every pending department distinguishable from authorized source work.
@@ -251,7 +252,7 @@ const businessModels = [
   'Clinics', 'Spare-parts businesses', 'Mechanics & workshops',
   'Vehicle dealerships', 'Agriculture', 'General trading',
 ];
-const linkedSections = new Set(['hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence']);
+const linkedSections = new Set(['hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence', 'crm']);
 const navigationGroups = [
   { id: 'departments', label: 'Departments', icon: Building2, items: [
     { id: 'engineering', label: 'Engineering', icon: Code2 },
@@ -269,6 +270,7 @@ const navigationGroups = [
   ] },
   { id: 'sales-group', label: 'Sales & Growth', icon: BriefcaseBusiness, items: [
     { id: 'sales', label: 'Sales daily execution', icon: BriefcaseBusiness },
+    { id: 'crm', label: 'CRM activities', icon: CheckCircle2 },
   ] },
   { id: 'customer-success-group', label: 'Customer Success', icon: Headphones, items: [
     { id: 'customer-success', label: 'Customer success workspace', icon: Headphones, unavailable: true },
@@ -1110,7 +1112,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
 
   const founderHeadcountCanvas = section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner' && !showMyWork;
   const peopleOwnsCanvas = (section === 'hr-workspace' || founderHeadcountCanvas) && !showMyWork;
-  const applicationOwnsCanvas = peopleOwnsCanvas || showMyWork;
+  const applicationOwnsCanvas = peopleOwnsCanvas || showMyWork || section === 'crm';
   return (
     <main className="wilsyHqShell" data-wilsy-headquarters="operating-workspace" data-company-purpose={platformOwnerWorkspace ? 'PLATFORM_OWNER' : undefined}>
       <style>{HEADQUARTERS_STYLES}</style>
@@ -1334,7 +1336,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
                     <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-more" onClick={() => setQuickActionsExpanded((expanded) => !expanded)}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
                     <div className="hq-quick-actions"><button type="button" onClick={() => navigateSection('hiring')}><Users size={20}/><span>Review headcount</span></button><button type="button" onClick={() => setSection('operations')}><BriefcaseBusiness size={20}/><span>Create work</span></button><button type="button" onClick={() => setSection('hr-workspace')}><Building2 size={20}/><span>HR workspace</span></button><button type="button" onClick={() => setSection('diagnostics')}><Activity size={20}/><span>Diagnostics</span></button></div>
-                    <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => openMyWork()}><CheckCircle2 size={18}/><span>Open My Work</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button><button type="button" onClick={() => navigateSection('sales')}><BriefcaseBusiness size={18}/><span>Sales follow-ups</span></button><button type="button" onClick={() => navigateSection('pos')}><Wallet size={18}/><span>POS operations</span></button><button type="button" onClick={() => navigateSection('intelligence')}><Activity size={18}/><span>Intelligence work</span></button></div>
+                    <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => openMyWork()}><CheckCircle2 size={18}/><span>Open My Work</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button><button type="button" onClick={() => navigateSection('sales')}><BriefcaseBusiness size={18}/><span>Sales follow-ups</span></button><button type="button" onClick={() => navigateSection('crm')}><CheckCircle2 size={18}/><span>CRM activities</span></button><button type="button" onClick={() => navigateSection('pos')}><Wallet size={18}/><span>POS operations</span></button><button type="button" onClick={() => navigateSection('intelligence')}><Activity size={18}/><span>Intelligence work</span></button></div>
                   </section>
                   </div>
                 </div>
@@ -1468,6 +1470,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
               <PageHeading eyebrow="People lifecycle" title="Employee onboarding" subtitle="Employment record, then separately governed identity and access admission."/>
               <SourceBoundary title="Employee onboarding workflow not yet connected" description="No candidate, employee, payroll, account or access record is fabricated here. The workflow will be connected only after the HR command authority, approval chain, identity provisioning boundary and atomic audit evidence are certified."/>
             </>
+          ) : section === 'crm' ? (
+            <MyWorkWorkspace key={'CRM:' + (workScope || 'no-authenticated-scope')} initialSource="CRM" />
           ) : section === 'operations' ? (
             <TenantModuleWorkspace moduleId="OPERATIONS" />
           ) : ['sales', 'pos', 'intelligence'].includes(section) ? (
