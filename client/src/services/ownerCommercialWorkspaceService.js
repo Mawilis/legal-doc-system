@@ -117,6 +117,11 @@ export async function readSalesLeadWorkEmission(leadId) {
     || data?.source_verified !== true || data.lead_id !== leadId
     || typeof data.work_item_id !== 'string'
     || typeof data.work_status !== 'string'
+    || (data.work_status === 'COMPLETED' && (
+      data.completion_audit_verified !== true
+      || typeof data.completion_audit_fingerprint !== 'string'
+      || !/^[0-9a-f]{128}$/.test(data.completion_audit_fingerprint)
+    ))
   ) {
     throw new Error('SALES_LEAD_SOURCE_READBACK_INVALID');
   }
