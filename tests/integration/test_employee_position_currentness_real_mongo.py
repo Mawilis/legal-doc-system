@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Effective Employee Position Read Gate Real Mongo Certificate
-VERSION: v1.2.0-P0-REAL-MONGO-SIGNED-RECEIPT-REVOCATION
+VERSION: v1.3.0-P0-EXTERNAL-ISSUER-REVOCATION-MONGO
 AUTHORITY: Disposable replica-set source read integrity, not identity issuance.
 EPITOME: Test exact tenant/worker/employee binding and approved dated HR graph
          under caller-owned Mongo transactions, including release and ambiguity.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: HR03 assignment, employee directory, W3B and module
          recipient admission; dedicated exact-head workforce certification.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-REAL-MONGO-SIGNED-RECEIPT-REVOCATION verifies cryptographically signed current identity receipt and immediate revocation denial under real Mongo session.
+CHANGELOG: v1.3.0-P0-EXTERNAL-ISSUER-REVOCATION-MONGO certifies real Mongo employee task currentness denial on external accreditation status withdrawal.
+HISTORICAL CHANGELOG: v1.2.0-P0-REAL-MONGO-SIGNED-RECEIPT-REVOCATION verifies cryptographically signed current identity receipt and immediate revocation denial under real Mongo session.
 HISTORICAL CHANGELOG: v1.1.0-P0-MONGO-TRUST-REVOCATION-CERT verifies current trust prerequisite and revoked issuer denial under real Mongo source readback.
 HISTORICAL CHANGELOG: v1.0.0-P0-EFFECTIVE-POSITION-REAL-MONGO demonstrates read-only
            exact-current HR graph prerequisite without real employment issuance.
@@ -28,6 +29,9 @@ from hashlib import sha3_512
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 from tools.eos.workforce.service.employee_identity_signature_verifier import SCHEMA
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
+    ACCREDITATIONS,
+)
 
 import pytest
 from pymongo import MongoClient
@@ -82,6 +86,15 @@ def test_real_mongo_verified_employee_position_and_revocation_denial():
             "tenant_id": "tenant-a", "issuer_id": "issuer-A",
             "trust_key_id": "key-A", "status": "APPROVED",
             "approved_by": "trust-governor-A",
+            "created_by": "trust-maker-A",
+            "external_verified_by": "external-accreditor-A",
+            "accreditation_reference": "external-accreditation-A",
+            "public_key_sha3_512": sha3_512(
+                signing_key.public_key().public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                ),
+            ).hexdigest(),
             "public_key_base64": base64.b64encode(
                 signing_key.public_key().public_bytes(
                     encoding=serialization.Encoding.Raw,
@@ -89,6 +102,18 @@ def test_real_mongo_verified_employee_position_and_revocation_denial():
                 ),
             ).decode(),
             "effective_from": NOW - timedelta(days=1),
+            "expires_at": NOW + timedelta(days=3),
+        })
+        db[ACCREDITATIONS].insert_one({
+            "tenant_id": "tenant-a", "issuer_id": "issuer-A",
+            "accreditation_reference": "external-accreditation-A",
+            "public_key_sha3_512": sha3_512(
+                signing_key.public_key().public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                ),
+            ).hexdigest(),
+            "status": "VERIFIED", "verified_by": "external-accreditor-A",
             "expires_at": NOW + timedelta(days=3),
         })
         db[RECEIPTS_COLLECTION].insert_one({
@@ -141,6 +166,21 @@ def test_real_mongo_verified_employee_position_and_revocation_denial():
                         database=db, session=tx, observed_at=NOW,
                     )
                 )
+            db[ACCREDITATIONS].update_one(
+                {"tenant_id": "tenant-a", "issuer_id": "issuer-A"},
+                {"$set": {"status": "REVOKED"}},
+            )
+            with pytest.raises(EmployeePositionCurrentnessDenied):
+                session.with_transaction(
+                    lambda tx: require_effective_employee_position(
+                        tenant_id="tenant-a", principal_id="principal-a",
+                        database=db, session=tx, observed_at=NOW,
+                    )
+                )
+            db[ACCREDITATIONS].update_one(
+                {"tenant_id": "tenant-a", "issuer_id": "issuer-A"},
+                {"$set": {"status": "VERIFIED"}},
+            )
             db[RECEIPTS_COLLECTION].update_one(
                 {"tenant_id": "tenant-a", "principal_id": "principal-a"},
                 {"$set": {"status": "REVOKED"}},
@@ -206,7 +246,7 @@ def test_real_mongo_verified_employee_position_and_revocation_denial():
 
 
 # ARTIFACT: tests/integration/test_employee_position_currentness_real_mongo.py
-# VERSION: v1.2.0-P0-REAL-MONGO-SIGNED-RECEIPT-REVOCATION
+# VERSION: v1.3.0-P0-EXTERNAL-ISSUER-REVOCATION-MONGO
 # AUTHORITY BOUNDARY: Disposable source test, no identity issuer certified.
 # TENANT POSTURE: Exact source tenant, worker and employee.
 # FAIL-CLOSED POSTURE: Foreign, released and duplicate identity links deny.
