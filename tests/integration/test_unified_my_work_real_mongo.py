@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT
+VERSION: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT verifies source-indexed owner read before the 250-record limit using 260 synthetic foreign tasks whose earlier sort order would otherwise starve personal My Work.
+CHANGELOG: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT additionally revokes the canonical tenant role and proves authenticated CRM completion/My Work denied while task source truth persists.
+HISTORICAL CHANGELOG: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT verifies source-indexed owner read before the 250-record limit using 260 synthetic foreign tasks whose earlier sort order would otherwise starve personal My Work.
 HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO seeds foreign-principal CRM work under the same tenant and proves authenticated My Work cannot disclose it while retaining the creator's own work and independently admitted module tasks.
 HISTORICAL CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO checks tenant-preparation revision, source fingerprint and immutable audit ownership under real snapshot transactions; foreign and altered records deny retirement.
 HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO isolates the real-Mongo operations test from unrelated optional HR23 IAM sources without changing live tenant/Legal authorization.
@@ -27,7 +28,7 @@ CHANGELOG: v1.1.0-HR-DEPENDENCY-ISOLATION-CERT explicitly denies new HR
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Disposable synthetic database and opaque fixtures only.
 TENANT BOUNDARY: Every fixture asserts an exact tenant-scoped source read.
-AUTHORITY BOUNDARY: IAM is read-only; source commands are never executed.
+AUTHORITY BOUNDARY: Synthetic IAM role CAS is revoked; denied CRM command does not mutate task.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
@@ -635,7 +636,7 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
 
     crm_service = my_work.crm_source._service(database)
     with client.start_session() as session:
-        session.with_transaction(lambda active: crm_service.create(
+        own_crm_item = session.with_transaction(lambda active: crm_service.create(
             tenant_id=tenant_id,
             principal_id=principal_id,
             title="Live IAM CRM owner follow-up",
@@ -714,6 +715,7 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     app = FastAPI()
     register_error_handlers(app, debug=False)
     app.include_router(my_work.router, prefix="/api")
+    app.include_router(my_work.crm_source.router, prefix="/api")
     identity = SovereignIdentity(
         identity_id=principal_id,
         tenant_id="untrusted-token-tenant",
@@ -739,6 +741,20 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     with TestClient(app) as api:
         admitted = api.get("/api/my-work", headers={"X-Tenant-ID": tenant_id})
         foreign = api.get("/api/my-work", headers={"X-Tenant-ID": foreign_tenant})
+        with client.start_session() as session:
+            session.with_transaction(lambda tx: RoleAssignmentRepository.compare_and_swap(
+                RoleAssignmentAuthority(
+                    principal_id, tenant_id, "TENANT_OWNER",
+                    RoleAssignmentStatus.REVOKED, 1,
+                ), expected_revision=0, collection=database["role_assignments"],
+                session=tx,
+            ))
+        revoked_work = api.get("/api/my-work", headers={"X-Tenant-ID": tenant_id})
+        denied_completion = api.post(
+            f"/api/crm/owner-workspace/work-items/{own_crm_item.work_item_id}/complete",
+            json={"completion_note": "Must not complete after IAM revocation"},
+            headers={"X-Tenant-ID": tenant_id},
+        )
 
     assert admitted.status_code == 200, admitted.text
     payload = admitted.json()
@@ -751,6 +767,11 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     assert database["owner_commercial_work_items"].count_documents({"tenant_id": tenant_id}) == 262
     assert foreign.status_code == 403
     assert foreign.json()["detail"] == "MY_WORK_NO_AUTHORIZED_SOURCE"
+    assert revoked_work.status_code == 403
+    assert denied_completion.status_code == 403
+    assert database["owner_commercial_work_items"].find_one({
+        "tenant_id": tenant_id, "work_item_id": own_crm_item.work_item_id,
+    })["status"] == "OPEN"
 
 
 def test_legal_partner_my_work_reads_live_assigned_legal_work_from_replica_set(
@@ -1072,7 +1093,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT
+# VERSION: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
