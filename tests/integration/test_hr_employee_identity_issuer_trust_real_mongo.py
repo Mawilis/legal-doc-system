@@ -1,5 +1,5 @@
 """TITLE: WILSY OS External Identity Trust Enrollment Real Mongo Certificate
-VERSION: v1.1.0-P0-CURRENT-ACCREDITATION-READBACK-MONGO
+VERSION: v1.2.0-P0-TAMPERED-TRUST-AUDIT-DENIAL-MONGO
 AUTHORITY: Disposable replica-set Mongo, synthetic issuer proof and accreditation.
 EPITOME: Confirm no approved trust without accreditation; atomic maker proposal,
          independent checker approval, revocation and actor/time audit readback.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: HR independent issuer trust router, employee
          binding signed-claim verification and workforce position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-CURRENT-ACCREDITATION-READBACK-MONGO verifies protected current trust readback and independent accreditation withdrawal denial before key revocation.
+CHANGELOG: v1.2.0-P0-TAMPERED-TRUST-AUDIT-DENIAL-MONGO asserts deleting independent decision event prevents a trustworthy issuer trust audit readback.
+HISTORICAL CHANGELOG: v1.1.0-P0-CURRENT-ACCREDITATION-READBACK-MONGO verifies protected current trust readback and independent accreditation withdrawal denial before key revocation.
 HISTORICAL CHANGELOG: v1.0.0-P0-EXTERNAL-ISSUER-TRUST-TRANSACTION-CERT certifies
            source issuance, denied missing accreditation, custody and CAS.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -194,13 +195,27 @@ def test_real_mongo_accredited_issuer_approval_revocation_and_custody(monkeypatc
             and len(event["fingerprint"]) == 128
             for event in audit["events"]
         )
+        assert audit["latest_status"] == "REVOKED"
+        # Adversarial disposable-db mutation must not produce a plausible
+        # audited lifecycle: a missing independent decision fails readback.
+        db[trust_router.EVENTS].delete_one({
+            "tenant_id": TENANT, "proposal_id": proposed["proposal_id"],
+            "action": "DECIDE",
+        })
+        with pytest.raises(HTTPException) as tampered:
+            trust_router.read_trust_history(
+                proposed["proposal_id"], auth("checker-B"),
+            )
+        assert tampered.value.status_code == 503
+        assert tampered.value.detail == "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID"
+
     finally:
         client.drop_database(name)
         client.close()
 
 
 # ARTIFACT: tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py
-# VERSION: v1.1.0-P0-CURRENT-ACCREDITATION-READBACK-MONGO
+# VERSION: v1.2.0-P0-TAMPERED-TRUST-AUDIT-DENIAL-MONGO
 # AUTHORITY BOUNDARY: Disposable source proof only, no genuine accreditation.
 # TENANT POSTURE: Strict tenant-scoped synthetic issuer history.
 # FAIL-CLOSED POSTURE: No accreditation or independent checker => no trust.
