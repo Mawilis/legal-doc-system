@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR23 Independently Governed Employment Legal Templates
-VERSION: v1.0.0-HR23-EMPLOYMENT-LEGAL-TEMPLATE-QUORUM
+VERSION: v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE
 AUTHORITY: Existing tenant Legal Operations instruction-write IAM only.
 EPITOME: Govern employment template drafting and independent legal approval
 without fabricating statutory compliance, document signatures or employees.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR23 agreement dossier; legal instruction authority;
 future document generator and institutional signer evidence.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-HR23-EMPLOYMENT-LEGAL-TEMPLATE-QUORUM introduces one
+CHANGELOG: v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE exposes protected current-source Legal review queue and exact-content readback for independent authorized counsel.\nHISTORICAL CHANGELOG: v1.0.0-HR23-EMPLOYMENT-LEGAL-TEMPLATE-QUORUM introduces one
 BCEA-written-particulars template candidate, source-bound token schema,
 independent lawyer maker-checker approval and immutable content custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; WCAG 2.2 AA.
@@ -40,7 +40,7 @@ from tools.eos.api import founder_appointment_link_router as founder_source
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.0.0-HR23-EMPLOYMENT-LEGAL-TEMPLATE-QUORUM"
+VERSION = "v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE"
 TENANT = founder_source.TENANT
 TEMPLATES = "hr23_employment_legal_template_authority"
 EVENTS = "hr23_employment_legal_template_events"
@@ -165,8 +165,15 @@ def _verify(row, events, session):
             event.get("actor_principal_id") == row["created_by_principal_id"]):
             raise HTTPException(409, "HR23_LEGAL_TEMPLATE_EVENT_AUDIT_INVALID")
     if row["revision"] == 2:
+        terminal = events.find_one({
+            "tenant_id": TENANT, "template_id": row["template_id"],
+            "revision": 2, "event_type": "HR23_LEGAL_TEMPLATE_REVIEWED",
+        }, session=session)
         if (row["status"] not in ("APPROVED", "REJECTED")
-                or row.get("reviewed_by_principal_id") in (None, row["created_by_principal_id"])):
+                or row.get("reviewed_by_principal_id") in (None, row["created_by_principal_id"])
+                or terminal is None
+                or terminal.get("decision") != row["status"]
+                or terminal.get("actor_principal_id") != row["reviewed_by_principal_id"]):
             raise HTTPException(409, "HR23_LEGAL_TEMPLATE_REVIEW_AUDIT_INVALID")
     elif row["status"] != "DRAFT":
         raise HTTPException(409, "HR23_LEGAL_TEMPLATE_STATE_AUDIT_INVALID")
@@ -300,6 +307,58 @@ def decide_template(
             "record": _public(_run(client, command))}
 
 
+@router.get("/review-queue")
+def review_queue(
+    context: TenantAuthorizationContext = Depends(_LEGAL),
+):
+    """Read bounded template-review work only in current admitted Legal capacity."""
+    actor = _identity(context)
+    client, templates, events = _sources()
+    def read(session):
+        rows = list(templates.find({
+            "tenant_id": TENANT, "status": "DRAFT",
+        }, {"_id": 0}, session=session).sort([("created_at", 1)]).limit(51))
+        if len(rows) > 50:
+            raise HTTPException(503, "HR23_LEGAL_REVIEW_QUEUE_PAGE_LIMIT")
+        items = []
+        for row in rows:
+            _verify(row, events, session)
+            if row["created_by_principal_id"] == actor:
+                continue
+            items.append({
+                **_public(row),
+                "work_item_id": "LEGAL_EMPLOYMENT_TEMPLATE:" + row["template_id"] + ":REVIEW",
+                "action": "REVIEW", "status": "PENDING_ACTION",
+                "review_authority": "CURRENT_LEGAL_INSTRUCTION_WRITE",
+                "owner_principal_id": actor,
+            })
+        return items
+    return {"schema": "WILSY-HR23-LEGAL-TEMPLATE-QUEUE/V1",
+            "tenant_id": TENANT, "items": _run(client, read)}
+
+
+@router.get("/drafts/{template_id}")
+def read_legal_template(
+    template_id: str,
+    context: TenantAuthorizationContext = Depends(_LEGAL),
+):
+    """Read exact generic template text solely for authorized legal assessment."""
+    _identity(context)
+    if not _ID.fullmatch(template_id):
+        raise HTTPException(422, "HR23_LEGAL_TEMPLATE_ID_INVALID")
+    client, templates, events = _sources()
+    def read(session):
+        row = templates.find_one({
+            "tenant_id": TENANT, "template_id": template_id,
+        }, session=session)
+        if row is None:
+            raise HTTPException(404, "HR23_LEGAL_TEMPLATE_NOT_FOUND")
+        _verify(row, events, session)
+        return {**_public(row), "body_markdown": row["body_markdown"]}
+    return {"schema": "WILSY-HR23-LEGAL-TEMPLATE-REVIEW/V1",
+            "tenant_id": TENANT, "record": _run(client, read)}
+
+
 @router.get("/current")
 def read_current_template(
     organization: TenantAuthorizationContext = Depends(founder_source._ORG_READ),
@@ -318,7 +377,7 @@ def read_current_template(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_legal_template_router.py
-# VERSION: v1.0.0-HR23-EMPLOYMENT-LEGAL-TEMPLATE-QUORUM
+# VERSION: v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE
 # AUTHORITY BOUNDARY: Independent Legal IAM approval, no signing/employment.
 # TENANT POSTURE: Exact Founder employer and certified Legal principal only.
 # FAIL-CLOSED POSTURE: Missing/unreviewed template cannot be used.
