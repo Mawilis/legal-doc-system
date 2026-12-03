@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.11.0-P0-SALES-LEAD-EMISSION-HTTP-READBACK
+VERSION: v1.12.0-P0-ACTIONABLE-SELLER-SOURCE-WORKLIST
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.11.0-P0-SALES-LEAD-EMISSION-HTTP-READBACK provides independently IAM-gated source Sales lead work-emission and completion-state GET readback, hiding reassigned work from former owner.
+CHANGELOG: v1.12.0-P0-ACTIONABLE-SELLER-SOURCE-WORKLIST exposes bounded authenticated owner CRM leads with source emission state for real Sales daily action, no raw IDs or fabricated zeros.
+HISTORICAL CHANGELOG: v1.11.0-P0-SALES-LEAD-EMISSION-HTTP-READBACK provides independently IAM-gated source Sales lead work-emission and completion-state GET readback, hiding reassigned work from former owner.
 HISTORICAL CHANGELOG: v1.10.0-P0-SALES-LEAD-TO-DAILY-CRM-WORK adds source-verified Sales lead-created event materialization into existing owner CRM My Work with exact IAM, tenant owner, entitlement and atomic emission lineage.
 HISTORICAL CHANGELOG: v1.9.0-P0-VERIFIED-RECIPIENT-SELECTOR-HTTP exposes an independently REASSIGN-IAM-authorized, cursor-bounded, active-workforce recipient picker. It enumerates no foreign tenant or unadmitted member, never infers names or grants identity, and leaves source assignment under the separate command.
 HISTORICAL CHANGELOG: v1.8.0-P0-GOVERNED-CRM-WORK-REASSIGN-HTTP adds independently IAM-gated CRM work reassignment with authenticated actor, recipient current workforce/role admission, source revision/idempotency and immutable audit.
@@ -264,6 +265,75 @@ async def create_owner_work_item(
         )
         return item.to_dict()
     return _transaction(create)
+
+
+@router.get("/sales-leads/actionable")
+async def read_actionable_sales_leads(
+    limit: int = Query(25, ge=1, le=50),
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """One bounded source-owned seller worklist; no fake pipeline metrics.
+
+    Real Lead owner filter and actionable status/due selection happen inside
+    Mongo before the limit. Completion ownership remains at CRM Work source.
+    """
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "SALES_LEAD_SOURCE_UNAVAILABLE")
+    def read(service: OwnerCommercialWorkspaceService, session: Any):
+        service._require_entitlement(context.tenant_id, session)
+        try:
+            leads = CrmLeadRegistry(
+                database.get_collection(CRM_LEADS_COLLECTION)
+            ).list_actionable_for_owner(
+                tenant_id=context.tenant_id,
+                owner_principal_id=context.identity.identity_id,
+                session=session, limit=limit,
+            )
+            identities = [lead.lead_id for lead in leads]
+            emission_rows = list(database.get_collection(
+                SALES_EMISSIONS_COLLECTION
+            ).find({
+                "tenant_id": context.tenant_id,
+                "lead_id": {"$in": identities},
+                "source_event": "CRM_LEAD_CREATED",
+            }, {"_id": 0, "lead_id": 1, "owner_principal_id": 1,
+                "work_item_id": 1, "source_verified": 1},
+                session=session))
+        except CrmLeadRegistryError as error:
+            raise HTTPException(
+                503, "SALES_LEAD_SOURCE_UNAVAILABLE"
+            ) from error
+        by_id = {}
+        for row in emission_rows:
+            lead = next(
+                (entry for entry in leads if entry.lead_id == row.get("lead_id")),
+                None,
+            )
+            if (
+                lead is None or lead.lead_id in by_id
+                or row.get("owner_principal_id") != context.identity.identity_id
+                or row.get("source_verified") is not True
+                or not isinstance(row.get("work_item_id"), str)
+            ):
+                raise HTTPException(503, "SALES_LEAD_EMISSION_SOURCE_CORRUPT")
+            by_id[lead.lead_id] = row
+        return {
+            "schema": "WILSY-SALES-ACTIONABLE-LEAD-WORKLIST/V1",
+            "tenant_id": context.tenant_id,
+            "principal_id": context.identity.identity_id,
+            "items": [{
+                "lead_id": lead.lead_id,
+                "company_name": lead.company_name,
+                "status": lead.status.value,
+                "priority": lead.priority.value,
+                "due_at": lead.due_at.isoformat(),
+                "work_item_id": by_id.get(lead.lead_id, {}).get("work_item_id"),
+                "emitted": lead.lead_id in by_id,
+            } for lead in leads],
+            "has_more": len(leads) == limit,
+        }
+    return _transaction(read)
 
 
 @router.get("/sales-leads/{lead_id}/work-emission")
@@ -589,7 +659,7 @@ async def complete_owner_work_item(
 __all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "OwnerWorkReassignRequest", "read_eligible_crm_work_recipients", "reassign_owner_work_item", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
 
 # ARTIFACT: tools/eos/api/owner_commercial_workspace_router.py
-# VERSION: v1.11.0-P0-SALES-LEAD-EMISSION-HTTP-READBACK
+# VERSION: v1.12.0-P0-ACTIONABLE-SELLER-SOURCE-WORKLIST
 # AUTHORITY BOUNDARY: Existing CRM read IAM and owner source entitlement.
 # TENANT POSTURE: Authorized tenant only; foreign work is indistinguishable from absent.
 # FAIL-CLOSED POSTURE: 401/403/404/503 remain distinct without fabricated evidence.
