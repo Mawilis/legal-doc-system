@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Operations Module Assignment Execution Real Mongo Certificate
-VERSION: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION
+VERSION: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK
 AUTHORITY: Disposable transaction, IAM and workforce source integration evidence.
 EPITOME: Assign actual work with admitted worker, verify source owner and queue,
          prohibit unadmitted worker, and deny completion after IAM revocation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: EOS module source, canonical workforce, product entitlement,
          assignment lineage and eventual authenticated HTTP certification.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION requires one persisted completion event and independent worker-only verified replay readback.
+CHANGELOG: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK verifies that event persistence failure aborts the source COMPLETED update within one real Mongo transaction.
+HISTORICAL CHANGELOG: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION requires one persisted completion event and independent worker-only verified replay readback.
 HISTORICAL CHANGELOG: v1.1.0-P0-COMPLETION-AND-IAM-REVOCATION-CERT proves worker task completion before revocation and rejects current role-revoked completion without mutating source work.
 HISTORICAL CHANGELOG: v1.0.1-P0-TRANSACTIONAL-ASSIGNEE-REVOKE-TEST ensures post-revocation reads and completion deny execute inside explicitly owned transactions.
 HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO binds real
@@ -26,6 +27,7 @@ from uuid import uuid4
 
 import pytest
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 
 from tools.eos.api import tenant_module_workspace_router as module_api
 from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
@@ -50,7 +52,7 @@ from tools.eos.workspaces.persistence.tenant_module_work_registry import (
 )
 from tools.eos.workspaces.persistence.tenant_module_completion_audit_registry import (
     COLLECTION as COMPLETION_EVENTS,
-    ModuleCompletionAuditError,
+    ModuleCompletionAuditError, ModuleCompletionAuditRegistry,
 )
 from tools.eos.workspaces.persistence.tenant_module_assignment_registry import (
     ModuleAssignmentConflict, CURRENT_COLLECTION, EVENT_COLLECTION,
@@ -323,6 +325,48 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
                 "tenant_id": TENANT, "work_item_id": role_revocation_task.work_item_id,
             })["status"] == ModuleWorkStatus.OPEN.value
 
+        # If immutable event custody fails, the source COMPLETED write must
+        # roll back with the same Mongo session transaction; never report success.
+        with client.start_session() as session:
+            rollback_task = session.with_transaction(lambda tx: service.create(
+                tenant_id=TENANT, principal_id=manager,
+                title="Prevent unverified completion on audit outage",
+                description="Source status and audit must commit together",
+                kind=ModuleWorkKind.TASK, priority=ModuleWorkPriority.NORMAL,
+                due_at=None, source_type=None, source_id=None,
+                idempotency_key="module-audit-outage",
+                now=NOW + timedelta(minutes=12), session=tx,
+            ))
+
+            class RefusingAuditEvents:
+                def find_one(self, query, *, session):
+                    return None
+
+                def insert_one(self, document, *, session):
+                    raise PyMongoError("synthetic audit custody outage")
+
+            authoritative_audit = service._completion_audit
+            service._completion_audit = ModuleCompletionAuditRegistry(RefusingAuditEvents())
+            try:
+                with pytest.raises(ModuleCompletionAuditError, match="WRITE_UNAVAILABLE"):
+                    session.with_transaction(lambda tx: service.complete(
+                        tenant_id=TENANT, work_item_id=rollback_task.work_item_id,
+                        principal_id=manager, completion_note="Cannot persist evidence",
+                        now=NOW + timedelta(minutes=13), session=tx,
+                    ))
+            finally:
+                service._completion_audit = authoritative_audit
+
+            persisted = database[module_api._PRODUCTS["operations"][2]].find_one({
+                "tenant_id": TENANT, "work_item_id": rollback_task.work_item_id,
+            })
+            assert persisted["status"] == ModuleWorkStatus.OPEN.value
+            assert persisted["completed_at"] is None
+            assert database[COMPLETION_EVENTS].count_documents({
+                "tenant_id": TENANT,
+                "work_item_id": rollback_task.work_item_id,
+            }) == 0
+
         assert database[EVENT_COLLECTION].count_documents({}) == 4
         assert database[COMPLETION_EVENTS].count_documents({
             "tenant_id": TENANT, "module": "operations",
@@ -337,7 +381,7 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
 
 
 # ARTIFACT: tests/integration/test_tenant_module_assignment_execution_real_mongo.py
-# VERSION: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION
+# VERSION: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK
 # AUTHORITY BOUNDARY: Real Mongo source and recipient; HTTP manager IAM separate.
 # TENANT POSTURE: Exact tenant, worker and source task.
 # FAIL-CLOSED POSTURE: Absent relation and revoked assignment deny.
