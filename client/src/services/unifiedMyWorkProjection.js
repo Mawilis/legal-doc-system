@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.10.0-HR23-FUNDING-RESERVE-RELEASE-VALIDATOR
+ * VERSION: v1.11.0-HR23-LEGAL-TEMPLATE-REVIEW-VALIDATOR
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.10.0-HR23-FUNDING-RESERVE-RELEASE-VALIDATOR rejects malformed, foreign-principal or unversioned Finance reserve/release tasks before rendering an EOS command.\n * HISTORICAL CHANGELOG: v1.9.0-HR23-FINANCE-DOSSIER-WORK-VALIDATOR rejects foreign or unversioned HR23 Finance agreement reviews before an action can be rendered.\n * HISTORICAL CHANGELOG: v1.8.0-HR23-FOUNDER-AGREEMENT-VALIDATOR rejects foreign, unversioned or malformed Founder FEI work before rendering actionable My Work and preserves exact revision for deep linking.\n * HISTORICAL CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
+ * CHANGELOG: v1.11.0-HR23-LEGAL-TEMPLATE-REVIEW-VALIDATOR verifies exact Legal reviewer template task provenance and denies any forged or completed record.\n * HISTORICAL CHANGELOG: v1.10.0-HR23-FUNDING-RESERVE-RELEASE-VALIDATOR rejects malformed, foreign-principal or unversioned Finance reserve/release tasks before rendering an EOS command.\n * HISTORICAL CHANGELOG: v1.9.0-HR23-FINANCE-DOSSIER-WORK-VALIDATOR rejects foreign or unversioned HR23 Finance agreement reviews before an action can be rendered.\n * HISTORICAL CHANGELOG: v1.8.0-HR23-FOUNDER-AGREEMENT-VALIDATOR rejects foreign, unversioned or malformed Founder FEI work before rendering actionable My Work and preserves exact revision for deep linking.\n * HISTORICAL CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
  * HISTORICAL CHANGELOG: v1.6.0-HR03-APPROVAL-DESTINATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
  * CHANGELOG: v1.4.1-READINESS-VERSION-SKEW-FAIL-SAFE accepts
  *            a wholly absent optional readiness extension from older EOS
@@ -324,7 +324,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.10.0-HR23-FUNDING-RESERVE-RELEASE-VALIDATOR
+ * VERSION: v1.11.0-HR23-LEGAL-TEMPLATE-REVIEW-VALIDATOR
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
@@ -332,6 +332,13 @@ export function unifiedMyWorkSourceLabel(source) {
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
 ).test(item.work_item_id)
+        || !Number.isSafeInteger(item.revision) || item.revision < 1
+        || item.owner_principal_id !== payload.principal_id
+        || item.status !== 'PENDING_ACTION'
+        || item.completion_route != null
+      ))
+      || (item.source === 'HR' && item.kind === 'HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW' && (
+        !/^LEGAL_TEMPLATE:ELT-[A-F0-9]{32}:REVIEW$/.test(item.work_item_id)
         || !Number.isSafeInteger(item.revision) || item.revision < 1
         || item.owner_principal_id !== payload.principal_id
         || item.status !== 'PENDING_ACTION'
@@ -475,7 +482,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.10.0-HR23-FUNDING-RESERVE-RELEASE-VALIDATOR
+ * VERSION: v1.11.0-HR23-LEGAL-TEMPLATE-REVIEW-VALIDATOR
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
