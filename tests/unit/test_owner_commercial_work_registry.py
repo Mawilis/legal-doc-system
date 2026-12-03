@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Work Registry Regression Certificate
-VERSION: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT
+VERSION: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT
 AUTHORITY: WILSY OS source-owned CRM persistence certification.
 EPITOME: Verify exact-tenant create/replay, completion compare-and-set,
          persisted readback and absence of foreign-tenant disclosure.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: CRM work item domain and registry; Python EOS
          owner workspace service and authenticated API.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT verifies source-owned completion records one immutable actor/time/before/after event, exact replay, divergent command denial, no event on non-owner, and no unaudited completion when event custody is unavailable.
+CHANGELOG: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT certifies exact tenant, actor, revision, recipient and reason in transactional REASSIGN audit, source owner readback, replay, wrong-tenant denial and concurrent or altered command rejection.
+HISTORICAL CHANGELOG: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT verifies source-owned completion records one immutable actor/time/before/after event, exact replay, divergent command denial, no event on non-owner, and no unaudited completion when event custody is unavailable.
 HISTORICAL CHANGELOG: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT certifies that the per-owner index includes source status before due sorting, allowing terminal and draft records to be removed before the bounded active queue while retaining the source-only audit history.
 HISTORICAL CHANGELOG: v1.4.1-P0-OWNER-INDEX-ORDER-CERT requires exact tenant/owner/due/created CRM personal-queue index before pagination, alongside prior non-TTL tenant indexes.
 HISTORICAL CHANGELOG: v1.4.0-DIRECT-DRAFT-CREATION-CERT ensures new drafts
@@ -147,6 +148,67 @@ def test_index_set_is_tenant_first_and_has_no_ttl():
         for keys, kwargs in collection.indexes
     )
     assert all(kwargs.get("expireAfterSeconds") is None for _, kwargs in collection.indexes)
+
+
+def test_manager_reassigns_existing_active_crm_work_with_immutable_audit():
+    records, events = Collection(), Collection()
+    ensure_indexes(records, events)
+    registry = OwnerCommercialWorkRegistry(records, events)
+    item = make_item()
+    registry.create_or_replay(
+        item, idempotency_key="initial-owner", session=object(),
+    )
+    command = dict(
+        tenant_id=TENANT, work_item_id=item.work_item_id,
+        actor_principal_id="manager-principal",
+        recipient_principal_id="principal-2",
+        expected_updated_at=item.updated_at,
+        reason="Transfer customer follow-up to the assigned worker",
+        idempotency_key="reassign-customer-follow-up",
+        now=NOW + timedelta(minutes=1), session=object(),
+    )
+    with pytest.raises(OwnerWorkRegistryNotFound):
+        registry.reassign(**{**command, "tenant_id": "OTHER-TENANT"})
+    assert events.rows == []
+    updated = registry.reassign(**command)
+    assert updated.owner_principal_id == "principal-2"
+    assert updated.status is OwnerWorkStatus.OPEN
+    assert len(events.rows) == 1
+    event = events.rows[0]
+    assert event["operation"] == "REASSIGN"
+    assert event["actor_principal_id"] == "manager-principal"
+    assert event["recipient_principal_id"] == "principal-2"
+    assert event["reason"] == command["reason"]
+    assert event["before"]["owner_principal_id"] == "principal-1"
+    assert event["after"]["owner_principal_id"] == "principal-2"
+    assert event["before"]["updated_at"] == item.updated_at.isoformat()
+    assert registry.get(
+        tenant_id=TENANT, work_item_id=item.work_item_id, session=object(),
+    ) == updated
+    assert registry.reassign(**command) == updated
+    assert len(events.rows) == 1
+    assert registry.daily_queue_for_owner(
+        tenant_id=TENANT, owner_principal_id="principal-1",
+        now=NOW + timedelta(minutes=2), session=object(),
+    ) == ()
+    assert len(registry.daily_queue_for_owner(
+        tenant_id=TENANT, owner_principal_id="principal-2",
+        now=NOW + timedelta(minutes=2), session=object(),
+    )) == 1
+    with pytest.raises(OwnerWorkRegistryConflict, match="DIVERGENT_REASSIGN_REPLAY"):
+        registry.reassign(**{**command, "reason": "Changed manager instruction"})
+    with pytest.raises(OwnerWorkRegistryConflict, match="STALE_REVISION"):
+        registry.reassign(**{
+            **command, "idempotency_key": "another-manager-command",
+        })
+    with pytest.raises(OwnerWorkRegistryConflict, match="REASSIGN_ALREADY_OWNED"):
+        registry.reassign(**{
+            **command, "idempotency_key": "repeat-with-new-key",
+            "recipient_principal_id": "principal-2",
+            "expected_updated_at": updated.updated_at,
+            "now": NOW + timedelta(minutes=2),
+        })
+    assert len(events.rows) == 1
 
 
 def test_source_audited_completion_preserves_actor_history_and_exact_replay():
@@ -480,7 +542,7 @@ def test_direct_saved_draft_creation_never_enters_active_queue_or_completes():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_registry.py
-# VERSION: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT
+# VERSION: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT
 # AUTHORITY BOUNDARY: Synthetic registry evidence only; no IAM grants.
 # TENANT POSTURE: Exact tenant, no cross-tenant existence disclosure.
 # FAIL-CLOSED POSTURE: Foreign records are indistinguishable from absent.
