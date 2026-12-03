@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
-VERSION: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT
+VERSION: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY
 AUTHORITY: Synthetic source commands only; not production identity evidence.
 EPITOME: Independent maker/checker, verified external evidence, strict tenant,
          no trust without receipt and no implicit employee/IAM admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
 COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT certifies exact-revision protected binding revocation and prevents verifier self-revocation.
+CHANGELOG: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY makes unit source mock apply real Mongo $set/$inc CAS changes before testing stale revocation.
+HISTORICAL CHANGELOG: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT certifies exact-revision protected binding revocation and prevents verifier self-revocation.
 HISTORICAL CHANGELOG: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL certifies independent
            checker/source evidence and no privileged self-verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -49,6 +50,12 @@ class Collection:
 
     def update_one(self, query, update, *, session):
         self.updates.append((query, update))
+        row = self.find_one(query, session=session)
+        if row is None:
+            return SimpleNamespace(modified_count=0)
+        row.update(update.get("$set", {}))
+        for key, delta in update.get("$inc", {}).items():
+            row[key] = row[key] + delta
         return SimpleNamespace(modified_count=1)
 
 
@@ -217,7 +224,7 @@ def test_identity_verifier_cannot_self_revoke(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
-# VERSION: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT
+# VERSION: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY
 # AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
 # TENANT POSTURE: Exact tenant, independently verified subject source.
 # FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.
