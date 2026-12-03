@@ -1,0 +1,71 @@
+/** Tenant and role-neutral agreement case readback for authorized People Offers. */
+import React,{useCallback,useEffect,useRef,useState} from 'react';
+import api from '../../services/api.js';
+import AgreementExecutionStages from '../workspaces/AgreementExecutionStages.jsx';
+
+const ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$/;
+export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
+  const offerId=offer?.offer_id;
+  const valid=Boolean(tenantId&&ID.test(offerId||'')&&offer?.candidate_id&&offer?.requisition_id);
+  const scope=JSON.stringify([tenantId,scopeKey,offerId,offer?.revision]);
+  const current=useRef(scope);current.current=scope;
+  const generation=useRef(0);
+  const [state,setState]=useState({status:'IDLE',caseRow:null,message:''});
+  const [opened,setOpened]=useState(false);
+  const read=useCallback(async()=>{
+    if(!valid)return;
+    const serial=++generation.current,origin=scope;
+    setState({status:'PENDING',caseRow:null,message:''});
+    try{
+      const response=await api.get('/hr/employment-agreements/offers/'+encodeURIComponent(offerId),
+        {headers:{'X-Tenant-ID':tenantId}});
+      const data=response?.data,row=data?.case;
+      if(data?.schema!=='WILSY-HR23-TENANT-AGREEMENT-CASE/V1'
+        ||row?.tenant_id!==tenantId||row.offer_id!==offerId
+        ||row.offer_revision!==offer.revision
+        ||row.candidate_id!==offer.candidate_id
+        ||row.requisition_id!==offer.requisition_id
+        ||row.agreement_executed!==false||row.employee_admitted!==false
+        ||row.iam_granted!==false
+        ||row.checks?.candidate_offer_binding!=='VERIFIED'
+        ||row.checks?.approved_requisition!=='VERIFIED'
+        ||typeof row.position_title!=='string'||!row.position_title.trim())
+        throw Error('HR23_TENANT_AGREEMENT_SOURCE_MISMATCH');
+      if(serial!==generation.current||origin!==current.current)return;
+      setState({status:'READY',caseRow:row,message:''});
+    }catch(error){
+      if(serial!==generation.current||origin!==current.current)return;
+      setState({status:'FAILED',caseRow:null,message:error?.response?.status===403
+        ?'Your active People role is not authorized to read all agreement sources.'
+        :'Agreement evidence could not be verified. No document or signature has been created.'});
+    }
+  },[tenantId,offerId,offer?.revision,offer?.candidate_id,offer?.requisition_id,scope,valid]);
+  useEffect(()=>{
+    setOpened(false);setState({status:'IDLE',caseRow:null,message:''});
+    return()=>{generation.current+=1;};
+  },[scope]);
+  if(!valid)return null;
+  return <section aria-label="Employment agreement case" className="mt-3 rounded-lg border border-[#b8cbe0] bg-white p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h5 className="text-sm font-bold text-[#102a43]">Employment agreement</h5>
+        <p className="mt-1 text-xs text-[#425a73]">For this tenant, candidate, approved position and offer.</p>
+      </div>
+      <button type="button" className="min-h-11 rounded-lg border border-[#7560aa] bg-[#eeeafd] px-3 text-xs font-bold text-[#29235a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+        aria-expanded={opened} onClick={()=>{if(!opened)void read();setOpened(value=>!value);}}>
+        {opened?'Close agreement case':'Open agreement case'}
+      </button>
+    </div>
+    {opened&&<div className="mt-3" aria-live="polite">
+      {state.status==='PENDING'&&<p role="status" className="text-xs text-[#425a73]">Verifying tenant agreement sources…</p>}
+      {state.status==='FAILED'&&<p role="alert" className="text-xs font-semibold text-[#8a1f27]">{state.message}</p>}
+      {state.status==='READY'&&<>
+        <p className="text-sm font-bold text-[#173c70]">{state.caseRow.position_title}</p>
+        <p className="mt-1 text-xs text-[#425a73]">Approved requisition and candidate-to-offer link verified. Independent agreement execution remains outstanding.</p>
+        <AgreementExecutionStages checks={state.caseRow.checks}/>
+        <p className="mt-2 text-xs font-semibold text-[#805000]">Next: connect tenant-specific Legal, Finance, identity, signing and custody authorities. Founder-only signing permission is not transferable.</p>
+        <button type="button" className="mt-3 min-h-11 rounded-md border border-[#9cb4d4] px-3 text-xs font-bold text-[#173c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" onClick={()=>void read()}>Refresh verified case</button>
+      </>}
+    </div>}
+  </section>;
+}
