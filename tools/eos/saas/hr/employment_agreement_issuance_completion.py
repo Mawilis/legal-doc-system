@@ -11,7 +11,6 @@ from hashlib import sha3_512
 import json
 
 from fastapi import HTTPException
-from pymongo import ReturnDocument
 
 from tools.eos.api import founder_agreement_document_issuance_router as issuance
 from tools.eos.api import founder_employment_agreement_router as agreement
@@ -46,12 +45,14 @@ def _proof(evidence, provenance_digest):
 def finalize_verified_draft(
     *, client, intents, events, storage, tenant_id, lease, evidence,
     provenance_sha3_512, expected_pdf_sha3_512, template_sha3_512,
+    read_authorized_digests,
 ):
     """Validate provider evidence, then atomically append receipt + advance CAS.
 
     The storage adapter must perform independent S3 version, byte, Object Lock
-    and KMS readback. The transaction revalidates the exact FEI, dossier,
-    Finance, Legal and identity-source fingerprint before durable completion.
+    and KMS readback. A trusted resolver must derive exact PDF, template and
+    provenance hashes from governed sources INSIDE the same EOS transaction.
+    The transaction revalidates FEI, Finance, Legal and identity provenance.
     A stale lease, changed source, duplicate event or uncertain transaction
     fails closed. No employee/admission/signature state is written here.
     """
@@ -104,6 +105,15 @@ def finalize_verified_draft(
         )
         if evidence.dossier_revision != dossier["revision"]:
             raise HTTPException(409, "HR23_ISSUANCE_DOSSIER_STALE")
+        # Independently calculate these values from governed EOS sources in
+        # this SAME transaction. The callback must be an internal trusted
+        # source resolver, never supplied by an HTTP/browser request.
+        verified = read_authorized_digests(session, current, dossier, identity)
+        if (not isinstance(verified, dict)
+            or verified.get("template_sha3_512") != template_sha3_512
+            or verified.get("pdf_sha3_512") != expected_pdf_sha3_512
+            or verified.get("provenance_sha3_512") != provenance_sha3_512):
+            raise HTTPException(409, "HR23_ISSUANCE_APPROVED_SOURCE_DIGEST_MISMATCH")
         if events.find_one({
             "tenant_id": tenant_id, "intent_id": lease.intent_id,
             "revision": 2,
