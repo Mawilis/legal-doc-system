@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Governed External Employee Identity Issuer Trust
-VERSION: v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK
+VERSION: v1.2.0-P0-REVISIONED-TRUST-AUDIT-CHAIN-READBACK
 AUTHORITY: HR protected identity maker, independent organization checker, and
            separately sourced external identity issuer accreditation.
 EPITOME: Propose/approve/revoke issuer public keys under exact tenant,
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: Employee principal binding issuer, verified signed
          receipt verifier, employee-position currentness and EOS tenant IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK adds independently checked exact issuer/key readback, refusing revoked trust, stale validity or withdrawn accreditation.
+CHANGELOG: v1.2.0-P0-REVISIONED-TRUST-AUDIT-CHAIN-READBACK validates exact maker/checker/revoker status sequence, source-to-event key identities, chronology, digest format and current trust/proposal agreement before disclosing audit.
+HISTORICAL CHANGELOG: v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK adds independently checked exact issuer/key readback, refusing revoked trust, stale validity or withdrawn accreditation.
 HISTORICAL CHANGELOG: v1.0.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE creates proposal,
            independent source-controlled approval, revocation and audit.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECTA.
@@ -46,7 +47,7 @@ from tools.eos.workforce.service.identity_issuer_accreditation_currentness impor
     require_current_identity_issuer_accreditation, IdentityIssuerAccreditationDenied,
 )
 
-VERSION = "v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK"
+VERSION = "v1.2.0-P0-REVISIONED-TRUST-AUDIT-CHAIN-READBACK"
 TRUST = "hr_employee_identity_issuer_trust"
 PROPOSALS = "hr_employee_identity_issuer_trust_proposals"
 EVENTS = "hr_employee_identity_issuer_trust_events"
@@ -462,21 +463,88 @@ def read_trust_history(
 ) -> dict[str, Any]:
     """Protected independent actor/time/before-after source readback."""
     def scan(db, proposals, trusts, events, session):
+        tenant = context.tenant_id
+        source = proposals.find_one({
+            "tenant_id": tenant, "proposal_id": proposal_id,
+        }, session=session)
+        if source is None:
+            raise HTTPException(404, "HR_IDENTITY_TRUST_PROPOSAL_NOT_FOUND")
         rows = list(events.find({
-            "tenant_id": context.tenant_id, "proposal_id": proposal_id,
+            "tenant_id": tenant, "proposal_id": proposal_id,
         }, {"_id": 0, "actor_id": 1, "action": 1,
             "occurred_at": 1, "before_status": 1,
             "after_status": 1, "fingerprint": 1,
             "issuer_id": 1, "trust_key_id": 1},
-            session=session).sort("occurred_at", 1).limit(101))
+            session=session).sort("occurred_at", 1).limit(4))
         if not rows:
             raise HTTPException(404, "HR_IDENTITY_TRUST_AUDIT_NOT_FOUND")
-        if len(rows) > 100:
-            raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_EXCESS")
+        if len(rows) > 3:
+            raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
+        edges = {
+            "PROPOSE": ("ABSENT", frozenset({"SUBMITTED"})),
+            "DECIDE": ("SUBMITTED", frozenset({"APPROVED", "REJECTED"})),
+            "REVOKE": ("APPROVED", frozenset({"REVOKED"})),
+        }
+        expected = "ABSENT"
+        last_time = None
+        for index, row in enumerate(rows):
+            action = row.get("action")
+            legal = edges.get(action)
+            when = row.get("occurred_at")
+            actor = row.get("actor_id")
+            digest = row.get("fingerprint")
+            if (
+                legal is None
+                or (index == 0 and action != "PROPOSE")
+                or (action == "DECIDE" and index != 1)
+                or (action == "REVOKE" and index != 2)
+                or (index > 0 and action == "PROPOSE")
+                or row.get("before_status") != expected
+                or row.get("before_status") != legal[0]
+                or row.get("after_status") not in legal[1]
+                or row.get("issuer_id") != source.get("issuer_id")
+                or row.get("trust_key_id") != source.get("trust_key_id")
+                or not isinstance(actor, str) or not actor
+                or not isinstance(when, datetime)
+                or (last_time is not None and when < last_time)
+                or not isinstance(digest, str)
+                or len(digest) != 128
+                or any(ch not in "0123456789abcdef" for ch in digest)
+            ):
+                raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
+            if action == "PROPOSE" and actor != source.get("created_by"):
+                raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
+            if action == "DECIDE" and actor in (
+                source.get("created_by"), source.get("issuer_id"),
+            ):
+                raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
+            if action == "REVOKE" and actor in (
+                source.get("created_by"), source.get("issuer_id"),
+                rows[1].get("actor_id"),
+            ):
+                raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
+            expected = row["after_status"]
+            last_time = when
+        if expected in ("SUBMITTED", "APPROVED", "REJECTED"):
+            if source.get("status") != expected:
+                raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
+        elif expected == "REVOKED":
+            if source.get("status") != "APPROVED":
+                raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
+        else:
+            raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
+        if expected in ("APPROVED", "REVOKED"):
+            key = trusts.find_one({
+                "tenant_id": tenant, "issuer_id": source["issuer_id"],
+                "trust_key_id": source["trust_key_id"],
+                "proposal_id": proposal_id,
+            }, session=session)
+            if key is None or key.get("status") != expected:
+                raise HTTPException(503, "HR_IDENTITY_TRUST_AUDIT_SOURCE_INVALID")
         return {
             "schema": "WILSY-HR-ISSUER-TRUST-AUDIT/V1",
-            "tenant_id": context.tenant_id, "proposal_id": proposal_id,
-            "events": rows,
+            "tenant_id": tenant, "proposal_id": proposal_id,
+            "latest_status": expected, "events": rows,
         }
     return _tx(scan)
 
@@ -486,7 +554,7 @@ __all__ = [
     "TRUST", "PROPOSALS", "EVENTS", "ACCREDITATIONS",
 ]
 # ARTIFACT: tools/eos/api/hr_employee_identity_issuer_trust_router.py
-# VERSION: v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK
+# VERSION: v1.2.0-P0-REVISIONED-TRUST-AUDIT-CHAIN-READBACK
 # AUTHORITY BOUNDARY: No external accreditation => no approved trust key.
 # TENANT POSTURE: Exact principal and tenant, independent maker/checker.
 # FAIL-CLOSED POSTURE: Key possession alone does not grant institutional trust.
