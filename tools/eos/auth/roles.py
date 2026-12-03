@@ -1,5 +1,6 @@
 """
-CHANGELOG: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION grants only separately assigned HR_DIRECTOR static selection permission, not HR Manager, interviewer or Owner; no IAM assignment is created.\nHISTORICAL CHANGELOG: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE adds separate employer budget maker and independently assignable Finance review/authorization role, without any assignment or payment grant.
+CHANGELOG: v1.66.0-P0-CRM-MANAGER-REASSIGNMENT-ROLE places distinct CRM work reassignment static possession in TENANT_OWNER and ENTERPRISE_ADMIN role catalogues; no principal is assigned this permission, and live IAM plus recipient admission remain mandatory.
+HISTORICAL CHANGELOG: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION grants only separately assigned HR_DIRECTOR static selection permission, not HR Manager, interviewer or Owner; no IAM assignment is created.\nHISTORICAL CHANGELOG: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE adds separate employer budget maker and independently assignable Finance review/authorization role, without any assignment or payment grant.
 HISTORICAL CHANGELOG: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE adds separately assignable corporate verification-review possession to a non-Founder reviewer; no principal, employee or permission assignment is created.
 CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-POSSESSION adds separately assignable corporate-evidence read/upload vocabulary for canonical WILSY Owner only; immutable Founder designation and actual assignment remain mandatory.
 CHANGELOG: v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION adds headcount read/decide static possession to the existing Owner role, limited to the canonical platform-employer IAM pair and independently verified active Founder designation; no new role assignment or customer tenant grant.
@@ -18,7 +19,7 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION
+VERSION: v1.66.0-P0-CRM-MANAGER-REASSIGNMENT-ROLE
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -269,7 +270,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.65.0-HR19-SELECTION-CHECKER-POSSESSION"
+VERSION = "v1.66.0-P0-CRM-MANAGER-REASSIGNMENT-ROLE"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
@@ -763,6 +764,9 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend([
     "crm:work_item:complete",
 ])
 ROLE_PERMISSIONS_MAP["AUDITOR"].append("crm:work_item:read")
+# Independent delegation privilege; update/complete do not imply reassignment.
+for _reassignment_role in ("TENANT_OWNER", "ENTERPRISE_ADMIN"):
+    ROLE_PERMISSIONS_MAP[_reassignment_role].append("crm:work_item:reassign")
 
 
 # Commercial agreement operations are owner-commercial only. Execution still
@@ -864,7 +868,7 @@ ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend((
 ))
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION
+# VERSION: v1.66.0-P0-CRM-MANAGER-REASSIGNMENT-ROLE
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
