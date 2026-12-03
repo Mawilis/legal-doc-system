@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Sales Daily Execution Source Authority Tests
- * VERSION: v2.0.0-P0-SALES-DAILY-EXECUTION-ACCEPTANCE
+ * VERSION: v2.1.0-P0-STRICT-SELLER-PRINCIPAL-READBACK
  * AUTHORITY: Client contract tests; EOS remains sole durable work source.
  * EPITOME: Fail closed without real sources; source lead → CRM My Work →
  *          exact completion audit and independent readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/SalesDashboardAuthorityBoundary.test.jsx
  * COLLABORATION / OWNERSHIP: SalesDashboard and owner CRM source service.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v2.0.0-P0-SALES-DAILY-EXECUTION-ACCEPTANCE replaces legacy static
+ * CHANGELOG: v2.1.0-P0-STRICT-SELLER-PRINCIPAL-READBACK exercises strict personal Sales work service, exact principal agreement and fail-closed cross-tenant readback.
+ * HISTORICAL CHANGELOG: v2.0.0-P0-SALES-DAILY-EXECUTION-ACCEPTANCE replaces legacy static
  *            screen expectation with executable source owner work assertions.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Synthetic fixtures, no live customer data.
@@ -23,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   readActionableSalesLeads: vi.fn(),
   emitSalesLeadFollowUp: vi.fn(),
   readSalesLeadWorkEmission: vi.fn(),
-  readOwnerCommercialWorkspace: vi.fn(),
+  readPersonalSalesWork: vi.fn(),
   completeOwnerCommercialWorkItem: vi.fn(),
 }));
 vi.mock('../../services/ownerCommercialWorkspaceService.js', () => mocks);
@@ -42,7 +43,7 @@ const item = {
   due_at: '2026-12-05T10:00:00+00:00',
   is_overdue: false, is_due_today: false,
 };
-const work = items => ({ tenantId: 'tenant-a', items });
+const work = items => ({ tenantId: 'tenant-a', principalId: 'worker-a', items });
 const leads = items => ({
   tenantId: 'tenant-a', principalId: 'worker-a',
   items, hasMore: false,
@@ -51,7 +52,7 @@ const leads = items => ({
 beforeEach(() => {
   Object.values(mocks).forEach(mock => mock.mockReset());
   mocks.readActionableSalesLeads.mockResolvedValue(leads([lead]));
-  mocks.readOwnerCommercialWorkspace.mockResolvedValue(work([]));
+  mocks.readPersonalSalesWork.mockResolvedValue(work([]));
 });
 
 afterEach(() => cleanup());
@@ -84,7 +85,7 @@ describe('SalesDashboard exact source daily execution', () => {
     });
     mocks.readActionableSalesLeads.mockResolvedValueOnce(leads([lead]))
       .mockResolvedValueOnce(leads([{ ...lead, work_item_id: 'owk-a', emitted: true }]));
-    mocks.readOwnerCommercialWorkspace.mockResolvedValueOnce(work([]))
+    mocks.readPersonalSalesWork.mockResolvedValueOnce(work([]))
       .mockResolvedValueOnce(work([item]));
     render(<SalesDashboard />);
     expect(await screen.findByText('Synthetic Account')).toBeInTheDocument();
@@ -97,7 +98,7 @@ describe('SalesDashboard exact source daily execution', () => {
   });
 
   it('requires an outcome then checks completion and queue removal', async () => {
-    mocks.readOwnerCommercialWorkspace.mockResolvedValueOnce(work([item]))
+    mocks.readPersonalSalesWork.mockResolvedValueOnce(work([item]))
       .mockResolvedValueOnce(work([]));
     mocks.readSalesLeadWorkEmission.mockResolvedValue({
       schema: 'WILSY-SALES-LEAD-WORK-EMISSION/V1',
@@ -140,8 +141,19 @@ describe('SalesDashboard exact source daily execution', () => {
       .not.toBeInTheDocument();
   });
 
+  it('refuses same-tenant cross-principal Sales work readback', async () => {
+    mocks.readPersonalSalesWork.mockResolvedValue(
+      { tenantId: 'tenant-a', principalId: 'other-worker', items: [item] },
+    );
+    render(<SalesDashboard />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No simulated leads or tasks are displayed',
+    );
+    expect(screen.queryByText('Follow up on assigned Sales lead')).not.toBeInTheDocument();
+  });
+
   it('refuses cross-tenant readback regardless of source item count', async () => {
-    mocks.readOwnerCommercialWorkspace.mockResolvedValue(
+    mocks.readPersonalSalesWork.mockResolvedValue(
       { tenantId: 'foreign-tenant', items: [item] },
     );
     render(<SalesDashboard />);
@@ -154,7 +166,7 @@ describe('SalesDashboard exact source daily execution', () => {
 
 /*
  * ARTIFACT: SalesDashboardAuthorityBoundary.test.jsx
- * VERSION: v2.0.0-P0-SALES-DAILY-EXECUTION-ACCEPTANCE
+ * VERSION: v2.1.0-P0-STRICT-SELLER-PRINCIPAL-READBACK
  * AUTHORITY BOUNDARY: UI tests are synthetic; live browser admission pending.
  * TENANT POSTURE: Exact authenticated tenant, owner and work readbacks.
  * FAIL-CLOSED POSTURE: EOS denial cannot become fake active sales success.
