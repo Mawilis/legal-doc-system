@@ -55,9 +55,11 @@ on:
       - "tools/eos/api/server.py"
       - "tests/unit/test_hr17_founder_employment_instruction_http.py"
       - "client/src/components/workspaces/FounderEmploymentReadiness.jsx"
+      - "client/src/components/workspaces/FounderAgreementExecutionDesk.jsx"
+      - "client/src/__tests__/components/hr23FounderAgreementExecutionDesk.test.js"
       - "client/src/services/api.js"
       - "client/src/__tests__/services/api.test.js"
-      - "client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js"
+      - "client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js src/__tests__/components/hr23FounderAgreementExecutionDesk.test.js"
       - ".github/workflows/hr17-founder-employment-instruction.yml"
   workflow_dispatch:
 
