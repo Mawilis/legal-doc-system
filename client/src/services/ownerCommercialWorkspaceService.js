@@ -1,3 +1,19 @@
+/**
+ * TITLE: WILSY OS CRM Source-Owned Commercial Work Client
+ * VERSION: v1.0.0-P0-ATOMIC-SALES-INTAKE-TRANSPORT
+ * AUTHORITY: Python EOS CRM Lead and owner work sources.
+ * EPITOME: Strict source readback and idempotent authenticated command transport.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/ownerCommercialWorkspaceService.js
+ * COLLABORATION / OWNERSHIP: CRM work, Lead intake, Sales daily execution and My Work.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.0.0-P0-ATOMIC-SALES-INTAKE-TRANSPORT formalizes existing source client and adds strict automatic lead/follow-up intake response validation.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No browser-persisted secrets or third-party delivery.
+ * TENANT BOUNDARY: Tenant and principal are assigned by EOS, not client payload.
+ * AUTHORITY BOUNDARY: Transport neither grants role nor creates work outside CRM.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+
 
 /**
  * Create one canonical CRM lead and its first assigned seller follow-up.
@@ -156,3 +172,13 @@ export async function readSalesLeadWorkEmission(leadId) {
   }
   return data;
 }
+
+/*
+ * ARTIFACT: client/src/services/ownerCommercialWorkspaceService.js
+ * VERSION: v1.0.0-P0-ATOMIC-SALES-INTAKE-TRANSPORT
+ * AUTHORITY BOUNDARY: EOS IAM and CRM source only; client cannot grant authority.
+ * TENANT POSTURE: Server-authenticated exact tenant and principal.
+ * FAIL-CLOSED POSTURE: Malformed source receipts deny success.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
