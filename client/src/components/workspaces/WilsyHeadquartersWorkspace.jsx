@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI
- * CHANGELOG: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI replaces the static Founder request card with an exact-tenant, capacity-verified full-register EOS summary, fail-closed loading/error, and contextual review/history navigation.
+ * VERSION: v4.27.0-HEADQUARTERS-EOS-SOURCE-WORKSPACES
+ * CHANGELOG: v4.27.0-HEADQUARTERS-EOS-SOURCE-WORKSPACES mounts independently authorized Sales, POS and Intelligence source applications, preserves refresh-safe URL sections, and projects real source-work coverage without invented company performance.
+ * HISTORICAL CHANGELOG: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI replaces the static Founder request card with an exact-tenant, capacity-verified full-register EOS summary, fail-closed loading/error, and contextual review/history navigation.
  * CHANGELOG: v4.26.1-CUSTOMER-HIRING-ACTION-CONTEXT distinguishes generic tenant Hiring from canonical Founder decision navigation, preserving the original independently authorized headcount route for non-Founder employers.
  * CHANGELOG: v4.26.0-FOUNDER-HEADCOUNT-HQ-ROUTING exposes Founder decisions in Headquarters' sidebar and main overview, preserves section=hiring across refresh, and stops legacy headcount reads from overwriting the new source-owned Founder queue.
  * CHANGELOG: v2.4.3-FOUNDER-HEADCOUNT-HQ-INTEGRATION routes canonical WILSY Owner's hiring decisions through the new source-owned Founder queue under Headquarters, exposes it in sidebar and ensures browser refresh deep-link continuity. Legacy command panel is not mounted for this Owner path.
@@ -226,6 +227,9 @@ import TenantModuleWorkspace from '../os/TenantModuleWorkspace.jsx';
 const HRDashboard = lazy(() => import('../hr/HrDashboard.jsx'));
 const OwnerPeopleGovernanceWorkspace = lazy(() => import('./OwnerPeopleGovernanceWorkspace.jsx'));
 const FounderHeadcountApprovals = lazy(() => import('./FounderHeadcountApprovals.jsx'));
+const SalesExecutionWorkspace = lazy(() => import('../sales/SalesDashboard.jsx'));
+const POSExecutionWorkspace = lazy(() => import('../pos/POSWorkspace.jsx'));
+const IntelligenceExecutionWorkspace = lazy(() => import('../intelligence/IntelligenceDashboard.jsx'));
 
 const departments = [
   { id: 'engineering', label: 'Engineering', icon: Code2, description: 'Product delivery, repository activity, releases and CI evidence.' },
@@ -241,7 +245,7 @@ const businessModels = [
   'Clinics', 'Spare-parts businesses', 'Mechanics & workshops',
   'Vehicle dealerships', 'Agriculture', 'General trading',
 ];
-const linkedSections = new Set(['hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects']);
+const linkedSections = new Set(['hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence']);
 const navigationGroups = [
   { id: 'departments', label: 'Departments', icon: Building2, items: [
     { id: 'engineering', label: 'Engineering', icon: Code2 },
@@ -258,10 +262,16 @@ const navigationGroups = [
     { id: 'finance', label: 'Finance workspace', icon: Wallet, unavailable: true },
   ] },
   { id: 'sales-group', label: 'Sales & Growth', icon: BriefcaseBusiness, items: [
-    { id: 'sales', label: 'Sales pipeline', icon: BriefcaseBusiness, unavailable: true },
+    { id: 'sales', label: 'Sales daily execution', icon: BriefcaseBusiness },
   ] },
   { id: 'customer-success-group', label: 'Customer Success', icon: Headphones, items: [
     { id: 'customer-success', label: 'Customer success workspace', icon: Headphones, unavailable: true },
+  ] },
+  { id: 'pos-group', label: 'Point of Sale', icon: Wallet, items: [
+    { id: 'pos', label: 'POS operations', icon: Wallet },
+  ] },
+  { id: 'intelligence-group', label: 'AI & Intelligence', icon: Activity, items: [
+    { id: 'intelligence', label: 'Intelligence work', icon: Activity },
   ] },
   { id: 'security-group', label: 'Security & Risk', icon: LockKeyhole, items: [
     { id: 'security', label: 'Security workspace', icon: LockKeyhole, unavailable: true },
@@ -1247,8 +1257,23 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 />
                 <section className="hq-panel hq-performance" aria-labelledby="hq-performance-title" data-source-state="UNAVAILABLE">
                   <div className="hq-panel-heading"><h2 id="hq-performance-title">Company performance</h2><BarChart3 size={16}/></div>
-                  <p className="hq-unavailable-title">Performance source unavailable</p>
-                  <p className="hq-muted">No authorized company performance series is available. Revenue, customers, headcount trends and uptime are not estimated.</p>
+                  <p className="hq-unavailable-title">Financial performance source unavailable</p>
+                  <p className="hq-muted">Revenue, customer growth and uptime are not inferred from work records.</p>
+                  {currentSnapshot && !myWorkLoading && !myWorkError && (
+                    <div className="hq-execution-source-breakdown" aria-label="Authenticated execution workload by source">
+                      <p className="hq-muted"><strong>Verified execution workload</strong> · {currentSnapshot.summary.active_count} active tasks</p>
+                      {['CRM', 'HR', 'PROJECTS', 'OPERATIONS', 'INTELLIGENCE'].map((name) => {
+                        const count = currentSnapshot.items.filter(item => item.source === name).length;
+                        return count > 0 ? <button key={name} type="button"
+                          className="hq-workload-source-link"
+                          onClick={() => openMyWork()}
+                          aria-label={name + ': open ' + count + ' source-owned tasks in My Work'}>
+                          <span>{name === 'HR' ? 'People / HR' : name === 'PROJECTS' ? 'Projects & Delivery' : name}</span>
+                          <strong>{count}</strong><ArrowUpRight size={12}/>
+                        </button> : null;
+                      })}
+                    </div>
+                  )}
                 </section>
                   </div>
                   <div className="hq-operating-column hq-organisation-column" data-hq-column="organisation">
@@ -1262,12 +1287,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <div className="hq-panel-heading"><h2 id="hq-departments-title">Department workspaces</h2></div>
                     <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
                       const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue'][index];
-                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{id === 'operations' ? 'Open workspace' : 'Source unavailable'}</small></>;
-                      return id === 'operations'
-                        ? <button key={id} type="button" onClick={() => setSection(id)} title="Open Operations; EOS rechecks source authority">{content}</button>
+                      const connected = id === 'operations' || id === 'sales';
+                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{connected ? 'Open governed work' : 'Source not integrated'}</small></>;
+                      return connected
+                        ? <button key={id} type="button" onClick={() => navigateSection(id)} title={'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
                         : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
                     })}</div>
-                    <p className="hq-muted">Six workspace views are shown; only Operations is connected here. EOS enforces source access independently.</p>
+                    <p className="hq-muted">Six department views shown. Sales and Operations open independently governed EOS work; other source integrations remain pending.</p>
                   </section>
                   <section className="hq-strategy" aria-label="Company strategy">
                     <span className="hq-strategy-icon"><img src={WILSY_PLATFORM_LOGO_SRC} alt="" aria-hidden="true"/></span>
@@ -1432,6 +1458,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             </>
           ) : section === 'operations' ? (
             <TenantModuleWorkspace moduleId="OPERATIONS" />
+          ) : ['sales', 'pos', 'intelligence'].includes(section) ? (
+            <section data-hq-source-workspace={section} aria-label={section === 'sales' ? 'Sales source-owned execution' : section === 'pos' ? 'POS source-owned operations' : 'Intelligence source-owned work'}>
+              <Suspense fallback={<section role="status" className="hq-people-loading">Loading the owning EOS module; permissions are checked by its source…</section>}>
+                {section === 'sales' ? <SalesExecutionWorkspace key={workScope || 'no-authenticated-scope'}/>
+                  : section === 'pos' ? <POSExecutionWorkspace key={workScope || 'no-authenticated-scope'}/>
+                  : <IntelligenceExecutionWorkspace key={workScope || 'no-authenticated-scope'}/>}
+              </Suspense>
+            </section>
           ) : selectedDepartment ? (
             <>
               <PageHeading eyebrow="Department workspace" title={selectedDepartment.label} subtitle={selectedDepartment.description}/>
