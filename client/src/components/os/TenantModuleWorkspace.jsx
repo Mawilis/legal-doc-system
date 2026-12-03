@@ -1,11 +1,12 @@
 /** WILSY OS / TENANT MODULE PRODUCTIVE WORKSPACE
- * VERSION: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE
+ * VERSION: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE
  * AUTHORITY: Exact EOS work source and separately authorized assignment commands.
  * EPITOME: Compact task-level assign, reassign, revoke and restoration using source-verified workers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/TenantModuleWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Tenant module worker picker and My Work readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE blocks stale same-tenant cross-module fetch responses and assignment/complete callbacks; no wrong module queue shown.
+ * CHANGELOG: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE binds module creation acknowledgement to exact tenant and module before changing UI state.
+ * HISTORICAL CHANGELOG: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE blocks stale same-tenant cross-module fetch responses and assignment/complete callbacks; no wrong module queue shown.
  * HISTORICAL CHANGELOG: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION requires independent completion evidence and source queue removal before reporting task done.
  * HISTORICAL CHANGELOG: v1.0.0-P0-ADMITTED-WORKER-EXECUTION-UI adds task-level assignments with exact source readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -236,6 +237,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
   const submit = async event => {
     event.preventDefault();
     if (!title.trim() || saving) return;
+    const scope = requestScope;
     setSaving(true);
     setError('');
     setActionMessage('');
@@ -254,6 +256,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
     }
     try {
       await createTenantModuleWorkItem(moduleId, command, pendingCreateRef.current.key);
+      if (activeScopeRef.current !== scope) return;
       pendingCreateRef.current = null;
       setTitle('');
       setDueAt('');
@@ -262,9 +265,9 @@ export default function TenantModuleWorkspace({ moduleId }) {
         ? 'EOS accepted the action and the queue readback is current.'
         : 'EOS accepted the action, but the queue readback is unavailable. Refresh before retrying.');
     } catch (failure) {
-      setError(failureMessage(failure));
+      if (activeScopeRef.current === scope) setError(failureMessage(failure));
     } finally {
-      setSaving(false);
+      if (activeScopeRef.current === scope) setSaving(false);
     }
   };
 
@@ -472,7 +475,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
 }
 
 // ARTIFACT: client/src/components/os/TenantModuleWorkspace.jsx
-// VERSION: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE
+// VERSION: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE
 // AUTHORITY BOUNDARY: EOS admission and CAS remain independently required.
 // TENANT POSTURE: Exact authenticated tenant and task owner.
 // FAIL-CLOSED POSTURE: Missing receipt/current readback never claims successful change.
