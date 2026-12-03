@@ -557,3 +557,11 @@ def test_my_work_module_reader_filters_inventory_to_current_worker(monkeypatch):
     with pytest.raises(HTTPException) as error:
         route._read_module("operations",tenant_id="tenant-a",principal_id="principal-a")
     assert error.value.status_code==503
+
+# ARTIFACT: tests/unit/test_unified_my_work_router.py
+# VERSION: v1.6.0-P0-WORKER-OWNED-MODULE-READS
+# AUTHORITY BOUNDARY: Synthetic independent IAM source admissions only.
+# TENANT POSTURE: Exact principal and tenant source guard.
+# FAIL-CLOSED POSTURE: Foreign worker and corrupt scope denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
