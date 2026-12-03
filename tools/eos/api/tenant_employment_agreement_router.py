@@ -48,6 +48,12 @@ def _case_projection(*,tenant,offer,candidate,requisition):
     if (not isinstance(requisition.position_title,str)
         or not requisition.position_title.strip()):
         raise HTTPException(409,"HR23_AGREEMENT_APPROVED_ROLE_INVALID")
+    terms=getattr(offer,"terms",None)
+    if (terms is None
+        or getattr(terms,"position_title",None)!=requisition.position_title
+        or getattr(terms,"employment_type",None)!=requisition.employment_type
+        or getattr(terms,"work_location",None)!=requisition.work_location):
+        raise HTTPException(409,"HR23_AGREEMENT_APPROVED_TERMS_SOURCE_MISMATCH")
     return {
         "tenant_id":tenant,
         "offer_id":offer.offer_id,
