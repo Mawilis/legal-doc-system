@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 CRM Principal-Owned My Work Real Mongo Certification
-# VERSION: v1.4.0-P0-WORKER-REASSIGNMENT-REAL-MONGO-GATE
+# VERSION: v1.5.0-P0-CLIENT-REASSIGNMENT-EXACT-HEAD-GATE
 # AUTHORITY: Disposable exact-head GitHub certification, never production IAM.
 # EPITOME: Compile, typecheck and run authenticated My Work against a real
 # replica set with 260 foreign-owned CRM tasks and one own-principal task.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: CRM owner registry/service, My Work read adapter,
 # unified projection and their isolated Mongo/tenant IAM integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.4.0-P0-WORKER-REASSIGNMENT-REAL-MONGO-GATE certifies full recipient workforce admission, source owner CAS, immutable reassignment audit, replay and revocation on transactional Mongo; client and existing IAM isolation remain required.
+# CHANGELOG: v1.5.0-P0-CLIENT-REASSIGNMENT-EXACT-HEAD-GATE runs the CRM recipient picker client test alongside authenticated My Work source tests and real-Mongo actor/worker admission, audit and revocation checks.
+# HISTORICAL CHANGELOG: v1.4.0-P0-WORKER-REASSIGNMENT-REAL-MONGO-GATE certifies full recipient workforce admission, source owner CAS, immutable reassignment audit, replay and revocation on transactional Mongo; client and existing IAM isolation remain required.
 # HISTORICAL CHANGELOG: v1.3.0-P0-CANVAS-NATIVE-RUNNER-DEPS installs the native pixman/cairo/pango/gif/jpeg/svg build dependencies for the existing canvas package when prebuilt retrieval is unavailable, preserving pinned npm ci and client tests.
 # HISTORICAL CHANGELOG: v1.2.1-P0-CRM-CERT-YAML-REPAIR restores valid Actions YAML by making the sovereign changelog a comment and retains exact-head CRM real-Mongo audit/client execution tests.
 # HISTORICAL CHANGELOG: v1.2.0-P0-CRM-IMMUTABLE-EXECUTION-E2E-CI runs the exact My Work client execution/custody suite after real-Mongo CRM ownership and completion audit, rejecting absent/mismatched immutable source evidence as a successful task close.
@@ -31,6 +32,8 @@ on:
       - 'tools/eos/api/owner_commercial_workspace_router.py'
       - 'client/src/components/workspaces/MyWorkWorkspace.jsx'
       - 'client/src/__tests__/components/MyWorkWorkspace.test.jsx'
+      - 'client/src/components/workspaces/CrmWorkReassignment.jsx'
+      - 'client/src/__tests__/components/CrmWorkReassignment.test.jsx'
       - 'tools/eos/api/unified_my_work_router.py'
       - 'tools/eos/workspaces/service/unified_my_work_projection.py'
       - 'tests/integration/test_unified_my_work_real_mongo.py'
@@ -157,7 +160,7 @@ jobs:
       - name: Certify authenticated My Work CRM completion audit in client
         run: |
           cd client
-          npx vitest run --config vitest.config.js src/__tests__/components/MyWorkWorkspace.test.jsx
+          npx vitest run --config vitest.config.js src/__tests__/components/MyWorkWorkspace.test.jsx src/__tests__/components/CrmWorkReassignment.test.jsx
       - name: Retain only synthetic JUnit
         if: always()
         uses: actions/upload-artifact@v4
@@ -168,7 +171,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-crm-owner-my-work-certification.yml
-# VERSION: v1.4.0-P0-WORKER-REASSIGNMENT-REAL-MONGO-GATE
+# VERSION: v1.5.0-P0-CLIENT-REASSIGNMENT-EXACT-HEAD-GATE
 # AUTHORITY BOUNDARY: Synthetic source, actual IAM HTTP checks; no grants.
 # TENANT POSTURE: Synthetic only, isolated loopback Mongo.
 # FAIL-CLOSED POSTURE: Compile, type, source, IAM and no-skips required.
