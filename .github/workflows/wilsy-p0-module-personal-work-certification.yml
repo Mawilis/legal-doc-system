@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v1.2.0-P0-MODULE-RECIPIENT-ADMISSION-CERT
+# VERSION: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
@@ -7,8 +7,10 @@
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.2.0-P0-MODULE-RECIPIENT-ADMISSION-CERT includes independently admitted module worker source and denial tests in compile, Pyright and pytest checks.
-# HISTORICAL CHANGELOG: v1.1.0-P0-MODULE-ASSIGNMENT-LINEAGE-CERT adds source-native assignment lineage compile, Pyright and real-Mongo adversarial certification; does not assert live IAM or delegation.\n# HISTORICAL CHANGELOG: v1.0.0-P0-INDEXED-MODULE-WORK-REAL-MONGO-GATE enforces exact-head
+# CHANGELOG: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT adds exact-head assignment HTTP authorization, same-transaction manager/worker currentness, source CAS, My Work and real-Mongo revocation checks.
+# HISTORICAL CHANGELOG: v1.2.0-P0-MODULE-RECIPIENT-ADMISSION-CERT includes independently admitted module worker source and denial tests in compile, Pyright and pytest checks.
+# HISTORICAL CHANGELOG: v1.1.0-P0-MODULE-ASSIGNMENT-LINEAGE-CERT adds source-native assignment lineage compile, Pyright and real-Mongo adversarial certification; does not assert live IAM or delegation.
+# HISTORICAL CHANGELOG: v1.0.0-P0-INDEXED-MODULE-WORK-REAL-MONGO-GATE enforces exact-head
 #            creator/status index, personal-queue source read, 260 foreign
 #            tasks, real-Mongo isolation and no-skips, without delegation.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -26,6 +28,14 @@ on:
       - 'tools/eos/workspaces/persistence/tenant_module_work_registry.py'
       - 'tools/eos/workspaces/persistence/tenant_module_assignment_registry.py'
       - 'tools/eos/workspaces/service/tenant_module_work_recipient_admission.py'
+      - 'tools/eos/api/tenant_module_workspace_router.py'
+      - 'tools/eos/auth/permission_namespace.py'
+      - 'tools/eos/auth/roles.py'
+      - 'tools/eos/auth/tenant_authority_policy.py'
+      - 'tools/eos/auth/tenant_authorization.py'
+      - 'tests/unit/test_tenant_module_assignment_http.py'
+      - 'tests/integration/test_tenant_module_assignment_execution_real_mongo.py'
+      - 'tests/unit/test_permission_namespace.py'
       - 'tools/eos/workspaces/service/tenant_module_workspace_service.py'
       - 'tools/eos/api/unified_my_work_router.py'
       - 'tests/unit/test_tenant_module_work_registry.py'
@@ -73,9 +83,12 @@ jobs:
             tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py \
+            tools/eos/api/tenant_module_workspace_router.py \
             tests/unit/test_tenant_module_work_registry.py \
             tests/unit/test_tenant_module_assignment_registry.py \
             tests/unit/test_tenant_module_work_recipient_admission.py \
+            tests/unit/test_tenant_module_assignment_http.py \
+            tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
             tests/integration/test_tenant_module_assignment_real_mongo.py \
             tests/unit/test_unified_my_work_router.py \
             tests/integration/test_tenant_module_work_registry_real_mongo.py
@@ -133,6 +146,8 @@ jobs:
             tests/unit/test_tenant_module_work_registry.py \
             tests/unit/test_tenant_module_assignment_registry.py \
             tests/unit/test_tenant_module_work_recipient_admission.py \
+            tests/unit/test_tenant_module_assignment_http.py \
+            tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
             tests/integration/test_tenant_module_assignment_real_mongo.py \
             tests/unit/test_unified_my_work_router.py \
             tests/integration/test_tenant_module_work_registry_real_mongo.py
@@ -161,7 +176,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v1.2.0-P0-MODULE-RECIPIENT-ADMISSION-CERT
+# VERSION: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
