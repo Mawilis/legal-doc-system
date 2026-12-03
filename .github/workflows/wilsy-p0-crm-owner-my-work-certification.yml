@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 CRM Principal-Owned My Work Real Mongo Certification
-# VERSION: v1.1.0-P0-CRM-INDEX-AND-OWNER-MONGO-CI
+# VERSION: v1.2.0-P0-CRM-IMMUTABLE-EXECUTION-E2E-CI
 # AUTHORITY: Disposable exact-head GitHub certification, never production IAM.
 # EPITOME: Compile, typecheck and run authenticated My Work against a real
 # replica set with 260 foreign-owned CRM tasks and one own-principal task.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: CRM owner registry/service, My Work read adapter,
 # unified projection and their isolated Mongo/tenant IAM integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.1.0-P0-CRM-INDEX-AND-OWNER-MONGO-CI also executes the source registry unit certificate, including exact compound index shape, before declaring CRM personal My Work accepted.
+CHANGELOG: v1.2.0-P0-CRM-IMMUTABLE-EXECUTION-E2E-CI runs the exact My Work client execution/custody suite after real-Mongo CRM ownership and completion audit, rejecting absent/mismatched immutable source evidence as a successful task close.
+# HISTORICAL CHANGELOG: v1.1.0-P0-CRM-INDEX-AND-OWNER-MONGO-CI also executes the source registry unit certificate, including exact compound index shape, before declaring CRM personal My Work accepted.
 # HISTORICAL CHANGELOG: v1.0.0-P0-CRM-OWNER-LIVE-IAM-MONGO-CI rejects owner task
 # starvation, foreign CRM My Work disclosure, skipped tests and invalid source.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -23,6 +24,8 @@ on:
     paths:
       - 'tools/eos/crm/persistence/owner_commercial_work_registry.py'
       - 'tools/eos/crm/service/owner_commercial_workspace_service.py'
+      - 'client/src/components/workspaces/MyWorkWorkspace.jsx'
+      - 'client/src/__tests__/components/MyWorkWorkspace.test.jsx'
       - 'tools/eos/api/unified_my_work_router.py'
       - 'tools/eos/workspaces/service/unified_my_work_projection.py'
       - 'tests/integration/test_unified_my_work_real_mongo.py'
@@ -135,6 +138,12 @@ jobs:
               raise SystemExit(f"CRM_OWNER_MY_WORK_NOT_CERTIFIED count={count} skipped={skipped} failed={failed}")
           print(f"CRM_OWNER_MY_WORK_CERT=PASSED tests={count} skipped=0")
           PY
+      - name: Install exact client dependencies
+        run: npm ci --prefix client --no-audit --no-fund
+      - name: Certify authenticated My Work CRM completion audit in client
+        run: |
+          cd client
+          npx vitest run --config vitest.config.js src/__tests__/components/MyWorkWorkspace.test.jsx
       - name: Retain only synthetic JUnit
         if: always()
         uses: actions/upload-artifact@v4
@@ -145,7 +154,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-crm-owner-my-work-certification.yml
-# VERSION: v1.1.0-P0-CRM-INDEX-AND-OWNER-MONGO-CI
+# VERSION: v1.2.0-P0-CRM-IMMUTABLE-EXECUTION-E2E-CI
 # AUTHORITY BOUNDARY: Synthetic source, actual IAM HTTP checks; no grants.
 # TENANT POSTURE: Synthetic only, isolated loopback Mongo.
 # FAIL-CLOSED POSTURE: Compile, type, source, IAM and no-skips required.
