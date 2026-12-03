@@ -1,11 +1,12 @@
 /** WILSY OS / TENANT MODULE PRODUCTIVE WORKSPACE
- * VERSION: v1.0.0-P0-ADMITTED-WORKER-EXECUTION-UI
+ * VERSION: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION
  * AUTHORITY: Exact EOS work source and separately authorized assignment commands.
  * EPITOME: Compact task-level assign, reassign, revoke and restoration using source-verified workers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/TenantModuleWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Tenant module worker picker and My Work readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.0.0-P0-ADMITTED-WORKER-EXECUTION-UI adds task-level assignments with exact source readback.
+ * CHANGELOG: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION requires independent completion evidence and source queue removal before reporting task done.
+ * HISTORICAL CHANGELOG: v1.0.0-P0-ADMITTED-WORKER-EXECUTION-UI adds task-level assignments with exact source readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No fabricated name, authority or successful assignment.
  * TENANT BOUNDARY: All controls keyed to current tenant session and task.
@@ -260,19 +261,32 @@ export default function TenantModuleWorkspace({ moduleId }) {
   };
 
   const complete = async item => {
+    const tenant = activeTenantId;
     setSaving(true);
     setError('');
     setActionMessage('');
     try {
-      await completeTenantModuleWorkItem(moduleId, item.work_item_id, config.completionNote);
-      const refreshed = await refresh();
-      setActionMessage(refreshed
-        ? 'EOS confirmed completion and the queue readback is current.'
-        : 'EOS confirmed completion, but the queue readback is unavailable. Refresh before relying on the view.');
+      const receipt = await completeTenantModuleWorkItem(
+        moduleId, item.work_item_id, config.completionNote,
+      );
+      if (activeScopeRef.current !== tenant) return;
+      if (receipt?.evidence_verified !== true) {
+        throw new Error('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+      }
+      const next = await readTenantModuleWorkspace(moduleId, tenant);
+      if (activeScopeRef.current !== tenant) return;
+      if (next.items.some(record => record.work_item_id === item.work_item_id)) {
+        throw new Error('MODULE_COMPLETION_STILL_ACTIONABLE');
+      }
+      setSnapshot(next);
+      setActionMessage('EOS independently verified the completion audit and removal from the active queue.');
     } catch (failure) {
-      setError(failureMessage(failure));
+      if (activeScopeRef.current === tenant) {
+        setError(failure?.message?.startsWith('MODULE_') ? failure.message
+          : failureMessage(failure));
+      }
     } finally {
-      setSaving(false);
+      if (activeScopeRef.current === tenant) setSaving(false);
     }
   };
 
@@ -449,7 +463,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
 }
 
 // ARTIFACT: client/src/components/os/TenantModuleWorkspace.jsx
-// VERSION: v1.0.0-P0-ADMITTED-WORKER-EXECUTION-UI
+// VERSION: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION
 // AUTHORITY BOUNDARY: EOS admission and CAS remain independently required.
 // TENANT POSTURE: Exact authenticated tenant and task owner.
 // FAIL-CLOSED POSTURE: Missing receipt/current readback never claims successful change.
