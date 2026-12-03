@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Source-Owned Work Registry
-VERSION: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT
+VERSION: v1.9.0-P0-SOURCE-INDEXED-PERSONAL-QUEUE
 AUTHORITY: Python EOS CRM persistence under caller-owned Mongo transactions.
 EPITOME: Persist exact-tenant commercial task creation, completion and an
          independently permission-gated edit with immutable audit evidence.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/pe
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspaceService, owner CRM router,
          strict OwnerCommercialWorkItem domain and active session IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT rejects stale expected revisions before evaluating already-owned recipient conflicts, preserving active-task CAS, independent admission, audit and replay.
+CHANGELOG: v1.9.0-P0-SOURCE-INDEXED-PERSONAL-QUEUE indexes tenant/owner/source/status/due and filters source_type within Mongo before bounded queue, preventing Sales follow-up starvation from unrelated CRM work.
+HISTORICAL CHANGELOG: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT rejects stale expected revisions before evaluating already-owned recipient conflicts, preserving active-task CAS, independent admission, audit and replay.
 HISTORICAL CHANGELOG: v1.8.1-P0-OWNER-RECOVERY-REASSIGN permits independent manager ownership recovery while denying already-owned recipients.
 HISTORICAL CHANGELOG: v1.8.0-P0-ATOMIC-CRM-OWNER-REASSIGN adds revision-checked, idempotent, immutable-audited CRM work ownership handoff, changing the exact source owner in the same caller-owned transaction. Independent reassignment IAM and recipient workforce admission are enforced by service/API, never inferred by this registry.
 HISTORICAL CHANGELOG: v1.7.0-P0-AUDITED-CRM-WORK-COMPLETION appends an immutable source-owned COMPLETE event with exact authenticated actor, command fingerprint and before/after snapshots in the same caller-owned transaction as work status CAS. A fixed work-specific replay coordinate denies altered actor/note and historical completions without audit.
@@ -137,6 +138,12 @@ def ensure_indexes(collection: Any, events_collection: Any = None) -> None:
              ("status", ASCENDING), ("due_at", ASCENDING),
              ("created_at", ASCENDING)],
             name=PERSONAL_QUEUE_INDEX,
+        )
+        target.create_index(
+            [("tenant_id", ASCENDING), ("owner_principal_id", ASCENDING),
+             ("source_type", ASCENDING), ("status", ASCENDING),
+             ("due_at", ASCENDING), ("created_at", ASCENDING)],
+            name="owner_work_personal_source_daily_queue",
         )
         if events_collection is not None:
             events_collection.create_index(
@@ -782,6 +789,7 @@ class OwnerCommercialWorkRegistry:
     def daily_queue_for_owner(
         self, *, tenant_id: str, owner_principal_id: str, now: Any,
         session: Any, limit: int = 250,
+        source_type: str | None = None,
     ) -> tuple[dict[str, object], ...]:
         """Read one principal's own actionable CRM queue, never tenant inventory.
 
@@ -795,20 +803,26 @@ class OwnerCommercialWorkRegistry:
         caller_session = _session(session)
         if type(limit) is not int or not 1 <= limit <= 1000:
             raise OwnerWorkRegistryError("OWNER_WORK_LIMIT_INVALID")
+        if source_type is not None:
+            _exact(source_type, "OWNER_WORK_SOURCE_TYPE_INVALID")
+        query = {"tenant_id": tenant, "owner_principal_id": owner}
+        if source_type is not None:
+            query["source_type"] = source_type
+        query["status"] = {"$in": [
+            OwnerWorkStatus.OPEN.value,
+            OwnerWorkStatus.IN_PROGRESS.value,
+            OwnerWorkStatus.BLOCKED.value,
+        ]}
         try:
             cursor = self._collection.find(
-                {"tenant_id": tenant, "owner_principal_id": owner,
-                 "status": {"$in": [
-                     OwnerWorkStatus.OPEN.value,
-                     OwnerWorkStatus.IN_PROGRESS.value,
-                     OwnerWorkStatus.BLOCKED.value,
-                 ]}},
+                query,
                 session=caller_session,
             ).sort([("due_at", ASCENDING), ("created_at", ASCENDING)]).limit(limit)
             items = tuple(_hydrate(row) for row in cursor)
         except PyMongoError as error:
             raise OwnerWorkRegistryError("OWNER_WORK_PERSISTENCE_UNAVAILABLE") from error
         if any(item.tenant_id != tenant or item.owner_principal_id != owner
+               or (source_type is not None and item.source_type != source_type)
                for item in items):
             raise OwnerWorkRegistryError("OWNER_WORK_PRINCIPAL_SOURCE_MISMATCH")
         return build_daily_queue(items, tenant_id=tenant, now=now)
@@ -819,7 +833,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/crm/persistence/owner_commercial_work_registry.py
-# VERSION: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT
+# VERSION: v1.9.0-P0-SOURCE-INDEXED-PERSONAL-QUEUE
 # AUTHORITY BOUNDARY: CRM source-only transactional updates; IAM owned by API.
 # TENANT POSTURE: Exact tenant for task, replay and append-only audit event.
 # FAIL-CLOSED POSTURE: Stale CAS, replay divergence, corrupt input or missing audit store reject.
