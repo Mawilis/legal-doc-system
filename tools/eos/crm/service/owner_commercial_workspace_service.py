@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace Service
-VERSION: v1.9.0-P0-CRM-OWNER-BOUND-COMPLETION
+VERSION: v1.10.0-P0-AUDITED-SOURCE-COMPLETION
 AUTHORITY: WILSY OS Python EOS CRM source service.
 EPITOME: Enforce independent customer CRM Core or exact WILSY company-owner authority for tenant-exact work
          reads, creation, completion and canonical work-detail readback.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/se
 COLLABORATION / OWNERSHIP: CRM source domain, owner work registry and
          authenticated owner commercial workspace router.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.9.0-P0-CRM-OWNER-BOUND-COMPLETION restricts CRM source completion to the authenticated current task owner under the same caller-owned transaction and independently active entitlement. Different same-tenant principal cannot complete a task, including terminal replay.
+CHANGELOG: v1.10.0-P0-AUDITED-SOURCE-COMPLETION routes independently authorized, owner-verified CRM completion to the source's transactional immutable COMPLETE event command instead of unaudited legacy status transition. Same actor/note replay requires persisted audit readback; no new IAM grant.
+HISTORICAL CHANGELOG: v1.9.0-P0-CRM-OWNER-BOUND-COMPLETION restricts CRM source completion to the authenticated current task owner under the same caller-owned transaction and independently active entitlement. Different same-tenant principal cannot complete a task, including terminal replay.
 HISTORICAL CHANGELOG: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE exposes a separately entitled CRM source-owned personal queue; exact owner filtering is completed in its indexed registry before any limit, without changing tenant inventory or completion authority.
 HISTORICAL CHANGELOG: v1.7.0-DIRECT-SAVED-DRAFT-CREATION preserves deterministic
            create replay while admitting a direct DRAFT initial status;
@@ -298,8 +299,9 @@ class OwnerCommercialWorkspaceService:
                 OwnerWorkRegistryNotFound,
             )
             raise OwnerWorkRegistryNotFound("OWNER_WORK_NOT_FOUND")
-        return self._registry.complete(
+        return self._registry.complete_with_audit(
             tenant_id=tenant_id, work_item_id=work_item_id,
+            actor_principal_id=principal_id,
             completion_note=completion_note, now=now, session=session,
         )
 
@@ -333,7 +335,7 @@ class OwnerCommercialWorkspaceService:
 __all__ = ["OwnerCommercialWorkspaceError", "OwnerCommercialWorkspaceService"]
 
 # ARTIFACT: tools/eos/crm/service/owner_commercial_workspace_service.py
-# VERSION: v1.9.0-P0-CRM-OWNER-BOUND-COMPLETION
+# VERSION: v1.10.0-P0-AUDITED-SOURCE-COMPLETION
 # AUTHORITY BOUNDARY: Existing CRM HTTP IAM, entitlement and tenant-owned registry.
 # TENANT POSTURE: Exact tenant lookup; foreign record existence is not disclosed.
 # FAIL-CLOSED POSTURE: Denied, unavailable and absent source records remain explicit.
