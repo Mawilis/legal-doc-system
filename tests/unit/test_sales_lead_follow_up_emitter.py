@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Source-Owned Daily Work Emission Certification
-VERSION: v1.3.0-P0-SALES-REPLAY-PROVENANCE-NEGATIVE-CERT
+VERSION: v1.3.1-P0-MONGO-UTC-REPLAY-CERT
 AUTHORITY: Synthetic CRM Lead domain and existing source work service.
 EPITOME: Exact owner and tenant, domain-event provenance, once-only replay,
          persisted work and source completion coordinates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM Lead registry and commercial work service.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.0-P0-SALES-REPLAY-PROVENANCE-NEGATIVE-CERT covers five altered persisted emission source fields and insists no duplicate task is created.
+CHANGELOG: v1.3.1-P0-MONGO-UTC-REPLAY-CERT verifies canonical UTC BSON-naive timestamp replay preserves one task and source evidence.
+HISTORICAL CHANGELOG: v1.3.0-P0-SALES-REPLAY-PROVENANCE-NEGATIVE-CERT covers five altered persisted emission source fields and insists no duplicate task is created.
 HISTORICAL CHANGELOG: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT denies status-only completion without source event, verifies exact actor/time/before-after and SHA3-512; tampering fails closed.
 HISTORICAL CHANGELOG: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT verifies post-refresh completed work readback, no work on GET and revoked/former owner privacy after reassignment.
 HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT proves no fabricated lead,
@@ -161,6 +162,19 @@ def test_replay_refuses_tampered_source_emission_provenance(field, invalid):
         SalesLeadWorkEmissionDenied, match="SALES_LEAD_EMISSION_CONFLICT"
     ):
         emit(leads, work, emissions)
+    assert len(work.created) == len(emissions.rows) == 1
+
+
+
+def test_replay_accepts_exact_mongo_utc_naive_bson_datetime():
+    leads, work, emissions = setup()
+    first = emit(leads, work, emissions)
+    emissions.rows[0]["source_occurred_at"] = leads.row.created_at.replace(
+        tzinfo=None
+    )
+    replay = emit(leads, work, emissions)
+    assert replay["replayed"] is True
+    assert replay["work_item_id"] == first["work_item_id"]
     assert len(work.created) == len(emissions.rows) == 1
 
 
