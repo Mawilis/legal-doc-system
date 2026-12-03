@@ -131,6 +131,62 @@ def test_untrusted_issuer_receipt_failure_is_not_downgraded(monkeypatch):
     assert response.status_code==409
 
 
+def test_preflight_distinguishes_issuance_request_from_worker_execution(monkeypatch):
+    client,dossiers,events,_,_=harness(monkeypatch)
+    created=client.post("/api/hr/founder/employment-agreements/drafts",
+        json=dossier_test.draft(),
+        headers={"Idempotency-Key":"synthetic-preflight-issuance-001"})
+    assert created.status_code==201,created.text
+    dossier=dossiers.rows[0]
+    dossier["finance_review"]={"state":"REVIEWED_NOT_RESERVED"}
+    monkeypatch.setattr(agreements,"_check_event",lambda *args: None)
+    monkeypatch.setattr(agreements,"_legal_state",lambda *args: True)
+    monkeypatch.setattr(agreements,"_funding_state",lambda *args: True)
+    proof={"claim_sha3_512":"c"*128}
+    monkeypatch.setattr(subject.identity_source,"_receipt",lambda **kwargs:proof)
+
+    class Records:
+        def __init__(self,rows=()):
+            self.rows=list(rows)
+        def find_one(self,query,*,session=None):
+            return next((r for r in self.rows if all(r.get(k)==v
+                         for k,v in query.items())),None)
+
+    intents,events_source=Records(),Records()
+    monkeypatch.setattr(subject.issuance_source,"_collections",
+                        lambda:(intents,events_source))
+    url="/api/hr/founder/agreement-document-preflight/instructions/"+dossier_test.FEI
+    before=client.get(url)
+    assert before.status_code==200,before.text
+    assert before.json()["case"]["checks"]["document_issuance_intent"]=="BLOCKED"
+    assert before.json()["case"]["next_action"]=="REQUEST_SOURCE_BOUND_DOCUMENT_ISSUANCE"
+
+    actor=dossier["principal_id"]
+    current=subject.issuance_source._source_fingerprint(
+        instruction_id=dossier_test.FEI,instruction_revision=1,
+        dossier=dossier,proof=proof)
+    intent={"tenant_id":TENANT,"principal_id":actor,
+            "instruction_id":dossier_test.FEI,"instruction_revision":1,
+            "dossier_id":dossier["dossier_id"],
+            "dossier_revision":dossier["revision"],
+            "intent_id":"FAI-"+"F"*32,
+            "source_fingerprint_sha3_512":current}
+    event={"tenant_id":TENANT,"intent_id":intent["intent_id"],"revision":1,
+           "instruction_id":dossier_test.FEI,
+           "event_type":"DOCUMENT_ISSUANCE_INTENT_ADMITTED",
+           "actor_principal_id":actor,
+           "source_fingerprint_sha3_512":current}
+    intents.rows.append(intent)
+    events_source.rows.append(event)
+    after=client.get(url)
+    assert after.status_code==200,after.text
+    assert after.json()["case"]["checks"]["document_issuance_intent"]=="VERIFIED"
+    assert after.json()["case"]["next_action"]=="EXECUTE_PROTECTED_DOCUMENT_ISSUANCE_WORKER"
+    assert after.json()["case"]["document_generation_admitted"] is False
+    events_source.rows[0]["source_fingerprint_sha3_512"]="0"*128
+    assert client.get(url).status_code==409
+
+
 # ARTIFACT: tests/unit/test_hr23_document_preflight_http.py
 # VERSION: v1.1.0-HR23-INDEPENDENT-IDENTITY-GATE-CERT
 # AUTHORITY BOUNDARY: Read-only prerequisites, not identity or contract.
