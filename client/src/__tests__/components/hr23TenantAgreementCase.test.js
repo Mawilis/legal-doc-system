@@ -1,3 +1,20 @@
+/**
+ * TITLE: WILSY OS HR23 Tenant Agreement People UX Certification
+ * VERSION: v1.1.0-TENANT-PREPARATION-UX-CERT
+ * AUTHORITY: Client-only source/authority contract regressions.
+ * EPITOME: Prevent tenant, candidate, role and signing drift in People Offers.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr23TenantAgreementCase.test.js
+ * COLLABORATION / OWNERSHIP: HrTenantAgreementCase, HrDashboard,
+ * AgreementExecutionStages and HR23 exact-head client CI.
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.1.0-TENANT-PREPARATION-UX-CERT checks source-gated
+ * preparation with EOS readback and no invented contract or employee state.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No live tenant profiles or credentials.
+ * TENANT BOUNDARY: Exact authenticated tenant and offer identities required.
+ * AUTHORITY BOUNDARY: No Founder privilege is transferred to customer HR.
+ * FINANCIAL AUTHORITY BOUNDARY: No Finance decisions or monetary execution.
+ */
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -51,3 +68,12 @@ describe('HR23 tenant agreement case in People Offers',()=>{
     expect(stages).toContain('WebkitTextFillColor');
   });
 });
+/*
+ * ARTIFACT: client/src/__tests__/components/hr23TenantAgreementCase.test.js
+ * VERSION: v1.1.0-TENANT-PREPARATION-UX-CERT
+ * AUTHORITY BOUNDARY: Source assertion, no live employment command.
+ * TENANT POSTURE: Non-Founder case and exact tenant reference preservation.
+ * FAIL-CLOSED POSTURE: No UI success without source-verified receipt contract.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
