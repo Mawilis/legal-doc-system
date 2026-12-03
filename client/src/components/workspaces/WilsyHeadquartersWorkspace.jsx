@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK
- * CHANGELOG: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK mounts the same My Work source editor prefiltered to CRM, with a stable Headquarters deep link and no legacy CRM tenant fallback.
+ * VERSION: v4.29.1-CRM-FULL-WIDTH-CANVAS
+ * CHANGELOG: v4.29.1-CRM-FULL-WIDTH-CANVAS ensures source-filtered CRM My Work receives the full application canvas, preventing a clipped nested workspace.
+ * HISTORICAL CHANGELOG: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK mounts the same My Work source editor prefiltered to CRM, with a stable Headquarters deep link and no legacy CRM tenant fallback.
  * HISTORICAL CHANGELOG: v4.28.1-EXPLICIT-SOURCE-ROUTE-DENY requires exact Intelligence section rather than implicit ternary default when mounting its source owner.
  * HISTORICAL CHANGELOG: v4.28.0-HEADQUARTERS-WORK-INTELLIGENCE adds real source-owned work distribution and overdue actionable handoff to reporting rail while preserving unavailable company reporting truth.
  * HISTORICAL CHANGELOG: v4.27.2-HEADQUARTERS-EXECUTABLE-QUICK-ACTIONS adds source-native Sales, POS and Intelligence actions to compact Headquarters shortcuts without inventing module work.
@@ -1172,7 +1173,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
         <div className={applicationOwnsCanvas ? "hq-content hq-content--people-owned" : "hq-content"}>
           {!desktopNavigationOpen && <button type="button" className="hq-navigation-open" aria-label="Open Headquarters navigation" aria-expanded="false" onClick={() => setDesktopNavigationOpen(true)}><Menu size={15}/> Show navigation</button>}
 
-          <div className={showMyWork ? 'hq-subworkspace hq-my-work-owned' : peopleOwnsCanvas ? 'hq-subworkspace hq-people-owned' : section === 'overview' ? '' : 'hq-subworkspace'}>
+          <div className={(showMyWork || section === 'crm') ? 'hq-subworkspace hq-my-work-owned' : peopleOwnsCanvas ? 'hq-subworkspace hq-people-owned' : section === 'overview' ? '' : 'hq-subworkspace'}>
           {showMyWork ? (
             <MyWorkWorkspace focusWorkItem={myWorkFocusItem} />
           ) : section === 'overview' && calendarOpen ? (
@@ -1993,7 +1994,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK
+ * VERSION: v4.29.1-CRM-FULL-WIDTH-CANVAS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
