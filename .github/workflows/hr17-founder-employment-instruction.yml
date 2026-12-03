@@ -1,12 +1,12 @@
 # TITLE: WILSY HR17 Founder Employment Instruction Certification
-# VERSION: v1.10.0-HR23-GOVERNED-TERMS-PDF-CERT
+# VERSION: v1.11.0-HR23-ISSUANCE-INTENT-CERT
 # AUTHORITY: Exact-head synthetic HTTP certification, no live employee creation.
 # EPITOME: Verify source-approved Founder preparation transaction and audit.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr17-founder-employment-instruction.yml
 # COLLABORATION / OWNERSHIP: HR17 router and Founder People workspace.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.10.0-HR23-GOVERNED-TERMS-PDF-CERT certifies all 19 contract terms exclusively against approved HR, employer, working conditions, Finance, Legal and identity records and renders unexecuted PDFs.\n# HISTORICAL CHANGELOG: v1.9.0-HR23-EXTERNAL-IDENTITY-RECEIPT-HTTP-CERT certifies independently IAM-admitted HR Director receipt registration, protected subject binding, revoked issuer readback and exact FEI identity projection.\n# HISTORICAL CHANGELOG: v1.8.0-HR23-DOCUMENT-IDENTITY-SOURCE-CERT adds issuer-signed cryptographic subject identity verification and includes document preflight/identity tests under exact-head Python CI.\n# HISTORICAL CHANGELOG: v1.7.0-HR23-DOCUMENT-SOURCE-PREFLIGHT-CERT adds source-gated PDF execution readiness, tamper and missing identity refusal under exact Owner IAM.
-# HISTORICAL CHANGELOG: v1.10.0-HR23-GOVERNED-TERMS-PDF-CERT certifies deterministic approved legal template PDF draft generation, source merge denial and versioned SSE-KMS Object Lock custody with exact readback.\n# HISTORICAL CHANGELOG: v1.6.0-HR23-LEGAL-WORKSPACE-DECISION-CERT certifies legal counsel workflow, exact template review work identity, source readback and approved/rejected decision in My Work.\n# HISTORICAL CHANGELOG: v1.5.0-HR23-INDEPENDENT-LEGAL-TEMPLATE-CERT compiles independently authorized Legal template source and exercises maker-checker, token schema, exact Founder readback and no executed agreement claims.\n# HISTORICAL CHANGELOG: v1.4.0-HR23-ATOMIC-FINANCE-RESERVATION-CERT certifies real allocation/FTE CAS, replay, cancellation-only release and protected Finance authority.\n# HISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-DOSSIER-MY-WORK-CERT certifies HR23 compensation review and exact My Work source, UI action and source revision custody.\n# HISTORICAL CHANGELOG: v1.2.0-HR23-AGREEMENT-DOSSIER-CERT certifies exact-head agreement drafting, immutable audit, revision CAS and negative authorization without signing or employment admission.\n# HISTORICAL CHANGELOG: v1.1.0-HR17-STRICT-TRANSPORT-CERT includes transport source changes and actual Axios interceptor contract regression in HR17 exact-head CI.
+# CHANGELOG: v1.11.0-HR23-ISSUANCE-INTENT-CERT certifies all 19 contract terms exclusively against approved HR, employer, working conditions, Finance, Legal and identity records and renders unexecuted PDFs.\n# HISTORICAL CHANGELOG: v1.9.0-HR23-EXTERNAL-IDENTITY-RECEIPT-HTTP-CERT certifies independently IAM-admitted HR Director receipt registration, protected subject binding, revoked issuer readback and exact FEI identity projection.\n# HISTORICAL CHANGELOG: v1.8.0-HR23-DOCUMENT-IDENTITY-SOURCE-CERT adds issuer-signed cryptographic subject identity verification and includes document preflight/identity tests under exact-head Python CI.\n# HISTORICAL CHANGELOG: v1.7.0-HR23-DOCUMENT-SOURCE-PREFLIGHT-CERT adds source-gated PDF execution readiness, tamper and missing identity refusal under exact Owner IAM.
+# HISTORICAL CHANGELOG: v1.11.0-HR23-ISSUANCE-INTENT-CERT certifies deterministic approved legal template PDF draft generation, source merge denial and versioned SSE-KMS Object Lock custody with exact readback.\n# HISTORICAL CHANGELOG: v1.6.0-HR23-LEGAL-WORKSPACE-DECISION-CERT certifies legal counsel workflow, exact template review work identity, source readback and approved/rejected decision in My Work.\n# HISTORICAL CHANGELOG: v1.5.0-HR23-INDEPENDENT-LEGAL-TEMPLATE-CERT compiles independently authorized Legal template source and exercises maker-checker, token schema, exact Founder readback and no executed agreement claims.\n# HISTORICAL CHANGELOG: v1.4.0-HR23-ATOMIC-FINANCE-RESERVATION-CERT certifies real allocation/FTE CAS, replay, cancellation-only release and protected Finance authority.\n# HISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-DOSSIER-MY-WORK-CERT certifies HR23 compensation review and exact My Work source, UI action and source revision custody.\n# HISTORICAL CHANGELOG: v1.2.0-HR23-AGREEMENT-DOSSIER-CERT certifies exact-head agreement drafting, immutable audit, revision CAS and negative authorization without signing or employment admission.\n# HISTORICAL CHANGELOG: v1.1.0-HR17-STRICT-TRANSPORT-CERT includes transport source changes and actual Axios interceptor contract regression in HR17 exact-head CI.
 # HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CERT adds HTTP and source checks.
 # COMPLIANCE: AGENTS.md; POPIA section 19.
 # SECURITY / PRIVACY POSTURE: Synthetic data only, no secrets.
@@ -23,6 +23,8 @@ on:
       - "tools/eos/api/founder_agreement_reservation_router.py"
       - "tools/eos/api/founder_employment_legal_template_router.py"
       - "tools/eos/api/founder_agreement_document_preflight_router.py"
+      - "tools/eos/api/founder_agreement_document_issuance_router.py"
+      - "tests/unit/test_hr23_agreement_document_issuance_http.py"
       - "tests/unit/test_hr23_document_preflight_http.py"
       - "tools/eos/saas/hr/employment_agreement_pdf_composer.py"
       - "tools/eos/saas/hr/employment_agreement_source_bindings.py"
@@ -77,6 +79,8 @@ jobs:
           python -m py_compile tools/eos/api/founder_agreement_reservation_router.py
           python -m py_compile tools/eos/api/founder_employment_legal_template_router.py
           python -m py_compile tools/eos/api/founder_agreement_document_preflight_router.py
+          python -m py_compile tools/eos/api/founder_agreement_document_issuance_router.py
+          python -m py_compile tests/unit/test_hr23_agreement_document_issuance_http.py
           python -m py_compile tests/unit/test_hr23_document_preflight_http.py
           python -m py_compile tools/eos/saas/hr/employment_agreement_pdf_composer.py
           python -m py_compile tools/eos/saas/hr/employment_agreement_source_bindings.py
@@ -96,7 +100,7 @@ jobs:
           python -m py_compile tests/unit/test_hr17_founder_employment_instruction_http.py
           python -m py_compile tools/eos/api/server.py
       - name: Certify exact-head governed transaction
-        run: timeout 150s env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -vv -s tests/unit/test_hr17_founder_employment_instruction_http.py tests/unit/test_hr23_founder_agreement_dossier_http.py tests/unit/test_hr23_founder_agreement_reservation_http.py tests/unit/test_hr23_founder_legal_template_http.py tests/unit/test_hr23_employment_agreement_pdf_composer.py tests/unit/test_hr23_employment_agreement_source_bindings.py tests/unit/test_hr23_agreement_s3_draft_custody.py tests/unit/test_hr23_founder_employee_identity_attestation.py tests/unit/test_hr23_founder_employee_identity_source_http.py tests/unit/test_hr23_document_preflight_http.py tests/unit/test_unified_my_work_projection.py tests/unit/test_hr16_founder_appointment_link_http.py
+        run: timeout 150s env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -vv -s tests/unit/test_hr17_founder_employment_instruction_http.py tests/unit/test_hr23_founder_agreement_dossier_http.py tests/unit/test_hr23_founder_agreement_reservation_http.py tests/unit/test_hr23_founder_legal_template_http.py tests/unit/test_hr23_employment_agreement_pdf_composer.py tests/unit/test_hr23_employment_agreement_source_bindings.py tests/unit/test_hr23_agreement_s3_draft_custody.py tests/unit/test_hr23_founder_employee_identity_attestation.py tests/unit/test_hr23_founder_employee_identity_source_http.py tests/unit/test_hr23_document_preflight_http.py tests/unit/test_hr23_agreement_document_issuance_http.py tests/unit/test_unified_my_work_projection.py tests/unit/test_hr16_founder_appointment_link_http.py
 
   founder-employment-client:
     runs-on: ubuntu-latest
@@ -116,7 +120,7 @@ jobs:
       - run: npm run build
 
 # ARTIFACT: .github/workflows/hr17-founder-employment-instruction.yml
-# VERSION: v1.10.0-HR23-GOVERNED-TERMS-PDF-CERT
+# VERSION: v1.11.0-HR23-ISSUANCE-INTENT-CERT
 # AUTHORITY BOUNDARY: Tests never grant employee status or identity.
 # TENANT POSTURE: Current exact WILSY source-bound Founder only.
 # FAIL-CLOSED POSTURE: Any compile or test failure blocks merge.
