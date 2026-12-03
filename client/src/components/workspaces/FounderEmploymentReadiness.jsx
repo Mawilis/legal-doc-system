@@ -33,6 +33,7 @@
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import api from '../../services/api.js';
+import FounderAgreementExecutionDesk from './FounderAgreementExecutionDesk.jsx';
 import {useLocation} from 'react-router-dom';
 
 const TENANT='WILSYTENANT-4CD2FZ4O';
@@ -1523,7 +1524,12 @@ export default function FounderEmploymentReadiness({
             <span className="founderEmployment__statusAttention"> Signed agreement and identity-bound acceptance</span>
             <span className="founderEmployment__statusNeutral"> before employee admission.</span>
           </p>}
-          {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&<div className="founderEmployment__executionNext" role="region" aria-label="Next required agreement execution action">
+          {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&
+            <FounderAgreementExecutionDesk key={existingInstruction.instruction_id+':'+existingInstruction.revision}
+              instruction={existingInstruction} scopeKey={scope}/>}
+          {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&<details className="founderEmployment__receiptAudit">
+            <summary>Advanced EOS verification and case history</summary>
+            <div className="founderEmployment__executionNext" role="region" aria-label="Advanced agreement source verification">
             <strong>Agreement execution is still blocked — preparation is not a signed contract.</strong>
             <p>EOS verified instruction <code>{existingInstruction.instruction_id}</code>, revision {existingInstruction.revision??1}. The current HR17 service records preparation and history only; it does not issue an agreement for signing or verify acceptance. The intended start remains {existingInstruction.intended_start_date}.</p>
             <ol>
@@ -1610,7 +1616,8 @@ export default function FounderEmploymentReadiness({
                 <p>Employer signing custody and employee identity acceptance: Not independently verified</p>
               </div>}
             {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>Open authorized HR sources</button>}
-          </div>}
+            </div>
+          </details>}
           <details className="founderEmployment__receiptAudit">
             <summary>View EOS instruction and audit evidence</summary>
             <dl>
