@@ -1,0 +1,156 @@
+"""TITLE: WILSY OS Sales Lead Source-Owned Daily Work Emission Certification
+VERSION: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT
+AUTHORITY: Synthetic CRM Lead domain and existing source work service.
+EPITOME: Exact owner and tenant, domain-event provenance, once-only replay,
+         persisted work and source completion coordinates.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_emitter.py
+COLLABORATION / OWNERSHIP: CRM Lead registry and commercial work service.
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT proves no fabricated lead,
+           duplicate, incorrect owner, or unscheduled seller task.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic opaque identities; no customer contact data.
+TENANT BOUNDARY: Exact lead tenant and current owner.
+AUTHORITY BOUNDARY: Unit test expects independent HTTP IAM and entitlement.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from tools.eos.crm.domain.crm_lead import CrmLeadStatus, CrmLeadPriority
+from tools.eos.crm.service.sales_lead_follow_up_emitter import (
+    SOURCE_EVENT, WORK_TYPE, SalesLeadWorkEmissionDenied,
+    emit_sales_lead_follow_up,
+)
+
+NOW = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
+
+
+class LeadRegistry:
+    def __init__(self, row):
+        self.row = row
+        self.calls = []
+
+    def get(self, *, tenant_id, lead_id, session):
+        self.calls.append((tenant_id, lead_id, session))
+        return self.row
+
+
+class Emissions:
+    def __init__(self):
+        self.rows = []
+
+    def find_one(self, query, *, session):
+        return next((row for row in self.rows if all(
+            row.get(k) == v for k, v in query.items()
+        )), None)
+
+    def insert_one(self, row, *, session):
+        self.rows.append(row)
+
+
+class Work:
+    def __init__(self):
+        self.created = []
+        self.stored = {}
+
+    def create(self, **kwargs):
+        self.created.append(kwargs)
+        item = SimpleNamespace(
+            work_item_id="owk_actual-source-record",
+            tenant_id=kwargs["tenant_id"],
+            owner_principal_id=kwargs["principal_id"],
+            source_type=kwargs["source_type"], source_id=kwargs["source_id"],
+            status=SimpleNamespace(value="OPEN"),
+        )
+        self.stored[item.work_item_id] = item
+        return item
+
+    def read_work_item(self, *, tenant_id, work_item_id, session):
+        return self.stored[work_item_id]
+
+
+def setup():
+    lead = SimpleNamespace(
+        tenant_id="tenant-A", lead_id="lead-A", owner_id="worker-A",
+        status=CrmLeadStatus.NEW, priority=CrmLeadPriority.HIGH,
+        due_at=NOW + timedelta(days=1), created_at=NOW - timedelta(hours=1),
+    )
+    return LeadRegistry(lead), Work(), Emissions()
+
+
+def emit(lead, work, emissions, **overrides):
+    params = dict(
+        tenant_id="tenant-A", actor_principal_id="worker-A",
+        lead_id="lead-A", lead_registry=lead, work_service=work,
+        emissions=emissions, session=object(), observed_at=NOW,
+    )
+    params.update(overrides)
+    return emit_sales_lead_follow_up(**params)
+
+
+def test_real_source_lead_emits_one_owner_follow_up_with_durable_lineage():
+    leads, work, emissions = setup()
+    first = emit(leads, work, emissions)
+    assert first["work_type"] == WORK_TYPE
+    assert first["source_event"] == SOURCE_EVENT
+    assert first["work_item_id"] == "owk_actual-source-record"
+    assert first["owner_principal_id"] == "worker-A"
+    assert first["replayed"] is False
+    assert len(emissions.rows) == len(work.created) == 1
+    assert work.created[0]["source_type"] == "CRM_LEAD"
+    assert work.created[0]["source_id"] == "lead-A"
+    assert work.created[0]["principal_id"] == "worker-A"
+    assert work.created[0]["kind"].value == "FOLLOW_UP"
+    again = emit(leads, work, emissions)
+    assert again["replayed"] is True
+    assert again["work_item_id"] == first["work_item_id"]
+    assert len(work.created) == len(emissions.rows) == 1
+
+
+@pytest.mark.parametrize("change,reason", [
+    ({"owner_id": "other-worker"}, "SALES_LEAD_NOT_CURRENT_OWNER"),
+    ({"status": CrmLeadStatus.CONTACTED}, "SALES_LEAD_FOLLOW_UP_NOT_ACTIONABLE"),
+    ({"due_at": None}, "SALES_LEAD_DUE_DATE_REQUIRED"),
+    ({"tenant_id": "foreign-tenant"}, "SALES_LEAD_SOURCE_MISMATCH"),
+    ({"lead_id": "different-lead"}, "SALES_LEAD_SOURCE_MISMATCH"),
+])
+def test_no_synthetic_owner_or_nonactionable_lead_emission(change, reason):
+    leads, work, emissions = setup()
+    for k, v in change.items():
+        setattr(leads.row, k, v)
+    with pytest.raises(SalesLeadWorkEmissionDenied, match=reason):
+        emit(leads, work, emissions)
+    assert work.created == []
+    assert emissions.rows == []
+
+
+def test_replay_detects_source_work_owner_or_coordinate_divergence():
+    leads, work, emissions = setup()
+    emit(leads, work, emissions)
+    work.stored["owk_actual-source-record"].source_id = "another-lead"
+    with pytest.raises(SalesLeadWorkEmissionDenied,
+                       match="SALES_LEAD_WORK_SOURCE_DIVERGED"):
+        emit(leads, work, emissions)
+    assert len(work.created) == 1
+
+
+def test_actor_can_never_select_another_principal():
+    leads, work, emissions = setup()
+    with pytest.raises(SalesLeadWorkEmissionDenied,
+                       match="SALES_LEAD_NOT_CURRENT_OWNER"):
+        emit(leads, work, emissions, actor_principal_id="other-worker")
+    assert emissions.rows == []
+
+
+# ARTIFACT: tests/unit/test_sales_lead_follow_up_emitter.py
+# VERSION: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT
+# AUTHORITY BOUNDARY: Synthetic test; not real authenticated production task.
+# TENANT POSTURE: Exact source owner, lead and tenant.
+# FAIL-CLOSED POSTURE: No source, consent assumptions, guessed actor or task.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
