@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work Registry
-VERSION: v1.2.0-INDEXED-CREATOR-QUEUE
+VERSION: v1.3.0-P0-ATOMIC-MODULE-OWNER-CAS
 AUTHORITY: Tenant module work repository; caller independently enforces IAM.
 EPITOME: Majority-transaction tenant registry, idempotency and principal-owned
 completion until approved assignment edges are implemented.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, module HTTP router,
 My Work source projection, module work domain, tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.0-INDEXED-CREATOR-QUEUE adds a source-owned indexed creator/status read before limit to prevent cross-principal queue starvation; no delegation or grant.
+CHANGELOG: v1.3.0-P0-ATOMIC-MODULE-OWNER-CAS adds durable source owner/assignment revision, owner-backed completion and same-transaction CAS transfer; requires independent IAM and lineage adapter.
+HISTORICAL CHANGELOG: v1.2.0-INDEXED-CREATOR-QUEUE adds a source-owned indexed creator/status read before limit to prevent cross-principal queue starvation; no delegation or grant.
 HISTORICAL CHANGELOG: v1.1.0-ACTOR-BOUND-COMPLETION blocks one tenant worker from
 completing another worker's item and repeats actor binding in Mongo CAS.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import replace
+from datetime import timezone
 from typing import Any
 
 from pymongo import ASCENDING
@@ -39,6 +41,7 @@ IDENTITY_INDEX = "module_work_tenant_identity_unique"
 IDEMPOTENCY_INDEX = "module_work_tenant_idempotency_unique"
 QUEUE_INDEX = "module_work_tenant_status_due"
 PRINCIPAL_QUEUE_INDEX = "module_work_tenant_creator_status_due"
+OWNER_QUEUE_INDEX = "module_work_tenant_owner_status_due"
 
 
 class ModuleWorkRegistryError(RuntimeError):
@@ -110,6 +113,11 @@ def ensure_indexes(collection: Any) -> None:
              ("status", ASCENDING), ("due_at", ASCENDING), ("created_at", ASCENDING)],
             name=PRINCIPAL_QUEUE_INDEX,
         )
+        target.create_index(
+            [("tenant_id", ASCENDING), ("owner_principal_id", ASCENDING),
+             ("status", ASCENDING), ("due_at", ASCENDING), ("created_at", ASCENDING)],
+            name=OWNER_QUEUE_INDEX,
+        )
     except PyMongoError as error:
         raise ModuleWorkRegistryError("MODULE_WORK_INDEX_UNAVAILABLE") from error
 
@@ -140,6 +148,8 @@ class TenantModuleWorkRegistry:
                 return _hydrate(existing)
             document = item.to_dict()
             document.update({
+                "owner_principal_id": item.created_by_principal_id,
+                "assignment_revision": 0,
                 "idempotency_key": key,
                 "command_fingerprint": fingerprint,
             })
@@ -204,8 +214,23 @@ class TenantModuleWorkRegistry:
         identity = _exact(work_item_id, "MODULE_WORK_ID_INVALID")
         actor = _exact(principal_id, "MODULE_WORK_ACTOR_REQUIRED")
         caller_session = _session(session)
-        current = self.get(tenant_id=tenant, work_item_id=identity, session=caller_session)
-        if current.created_by_principal_id != actor:
+        try:
+            persisted = self._collection.find_one(
+                {"tenant_id": tenant, "work_item_id": identity},
+                session=caller_session,
+            )
+        except PyMongoError as error:
+            raise ModuleWorkRegistryError("MODULE_WORK_PERSISTENCE_UNAVAILABLE") from error
+        if persisted is None:
+            raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
+        current = _hydrate(persisted)
+        assigned_revision = persisted.get("assignment_revision", 0)
+        if type(assigned_revision) is not int or assigned_revision < 0:
+            raise ModuleWorkRegistryError("MODULE_WORK_ASSIGNMENT_REVISION_CORRUPT")
+        owner = persisted.get(
+            "owner_principal_id", current.created_by_principal_id
+        )
+        if not isinstance(owner, str) or owner != actor:
             raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
         if current.status is ModuleWorkStatus.COMPLETED:
             if current.completion_note == completion_note:
@@ -220,7 +245,8 @@ class TenantModuleWorkRegistry:
         try:
             result = self._collection.update_one(
                 {"tenant_id": tenant, "work_item_id": identity,
-                 "created_by_principal_id": actor, "status": current.status.value},
+                 "status": current.status.value,
+                 "owner_principal_id": actor, "assignment_revision": assigned_revision},
                 {"$set": updated.to_dict()}, session=caller_session,
             )
         except PyMongoError as error:
@@ -228,6 +254,68 @@ class TenantModuleWorkRegistry:
         if getattr(result, "matched_count", 0) != 1:
             raise ModuleWorkRegistryConflict("MODULE_WORK_CONCURRENT_TRANSITION")
         return updated
+
+    def transfer_owner(
+        self, *, tenant_id: str, work_item_id: str,
+        expected_owner_principal_id: str, expected_revision: int,
+        recipient_principal_id: str | None, now: Any, session: Any,
+    ) -> TenantModuleWorkItem:
+        """Compare-and-set current source owner and assignment revision.
+
+        An independently authorized service must write source lineage in the
+        SAME Mongo transaction. This primitive grants no IAM or delegation.
+        """
+        tenant = _exact(tenant_id, "MODULE_WORK_TENANT_INVALID")
+        identity = _exact(work_item_id, "MODULE_WORK_ID_INVALID")
+        expected_owner = _exact(expected_owner_principal_id, "MODULE_WORK_OWNER_INVALID")
+        tx = _session(session)
+        if (type(expected_revision) is not int or expected_revision < 0
+                or not hasattr(now, "tzinfo") or now.tzinfo is None
+                or now.utcoffset() is None):
+            raise ModuleWorkRegistryError("MODULE_WORK_ASSIGNMENT_INPUT_INVALID")
+        if recipient_principal_id is not None:
+            _exact(recipient_principal_id, "MODULE_WORK_RECIPIENT_INVALID")
+        try:
+            row = self._collection.find_one(
+                {"tenant_id": tenant, "work_item_id": identity}, session=tx,
+            )
+            if row is None:
+                raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
+            current = _hydrate(row)
+            if current.status not in (
+                ModuleWorkStatus.OPEN, ModuleWorkStatus.IN_PROGRESS,
+                ModuleWorkStatus.BLOCKED,
+            ):
+                raise ModuleWorkRegistryConflict("MODULE_WORK_NOT_ACTIONABLE")
+            owner = row.get("owner_principal_id", current.created_by_principal_id)
+            revision = row.get("assignment_revision", 0)
+            if (owner != expected_owner or revision != expected_revision
+                    or not isinstance(revision, int)):
+                raise ModuleWorkRegistryConflict("MODULE_WORK_STALE_ASSIGNMENT")
+            cas = {"tenant_id": tenant, "work_item_id": identity,
+                   "status": current.status.value, "updated_at": current.updated_at.isoformat()}
+            if "owner_principal_id" in row:
+                cas["owner_principal_id"] = expected_owner
+            else:
+                cas["owner_principal_id"] = {"$exists": False}
+            if "assignment_revision" in row:
+                cas["assignment_revision"] = expected_revision
+            else:
+                cas["assignment_revision"] = {"$exists": False}
+            updated = self._collection.update_one(
+                cas, {"$set": {
+                    "owner_principal_id": recipient_principal_id,
+                    "assignment_revision": expected_revision + 1,
+                    "updated_at": now.astimezone(timezone.utc).isoformat(),
+                }}, session=tx,
+            )
+            if updated.matched_count != 1:
+                raise ModuleWorkRegistryConflict("MODULE_WORK_CONCURRENT_ASSIGNMENT")
+            return replace(current, updated_at=now.astimezone(timezone.utc))
+        except (ModuleWorkRegistryNotFound, ModuleWorkRegistryConflict, ModuleWorkRegistryError):
+            raise
+        except PyMongoError as error:
+            raise ModuleWorkRegistryError("MODULE_WORK_PERSISTENCE_UNAVAILABLE") from error
 
     def daily_queue_for_principal(
         self, *, tenant_id: str, principal_id: str, now: Any,
@@ -246,7 +334,12 @@ class TenantModuleWorkRegistry:
             raise ModuleWorkRegistryError("MODULE_WORK_LIMIT_INVALID")
         try:
             rows = self._collection.find(
-                {"tenant_id": tenant, "created_by_principal_id": principal,
+                {"tenant_id": tenant,
+                 "$or": [
+                     {"owner_principal_id": principal},
+                     {"owner_principal_id": {"$exists": False},
+                      "created_by_principal_id": principal},
+                 ],
                  "status": {"$in": [
                      ModuleWorkStatus.OPEN.value,
                      ModuleWorkStatus.IN_PROGRESS.value,
@@ -255,8 +348,7 @@ class TenantModuleWorkRegistry:
                 session=tx,
             ).sort([("due_at", ASCENDING), ("created_at", ASCENDING)]).limit(limit)
             items = tuple(_hydrate(row) for row in rows)
-            if any(item.tenant_id != tenant
-                   or item.created_by_principal_id != principal for item in items):
+            if any(item.tenant_id != tenant for item in items):
                 raise ModuleWorkRegistryError("MODULE_WORK_PRINCIPAL_SOURCE_INVALID")
             return build_daily_queue(items, tenant_id=tenant, now=now)
         except PyMongoError as error:
@@ -277,7 +369,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_work_registry.py
-# VERSION: v1.2.0-INDEXED-CREATOR-QUEUE
+# VERSION: v1.3.0-P0-ATOMIC-MODULE-OWNER-CAS
 # AUTHORITY BOUNDARY: Existing IAM + principal ownership; no delegation.
 # TENANT POSTURE: Exact tenant and creator CAS for completion.
 # FAIL-CLOSED POSTURE: Non-owner denied even on completed-item replay.
