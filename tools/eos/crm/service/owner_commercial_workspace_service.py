@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace Service
-VERSION: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE
+VERSION: v1.9.0-P0-CRM-OWNER-BOUND-COMPLETION
 AUTHORITY: WILSY OS Python EOS CRM source service.
 EPITOME: Enforce independent customer CRM Core or exact WILSY company-owner authority for tenant-exact work
          reads, creation, completion and canonical work-detail readback.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/se
 COLLABORATION / OWNERSHIP: CRM source domain, owner work registry and
          authenticated owner commercial workspace router.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE exposes a separately entitled CRM source-owned personal queue; exact owner filtering is completed in its indexed registry before any limit, without changing tenant inventory or completion authority.
+CHANGELOG: v1.9.0-P0-CRM-OWNER-BOUND-COMPLETION restricts CRM source completion to the authenticated current task owner under the same caller-owned transaction and independently active entitlement. Different same-tenant principal cannot complete a task, including terminal replay.
+HISTORICAL CHANGELOG: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE exposes a separately entitled CRM source-owned personal queue; exact owner filtering is completed in its indexed registry before any limit, without changing tenant inventory or completion authority.
 HISTORICAL CHANGELOG: v1.7.0-DIRECT-SAVED-DRAFT-CREATION preserves deterministic
            create replay while admitting a direct DRAFT initial status;
            source task becomes active only on explicit audited transition.
@@ -274,10 +275,29 @@ class OwnerCommercialWorkspaceService:
         )
 
     def complete(
-        self, *, tenant_id: str, work_item_id: str, completion_note: str,
-        now: datetime, session: Any,
+        self, *, tenant_id: str, work_item_id: str, principal_id: str,
+        completion_note: str, now: datetime, session: Any,
     ) -> OwnerCommercialWorkItem:
+        """Complete only an exact authenticated principal's CRM source work.
+
+        HTTP must first authenticate and independently authorize complete IAM.
+        This service checks current CRM entitlement and the durable source
+        owner under the *same caller-owned Mongo transaction*. CRM does not
+        yet support task-owner reassignment; no historical ownership is
+        inferred and no operator may complete another worker's task.
+        """
+        if (not isinstance(principal_id, str) or not principal_id
+                or principal_id != principal_id.strip()):
+            raise OwnerCommercialWorkspaceError("OWNER_WORK_ACTOR_REQUIRED")
         self._require_entitlement(tenant_id, session)
+        current = self._registry.get(
+            tenant_id=tenant_id, work_item_id=work_item_id, session=session,
+        )
+        if current.owner_principal_id != principal_id:
+            from tools.eos.crm.persistence.owner_commercial_work_registry import (
+                OwnerWorkRegistryNotFound,
+            )
+            raise OwnerWorkRegistryNotFound("OWNER_WORK_NOT_FOUND")
         return self._registry.complete(
             tenant_id=tenant_id, work_item_id=work_item_id,
             completion_note=completion_note, now=now, session=session,
@@ -313,7 +333,7 @@ class OwnerCommercialWorkspaceService:
 __all__ = ["OwnerCommercialWorkspaceError", "OwnerCommercialWorkspaceService"]
 
 # ARTIFACT: tools/eos/crm/service/owner_commercial_workspace_service.py
-# VERSION: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE
+# VERSION: v1.9.0-P0-CRM-OWNER-BOUND-COMPLETION
 # AUTHORITY BOUNDARY: Existing CRM HTTP IAM, entitlement and tenant-owned registry.
 # TENANT POSTURE: Exact tenant lookup; foreign record existence is not disclosed.
 # FAIL-CLOSED POSTURE: Denied, unavailable and absent source records remain explicit.
