@@ -1,0 +1,190 @@
+"""TITLE: WILSY OS Effective-Dated Employee Position Evidence Certification
+VERSION: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT
+AUTHORITY: Synthetic read-only HR and verified identity binding source contract.
+EPITOME: Proves exact tenant/principal/employee and approved dated HR
+         position; no claim of actual employee admission or issued identity link.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_employee_position_currentness_gate.py
+COLLABORATION / OWNERSHIP: Employee position currentness source and HR03.
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT verifies
+           status, ambiguity, tenant, effective dates and missing mapping denial.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic opaque ids only.
+TENANT BOUNDARY: Exact tenant on every source call.
+AUTHORITY BOUNDARY: Read-only evidence; never grant IAM or employment.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from copy import deepcopy
+
+import pytest
+
+from tools.eos.workforce.service.employee_position_currentness_gate import (
+    EmployeePositionCurrentnessDenied, require_effective_employee_position,
+    BINDINGS_COLLECTION, ASSIGNMENTS_COLLECTION, STRUCTURE_COLLECTION,
+    EMPLOYEES_COLLECTION,
+)
+
+NOW = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
+
+
+class Cursor(list):
+    def limit(self, count):
+        return Cursor(self[:count])
+
+
+class Collection:
+    def __init__(self, records):
+        self.records = records
+        self.queries = []
+
+    def find(self, query, projection, *, session):
+        assert session is not None
+        self.queries.append(dict(query))
+        return Cursor([
+            deepcopy(row) for row in self.records
+            if all(row.get(k) == v for k, v in query.items())
+        ])
+
+    def find_one(self, query, projection, *, session):
+        assert session is not None
+        self.queries.append(dict(query))
+        return next((deepcopy(row) for row in self.records
+                     if all(row.get(k) == v for k, v in query.items())), None)
+
+
+def sources():
+    return {
+        BINDINGS_COLLECTION: Collection([{
+            "tenant_id": "tenant-a", "principal_id": "worker-a",
+            "employee_id": "employee-a", "status": "VERIFIED",
+            "revision": 1, "effective_from": "2026-12-01",
+            "effective_until": None, "verified_by": "independent-checker",
+            "verification_reference": "governed-identity-link-1",
+        }]),
+        EMPLOYEES_COLLECTION: Collection([{
+            "tenantId": "tenant-a", "employeeId": "employee-a",
+            "isActive": True, "deletedAt": None,
+        }]),
+        ASSIGNMENTS_COLLECTION: Collection([{
+            "tenant_id": "tenant-a", "employee_id": "employee-a",
+            "status": "ACTIVE", "position_id": "position-a",
+            "department_id": "department-a",
+            "effective_from": "2026-12-02", "revision": 2,
+            "decision_id": "governed-decision-1",
+        }]),
+        STRUCTURE_COLLECTION: Collection([{
+            "tenant_id": "tenant-a", "record_id": "position-a",
+            "kind": "POSITION", "status": "APPROVED",
+            "effective_from": "2026-12-01",
+            "department_id": "department-a",
+        }, {
+            "tenant_id": "tenant-a", "record_id": "department-a",
+            "kind": "DEPARTMENT", "status": "APPROVED",
+            "effective_from": "2026-12-01",
+        }]),
+    }
+
+
+def proof(db):
+    return require_effective_employee_position(
+        tenant_id="tenant-a", principal_id="worker-a",
+        database=db, session=object(), observed_at=NOW,
+    )
+
+
+def test_exact_verified_dated_chain_is_read_only_and_scoped():
+    db = sources()
+    outcome = proof(db)
+    assert outcome == {
+        "employee_id": "employee-a", "position_id": "position-a",
+        "department_id": "department-a", "assignment_revision": 2,
+        "binding_revision": 1, "effective_at": "2026-12-04",
+    }
+    assert all(
+        entry.get("tenant_id", entry.get("tenantId")) == "tenant-a"
+        for collection in db.values() for entry in collection.queries
+    )
+    assert db[BINDINGS_COLLECTION].queries[0]["principal_id"] == "worker-a"
+    assert not any(hasattr(collection, "insert_one") for collection in db.values())
+
+
+@pytest.mark.parametrize("collection,field,value", [
+    (BINDINGS_COLLECTION, "status", "PENDING"),
+    (BINDINGS_COLLECTION, "effective_from", "2026-12-10"),
+    (BINDINGS_COLLECTION, "effective_until", "2026-12-04"),
+    (BINDINGS_COLLECTION, "verified_by", "worker-a"),
+    (BINDINGS_COLLECTION, "verification_reference", ""),
+    (BINDINGS_COLLECTION, "revision", 0),
+    (EMPLOYEES_COLLECTION, "isActive", False),
+    (ASSIGNMENTS_COLLECTION, "status", "RELEASED"),
+    (ASSIGNMENTS_COLLECTION, "effective_from", "2026-12-10"),
+    (ASSIGNMENTS_COLLECTION, "decision_id", ""),
+    (STRUCTURE_COLLECTION, "status", "DRAFT"),
+    (STRUCTURE_COLLECTION, "effective_from", "2026-12-10"),
+])
+def test_unapproved_future_released_or_unverified_source_denied(collection, field, value):
+    db = sources()
+    db[collection].records[0][field] = value
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
+def test_missing_binding_and_ambiguous_employee_principal_deny():
+    db = sources()
+    db[BINDINGS_COLLECTION].records.clear()
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[BINDINGS_COLLECTION].records.append(deepcopy(db[BINDINGS_COLLECTION].records[0]))
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
+def test_cross_tenant_identity_and_assignment_cannot_pass():
+    db = sources()
+    db[ASSIGNMENTS_COLLECTION].records[0]["tenant_id"] = "foreign-tenant"
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[BINDINGS_COLLECTION].records[0]["tenant_id"] = "foreign-tenant"
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
+def test_wrong_department_and_missing_approved_position_denied():
+    db = sources()
+    db[STRUCTURE_COLLECTION].records[0]["department_id"] = "other-department"
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[STRUCTURE_COLLECTION].records.pop(0)
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
+def test_invalid_inputs_do_not_query_any_records():
+    db = sources()
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        require_effective_employee_position(
+            tenant_id="tenant-a", principal_id="worker-a",
+            database=db, session=None, observed_at=NOW,
+        )
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        require_effective_employee_position(
+            tenant_id="tenant-a", principal_id="worker-a",
+            database=db, session=object(),
+            observed_at=datetime(2026, 12, 4),
+        )
+    assert all(not entry.queries for entry in db.values())
+
+
+# ARTIFACT: tests/unit/test_employee_position_currentness_gate.py
+# VERSION: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT
+# AUTHORITY BOUNDARY: Synthetic source checks, not HR employee admission.
+# TENANT POSTURE: Exact principal, employee and source tenant.
+# FAIL-CLOSED POSTURE: Absent/future/released/ambiguous/unverified deny.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
