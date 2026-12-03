@@ -244,6 +244,7 @@ import OrganizationLifecycleWorkspace from './OrganizationLifecycleWorkspace.jsx
 import BusinessActivityContextWorkspace from './BusinessActivityContextWorkspace.jsx';
 import OrganizationAssignmentWorkspace from './OrganizationAssignmentWorkspace.jsx';
 import HrOnboardingPreparationWorkspace from './HrOnboardingPreparationWorkspace.jsx';
+import HrTenantAgreementCase from './HrTenantAgreementCase.jsx';
 import HrInterviewOperationsWorkspace from './HrInterviewOperationsWorkspace.jsx';
 import HrCalendarConnectionEnrollment from './HrCalendarConnectionEnrollment.jsx';
 import HrCandidateActivityTimeline from './HrCandidateActivityTimeline.jsx';
@@ -7037,6 +7038,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 className="min-h-10 rounded-lg bg-[#173c70] px-3 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-55">{actionLabel}</button>}
                             </div>
                           </div>
+                          <HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}/>
                           <details className="group mt-3 w-full rounded-lg border border-[#b8cbe0] bg-[#f8fafc]">
                                 <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-xs font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                                   Lifecycle and evidence <span className="ml-1 group-open:hidden" aria-hidden="true">▾</span><span className="ml-1 hidden group-open:inline" aria-hidden="true">▴</span>
