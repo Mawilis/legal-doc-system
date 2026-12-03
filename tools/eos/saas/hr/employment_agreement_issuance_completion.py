@@ -1,8 +1,17 @@
-"""HR23 immutable completion for an unsigned, source-bound agreement draft.
-
-Internal worker service only. It has no HTTP admission path. The trusted
-worker must independently compose approved sources and verify S3 bytes before
-calling this function. A verified *draft* is never a signed agreement.
+"""TITLE: WILSY OS HR23 Verified Unsigned Draft Completion
+VERSION: v1.0.1-SOVEREIGN-AUDIT
+AUTHORITY: EOS internal worker with separately enforced institutional authority
+EPITOME: Finalize a source-bound draft only after independently verified protected custody.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/employment_agreement_issuance_completion.py
+COLLABORATION / OWNERSHIP: Internal HR23 worker, approved source binder and immutable event persistence.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.0.1-SOVEREIGN-AUDIT supplies mandatory sovereign source metadata
+without changing institutional execution semantics or synthetic test assertions.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No employee personal data or signed-document claim.
+TENANT BOUNDARY: Exact tenant and agreement source references; no cross-tenant grants.
+AUTHORITY BOUNDARY: Unsigned draft/lease evidence is not an employee signature.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -164,3 +173,11 @@ def finalize_verified_draft(
 
 
 __all__ = ["VERIFIED", "finalize_verified_draft"]
+
+# ARTIFACT: tools/eos/saas/hr/employment_agreement_issuance_completion.py
+# VERSION: v1.0.1-SOVEREIGN-AUDIT
+# AUTHORITY BOUNDARY: Worker/test evidence cannot sign or admit an employee.
+# TENANT POSTURE: Exact authorized tenant/source only.
+# FAIL-CLOSED POSTURE: Stale source, missing custody or invalid lease denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
