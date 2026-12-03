@@ -1,20 +1,22 @@
 """TITLE: WILSY OS Source-Owned Work Assignment Execution Currentness
-VERSION: v1.0.0-P0-SOURCE-OWNED-WORK-AUTHORITY-CONTRACT
+VERSION: v1.1.0-P0-CANONICAL-IAM-EVIDENCE-BINDING
 AUTHORITY: EOS canonical work owners and the existing tenant IAM service.
 EPITOME: Pure fail-closed conjunction of a source-owned work assignment,
-source-verified record identity, and same-instant effective IAM authority.
+source-verified record identity, and same-instant canonical EOS authorization evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workspaces/domain/source_owned_work_authority.py
 COLLABORATION / OWNERSHIP: Legal assignment/currentness; HR organization edge;
 Operations/Intelligence module work; CRM source work; authenticated My Work.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-P0-SOURCE-OWNED-WORK-AUTHORITY-CONTRACT introduces a
+CHANGELOG: v1.1.0-P0-CANONICAL-IAM-EVIDENCE-BINDING additionally binds source work subject fingerprints to EOS canonical TenantAuthorizationDecisionEvidence, exact permission, and command evaluation time, rejecting fabricated all-true flag-only witnesses.
+HISTORICAL CHANGELOG: v1.0.0-P0-SOURCE-OWNED-WORK-AUTHORITY-CONTRACT introduces a
 non-persisting, source-neutral guard. It never creates an assignment, permission
 grant, delegation command, employee relationship, or cross-module work ledger.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Opaque exact identifiers only; deny missing evidence.
 TENANT BOUNDARY: Every source, assignment and IAM witness must match scope.
 AUTHORITY BOUNDARY: Actual adapters must read current canonical source and IAM
-inside their authorized execution transaction. A caller cannot use this guard as
+inside their authorized execution transaction. The evidence value is not an
+issuer credential: a caller cannot use this guard as
 a substitute for IAM admission or assignment lineage validation.
 TRANSACTION BOUNDARY: Pure/read-only; caller owns transactional source snapshots.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
@@ -26,7 +28,11 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Final
 
-VERSION: Final[str] = "v1.0.0-P0-SOURCE-OWNED-WORK-AUTHORITY-CONTRACT"
+from tools.eos.auth.tenant_authorization_decision_evidence import (
+    TenantAuthorizationDecisionEvidence,
+)
+
+VERSION: Final[str] = "v1.1.0-P0-CANONICAL-IAM-EVIDENCE-BINDING"
 _OWNERS: Final[frozenset[str]] = frozenset({"LEGAL", "HR", "CRM", "OPERATIONS", "INTELLIGENCE"})
 _FORBIDDEN_TENANTS: Final[frozenset[str]] = frozenset({
     "MASTER", "GLOBAL_ROOT", "WILSY_ROOT", "WILSY_MASTER",
@@ -84,6 +90,8 @@ class SourceWorkAssignment:
     assignment_id: str
     assignee_principal_id: str
     source_revision: int
+    authorization_subject_reference: str
+    authorization_subject_fingerprint: str
     effective_from: datetime
     effective_until: datetime | None
     status: WorkAssignmentStatus
@@ -98,6 +106,11 @@ class SourceWorkAssignment:
         _identifier(self.assignee_principal_id, "WORK_ASSIGNEE_INVALID")
         if type(self.source_revision) is not int or self.source_revision < 1:
             raise WorkAuthorityError("WORK_ASSIGNMENT_REVISION_INVALID")
+        _identifier(self.authorization_subject_reference, "WORK_SUBJECT_REFERENCE_INVALID")
+        fingerprint = self.authorization_subject_fingerprint
+        if (not isinstance(fingerprint, str) or len(fingerprint) != 128
+                or any(ch not in "0123456789abcdef" for ch in fingerprint)):
+            raise WorkAuthorityError("WORK_SUBJECT_FINGERPRINT_INVALID")
         start = _instant(self.effective_from, "WORK_EFFECTIVE_FROM_INVALID")
         if self.effective_until is not None:
             end = _instant(self.effective_until, "WORK_EFFECTIVE_UNTIL_INVALID")
@@ -129,6 +142,8 @@ class CurrentWorkAuthorityWitness:
     source_owner: str
     work_item_id: str
     operation: str
+    permission: str
+    authorization_evidence: TenantAuthorizationDecisionEvidence
     evaluated_at: datetime
     active_membership: bool
     active_role_assignment: bool
@@ -142,6 +157,9 @@ class CurrentWorkAuthorityWitness:
         _identifier(self.principal_id, "WORK_WITNESS_PRINCIPAL_INVALID")
         _identifier(self.work_item_id, "WORK_WITNESS_ITEM_INVALID")
         _identifier(self.operation, "WORK_WITNESS_OPERATION_INVALID")
+        _identifier(self.permission, "WORK_WITNESS_PERMISSION_INVALID")
+        if type(self.authorization_evidence) is not TenantAuthorizationDecisionEvidence:
+            raise WorkAuthorityError("WORK_CANONICAL_IAM_EVIDENCE_REQUIRED")
         if self.source_owner not in _OWNERS:
             raise WorkAuthorityError("WORK_WITNESS_OWNER_INVALID")
         _instant(self.evaluated_at, "WORK_WITNESS_EVALUATED_AT_INVALID")
@@ -190,8 +208,17 @@ def require_current_source_work_authority(
             or witness.principal_id != actor
             or witness.operation != op):
         raise WorkAuthorityError("WORK_CURRENTNESS_SCOPE_DENIED")
+    authorization = witness.authorization_evidence
+    if (authorization.tenant_id != tenant
+            or authorization.principal_id != actor
+            or authorization.operation != op
+            or authorization.permission != witness.permission
+            or authorization.subject_reference != assignment.authorization_subject_reference
+            or authorization.subject_evidence_fingerprint != assignment.authorization_subject_fingerprint):
+        raise WorkAuthorityError("WORK_CANONICAL_IAM_CORRELATION_DENIED")
     # A stale preflight cannot become command-time authorization evidence.
-    if _instant(witness.evaluated_at, "WORK_WITNESS_EVALUATED_AT_INVALID") != now:
+    if (_instant(witness.evaluated_at, "WORK_WITNESS_EVALUATED_AT_INVALID") != now
+            or _instant(authorization.authorized_at, "WORK_IAM_AUTHORIZED_AT_INVALID") != now):
         raise WorkAuthorityError("WORK_AUTHORITY_WITNESS_STALE")
     if (assignment.status is not WorkAssignmentStatus.ACTIVE
             or _instant(assignment.effective_from, "WORK_EFFECTIVE_FROM_INVALID") > now
@@ -213,7 +240,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/domain/source_owned_work_authority.py
-# VERSION: v1.0.0-P0-SOURCE-OWNED-WORK-AUTHORITY-CONTRACT
+# VERSION: v1.1.0-P0-CANONICAL-IAM-EVIDENCE-BINDING
 # AUTHORITY BOUNDARY: Non-authorizing guard; source-owned history and live IAM.
 # TENANT POSTURE: Exact tenant, principal, work item, owner and operation.
 # FAIL-CLOSED POSTURE: Missing/stale/denied source or IAM witness never admits.
