@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT
+ * VERSION: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT confirms independent module event+task readback before removing completed source task, retaining notes on missing audit.
+ * CHANGELOG: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES supplies exact actor and tenant context to evidence-based Operations completion client tests.
+ * HISTORICAL CHANGELOG: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT confirms independent module event+task readback before removing completed source task, retaining notes on missing audit.
  * HISTORICAL CHANGELOG: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT waits for the independently authorized CRM execution control rather than source detail copy in the collapsed workbench, retaining exact completion-audit positive and denial assertions.
  * HISTORICAL CHANGELOG: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT certifies CRM completion only after authenticated source status, exact actor-bound immutable COMPLETE before/after history and queue reconciliation; absent audit keeps task open with truthful error.
  * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
@@ -147,6 +148,14 @@ const moduleCompletionEvidence = (note = 'Reviewed and reconciled.') => ({
 
 const renderWorkspace = (props = {}) => render(
   <MemoryRouter><MyWorkWorkspace {...props} /></MemoryRouter>,
+);
+const renderAuthorizedWorkspace = () => render(
+  <AuthContext.Provider value={{
+    user: { id: 'principal-a', tenantId: 'tenant-a' },
+    sessionGeneration: 40,
+  }}>
+    <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
+  </AuthContext.Provider>,
 );
 const openRow = async (title, sourceActions = false) => {
   const row = await screen.findByRole('button', { name: new RegExp(title) });
@@ -924,7 +933,7 @@ describe('authenticated My Work execution queue', () => {
       work_item_id: 'ops-1', status: 'COMPLETED',
       completed_at: MODULE_COMPLETED_AT,
     } });
-    renderWorkspace();
+    renderAuthorizedWorkspace();
     await openRow('Prepare daily operations report');
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Reviewed and reconciled.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Complete through Operations' }));
@@ -950,7 +959,7 @@ describe('authenticated My Work execution queue', () => {
       work_item_id: 'ops-1', status: 'COMPLETED',
       completed_at: MODULE_COMPLETED_AT,
     } });
-    renderWorkspace();
+    renderAuthorizedWorkspace();
     await openRow('Prepare daily operations report');
     fireEvent.change(screen.getByLabelText('Completion note'), {
       target: { value: 'Retain pending audited readback.' },
@@ -987,7 +996,7 @@ describe('authenticated My Work execution queue', () => {
       work_item_id: 'ops-1', status: 'COMPLETED',
       completed_at: MODULE_COMPLETED_AT,
     } });
-    renderWorkspace();
+    renderAuthorizedWorkspace();
     await openRow('Prepare daily operations report');
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Source reports completed.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Complete through Operations' }));
@@ -1046,7 +1055,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT
+ * VERSION: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
