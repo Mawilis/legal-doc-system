@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT
+VERSION: v1.19.0-P0-MODULE-COMPLETION-HTTP-REAL-MONGO-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT proves real-Mongo eligible-worker picker omits unadmitted and revoked principals, then exposes the exact admitted worker under independent delegated IAM; no browser-side invented directory.
+CHANGELOG: v1.19.0-P0-MODULE-COMPLETION-HTTP-REAL-MONGO-CERT authenticates module completion, independent actor audit readback, same-note replay and IAM revocation on real Mongo.
+HISTORICAL CHANGELOG: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT proves real-Mongo eligible-worker picker omits unadmitted and revoked principals, then exposes the exact admitted worker under independent delegated IAM; no browser-side invented directory.
 HISTORICAL CHANGELOG: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP exercises actual authenticated CRM reassign HTTP, denied unadmitted worker, exact tenant IAM and source history readback against the same real-Mongo transaction used for direct service acceptance.
 HISTORICAL CHANGELOG: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO certifies source-owned CRM reassignment against a real transactional Mongo replica set with recipient workforce/IAM denial, immutable actor/owner history, new-worker My Work visibility and revocation freeze.
 HISTORICAL CHANGELOG: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH records the actual legacy tenant-wide queue limitation under 260 older completed records (no fabricated active truth), contrasting the source-indexed personal active queue that remains complete.
@@ -203,6 +204,121 @@ def _context() -> Any:
         (),
         {"tenant_id": TENANT, "identity": type("Identity", (), {"identity_id": PRINCIPAL})()},
     )()
+
+
+def test_module_completion_http_requires_persisted_actor_audit_and_current_iam(
+    mongo_context, monkeypatch: Any,
+) -> None:
+    """Authenticated completion and independent readback on real Mongo custody."""
+    client, database = mongo_context
+    tenant = TENANT + "-module-completion-audit"
+    worker = PRINCIPAL + "-module-completion-worker"
+    _seed_live_owner_iam(database, worker, tenant)
+    _activate_operations(client, database, TenantProductId.OPERATIONS, tenant_id=tenant)
+
+    source = my_work.module_source
+    monkeypatch.setattr(source, "get_client", lambda: client)
+    monkeypatch.setattr(source, "get_database", lambda: database)
+    product, _workspace, collection, _prefix = source._PRODUCTS["operations"]
+    service = source._service(database, product, collection)
+    with client.start_session() as session:
+        created = session.with_transaction(lambda tx: service.create(
+            tenant_id=tenant, principal_id=worker,
+            title="Perform real source-authorized operating duty",
+            description="Independent immutable completion readback",
+            kind=ModuleWorkKind.TASK, priority=ModuleWorkPriority.NORMAL,
+            due_at=None, source_type=None, source_id=None,
+            idempotency_key="module-audit-http-work",
+            now=NOW, session=tx,
+        ))
+
+    identity = SovereignIdentity(
+        identity_id=worker, tenant_id="untrusted-token-tenant",
+        username="module-worker", email="module-worker@example.test",
+        roles=["tenant_owner"], permissions=[], auth_method="TEST",
+        status=PrincipalStatus.ACTIVE,
+    )
+    app = FastAPI()
+    register_error_handlers(app, debug=False)
+    app.include_router(source.router, prefix="/api")
+    app.dependency_overrides[my_work.get_current_identity] = lambda: identity
+    app.dependency_overrides[authentication.get_principal_authority_repository] = (
+        lambda: _LivePrincipalReader(database["principal_authorities"])
+    )
+    app.dependency_overrides[tenant_access.get_tenant_membership_repository] = (
+        lambda: _LiveMembershipReader(database["tenant_memberships"])
+    )
+    app.dependency_overrides[authorization_http.get_role_assignment_repository] = (
+        lambda: _LiveRoleReader(
+            database["role_assignments"], database["tenant_business_roles"],
+        )
+    )
+    route = (
+        f"/api/tenant-modules/operations/workspace/work-items/{created.work_item_id}"
+    )
+    headers = {"X-Tenant-ID": tenant}
+    with TestClient(app) as api:
+        not_completed = api.get(route + "/completion-evidence", headers=headers)
+        completed = api.post(
+            route + "/complete",
+            json={"completion_note": "Source evidence confirmed"}, headers=headers,
+        )
+        evidence = api.get(route + "/completion-evidence", headers=headers)
+        replay = api.post(
+            route + "/complete",
+            json={"completion_note": "Source evidence confirmed"}, headers=headers,
+        )
+        divergent = api.post(
+            route + "/complete",
+            json={"completion_note": "Different evidence"}, headers=headers,
+        )
+        foreign = api.get(
+            route + "/completion-evidence",
+            headers={"X-Tenant-ID": tenant + "-foreign"},
+        )
+    assert not_completed.status_code == 404
+    assert completed.status_code == 200, completed.text
+    assert completed.json()["status"] == "COMPLETED"
+    assert evidence.status_code == 200, evidence.text
+    verified = evidence.json()
+    assert verified["verified"] is True
+    assert verified["schema"] == "WILSY-MODULE-COMPLETION-READBACK/V1"
+    assert verified["task"]["completed_at"] == completed.json()["completed_at"]
+    assert verified["event"]["actor_principal_id"] == worker
+    assert verified["event"]["owner_principal_id"] == worker
+    assert verified["event"]["assignment_revision"] == 0
+    assert verified["event"]["completion_note"] == "Source evidence confirmed"
+    assert replay.status_code == 200 and replay.json() == completed.json()
+    assert divergent.status_code == 409
+    assert foreign.status_code == 403
+    from tools.eos.workspaces.persistence.tenant_module_completion_audit_registry import (
+        COLLECTION as COMPLETION_EVENTS,
+    )
+    assert database[COMPLETION_EVENTS].count_documents({
+        "tenant_id": tenant, "module": "operations",
+        "work_item_id": created.work_item_id,
+    }) == 1
+
+    with client.start_session() as session:
+        session.with_transaction(lambda tx: RoleAssignmentRepository.compare_and_swap(
+            RoleAssignmentAuthority(
+                worker, tenant, "TENANT_OWNER", RoleAssignmentStatus.REVOKED, 1,
+            ),
+            expected_revision=0,
+            collection=database["role_assignments"], session=tx,
+        ))
+    with TestClient(app) as api:
+        revoked = api.get(route + "/completion-evidence", headers=headers)
+        revoked_complete = api.post(
+            route + "/complete",
+            json={"completion_note": "Source evidence confirmed"}, headers=headers,
+        )
+    assert revoked.status_code == 403
+    assert revoked_complete.status_code == 403
+    assert database[COMPLETION_EVENTS].count_documents({
+        "tenant_id": tenant, "module": "operations",
+        "work_item_id": created.work_item_id,
+    }) == 1
 
 
 def test_authenticated_my_work_http_reads_real_operations_queue_inside_owner_transaction(
@@ -1388,7 +1504,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT
+# VERSION: v1.19.0-P0-MODULE-COMPLETION-HTTP-REAL-MONGO-CERT
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
