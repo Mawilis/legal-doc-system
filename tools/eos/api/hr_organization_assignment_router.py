@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Governed Employee Organization Assignment Authority
-VERSION: v1.1.0-M03-HR03-ASSIGNMENT-VERSIONS-AND-PLANNING
+VERSION: v1.2.0-P0-GOVERNED-ASSIGNMENT-RELEASE
 AUTHORITY: Python EOS HR employee-relation and organization source owners.
 EPITOME: Establish exact-tenant, effective-dated employee→position→department
          assignment proposals with independent review, source CAS and history.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR employee relation and organization IAM; canonical
          legacy employee employment.department remains separate and unmodified.
 CERTIFICATION / UPDATE DATE: 2026-11-28
-CHANGELOG: v1.1.0-M03-HR03-ASSIGNMENT-VERSIONS-AND-PLANNING adds immutable assignment history, capacity-safe serializable position occupancy and paginated graph-only utilization; legacy employee records remain source-owned and unchanged.
+CHANGELOG: v1.2.0-P0-GOVERNED-ASSIGNMENT-RELEASE adds dual-IAM revision-checked position-edge release, immutable release history, and position capacity reconciliation without IAM revocation.
+HISTORICAL CHANGELOG: v1.1.0-M03-HR03-ASSIGNMENT-VERSIONS-AND-PLANNING adds immutable assignment history, capacity-safe serializable position occupancy and paginated graph-only utilization; legacy employee records remain source-owned and unchanged.
 CHANGELOG: v1.0.0 creates source-owned HR graph assignment registry and commands.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Opaque employee IDs and position references only.
@@ -65,6 +66,11 @@ class AssignmentRevision(BaseModel):
 class AssignmentDecision(AssignmentRevision):
     """Independent reasoned checker disposition."""
     decision: Literal["APPROVE", "REJECT"]
+    reason: str = Field(min_length=5, max_length=2000)
+
+
+class AssignmentRelease(AssignmentRevision):
+    """Exact source revision and reason for an HR position-edge release only."""
     reason: str = Field(min_length=5, max_length=2000)
 
 
@@ -193,9 +199,9 @@ def list_assignments(
              "created_by": 1, "submitted_by": 1},
         ).limit(_MAX + 1))
         current = list(_collection(db, _ASSIGNMENTS).find(
-            {"tenant_id": organization.tenant_id},
+            {"tenant_id": organization.tenant_id, "status": {"$ne": "RELEASED"}},
             {"_id": 0, "employee_id": 1, "position_id": 1,
-             "department_id": 1, "revision": 1, "effective_from": 1},
+             "department_id": 1, "revision": 1, "effective_from": 1, "status": 1},
         ).limit(_MAX + 1))
     except Exception as exc:
         raise HTTPException(503, "HR_ASSIGNMENT_SOURCE_UNAVAILABLE") from exc
@@ -247,7 +253,7 @@ def read_position_utilization(
         }).sort("record_id", 1).skip(offset).limit(limit))
         identifiers = [position["record_id"] for position in page]
         grouped = list(_collection(db, _ASSIGNMENTS).aggregate([
-            {"$match": {"tenant_id": tenant, "position_id": {"$in": identifiers}}},
+            {"$match": {"tenant_id": tenant, "position_id": {"$in": identifiers}, "status": {"$ne": "RELEASED"}}},
             {"$group": {"_id": "$position_id", "assigned": {"$sum": 1}}},
             {"$limit": limit + 1},
         ])) if identifiers else []
@@ -314,7 +320,8 @@ def read_assignment_history(
             "tenant_id": organization.tenant_id, "employee_id": employee_id,
         }, {"_id": 0, "revision": 1, "position_id": 1,
             "department_id": 1, "effective_from": 1,
-            "recorded_at": 1, "decision_id": 1},
+            "recorded_at": 1, "decision_id": 1, "status": 1,
+             "release_reason": 1, "released_by": 1, "released_at": 1},
         ).sort("revision", 1).limit(_MAX + 1))
     except Exception as exc:
         raise HTTPException(503, "HR_ASSIGNMENT_HISTORY_UNAVAILABLE") from exc
@@ -451,6 +458,7 @@ def decide_assignment(
                 raise HTTPException(409, "HR_ASSIGNMENT_POSITION_CAPACITY_UNVERIFIED")
             occupied = assigned.count_documents({
                 "tenant_id": tenant, "position_id": row["position_id"],
+                "status": {"$ne": "RELEASED"},
                 "employee_id": {"$ne": row["employee_id"]},
             }, session=tx)
             if occupied >= capacity:
@@ -485,6 +493,7 @@ def decide_assignment(
                 "position_id": row["position_id"], "department_id": department_id,
                 "effective_from": row["effective_from"],
                 "revision": next_revision, "decision_id": proposal_id,
+                "status": "ACTIVE",
             }
             if existing is None:
                 assigned.insert_one(new_assignment, session=tx)
@@ -499,6 +508,7 @@ def decide_assignment(
                     "department_id": existing["department_id"],
                     "effective_from": existing["effective_from"],
                     "decision_id": existing["decision_id"],
+                    "status": existing.get("status", "ACTIVE"),
                     "recorded_at": _now(),
                 }}, upsert=True, session=tx)
                 result = assigned.replace_one({
@@ -525,10 +535,84 @@ def decide_assignment(
                     {"proposal_id": proposal_id, **body.model_dump()}, apply)
 
 
+
+@router.post("/employees/{employee_id}/release")
+def release_assignment(
+    employee_id: str,
+    body: AssignmentRelease,
+    key: str = Header(min_length=12, max_length=128, alias="Idempotency-Key"),
+    organization: TenantAuthorizationContext = Depends(_ORG_DECIDE),
+    workforce: TenantAuthorizationContext = Depends(_MAKER),
+):
+    """Release one HR organization position edge with durable exact-revision CAS.
+
+    This dual-IAM command is not IAM role revocation, employment separation,
+    work cancellation or a financial/seat reservation decision. Exact retries
+    use the existing tenant/actor/key command journal in the same transaction.
+    """
+    if (organization.tenant_id != workforce.tenant_id or
+        organization.identity.identity_id != workforce.identity.identity_id):
+        raise HTTPException(403, "HR_ASSIGNMENT_SCOPE_MISMATCH")
+    if not _ID.fullmatch(employee_id):
+        raise HTTPException(422, "HR_ASSIGNMENT_EMPLOYEE_ID_INVALID")
+    tenant, actor = organization.tenant_id, organization.identity.identity_id
+    payload = {"employee_id": employee_id, **body.model_dump()}
+
+    def apply(proposed, assigned, versions, org, employees, tx):
+        identity = {"tenant_id": tenant, "employee_id": employee_id}
+        existing = assigned.find_one(identity, session=tx)
+        if existing is None:
+            raise HTTPException(404, "HR_ASSIGNMENT_NOT_FOUND")
+        if existing.get("status", "ACTIVE") != "ACTIVE":
+            raise HTTPException(409, "HR_ASSIGNMENT_ALREADY_RELEASED")
+        if existing.get("revision") != body.expected_revision:
+            raise HTTPException(409, "HR_ASSIGNMENT_REVISION_CONFLICT")
+        position = org.find_one({
+            "tenant_id": tenant, "kind": "POSITION",
+            "record_id": existing["position_id"], "status": "APPROVED",
+        }, session=tx)
+        if position is None:
+            raise HTTPException(409, "HR_ASSIGNMENT_PREVIOUS_POSITION_UNAVAILABLE")
+        touched = org.update_one({
+            "tenant_id": tenant, "kind": "POSITION",
+            "record_id": existing["position_id"], "status": "APPROVED",
+            "revision": position["revision"],
+        }, {"$inc": {"assignment_write_epoch": 1}}, session=tx)
+        if touched.matched_count != 1:
+            raise HTTPException(409, "HR_ASSIGNMENT_PREVIOUS_POSITION_CHANGED")
+        now = _now()
+        released = {**{k: existing[k] for k in (
+            "tenant_id", "employee_id", "position_id", "department_id",
+            "effective_from", "decision_id",
+        )}, "revision": body.expected_revision + 1,
+            "status": "RELEASED", "release_reason": body.reason,
+            "released_by": actor, "released_at": now}
+        result = assigned.replace_one({
+            **identity, "revision": body.expected_revision,
+            "status": {"$ne": "RELEASED"},
+        }, released, session=tx)
+        if result.matched_count != 1:
+            raise HTTPException(409, "HR_ASSIGNMENT_SOURCE_CHANGED")
+        versions.update_one({**identity, "revision": body.expected_revision},
+            {"$setOnInsert": {**{k: existing[k] for k in (
+                "tenant_id", "employee_id", "position_id", "department_id",
+                "effective_from", "revision", "decision_id",
+            )}, "status": "ACTIVE", "recorded_at": now}},
+            upsert=True, session=tx)
+        versions.insert_one({**released, "recorded_at": now}, session=tx)
+        return {"schema": "WILSY-HR-ASSIGNMENT-RELEASE/V1",
+                "tenant_id": tenant, "employee_id": employee_id,
+                "previous_revision": body.expected_revision,
+                "revision": released["revision"], "status": "RELEASED",
+                "released_by": actor, "released_at": now}
+
+    return _command(tenant, actor, key, "RELEASE", payload, apply)
+
+
 # ARTIFACT: tools/eos/api/hr_organization_assignment_router.py
-# VERSION: v1.1.0-M03-HR03-ASSIGNMENT-VERSIONS-AND-PLANNING
+# VERSION: v1.2.0-P0-GOVERNED-ASSIGNMENT-RELEASE
 # AUTHORITY BOUNDARY: Conjunctive employee-relation and organization permission; no grants.
 # TENANT POSTURE: Exact source-checked tenant, distinct maker/checker.
-# FAIL-CLOSED POSTURE: Future activation, absent entity, orphaned staffing denied.
+# FAIL-CLOSED POSTURE: Future activation, absent entity, orphaned staffing and stale release denied.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
