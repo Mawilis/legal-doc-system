@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY
-CHANGELOG: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY rejects any CRM queue row whose source-owned principal differs from the authenticated My Work user, as a second independent boundary after source filtering; source IAM and CRM operations remain unchanged.
+VERSION: v1.17.1-P0-PROJECTS-OPTIONAL-TYPE-CERT
+CHANGELOG: v1.17.1-P0-PROJECTS-OPTIONAL-TYPE-CERT initializes Projects-only dependency projections to None for all other source rows; preserves the exact Projects source evidence denial and eliminates unbound optional values under Pyright.
+HISTORICAL CHANGELOG: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY rejects any CRM queue row whose source-owned principal differs from the authenticated My Work user, as a second independent boundary after source filtering; source IAM and CRM operations remain unchanged.
 HISTORICAL CHANGELOG: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY enforces strict tenant preparation work ID, exact actor, source revision and pending status before My Work projects a task.
 HISTORICAL CHANGELOG: v1.15.0-P0-MODULE-OWNER-CUSTODY rejects Operations/Intelligence
          work without exact independently projected creator and owner principal.
@@ -63,7 +64,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY"
+VERSION = "v1.17.1-P0-PROJECTS-OPTIONAL-TYPE-CERT"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
@@ -293,6 +294,9 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("PROJECTS_SOURCE_ITEM_INVALID")
+            total = None
+            remaining = None
+            readiness = None
             if source == "PROJECTS":
                 total = raw.get("dependency_total")
                 remaining = raw.get("dependency_remaining")
@@ -420,7 +424,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY
+# VERSION: v1.17.1-P0-PROJECTS-OPTIONAL-TYPE-CERT
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
