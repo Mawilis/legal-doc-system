@@ -1,4 +1,21 @@
-"""HR23 tenant agreement source boundary: no Founder privilege required."""
+"""TITLE: WILSY OS HR23 Tenant Agreement HTTP Isolation Certification
+VERSION: v1.2.0-TENANT-PREPARATION-FINANCE-HTTP-CERT
+AUTHORITY: Synthetic authenticated People HR Manager/Director and platform tenant.
+EPITOME: Prove same tenant offer/candidate/requisition scope, Finance currentness,
+preparation idempotency, denied authority, audit and no employee admission.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_tenant_employment_agreement_http.py
+COLLABORATION / OWNERSHIP: Tenant employment agreement router, existing hiring
+registry source contracts, HR23 exact-head Python workflow.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.2.0-TENANT-PREPARATION-FINANCE-HTTP-CERT verifies approved
+multi-tenant sources and active delegated Finance reservation before
+revision-bound idempotent agreement preparation.
+COMPLIANCE: AGENTS.md; POPIA section 19.
+SECURITY / PRIVACY POSTURE: Synthetic references only, no real employees or data.
+TENANT BOUNDARY: Cross-tenant, cross-principal and permission-loss negatives.
+AUTHORITY BOUNDARY: No signature, admission or IAM grant from a preparation.
+FINANCIAL AUTHORITY BOUNDARY: No funds executed, Kennel EOS exclusively.
+"""
 from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -250,3 +267,11 @@ def test_finance_revocation_blocks_tenant_preparation_and_invalidates_receipt(mo
     assert api.post(base+"/preparations",json=body,headers=headers).status_code==201
     source["finance"]=False
     assert api.get(base+"/preparations").status_code==409
+
+# ARTIFACT: tests/unit/test_hr23_tenant_employment_agreement_http.py
+# VERSION: v1.2.0-TENANT-PREPARATION-FINANCE-HTTP-CERT
+# AUTHORITY BOUNDARY: Synthetic HTTP authorization tests only.
+# TENANT POSTURE: No cross-tenant record projection or mutation allowed.
+# FAIL-CLOSED POSTURE: Invalid source, permission or audit returns denial.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
