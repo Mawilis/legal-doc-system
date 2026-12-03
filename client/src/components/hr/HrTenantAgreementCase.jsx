@@ -1,13 +1,16 @@
 /**
  * TITLE: WILSY OS Tenant Employment Agreement Operating Desk
- * VERSION: v1.3.0-HR23-AUTHORITATIVE-FINANCE-UX
+ * VERSION: v1.4.0-P0-EXACT-MY-WORK-HANDOFF
  * AUTHORITY: Existing authenticated People offer/candidate/headcount source IAM.
  * EPITOME: Task-first agreement preparation attached to exact tenant offer row.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrTenantAgreementCase.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard, shared AgreementExecutionStages,
  * EOS tenant_employment_agreement_router and HR23 client certification.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.3.0-HR23-AUTHORITATIVE-FINANCE-UX differentiates source-verified
+ * CHANGELOG: v1.4.0-P0-EXACT-MY-WORK-HANDOFF opens the exact offer's
+ * agreement workspace following a source-owned My Work handoff and immediately
+ * refreshes independently authorized EOS sources.
+ * HISTORICAL CHANGELOG: v1.3.0-HR23-AUTHORITATIVE-FINANCE-UX differentiates source-verified
  * active Finance commitment from missing/revoked allocation and governs
  * preparation with idempotent EOS source reconciliation.
  * HISTORICAL CHANGELOG: v1.2.0-HR23-TENANT-PREPARATION-UX adds authorized preparation
@@ -47,7 +50,7 @@ function verifiedPreparation(data,tenantId,offer){
  return row;
 }
 
-export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
+export default function HrTenantAgreementCase({tenantId,offer,scopeKey,focusOfferId}){
   const offerId=offer?.offer_id;
   const valid=Boolean(tenantId&&ID.test(offerId||'')&&offer?.candidate_id&&offer?.requisition_id);
   const scope=JSON.stringify([tenantId,scopeKey,offerId,offer?.revision]);
@@ -101,11 +104,13 @@ export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
     }
   },[tenantId,offerId,offer?.revision,offer?.candidate_id,offer?.requisition_id,scope,valid]);
   useEffect(()=>{
-    setOpened(false);setState({status:'IDLE',caseRow:null,message:''});
+    const focused=valid&&focusOfferId===offerId;
+    setOpened(Boolean(focused));setState({status:'IDLE',caseRow:null,message:''});
     setPreparation({status:'IDLE',record:null});setPreparing(false);
     setPrepareMessage({tone:'info',message:''});idempotency.current=null;
+    if(focused)void read();
     return()=>{generation.current+=1;};
-  },[scope]);
+  },[scope,focusOfferId,offerId,read,valid]);
   const prepare=async()=>{
     const row=state.caseRow,origin=scope;
     if(preparing||!row||state.status!=='READY'
@@ -175,7 +180,7 @@ export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
 }
 /*
  * ARTIFACT: client/src/components/hr/HrTenantAgreementCase.jsx
- * VERSION: v1.3.0-HR23-AUTHORITATIVE-FINANCE-UX
+ * VERSION: v1.4.0-P0-EXACT-MY-WORK-HANDOFF
  * AUTHORITY BOUNDARY: Current HR maker preparation only; no agreement execution.
  * TENANT POSTURE: Session and server-verified tenant, offer and candidate only.
  * FAIL-CLOSED POSTURE: No green saved status without independently read receipt.
