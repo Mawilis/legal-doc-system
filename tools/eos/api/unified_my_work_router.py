@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.15.0-HR23-LEGAL-REVIEW-MY-WORK
+VERSION: v1.16.0-P0-PRINCIPAL-MODULE-WORK
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -15,8 +15,13 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/un
 COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
-CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.15.0-HR23-LEGAL-REVIEW-MY-WORK admits exact independent Legal instruction-write IAM to project source-owned HR23 template reviews without borrowing Owner or HR authority.\nHISTORICAL CHANGELOG: v1.14.0-HR23-FUNDING-RESERVE-RELEASE-WORK includes independently admitted source-owned reserve/release tasks alongside Finance compensation reviews.\nHISTORICAL CHANGELOG: v1.13.0-FOUNDER-AGREEMENT-FINANCE-MY-WORK composes a separate source-owned HR23 Finance queue only under existing Finance Controller IAM, alongside HR18 review tasks.\nHISTORICAL CHANGELOG: v1.12.0-FOUNDER-AGREEMENT-SOURCE-PARITY admits Founder agreement work only after exact canonical Owner Organization plus Headcount read and decision IAM, then reads the source-owned FEI projection without duplicate browser truth.\nHISTORICAL CHANGELOG: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY preserves existing direct-call My Work tests by normalizing only unresolved optional interview dependency descriptors to absent, without weakening explicit IAM contexts.\nHISTORICAL CHANGELOG: v1.10.0-HR19-INTERVIEW-PRODUCTIVE-WORK projects independently IAM-authorized exact-principal panel attendance, reviewer scorecards and HR Director selection into unified My Work from source-owned transactional interview records.\nHISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.16.0-P0-PRINCIPAL-MODULE-WORK restricts Operations and Intelligence
+         My Work projections to authenticated creator-owned tasks until governed
+         assignee edges exist; rejects corrupt source owner/tenant metadata.
+HISTORICAL CHANGELOG: v1.15.0-HR23-LEGAL-REVIEW-MY-WORK admits exact
+         independent Legal instruction-write IAM to project source-owned HR23
+         template reviews without borrowing Owner or HR authority.\nHISTORICAL CHANGELOG: v1.14.0-HR23-FUNDING-RESERVE-RELEASE-WORK includes independently admitted source-owned reserve/release tasks alongside Finance compensation reviews.\nHISTORICAL CHANGELOG: v1.13.0-FOUNDER-AGREEMENT-FINANCE-MY-WORK composes a separate source-owned HR23 Finance queue only under existing Finance Controller IAM, alongside HR18 review tasks.\nHISTORICAL CHANGELOG: v1.12.0-FOUNDER-AGREEMENT-SOURCE-PARITY admits Founder agreement work only after exact canonical Owner Organization plus Headcount read and decision IAM, then reads the source-owned FEI projection without duplicate browser truth.\nHISTORICAL CHANGELOG: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY preserves existing direct-call My Work tests by normalizing only unresolved optional interview dependency descriptors to absent, without weakening explicit IAM contexts.\nHISTORICAL CHANGELOG: v1.10.0-HR19-INTERVIEW-PRODUCTIVE-WORK projects independently IAM-authorized exact-principal panel attendance, reviewer scorecards and HR Director selection into unified My Work from source-owned transactional interview records.\nHISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
 HISTORICAL CHANGELOG: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK adds only separately IAM-admitted, verified source-graph approval rows to existing HR My Work; no independent command or fabricated assignee edge.
 CHANGELOG: v1.7.0-EXACT-PROJECT-ATTENTION-ADMISSION admits Project work only
            through independent participant:read IAM and one EOS source-owned
@@ -325,7 +330,9 @@ def _read_legal(*, tenant_id: str, principal_id: str) -> dict[str, Any]:
     }
 
 
-def _read_module(slug: str, *, tenant_id: str) -> dict[str, Any] | None:
+def _read_module(
+    slug: str, *, tenant_id: str, principal_id: str | None = None,
+) -> dict[str, Any] | None:
     product_id, workspace_key, collection_name, _operation_prefix = (
         module_source._PRODUCTS[slug]
     )
@@ -336,12 +343,28 @@ def _read_module(slug: str, *, tenant_id: str) -> dict[str, Any] | None:
             now=datetime.now(timezone.utc),
             session=session,
         )
+        raw_items = list(readback["items"])
+        if principal_id is not None:
+            # Tenant-level module inventory is not the current worker's queue.
+            # No reassignment model has been certified; creator-only ownership.
+            if (not isinstance(principal_id, str) or not principal_id.strip()
+                or any(not isinstance(item, dict)
+                       or item.get("tenant_id") != tenant_id
+                       or not isinstance(item.get("created_by_principal_id"), str)
+                       or not item["created_by_principal_id"]
+                       for item in raw_items)):
+                raise HTTPException(503, "MY_WORK_MODULE_OWNER_SOURCE_INVALID")
+            raw_items = [
+                {**item, "owner_principal_id": principal_id}
+                for item in raw_items
+                if item["created_by_principal_id"] == principal_id
+            ]
         return {
             "tenant_id": tenant_id,
             "product_id": product_id.value,
             "workspace_key": workspace_key,
             **readback,
-            "items": list(readback["items"]),
+            "items": raw_items,
         }
 
     try:
@@ -710,12 +733,16 @@ async def read_my_work(
     if operations_context is not None:
         source_reads.append((
             "OPERATIONS",
-            lambda: _read_module("operations", tenant_id=tenant_id),
+            lambda: _read_module(
+                "operations", tenant_id=tenant_id, principal_id=principal_id,
+            ),
         ))
     if intelligence_context is not None:
         source_reads.append((
             "INTELLIGENCE",
-            lambda: _read_module("intelligence", tenant_id=tenant_id),
+            lambda: _read_module(
+                "intelligence", tenant_id=tenant_id, principal_id=principal_id,
+            ),
         ))
     if crm_context is not None:
         source_reads.append(("CRM", lambda: _read_crm(tenant_id=tenant_id)))
@@ -811,7 +838,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.15.0-HR23-LEGAL-REVIEW-MY-WORK
+# VERSION: v1.16.0-P0-PRINCIPAL-MODULE-WORK
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
