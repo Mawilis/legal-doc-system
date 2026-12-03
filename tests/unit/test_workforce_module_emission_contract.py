@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Thirteen Workforce Surface Source-Emission Certificate
-VERSION: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT
+VERSION: v1.2.0-P0-THIRTEEN-MODULE-EVIDENCE-ADVERSARIAL
 AUTHORITY: Synthetic contract adversarial tests, never real tenant acceptance.
 EPITOME: All §2 surfaces require domain emission, canonical EOS work, owner,
          authoritative completion and all seven independently read gates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_workforce_module_emission_contract.py
 COLLABORATION / OWNERSHIP: Universal My Work and source module emitters.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT denies cross-module source relabeling and independently mismatched role, authority and business-model claims.
+CHANGELOG: v1.2.0-P0-THIRTEEN-MODULE-EVIDENCE-ADVERSARIAL validates all thirteen surface contracts and the exact four mandatory source edges with explicit coverage axes; synthetic tests are not real-tenant certificates.
+HISTORICAL CHANGELOG: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT denies cross-module source relabeling and independently mismatched role, authority and business-model claims.
 HISTORICAL CHANGELOG: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT prevents
            UI-only, cross-tenant, false authority and incomplete audit claims.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -71,6 +72,22 @@ def test_all_thirteen_surfaces_are_explicit_and_absent_by_default():
     assert len(set(SURFACES)) == 13
     assert pending_surfaces(()) == SURFACES
     assert set(SURFACES) == set(WorkforceSurface)
+
+
+@pytest.mark.parametrize("surface", list(WorkforceSurface))
+def test_all_thirteen_surface_contracts_require_same_four_eos_links(surface):
+    data = proof()
+    data["surface"] = surface
+    for entry in data["evidence"].values():
+        entry["surface"] = surface.value
+    for entry in data["gates"].values():
+        entry["surface"] = surface.value
+    certificate = certify_workforce_emission(**data)
+    assert certificate.surface == surface
+    assert len(certificate.source_evidence_ids) == 4
+    assert certificate.role == "EMPLOYEE"
+    assert certificate.authority == "CRM_OWNER"
+    assert certificate.business_model == "SERVICES"
 
 
 def test_exact_complete_synthetic_certificate_preserves_four_source_edges():
@@ -190,7 +207,7 @@ def test_generic_global_claims_do_not_certify_module_or_role():
 
 
 # ARTIFACT: tests/unit/test_workforce_module_emission_contract.py
-# VERSION: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT
+# VERSION: v1.2.0-P0-THIRTEEN-MODULE-EVIDENCE-ADVERSARIAL
 # AUTHORITY BOUNDARY: Synthetic adversarial checks only; no live signoff.
 # TENANT POSTURE: Strict exact source tenant/work/worker.
 # FAIL-CLOSED POSTURE: No source event, completion or gate => no certificate.
