@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.30.1-ALL-ADMITTED-SOURCE-METRICS
- * CHANGELOG: v4.30.1-ALL-ADMITTED-SOURCE-METRICS reports every independently admitted My Work source and exact EOS-validated source/overdue summary counts, without a hard-coded module shortlist.
+ * VERSION: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE
+ * CHANGELOG: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE prevents last-known My Work data from remaining actionable or implying current deadline proof while EOS is loading or denied/unavailable.
+ * HISTORICAL CHANGELOG: v4.30.1-ALL-ADMITTED-SOURCE-METRICS reports every independently admitted My Work source and exact EOS-validated source/overdue summary counts, without a hard-coded module shortlist.
  * HISTORICAL CHANGELOG: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME embeds Operations and Intelligence source workflows without a second dashboard header; their EOS module IAM and commands are unchanged.
  * HISTORICAL CHANGELOG: v4.29.1-CRM-FULL-WIDTH-CANVAS ensures source-filtered CRM My Work receives the full application canvas, preventing a clipped nested workspace.
  * HISTORICAL CHANGELOG: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK mounts the same My Work source editor prefiltered to CRM, with a stable Headquarters deep link and no legacy CRM tenant fallback.
@@ -1025,6 +1026,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const currentWorkforceLoading = section === 'people' && (workforceLoading
     || (Boolean(workScope) && !workforceScopeCurrent));
   const currentSnapshot = myWorkSnapshotScope === workScope ? myWorkSnapshot : null;
+  // A retained same-scope snapshot may be useful for retry, but must never
+  // masquerade as current action authority during an EOS read failure/refresh.
+  const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;
   const currentFounderHeadcountSummary = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
     ? founderHeadcountSummary : null;
   const currentFounderHeadcountState = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
@@ -1037,7 +1041,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   // Include it in the preview without assigning an invented time of day.
   const workDeadline = (item) => item.source === 'PROJECTS' && item.due_date
     ? item.due_date : item.due_at;
-  const datedWork = (currentSnapshot?.items || []).filter((item) => Boolean(workDeadline(item)))
+  const datedWork = (currentVerifiedWork?.items || []).filter((item) => Boolean(workDeadline(item)))
     .sort((left, right) => Date.parse(workDeadline(left)) - Date.parse(workDeadline(right)));
   const openMyWork = (item = null) => {
     const sourceKey = typeof item?.source_key === 'string' && item.source_key.trim()
@@ -1125,7 +1129,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           <div className="hq-sidebar-title"><span>{platformOwnerWorkspace ? 'Platform owner workspace' : 'Company workspace'}</span><button type="button" className="hq-navigation-collapse" aria-label="Collapse Headquarters navigation" aria-expanded="true" onClick={() => setDesktopNavigationOpen(false)}><ChevronLeft size={15}/></button></div>
           <nav id="hq-navigation" className="hq-nav" data-open={mobileMenuOpen} aria-label="Headquarters navigation" onClick={(event) => { if (event.target.closest('[data-nav-destination="true"]')) setMobileMenuOpen(false); }}>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('overview')} className="hq-nav-button" aria-current={section === 'overview' && !showMyWork ? 'page' : undefined}><Building2/> Headquarters</button>
-            <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{currentSnapshot && <span className="hq-nav-badge">{currentSnapshot.summary.active_count}</span>}</button>
+            <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{currentVerifiedWork && <span className="hq-nav-badge">{currentVerifiedWork.summary.active_count}</span>}</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('people')} className="hq-nav-button" aria-label="Organisation & People" aria-current={section === 'people' ? 'page' : undefined}><Users/> Organisation</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('hr-workspace')} className="hq-nav-button" aria-current={section === 'hr-workspace' ? 'page' : undefined}><BriefcaseBusiness/> HR & People</button>
             {platformOwnerWorkspace && operatingCapacity === 'tenant_owner' &&
@@ -1190,8 +1194,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
               </header>
               <div className="hq-focused-calendar-content">
                 <div>
-                  {currentSnapshot ? (
-                    <WilsyWorkDeadlineCalendar items={currentSnapshot.items}
+                  {currentVerifiedWork ? (
+                    <WilsyWorkDeadlineCalendar items={currentVerifiedWork.items}
                       onOpenWork={openGovernedWork}/>
                   ) : (
                     <div role="status" className="p-5 text-sm">
@@ -1209,7 +1213,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             </section>
           ) : section === 'overview' ? (
             <>
-              <div className={currentSnapshot?.items.some((item) => item.source_key === myWorkFocusItem) ? 'hq-overview hq-record-active' : 'hq-overview'}>
+              <div className={currentVerifiedWork?.items.some((item) => item.source_key === myWorkFocusItem) ? 'hq-overview hq-record-active' : 'hq-overview'}>
                 <section className="hq-hero" aria-labelledby="hq-title">
                   <div className="hq-hero-art" aria-hidden="true" />
                   <div className="hq-hero-copy">
@@ -1244,12 +1248,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
                   <div className="hq-operating-column hq-work-column" data-hq-column="work">
                 <MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}
-                  loading={myWorkLoading} error={myWorkError} snapshot={currentSnapshot}
+                  loading={myWorkLoading} error={myWorkError} snapshot={currentVerifiedWork}
                   scopeKey={workScope} principalId={authUser.id} tenantId={workTenantId}
                   view={workView} onViewChange={setWorkView}
                   selectedKey={myWorkFocusItem} onSelect={(sourceKey) => {
                     if (!sourceKey) { setMyWorkFocusItem(null); return; }
-                    const item = currentSnapshot?.items.find((row) => row.source_key === sourceKey);
+                    const item = currentVerifiedWork?.items.find((row) => row.source_key === sourceKey);
                     if (item) openGovernedWork(item);
                   }}
                   onOpen={openGovernedWork}
@@ -1316,7 +1320,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 <div className="hq-main-reporting" aria-label="Work calendar and reports">
                   <section className="hq-panel hq-calendar-panel" aria-labelledby="hq-calendar-title">
                     <div className="hq-panel-heading"><h2 id="hq-calendar-title"><CalendarDays size={17}/> Work calendar</h2><button type="button" onClick={() => setCalendarOpen(true)} aria-label="Open Headquarters work calendar">View calendar <ArrowUpRight size={12}/></button></div>
-                    <div className="hq-agenda">{currentSnapshot ? datedWork.length ? datedWork.slice(0,3).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>) : <p className="hq-muted">No dated work in the included sources.</p> : <p className="hq-muted">Calendar awaits a verified work projection.</p>}</div>
+                    <div className="hq-agenda">{currentVerifiedWork ? datedWork.length ? datedWork.slice(0,3).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>) : <p className="hq-muted">No dated work in the included sources.</p> : <p className="hq-muted" role="status">{myWorkLoading ? 'Verifying current-session deadlines…' : myWorkError ? 'Live work source unavailable; older deadlines are not actionable until refreshed.' : 'Calendar awaits a verified work projection.'}</p>}</div>
                     
                   </section>
                   <section className="hq-panel hq-reports" aria-labelledby="hq-reports-title">
@@ -1996,7 +2000,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.30.1-ALL-ADMITTED-SOURCE-METRICS
+ * VERSION: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
