@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Work Actor-Owned Real Mongo Certification
-VERSION: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT
+VERSION: v1.2.0-P0-INDEXED-REAL-MONGO-PERSONAL-QUEUE
 AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
 My Work source consumer, and disposable test Mongo when configured.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
+CHANGELOG: v1.2.0-P0-INDEXED-REAL-MONGO-PERSONAL-QUEUE verifies source indexed creator ownership with 260 foreign tasks, terminal exclusions, and tenant isolation.
+HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
 cross-worker denial checks without introducing role or delegated authority.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic tenants/principals only; no real staff data.
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -104,6 +106,52 @@ def test_real_mongo_queue_orders_overdue_and_today_and_is_tenant_scoped(registry
     assert queue[1]["is_due_today"] is True
 
 
+def test_real_mongo_personal_queue_survives_260_foreign_worker_items(registry):
+    client, collection, store = registry
+    owner = make_item(title="My required customer response", due_at=NOW + timedelta(hours=2))
+    foreign = [
+        replace(make_item(title=f"Foreign task {index}", due_at=NOW),
+                created_by_principal_id="principal-other")
+        for index in range(260)
+    ]
+    completed = replace(
+        make_item(title="Historical completed task"),
+        status=ModuleWorkStatus.COMPLETED, completed_at=NOW,
+    )
+    with client.start_session() as session:
+        def seed(active):
+            collection.insert_many(
+                [*({**item.to_dict(), "idempotency_key": f"foreign-{i}"}
+                   for i, item in enumerate(foreign)),
+                 {**completed.to_dict(), "idempotency_key": "completed-task"},
+                 {**owner.to_dict(), "idempotency_key": "my-task"}],
+                session=active,
+            )
+        session.with_transaction(seed)
+        personal = session.with_transaction(
+            lambda active: store.daily_queue_for_principal(
+                tenant_id=TENANT, principal_id="principal-owner",
+                now=NOW, session=active, limit=250,
+            )
+        )
+        other = session.with_transaction(
+            lambda active: store.daily_queue_for_principal(
+                tenant_id=TENANT, principal_id="principal-other",
+                now=NOW, session=active, limit=250,
+            )
+        )
+        alien = session.with_transaction(
+            lambda active: store.daily_queue_for_principal(
+                tenant_id="FOREIGN-TENANT", principal_id="principal-owner",
+                now=NOW, session=active,
+            )
+        )
+    assert [row["work_item_id"] for row in personal] == [owner.work_item_id]
+    assert len(other) == 250
+    assert alien == ()
+    assert all(row["created_by_principal_id"] == "principal-other" for row in other)
+
+
 def test_real_mongo_divergent_replay_and_terminal_completion_fail_closed(registry):
     client, collection, store = registry
     item = make_item()
@@ -127,7 +175,7 @@ def test_real_mongo_divergent_replay_and_terminal_completion_fail_closed(registr
             ))
 
 # ARTIFACT: tests/integration/test_tenant_module_work_registry_real_mongo.py
-# VERSION: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT
+# VERSION: v1.2.0-P0-INDEXED-REAL-MONGO-PERSONAL-QUEUE
 # AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
 # TENANT POSTURE: Same tenant is insufficient without original creator scope.
 # FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
