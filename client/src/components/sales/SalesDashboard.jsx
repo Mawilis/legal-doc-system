@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Sales Source-Owned Daily Execution Workspace
- * VERSION: v4.1.0-P0-OWNER-INDEXED-SELLER-QUEUE
+ * VERSION: v4.2.0-P0-SALES-COMPLETION-IMMUTABLE-EVENT-UI
  * AUTHORITY: Python EOS CRM Lead, work registry, entitlement and IAM.
  * EPITOME: Replace static Sales unavailability with actionable source Leads,
  *          human-owned follow-ups and independent completion readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/sales/SalesDashboard.jsx
  * COLLABORATION / OWNERSHIP: EOS Sales lead emitter, CRM My Work and server.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v4.1.0-P0-OWNER-INDEXED-SELLER-QUEUE demands independently indexed personal CRM work and exact principal+tenant match, instead of displaying tenant-wide inventory.
+ * CHANGELOG: v4.2.0-P0-SALES-COMPLETION-IMMUTABLE-EVENT-UI refuses client completion success until immutable source CRM event is independently verified, alongside completed task and queue removal.
+ * HISTORICAL CHANGELOG: v4.1.0-P0-OWNER-INDEXED-SELLER-QUEUE demands independently indexed personal CRM work and exact principal+tenant match, instead of displaying tenant-wide inventory.
  * HISTORICAL CHANGELOG: v4.0.0-P0-SALES-LEAD-TO-DAILY-MY-WORK shows genuine source
  *            leads, creates source-bound follow-ups and completes against EOS.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -131,6 +132,7 @@ export default function SalesDashboard() {
         verified.work_item_id !== work.work_item_id
         || verified.work_status !== 'COMPLETED'
         || verified.completion_note_present !== true
+        || verified.completion_audit_verified !== true
       ) {
         throw new Error('SALES_WORK_COMPLETION_UNVERIFIED');
       }
@@ -257,7 +259,7 @@ export default function SalesDashboard() {
 }
 /*
  * ARTIFACT: client/src/components/sales/SalesDashboard.jsx
- * VERSION: v4.1.0-P0-OWNER-INDEXED-SELLER-QUEUE
+ * VERSION: v4.2.0-P0-SALES-COMPLETION-IMMUTABLE-EVENT-UI
  * AUTHORITY BOUNDARY: Source-only Sales actions; no inferred CRM/Sales role.
  * TENANT POSTURE: Server-derived tenant and principal; no browser fallback.
  * FAIL-CLOSED POSTURE: Missing EOS source renders unavailable, not zero-success.
