@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ
+VERSION: v1.17.0-P0-ATOMIC-SALES-LEAD-INTAKE-WORK
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ independently reads immutable source CRM completion event alongside Sales task, refusing success without actor/time/before-after/fingerprint match.
+CHANGELOG: v1.17.0-P0-ATOMIC-SALES-LEAD-INTAKE-WORK binds independently permitted canonical CRM lead intake to same-transaction follow-up emission and replay receipts.
+HISTORICAL CHANGELOG: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ independently reads immutable source CRM completion event alongside Sales task, refusing success without actor/time/before-after/fingerprint match.
 HISTORICAL CHANGELOG: v1.15.0-P0-CURRENT-WORKER-SALES-ACCESS-FREEZE revalidates current principal, tenant capacity, exact CRM completion IAM and active workforce relationship on Sales list, personal work, emission and readback in same transaction.
 HISTORICAL CHANGELOG: v1.14.1-P0-GROUNDED-SELLER-PAGINATION uses a bounded extra authenticated source row to report has_more accurately instead of assuming a full page implies additional leads.
 HISTORICAL CHANGELOG: v1.14.0-P0-SOURCE-PRIORITIZED-SELLER-QUEUE applies source_type CRM_LEAD in owner-indexed Mongo BEFORE queue limit to prevent cross-module task starvation.
@@ -57,6 +58,8 @@ FAIL-CLOSED POSTURE: Unauthorized context, entitlement outage or invalid
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from hashlib import sha3_512
+import json
 import logging
 from typing import Any, Literal
 
@@ -75,6 +78,10 @@ from tools.eos.crm.persistence.owner_commercial_work_registry import (
 )
 from tools.eos.crm.service.owner_commercial_workspace_service import (
     OwnerCommercialWorkspaceError, OwnerCommercialWorkspaceService,
+)
+from tools.eos.crm.domain.crm_lead import (
+    CrmLead, CrmLeadStatus, CrmLeadPriority, CrmLeadConsentBasis,
+    CrmLeadSourceChannel, CrmLeadDomainError,
 )
 from tools.eos.crm.persistence.crm_lead_registry import (
     COLLECTION as CRM_LEADS_COLLECTION, CrmLeadRegistry,
@@ -98,11 +105,29 @@ router = APIRouter(prefix="/crm/owner-workspace", tags=["Owner Commercial Worksp
 
 logger = logging.getLogger("WilsyOS.API.OwnerCommercialWorkspace")
 
+_LEAD_CREATE = RequireTenantAuthorization("crm:lead:create", "crm_lead_create")
 _READ = RequireTenantAuthorization("crm:work_item:read", "crm_work_item_read")
 _CREATE = RequireTenantAuthorization("crm:work_item:create", "crm_work_item_create")
 _COMPLETE = RequireTenantAuthorization("crm:work_item:complete", "crm_work_item_complete")
 _UPDATE = RequireTenantAuthorization("crm:work_item:update", "crm_work_item_update")
 _REASSIGN = RequireTenantAuthorization("crm:work_item:reassign", "crm_work_item_reassign")
+
+
+class AtomicSalesLeadIntakeRequest(BaseModel):
+    """Validated source lead fields; tenant and owner derive exclusively from EOS IAM."""
+    model_config = ConfigDict(extra="forbid")
+    full_name: str = Field(min_length=1, max_length=240)
+    company_name: str = Field(min_length=1, max_length=240)
+    email: str = Field(min_length=3, max_length=320)
+    phone: str = Field(default="", max_length=80)
+    mobile: str = Field(default="", max_length=80)
+    source_channel: CrmLeadSourceChannel
+    priority: CrmLeadPriority
+    consent_basis: CrmLeadConsentBasis
+    score: int = Field(ge=0, le=100)
+    industry: str = Field(default="", max_length=240)
+    due_at: datetime
+    notes: str = Field(default="", max_length=4000)
 
 
 class OwnerWorkCompleteRequest(BaseModel):
@@ -390,6 +415,122 @@ async def read_actionable_sales_leads(
             "has_more": has_more,
         }
     return _transaction(read)
+
+
+@router.post("/sales-leads/intake-with-follow-up", status_code=status.HTTP_201_CREATED)
+async def intake_sales_lead_with_follow_up(
+    body: AtomicSalesLeadIntakeRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    lead_context: TenantAuthorizationContext = Depends(_LEAD_CREATE),
+    work_context: TenantAuthorizationContext = Depends(_CREATE),
+) -> dict[str, object]:
+    """Create canonical CRM lead + its assigned work in one majority transaction.
+
+    Both independent permissions must admit the same authenticated principal
+    and tenant. The intake receipt is replay-only, source-verified and unique.
+    No actor, tenant, record ID, customer communication, or financial state is
+    accepted from the client; a transaction failure must roll back all writes.
+    """
+    if (lead_context.tenant_id != work_context.tenant_id
+            or lead_context.identity.identity_id != work_context.identity.identity_id):
+        raise HTTPException(403, "SALES_LEAD_INTAKE_AUTHORITY_MISMATCH")
+    if body.due_at.tzinfo is None or body.due_at.utcoffset() is None:
+        raise HTTPException(422, "SALES_LEAD_DUE_DATE_TIMEZONE_REQUIRED")
+    database = get_database()
+    if database is None:
+        raise HTTPException(503, "SALES_LEAD_SOURCE_UNAVAILABLE")
+    receipt_collection = database.get_collection(
+        "crm_sales_lead_intake_receipts",
+        write_concern=WriteConcern(w="majority", j=True),
+        read_concern=ReadConcern("majority"),
+    )
+    emissions = database.get_collection(
+        SALES_EMISSIONS_COLLECTION,
+        write_concern=WriteConcern(w="majority", j=True),
+        read_concern=ReadConcern("majority"),
+    )
+    try:
+        receipt_collection.create_index(
+            [("tenant_id", 1), ("idempotency_key", 1)],
+            unique=True, name="sales_lead_intake_tenant_key_unique",
+        )
+        ensure_sales_lead_emission_indexes(emissions)
+    except Exception as error:
+        raise HTTPException(503, "SALES_LEAD_INTAKE_INDEXES_UNAVAILABLE") from error
+    tenant = lead_context.tenant_id
+    principal = lead_context.identity.identity_id
+    canonical = json.dumps({
+        "tenant_id": tenant, "principal_id": principal,
+        "payload": body.model_dump(mode="json"),
+    }, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    fingerprint = sha3_512(canonical.encode("utf-8")).hexdigest()
+
+    def execute(service: OwnerCommercialWorkspaceService, session: Any):
+        require_current_crm_recipient(
+            tenant_id=tenant, recipient_principal_id=principal,
+            database=database, session=session,
+            observed_at=datetime.now(timezone.utc),
+        )
+        # Admission must be checked for every attempt, including idempotent replay.
+        service._require_entitlement(tenant, session)
+        leads = CrmLeadRegistry(database.get_collection(CRM_LEADS_COLLECTION))
+        coordinate = {"tenant_id": tenant, "idempotency_key": idempotency_key}
+        receipt = receipt_collection.find_one(coordinate, session=session)
+        if receipt is not None:
+            if (receipt.get("fingerprint") != fingerprint
+                    or receipt.get("principal_id") != principal
+                    or not isinstance(receipt.get("lead_id"), str)
+                    or not isinstance(receipt.get("work_item_id"), str)):
+                raise HTTPException(409, "SALES_LEAD_INTAKE_DIVERGENT_REPLAY")
+            verified = read_sales_lead_follow_up(
+                tenant_id=tenant, actor_principal_id=principal,
+                lead_id=receipt["lead_id"], lead_registry=leads,
+                work_service=service, emissions=emissions,
+                completion_events=database.get_collection(EVENTS_COLLECTION),
+                session=session,
+            )
+            if verified["work_item_id"] != receipt["work_item_id"]:
+                raise HTTPException(409, "SALES_LEAD_INTAKE_RECEIPT_DRIFT")
+            return {"schema": "WILSY-SALES-LEAD-ATOMIC-INTAKE/V1",
+                    "lead_id": receipt["lead_id"],
+                    "work_item_id": receipt["work_item_id"],
+                    "source_verified": True, "replayed": True}
+        now = datetime.now(timezone.utc)
+        try:
+            lead = CrmLead.create(
+                tenant_id=tenant, full_name=body.full_name,
+                company_name=body.company_name, email=body.email,
+                phone=body.phone, mobile=body.mobile,
+                status=CrmLeadStatus.NEW, owner_id=principal,
+                source_channel=body.source_channel,
+                priority=body.priority, consent_basis=body.consent_basis,
+                score=body.score, industry=body.industry,
+                due_at=body.due_at, notes=body.notes, created_at=now,
+            )
+        except CrmLeadDomainError as error:
+            raise HTTPException(422, str(error)) from error
+        leads.create_or_replay(
+            lead, idempotency_key="sales-intake:" + idempotency_key,
+            session=session,
+        )
+        emitted = emit_sales_lead_follow_up(
+            tenant_id=tenant, actor_principal_id=principal,
+            lead_id=lead.lead_id, lead_registry=leads,
+            work_service=service, emissions=emissions,
+            session=session, observed_at=now,
+        )
+        receipt_collection.insert_one({
+            **coordinate, "principal_id": principal,
+            "fingerprint": fingerprint, "lead_id": lead.lead_id,
+            "work_item_id": emitted["work_item_id"],
+            "source_event_key": emitted["source_event_key"],
+            "recorded_at": now,
+        }, session=session)
+        return {"schema": "WILSY-SALES-LEAD-ATOMIC-INTAKE/V1",
+                "lead_id": lead.lead_id,
+                "work_item_id": emitted["work_item_id"],
+                "source_verified": True, "replayed": False}
+    return _transaction(execute)
 
 
 @router.get("/sales-leads/{lead_id}/work-emission")
