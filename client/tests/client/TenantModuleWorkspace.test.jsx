@@ -229,6 +229,24 @@ describe('independent tenant module daily-use workspace', () => {
     ));
   });
 
+  it('does not leak Operations work when switching to Intelligence within the same tenant', async () => {
+    const { rerender } = render(<TenantModuleWorkspace moduleId="OPERATIONS" />);
+    expect(await screen.findByText('Publish operations runbook')).toBeInTheDocument();
+    const next = {
+      ...operationsSnapshot, productId: 'INTELLIGENCE',
+      workspaceKey: 'INTELLIGENCE_DASHBOARD',
+      items: [{ ...operationsSnapshot.items[0],
+        work_item_id: 'intel-source-1', title: 'Prepare verified insight' }],
+    };
+    readTenantModuleWorkspace.mockResolvedValue(next);
+    rerender(<TenantModuleWorkspace moduleId="INTELLIGENCE" />);
+    await waitFor(() => expect(readTenantModuleWorkspace).toHaveBeenLastCalledWith(
+      'INTELLIGENCE', 'TENANT-OPS-1',
+    ));
+    expect(screen.queryByText('Publish operations runbook')).not.toBeInTheDocument();
+    expect(await screen.findByText('Prepare verified insight')).toBeInTheDocument();
+  });
+
   it('never displays the previous tenant queue after active tenant changes', async () => {
     const { rerender } = render(<TenantModuleWorkspace moduleId="OPERATIONS" />);
     expect(await screen.findByText('Publish operations runbook')).toBeInTheDocument();
