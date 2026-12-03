@@ -153,7 +153,7 @@ def test_real_replica_set_proves_module_entitlement_and_queue_isolation(mongo_co
 
     completed = transact(client, lambda session: operations.complete(
         tenant_id=TENANT, work_item_id=created.work_item_id,
-        completion_note="Weekly operating plan published", now=NOW, session=session,
+        principal_id="principal-owner", completion_note="Weekly operating plan published", now=NOW, session=session,
     ))
     assert completed.status.value == "COMPLETED"
     assert transact(client, lambda session: operations.daily_queue(
