@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.16.0-P0-PRINCIPAL-MODULE-WORK
+VERSION: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,8 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.16.0-P0-PRINCIPAL-MODULE-WORK restricts Operations and Intelligence
+CHANGELOG: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK independently admits offer creation, candidate and headcount read authority before projecting exact-maker, source-backed tenant agreement preparation into My Work.
+HISTORICAL CHANGELOG: v1.16.0-P0-PRINCIPAL-MODULE-WORK restricts Operations and Intelligence
          My Work projections to authenticated creator-owned tasks until governed
          assignee edges exist; rejects corrupt source owner/tenant metadata.
 HISTORICAL CHANGELOG: v1.15.0-HR23-LEGAL-REVIEW-MY-WORK admits exact
@@ -872,7 +873,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.16.0-P0-PRINCIPAL-MODULE-WORK
+# VERSION: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
