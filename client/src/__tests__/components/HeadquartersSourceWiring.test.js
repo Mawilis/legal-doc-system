@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
- * VERSION: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS
+ * VERSION: v1.4.0-P0-STALE-EOS-READBACK-FREEZE
  * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
  * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
  *          the existing Headquarters route without granting source IAM.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/HeadquartersSourceWiring.test.js
  * COLLABORATION / OWNERSHIP: Headquarters navigation, Sales CRM, POS and Intelligence.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS requires all admitted EOS source counts and verified overdue count, not a hardcoded subset.
+ * CHANGELOG: v1.4.0-P0-STALE-EOS-READBACK-FREEZE denies actionable calendar and queue preview from retained stale EOS snapshot during loading, denial or unavailability.
+ * HISTORICAL CHANGELOG: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS requires all admitted EOS source counts and verified overdue count, not a hardcoded subset.
  * HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-NESTED-CHROME-REGRESSION certifies that embedded Operations/Intelligence omit duplicate dashboard chrome while direct module navigation preserves it.
  * HISTORICAL CHANGELOG: v1.2.1-P0-CRM-FULL-WIDTH-LAYOUT-CERT requires the CRM source-filtered My Work view to receive the same full application canvas as the ordinary My Work route.
  * HISTORICAL CHANGELOG: v1.2.0-P0-CRM-OWNED-MY-WORK-ENTRY verifies CRM uses existing source-filtered My Work rather than the legacy CRM tenant fallback.
@@ -94,6 +95,15 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain('openMyWork()');
   });
 
+  it('never offers stale HQ actions while authenticated EOS work is unverified', () => {
+    expect(headquarters).toContain('const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;');
+    expect(headquarters).toContain('WilsyWorkDeadlineCalendar items={currentVerifiedWork.items}');
+    expect(headquarters).toContain('snapshot={currentVerifiedWork}');
+    expect(headquarters).toContain('currentVerifiedWork?.items.find((row) => row.source_key === sourceKey)');
+    expect(headquarters).toContain('currentVerifiedWork ? datedWork.length');
+    expect(headquarters).toContain('older deadlines are not actionable until refreshed');
+  });
+
   it('preserves independent Owner People and Founder headcount work', () => {
     expect(headquarters).toContain('OwnerPeopleGovernanceWorkspace');
     expect(headquarters).toContain('FounderHeadcountApprovals');
@@ -104,7 +114,7 @@ describe('Headquarters owns navigation but never source commands', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
- * VERSION: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS
+ * VERSION: v1.4.0-P0-STALE-EOS-READBACK-FREEZE
  * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
  * TENANT POSTURE: Context-owned, no global or MASTER fallback.
  * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.
