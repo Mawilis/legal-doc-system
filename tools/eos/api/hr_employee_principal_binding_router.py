@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
-VERSION: v1.8.0-P0-IDENTITY-ISSUER-BEFORE-AFTER-AUDIT
+VERSION: v1.9.0-P0-INDEPENDENT-IDENTITY-AUDIT-READBACK
 AUTHORITY: Independently authorized HR employee-relation maker and organization
            checker, joined to an independently verified identity evidence receipt.
 EPITOME: Propose, submit and independently verify a dated, exact-tenant
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
          identity currentness and EOS tenant authorization.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.8.0-P0-IDENTITY-ISSUER-BEFORE-AFTER-AUDIT records immutable actor/time/tenant/proposal/employee/principal and before/after status on all issuance commands.
+CHANGELOG: v1.9.0-P0-INDEPENDENT-IDENTITY-AUDIT-READBACK provides independent checker-only immutable identity command history readback with exact source actor/time/before-after.
+HISTORICAL CHANGELOG: v1.8.0-P0-IDENTITY-ISSUER-BEFORE-AFTER-AUDIT records immutable actor/time/tenant/proposal/employee/principal and before/after status on all issuance commands.
 HISTORICAL CHANGELOG: v1.7.0-P0-CURRENT-SIGNED-IDENTITY-READBACK verifies live signer receipt, approved trust and signed digest inside snapshot read before reporting proof_current.
 HISTORICAL CHANGELOG: v1.6.0-P0-INDEPENDENT-MAKER-PROVENANCE retains maker principal provenance for independent live signed identity receipt revalidation.
 HISTORICAL CHANGELOG: v1.5.0-P0-SIGNED-TRUST-KEY-IDENTITY-PINNING selects exact signed trust_key_id, refusing ambiguous issuer rotations and unpinned evidence.
@@ -501,6 +502,52 @@ def read_verified_employee_binding(
         )
     )
 
+@router.get("/proposals/{proposal_id}/audit")
+def read_binding_audit(
+    proposal_id: str,
+    context: TenantAuthorizationContext = Depends(_CHECKER),
+) -> dict[str, Any]:
+    """Independently read immutable actor/time/before-after command evidence.
+
+    Exact current tenant and proposal only; no private signed proof or
+    identity-document bytes are exposed. Missing or excessive audit history
+    fails closed rather than suggesting an accepted lifecycle.
+    """
+    def scan(db, proposals, bindings, events, tx):
+        rows = list(events.find({
+            "tenant_id": context.tenant_id, "proposal_id": proposal_id,
+        }, {"_id": 0, "action": 1, "actor_id": 1,
+            "before_status": 1, "after_status": 1,
+            "occurred_at": 1, "fingerprint": 1,
+            "tenant_id": 1, "proposal_id": 1,
+            "employee_id": 1, "principal_id": 1},
+            session=tx,
+        ).sort("occurred_at", 1).limit(101))
+        if not rows:
+            raise HTTPException(404, "HR_IDENTITY_AUDIT_NOT_FOUND")
+        if len(rows) > 100 or any(
+            row.get("tenant_id") != context.tenant_id
+            or row.get("proposal_id") != proposal_id
+            or row.get("before_status") not in {
+                "ABSENT", "DRAFT", "SUBMITTED", "VERIFIED"
+            }
+            or row.get("after_status") not in {
+                "DRAFT", "SUBMITTED", "VERIFIED", "REJECTED", "REVOKED"
+            }
+            or not isinstance(row.get("occurred_at"), datetime)
+            or not isinstance(row.get("fingerprint"), str)
+            or len(row["fingerprint"]) != 128
+            for row in rows
+        ):
+            raise HTTPException(503, "HR_IDENTITY_AUDIT_SOURCE_INVALID")
+        return {
+            "schema": "WILSY-HR-IDENTITY-BINDING-AUDIT/V1",
+            "tenant_id": context.tenant_id, "proposal_id": proposal_id,
+            "events": rows, "source": "EOS_HR_IDENTITY_COMMAND_EVENTS",
+        }
+    return _transaction(scan)
+
+
 @router.get("/proposals/{proposal_id}")
 def read_binding_proposal(
     proposal_id: str,
@@ -521,7 +568,7 @@ def read_binding_proposal(
 
 __all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
 # ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
-# VERSION: v1.8.0-P0-IDENTITY-ISSUER-BEFORE-AFTER-AUDIT
+# VERSION: v1.9.0-P0-INDEPENDENT-IDENTITY-AUDIT-READBACK
 # AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
 # TENANT POSTURE: Exact tenant and independently checked evidence sources.
 # FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
