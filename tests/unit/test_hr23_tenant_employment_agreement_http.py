@@ -36,7 +36,7 @@ def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user",role="tenant_h
     app=FastAPI()
     app.include_router(subject.router)
     source={"offer":records(tenant)[0],"candidate":records(tenant)[1],
-            "requisition":records(tenant)[2],"database":True}
+            "requisition":records(tenant)[2],"database":True,"finance":True}
     actor_context=actor(tenant,principal,role)
     def current_actor():
         return actor_context
@@ -63,6 +63,10 @@ def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user",role="tenant_h
                                 subject.HEADCOUNT_EVENTS:object()}
                         if source["database"] else None)
     monkeypatch.setattr(subject,"HeadcountRequisitionRegistry",Requisitions)
+    monkeypatch.setattr(subject,"_finance_current",
+        lambda tenant,offer,db,session:
+            {"status":"RESERVED","reservation_id":"SYNTHETIC-RESERVE"}
+            if source["finance"] and offer.status.value=="APPROVED" else None)
     monkeypatch.setattr(subject.hiring,"_transaction",lambda fn,read_only=False:fn(Registry(),"snapshot"))
     return TestClient(app),source,app
 
@@ -226,3 +230,22 @@ def test_preparation_requires_maker_permission_and_exact_tenant(monkeypatch):
     app.dependency_overrides[subject.hiring._OFFER_CREATE]=lambda:actor("TENANT-BETA")
     assert api.post(path,json=body,headers=headers).status_code==403
     assert not rows.rows
+
+
+def test_finance_revocation_blocks_tenant_preparation_and_invalidates_receipt(monkeypatch):
+    api,source,app=harness(monkeypatch)
+    rows,events=enable_preparations(monkeypatch)
+    app.dependency_overrides[subject.hiring._OFFER_CREATE]=lambda:actor("TENANT-ALPHA")
+    base="/hr/employment-agreements/offers/OFF-0001"
+    body={"expected_offer_revision":3,"expected_candidate_revision":2,
+          "expected_requisition_revision":4}
+    headers={"Idempotency-Key":"tenant-preparation-finance-001"}
+    assert api.get(base).json()["case"]["checks"]["committed_budget_and_fte"]=="VERIFIED"
+    source["finance"]=False
+    assert api.get(base).json()["case"]["checks"]["committed_budget_and_fte"]=="BLOCKED"
+    assert api.post(base+"/preparations",json=body,headers=headers).status_code==409
+    assert not rows.rows
+    source["finance"]=True
+    assert api.post(base+"/preparations",json=body,headers=headers).status_code==201
+    source["finance"]=False
+    assert api.get(base+"/preparations").status_code==409
