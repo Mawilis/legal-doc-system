@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR23 Employment Agreement Finance Reservation
-VERSION: v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE
+VERSION: v1.2.0-HR23-ATTESTED-RESERVATION-READBACK
 AUTHORITY: Exact independently authenticated HR18 Finance Controller.
 EPITOME: Reserve approved annual employer cost and one FTE against the canonical
 HR18 allocation; release only on audited cancellation of the source FEI.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR23 Founder agreement dossier, HR18 Finance allocations,
 HR17 Founder instruction and their independent authority layers.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE projects exact finance reservation/release actions with authoritative FEI cancellation chain, while retaining journalled CAS and source ownership.\nHISTORICAL CHANGELOG: v1.0.0-HR23-ATOMIC-ALLOCATION-RESERVATION implements allocation CAS,
+CHANGELOG: v1.2.0-HR23-ATTESTED-RESERVATION-READBACK exposes exact allocation revision and independently audited cancellation readiness to authorized Finance readers, without disclosure of salary or permitting bypass.\nHISTORICAL CHANGELOG: v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE projects exact finance reservation/release actions with authoritative FEI cancellation chain, while retaining journalled CAS and source ownership.\nHISTORICAL CHANGELOG: v1.0.0-HR23-ATOMIC-ALLOCATION-RESERVATION implements allocation CAS,
 journalled snapshot transactions, durable reservation records and cancellation-only
 refund with exact revision verification and separate immutable event history.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -36,7 +36,7 @@ from tools.eos.api import offer_finance_router as finance_source
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_database
 
-VERSION = "v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE"
+VERSION = "v1.2.0-HR23-ATTESTED-RESERVATION-READBACK"
 TENANT = agreements.TENANT
 COLLECTION = "founder_agreement_finance_reservations"
 EVENTS = "founder_agreement_finance_reservation_events"
@@ -391,16 +391,34 @@ def read_reservation(
                     "fte_reserved": False, "agreement_executed": False,
                     "employee_admitted": False}
         _verify_events(record, events, session)
+        dossier = agreements._sources()[1].find_one({
+            "tenant_id": TENANT, "dossier_id": dossier_id,
+        }, session=session)
+        if dossier is None or dossier["instruction_id"] != record["instruction_id"]:
+            raise HTTPException(409, "HR23_FINANCE_DOSSIER_MISSING")
+        allocation = db[finance_source.ALLOCATIONS].find_one({
+            "tenant_id": TENANT, "allocation_id": record["allocation_id"],
+            "requisition_id": dossier["requisition_id"],
+        }, session=session)
+        if allocation is None or type(allocation.get("revision")) is not int:
+            raise HTTPException(409, "HR23_FINANCE_ALLOCATION_MISSING")
+        result = _public(record)
+        result["current_allocation_revision"] = allocation["revision"]
+        result["cancelled_instruction_revision"] = None
         if record["state"] == "RESERVED":
-            allocation = db[finance_source.ALLOCATIONS].find_one({
-                "tenant_id": TENANT, "allocation_id": record["allocation_id"],
-                "requisition_id": db[agreements.DOSSIERS].find_one({
-                    "tenant_id": TENANT, "dossier_id": dossier_id,
-                }, {"requisition_id": 1}, session=session)["requisition_id"],
+            _, _, _, _, instructions, _ = instruction_source._sources()
+            fei = instructions.find_one({
+                "tenant_id": TENANT, "principal_id": dossier["principal_id"],
+                "instruction_id": record["instruction_id"],
             }, session=session)
-            if not allocation:
-                raise HTTPException(409, "HR23_FINANCE_ALLOCATION_MISSING")
-        return _public(record)
+            if fei is None:
+                raise HTTPException(409, "HR23_FINANCE_SOURCE_INSTRUCTION_MISSING")
+            if fei.get("status", "PREPARED_AGREEMENT_REQUIRED") == "CANCELLED":
+                verified = _verify_cancelled_fei(
+                    agreements._sources()[1], record, session, fei.get("revision"),
+                )
+                result["cancelled_instruction_revision"] = verified["revision"]
+        return result
 
     return {"schema": "WILSY-HR23-FINANCE-RESERVATION/V1", "tenant_id": TENANT,
             "record": agreements._run(client, read)}
@@ -484,7 +502,7 @@ def release(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_agreement_reservation_router.py
-# VERSION: v1.1.0-HR23-FINANCE-WORK-RESERVE-RELEASE
+# VERSION: v1.2.0-HR23-ATTESTED-RESERVATION-READBACK
 # AUTHORITY BOUNDARY: Current Finance Controller only, not admission/signing.
 # TENANT POSTURE: Exact tenant + FEI/FAG/allocation/requisition.
 # FAIL-CLOSED POSTURE: Atomic allocation CAS and complete release audit.
