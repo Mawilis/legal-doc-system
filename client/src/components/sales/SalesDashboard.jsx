@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Sales Source-Owned Daily Execution Workspace
- * VERSION: v4.0.0-P0-SALES-LEAD-TO-DAILY-MY-WORK
+ * VERSION: v4.1.0-P0-OWNER-INDEXED-SELLER-QUEUE
  * AUTHORITY: Python EOS CRM Lead, work registry, entitlement and IAM.
  * EPITOME: Replace static Sales unavailability with actionable source Leads,
  *          human-owned follow-ups and independent completion readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/sales/SalesDashboard.jsx
  * COLLABORATION / OWNERSHIP: EOS Sales lead emitter, CRM My Work and server.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v4.0.0-P0-SALES-LEAD-TO-DAILY-MY-WORK shows genuine source
+ * CHANGELOG: v4.1.0-P0-OWNER-INDEXED-SELLER-QUEUE demands independently indexed personal CRM work and exact principal+tenant match, instead of displaying tenant-wide inventory.
+ * HISTORICAL CHANGELOG: v4.0.0-P0-SALES-LEAD-TO-DAILY-MY-WORK shows genuine source
  *            leads, creates source-bound follow-ups and completes against EOS.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: No localStorage, sample leads or inferred totals.
@@ -20,7 +21,7 @@ import {
   readActionableSalesLeads,
   emitSalesLeadFollowUp,
   readSalesLeadWorkEmission,
-  readOwnerCommercialWorkspace,
+  readPersonalSalesWork,
   completeOwnerCommercialWorkItem,
 } from '../../services/ownerCommercialWorkspaceService.js';
 
@@ -52,13 +53,14 @@ export default function SalesDashboard() {
     setLoading(true);
     try {
       const [leads, work] = await Promise.all([
-        readActionableSalesLeads(), readOwnerCommercialWorkspace(),
+        readActionableSalesLeads(), readPersonalSalesWork(),
       ]);
       if (request !== requestId.current) return null;
-      if (leads.tenantId !== work.tenantId) {
+      if (leads.tenantId !== work.tenantId
+        || leads.principalId !== work.principalId) {
         throw new Error('SALES_CRM_TENANT_READBACK_MISMATCH');
       }
-      const activeWork = work.items.filter(item => item.source_type === 'CRM_LEAD');
+      const activeWork = work.items;
       if (activeWork.some(item => item.tenant_id !== leads.tenantId)) {
         throw new Error('SALES_WORK_OWNER_SCOPE_INVALID');
       }
@@ -255,7 +257,7 @@ export default function SalesDashboard() {
 }
 /*
  * ARTIFACT: client/src/components/sales/SalesDashboard.jsx
- * VERSION: v4.0.0-P0-SALES-LEAD-TO-DAILY-MY-WORK
+ * VERSION: v4.1.0-P0-OWNER-INDEXED-SELLER-QUEUE
  * AUTHORITY BOUNDARY: Source-only Sales actions; no inferred CRM/Sales role.
  * TENANT POSTURE: Server-derived tenant and principal; no browser fallback.
  * FAIL-CLOSED POSTURE: Missing EOS source renders unavailable, not zero-success.
