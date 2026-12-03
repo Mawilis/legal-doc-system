@@ -1,11 +1,12 @@
 # TITLE: WILSY OS Headquarters EOS Source Wiring Certification
-# VERSION: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD
+# VERSION: v1.1.0-P0-HQ-CRM-PERSONAL-SOURCE-CERT
 # AUTHORITY: Exact-head client compile and static route-contract certification.
 # EPITOME: Enforce source-owned Sales, POS, Intelligence HQ navigation with no unauthorized CRM fallback.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-headquarters-source-wiring-certification.yml
 # COLLABORATION / OWNERSHIP: Headquarters, EOS CRM Sales, POS, Intelligence and My Work.
 # CERTIFICATION / UPDATE DATE: 2026-12-04
-# CHANGELOG: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD proves parse, guarded routes, existing sources and no fabricated KPI display.
+# CHANGELOG: v1.1.0-P0-HQ-CRM-PERSONAL-SOURCE-CERT includes the CRM-owned My Work source filter and source editor compilation without alternate task ownership.
+# HISTORICAL CHANGELOG: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD proves parse, guarded routes, existing sources and no fabricated KPI display.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 # SECURITY / PRIVACY POSTURE: No tenant keys or production data in CI.
 # TENANT BOUNDARY: Browser acceptance and IAM remain independent gates.
@@ -18,6 +19,7 @@ on:
   pull_request:
     paths:
       - 'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx'
+      - 'client/src/components/workspaces/MyWorkWorkspace.jsx'
       - 'client/src/components/sales/SalesDashboard.jsx'
       - 'client/src/components/pos/POSWorkspace.jsx'
       - 'client/src/components/intelligence/IntelligenceDashboard.jsx'
@@ -62,6 +64,8 @@ jobs:
           const esbuild = require('./client/node_modules/esbuild');
           const source = fs.readFileSync('client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx', 'utf8');
           esbuild.transformSync(source, { loader: 'jsx', sourcefile: 'WilsyHeadquartersWorkspace.jsx' });
+          const myWork = fs.readFileSync('client/src/components/workspaces/MyWorkWorkspace.jsx', 'utf8');
+          esbuild.transformSync(myWork, { loader: 'jsx', sourcefile: 'MyWorkWorkspace.jsx' });
           console.log('HEADQUARTERS_JSX_PARSE=PASSED');
           NODE
       - name: Run Headquarters source route contract
@@ -80,7 +84,7 @@ jobs:
           count = sum(int(x.get('tests', 0)) for x in suites)
           skipped = sum(int(x.get('skipped', 0)) for x in suites)
           failed = sum(int(x.get('failures', 0)) + int(x.get('errors', 0)) for x in suites)
-          if count < 7 or skipped or failed:
+          if count < 8 or skipped or failed:
               raise SystemExit(f'HEADQUARTERS_SOURCE_WIRING_NOT_CERTIFIED count={count} skipped={skipped} failed={failed}')
           print(f'HEADQUARTERS_SOURCE_WIRING_CERT=PASSED count={count} skipped=0')
           PY
@@ -94,7 +98,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-headquarters-source-wiring-certification.yml
-# VERSION: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD
+# VERSION: v1.1.0-P0-HQ-CRM-PERSONAL-SOURCE-CERT
 # AUTHORITY BOUNDARY: Client compilation and route integrity only, not tenant-source admission.
 # TENANT POSTURE: No production principal.
 # FAIL-CLOSED POSTURE: Exact reviewed head, JSX parse and seven non-skipped cases required.
