@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work HTTP Authority
-VERSION: v1.4.0-P0-SUPERVISOR-COMPLETION-REVIEW-HTTP
+VERSION: v1.5.0-P0-REVOKED-REASSIGNMENT-RECOVERY-HTTP
 AUTHORITY: Existing exact-tenant IAM for Operations and Intelligence.
 EPITOME: Separate module read, creation and completion operations; completion
 requires the exact authenticated task creator until governed delegation exists.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/te
 COLLABORATION / OWNERSHIP: Tenant Authorization HTTP, module work service,
 registry, product entitlement and EOS My Work projection.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.4.0-P0-SUPERVISOR-COMPLETION-REVIEW-HTTP adds separately manager-IAM-gated completion-review read and recomposes current authorization in the same Mongo transaction.
+CHANGELOG: v1.5.0-P0-REVOKED-REASSIGNMENT-RECOVERY-HTTP allows manager reassignment of exact revoked null-owner revision while source CAS and new recipient admission remain mandatory.
+HISTORICAL CHANGELOG: v1.4.0-P0-SUPERVISOR-COMPLETION-REVIEW-HTTP adds separately manager-IAM-gated completion-review read and recomposes current authorization in the same Mongo transaction.
 HISTORICAL CHANGELOG: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP registers same-transaction immutable completion custody and principal-scoped independent evidence GET.
 HISTORICAL CHANGELOG: v1.2.0-P0-AUTHORIZED-MODULE-ASSIGNMENT-COMMANDS adds distinct IAM-admitted assign/reassign/revoke routes with same-transaction manager IAM and recipient source checks.
 HISTORICAL CHANGELOG: v1.1.0-ACTOR-BOUND-OPERATING-COMPLETION passes authenticated
@@ -299,9 +300,11 @@ def _register_module(
                 or body.expected_assignee_principal_id is not None
                 or body.recipient_principal_id is None)):
             raise HTTPException(422, "MODULE_ASSIGNMENT_INITIAL_STATE_INVALID")
+        # A null expected owner at revision > 0 is a *revoked* task
+        # recovery, never a fresh unapproved assignment; the source ledger
+        # must independently prove matching REVOKED status and exact revision.
         if (action == "reassign" and (
                 body.expected_revision < 1
-                or body.expected_assignee_principal_id is None
                 or body.recipient_principal_id is None)):
             raise HTTPException(422, "MODULE_ASSIGNMENT_TRANSFER_INVALID")
         if (action == "revoke" and (
@@ -414,7 +417,7 @@ _register_module(
 __all__ = ["router", "ModuleWorkCreateRequest", "ModuleWorkCompleteRequest", "ModuleWorkTransferRequest"]
 
 # ARTIFACT: tools/eos/api/tenant_module_workspace_router.py
-# VERSION: v1.4.0-P0-SUPERVISOR-COMPLETION-REVIEW-HTTP
+# VERSION: v1.5.0-P0-REVOKED-REASSIGNMENT-RECOVERY-HTTP
 # AUTHORITY BOUNDARY: Existing module IAM plus task creator ownership.
 # TENANT POSTURE: Exact tenant and actor from authenticated EOS context.
 # FAIL-CLOSED POSTURE: Cross-principal completion denied without disclosure.
