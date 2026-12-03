@@ -185,8 +185,6 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
         'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE',
         'HR_FOUNDER_AGREEMENT_FUNDING_RELEASE',
       ].includes(item.kind) && (
-        !new RegExp('^FOUNDER_AGREEMENT_FUNDING:FAG-[A-F0-9]{32}:'
-          + (item.kind.endsWith('RESERVE')?'RESERVE':'RELEASE') + '
         !/^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
         || item.work_item_id !== 'approval:' + item.approval_request_id
         || item.owner_principal_id !== payload.principal_id
