@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
-VERSION: v1.3.0-P0-CRYPTOGRAPHIC-IDENTITY-ISSUANCE
+VERSION: v1.4.0-P0-IDENTITY-TRUST-EXPIRY-CUSTODY
 AUTHORITY: Independently authorized HR employee-relation maker and organization
            checker, joined to an independently verified identity evidence receipt.
 EPITOME: Propose, submit and independently verify a dated, exact-tenant
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
          identity currentness and EOS tenant authorization.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.0-P0-CRYPTOGRAPHIC-IDENTITY-ISSUANCE verifies Ed25519 signed exact subject evidence against independently approved current issuer trust before binding write.
+CHANGELOG: v1.4.0-P0-IDENTITY-TRUST-EXPIRY-CUSTODY persists signed proof expiry and exact issuer-trust key provenance for live admission currentness rechecks.
+HISTORICAL CHANGELOG: v1.3.0-P0-CRYPTOGRAPHIC-IDENTITY-ISSUANCE verifies Ed25519 signed exact subject evidence against independently approved current issuer trust before binding write.
 HISTORICAL CHANGELOG: v1.2.0-P0-IDENTITY-LINK-REVOCATION adds checker-authorized exact-revision identity link revocation, preserving historical event and freezing employee-position read gate.
 HISTORICAL CHANGELOG: v1.1.0-P0-VERIFIED-IDENTITY-READBACK exposes exact-tenant, checker-only verified binding and evidence provenance readback without employment or IAM claims.
 HISTORICAL CHANGELOG: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER adds
@@ -323,6 +324,11 @@ def decide_binding(
                 "verified_by": actor, "revision": 1,
                 "effective_from": row["effective_from"], "effective_until": None,
                 "verified_at": _now(), "evidence_fingerprint": fingerprint,
+                "proof_expires_at": datetime.fromisoformat(
+                    claim["expires_at"].replace("Z", "+00:00")
+                ),
+                "proof_issuer_id": claim["issuer_id"],
+                "trust_key_id": trust["trust_key_id"],
                 "proposal_id": proposal_id,
             }, session=tx)
         result = proposals.update_one({
@@ -411,7 +417,8 @@ def read_verified_employee_binding(
         "revision": 1, "verified_by": 1,
         "verification_reference": 1, "evidence_fingerprint": 1,
         "effective_from": 1, "effective_until": 1,
-        "verified_at": 1, "proposal_id": 1})
+        "verified_at": 1, "proposal_id": 1,
+        "proof_expires_at": 1, "proof_issuer_id": 1, "trust_key_id": 1})
     if row is None:
         raise HTTPException(404, "HR_IDENTITY_BINDING_NOT_FOUND")
     if not isinstance(row.get("evidence_fingerprint"), str):
@@ -429,6 +436,9 @@ def read_verified_employee_binding(
         "evidence_fingerprint": row["evidence_fingerprint"],
         "verified_by": row["verified_by"],
         "verified_at": row["verified_at"],
+        "proof_expires_at": row["proof_expires_at"],
+        "proof_issuer_id": row["proof_issuer_id"],
+        "trust_key_id": row["trust_key_id"],
         "source": "EOS_HR_INDEPENDENT_IDENTITY_BINDING",
         "employee_admitted": False,
         "iam_granted": False,
@@ -455,7 +465,7 @@ def read_binding_proposal(
 
 __all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
 # ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
-# VERSION: v1.3.0-P0-CRYPTOGRAPHIC-IDENTITY-ISSUANCE
+# VERSION: v1.4.0-P0-IDENTITY-TRUST-EXPIRY-CUSTODY
 # AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
 # TENANT POSTURE: Exact tenant and independently checked evidence sources.
 # FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
