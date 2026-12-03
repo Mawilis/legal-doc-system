@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Work Emission HTTP Authority Certificate
-VERSION: v1.1.0-P0-EXACT-PRINCIPAL-INDEXED-WORK-HTTP
+VERSION: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT
 AUTHORITY: Authenticated CRM CREATE/READ permission dependency contracts.
 EPITOME: Transport owns no principal, tenant or financial truth; source work
          emission and readback get exact authenticated identity and transaction.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_http.py
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspace HTTP router, Sales emitter.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-EXACT-PRINCIPAL-INDEXED-WORK-HTTP verifies seller personal queue invokes indexed owner-scoped registry and never reads tenant-wide queue.
+CHANGELOG: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT checks actionable Lead selector uses authenticated owner before limit, returns only first page and derives has_more from real extra source row.
+HISTORICAL CHANGELOG: v1.1.0-P0-EXACT-PRINCIPAL-INDEXED-WORK-HTTP verifies seller personal queue invokes indexed owner-scoped registry and never reads tenant-wide queue.
 HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-WORK-HTTP-AUTHORITY tests current owner IAM
            dependency and exact session for source-backed Sales actions.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -77,6 +78,61 @@ def test_indexed_personal_sales_work_uses_exact_authenticated_owner(monkeypatch)
     assert calls[0]["session"] is session
 
 
+def test_actionable_lead_picker_is_owner_filtered_before_limit(monkeypatch):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    session = object()
+    calls = []
+    class Cursor(list):
+        def __iter__(self):
+            return super().__iter__()
+    class EmissionSource:
+        def find(self, query, projection, *, session):
+            assert query["tenant_id"] == "tenant-A"
+            assert query["lead_id"]["$in"] == ["lead-A"]
+            return Cursor([])
+    class DB:
+        def get_collection(self, name, **kwargs):
+            if name == subject.SALES_EMISSIONS_COLLECTION:
+                return EmissionSource()
+            return object()
+    class LeadRegistry:
+        def __init__(self, collection):
+            pass
+        def list_actionable_for_owner(self, **kwargs):
+            calls.append(kwargs)
+            return (
+                SimpleNamespace(
+                    lead_id="lead-A", company_name="Synthetic account",
+                    status=SimpleNamespace(value="NEW"),
+                    priority=SimpleNamespace(value="HIGH"),
+                    due_at=datetime(2026, 12, 5, tzinfo=timezone.utc),
+                ),
+                SimpleNamespace(
+                    lead_id="lead-B", company_name="Next account",
+                    status=SimpleNamespace(value="NEW"),
+                    priority=SimpleNamespace(value="NORMAL"),
+                    due_at=datetime(2026, 12, 6, tzinfo=timezone.utc),
+                ),
+            )
+    class Service:
+        def _require_entitlement(self, tenant_id, session):
+            assert tenant_id == "tenant-A"
+    monkeypatch.setattr(subject, "get_database", lambda: DB())
+    monkeypatch.setattr(subject, "CrmLeadRegistry", LeadRegistry)
+    monkeypatch.setattr(subject, "_transaction", lambda cb: cb(Service(), session))
+    result = asyncio.run(subject.read_actionable_sales_leads(1, context()))
+    assert result["schema"] == "WILSY-SALES-ACTIONABLE-LEAD-WORKLIST/V1"
+    assert result["principal_id"] == "worker-A"
+    assert result["has_more"] is True
+    assert len(result["items"]) == 1
+    assert result["items"][0]["lead_id"] == "lead-A"
+    assert calls[0]["owner_principal_id"] == "worker-A"
+    assert calls[0]["tenant_id"] == "tenant-A"
+    assert calls[0]["limit"] == 2
+    assert calls[0]["session"] is session
+
+
 def test_sales_work_emission_uses_exact_authenticated_tenant_owner_and_session(monkeypatch):
     calls = []
     db = SourceDatabase()
@@ -123,7 +179,7 @@ def test_sales_readback_never_emits_or_selects_owner_from_query(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_sales_lead_follow_up_http.py
-# VERSION: v1.1.0-P0-EXACT-PRINCIPAL-INDEXED-WORK-HTTP
+# VERSION: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT
 # AUTHORITY BOUNDARY: CRM IAM dependency verified; live EOS browser pending.
 # TENANT POSTURE: Auth context selects tenant and worker only.
 # FAIL-CLOSED POSTURE: No client may provide worker or tenant independently.
