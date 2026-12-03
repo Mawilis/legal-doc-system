@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.12.0-P0-TENANT-AGREEMENT-WORK-ROUTE
+ * VERSION: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.12.0-P0-TENANT-AGREEMENT-WORK-ROUTE validates owned tenant HR agreement work identity and resolves canonical People offer navigation from a source-backed task.
+ * CHANGELOG: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR restores exact Founder funding FAG source keys and versioned Legal template identity validation without accepting forged approvals.
+ * HISTORICAL CHANGELOG: v1.12.0-P0-TENANT-AGREEMENT-WORK-ROUTE validates owned tenant HR agreement work identity and resolves canonical People offer navigation from a source-backed task.
  * HISTORICAL CHANGELOG: v1.11.1-DUPLICATE-TAIL-SYNTAX-REPAIR preserves the exact previous client projection validator and repairs malformed legacy syntax.\n * HISTORICAL CHANGELOG: v1.10.0-HR23-FUNDING-RESERVE-RELEASE-VALIDATOR rejects malformed, foreign-principal or unversioned Finance reserve/release tasks before rendering an EOS command.\n * HISTORICAL CHANGELOG: v1.9.0-HR23-FINANCE-DOSSIER-WORK-VALIDATOR rejects foreign or unversioned HR23 Finance agreement reviews before an action can be rendered.\n * HISTORICAL CHANGELOG: v1.8.0-HR23-FOUNDER-AGREEMENT-VALIDATOR rejects foreign, unversioned or malformed Founder FEI work before rendering actionable My Work and preserves exact revision for deep linking.\n * HISTORICAL CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
  * HISTORICAL CHANGELOG: v1.6.0-HR03-APPROVAL-DESTINATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
  * CHANGELOG: v1.4.1-READINESS-VERSION-SKEW-FAIL-SAFE accepts
@@ -194,9 +195,19 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
         'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE',
         'HR_FOUNDER_AGREEMENT_FUNDING_RELEASE',
       ].includes(item.kind) && (
-        !/^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
-        || item.work_item_id !== 'approval:' + item.approval_request_id
+        !/^FOUNDER_AGREEMENT_FUNDING:FAG-[A-F0-9]{32}:(RESERVE|RELEASE)$/.test(item.work_item_id)
+        || !item.work_item_id.endsWith(
+          item.kind === 'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE' ? ':RESERVE' : ':RELEASE')
+        || !Number.isSafeInteger(item.revision) || item.revision < 1
         || item.owner_principal_id !== payload.principal_id
+        || item.status !== 'PENDING_ACTION'
+        || item.completion_route != null
+      ))
+      || (item.source === 'HR' && item.kind === 'HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW' && (
+        !/^LEGAL_TEMPLATE:ELT-[A-F0-9]{32}:REVIEW$/.test(item.work_item_id)
+        || !Number.isSafeInteger(item.revision) || item.revision < 1
+        || item.owner_principal_id !== payload.principal_id
+        || item.status !== 'PENDING_ACTION'
         || item.completion_route != null
       ))
       || (item.source === 'PROJECTS' && (
@@ -344,7 +355,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.12.0-P0-TENANT-AGREEMENT-WORK-ROUTE
+ * VERSION: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
