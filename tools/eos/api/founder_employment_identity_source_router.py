@@ -129,16 +129,13 @@ def _receipt(*,principal_id,instruction_id,revision,session):
     valid_until=trust.get("valid_until") if trust else None
     valid_from=trust.get("valid_from") if trust else None
     approved_at=trust.get("approved_at") if trust else None
-    for field in ("valid_until", "valid_from", "approved_at"):
-        value=locals()[field]
+    def utc(value):
         if isinstance(value,datetime) and value.tzinfo is None:
-            value=value.replace(tzinfo=timezone.utc)
-        if field=="valid_until":
-            valid_until=value
-        elif field=="valid_from":
-            valid_from=value
-        else:
-            approved_at=value
+            return value.replace(tzinfo=timezone.utc)
+        return value
+    valid_until=utc(valid_until)
+    valid_from=utc(valid_from)
+    approved_at=utc(approved_at)
     if (trust is None
         or trust.get("approved_by_principal_id") in (None,principal_id)
         or not isinstance(row.get("claim_sha3_512"),str)
