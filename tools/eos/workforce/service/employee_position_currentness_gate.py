@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Effective-Dated Employee Position Admission Gate
-VERSION: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS
+VERSION: v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS
 AUTHORITY: Existing HR source-owned employee directory, approved organization
            structure and governed employee-position assignment; protected
            principal-to-employee identity binding must be independently verified.
@@ -9,7 +9,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workfo
 COLLABORATION / OWNERSHIP: HR03 governed assignments, HR directory, workforce
          relationship currentness and source-authorized module recipient admission.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS denies a VERIFIED employee ID mapped to multiple principals and invalid effective dates; still read-only and no trust issued.
+CHANGELOG: v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS refuses expired signed identity evidence or revoked/expired issuer trust on every EMPLOYEE current-position admission read.
+HISTORICAL CHANGELOG: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS denies a VERIFIED employee ID mapped to multiple principals and invalid effective dates; still read-only and no trust issued.
 HISTORICAL CHANGELOG: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE verifies
            independent identity linkage and dated HR graph before delegated
            EMPLOYEE work; never creates a workforce relationship or identity map.
@@ -28,11 +29,12 @@ from typing import Any, Final
 
 from pymongo.errors import PyMongoError
 
-VERSION: Final[str] = "v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS"
+VERSION: Final[str] = "v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS"
 BINDINGS_COLLECTION: Final[str] = "hr_employee_principal_bindings"
 ASSIGNMENTS_COLLECTION: Final[str] = "hr_organization_assignments"
 STRUCTURE_COLLECTION: Final[str] = "hr_organization_records"
 EMPLOYEES_COLLECTION: Final[str] = "employees"
+TRUST_COLLECTION: Final[str] = "hr_employee_identity_issuer_trust"
 
 
 class EmployeePositionCurrentnessDenied(RuntimeError):
@@ -72,7 +74,9 @@ def require_effective_employee_position(
              "status": "VERIFIED"},
             {"_id": 0, "employee_id": 1, "effective_from": 1,
              "effective_until": 1, "verification_reference": 1,
-             "verified_by": 1, "revision": 1},
+             "verified_by": 1, "revision": 1,
+             "proof_expires_at": 1, "proof_issuer_id": 1,
+             "trust_key_id": 1, "evidence_fingerprint": 1},
             session=session,
         ).limit(2))
         if len(binding_rows) != 1:
@@ -118,6 +122,45 @@ def require_effective_employee_position(
                         raise ValueError("non-canonical ISO date")
                 except ValueError as error:
                     raise EmployeePositionCurrentnessDenied() from error
+        proof_expires = binding.get("proof_expires_at")
+        if (not isinstance(proof_expires, datetime)
+                or not isinstance(binding.get("evidence_fingerprint"), str)
+                or len(binding["evidence_fingerprint"]) != 128
+                or not isinstance(binding.get("proof_issuer_id"), str)
+                or not binding["proof_issuer_id"]
+                or not isinstance(binding.get("trust_key_id"), str)
+                or not binding["trust_key_id"]):
+            raise EmployeePositionCurrentnessDenied()
+        # PyMongo may decode trusted UTC BSON with tzinfo=None. This is
+        # permitted only for *server-owned* custody timestamps, never claim
+        # strings controlled by a candidate or browser.
+        if proof_expires.tzinfo is None:
+            proof_expires = proof_expires.replace(tzinfo=timezone.utc)
+        if observed_at.astimezone(timezone.utc) >= proof_expires:
+            raise EmployeePositionCurrentnessDenied()
+        trust = database[TRUST_COLLECTION].find_one({
+            "tenant_id": tenant_id,
+            "issuer_id": binding["proof_issuer_id"],
+            "trust_key_id": binding["trust_key_id"],
+            "status": "APPROVED",
+        }, {"_id": 0, "approved_by": 1, "effective_from": 1,
+            "expires_at": 1}, session=session)
+        if not isinstance(trust, dict):
+            raise EmployeePositionCurrentnessDenied()
+        trust_from, trust_until = trust.get("effective_from"), trust.get("expires_at")
+        if not isinstance(trust_from, datetime) or not isinstance(trust_until, datetime):
+            raise EmployeePositionCurrentnessDenied()
+        if trust_from.tzinfo is None:
+            trust_from = trust_from.replace(tzinfo=timezone.utc)
+        if trust_until.tzinfo is None:
+            trust_until = trust_until.replace(tzinfo=timezone.utc)
+        if (not trust_from <= observed_at.astimezone(timezone.utc) < trust_until
+                or not isinstance(trust.get("approved_by"), str)
+                or not trust["approved_by"]
+                or trust["approved_by"] in (
+                    principal_id, binding["proof_issuer_id"],
+                )):
+            raise EmployeePositionCurrentnessDenied()
         employee = database[EMPLOYEES_COLLECTION].find_one(
             {"tenantId": tenant_id, "employeeId": employee_id,
              "isActive": True, "deletedAt": None},
@@ -180,10 +223,10 @@ __all__ = [
     "VERSION", "EmployeePositionCurrentnessDenied",
     "require_effective_employee_position",
     "BINDINGS_COLLECTION", "ASSIGNMENTS_COLLECTION",
-    "STRUCTURE_COLLECTION", "EMPLOYEES_COLLECTION",
+    "STRUCTURE_COLLECTION", "EMPLOYEES_COLLECTION", "TRUST_COLLECTION",
 ]
 # ARTIFACT: tools/eos/workforce/service/employee_position_currentness_gate.py
-# VERSION: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS
+# VERSION: v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS
 # AUTHORITY BOUNDARY: Requires independent verified binding; creates none.
 # TENANT POSTURE: Strict tenant on each source read.
 # FAIL-CLOSED POSTURE: Future, absent, released, ambiguous or unverified deny.
