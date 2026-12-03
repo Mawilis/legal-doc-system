@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
- * VERSION: v1.3.0-P0-MODULE-NESTED-CHROME-REGRESSION
+ * VERSION: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS
  * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
  * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
  *          the existing Headquarters route without granting source IAM.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/HeadquartersSourceWiring.test.js
  * COLLABORATION / OWNERSHIP: Headquarters navigation, Sales CRM, POS and Intelligence.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.3.0-P0-MODULE-NESTED-CHROME-REGRESSION certifies that embedded Operations/Intelligence omit duplicate dashboard chrome while direct module navigation preserves it.
+ * CHANGELOG: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS requires all admitted EOS source counts and verified overdue count, not a hardcoded subset.
+ * HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-NESTED-CHROME-REGRESSION certifies that embedded Operations/Intelligence omit duplicate dashboard chrome while direct module navigation preserves it.
  * HISTORICAL CHANGELOG: v1.2.1-P0-CRM-FULL-WIDTH-LAYOUT-CERT requires the CRM source-filtered My Work view to receive the same full application canvas as the ordinary My Work route.
  * HISTORICAL CHANGELOG: v1.2.0-P0-CRM-OWNED-MY-WORK-ENTRY verifies CRM uses existing source-filtered My Work rather than the legacy CRM tenant fallback.
  * HISTORICAL CHANGELOG: v1.1.0-P0-WORKFORCE-EXECUTION-READBACK asserts independent current work reports and overdue actionable handoff without claiming financial analytics.
@@ -82,11 +83,13 @@ describe('Headquarters owns navigation but never source commands', () => {
   });
 
   it('shows only source-derived work counts rather than made-up financial KPIs', () => {
-    expect(headquarters).toContain('currentSnapshot.items.filter(item => item.source === name).length');
+    expect(headquarters).toContain('currentSnapshot.sources_included.map((name) => {');
+    expect(headquarters).toContain('currentSnapshot.summary.source_counts[name]');
+    expect(headquarters).toContain('unifiedMyWorkSourceLabel(name)');
     expect(headquarters).toContain('Financial performance source unavailable');
     expect(headquarters).toContain('Revenue, customer growth and uptime are not inferred');
     expect(headquarters).toContain('Current verified work summary');
-    expect(headquarters).toContain('currentSnapshot.items.filter((item) => item.is_overdue === true).length');
+    expect(headquarters).toContain('currentSnapshot.summary.overdue_count');
     expect(headquarters).toContain('Company revenue and customer analytics remain unavailable');
     expect(headquarters).toContain('openMyWork()');
   });
@@ -101,7 +104,7 @@ describe('Headquarters owns navigation but never source commands', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
- * VERSION: v1.3.0-P0-MODULE-NESTED-CHROME-REGRESSION
+ * VERSION: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS
  * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
  * TENANT POSTURE: Context-owned, no global or MASTER fallback.
  * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.
