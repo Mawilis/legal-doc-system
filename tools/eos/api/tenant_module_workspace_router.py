@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work HTTP Authority
-VERSION: v1.5.0-P0-REVOKED-REASSIGNMENT-RECOVERY-HTTP
+VERSION: v1.6.0-P0-ADMITTED-WORKER-PICKER-HTTP
 AUTHORITY: Existing exact-tenant IAM for Operations and Intelligence.
 EPITOME: Separate module read, creation and completion operations; completion
 requires the exact authenticated task creator until governed delegation exists.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/te
 COLLABORATION / OWNERSHIP: Tenant Authorization HTTP, module work service,
 registry, product entitlement and EOS My Work projection.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.5.0-P0-REVOKED-REASSIGNMENT-RECOVERY-HTTP allows manager reassignment of exact revoked null-owner revision while source CAS and new recipient admission remain mandatory.
+CHANGELOG: v1.6.0-P0-ADMITTED-WORKER-PICKER-HTTP exposes bounded, independently manager-IAM-gated current worker picker with transaction-time IAM recomposition.
+HISTORICAL CHANGELOG: v1.5.0-P0-REVOKED-REASSIGNMENT-RECOVERY-HTTP allows manager reassignment of exact revoked null-owner revision while source CAS and new recipient admission remain mandatory.
 HISTORICAL CHANGELOG: v1.4.0-P0-SUPERVISOR-COMPLETION-REVIEW-HTTP adds separately manager-IAM-gated completion-review read and recomposes current authorization in the same Mongo transaction.
 HISTORICAL CHANGELOG: v1.3.0-P0-COMPLETION-AUDIT-READBACK-HTTP registers same-transaction immutable completion custody and principal-scoped independent evidence GET.
 HISTORICAL CHANGELOG: v1.2.0-P0-AUTHORIZED-MODULE-ASSIGNMENT-COMMANDS adds distinct IAM-admitted assign/reassign/revoke routes with same-transaction manager IAM and recipient source checks.
@@ -25,7 +26,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
@@ -275,6 +276,23 @@ def _register_module(
             )
         return _transaction(product_id, collection_name, read)
 
+    async def read_eligible_recipients(
+        after: str | None = Query(default=None, min_length=1, max_length=160),
+        limit: int = Query(default=50, ge=1, le=50),
+        context: TenantAuthorizationContext = Depends(reassign_auth),
+    ):
+        """Source-admitted recipient picker, independently protected from module read."""
+        def read(service: TenantModuleWorkspaceService, session: Any):
+            _revalidate_manager(
+                context=context, operation=f"{operation_prefix}_work_item_reassign",
+                permission=reassign_permission, session=session,
+            )
+            return service.eligible_assignment_recipients(
+                tenant_id=context.tenant_id, now=datetime.now(timezone.utc),
+                after_principal_id=after, limit=limit, session=session,
+            )
+        return _transaction(product_id, collection_name, read)
+
     async def review_completed_work(
         work_item_id: str,
         context: TenantAuthorizationContext = Depends(reassign_auth),
@@ -382,6 +400,11 @@ def _register_module(
         name=f"{slug}_work_item_completion_review",
     )
     router.add_api_route(
+        f"{prefix}/eligible-recipients",
+        read_eligible_recipients, methods=["GET"],
+        name=f"{slug}_eligible_assignment_recipients",
+    )
+    router.add_api_route(
         f"{prefix}/work-items/{{work_item_id}}/assign", assign_work_item,
         methods=["POST"], name=f"{slug}_work_item_assign",
     )
@@ -417,7 +440,7 @@ _register_module(
 __all__ = ["router", "ModuleWorkCreateRequest", "ModuleWorkCompleteRequest", "ModuleWorkTransferRequest"]
 
 # ARTIFACT: tools/eos/api/tenant_module_workspace_router.py
-# VERSION: v1.5.0-P0-REVOKED-REASSIGNMENT-RECOVERY-HTTP
+# VERSION: v1.6.0-P0-ADMITTED-WORKER-PICKER-HTTP
 # AUTHORITY BOUNDARY: Existing module IAM plus task creator ownership.
 # TENANT POSTURE: Exact tenant and actor from authenticated EOS context.
 # FAIL-CLOSED POSTURE: Cross-principal completion denied without disclosure.
