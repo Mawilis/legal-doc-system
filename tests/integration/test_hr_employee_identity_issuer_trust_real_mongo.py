@@ -1,5 +1,5 @@
 """TITLE: WILSY OS External Identity Trust Enrollment Real Mongo Certificate
-VERSION: v1.0.0-P0-EXTERNAL-ISSUER-TRUST-TRANSACTION-CERT
+VERSION: v1.1.0-P0-CURRENT-ACCREDITATION-READBACK-MONGO
 AUTHORITY: Disposable replica-set Mongo, synthetic issuer proof and accreditation.
 EPITOME: Confirm no approved trust without accreditation; atomic maker proposal,
          independent checker approval, revocation and actor/time audit readback.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: HR independent issuer trust router, employee
          binding signed-claim verification and workforce position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-EXTERNAL-ISSUER-TRUST-TRANSACTION-CERT certifies
+CHANGELOG: v1.1.0-P0-CURRENT-ACCREDITATION-READBACK-MONGO verifies protected current trust readback and independent accreditation withdrawal denial before key revocation.
+HISTORICAL CHANGELOG: v1.0.0-P0-EXTERNAL-ISSUER-TRUST-TRANSACTION-CERT certifies
            source issuance, denied missing accreditation, custody and CAS.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic issuer/key and isolated test database.
@@ -125,6 +126,24 @@ def test_real_mongo_accredited_issuer_approval_revocation_and_custody(monkeypatc
         assert actual["public_key_sha3_512"] == digest
         assert actual["approved_by"] == "checker-A"
         assert actual["external_verified_by"] == "external-governor-A"
+        current = trust_router.read_current_issuer_trust(
+            "external-provider-A", "external-key-A", auth("checker-A"),
+        )
+        assert current["status"] == "APPROVED"
+        assert current["accreditation_status"] == "VERIFIED"
+        assert current["public_key_sha3_512"] == digest
+        db[trust_router.ACCREDITATIONS].update_one({
+            "tenant_id": TENANT, "issuer_id": "external-provider-A",
+        }, {"$set": {"status": "REVOKED"}})
+        with pytest.raises(HTTPException) as withdrawn:
+            trust_router.read_current_issuer_trust(
+                "external-provider-A", "external-key-A", auth("checker-A"),
+            )
+        assert withdrawn.value.status_code == 409
+        db[trust_router.ACCREDITATIONS].update_one({
+            "tenant_id": TENANT, "issuer_id": "external-provider-A",
+        }, {"$set": {"status": "VERIFIED"}})
+
         with pytest.raises(HTTPException):
             trust_router.decide_trust(
                 proposed["proposal_id"], decision,
@@ -147,6 +166,12 @@ def test_real_mongo_accredited_issuer_approval_revocation_and_custody(monkeypatc
             ), "issuer-trust-revoke-0002", auth("checker-B"),
         )
         assert revoked["status"] == "REVOKED"
+        with pytest.raises(HTTPException) as trust_revoked:
+            trust_router.read_current_issuer_trust(
+                "external-provider-A", "external-key-A", auth("checker-B"),
+            )
+        assert trust_revoked.value.status_code == 409
+
         assert db[trust_router.TRUST].find_one({
             "tenant_id": TENANT, "issuer_id": "external-provider-A",
         })["revision"] == 2
@@ -175,7 +200,7 @@ def test_real_mongo_accredited_issuer_approval_revocation_and_custody(monkeypatc
 
 
 # ARTIFACT: tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py
-# VERSION: v1.0.0-P0-EXTERNAL-ISSUER-TRUST-TRANSACTION-CERT
+# VERSION: v1.1.0-P0-CURRENT-ACCREDITATION-READBACK-MONGO
 # AUTHORITY BOUNDARY: Disposable source proof only, no genuine accreditation.
 # TENANT POSTURE: Strict tenant-scoped synthetic issuer history.
 # FAIL-CLOSED POSTURE: No accreditation or independent checker => no trust.
