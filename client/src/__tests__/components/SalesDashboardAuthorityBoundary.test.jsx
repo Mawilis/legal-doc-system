@@ -101,11 +101,8 @@ describe('SalesDashboard exact source daily execution', () => {
   });
 
   it('registers a canonical lead and only reports success after owner work readback', async () => {
-    const originalUuid = globalThis.crypto?.randomUUID;
     const secureKey = '00000000-0000-4000-8000-000000000001';
-    if (globalThis.crypto) {
-      vi.spyOn(globalThis.crypto, 'randomUUID').mockReturnValue(secureKey);
-    }
+    vi.stubGlobal('crypto', { randomUUID: () => secureKey });
     mocks.intakeSalesLeadWithFollowUp.mockResolvedValue({
       schema: 'WILSY-SALES-LEAD-ATOMIC-INTAKE/V1',
       lead_id: 'new-lead', work_item_id: 'new-work',
@@ -143,7 +140,7 @@ describe('SalesDashboard exact source daily execution', () => {
     expect(await screen.findByText(/EOS verified the new lead and assigned follow-up/))
       .toBeInTheDocument();
     expect(screen.getByText('Follow up on assigned Sales lead')).toBeInTheDocument();
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('requires an outcome then checks completion and queue removal', async () => {
