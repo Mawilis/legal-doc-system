@@ -39,6 +39,9 @@ const workspace = {
     queue_position: 1,
     is_overdue: false,
     is_due_today: false,
+    created_by_principal_id: 'worker-1',
+    owner_principal_id: 'worker-1',
+    assignment_revision: 0,
   }],
 };
 
@@ -67,6 +70,19 @@ describe('tenant module workspace API contract', () => {
     await expect(readTenantModuleWorkspace('OPERATIONS', 'OTHER-TENANT')).rejects.toThrow(
       'TENANT_MODULE_WORKSPACE_RESPONSE_INVALID',
     );
+  });
+
+  it('denies an absent or corrupted source owner and revision', async () => {
+    get.mockResolvedValueOnce({ data: { ...workspace, items: [{
+      ...workspace.items[0], assignment_revision: undefined,
+    }] } });
+    await expect(readTenantModuleWorkspace('OPERATIONS'))
+      .rejects.toThrow('TENANT_MODULE_WORKSPACE_RESPONSE_INVALID');
+    get.mockResolvedValueOnce({ data: { ...workspace, items: [{
+      ...workspace.items[0], owner_principal_id: 'another-worker',
+    }] } });
+    await expect(readTenantModuleWorkspace('OPERATIONS'))
+      .rejects.toThrow('TENANT_MODULE_WORKSPACE_RESPONSE_INVALID');
   });
 
   it('rejects an item whose tenant differs from the authenticated workspace tenant', async () => {
