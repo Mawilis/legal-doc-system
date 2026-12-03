@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Work Actor-Bound Service Unit Certification
-VERSION: v1.2.1-P0-MODULE-QUEUE-FAKE-MONGO-PARITY
+VERSION: v1.3.0-P0-VERIFIED-MODULE-WORKER-PICKER-CERT
 AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
 My Work source consumer, and disposable test Mongo when configured.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.1-P0-MODULE-QUEUE-FAKE-MONGO-PARITY supplies Mongo $in/$or/$exists query semantics for unit queue and custody readback.
+CHANGELOG: v1.3.0-P0-VERIFIED-MODULE-WORKER-PICKER-CERT confirms no unadmitted worker enters module recipient picker, cursor and tenant validation fail closed.
+HISTORICAL CHANGELOG: v1.2.1-P0-MODULE-QUEUE-FAKE-MONGO-PARITY supplies Mongo $in/$or/$exists query semantics for unit queue and custody readback.
 HISTORICAL CHANGELOG: v1.2.0-P0-IMMUTABLE-COMPLETION-CUSTODY-UNIT requires event custody and source owner CAS in completion fixture.
 HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
 cross-worker denial checks without introducing role or delegated authority.
@@ -142,6 +143,50 @@ def test_operations_and_intelligence_use_separate_entitlement_and_queue_authorit
     assert ops.daily_queue(tenant_id=TENANT, now=NOW, session=object()) == ()
 
 
+def test_source_verified_worker_picker_filters_unauthorized_members_and_preserves_scope(monkeypatch):
+    entitlement = active_entitlement(TENANT, TenantProductId.OPERATIONS)
+    service = build_service(
+        TenantProductId.OPERATIONS, Collection(), monkeypatch,
+        {entitlement.entitlement_id: entitlement},
+    )
+    scanned = []
+    class Memberships:
+        def find(self, query, projection, *, session):
+            assert session is not None
+            assert query["tenant_id"] == TENANT
+            assert query["status"] == "ACTIVE"
+            assert projection == {"_id": 0, "principal_id": 1}
+            return Cursor([
+                {"principal_id": "unadmitted-worker"},
+                {"principal_id": "verified-worker"},
+            ])
+    service._database = {"tenant_memberships": Memberships()}
+    from tools.eos.workspaces.service.tenant_module_work_recipient_admission import (
+        ModuleRecipientAdmissionDenied,
+    )
+    def verify(**kwargs):
+        scanned.append(kwargs["recipient_principal_id"])
+        assert kwargs["module"] == "operations"
+        assert kwargs["tenant_id"] == TENANT
+        if kwargs["recipient_principal_id"] != "verified-worker":
+            raise ModuleRecipientAdmissionDenied()
+    monkeypatch.setattr(service_module, "require_current_module_recipient", verify)
+    listing = service.eligible_assignment_recipients(
+        tenant_id=TENANT, now=NOW, session=object(),
+    )
+    assert listing["schema"] == "WILSY-MODULE-ELIGIBLE-RECIPIENTS/V1"
+    assert listing["items"] == [
+        {"principal_id": "verified-worker", "admission": "CURRENT"},
+    ]
+    assert listing["next_cursor"] is None
+    assert scanned == ["unadmitted-worker", "verified-worker"]
+    with pytest.raises(service_module.TenantModuleWorkspaceError, match="CURSOR_INVALID"):
+        service.eligible_assignment_recipients(
+            tenant_id=TENANT, now=NOW,
+            after_principal_id=" untrusted-cursor", session=object(),
+        )
+
+
 def test_product_entitlement_mismatch_fails_closed(monkeypatch):
     intelligence = active_entitlement(TENANT, TenantProductId.INTELLIGENCE)
     service = build_service(
@@ -179,7 +224,7 @@ def test_module_service_requires_original_authenticated_creator(monkeypatch):
                             now=NOW,session=object()).status.value=="COMPLETED"
 
 # ARTIFACT: tests/unit/test_tenant_module_workspace_service.py
-# VERSION: v1.2.1-P0-MODULE-QUEUE-FAKE-MONGO-PARITY
+# VERSION: v1.3.0-P0-VERIFIED-MODULE-WORKER-PICKER-CERT
 # AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
 # TENANT POSTURE: Same tenant is insufficient without original creator scope.
 # FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
