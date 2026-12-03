@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.7.0-P0-ADMITTED-MODULE-WORKER-PICKER
+VERSION: v1.8.0-P0-REVOKED-WORKER-PERSONAL-READ-FREEZE
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.7.0-P0-ADMITTED-MODULE-WORKER-PICKER adds bounded indexed tenant-member cursor selection with each candidate verified by current module-specific workforce and IAM authority.
+CHANGELOG: v1.8.0-P0-REVOKED-WORKER-PERSONAL-READ-FREEZE rechecks live IAM, tenant membership and workforce currentness on delegated personal-work reads, preserving historical source rows while denying revoked worker visibility.
+HISTORICAL CHANGELOG: v1.7.0-P0-ADMITTED-MODULE-WORKER-PICKER adds bounded indexed tenant-member cursor selection with each candidate verified by current module-specific workforce and IAM authority.
 HISTORICAL CHANGELOG: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY accepts only exact source and lineage REVOKED state for manager-controlled restoration to newly verified recipient.
 HISTORICAL CHANGELOG: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW adds source-verified supervisor completion review with distinct manager IAM responsibility and explicitly non-WORM custody status.
 HISTORICAL CHANGELOG: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY commits completion event with source CAS and validates independent audit readback.
@@ -132,10 +133,34 @@ class TenantModuleWorkspaceService:
         from its authenticated context and enforce the module's read operation.
         """
         self._require_product(tenant_id, session)
-        return self._registry.daily_queue_for_principal(
+        rows = self._registry.daily_queue_for_principal(
             tenant_id=tenant_id, principal_id=principal_id,
             now=now, session=session,
         )
+        # A persisted owner pointer is not a current workforce admission.
+        # Recheck the authenticated worker when at least one task was delegated.
+        # Do not delete or reassign historical work on a read: revoked work
+        # remains visible to authorized managers for governed recovery.
+        if any(
+            type(row.get("assignment_revision")) is not int
+            or row["assignment_revision"] < 0
+            or row.get("owner_principal_id") != principal_id
+            for row in rows
+        ):
+            raise TenantModuleWorkspaceError("MODULE_PERSONAL_WORK_OWNER_SOURCE_INVALID")
+        if any(row["assignment_revision"] > 0 for row in rows):
+            if self._database is None or self._assignments is None:
+                raise TenantModuleWorkspaceError("MODULE_WORK_RECIPIENT_SOURCE_UNAVAILABLE")
+            module = (
+                "operations" if self._product_id is TenantProductId.OPERATIONS
+                else "intelligence"
+            )
+            require_current_module_recipient(
+                module=module, tenant_id=tenant_id,
+                recipient_principal_id=principal_id,
+                database=self._database, session=session, observed_at=now,
+            )
+        return rows
 
     def create(
         self, *, tenant_id: str, principal_id: str, title: str, description: str,
@@ -425,7 +450,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.7.0-P0-ADMITTED-MODULE-WORKER-PICKER
+# VERSION: v1.8.0-P0-REVOKED-WORKER-PERSONAL-READ-FREEZE
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
