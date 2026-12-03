@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v2.1.0-P0-SIGNED-IDENTITY-REAL-MONGO-CERT
+# VERSION: v2.2.0-P0-GOVERNED-EXTERNAL-IDENTITY-TRUST-CERT
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v2.1.0-P0-SIGNED-IDENTITY-REAL-MONGO-CERT adds transactional signed issuer proposal/submit/checker/verified readback/revocation real-Mongo certificate.
+# CHANGELOG: v2.2.0-P0-GOVERNED-EXTERNAL-IDENTITY-TRUST-CERT adds independently accredited Ed25519 issuer trust proposal/approval/revocation source and adversarial unit certificates.
+# HISTORICAL CHANGELOG: v2.1.0-P0-SIGNED-IDENTITY-REAL-MONGO-CERT adds transactional signed issuer proposal/submit/checker/verified readback/revocation real-Mongo certificate.
 # HISTORICAL CHANGELOG: v2.0.0-P0-SIGNED-IDENTITY-ISSUER-GATE includes cryptographic exact-identity Ed25519 verification source and adversarial trust, signature, expiry and actor-separation tests.
 # HISTORICAL CHANGELOG: v1.9.0-P0-INDEPENDENT-IDENTITY-ISSUER-GATE adds mounted HR identity binding issuer, checker-only readback, independent evidence-denial and maker-checker unit tests to exact-head certification.
 # HISTORICAL CHANGELOG: v1.8.0-P0-REAL-MONGO-EFFECTIVE-POSITION-CERT adds real-Mongo identity-link, approved HR graph, release and collision readback to exact-head certification.
@@ -38,6 +39,8 @@ on:
       - 'tools/eos/workspaces/service/tenant_module_work_recipient_admission.py'
       - 'tools/eos/workforce/service/employee_position_currentness_gate.py'
       - 'tools/eos/api/hr_employee_principal_binding_router.py'
+      - 'tools/eos/api/hr_employee_identity_issuer_trust_router.py'
+      - 'tests/unit/test_hr_employee_identity_issuer_trust_router.py'
       - 'tools/eos/workforce/service/employee_identity_signature_verifier.py'
       - 'tests/unit/test_hr_employee_principal_binding_issuer.py'
       - 'tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py'
@@ -111,6 +114,7 @@ jobs:
             tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
             tools/eos/workforce/service/employee_position_currentness_gate.py \
             tools/eos/api/hr_employee_principal_binding_router.py \
+            tools/eos/api/hr_employee_identity_issuer_trust_router.py \
             tools/eos/workforce/service/employee_identity_signature_verifier.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py \
@@ -122,6 +126,7 @@ jobs:
             tests/unit/test_tenant_module_work_recipient_admission.py \
             tests/unit/test_employee_position_currentness_gate.py \
             tests/unit/test_hr_employee_principal_binding_issuer.py \
+            tests/unit/test_hr_employee_identity_issuer_trust_router.py \
             tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py \
             tests/integration/test_employee_position_currentness_real_mongo.py \
             tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py \
@@ -144,6 +149,7 @@ jobs:
             tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
             tools/eos/workforce/service/employee_position_currentness_gate.py \
             tools/eos/api/hr_employee_principal_binding_router.py \
+            tools/eos/api/hr_employee_identity_issuer_trust_router.py \
             tools/eos/workforce/service/employee_identity_signature_verifier.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py
@@ -193,6 +199,7 @@ jobs:
             tests/unit/test_tenant_module_work_recipient_admission.py \
             tests/unit/test_employee_position_currentness_gate.py \
             tests/unit/test_hr_employee_principal_binding_issuer.py \
+            tests/unit/test_hr_employee_identity_issuer_trust_router.py \
             tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py \
             tests/unit/test_tenant_module_assignment_http.py \
             tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
@@ -239,7 +246,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v2.1.0-P0-SIGNED-IDENTITY-REAL-MONGO-CERT
+# VERSION: v2.2.0-P0-GOVERNED-EXTERNAL-IDENTITY-TRUST-CERT
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
