@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace Service
-VERSION: v1.7.0-DIRECT-SAVED-DRAFT-CREATION
+VERSION: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE
 AUTHORITY: WILSY OS Python EOS CRM source service.
 EPITOME: Enforce independent customer CRM Core or exact WILSY company-owner authority for tenant-exact work
          reads, creation, completion and canonical work-detail readback.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/se
 COLLABORATION / OWNERSHIP: CRM source domain, owner work registry and
          authenticated owner commercial workspace router.
 CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.7.0-DIRECT-SAVED-DRAFT-CREATION preserves deterministic
+CHANGELOG: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE exposes a separately entitled CRM source-owned personal queue; exact owner filtering is completed in its indexed registry before any limit, without changing tenant inventory or completion authority.
+HISTORICAL CHANGELOG: v1.7.0-DIRECT-SAVED-DRAFT-CREATION preserves deterministic
            create replay while admitting a direct DRAFT initial status;
            source task becomes active only on explicit audited transition.
 CHANGELOG: v1.6.0-OWNER-DRAFT-PROGRESS-COMMANDS adds exact-owner
@@ -175,6 +176,21 @@ class OwnerCommercialWorkspaceService:
             tenant_id=tenant_id, now=now, session=session,
         )
 
+    def daily_queue_for_owner(
+        self, *, tenant_id: str, owner_principal_id: str,
+        now: datetime, session: Any,
+    ):
+        """Return only indexed CRM work owned by one admitted principal.
+
+        The HTTP caller must authenticate and authorize the principal, and
+        this source rechecks entitlement; no work or IAM is reassigned.
+        """
+        self._require_entitlement(tenant_id, session)
+        return self._registry.daily_queue_for_owner(
+            tenant_id=tenant_id, owner_principal_id=owner_principal_id,
+            now=now, session=session,
+        )
+
     def revise(
         self, *, tenant_id: str, work_item_id: str,
         actor_principal_id: str, title: str, description: str,
@@ -297,7 +313,7 @@ class OwnerCommercialWorkspaceService:
 __all__ = ["OwnerCommercialWorkspaceError", "OwnerCommercialWorkspaceService"]
 
 # ARTIFACT: tools/eos/crm/service/owner_commercial_workspace_service.py
-# VERSION: v1.7.0-DIRECT-SAVED-DRAFT-CREATION
+# VERSION: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE
 # AUTHORITY BOUNDARY: Existing CRM HTTP IAM, entitlement and tenant-owned registry.
 # TENANT POSTURE: Exact tenant lookup; foreign record existence is not disclosed.
 # FAIL-CLOSED POSTURE: Denied, unavailable and absent source records remain explicit.
