@@ -9,9 +9,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF
+ * VERSION: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
+ * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
+ * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
  * HISTORICAL CHANGELOG: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL mounts authenticated Google/Microsoft calendar enrollment in Director Overview even when other People sources fail, with tab-bound PKCE callback and EOS readback.\n * HISTORICAL CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.\n * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
@@ -5473,12 +5474,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     ? 'Review what needs your decision. Follow source-backed workforce and hiring activity.'
                     : 'Follow the hire-to-exit workflow and act on verified People sources.'}</p>
                 </div>
-                <div className={styles.overviewActions} aria-label="People work navigation">
-                  <button type="button" onClick={() => changeTab('candidates')}>Hiring <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('jobOpenings')}>Headcount <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('employees')}>Workforce <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('offers')}>Offers <ArrowUpRight size={15} aria-hidden /></button>
-                </div>
               </section>
               {!overviewHasAuthorizedSource && (
                 <section className={styles.overviewRecovery} role="status" aria-label="People source admission">
@@ -8146,7 +8141,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF
+ * VERSION: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
