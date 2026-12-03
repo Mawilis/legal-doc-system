@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT verifies Operations/Intelligence complete response against independently persisted task and immutable event before queue reconciliation.
+ * CHANGELOG: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY lets trusted Headquarters CRM navigation initialize the existing authenticated source filter without creating separate CRM tasks or granting authority.
+ * HISTORICAL CHANGELOG: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT verifies Operations/Intelligence complete response against independently persisted task and immutable event before queue reconciliation.
  * HISTORICAL CHANGELOG: v1.55.0-P0-CRM-WORKFORCE-REASSIGNMENT-WORKBENCH makes the independently authorized CRM worker-picker and reassign command available within the actual My Work task surface. EOS-owned source, immutable actor audit and fresh owner-queue reconciliation are mandatory before closing the source task.
  * CHANGELOG: v1.55.0-P0-MODULE-COMPLETION-AUDIT-READBACK requires independently verified persisted module completion evidence before removing Operations/Intelligence task from My Work.
  * HISTORICAL CHANGELOG: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK reconciles CRM completion against the exact CRM source record and immutable actor-bound COMPLETE event before removing task details from My Work; denied or missing audit retains the task and draft note, without conferring IAM or synthetic success.
