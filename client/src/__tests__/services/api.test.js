@@ -321,6 +321,26 @@ describe('api.js – Sovereign HTTP Client', () => {
     });
   });
 
+  describe('HR23 customer agreement preparation strict EOS command body', () => {
+    it('preserves exact multi-tenant revisions and forensic/idempotency headers',async()=>{
+      localStorageMock.setItem('wilsy_auth_token','synthetic-tenant-session');
+      setActiveTenantTransportId('TENANT-ALPHA');
+      const body={expected_offer_revision:3,expected_candidate_revision:2,
+        expected_requisition_revision:4};
+      const sealed=await requestInterceptorCapture.fulfilled({
+        url:'/hr/employment-agreements/offers/OFF-0001/preparations',
+        method:'post',data:{...body},
+        headers:{'Idempotency-Key':'tenant-preparation-key-12345'},
+      });
+      expect(sealed.data).toEqual(body);
+      expect(sealed.data).not.toHaveProperty('timestamp');
+      expect(sealed.headers['X-Tenant-ID']).toBe('TENANT-ALPHA');
+      expect(sealed.headers['Idempotency-Key']).toBe('tenant-preparation-key-12345');
+      expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
+      expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
+    });
+  });
+
   describe('HR17 governed lifecycle strict command bodies', () => {
     it.each([
       ['patch', 'start-date', {expected_revision:1,new_start_date:'2030-01-09',founder_acknowledged:true}],
