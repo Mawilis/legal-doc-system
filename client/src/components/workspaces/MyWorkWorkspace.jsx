@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.52.0-P0-TENANT-AGREEMENT-EXECUTION-HANDOFF
+ * VERSION: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.52.0-P0-TENANT-AGREEMENT-EXECUTION-HANDOFF routes exact-principal HR agreement work to its offer in People for EOS-governed execution.
+ * CHANGELOG: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION performs the governed agreement preparation command directly in My Work with source and receipt reconciliation and independently verified task removal.
+ * HISTORICAL CHANGELOG: v1.52.0-P0-TENANT-AGREEMENT-EXECUTION-HANDOFF routes exact-principal HR agreement work to its offer in People for EOS-governed execution.
  * HISTORICAL CHANGELOG: v1.51.0-HR23-LEGAL-TEMPLATE-INDEPENDENT-REVIEW provides authenticated Legal counsel review of exact versioned employment template within My Work, preserving maker-checker and readback.\n * HISTORICAL CHANGELOG: v1.50.0-HR23-FUNDING-HOLD-RELEASE-ACTION executes separately Finance-authorized reserve/release tasks with source readback and durable task reconciliation; no employee or payroll rights.\n * HISTORICAL CHANGELOG: v1.49.0-HR23-FINANCE-DOSSIER-ACTION exposes independently admitted Finance Controller salary review tasks with EOS-backed allocation preflight, CAS command and work queue readback.\n * HISTORICAL CHANGELOG: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF routes exact-source Founder agreement tasks to the canonical Headquarters HR17 case with matched FEI and revision; EOS repeats authority on arrival.\n * HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
  * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
@@ -194,6 +195,7 @@ import FounderAgreementFundingAction from './FounderAgreementFundingAction.jsx';
 import EmploymentLegalTemplateReview from './EmploymentLegalTemplateReview.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
+import HrAgreementMyWorkAction from './HrAgreementMyWorkAction.jsx';
 import {
   AlertTriangle, CheckCircle2, Circle, Clock3, Loader2, RefreshCw,
   ShieldCheck, X,
@@ -1236,17 +1238,19 @@ export default function MyWorkWorkspace(props = {}) {
                 && /^AGREEMENT_PREPARE:[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$/.test(selectedItem.work_item_id)
                 && Number.isSafeInteger(selectedItem.revision) && selectedItem.revision>=1
                 && selectedItem.owner_principal_id===authUser?.id
-                && <section aria-label="Employment agreement preparation work" className="rounded-lg border border-blue-200 bg-white p-3 text-slate-900">
-                  <h3 className="text-sm font-bold text-slate-900">Prepare employment agreement</h3>
-                  <p className="mt-1 text-xs leading-5 text-slate-700">
-                    This source-owned offer task opens People, which rechecks the approved offer, selected candidate, requisition and active Finance reservation before allowing the governed command.
-                  </p>
-                  <button type="button" className="mt-3 min-h-11 rounded-lg border border-blue-800 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                    onClick={()=>navigate({pathname:'/people/offers',search:'?agreement_offer='
-                      +encodeURIComponent(selectedItem.work_item_id.slice('AGREEMENT_PREPARE:'.length))})}>
-                    Execute agreement preparation in People
-                  </button>
-                </section>}
+                && <HrAgreementMyWorkAction
+                  key={scopeKey+':'+selectedItem.source_key}
+                  item={selectedItem}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  onCompleted={async(workKey)=>{
+                    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,authUser?.tenantId));
+                    const refreshed=await load({quiet:true});
+                    if(!refreshed)return false;
+                    const removed=!refreshed.items.some(item=>item.source_key===workKey);
+                    if(removed){setSelectedKey(null);setActionError('');}
+                    return removed;
+                  }}/>}
               {selectedItem.source === 'HR'
                 && selectedItem.kind === 'HR_FOUNDER_AGREEMENT_EXECUTION'
                 && /^FOUNDER_AGREEMENT:FEI-[A-F0-9]{32}:EXECUTE$/.test(selectedItem.work_item_id)
@@ -1950,7 +1954,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.52.0-P0-TENANT-AGREEMENT-EXECUTION-HANDOFF
+ * VERSION: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
