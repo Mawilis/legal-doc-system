@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.8.0-P0-GOVERNED-CRM-WORK-REASSIGN-HTTP
+VERSION: v1.9.0-P0-VERIFIED-RECIPIENT-SELECTOR-HTTP
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.8.0-P0-GOVERNED-CRM-WORK-REASSIGN-HTTP adds independently IAM-gated CRM work reassignment with authenticated actor, recipient current workforce/role admission, source revision/idempotency and immutable audit.
+CHANGELOG: v1.9.0-P0-VERIFIED-RECIPIENT-SELECTOR-HTTP exposes an independently REASSIGN-IAM-authorized, cursor-bounded, active-workforce recipient picker. It enumerates no foreign tenant or unadmitted member, never infers names or grants identity, and leaves source assignment under the separate command.
+HISTORICAL CHANGELOG: v1.8.0-P0-GOVERNED-CRM-WORK-REASSIGN-HTTP adds independently IAM-gated CRM work reassignment with authenticated actor, recipient current workforce/role admission, source revision/idempotency and immutable audit.
 HISTORICAL CHANGELOG: v1.7.0-P0-PRINCIPAL-BOUND-CRM-COMPLETION passes only the authenticated EOS principal to the CRM source completion guard, preventing tenant-authorized non-owner completion without leaking task existence.
 HISTORICAL CHANGELOG: v1.6.0-DIRECT-DRAFT-CREATE-HTTP accepts optional initial
            OPEN or DRAFT status on source create, without inventing active
@@ -51,7 +52,7 @@ from datetime import datetime, timezone
 import logging
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
@@ -404,6 +405,30 @@ async def read_owner_work_item_history(
     return _transaction(history)
 
 
+@router.get("/eligible-recipients")
+async def read_eligible_crm_work_recipients(
+    after: str | None = Query(default=None, min_length=1, max_length=160),
+    limit: int = Query(default=50, ge=1, le=50),
+    context: TenantAuthorizationContext = Depends(_REASSIGN),
+) -> dict[str, object]:
+    """Return source-verified tenant worker identities for the reassign picker.
+
+    A separate actual CRM reassignment authorization gate is mandatory.
+    User profile/display names are deliberately excluded until a governed
+    employee-to-principal binding exists; no fabricated workforce roster.
+    """
+    def read(service: OwnerCommercialWorkspaceService, session: Any):
+        database = get_database()
+        if database is None:
+            raise HTTPException(status_code=503, detail="OWNER_WORK_DATABASE_UNAVAILABLE")
+        return service.eligible_reassignment_recipients(
+            tenant_id=context.tenant_id, database=database,
+            now=datetime.now(timezone.utc), session=session,
+            after_principal_id=after, limit=limit,
+        )
+    return _transaction(read)
+
+
 @router.post("/work-items/{work_item_id}/reassign")
 async def reassign_owner_work_item(
     work_item_id: str,
@@ -456,10 +481,10 @@ async def complete_owner_work_item(
     return _transaction(complete)
 
 
-__all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "OwnerWorkReassignRequest", "reassign_owner_work_item", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
+__all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "OwnerWorkReassignRequest", "read_eligible_crm_work_recipients", "reassign_owner_work_item", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
 
 # ARTIFACT: tools/eos/api/owner_commercial_workspace_router.py
-# VERSION: v1.8.0-P0-GOVERNED-CRM-WORK-REASSIGN-HTTP
+# VERSION: v1.9.0-P0-VERIFIED-RECIPIENT-SELECTOR-HTTP
 # AUTHORITY BOUNDARY: Existing CRM read IAM and owner source entitlement.
 # TENANT POSTURE: Authorized tenant only; foreign work is indistinguishable from absent.
 # FAIL-CLOSED POSTURE: 401/403/404/503 remain distinct without fabricated evidence.
