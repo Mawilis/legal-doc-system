@@ -1,11 +1,11 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.71.0-P0-CRM-SOURCE-REASSIGNMENT-VOCABULARY
+VERSION: v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.71.0-P0-CRM-SOURCE-REASSIGNMENT-VOCABULARY introduces distinct tenant-scoped crm:work_item:reassign permission vocabulary. No grant, role possession, employee admission, recipient authority or default delegation is created.
+CHANGELOG: v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY introduces distinct tenant-scoped crm:work_item:reassign permission vocabulary. No grant, role possession, employee admission, recipient authority or default delegation is created.
 HISTORICAL CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
 HISTORICAL CHANGELOG: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION adds a dedicated nonpossessory canonical employer permission for independent corporate evidence review, without assigning it to the Founder.
 CHANGELOG: v1.67.0-FOUNDER-CORPORATE-EVIDENCE-PERMISSIONS adds bounded read/upload rights for private Founder CIPC evidence, not corporate identity proof or employment admission.
@@ -287,7 +287,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.71.0-P0-CRM-SOURCE-REASSIGNMENT-VOCABULARY"
+VERSION = "v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY"
 
 
 class PermissionDisposition(StrEnum):
@@ -752,9 +752,15 @@ _PERMISSIONS: Final = MappingProxyType(
         "operations:work_item:read": _meta("operations:work_item:read", "TENANT", "TENANT", "read Operations work items", tenant=True),
         "operations:work_item:create": _meta("operations:work_item:create", "TENANT", "TENANT", "create Operations work items", tenant=True),
         "operations:work_item:complete": _meta("operations:work_item:complete", "TENANT", "TENANT", "complete Operations work items", tenant=True),
+        "operations:work_item:assign": _meta("operations:work_item:assign", "TENANT", "TENANT", "assign source-owned operations work under independent workforce and IAM verification", tenant=True),
+        "operations:work_item:reassign": _meta("operations:work_item:reassign", "TENANT", "TENANT", "reassign source-owned operations work under independent workforce and IAM verification", tenant=True),
+        "operations:work_item:revoke": _meta("operations:work_item:revoke", "TENANT", "TENANT", "revoke source-owned operations work under independent workforce and IAM verification", tenant=True),
         "intelligence:work_item:read": _meta("intelligence:work_item:read", "TENANT", "TENANT", "read Intelligence work items", tenant=True),
         "intelligence:work_item:create": _meta("intelligence:work_item:create", "TENANT", "TENANT", "create Intelligence work items", tenant=True),
         "intelligence:work_item:complete": _meta("intelligence:work_item:complete", "TENANT", "TENANT", "complete Intelligence work items", tenant=True),
+        "intelligence:work_item:assign": _meta("intelligence:work_item:assign", "TENANT", "TENANT", "assign source-owned intelligence work under independent workforce and IAM verification", tenant=True),
+        "intelligence:work_item:reassign": _meta("intelligence:work_item:reassign", "TENANT", "TENANT", "reassign source-owned intelligence work under independent workforce and IAM verification", tenant=True),
+        "intelligence:work_item:revoke": _meta("intelligence:work_item:revoke", "TENANT", "TENANT", "revoke source-owned intelligence work under independent workforce and IAM verification", tenant=True),
         "pos:location_assignment:manage": _meta("pos:location_assignment:manage", "TENANT", "TENANT", "assign and revoke exact tenant POS location access", tenant=True),
         "pos:sale:read": _meta("pos:sale:read", "TENANT", "TENANT", "read sales at an explicitly assigned POS location", tenant=True),
         "pos:sale:create": _meta("pos:sale:create", "TENANT", "TENANT", "create commercial sales at an explicitly assigned POS location", tenant=True),
@@ -1527,7 +1533,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.71.0-P0-CRM-SOURCE-REASSIGNMENT-VOCABULARY
+# VERSION: v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
