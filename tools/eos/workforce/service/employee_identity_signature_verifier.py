@@ -1,5 +1,5 @@
 """TITLE: WILSY OS External Employee Identity Attestation Verifier
-VERSION: v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME
+VERSION: v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER
 AUTHORITY: Independently approved external identity issuer public-key trust.
 EPITOME: Verify signed exact tenant/employee/principal identity source evidence
          with issuer approval, current timestamps and no self-authority.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workfo
 COLLABORATION / OWNERSHIP: HR employee principal binding, independent trust-key
          enrollment, W3B position admission, HR agreement identity custody.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME normalizes trusted Mongo BSON UTC-naive trust timestamps only, without accepting ambiguous signed claim times.
+CHANGELOG: v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER prevents binding decision checker from being the issuer trust approver; preserves separate issuer/governance checks.
+HISTORICAL CHANGELOG: v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME normalizes trusted Mongo BSON UTC-naive trust timestamps only, without accepting ambiguous signed claim times.
 HISTORICAL CHANGELOG: v1.0.0-P0-HR-EXTERNAL-ED25519-IDENTITY-RECEIPT validates signed
            claims against independently approved current issuer key material.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECTA.
@@ -28,7 +29,7 @@ from typing import Any, Mapping
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-VERSION = "v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME"
+VERSION = "v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER"
 SCHEMA = "WILSY-HR-EMPLOYEE-PRINCIPAL-IDENTITY-ATTESTATION/V1"
 _METHODS = frozenset({
     "GOVERNMENT_DOCUMENT_AND_LIVENESS",
@@ -117,7 +118,9 @@ def verify_employee_identity_attestation(
         not isinstance(issuer, str) or not issuer
         or trust.get("tenant_id") != tenant_id
         or trust.get("issuer_id") != issuer
-        or trust.get("approved_by") in (issuer, maker_principal_id, principal_id)
+        or trust.get("approved_by") in (
+            issuer, maker_principal_id, principal_id, checker_principal_id,
+        )
         or not isinstance(trust.get("approved_by"), str)
         or not trust.get("approved_by")
         or issuer in (checker_principal_id, maker_principal_id, principal_id)
@@ -150,7 +153,7 @@ __all__ = [
     "verify_employee_identity_attestation",
 ]
 # ARTIFACT: tools/eos/workforce/service/employee_identity_signature_verifier.py
-# VERSION: v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME
+# VERSION: v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER
 # AUTHORITY BOUNDARY: Approved signed external issuer proof only; no IAM.
 # TENANT POSTURE: Exact signed tenant, employee and principal.
 # FAIL-CLOSED POSTURE: No approved trust or valid signature => no binding.
