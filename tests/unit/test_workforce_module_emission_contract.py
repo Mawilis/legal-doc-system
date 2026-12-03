@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Thirteen Workforce Surface Source-Emission Certificate
-VERSION: v1.2.0-P0-THIRTEEN-MODULE-EVIDENCE-ADVERSARIAL
+VERSION: v1.3.0-P0-REAL-WORK-COMPLETION-STATE-REQUIRED
 AUTHORITY: Synthetic contract adversarial tests, never real tenant acceptance.
 EPITOME: All §2 surfaces require domain emission, canonical EOS work, owner,
          authoritative completion and all seven independently read gates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_workforce_module_emission_contract.py
 COLLABORATION / OWNERSHIP: Universal My Work and source module emitters.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-THIRTEEN-MODULE-EVIDENCE-ADVERSARIAL validates all thirteen surface contracts and the exact four mandatory source edges with explicit coverage axes; synthetic tests are not real-tenant certificates.
+CHANGELOG: v1.3.0-P0-REAL-WORK-COMPLETION-STATE-REQUIRED rejects sources that display status rather than attest actual domain emission, owner assignment and WORK_COMPLETED transition.
+HISTORICAL CHANGELOG: v1.2.0-P0-THIRTEEN-MODULE-EVIDENCE-ADVERSARIAL validates all thirteen surface contracts and the exact four mandatory source edges with explicit coverage axes; synthetic tests are not real-tenant certificates.
 HISTORICAL CHANGELOG: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT denies cross-module source relabeling and independently mismatched role, authority and business-model claims.
 HISTORICAL CHANGELOG: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT prevents
            UI-only, cross-tenant, false authority and incomplete audit claims.
@@ -24,7 +25,7 @@ from copy import deepcopy
 import pytest
 
 from tools.eos.workspaces.domain.workforce_module_emission_contract import (
-    WorkforceSurface, SURFACES, GATES, REQUIRED_LINKS,
+    WorkforceSurface, SURFACES, GATES, REQUIRED_LINKS, EVENT_SEMANTICS,
     WorkforceEmissionError, certify_workforce_emission, pending_surfaces,
 )
 
@@ -38,6 +39,7 @@ def proof():
             "record_id": f"evidence-{i}", "tenant_id": "tenant-a",
             "work_id": "work-1", "work_type": "CRM_ACCOUNT_ACTION",
             "owner_principal_id": "worker-a", "evidence_type": category,
+            "authoritative_transition": EVENT_SEMANTICS[category],
             "surface": "CRM", "role": "EMPLOYEE",
             "authority": "CRM_OWNER", "business_model": "SERVICES",
             "occurred_at": NOW + timedelta(minutes=i),
@@ -155,6 +157,15 @@ def test_independent_gate_readback_must_be_exact(mutation):
         certify_workforce_emission(**data)
 
 
+@pytest.mark.parametrize("edge", list(REQUIRED_LINKS))
+def test_completion_or_source_event_without_authoritative_transition_denied(edge):
+    data = proof()
+    data["evidence"][edge]["authoritative_transition"] = "STATUS_DISPLAYED"
+    with pytest.raises(WorkforceEmissionError,
+                       match="WORKFORCE_SOURCE_EVIDENCE_INVALID"):
+        certify_workforce_emission(**data)
+
+
 def test_cross_source_replay_or_chronology_drift_denied():
     data = proof()
     data["evidence"]["AUTHORITATIVE_COMPLETION_EVENT"]["record_id"] = "evidence-0"
@@ -207,7 +218,7 @@ def test_generic_global_claims_do_not_certify_module_or_role():
 
 
 # ARTIFACT: tests/unit/test_workforce_module_emission_contract.py
-# VERSION: v1.2.0-P0-THIRTEEN-MODULE-EVIDENCE-ADVERSARIAL
+# VERSION: v1.3.0-P0-REAL-WORK-COMPLETION-STATE-REQUIRED
 # AUTHORITY BOUNDARY: Synthetic adversarial checks only; no live signoff.
 # TENANT POSTURE: Strict exact source tenant/work/worker.
 # FAIL-CLOSED POSTURE: No source event, completion or gate => no certificate.
