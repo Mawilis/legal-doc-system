@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Operations Module Assignment Execution Real Mongo Certificate
-VERSION: v1.5.0-P0-REVOKED-TASK-REAL-MONGO-RECOVERY
+VERSION: v1.5.1-P0-RECOVERED-WORKER-COMPLETION-CERT
 AUTHORITY: Disposable transaction, IAM and workforce source integration evidence.
 EPITOME: Assign actual work with admitted worker, verify source owner and queue,
          prohibit unadmitted worker, and deny completion after IAM revocation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: EOS module source, canonical workforce, product entitlement,
          assignment lineage and eventual authenticated HTTP certification.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.5.0-P0-REVOKED-TASK-REAL-MONGO-RECOVERY verifies revoked task reassignment to a separately admitted replacement while previous worker remains excluded and stale restoration fails.
+CHANGELOG: v1.5.1-P0-RECOVERED-WORKER-COMPLETION-CERT proves newly admitted replacement completes recovered work with revision-3 independent immutable Mongo event, while revoked worker remains excluded.
+HISTORICAL CHANGELOG: v1.5.0-P0-REVOKED-TASK-REAL-MONGO-RECOVERY verifies revoked task reassignment to a separately admitted replacement while previous worker remains excluded and stale restoration fails.
 HISTORICAL CHANGELOG: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO reads actual completed worker task from supervisor source audit without falsely asserting external immutable custody.
 HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK verifies that event persistence failure aborts the source COMPLETED update within one real Mongo transaction.
 HISTORICAL CHANGELOG: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION requires one persisted completion event and independent worker-only verified replay readback.
@@ -290,6 +291,24 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
                         now=NOW + timedelta(minutes=5, seconds=30), session=tx,
                     )
                 )
+            recovered_completion = session.with_transaction(
+                lambda tx: service.complete(
+                    tenant_id=TENANT, work_item_id=created.work_item_id,
+                    principal_id=replacement,
+                    completion_note="Recovered task completed by replacement",
+                    now=NOW + timedelta(minutes=5, seconds=40), session=tx,
+                )
+            )
+            assert recovered_completion.status is ModuleWorkStatus.COMPLETED
+            recovered_evidence = session.with_transaction(
+                lambda tx: service.completion_evidence(
+                    tenant_id=TENANT, work_item_id=created.work_item_id,
+                    principal_id=replacement, session=tx,
+                )
+            )
+            assert recovered_evidence["verified"] is True
+            assert recovered_evidence["event"]["actor_principal_id"] == replacement
+            assert recovered_evidence["event"]["assignment_revision"] == 3
         with client.start_session() as session:
             completed_task = session.with_transaction(lambda tx: service.create(
                 tenant_id=TENANT, principal_id=manager,
@@ -432,14 +451,14 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
         }) == 1
         assert database[module_api._PRODUCTS["operations"][2]].find_one({
             "tenant_id": TENANT, "work_item_id": created.work_item_id,
-        })["status"] == ModuleWorkStatus.OPEN.value
+        })["status"] == ModuleWorkStatus.COMPLETED.value
     finally:
         client.drop_database(name)
         client.close()
 
 
 # ARTIFACT: tests/integration/test_tenant_module_assignment_execution_real_mongo.py
-# VERSION: v1.5.0-P0-REVOKED-TASK-REAL-MONGO-RECOVERY
+# VERSION: v1.5.1-P0-RECOVERED-WORKER-COMPLETION-CERT
 # AUTHORITY BOUNDARY: Real Mongo source and recipient; HTTP manager IAM separate.
 # TENANT POSTURE: Exact tenant, worker and source task.
 # FAIL-CLOSED POSTURE: Absent relation and revoked assignment deny.
