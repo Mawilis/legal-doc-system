@@ -476,6 +476,44 @@ def test_independent_legal_template_review_work_identity_is_exact():
             )
 
 
+
+def test_tenant_agreement_preparation_preserves_owner_revision_and_denies_foreign():
+    work_id="AGREEMENT_PREPARE:OFF-123456"
+    row={
+        "tenant_id":TENANT,"work_item_id":work_id,
+        "title":"Prepare employment agreement","description":"Finance verified",
+        "kind":"HR_TENANT_AGREEMENT_PREPARE","status":"PENDING_ACTION",
+        "priority":"HIGH","revision":3,"owner_principal_id":PRINCIPAL,
+    }
+    projection=build_unified_my_work(
+        tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+        hr={"tenant_id":TENANT,"items":[row]},
+    )
+    assert len(projection["items"])==1
+    item=projection["items"][0]
+    assert item["source_key"]=="HR:"+work_id
+    assert item["revision"]==3
+    assert item["owner_principal_id"]==PRINCIPAL
+    assert item["completion_route"] is None
+    for altered in (
+        {**row,"owner_principal_id":"foreign-principal"},
+        {**row,"revision":0},
+        {**row,"status":"COMPLETED"},
+        {**row,"work_item_id":"AGREEMENT_PREPARE:invalid"},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR_TENANT_AGREEMENT_SOURCE_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+                hr={"tenant_id":TENANT,"items":[altered]},
+            )
+    with pytest.raises(UnifiedMyWorkProjectionError):
+        build_unified_my_work(
+            tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+            hr={"tenant_id":"foreign-tenant","items":[row]},
+        )
+
+
 # ARTIFACT: test_unified_my_work_projection.py
 # VERSION: v1.9.0-P0-WORKER-OWNERSHIP-CERT
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
