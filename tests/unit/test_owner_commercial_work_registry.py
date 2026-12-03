@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Work Registry Regression Certificate
-VERSION: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT
+VERSION: v1.6.1-P0-MONGO-IN-FAITHFUL-QUERY-CERT
 AUTHORITY: WILSY OS source-owned CRM persistence certification.
 EPITOME: Verify exact-tenant create/replay, completion compare-and-set,
          persisted readback and absence of foreign-tenant disclosure.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: CRM work item domain and registry; Python EOS
          owner workspace service and authenticated API.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT certifies exact tenant, actor, revision, recipient and reason in transactional REASSIGN audit, source owner readback, replay, wrong-tenant denial and concurrent or altered command rejection.
+CHANGELOG: v1.6.1-P0-MONGO-IN-FAITHFUL-QUERY-CERT implements Mongo $in semantics in the existing isolated query test double so recipient queue migration is checked against the real indexed status filter, rather than erroneously reporting an empty personal queue.
+HISTORICAL CHANGELOG: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT certifies exact tenant, actor, revision, recipient and reason in transactional REASSIGN audit, source owner readback, replay, wrong-tenant denial and concurrent or altered command rejection.
 HISTORICAL CHANGELOG: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT verifies source-owned completion records one immutable actor/time/before/after event, exact replay, divergent command denial, no event on non-owner, and no unaudited completion when event custody is unavailable.
 HISTORICAL CHANGELOG: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT certifies that the per-owner index includes source status before due sorting, allowing terminal and draft records to be removed before the bounded active queue while retaining the source-only audit history.
 HISTORICAL CHANGELOG: v1.4.1-P0-OWNER-INDEX-ORDER-CERT requires exact tenant/owner/due/created CRM personal-queue index before pagination, alongside prior non-TTL tenant indexes.
@@ -77,7 +78,15 @@ class Collection:
 
     def find(self, query, projection=None, session=None):
         assert session is not None
-        rows = (row for row in self.rows if all(row.get(k) == v for k, v in query.items()))
+        def matches(row):
+            for key, wanted in query.items():
+                if isinstance(wanted, dict) and set(wanted) == {"$in"}:
+                    if row.get(key) not in wanted["$in"]:
+                        return False
+                elif row.get(key) != wanted:
+                    return False
+            return True
+        rows = (row for row in self.rows if matches(row))
         if projection:
             rows = ({k: v for k, v in row.items() if projection.get(k) != 0} for row in rows)
         return Cursor(rows)
@@ -542,7 +551,7 @@ def test_direct_saved_draft_creation_never_enters_active_queue_or_completes():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_registry.py
-# VERSION: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT
+# VERSION: v1.6.1-P0-MONGO-IN-FAITHFUL-QUERY-CERT
 # AUTHORITY BOUNDARY: Synthetic registry evidence only; no IAM grants.
 # TENANT POSTURE: Exact tenant, no cross-tenant existence disclosure.
 # FAIL-CLOSED POSTURE: Foreign records are indistinguishable from absent.
