@@ -124,20 +124,41 @@ def test_completion_is_tenant_scoped_compare_and_set_and_exact_replay():
     registry.create_or_replay(item, idempotency_key="cmd-1", session=object())
     completed = registry.complete(
         tenant_id=TENANT, work_item_id=item.work_item_id,
-        completion_note="Confirmed completed", now=NOW, session=object(),
+        principal_id="principal-1", completion_note="Confirmed completed", now=NOW, session=object(),
     )
     assert completed.status is ModuleWorkStatus.COMPLETED
     assert registry.complete(
         tenant_id=TENANT, work_item_id=item.work_item_id,
-        completion_note="Confirmed completed", now=NOW, session=object(),
+        principal_id="principal-1", completion_note="Confirmed completed", now=NOW, session=object(),
     ) == completed
     with pytest.raises(ModuleWorkRegistryConflict):
         registry.complete(
             tenant_id=TENANT, work_item_id=item.work_item_id,
-            completion_note="Different evidence", now=NOW, session=object(),
+            principal_id="principal-1", completion_note="Different evidence", now=NOW, session=object(),
         )
     with pytest.raises(ModuleWorkRegistryNotFound):
         registry.complete(
             tenant_id="OTHER-TENANT", work_item_id=item.work_item_id,
-            completion_note="Confirmed completed", now=NOW, session=object(),
+            principal_id="principal-1", completion_note="Confirmed completed", now=NOW, session=object(),
         )
+
+
+def test_second_principal_cannot_complete_or_replay_same_tenant_task():
+    registry = TenantModuleWorkRegistry(Collection())
+    item = make_item()
+    registry.create_or_replay(item, idempotency_key="owner-task", session=object())
+    with pytest.raises(ModuleWorkRegistryNotFound, match="MODULE_WORK_NOT_FOUND"):
+        registry.complete(
+            tenant_id=TENANT, work_item_id=item.work_item_id,
+            principal_id="other-worker", completion_note="Not my work",
+            now=NOW, session=object(),
+        )
+    assert registry.get(tenant_id=TENANT, work_item_id=item.work_item_id,
+                        session=object()).status is ModuleWorkStatus.OPEN
+    registry.complete(tenant_id=TENANT, work_item_id=item.work_item_id,
+                      principal_id="principal-1",completion_note="Done",
+                      now=NOW,session=object())
+    with pytest.raises(ModuleWorkRegistryNotFound):
+        registry.complete(tenant_id=TENANT, work_item_id=item.work_item_id,
+                          principal_id="other-worker",completion_note="Done",
+                          now=NOW,session=object())
