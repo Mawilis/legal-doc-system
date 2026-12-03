@@ -6,7 +6,7 @@ EPITOME: Persist exact-tenant commercial task creation, completion and an
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/persistence/owner_commercial_work_registry.py
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspaceService, owner CRM router,
          strict OwnerCommercialWorkItem domain and active session IAM.
-CERTIFICATION / UPDATE DATE: 2026-11-17
+CERTIFICATION / UPDATE DATE: 2026-12-03
 CHANGELOG: v1.5.0-P0-OWNER-INDEXED-PERSONAL-QUEUE adds a bounded, tenant-and-owner-indexed personal queue read before pagination for canonical CRM owner work, preventing other principals' rows from starving authenticated My Work.
 HISTORICAL CHANGELOG: v1.4.0-DRAFT-TERMINAL-GUARD rejects direct completion
            of unpublished drafts; users must activate Open/In Progress first.
