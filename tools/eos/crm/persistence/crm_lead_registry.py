@@ -1,7 +1,7 @@
 """Sovereign durable Mongo registry for WILSY OS CRM Lead truth.
 
 TITLE: WILSY OS CRM Lead Durable Registry
-VERSION: v1.0.0-CRM-LEAD-REGISTRY
+VERSION: v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY
 AUTHORITY: Wilsy OS Core Governance
 EPITOME:
     Persists exact immutable tenant-bound CRM Lead truth with deterministic
@@ -15,7 +15,8 @@ COLLABORATION / OWNERSHIP:
 CERTIFICATION / UPDATE DATE:
     2026-10-06
 CHANGELOG:
-    v1.0.0-CRM-LEAD-REGISTRY introduces durable tenant-scoped Lead persistence,
+    v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY adds tenant-owner indexed bounded actionable Lead discovery before pagination, enabling productive seller My Work emission without unsafe lead-ID entry.
+    v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY introduces durable tenant-scoped Lead persistence,
     deterministic indexes, SHA3-512 command fingerprints, exact replay,
     caller-session forwarding, strict domain hydration and fail-closed reads.
 COMPLIANCE:
@@ -52,7 +53,7 @@ from pymongo.write_concern import WriteConcern
 from tools.eos.crm.domain.crm_lead import CrmLead, CrmLeadDomainError
 
 
-CRM_LEAD_REGISTRY_VERSION: Final[str] = "v1.0.0-CRM-LEAD-REGISTRY"
+CRM_LEAD_REGISTRY_VERSION: Final[str] = "v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY"
 COLLECTION: Final[str] = "crm_leads"
 
 WRITE_CONCERN: Final[WriteConcern] = WriteConcern(w="majority", j=True)
@@ -216,6 +217,11 @@ def ensure_indexes(collection: Any) -> None:
             unique=False,
             name="crm_lead_tenant_owner_updated_at",
         )
+        target.create_index(
+            [("tenant_id", 1), ("owner_id", 1), ("status", 1),
+             ("due_at", 1), ("lead_id", 1)],
+            unique=False, name="crm_lead_tenant_owner_actionable_due",
+        )
     except PyMongoError as error:
         raise CrmLeadRegistryError(
             "CRM_LEAD_REGISTRY_PERSISTENCE_UNAVAILABLE"
@@ -330,6 +336,47 @@ class CrmLeadRegistry:
 
         return lead
 
+    def list_actionable_for_owner(
+        self, *, tenant_id: str, owner_principal_id: str,
+        session: Any, limit: int = 50,
+    ) -> tuple[CrmLead, ...]:
+        """Read only owner-personal actionable Leads, before pagination.
+
+        This is a protected source discovery primitive, NOT an authorization
+        grant. HTTP must separately enforce CRM READ entitlement and current
+        IAM; the existing CRM domain remains the source of truth.
+        """
+        tenant = _tenant_id(tenant_id)
+        owner = _exact_text(
+            owner_principal_id, "CRM_LEAD_OWNER_INVALID",
+        )
+        caller_session = _session(session)
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise CrmLeadRegistryError("CRM_LEAD_QUERY_LIMIT_INVALID")
+        try:
+            rows = self._collection.find({
+                "tenant_id": tenant, "owner_id": owner,
+                "status": {"$in": ["NEW", "PROSPECTING"]},
+                "due_at": {"$ne": None},
+            }, session=caller_session).sort([
+                ("due_at", 1), ("lead_id", 1),
+            ]).limit(limit)
+            items = tuple(_hydrate(row) for row in rows)
+        except PyMongoError as error:
+            raise CrmLeadRegistryError(
+                "CRM_LEAD_REGISTRY_PERSISTENCE_UNAVAILABLE"
+            ) from error
+        if any(
+            item.tenant_id != tenant or item.owner_id != owner
+            or item.status.value not in ("NEW", "PROSPECTING")
+            or item.due_at is None
+            for item in items
+        ):
+            raise CrmLeadRegistryError(
+                "CRM_LEAD_OWNER_SOURCE_CORRUPT"
+            )
+        return items
+
     def get(
         self,
         *,
@@ -383,7 +430,7 @@ __all__ = [
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: crm_lead_registry.py
-# VERSION: v1.0.0-CRM-LEAD-REGISTRY
+# VERSION: v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY
 # AUTHORITY BOUNDARY: durable tenant-scoped CRM Lead persistence only
 # TENANT POSTURE: exact tenant scope; no MASTER/global/root/default fallback
 # TRANSACTION POSTURE: caller owns session and transaction lifecycle
