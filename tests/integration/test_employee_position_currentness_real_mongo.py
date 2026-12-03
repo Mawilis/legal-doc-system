@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Effective Employee Position Read Gate Real Mongo Certificate
-VERSION: v1.0.0-P0-EFFECTIVE-POSITION-REAL-MONGO
+VERSION: v1.1.0-P0-MONGO-TRUST-REVOCATION-CERT
 AUTHORITY: Disposable replica-set source read integrity, not identity issuance.
 EPITOME: Test exact tenant/worker/employee binding and approved dated HR graph
          under caller-owned Mongo transactions, including release and ambiguity.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: HR03 assignment, employee directory, W3B and module
          recipient admission; dedicated exact-head workforce certification.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-EFFECTIVE-POSITION-REAL-MONGO demonstrates read-only
+CHANGELOG: v1.1.0-P0-MONGO-TRUST-REVOCATION-CERT verifies current trust prerequisite and revoked issuer denial under real Mongo source readback.
+HISTORICAL CHANGELOG: v1.0.0-P0-EFFECTIVE-POSITION-REAL-MONGO demonstrates read-only
            exact-current HR graph prerequisite without real employment issuance.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic principals and disposable database only.
@@ -18,7 +19,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -26,7 +27,7 @@ from pymongo import MongoClient
 
 from tools.eos.workforce.service.employee_position_currentness_gate import (
     BINDINGS_COLLECTION, EMPLOYEES_COLLECTION, ASSIGNMENTS_COLLECTION,
-    STRUCTURE_COLLECTION, EmployeePositionCurrentnessDenied,
+    STRUCTURE_COLLECTION, TRUST_COLLECTION, EmployeePositionCurrentnessDenied,
     require_effective_employee_position,
 )
 
@@ -50,6 +51,16 @@ def test_real_mongo_verified_employee_position_and_revocation_denial():
             "verified_by": "independent-checker", "revision": 1,
             "verification_reference": "synthetic-governed-evidence-1",
             "effective_from": "2026-12-01", "effective_until": None,
+            "evidence_fingerprint": "a" * 128,
+            "proof_expires_at": NOW + timedelta(days=2),
+            "proof_issuer_id": "issuer-A", "trust_key_id": "key-A",
+        })
+        db[TRUST_COLLECTION].insert_one({
+            "tenant_id": "tenant-a", "issuer_id": "issuer-A",
+            "trust_key_id": "key-A", "status": "APPROVED",
+            "approved_by": "trust-governor-A",
+            "effective_from": NOW - timedelta(days=1),
+            "expires_at": NOW + timedelta(days=3),
         })
         db[EMPLOYEES_COLLECTION].insert_one({
             "tenantId": "tenant-a", "employeeId": "employee-a",
@@ -94,6 +105,21 @@ def test_real_mongo_verified_employee_position_and_revocation_denial():
                         database=db, session=tx, observed_at=NOW,
                     )
                 )
+            db[TRUST_COLLECTION].update_one(
+                {"tenant_id": "tenant-a", "issuer_id": "issuer-A"},
+                {"$set": {"status": "REVOKED"}},
+            )
+            with pytest.raises(EmployeePositionCurrentnessDenied):
+                session.with_transaction(
+                    lambda tx: require_effective_employee_position(
+                        tenant_id="tenant-a", principal_id="principal-a",
+                        database=db, session=tx, observed_at=NOW,
+                    )
+                )
+            db[TRUST_COLLECTION].update_one(
+                {"tenant_id": "tenant-a", "issuer_id": "issuer-A"},
+                {"$set": {"status": "APPROVED"}},
+            )
             db[ASSIGNMENTS_COLLECTION].update_one(
                 {"tenant_id": "tenant-a", "employee_id": "employee-a"},
                 {"$set": {"status": "RELEASED"}},
@@ -129,7 +155,7 @@ def test_real_mongo_verified_employee_position_and_revocation_denial():
 
 
 # ARTIFACT: tests/integration/test_employee_position_currentness_real_mongo.py
-# VERSION: v1.0.0-P0-EFFECTIVE-POSITION-REAL-MONGO
+# VERSION: v1.1.0-P0-MONGO-TRUST-REVOCATION-CERT
 # AUTHORITY BOUNDARY: Disposable source test, no identity issuer certified.
 # TENANT POSTURE: Exact source tenant, worker and employee.
 # FAIL-CLOSED POSTURE: Foreign, released and duplicate identity links deny.
