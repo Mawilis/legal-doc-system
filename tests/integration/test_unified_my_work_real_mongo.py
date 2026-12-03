@@ -1,13 +1,14 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO
+VERSION: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
-CERTIFICATION / UPDATE DATE: 2026-12-02.
-CHANGELOG: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO isolates the real-Mongo operations test from unrelated optional HR23 IAM sources without changing live tenant/Legal authorization.
-HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO certifies majority-transacted FEI dossier creation, source revision and independent Finance compensation review against isolated live replica-set Mongo.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
+CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO checks tenant-preparation revision, source fingerprint and immutable audit ownership under real snapshot transactions; foreign and altered records deny retirement.
+HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO isolates the real-Mongo operations test from unrelated optional HR23 IAM sources without changing live tenant/Legal authorization.
+HISTORICAL CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO certifies majority-transacted FEI dossier creation, source revision and independent Finance compensation review against isolated live replica-set Mongo.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
 HISTORICAL CHANGELOG: v1.4.0-HR03-OPTIONAL-APPROVAL-SOURCE-CERT explicitly excludes independently IAM-gated Organization approvals from Operations-only My Work HTTP fixture without weakening live source authorization.
 CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST explicitly
            disables independently gated Projects IAM in the Operations-only
@@ -956,8 +957,74 @@ def test_founder_employment_agreement_finance_review_real_replica_set(
         assert len(list(database[agreements.EVENTS].find({"tenant_id": TENANT}))) == 2
 
 
+
+def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_context):
+    """An unrelated or corrupt receipt cannot retire a tenant work item."""
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+    from tools.eos.api import tenant_employment_agreement_router as agreements
+
+    client,database=mongo_context
+    tenant=TENANT+"-agreement-audit"
+    offer_id="OFF-AUDIT-1234"
+    candidate_id="CAN-AUDIT-1234"
+    requisition_id="REQ-AUDIT-1234"
+    preparation_id="EAP-"+"B"*32
+    fingerprint="a"*128
+    rows=database[agreements.PREPARATIONS]
+    events=database[agreements.PREPARATION_EVENTS]
+    offer=SimpleNamespace(offer_id=offer_id,revision=3)
+    candidate=SimpleNamespace(candidate_id=candidate_id,revision=2)
+    requisition=SimpleNamespace(requisition_id=requisition_id,revision=4)
+    rows.insert_one({
+        "tenant_id":tenant,"offer_id":offer_id,"offer_revision":3,
+        "candidate_id":candidate_id,"candidate_revision":2,
+        "requisition_id":requisition_id,"requisition_revision":4,
+        "preparation_id":preparation_id,"source_sha3_512":fingerprint,
+        "status":"PREPARATION_AWAITING_INDEPENDENT_APPROVALS",
+        "prepared_by_principal_id":"synthetic-hr-maker",
+    })
+    events.insert_one({
+        "tenant_id":tenant,"preparation_id":preparation_id,"revision":1,
+        "event_type":"AGREEMENT_PREPARATION_STARTED",
+        "offer_id":offer_id,"source_sha3_512":fingerprint,
+        "actor_principal_id":"synthetic-hr-maker",
+    })
+    def inspect(session):
+        row=rows.find_one({"tenant_id":tenant,"offer_id":offer_id},session=session)
+        return agreements._require_current_preparation(
+            record=row,events=events,tenant=tenant,offer=offer,
+            candidate=candidate,requisition=requisition,
+            source_digest=fingerprint,session=session)
+    with client.start_session() as session:
+        proof=session.with_transaction(inspect)
+    assert proof["preparation_id"]==preparation_id
+
+    # A second tenant's similarly named record is not sufficient.
+    with client.start_session() as session:
+        with pytest.raises(HTTPException,match="HR23_AGREEMENT_PREPARATION_SOURCE_OR_AUDIT_CHANGED"):
+            session.with_transaction(lambda current: agreements._require_current_preparation(
+                record=proof,events=events,tenant=tenant+"-foreign",
+                offer=offer,candidate=candidate,requisition=requisition,
+                source_digest=fingerprint,session=current))
+
+    events.update_one({"tenant_id":tenant,"preparation_id":preparation_id},
+                      {"$set":{"actor_principal_id":"foreign-maker"}})
+    with client.start_session() as session:
+        with pytest.raises(HTTPException,match="HR23_AGREEMENT_PREPARATION_SOURCE_OR_AUDIT_CHANGED"):
+            session.with_transaction(inspect)
+    events.update_one({"tenant_id":tenant,"preparation_id":preparation_id},
+                      {"$set":{"actor_principal_id":"synthetic-hr-maker"}})
+    rows.update_one({"tenant_id":tenant,"offer_id":offer_id},
+                    {"$set":{"source_sha3_512":"0"*128}})
+    with client.start_session() as session:
+        with pytest.raises(HTTPException,match="HR23_AGREEMENT_PREPARATION_SOURCE_OR_AUDIT_CHANGED"):
+            session.with_transaction(inspect)
+
+
+
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO
+# VERSION: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
