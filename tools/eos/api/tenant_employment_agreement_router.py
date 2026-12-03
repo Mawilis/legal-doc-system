@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from fastapi import APIRouter, Depends, HTTPException
 from tools.eos.api import hiring_lifecycle_router as hiring
+from tools.eos.api import headcount_requisition_router as headcount
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.saas.domain.headcount_requisition import RequisitionStatus
 from tools.eos.saas.hr.headcount_requisition_registry import (
@@ -83,8 +84,7 @@ def read_tenant_agreement_case(
     offer_id:str,
     offer_authority:TenantAuthorizationContext=Depends(hiring._OFFER_READ),
     candidate_authority:TenantAuthorizationContext=Depends(hiring._CANDIDATE_READ),
-    headcount_authority:TenantAuthorizationContext=Depends(
-        __import__("tools.eos.api.headcount_requisition_router",fromlist=["_READ"])._READ),
+    headcount_authority:TenantAuthorizationContext=Depends(headcount._READ),
 ):
     """Read live case with independent offer, candidate and headcount IAM."""
     tenant,_=_authorized_scope(offer_authority,candidate_authority,headcount_authority)
