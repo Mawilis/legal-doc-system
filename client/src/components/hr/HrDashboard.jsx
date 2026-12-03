@@ -9,9 +9,11 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS
+ * VERSION: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
+ * CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
+ * from authenticated My Work deep links, with all source authorization rechecked.
+ * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
  * HISTORICAL CHANGELOG: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL mounts authenticated Google/Microsoft calendar enrollment in Director Overview even when other People sources fail, with tab-bound PKCE callback and EOS readback.\n * HISTORICAL CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.\n * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
  * HISTORICAL CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
@@ -7039,7 +7041,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 className="min-h-10 rounded-lg bg-[#173c70] px-3 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-55">{actionLabel}</button>}
                             </div>
                           </div>
-                          <HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}/>
+                          <HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}
+                            focusOfferId={new URLSearchParams(location.search).get('agreement_offer')}/>
                           <details className="group mt-3 w-full rounded-lg border border-[#b8cbe0] bg-[#f8fafc]">
                                 <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-xs font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                                   Lifecycle and evidence <span className="ml-1 group-open:hidden" aria-hidden="true">▾</span><span className="ml-1 hidden group-open:inline" aria-hidden="true">▴</span>
@@ -8143,7 +8146,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS
+ * VERSION: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
