@@ -4,6 +4,13 @@ import api from '../../services/api.js';
 import AgreementExecutionStages from '../workspaces/AgreementExecutionStages.jsx';
 
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$/;
+const NEXT_ACTION={
+  SUBMIT_OFFER_FOR_INDEPENDENT_APPROVAL:'Submit this draft offer through the governed Offers action.',
+  INDEPENDENTLY_DECIDE_OFFER:'An authorized independent checker must decide this submitted offer.',
+  VERIFY_TENANT_AGREEMENT_POLICY_AND_SIGNING_SOURCES:'Offer authority exists. Tenant Legal, Finance, identity and signing sources must now be connected.',
+  RESOLVE_TERMINAL_OFFER_BEFORE_AGREEMENT:'This offer is terminal. Do not issue or sign an agreement from it.',
+};
+
 export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
   const offerId=offer?.offer_id;
   const valid=Boolean(tenantId&&ID.test(offerId||'')&&offer?.candidate_id&&offer?.requisition_id);
@@ -29,7 +36,8 @@ export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
         ||row.iam_granted!==false
         ||row.checks?.candidate_offer_binding!=='VERIFIED'
         ||row.checks?.approved_requisition!=='VERIFIED'
-        ||typeof row.position_title!=='string'||!row.position_title.trim())
+        ||typeof row.position_title!=='string'||!row.position_title.trim()
+        ||!Object.hasOwn(NEXT_ACTION,row.next_action))
         throw Error('HR23_TENANT_AGREEMENT_SOURCE_MISMATCH');
       if(serial!==generation.current||origin!==current.current)return;
       setState({status:'READY',caseRow:row,message:''});
@@ -63,7 +71,8 @@ export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
         <p className="text-sm font-bold text-[#173c70]">{state.caseRow.position_title}</p>
         <p className="mt-1 text-xs text-[#425a73]">Approved requisition and candidate-to-offer link verified. Independent agreement execution remains outstanding.</p>
         <AgreementExecutionStages checks={state.caseRow.checks}/>
-        <p className="mt-2 text-xs font-semibold text-[#805000]">Next: connect tenant-specific Legal, Finance, identity, signing and custody authorities. Founder-only signing permission is not transferable.</p>
+        <p role="status" className="mt-2 text-xs font-semibold text-[#805000]">{NEXT_ACTION[state.caseRow.next_action]||'Next action requires authorized EOS source review.'}</p>
+        <p className="mt-1 text-xs text-[#425a73]">Founder-only signing permission is not transferable to this tenant or employee.</p>
         <button type="button" className="mt-3 min-h-11 rounded-md border border-[#9cb4d4] px-3 text-xs font-bold text-[#173c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" onClick={()=>void read()}>Refresh verified case</button>
       </>}
     </div>}
