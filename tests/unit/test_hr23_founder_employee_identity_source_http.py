@@ -155,6 +155,20 @@ def test_missing_protected_source_and_revoked_issuer_fail_closed(monkeypatch):
     assert api.get(endpoint).status_code==409
 
 
+def test_trust_key_material_rotation_invalidates_existing_receipt(monkeypatch):
+    api,signed,receipts,trust,binding,_=harness(monkeypatch)
+    endpoint="/api/hr/founder/employee-identity/instructions/"+FEI
+    assert api.post(endpoint+"/attestations",json=signed()).status_code==201
+    assert api.get(endpoint).status_code==200
+    original=trust.rows[0]["public_key_base64"]
+    trust.rows[0]["public_key_base64"]=base64.b64encode(bytes(32)).decode()
+    response=api.get(endpoint)
+    assert response.status_code==409
+    assert response.json()["detail"]=="HR23_IDENTITY_ATTESTATION_NOT_CURRENT"
+    trust.rows[0]["public_key_base64"]=original
+    assert api.get(endpoint).status_code==200
+
+
 def test_founder_cannot_self_attest_or_substitute_source(monkeypatch):
     api,signed,receipts,trust,binding,director=harness(monkeypatch)
     endpoint="/api/hr/founder/employee-identity/instructions/"+FEI
