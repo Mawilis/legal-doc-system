@@ -13,6 +13,8 @@ import {
   completeTenantModuleWorkItem,
   createTenantModuleWorkItem,
   readTenantModuleWorkspace,
+  readTenantModuleEligibleRecipients,
+  transitionTenantModuleWorkAssignment,
 } from './tenantModuleWorkspaceService.js';
 
 const workspace = {
@@ -95,11 +97,89 @@ describe('tenant module workspace API contract', () => {
       { title: 'Review insight' },
       expect.objectContaining({ headers: { 'Idempotency-Key': 'stable-intel-key' } }),
     );
-    await completeTenantModuleWorkItem('INTELLIGENCE', 'tmw-2', 'Insight reviewed');
+    post.mockResolvedValueOnce({ data: {
+      tenant_id: 'TENANT-OPS-1', work_item_id: 'tmw-2',
+      status: 'COMPLETED', completed_at: '2026-12-03T14:00:00+00:00',
+    } });
+    get.mockResolvedValueOnce({ data: {
+      schema: 'WILSY-MODULE-COMPLETION-READBACK/V1',
+      verified: true, tenant_id: 'TENANT-OPS-1', module: 'intelligence',
+      work_item_id: 'tmw-2', owner_principal_id: 'worker-1', assignment_revision: 1,
+      task: { tenant_id: 'TENANT-OPS-1', work_item_id: 'tmw-2',
+        status: 'COMPLETED', completion_note: 'Insight reviewed',
+        completed_at: '2026-12-03T14:00:00+00:00',
+        updated_at: '2026-12-03T14:00:00+00:00' },
+      event: { tenant_id: 'TENANT-OPS-1', module: 'intelligence',
+        work_item_id: 'tmw-2', actor_principal_id: 'worker-1',
+        owner_principal_id: 'worker-1', assignment_revision: 1,
+        operation: 'COMPLETE', completion_note: 'Insight reviewed',
+        completed_at: '2026-12-03T14:00:00+00:00',
+        after_updated_at: '2026-12-03T14:00:00+00:00',
+        fingerprint: 'c'.repeat(128) },
+    } });
+    const completion = await completeTenantModuleWorkItem('INTELLIGENCE', 'tmw-2', 'Insight reviewed');
+    expect(completion.evidence_verified).toBe(true);
+    expect(get).toHaveBeenCalledWith(
+      '/tenant-modules/intelligence/workspace/work-items/tmw-2/completion-evidence',
+      expect.objectContaining({ forceNetworkRetry: true }),
+    );
     expect(post).toHaveBeenLastCalledWith(
       '/tenant-modules/intelligence/workspace/work-items/tmw-2/complete',
       { completion_note: 'Insight reviewed' },
       expect.any(Object),
     );
   });
+  it('limits recipient choices to source-admitted workers for exact tenant and module', async () => {
+    get.mockResolvedValue({ data: {
+      schema: 'WILSY-MODULE-ELIGIBLE-RECIPIENTS/V1',
+      module: 'operations', tenant_id: 'TENANT-OPS-1',
+      items: [{ principal_id: 'worker-2', admission: 'CURRENT' }],
+      next_cursor: null,
+    } });
+    const result = await readTenantModuleEligibleRecipients('OPERATIONS', 'TENANT-OPS-1');
+    expect(result.items[0].principal_id).toBe('worker-2');
+    expect(get).toHaveBeenCalledWith(
+      '/tenant-modules/operations/workspace/eligible-recipients',
+      expect.objectContaining({ forceNetworkRetry: true }),
+    );
+    get.mockResolvedValue({ data: { ...result, tenant_id: 'OTHER-TENANT' } });
+    await expect(readTenantModuleEligibleRecipients('OPERATIONS', 'TENANT-OPS-1'))
+      .rejects.toThrow('MODULE_RECIPIENT_SOURCE_INVALID');
+  });
+
+  it('requires exact owner revision and matching assignment command receipt', async () => {
+    post.mockResolvedValue({ data: {
+      tenant_id: 'TENANT-OPS-1', module: 'operations', work_item_id: 'tmw-1',
+      revision: 3, status: 'ACTIVE', assignee_principal_id: 'worker-3',
+    } });
+    const command = {
+      expected_revision: 2, expected_assignee_principal_id: null,
+      recipient_principal_id: 'worker-3', reason: 'Recover revoked operational task',
+    };
+    const receipt = await transitionTenantModuleWorkAssignment(
+      'OPERATIONS', 'tmw-1', 'reassign', command, 'stable-recovery-command',
+    );
+    expect(receipt.revision).toBe(3);
+    expect(post).toHaveBeenCalledWith(
+      '/tenant-modules/operations/workspace/work-items/tmw-1/reassign',
+      command, expect.objectContaining({
+        headers: { 'Idempotency-Key': 'stable-recovery-command' },
+      }),
+    );
+    post.mockResolvedValue({ data: { ...receipt, revision: 2 } });
+    await expect(transitionTenantModuleWorkAssignment(
+      'OPERATIONS', 'tmw-1', 'reassign', command, 'stable-recovery-command',
+    )).rejects.toThrow('MODULE_ASSIGNMENT_RECEIPT_INVALID');
+  });
+
+  it('never claims completion when independently persisted audit is unavailable', async () => {
+    post.mockResolvedValueOnce({ data: {
+      tenant_id: 'TENANT-OPS-1', work_item_id: 'tmw-1', status: 'COMPLETED',
+      completed_at: '2026-12-03T14:00:00+00:00',
+    } });
+    get.mockResolvedValueOnce({ data: { verified: false } });
+    await expect(completeTenantModuleWorkItem('OPERATIONS', 'tmw-1', 'Done with evidence'))
+      .rejects.toThrow('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+  });
+
 });
