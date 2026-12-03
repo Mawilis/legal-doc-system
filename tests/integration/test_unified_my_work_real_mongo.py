@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO
+VERSION: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO certifies source-owned CRM reassignment against a real transactional Mongo replica set with recipient workforce/IAM denial, immutable actor/owner history, new-worker My Work visibility and revocation freeze.
+CHANGELOG: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP exercises actual authenticated CRM reassign HTTP, denied unadmitted worker, exact tenant IAM and source history readback against the same real-Mongo transaction used for direct service acceptance.
+HISTORICAL CHANGELOG: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO certifies source-owned CRM reassignment against a real transactional Mongo replica set with recipient workforce/IAM denial, immutable actor/owner history, new-worker My Work visibility and revocation freeze.
 HISTORICAL CHANGELOG: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH records the actual legacy tenant-wide queue limitation under 260 older completed records (no fabricated active truth), contrasting the source-indexed personal active queue that remains complete.
 HISTORICAL CHANGELOG: v1.15.0-P0-COMPLETION-EVIDENCE-HTTP-READBACK certifies authenticated CRM completion → immutable actor/before/after audit → exact source history HTTP readback → exact replay and divergent retry denial before role revocation, while the separate original task stays OPEN after revocation.
 HISTORICAL CHANGELOG: v1.14.0-P0-TERMINAL-HISTORY-QUEUE-EXCLUSION inserts 260 older source-valid completed tasks for the *same* owner, plus 260 foreign active tasks, proving terminal history and other workers cannot displace one genuine active task from the bounded source-backed My Work read.
@@ -901,6 +902,50 @@ def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_hand
         idempotency_key="crm-reassignment-001",
         now=NOW + timedelta(minutes=3), database=database,
     )
+    monkeypatch.setattr(my_work.crm_source, "get_client", lambda: client)
+    monkeypatch.setattr(my_work.crm_source, "get_database", lambda: database)
+    app = FastAPI()
+    register_error_handlers(app, debug=False)
+    app.include_router(my_work.crm_source.router, prefix="/api")
+    identity = SovereignIdentity(
+        identity_id=manager_id,
+        tenant_id="untrusted-token-tenant",
+        username="live-crm-manager",
+        email="live-crm-manager@example.test",
+        roles=["tenant_owner"], permissions=[], auth_method="TEST",
+        status=PrincipalStatus.ACTIVE,
+    )
+    app.dependency_overrides[my_work.get_current_identity] = lambda: identity
+    app.dependency_overrides[authentication.get_principal_authority_repository] = (
+        lambda: _LivePrincipalReader(database["principal_authorities"])
+    )
+    app.dependency_overrides[tenant_access.get_tenant_membership_repository] = (
+        lambda: _LiveMembershipReader(database["tenant_memberships"])
+    )
+    app.dependency_overrides[authorization_http.get_role_assignment_repository] = (
+        lambda: _LiveRoleReader(database["role_assignments"], database["tenant_business_roles"])
+    )
+    reassign_url = (
+        f"/api/crm/owner-workspace/work-items/{created.work_item_id}/reassign"
+    )
+    reassign_headers = {
+        "X-Tenant-ID": tenant_id, "Idempotency-Key": command["idempotency_key"],
+    }
+    reassign_payload = {
+        "recipient_principal_id": worker_id,
+        "expected_updated_at": created.updated_at.isoformat(),
+        "reason": command["reason"],
+    }
+    with TestClient(app) as api:
+        unadmitted_http = api.post(
+            reassign_url, json=reassign_payload, headers=reassign_headers,
+        )
+        foreign_scope = api.post(
+            reassign_url, json=reassign_payload,
+            headers={**reassign_headers, "X-Tenant-ID": TENANT + "-foreign"},
+        )
+    assert unadmitted_http.status_code == 403, unadmitted_http.text
+    assert foreign_scope.status_code == 403
     with client.start_session() as session:
         with pytest.raises(CRMRecipientAdmissionDenied):
             session.with_transaction(
@@ -946,6 +991,19 @@ def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_hand
             tenant_id=tenant_id, owner_principal_id=worker_id,
             now=NOW + timedelta(minutes=4), session=tx,
         ))
+    with TestClient(app) as api:
+        admitted_http_replay = api.post(
+            reassign_url, json=reassign_payload, headers=reassign_headers,
+        )
+        owner_history = api.get(
+            f"/api/crm/owner-workspace/work-items/{created.work_item_id}/history",
+            headers={"X-Tenant-ID": tenant_id},
+        )
+    assert admitted_http_replay.status_code == 200, admitted_http_replay.text
+    assert admitted_http_replay.json()["owner_principal_id"] == worker_id
+    assert owner_history.status_code == 200, owner_history.text
+    assert owner_history.json()["events"][0]["operation"] == "REASSIGN"
+    assert owner_history.json()["events"][0]["actor_principal_id"] == manager_id
     assert transferred == same_replay
     assert transferred.owner_principal_id == worker_id
     assert manager_queue == ()
@@ -1306,7 +1364,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO
+# VERSION: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
