@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v2.6.0-P0-SALES-LEAD-EOS-WORK-CERT
+# VERSION: v2.7.0-P0-SALES-SOURCE-ACTION-READBACK-CERT
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v2.6.0-P0-SALES-LEAD-EOS-WORK-CERT adds real Sales/CRM lead-source emission to personal My Work, idempotent replay, completion and Mongo audit regression tests.
+# CHANGELOG: v2.7.0-P0-SALES-SOURCE-ACTION-READBACK-CERT includes source Sales work emission HTTP principal/IAM readback, independent completion verification and former-worker privacy tests.
+# HISTORICAL CHANGELOG: v2.6.0-P0-SALES-LEAD-EOS-WORK-CERT adds real Sales/CRM lead-source emission to personal My Work, idempotent replay, completion and Mongo audit regression tests.
 # HISTORICAL CHANGELOG: v2.5.0-P0-THIRTEEN-MODULE-WORKFORCE-EMISSION-CERT adds thirteen-surface domain event, canonical work item, principal owner, completion event and independent seven-gate certificate denials to exact-head CI.
 # HISTORICAL CHANGELOG: v2.4.1-P0-EXACT-HEAD-CERT-MANIFEST-CLEANUP removes duplicated identity Mongo compile selection while preserving all distinct trust, accreditation and worker acceptance tests.
 # HISTORICAL CHANGELOG: v2.4.0-P0-THIRD-PARTY-ACCREDITATION-REVOCATION-GATE includes independent issuer accreditation currentness source and revoked/stale/foreign accreditation denial across signed issuance and HR position.
@@ -50,6 +51,7 @@ on:
       - 'tools/eos/crm/service/sales_lead_follow_up_emitter.py'
       - 'tools/eos/api/owner_commercial_workspace_router.py'
       - 'tests/unit/test_sales_lead_follow_up_emitter.py'
+      - 'tests/unit/test_sales_lead_follow_up_http.py'
       - 'tests/integration/test_sales_lead_follow_up_real_mongo.py'
       - 'tests/unit/test_workforce_module_emission_contract.py'
       - 'tests/unit/test_identity_issuer_accreditation_currentness.py'
@@ -147,6 +149,7 @@ jobs:
             tests/unit/test_identity_issuer_accreditation_currentness.py \
             tests/unit/test_workforce_module_emission_contract.py \
             tests/unit/test_sales_lead_follow_up_emitter.py \
+            tests/unit/test_sales_lead_follow_up_http.py \
             tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py \
             tests/integration/test_sales_lead_follow_up_real_mongo.py \
             tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py \
@@ -272,7 +275,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v2.6.0-P0-SALES-LEAD-EOS-WORK-CERT
+# VERSION: v2.7.0-P0-SALES-SOURCE-ACTION-READBACK-CERT
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
