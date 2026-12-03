@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME
- * CHANGELOG: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME embeds Operations and Intelligence source workflows without a second dashboard header; their EOS module IAM and commands are unchanged.
+ * VERSION: v4.30.1-ALL-ADMITTED-SOURCE-METRICS
+ * CHANGELOG: v4.30.1-ALL-ADMITTED-SOURCE-METRICS reports every independently admitted My Work source and exact EOS-validated source/overdue summary counts, without a hard-coded module shortlist.
+ * HISTORICAL CHANGELOG: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME embeds Operations and Intelligence source workflows without a second dashboard header; their EOS module IAM and commands are unchanged.
  * HISTORICAL CHANGELOG: v4.29.1-CRM-FULL-WIDTH-CANVAS ensures source-filtered CRM My Work receives the full application canvas, preventing a clipped nested workspace.
  * HISTORICAL CHANGELOG: v4.29.0-HEADQUARTERS-CRM-OWNED-MY-WORK mounts the same My Work source editor prefiltered to CRM, with a stable Headquarters deep link and no legacy CRM tenant fallback.
  * HISTORICAL CHANGELOG: v4.28.1-EXPLICIT-SOURCE-ROUTE-DENY requires exact Intelligence section rather than implicit ternary default when mounting its source owner.
@@ -1272,13 +1273,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   {currentSnapshot && !myWorkLoading && !myWorkError && (
                     <div className="hq-execution-source-breakdown" aria-label="Authenticated execution workload by source">
                       <p className="hq-muted"><strong>Verified execution workload</strong> · {currentSnapshot.summary.active_count} active tasks</p>
-                      {['CRM', 'HR', 'PROJECTS', 'OPERATIONS', 'INTELLIGENCE'].map((name) => {
-                        const count = currentSnapshot.items.filter(item => item.source === name).length;
+                      {currentSnapshot.sources_included.map((name) => {
+                        const count = currentSnapshot.summary.source_counts[name];
                         return count > 0 ? <button key={name} type="button"
                           className="hq-workload-source-link"
                           onClick={() => openMyWork()}
                           aria-label={name + ': open ' + count + ' source-owned tasks in My Work'}>
-                          <span>{name === 'HR' ? 'People / HR' : name === 'PROJECTS' ? 'Projects & Delivery' : name}</span>
+                          <span>{unifiedMyWorkSourceLabel(name)}</span>
                           <strong>{count}</strong><ArrowUpRight size={12}/>
                         </button> : null;
                       })}
@@ -1323,7 +1324,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     {currentSnapshot && !myWorkLoading && !myWorkError ? (
                       <div aria-label="Current verified work summary" data-source-state="VERIFIED">
                         <div className="hq-glance-row"><CheckCircle2 size={16}/><span>Assigned active actions</span><strong>{currentSnapshot.summary.active_count}</strong></div>
-                        <div className="hq-glance-row"><Clock3 size={16}/><span>Overdue actions</span><strong>{currentSnapshot.items.filter((item) => item.is_overdue === true).length}</strong></div>
+                        <div className="hq-glance-row"><Clock3 size={16}/><span>Overdue actions</span><strong>{currentSnapshot.summary.overdue_count}</strong></div>
                         <button type="button" className="hq-workload-source-link" onClick={() => openMyWork()}>Review actionable source work <ArrowUpRight size={12}/></button>
                       </div>
                     ) : <p className="hq-muted" role="status">Current-session EOS work evidence {myWorkLoading ? 'is being verified' : 'is unavailable'}. No values are inferred.</p>}
@@ -1995,7 +1996,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME
+ * VERSION: v4.30.1-ALL-ADMITTED-SOURCE-METRICS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
