@@ -243,6 +243,7 @@ def test_finance_revocation_blocks_tenant_preparation_and_invalidates_receipt(mo
     assert api.get(base).json()["case"]["checks"]["committed_budget_and_fte"]=="VERIFIED"
     source["finance"]=False
     assert api.get(base).json()["case"]["checks"]["committed_budget_and_fte"]=="BLOCKED"
+    assert api.get(base).json()["case"]["next_action"]=="COMMIT_TENANT_APPROVED_FINANCE_RESERVATION"
     assert api.post(base+"/preparations",json=body,headers=headers).status_code==409
     assert not rows.rows
     source["finance"]=True
