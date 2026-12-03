@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Assignment Lineage Certification
-VERSION: v1.0.0-P0-MODULE-ASSIGNMENT-REVISION-REPLAY-TESTS
+VERSION: v1.1.0-P0-REVOKED-ASSIGNMENT-RESTORATION-CERT
 AUTHORITY: Synthetic source persistence adversarial certification only.
 EPITOME: Proves audited assign, reassign, revoke, stale revision, scope, replay,
          immutable creator-independent source lineage and absence of grants.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Module assignment source registry and future
          authorized Operations/Intelligence command adapters.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-P0-MODULE-ASSIGNMENT-REVISION-REPLAY-TESTS verifies exact
+CHANGELOG: v1.1.0-P0-REVOKED-ASSIGNMENT-RESTORATION-CERT proves revoked owner recovered only through correct revision and RESTORE event, with stale duplicate denied.
+HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-ASSIGNMENT-REVISION-REPLAY-TESTS verifies exact
            persistence invariants without pretending to certify runtime IAM.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque principal IDs only.
@@ -120,6 +121,29 @@ def test_source_lineage_assign_reassign_revoke_and_exact_history():
     ) is None
     assert len(current.rows) == 1
     assert len(events.rows) == 3
+    recovered = registry.transition(**command(
+        expected_revision=3, expected_assignee_principal_id=None,
+        recipient_principal_id="worker-C", idempotency_key="restore-4",
+        reason="Reassign after verified workforce revocation",
+    ))
+    assert recovered["revision"] == 4
+    assert recovered["status"] == "ACTIVE"
+    assert recovered["assignee_principal_id"] == "worker-C"
+    assert registry.transition(**command(
+        expected_revision=3, expected_assignee_principal_id=None,
+        recipient_principal_id="worker-C", idempotency_key="restore-4",
+        reason="Reassign after verified workforce revocation",
+    )) == recovered
+    assert len(events.rows) == 4
+    with pytest.raises(ModuleAssignmentConflict, match="STALE_REVISION"):
+        registry.transition(**command(
+            expected_revision=3, expected_assignee_principal_id=None,
+            recipient_principal_id="worker-D", idempotency_key="restore-stale",
+        ))
+    assert registry.history(
+        tenant_id="tenant-A", module="operations",
+        work_item_id="task-1", session=object(),
+    )[-1]["operation"] == "RESTORE"
 
 
 def test_replay_divergence_stale_revision_and_superseded_replay_deny():
@@ -183,7 +207,7 @@ def test_source_collection_indexes_are_exact_tenant_first():
 
 
 # ARTIFACT: tests/unit/test_tenant_module_assignment_registry.py
-# VERSION: v1.0.0-P0-MODULE-ASSIGNMENT-REVISION-REPLAY-TESTS
+# VERSION: v1.1.0-P0-REVOKED-ASSIGNMENT-RESTORATION-CERT
 # AUTHORITY BOUNDARY: Source-lineage storage tests, not IAM admission.
 # TENANT POSTURE: Exact tenant/module/task/actor coordinates.
 # FAIL-CLOSED POSTURE: Missing, stale or conflicting assignment fails.
