@@ -239,12 +239,34 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
         )
         assert forged.status_code == 422
 
+        completing_path = (
+            f"/tenant-modules/operations/workspace/work-items/"
+            f"{created_ops.json()['work_item_id']}/complete"
+        )
+        # Another worker may hold the same module permission, but that
+        # permission does not delegate this worker's task or grant replay.
+        operation_complete_dependency = dependencies[
+            "/tenant-modules/operations/workspace/work-items/{work_item_id}/complete"
+        ]
+        app.dependency_overrides[operation_complete_dependency] = lambda: SimpleNamespace(
+            tenant_id=TENANT,
+            identity=SimpleNamespace(identity_id="principal-other-worker"),
+        )
+        denied_colleague = http.post(
+            completing_path, json={"completion_note": "Forged colleague completion"},
+        )
+        assert denied_colleague.status_code == 404
+        app.dependency_overrides[operation_complete_dependency] = lambda: operations_context
         completed = http.post(
-            f"/tenant-modules/operations/workspace/work-items/{created_ops.json()['work_item_id']}/complete",
-            json={"completion_note": "Cadence approved"},
+            completing_path, json={"completion_note": "Cadence approved"},
         )
         assert completed.status_code == 200
         assert completed.json()["status"] == "COMPLETED"
+        app.dependency_overrides[operation_complete_dependency] = lambda: SimpleNamespace(
+            tenant_id=TENANT,
+            identity=SimpleNamespace(identity_id="principal-other-worker"),
+        )
+        assert http.post(completing_path, json={"completion_note": "Cadence approved"}).status_code == 404
 
         other_tenant = SimpleNamespace(
             tenant_id="OTHER-TENANT",
