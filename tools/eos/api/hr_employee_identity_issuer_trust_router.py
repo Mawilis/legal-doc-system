@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Governed External Employee Identity Issuer Trust
-VERSION: v1.0.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE
+VERSION: v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK
 AUTHORITY: HR protected identity maker, independent organization checker, and
            separately sourced external identity issuer accreditation.
 EPITOME: Propose/approve/revoke issuer public keys under exact tenant,
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: Employee principal binding issuer, verified signed
          receipt verifier, employee-position currentness and EOS tenant IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE creates proposal,
+CHANGELOG: v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK adds independently checked exact issuer/key readback, refusing revoked trust, stale validity or withdrawn accreditation.
+HISTORICAL CHANGELOG: v1.0.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE creates proposal,
            independent source-controlled approval, revocation and audit.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECTA.
 SECURITY / PRIVACY POSTURE: Public keys and opaque issuer references only.
@@ -41,8 +42,11 @@ from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
 from tools.eos.kernel.db import get_client, get_database
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
+    require_current_identity_issuer_accreditation, IdentityIssuerAccreditationDenied,
+)
 
-VERSION = "v1.0.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE"
+VERSION = "v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK"
 TRUST = "hr_employee_identity_issuer_trust"
 PROPOSALS = "hr_employee_identity_issuer_trust_proposals"
 EVENTS = "hr_employee_identity_issuer_trust_events"
@@ -398,6 +402,59 @@ def revoke_trust(
     )
 
 
+@router.get("/keys/{issuer_id}/{trust_key_id}")
+def read_current_issuer_trust(
+    issuer_id: str, trust_key_id: str,
+    context: TenantAuthorizationContext = Depends(_CHECKER),
+) -> dict[str, Any]:
+    """Authorized independent readback of current exact issuer/key authority.
+
+    Historic approval alone does not prove an accredited provider today.
+    Never exposes identity evidence, signatures or private key material.
+    """
+    def read(db, proposals, trusts, events, session):
+        trust = trusts.find_one({
+            "tenant_id": context.tenant_id,
+            "issuer_id": issuer_id, "trust_key_id": trust_key_id,
+        }, session=session)
+        if trust is None:
+            raise HTTPException(404, "HR_IDENTITY_TRUST_KEY_NOT_FOUND")
+        if trust.get("status") != "APPROVED":
+            raise HTTPException(409, "HR_IDENTITY_TRUST_KEY_NOT_CURRENT")
+        now = _now()
+        if not (
+            _timestamp(trust.get("effective_from")) <= now
+            < _timestamp(trust.get("expires_at"))
+        ):
+            raise HTTPException(409, "HR_IDENTITY_TRUST_KEY_NOT_CURRENT")
+        try:
+            require_current_identity_issuer_accreditation(
+                database=db, session=session,
+                tenant_id=context.tenant_id, trust=trust, observed_at=now,
+                prohibited_principals=(context.identity.identity_id,),
+            )
+        except IdentityIssuerAccreditationDenied as error:
+            raise HTTPException(
+                409, "HR_IDENTITY_TRUST_ACCREDITATION_NOT_CURRENT"
+            ) from error
+        return {
+            "schema": "WILSY-HR-CURRENT-IDENTITY-ISSUER-TRUST/V1",
+            "tenant_id": context.tenant_id, "issuer_id": issuer_id,
+            "trust_key_id": trust_key_id, "status": "APPROVED",
+            "accreditation_status": "VERIFIED",
+            "revision": trust["revision"],
+            "proposal_id": trust["proposal_id"],
+            "accreditation_reference": trust["accreditation_reference"],
+            "public_key_sha3_512": trust["public_key_sha3_512"],
+            "effective_from": trust["effective_from"],
+            "expires_at": trust["expires_at"],
+            "approved_by": trust["approved_by"],
+            "external_verified_by": trust["external_verified_by"],
+            "checked_at": now, "identity_admitted": False,
+        }
+    return _tx(read)
+
+
 @router.get("/proposals/{proposal_id}/audit")
 def read_trust_history(
     proposal_id: str,
@@ -429,7 +486,7 @@ __all__ = [
     "TRUST", "PROPOSALS", "EVENTS", "ACCREDITATIONS",
 ]
 # ARTIFACT: tools/eos/api/hr_employee_identity_issuer_trust_router.py
-# VERSION: v1.0.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE
+# VERSION: v1.1.0-P0-CURRENT-TRUST-ACCREDITATION-READBACK
 # AUTHORITY BOUNDARY: No external accreditation => no approved trust key.
 # TENANT POSTURE: Exact principal and tenant, independent maker/checker.
 # FAIL-CLOSED POSTURE: Key possession alone does not grant institutional trust.
