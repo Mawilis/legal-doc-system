@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY
+VERSION: v1.7.0-P0-ADMITTED-MODULE-WORKER-PICKER
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY accepts only exact source and lineage REVOKED state for manager-controlled restoration to newly verified recipient.
+CHANGELOG: v1.7.0-P0-ADMITTED-MODULE-WORKER-PICKER adds bounded indexed tenant-member cursor selection with each candidate verified by current module-specific workforce and IAM authority.
+HISTORICAL CHANGELOG: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY accepts only exact source and lineage REVOKED state for manager-controlled restoration to newly verified recipient.
 HISTORICAL CHANGELOG: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW adds source-verified supervisor completion review with distinct manager IAM responsibility and explicitly non-WORM custody status.
 HISTORICAL CHANGELOG: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY commits completion event with source CAS and validates independent audit readback.
 HISTORICAL CHANGELOG: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS revalidates reassigned worker IAM and workforce status before source completion; creator-only historical tasks preserve existing guards.
@@ -38,8 +39,9 @@ from tools.eos.workspaces.persistence.tenant_module_assignment_registry import (
     ModuleAssignmentRegistry, ModuleAssignmentConflict,
 )
 from tools.eos.workspaces.service.tenant_module_work_recipient_admission import (
-    require_current_module_recipient,
+    require_current_module_recipient, ModuleRecipientAdmissionDenied,
 )
+from pymongo.errors import PyMongoError
 from tools.eos.workspaces.domain.tenant_module_work_item import ModuleWorkStatus
 from tools.eos.saas.entitlement.product_catalogue import TenantProductId, get_tenant_product
 from tools.eos.saas.entitlement.tenant_product_entitlement_composer import derive_tenant_product_entitlement_id
@@ -156,6 +158,67 @@ class TenantModuleWorkspaceService:
             replace(item, work_item_id=stable_id), idempotency_key=idempotency_key,
             session=session,
         )
+
+    def eligible_assignment_recipients(
+        self, *, tenant_id: str, now: datetime, session: Any,
+        after_principal_id: str | None = None, limit: int = 50,
+    ) -> dict[str, Any]:
+        """Read current, module-admitted worker principals for manager selection.
+
+        Manager authority is separately checked twice by the HTTP caller,
+        including within this transaction. Every candidate is rechecked using
+        the same current workforce and IAM gate as assignment execution.
+        No invented worker names or employee relationships are returned.
+        """
+        if (self._database is None or session is None
+                or not isinstance(tenant_id, str) or not tenant_id
+                or tenant_id != tenant_id.strip()
+                or type(limit) is not int or not 1 <= limit <= 50
+                or not isinstance(now, datetime) or now.tzinfo is None
+                or now.utcoffset() is None):
+            raise TenantModuleWorkspaceError("MODULE_RECIPIENT_PICKER_INVALID")
+        if after_principal_id is not None and (
+                not isinstance(after_principal_id, str)
+                or not after_principal_id
+                or after_principal_id != after_principal_id.strip()):
+            raise TenantModuleWorkspaceError("MODULE_RECIPIENT_CURSOR_INVALID")
+        self._require_product(tenant_id, session)
+        module = "operations" if self._product_id is TenantProductId.OPERATIONS else "intelligence"
+        query: dict[str, Any] = {"tenant_id": tenant_id, "status": "ACTIVE"}
+        if after_principal_id is not None:
+            query["principal_id"] = {"$gt": after_principal_id}
+        try:
+            records = tuple(self._database["tenant_memberships"].find(
+                query, {"_id": 0, "principal_id": 1}, session=session,
+            ).sort("principal_id", 1).limit(200))
+        except PyMongoError as error:
+            raise TenantModuleWorkspaceError("MODULE_RECIPIENT_PICKER_UNAVAILABLE") from error
+        admitted: list[dict[str, str]] = []
+        last_scanned = after_principal_id
+        for record in records:
+            pid = record.get("principal_id")
+            if not isinstance(pid, str) or not pid or pid != pid.strip():
+                raise TenantModuleWorkspaceError("MODULE_RECIPIENT_PICKER_CORRUPT")
+            last_scanned = pid
+            try:
+                require_current_module_recipient(
+                    module=module, tenant_id=tenant_id,
+                    recipient_principal_id=pid,
+                    database=self._database, session=session, observed_at=now,
+                )
+            except ModuleRecipientAdmissionDenied as error:
+                if error.code == "MODULE_WORK_RECIPIENT_NOT_ADMITTED":
+                    continue
+                raise
+            admitted.append({"principal_id": pid, "admission": "CURRENT"})
+            if len(admitted) >= limit:
+                break
+        return {
+            "schema": "WILSY-MODULE-ELIGIBLE-RECIPIENTS/V1",
+            "module": module, "tenant_id": tenant_id,
+            "items": admitted,
+            "next_cursor": last_scanned if len(admitted) >= limit or len(records) == 200 else None,
+        }
 
     def transfer_work_assignment(
         self, *, tenant_id: str, work_item_id: str,
@@ -362,7 +425,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY
+# VERSION: v1.7.0-P0-ADMITTED-MODULE-WORKER-PICKER
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
