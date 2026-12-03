@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Owner Commercial Work Authority Certificate.
-VERSION: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION
+VERSION: v1.4.0-HR18-OWNER-OFFER-BUDGET-POSSESSION-CERT
 AUTHORITY: Disposable unit evidence for existing EOS permission and eligibility contracts.
 EPITOME: Certifies CRM work permissions remain exact tenant permissions and
          distinguishes possession from business-role eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_owner_commercial_work_authority.py
 COLLABORATION / OWNERSHIP: Permission namespace, roles, tenant authorization, and Owner CRM routes.
-CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION certifies canonical
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.4.0-HR18-OWNER-OFFER-BUDGET-POSSESSION-CERT incorporates the independently classified hr:offer_budget:prepare static TENANT_OWNER grant without granting CRM delegation, finance execution, or weakening CRM least-privilege assertions.
+HISTORICAL CHANGELOG: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION certifies canonical
            work-update permission, least-eligible business capacities, exact
            owner/admin static possession and auditor/specialist denial.
 CHANGELOG: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION certifies exact four additional independently gated Founder headcount and CIPC custody permissions alongside unchanged CRM/Commercial nonpossessory grants. No business eligibility, assignment, payroll or signing authority is added.
@@ -79,6 +80,7 @@ def test_static_role_grants_are_narrow_and_nonpossessory():
         "intelligence:work_item:read",
         "intelligence:work_item:create",
         "intelligence:work_item:complete",
+        "hr:offer_budget:prepare",
         "platform_employer:headcount_requisition:read",
         "platform_employer:headcount_requisition:decide",
         "platform_employer:hiring_offer:sign",
@@ -111,7 +113,7 @@ def test_static_role_grants_are_narrow_and_nonpossessory():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_authority.py
-# VERSION: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION
+# VERSION: v1.4.0-HR18-OWNER-OFFER-BUDGET-POSSESSION-CERT
 # AUTHORITY BOUNDARY: Test evidence only; runtime authorization remains EOS-owned.
 # TENANT POSTURE: Canonical tenant permissions require active runtime scope.
 # FAIL-CLOSED POSTURE: Specialized roles retain no CRM work-item grants.
