@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Work Emission HTTP Authority Certificate
-VERSION: v1.4.0-P0-ATOMIC-SALES-INTAKE-HTTP-CERT
+VERSION: v1.4.1-P0-INTAKE-RECEIPT-SOURCE-DIGEST-CERT
 AUTHORITY: Authenticated CRM CREATE/READ permission dependency contracts.
 EPITOME: Transport owns no principal, tenant or financial truth; source work
          emission and readback get exact authenticated identity and transaction.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_http.py
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspace HTTP router, Sales emitter.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.4.0-P0-ATOMIC-SALES-INTAKE-HTTP-CERT verifies dual IAM, exact context, transaction session, receipt replay and divergent payload refusal.
+CHANGELOG: v1.4.1-P0-INTAKE-RECEIPT-SOURCE-DIGEST-CERT checks the independent source-event key and verified receipt during replay.
+HISTORICAL CHANGELOG: v1.4.0-P0-ATOMIC-SALES-INTAKE-HTTP-CERT verifies dual IAM, exact context, transaction session, receipt replay and divergent payload refusal.
 HISTORICAL CHANGELOG: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT proves source emission denies revoked worker before persistence, with independent current admission required on seller reads.
 HISTORICAL CHANGELOG: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT checks actionable Lead selector uses authenticated owner before limit, returns only first page and derives has_more from real extra source row.
 HISTORICAL CHANGELOG: v1.1.0-P0-EXACT-PRINCIPAL-INDEXED-WORK-HTTP verifies seller personal queue invokes indexed owner-scoped registry and never reads tenant-wide queue.
@@ -295,7 +296,8 @@ def test_atomic_sales_intake_persists_lead_emission_and_receipt_in_one_session(m
             "work_item_id": "work-A", "source_event_key": "key-A",
         })
     monkeypatch.setattr(subject, "read_sales_lead_follow_up",
-        lambda **kwargs: {"work_item_id": "work-A"})
+        lambda **kwargs: {"work_item_id": "work-A", "source_event_key": "key-A",
+                          "source_verified": True})
     body = subject.AtomicSalesLeadIntakeRequest(
         full_name="Synthetic Seller", company_name="Synthetic Account",
         email="seller@example.invalid", source_channel="manual",
@@ -326,7 +328,7 @@ def test_atomic_sales_intake_persists_lead_emission_and_receipt_in_one_session(m
 
 
 # ARTIFACT: tests/unit/test_sales_lead_follow_up_http.py
-# VERSION: v1.4.0-P0-ATOMIC-SALES-INTAKE-HTTP-CERT
+# VERSION: v1.4.1-P0-INTAKE-RECEIPT-SOURCE-DIGEST-CERT
 # AUTHORITY BOUNDARY: CRM IAM dependency verified; live EOS browser pending.
 # TENANT POSTURE: Auth context selects tenant and worker only.
 # FAIL-CLOSED POSTURE: No client may provide worker or tenant independently.
