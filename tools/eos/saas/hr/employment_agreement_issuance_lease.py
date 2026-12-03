@@ -1,9 +1,19 @@
-"""WILSY HR23 durable document-issuance worker lease coordination.
-
-This is an internal worker-only boundary, not an HTTP route or a PDF receipt.
-A claim is not proof of PDF generation, S3 custody, signature or employment.
-Every protected source must still be independently reverified before writing
-provider bytes. Lease tokens fence stale workers after uncertain execution.
+"""TITLE: WILSY OS HR23 Protected Document Issuance Worker Lease
+VERSION: v1.0.1-SOVEREIGN-LEASE-HEADER
+AUTHORITY: EOS internal worker lease coordinator; no direct HTTP issuance.
+EPITOME: CAS-based lease claim and fencing after uncertain PDF worker execution.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/employment_agreement_issuance_lease.py
+COLLABORATION / OWNERSHIP: HR23 issuance intent, durable worker and recovery tests.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.0.1-SOVEREIGN-LEASE-HEADER adds required institutional source
+metadata without changing lease state, predicate, fencing or recovery behavior.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Claim is not PDF issuance, custody or signature.
+TENANT BOUNDARY: Exact caller-provided tenant and intent bound to claim.
+AUTHORITY BOUNDARY: External worker IAM is mandatory; lease confers no permission.
+TRANSACTION / IDEMPOTENCY BOUNDARY: Atomic CAS lease and expiry; recovered attempts
+must reconcile provider write history before retry.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -113,3 +123,11 @@ __all__ = [
     "IssuanceLease", "IssuanceLeaseError", "claim_issuance",
     "assert_current_lease", "require_reconciliation_before_write",
 ]
+
+# ARTIFACT: tools/eos/saas/hr/employment_agreement_issuance_lease.py
+# VERSION: v1.0.1-SOVEREIGN-LEASE-HEADER
+# AUTHORITY BOUNDARY: Internal lease only, no document issuance authority.
+# TENANT POSTURE: Exact tenant/intent write predicate.
+# FAIL-CLOSED POSTURE: Stale workers fenced; provider retry requires reconciliation.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
