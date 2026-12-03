@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant-Scoped Employment Agreement Preparation API
-VERSION: v1.3.1-READBACK-FINANCE-CURRENTNESS
+VERSION: v1.4.0-WORKFORCE-WORK-EMISSION
 AUTHORITY: EOS independently authenticated customer HR and platform employer IAM.
 EPITOME: Read an approved requisition, candidate and offer under exact tenant and
 allow authorized makers to record an audited, idempotent agreement preparation.
@@ -7,9 +7,11 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/te
 COLLABORATION / OWNERSHIP: Hiring Lifecycle registry, Headcount registry,
 People Offers workspace, tenant Legal/Finance/identity sources and HR23 tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.1-READBACK-FINANCE-CURRENTNESS restores the explicit database
-argument to audited agreement preparation readback while retaining active
-Finance reservation verification.
+CHANGELOG: v1.4.0-WORKFORCE-WORK-EMISSION adds exact-principal, source-backed
+agreement preparation task emission for My Work, suppressing tasks after
+persisted preparation and respecting active Finance/candidate/offer truth.
+HISTORICAL CHANGELOG: v1.3.1-READBACK-FINANCE-CURRENTNESS restored the
+explicit database argument to audited preparation readback.
 HISTORICAL CHANGELOG: v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS requires a
 current HR18 Finance reservation, independently approved delegation, allocation,
 and unrevoked compensation policy before tenant agreement preparation.
@@ -47,7 +49,7 @@ from tools.eos.saas.hr.offer_finance_commitments import (
 )
 
 router = APIRouter(prefix="/hr/employment-agreements",tags=["Tenant Employment Agreements"])
-VERSION = "v1.3.1-READBACK-FINANCE-CURRENTNESS"
+VERSION = "v1.4.0-WORKFORCE-WORK-EMISSION"
 _OFFER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$")
 
 PREPARATIONS="hr23_tenant_agreement_preparations"
@@ -336,11 +338,76 @@ def read_agreement_preparation(
     return {"schema":"WILSY-HR23-TENANT-AGREEMENT-PREPARATION/V1",
             "tenant_id":tenant,"record":hiring._transaction(read,read_only=True)}
 
+
+def project_preparation_my_work(*,tenant_id:str,principal_id:str,now:datetime):
+    """Project only current tenant-owned agreement preparation work.
+
+    The caller must independently authorize offer read/create, candidate read,
+    and headcount read for the exact tenant and principal. This reader checks
+    authoritative source state and the Finance reservation in its own snapshot.
+    The projection does not assign a new user, create work, or grant authority.
+    """
+    if (not tenant_id or not principal_id or not isinstance(now,datetime)
+        or now.tzinfo is None or now.utcoffset() is None):
+        raise HTTPException(503,"HR23_AGREEMENT_MY_WORK_SCOPE_INVALID")
+    db=get_database()
+    if db is None:
+        raise HTTPException(503,"HR23_AGREEMENT_DATABASE_UNAVAILABLE")
+    requisitions=HeadcountRequisitionRegistry(db[HEADCOUNT],db[HEADCOUNT_EVENTS])
+    preparations=db[PREPARATIONS]
+    def read(registry,session):
+        items=[]
+        offset=0
+        total=None
+        while total is None or offset<total:
+            page,count=registry.list_offers(
+                tenant_id=tenant_id,limit=hiring.MAX_PAGE_LIMIT,offset=offset,
+                session=session)
+            if total is None:
+                total=count
+            elif count!=total:
+                raise HTTPException(503,"HR23_AGREEMENT_MY_WORK_SNAPSHOT_CHANGED")
+            for offer in page:
+                if (offer.tenant_id!=tenant_id
+                    or offer.prepared_by_principal_id!=principal_id
+                    or offer.status.value!="APPROVED"
+                    or offer.terms.expires_at<=now):
+                    continue
+                _,candidate,requisition,projection,_=_preparation_sources(
+                    tenant_id,offer.offer_id,registry,session,requisitions,db)
+                if (candidate.stage.value!="SELECTED"
+                    or projection["checks"]["committed_budget_and_fte"]!="VERIFIED"):
+                    continue
+                existing=preparations.find_one(
+                    {"tenant_id":tenant_id,"offer_id":offer.offer_id},session=session)
+                if existing is not None:
+                    # A prepared offer has moved beyond this work step; do not
+                    # leave a stale "Start preparation" task in My Work.
+                    continue
+                items.append({
+                    "tenant_id":tenant_id,
+                    "work_item_id":"AGREEMENT_PREPARE:"+offer.offer_id,
+                    "title":"Prepare employment agreement",
+                    "description":"Source-approved offer and Finance reservation are ready",
+                    "kind":"HR_TENANT_AGREEMENT_PREPARE",
+                    "status":"PENDING_ACTION","priority":"HIGH",
+                    "revision":offer.revision,
+                    "owner_principal_id":principal_id,
+                })
+            offset+=len(page)
+            if not page and offset<(total or 0):
+                raise HTTPException(503,"HR23_AGREEMENT_MY_WORK_PAGE_INCOMPLETE")
+            if offset>hiring.MAX_PAGE_OFFSET:
+                raise HTTPException(503,"HR23_AGREEMENT_MY_WORK_LIMIT_EXCEEDED")
+        return {"tenant_id":tenant_id,"items":items}
+    return hiring._transaction(read,read_only=True)
+
+
 __all__=["VERSION","router"]
 
 
 # ARTIFACT: tools/eos/api/tenant_employment_agreement_router.py
-# VERSION: v1.3.1-READBACK-FINANCE-CURRENTNESS
+# VERSION: v1.4.0-WORKFORCE-WORK-EMISSION
 # AUTHORITY BOUNDARY: Exact-tenant HR source admission and preparation only.
 # TENANT POSTURE: No foreign tenant or cross-principal source read/write.
 # FAIL-CLOSED POSTURE: Missing approval, stale sources or audit mismatches denied.
