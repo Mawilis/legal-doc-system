@@ -128,3 +128,46 @@ def test_issuance_readback_refuses_tampered_event_authority(monkeypatch):
     assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).status_code==202
     events.rows[0]["actor_principal_id"]="forged-actor"
     assert api.get(path).status_code==409
+
+
+def test_issuance_readback_requires_immutable_draft_custody_event(monkeypatch):
+    api,intents,events,state,dossier=harness(monkeypatch)
+    path="/api/hr/founder/agreement-document-issuance/instructions/"+FEI+"/intents"
+    body={"expected_instruction_revision":1,"expected_dossier_revision":2}
+    assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).status_code==202
+    assert api.get(path).json()["record"]["document_custody_verified"] is False
+
+    row=intents.rows[0]
+    proof={
+        "provider":"aws_s3","storage_key":"encrypted-object-key",
+        "object_version_id":"version-one",
+        "content_sha3_512":"b"*128,"byte_length":400,
+        "template_sha3_512":"c"*128,
+        "provenance_sha3_512":"d"*128,"executed":False,
+    }
+    row["status"]="UNEXECUTED_DRAFT_CUSTODY_VERIFIED"
+    row["custody_proof"]=proof
+    row["custody_proof_sha3_512"]=issue._digest(proof)
+    assert api.get(path).status_code==409
+    events.rows.append({
+        "tenant_id":TENANT,"intent_id":row["intent_id"],"revision":2,
+        "instruction_id":FEI,
+        "event_type":"UNEXECUTED_DRAFT_CUSTODY_VERIFIED",
+        "source_fingerprint_sha3_512":row["source_fingerprint_sha3_512"],
+        "custody_proof_sha3_512":row["custody_proof_sha3_512"],
+        "lease_attempt":1,"actor_worker_id":"protected-execution-worker",
+    })
+    response=api.get(path)
+    assert response.status_code==200,response.text
+    record=response.json()["record"]
+    assert record["document_custody_verified"] is True
+    assert record["pdf_created"] is True
+    assert record["agreement_executed"] is False
+    assert record["employee_admitted"] is False
+    assert record["iam_granted"] is False
+    assert "storage_key" not in response.text
+    events.rows[1]["custody_proof_sha3_512"]="0"*128
+    assert api.get(path).status_code==409
+    events.rows[1]["custody_proof_sha3_512"]=row["custody_proof_sha3_512"]
+    row["custody_proof"]["content_sha3_512"]="0"*128
+    assert api.get(path).status_code==409
