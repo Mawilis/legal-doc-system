@@ -99,3 +99,31 @@ def test_issuance_audit_tampering_denies_readback(monkeypatch):
     assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).status_code==202
     events.rows[0]["source_fingerprint_sha3_512"]="0"*128
     assert api.get(path).status_code==409
+
+
+def test_issuance_replay_and_readback_refuse_changed_identity_or_terms(monkeypatch):
+    api,intents,events,state,dossier=harness(monkeypatch)
+    path="/api/hr/founder/agreement-document-issuance/instructions/"+FEI+"/intents"
+    body={"expected_instruction_revision":1,"expected_dossier_revision":2}
+    assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).status_code==202
+    dossier["content_sha3_512"]="d"*128
+    assert api.get(path).status_code==409
+    assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).status_code==409
+    dossier["content_sha3_512"]="a"*128
+    assert api.get(path).status_code==200
+
+    original=issue.identity._receipt
+    monkeypatch.setattr(issue.identity,"_receipt",lambda **kw:{"claim_sha3_512":"e"*128})
+    assert api.get(path).status_code==409
+    assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).status_code==409
+    monkeypatch.setattr(issue.identity,"_receipt",original)
+    assert api.get(path).status_code==200
+
+
+def test_issuance_readback_refuses_tampered_event_authority(monkeypatch):
+    api,intents,events,state,dossier=harness(monkeypatch)
+    path="/api/hr/founder/agreement-document-issuance/instructions/"+FEI+"/intents"
+    body={"expected_instruction_revision":1,"expected_dossier_revision":2}
+    assert api.post(path,json=body,headers={"Idempotency-Key":KEY}).status_code==202
+    events.rows[0]["actor_principal_id"]="forged-actor"
+    assert api.get(path).status_code==409
