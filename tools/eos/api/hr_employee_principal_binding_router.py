@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
-VERSION: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER
+VERSION: v1.1.0-P0-VERIFIED-IDENTITY-READBACK
 AUTHORITY: Independently authorized HR employee-relation maker and organization
            checker, joined to an independently verified identity evidence receipt.
 EPITOME: Propose, submit and independently verify a dated, exact-tenant
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
          identity currentness and EOS tenant authorization.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER adds
+CHANGELOG: v1.1.0-P0-VERIFIED-IDENTITY-READBACK exposes exact-tenant, checker-only verified binding and evidence provenance readback without employment or IAM claims.
+HISTORICAL CHANGELOG: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER adds
            source-admitted independent maker/checker, immutable events,
            revision CAS and identity-evidence-issuer prerequisite.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -325,6 +326,50 @@ def decide_binding(
                     callback=apply)
 
 
+@router.get("/employees/{employee_id}/verified-binding")
+def read_verified_employee_binding(
+    employee_id: str,
+    context: TenantAuthorizationContext = Depends(_CHECKER),
+) -> dict[str, Any]:
+    """Independent checker reads exact persisted verification and provenance.
+
+    No employee private data, unverified proposals, or arbitrary tenant
+    selectors are returned. The caller's IAM still controls this read.
+    """
+    db = get_database()
+    if db is None:
+        raise HTTPException(503, "HR_IDENTITY_BINDING_SOURCE_UNAVAILABLE")
+    row = db[BINDINGS_COLLECTION].find_one({
+        "tenant_id": context.tenant_id, "employee_id": employee_id,
+        "status": "VERIFIED",
+    }, {"_id": 0, "principal_id": 1, "employee_id": 1,
+        "revision": 1, "verified_by": 1,
+        "verification_reference": 1, "evidence_fingerprint": 1,
+        "effective_from": 1, "effective_until": 1,
+        "verified_at": 1, "proposal_id": 1})
+    if row is None:
+        raise HTTPException(404, "HR_IDENTITY_BINDING_NOT_FOUND")
+    if not isinstance(row.get("evidence_fingerprint"), str):
+        raise HTTPException(503, "HR_IDENTITY_BINDING_CUSTODY_INVALID")
+    return {
+        "schema": "WILSY-HR-VERIFIED-EMPLOYEE-IDENTITY/V1",
+        "tenant_id": context.tenant_id,
+        "employee_id": row["employee_id"],
+        "principal_id": row["principal_id"],
+        "binding_revision": row["revision"],
+        "effective_from": row["effective_from"],
+        "effective_until": row["effective_until"],
+        "proposal_id": row["proposal_id"],
+        "verification_reference": row["verification_reference"],
+        "evidence_fingerprint": row["evidence_fingerprint"],
+        "verified_by": row["verified_by"],
+        "verified_at": row["verified_at"],
+        "source": "EOS_HR_INDEPENDENT_IDENTITY_BINDING",
+        "employee_admitted": False,
+        "iam_granted": False,
+    }
+
+
 @router.get("/proposals/{proposal_id}")
 def read_binding_proposal(
     proposal_id: str,
@@ -345,7 +390,7 @@ def read_binding_proposal(
 
 __all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
 # ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
-# VERSION: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER
+# VERSION: v1.1.0-P0-VERIFIED-IDENTITY-READBACK
 # AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
 # TENANT POSTURE: Exact tenant and independently checked evidence sources.
 # FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
