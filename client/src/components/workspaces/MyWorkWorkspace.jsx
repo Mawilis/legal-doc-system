@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.50.0-HR23-FUNDING-HOLD-RELEASE-ACTION
+ * VERSION: v1.51.0-HR23-LEGAL-TEMPLATE-INDEPENDENT-REVIEW
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,7 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.50.0-HR23-FUNDING-HOLD-RELEASE-ACTION executes separately Finance-authorized reserve/release tasks with source readback and durable task reconciliation; no employee or payroll rights.\n * HISTORICAL CHANGELOG: v1.49.0-HR23-FINANCE-DOSSIER-ACTION exposes independently admitted Finance Controller salary review tasks with EOS-backed allocation preflight, CAS command and work queue readback.\n * HISTORICAL CHANGELOG: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF routes exact-source Founder agreement tasks to the canonical Headquarters HR17 case with matched FEI and revision; EOS repeats authority on arrival.\n * HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
+ * CHANGELOG: v1.51.0-HR23-LEGAL-TEMPLATE-INDEPENDENT-REVIEW provides authenticated Legal counsel review of exact versioned employment template within My Work, preserving maker-checker and readback.\n * HISTORICAL CHANGELOG: v1.50.0-HR23-FUNDING-HOLD-RELEASE-ACTION executes separately Finance-authorized reserve/release tasks with source readback and durable task reconciliation; no employee or payroll rights.\n * HISTORICAL CHANGELOG: v1.49.0-HR23-FINANCE-DOSSIER-ACTION exposes independently admitted Finance Controller salary review tasks with EOS-backed allocation preflight, CAS command and work queue readback.\n * HISTORICAL CHANGELOG: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF routes exact-source Founder agreement tasks to the canonical Headquarters HR17 case with matched FEI and revision; EOS repeats authority on arrival.\n * HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
  * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
  * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION retires the fixed CRM/Operations/Legal task modal in favor of a source-verified in-place full-canvas execution region, with normal document focus/scroll and unchanged EOS commands, revision checks, draft guard and audit readback.
@@ -190,6 +190,7 @@ import UnifiedTaskHeader from './UnifiedTaskHeader.jsx';
 import HrFinanceMyWorkDecision from './HrFinanceMyWorkDecision.jsx';
 import FounderAgreementFinanceReview from './FounderAgreementFinanceReview.jsx';
 import FounderAgreementFundingAction from './FounderAgreementFundingAction.jsx';
+import EmploymentLegalTemplateReview from './EmploymentLegalTemplateReview.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
 import {
@@ -1258,6 +1259,30 @@ export default function MyWorkWorkspace(props = {}) {
                   </button>
                 </section>}
               {selectedItem.source==='HR'
+                &&selectedItem.kind==='HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW'
+                &&/^LEGAL_TEMPLATE:ELT-[A-F0-9]{32}:REVIEW$/.test(selectedItem.work_item_id)
+                &&Number.isSafeInteger(selectedItem.revision)&&selectedItem.revision>=1
+                &&selectedItem.owner_principal_id===authUser?.id
+                &&<EmploymentLegalTemplateReview
+                  key={scopeKey+':'+selectedItem.source_key}
+                  task={selectedItem}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  scopeKey={scopeKey}
+                  onVerified={async()=>{
+                    const currentScope=scopeKey;
+                    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,authUser?.tenantId));
+                    const confirmed=await load({quiet:true});
+                    if(scopeRef.current!==currentScope||!confirmed
+                      ||confirmed.items.some(row=>row.source_key===selectedItem.source_key)){
+                      return false;
+                    }
+                    setSelectedKey(null);
+                    setActionError('');
+                    return true;
+                  }}
+                />}
+              {selectedItem.source==='HR'
                 &&['HR_FOUNDER_AGREEMENT_FUNDING_RESERVE','HR_FOUNDER_AGREEMENT_FUNDING_RELEASE']
                   .includes(selectedItem.kind)
                 &&/^FOUNDER_AGREEMENT_FUNDING:FAG-[A-F0-9]{32}:(RESERVE|RELEASE)$/
@@ -1908,7 +1933,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.50.0-HR23-FUNDING-HOLD-RELEASE-ACTION
+ * VERSION: v1.51.0-HR23-LEGAL-TEMPLATE-INDEPENDENT-REVIEW
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
