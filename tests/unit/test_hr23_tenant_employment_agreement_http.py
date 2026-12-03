@@ -10,7 +10,7 @@ def actor(tenant,principal="hr-user",role="tenant_hr_manager"):
                            decision=SimpleNamespace(business_role=role))
 
 def records(tenant):
-    return (
+    values=(
         SimpleNamespace(tenant_id=tenant,offer_id="OFF-0001",revision=3,
                         requisition_id="REQ-0001",candidate_id="CAN-0001",
                         status=SimpleNamespace(value="APPROVED"),
@@ -24,6 +24,13 @@ def records(tenant):
                         employment_type="PERMANENT",work_location="Johannesburg",
                         status=subject.RequisitionStatus.APPROVED),
     )
+    values[1].stage=SimpleNamespace(value="SELECTED")
+    for value in values:
+        value.to_dict=lambda obj=value: {
+            k:(v.value if hasattr(v,"value") else v)
+            for k,v in vars(obj).items() if k!="to_dict"
+        }
+    return values
 
 def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user",role="tenant_hr_manager"):
     app=FastAPI()
@@ -53,6 +60,23 @@ def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user",role="tenant_h
     monkeypatch.setattr(subject,"HeadcountRequisitionRegistry",Requisitions)
     monkeypatch.setattr(subject.hiring,"_transaction",lambda fn,read_only=False:fn(Registry(),"snapshot"))
     return TestClient(app),source,app
+
+class PreparationRows:
+    def __init__(self):
+        self.rows=[]
+    def create_index(self,*args,**kwargs):
+        return None
+    def find_one(self,query,session=None):
+        return next((r for r in self.rows if all(r.get(k)==v for k,v in query.items())),None)
+    def insert_one(self,row,session=None):
+        self.rows.append(dict(row))
+
+
+def enable_preparations(monkeypatch):
+    rows,events=PreparationRows(),PreparationRows()
+    monkeypatch.setattr(subject,"_preparations",lambda db:(rows,events))
+    return rows,events
+
 
 def test_hr_manager_and_second_tenant_same_engine_without_founder(monkeypatch):
     for tenant,role in (("TENANT-ALPHA","tenant_hr_manager"),
@@ -140,3 +164,60 @@ def test_offer_state_projects_distinct_hr_maker_checker_actions(monkeypatch):
         assert response.status_code==200,response.text
         assert response.json()["case"]["next_action"]==next_action
         assert response.json()["case"]["agreement_executed"] is False
+
+
+def test_hr_manager_preparation_is_idempotent_and_not_signed(monkeypatch):
+    api,source,app=harness(monkeypatch)
+    rows,events=enable_preparations(monkeypatch)
+    app.dependency_overrides[subject.hiring._OFFER_CREATE]=lambda:actor("TENANT-ALPHA")
+    path="/hr/employment-agreements/offers/OFF-0001/preparations"
+    body={"expected_offer_revision":3,"expected_candidate_revision":2,
+          "expected_requisition_revision":4}
+    headers={"Idempotency-Key":"tenant-preparation-test-key-001"}
+    first=api.post(path,json=body,headers=headers)
+    assert first.status_code==201,first.text
+    assert first.json()["record"]["status"]=="PREPARATION_AWAITING_INDEPENDENT_APPROVALS"
+    assert first.json()["record"]["document_generated"] is False
+    assert first.json()["record"]["agreement_executed"] is False
+    assert first.json()["record"]["employee_admitted"] is False
+    assert len(rows.rows)==len(events.rows)==1
+    assert api.post(path,json=body,headers=headers).json()["replayed"] is True
+    assert len(rows.rows)==len(events.rows)==1
+    assert api.get(path).status_code==200
+    assert api.post(path,json=body,headers={
+        "Idempotency-Key":"tenant-preparation-different-key-002"}).status_code==409
+    events.rows[0]["source_sha3_512"]="0"*128
+    assert api.get(path).status_code==409
+
+
+def test_preparation_denies_unapproved_offer_or_candidate_and_stale_revision(monkeypatch):
+    api,source,app=harness(monkeypatch)
+    rows,events=enable_preparations(monkeypatch)
+    app.dependency_overrides[subject.hiring._OFFER_CREATE]=lambda:actor("TENANT-ALPHA")
+    path="/hr/employment-agreements/offers/OFF-0001/preparations"
+    body={"expected_offer_revision":3,"expected_candidate_revision":2,
+          "expected_requisition_revision":4}
+    headers={"Idempotency-Key":"tenant-preparation-test-key-001"}
+    source["offer"].status.value="DRAFT"
+    assert api.post(path,json=body,headers=headers).status_code==409
+    source["offer"].status.value="APPROVED"
+    source["candidate"].stage.value="INTERVIEW"
+    assert api.post(path,json=body,headers=headers).status_code==409
+    source["candidate"].stage.value="SELECTED"
+    assert api.post(path,json={**body,"expected_offer_revision":4},headers=headers).status_code==409
+    assert not rows.rows and not events.rows
+
+
+def test_preparation_requires_maker_permission_and_exact_tenant(monkeypatch):
+    api,source,app=harness(monkeypatch)
+    rows,events=enable_preparations(monkeypatch)
+    body={"expected_offer_revision":3,"expected_candidate_revision":2,
+          "expected_requisition_revision":4}
+    path="/hr/employment-agreements/offers/OFF-0001/preparations"
+    headers={"Idempotency-Key":"tenant-preparation-test-key-001"}
+    app.dependency_overrides[subject.hiring._OFFER_CREATE]=lambda:(
+        (_ for _ in ()).throw(HTTPException(403,"TENANT_AUTHORIZATION_DENIED")))
+    assert api.post(path,json=body,headers=headers).status_code==403
+    app.dependency_overrides[subject.hiring._OFFER_CREATE]=lambda:actor("TENANT-BETA")
+    assert api.post(path,json=body,headers=headers).status_code==403
+    assert not rows.rows
