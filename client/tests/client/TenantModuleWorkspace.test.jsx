@@ -4,10 +4,12 @@ import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { readTenantModuleWorkspace, createTenantModuleWorkItem, completeTenantModuleWorkItem, tenantContext } = vi.hoisted(() => ({
+const { readTenantModuleWorkspace, createTenantModuleWorkItem, completeTenantModuleWorkItem, readTenantModuleEligibleRecipients, transitionTenantModuleWorkAssignment, tenantContext } = vi.hoisted(() => ({
   readTenantModuleWorkspace: vi.fn(),
   createTenantModuleWorkItem: vi.fn(),
   completeTenantModuleWorkItem: vi.fn(),
+  readTenantModuleEligibleRecipients: vi.fn(),
+  transitionTenantModuleWorkAssignment: vi.fn(),
   tenantContext: { activeTenant: { tenantId: 'TENANT-OPS-1', name: 'Test Tenant' } },
 }));
 
@@ -25,6 +27,8 @@ vi.mock('../../src/services/tenantModuleWorkspaceService.js', () => ({
   readTenantModuleWorkspace,
   createTenantModuleWorkItem,
   completeTenantModuleWorkItem,
+  readTenantModuleEligibleRecipients,
+  transitionTenantModuleWorkAssignment,
 }));
 
 import TenantModuleWorkspace from '../../src/components/os/TenantModuleWorkspace.jsx';
@@ -47,6 +51,9 @@ const operationsSnapshot = {
     queue_position: 1,
     is_overdue: false,
     is_due_today: false,
+    owner_principal_id: 'principal-module-test',
+    created_by_principal_id: 'principal-module-test',
+    assignment_revision: 0,
   }],
 };
 
@@ -56,6 +63,18 @@ describe('independent tenant module daily-use workspace', () => {
     readTenantModuleWorkspace.mockReset();
     createTenantModuleWorkItem.mockReset();
     completeTenantModuleWorkItem.mockReset();
+    readTenantModuleEligibleRecipients.mockReset();
+    transitionTenantModuleWorkAssignment.mockReset();
+    readTenantModuleEligibleRecipients.mockResolvedValue({
+      schema: 'WILSY-MODULE-ELIGIBLE-RECIPIENTS/V1',
+      module: 'operations', tenant_id: 'TENANT-OPS-1',
+      items: [{ principal_id: 'worker-two', admission: 'CURRENT' }],
+      next_cursor: null,
+    });
+    transitionTenantModuleWorkAssignment.mockResolvedValue({
+      revision: 1, status: 'ACTIVE', assignee_principal_id: 'worker-two',
+    });
+    vi.stubGlobal('crypto', { randomUUID: () => 'certified-assignment-command' });
     readTenantModuleWorkspace.mockResolvedValue(operationsSnapshot);
     createTenantModuleWorkItem.mockResolvedValue({ work_item_id: 'tmw-ops-2' });
     completeTenantModuleWorkItem.mockResolvedValue({ status: 'COMPLETED' });
@@ -86,6 +105,91 @@ describe('independent tenant module daily-use workspace', () => {
     await waitFor(() => expect(completeTenantModuleWorkItem).toHaveBeenCalledWith(
       'OPERATIONS', 'tmw-ops-1', expect.any(String),
     ));
+  });
+
+  it('assigns from source-admitted worker selector and verifies actual revision readback', async () => {
+    readTenantModuleWorkspace.mockResolvedValueOnce(operationsSnapshot)
+      .mockResolvedValueOnce({
+        ...operationsSnapshot, items: [{
+          ...operationsSnapshot.items[0],
+          owner_principal_id: 'worker-two', assignment_revision: 1,
+        }],
+      });
+    render(<TenantModuleWorkspace moduleId="OPERATIONS" />);
+    await screen.findByText('Publish operations runbook');
+    fireEvent.click(screen.getByRole('button', { name: 'Manage assignment' }));
+    expect(await screen.findByRole('option', { name: /worker-two/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Current eligible worker'), {
+      target: { value: 'worker-two' },
+    });
+    fireEvent.change(screen.getByLabelText('Assignment decision reason'), {
+      target: { value: 'Assign verified daily operating work' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Assign worker' }));
+    await waitFor(() => expect(transitionTenantModuleWorkAssignment).toHaveBeenCalledWith(
+      'OPERATIONS', 'tmw-ops-1', 'assign',
+      expect.objectContaining({
+        expected_revision: 0,
+        expected_assignee_principal_id: null,
+        recipient_principal_id: 'worker-two',
+      }),
+      expect.any(String),
+    ));
+    expect(await screen.findByRole('status')).toHaveTextContent('current worker and assignment revision');
+    expect(screen.getByRole('button', { name: 'Complete' })).toBeDisabled();
+  });
+
+  it('revokes a worker assignment and never claims success without source readback', async () => {
+    const assigned = {
+      ...operationsSnapshot,
+      items: [{ ...operationsSnapshot.items[0],
+        owner_principal_id: 'worker-two', assignment_revision: 1 }],
+    };
+    readTenantModuleWorkspace.mockResolvedValueOnce(assigned)
+      .mockResolvedValueOnce({
+        ...assigned,
+        items: [{ ...assigned.items[0],
+          owner_principal_id: null, assignment_revision: 2 }],
+      });
+    transitionTenantModuleWorkAssignment.mockResolvedValueOnce({
+      status: 'REVOKED', revision: 2, assignee_principal_id: null,
+    });
+    render(<TenantModuleWorkspace moduleId="OPERATIONS" />);
+    await screen.findByText('Publish operations runbook');
+    fireEvent.click(screen.getByRole('button', { name: 'Manage assignment' }));
+    fireEvent.change(screen.getByLabelText('Assignment decision reason'), {
+      target: { value: 'Revoke after active workforce responsibility change' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke assignment' }));
+    await waitFor(() => expect(transitionTenantModuleWorkAssignment).toHaveBeenCalledWith(
+      'OPERATIONS', 'tmw-ops-1', 'revoke',
+      expect.objectContaining({
+        expected_revision: 1, expected_assignee_principal_id: 'worker-two',
+        recipient_principal_id: null,
+      }), expect.any(String),
+    ));
+    expect(await screen.findByText(/task remains open for governed reassignment/)).toBeInTheDocument();
+    expect(screen.getByText(/Unassigned · needs reassignment/)).toBeInTheDocument();
+  });
+
+  it('retains the assignment form when EOS does not confirm new ownership', async () => {
+    render(<TenantModuleWorkspace moduleId="OPERATIONS" />);
+    await screen.findByText('Publish operations runbook');
+    fireEvent.click(screen.getByRole('button', { name: 'Manage assignment' }));
+    await screen.findByRole('option', { name: /worker-two/ });
+    fireEvent.change(screen.getByLabelText('Current eligible worker'), {
+      target: { value: 'worker-two' },
+    });
+    fireEvent.change(screen.getByLabelText('Assignment decision reason'), {
+      target: { value: 'Assign daily duty to admitted worker' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Assign worker' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'MODULE_ASSIGNMENT_SOURCE_READBACK_PENDING',
+    );
+    expect(screen.getByLabelText('Assignment decision reason')).toHaveValue(
+      'Assign daily duty to admitted worker',
+    );
   });
 
   it('refreshes from EOS and re-reads on workspace re-entry', async () => {
