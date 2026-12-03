@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.6.0-DIRECT-DRAFT-CREATE-HTTP
+VERSION: v1.7.0-P0-PRINCIPAL-BOUND-CRM-COMPLETION
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.6.0-DIRECT-DRAFT-CREATE-HTTP accepts optional initial
+CHANGELOG: v1.7.0-P0-PRINCIPAL-BOUND-CRM-COMPLETION passes only the authenticated EOS principal to the CRM source completion guard, preventing tenant-authorized non-owner completion without leaking task existence.
+HISTORICAL CHANGELOG: v1.6.0-DIRECT-DRAFT-CREATE-HTTP accepts optional initial
            OPEN or DRAFT status on source create, without inventing active
            queue admission or changing canonical create IAM.
 CHANGELOG: v1.5.0-DRAFT-PROGRESS-HTTP adds exact-owner draft listing
@@ -400,6 +401,7 @@ async def complete_owner_work_item(
     def complete(service: OwnerCommercialWorkspaceService, session: Any):
         item = service.complete(
             tenant_id=context.tenant_id, work_item_id=work_item_id,
+            principal_id=context.identity.identity_id,
             completion_note=body.completion_note,
             now=datetime.now(timezone.utc), session=session,
         )
@@ -410,7 +412,7 @@ async def complete_owner_work_item(
 __all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
 
 # ARTIFACT: tools/eos/api/owner_commercial_workspace_router.py
-# VERSION: v1.6.0-DIRECT-DRAFT-CREATE-HTTP
+# VERSION: v1.7.0-P0-PRINCIPAL-BOUND-CRM-COMPLETION
 # AUTHORITY BOUNDARY: Existing CRM read IAM and owner source entitlement.
 # TENANT POSTURE: Authorized tenant only; foreign work is indistinguishable from absent.
 # FAIL-CLOSED POSTURE: 401/403/404/503 remain distinct without fabricated evidence.
