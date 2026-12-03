@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Effective-Dated Employee Position Admission Gate
-VERSION: v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION
+VERSION: v1.3.0-P0-LIVE-EXTERNAL-ISSUER-ACCREDITATION
 AUTHORITY: Existing HR source-owned employee directory, approved organization
            structure and governed employee-position assignment; protected
            principal-to-employee identity binding must be independently verified.
@@ -9,7 +9,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workfo
 COLLABORATION / OWNERSHIP: HR03 governed assignments, HR directory, workforce
          relationship currentness and source-authorized module recipient admission.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION recomputes signed Ed25519 proof against current receipt, exact issuer key and independent maker/checker provenance for every employee admission read; revoked receipt freezes work.
+CHANGELOG: v1.3.0-P0-LIVE-EXTERNAL-ISSUER-ACCREDITATION freezes employee work if independently verified issuer accreditation is withdrawn, expired or diverges from pinned public key.
+HISTORICAL CHANGELOG: v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION recomputes signed Ed25519 proof against current receipt, exact issuer key and independent maker/checker provenance for every employee admission read; revoked receipt freezes work.
 HISTORICAL CHANGELOG: v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS refuses expired signed identity evidence or revoked/expired issuer trust on every EMPLOYEE current-position admission read.
 HISTORICAL CHANGELOG: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS denies a VERIFIED employee ID mapped to multiple principals and invalid effective dates; still read-only and no trust issued.
 HISTORICAL CHANGELOG: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE verifies
@@ -32,8 +33,11 @@ from pymongo.errors import PyMongoError
 from tools.eos.workforce.service.employee_identity_signature_verifier import (
     verify_employee_identity_attestation, EmployeeIdentityProofDenied,
 )
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
+    require_current_identity_issuer_accreditation, IdentityIssuerAccreditationDenied,
+)
 
-VERSION: Final[str] = "v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION"
+VERSION: Final[str] = "v1.3.0-P0-LIVE-EXTERNAL-ISSUER-ACCREDITATION"
 BINDINGS_COLLECTION: Final[str] = "hr_employee_principal_bindings"
 ASSIGNMENTS_COLLECTION: Final[str] = "hr_organization_assignments"
 STRUCTURE_COLLECTION: Final[str] = "hr_organization_records"
@@ -151,7 +155,10 @@ def require_effective_employee_position(
         }, {"_id": 0, "approved_by": 1, "effective_from": 1,
             "expires_at": 1, "tenant_id": 1, "status": 1,
             "issuer_id": 1, "trust_key_id": 1,
-            "public_key_base64": 1}, session=session)
+            "public_key_base64": 1,
+            "public_key_sha3_512": 1,
+            "accreditation_reference": 1, "external_verified_by": 1,
+            "created_by": 1}, session=session)
         if not isinstance(trust, dict):
             raise EmployeePositionCurrentnessDenied()
         trust_from, trust_until = trust.get("effective_from"), trust.get("expires_at")
@@ -168,6 +175,14 @@ def require_effective_employee_position(
                     principal_id, binding["proof_issuer_id"],
                 )):
             raise EmployeePositionCurrentnessDenied()
+        require_current_identity_issuer_accreditation(
+            database=database, session=session, tenant_id=tenant_id,
+            trust=trust, observed_at=observed_at,
+            prohibited_principals=(
+                binding["verified_by"], binding.get("created_by"),
+                principal_id,
+            ),
+        )
         receipt_rows = list(database[RECEIPTS_COLLECTION].find({
             "tenant_id": tenant_id, "principal_id": principal_id,
             "employee_id": employee_id,
@@ -247,6 +262,10 @@ def require_effective_employee_position(
         }
     except EmployeePositionCurrentnessDenied:
         raise
+    except IdentityIssuerAccreditationDenied as error:
+        raise EmployeePositionCurrentnessDenied(
+            "EMPLOYEE_ISSUER_ACCREDITATION_NOT_CURRENT"
+        ) from error
     except EmployeeIdentityProofDenied as error:
         raise EmployeePositionCurrentnessDenied(
             "EMPLOYEE_IDENTITY_EVIDENCE_NOT_CURRENT"
@@ -265,7 +284,7 @@ __all__ = [
     "RECEIPTS_COLLECTION",
 ]
 # ARTIFACT: tools/eos/workforce/service/employee_position_currentness_gate.py
-# VERSION: v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION
+# VERSION: v1.3.0-P0-LIVE-EXTERNAL-ISSUER-ACCREDITATION
 # AUTHORITY BOUNDARY: Requires independent verified binding; creates none.
 # TENANT POSTURE: Strict tenant on each source read.
 # FAIL-CLOSED POSTURE: Future, absent, released, ambiguous or unverified deny.
