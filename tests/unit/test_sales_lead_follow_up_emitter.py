@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Source-Owned Daily Work Emission Certification
-VERSION: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT
+VERSION: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT
 AUTHORITY: Synthetic CRM Lead domain and existing source work service.
 EPITOME: Exact owner and tenant, domain-event provenance, once-only replay,
          persisted work and source completion coordinates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM Lead registry and commercial work service.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT verifies post-refresh completed work readback, no work on GET and revoked/former owner privacy after reassignment.
+CHANGELOG: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT denies status-only completion without source event, verifies exact actor/time/before-after and SHA3-512; tampering fails closed.
+HISTORICAL CHANGELOG: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT verifies post-refresh completed work readback, no work on GET and revoked/former owner privacy after reassignment.
 HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT proves no fabricated lead,
            duplicate, incorrect owner, or unscheduled seller task.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -18,6 +19,8 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from hashlib import sha3_512
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -156,7 +159,42 @@ def test_readback_reconciles_actual_completed_source_without_creating_work():
     work.stored[created["work_item_id"]].status = SimpleNamespace(value="COMPLETED")
     work.stored[created["work_item_id"]].completed_at = NOW
     work.stored[created["work_item_id"]].completion_note = "Recorded result"
-    read = read_sales_lead_follow_up(**params)
+    item = work.stored[created["work_item_id"]]
+    item.to_dict = lambda: {
+        "status": "COMPLETED", "work_item_id": item.work_item_id,
+        "tenant_id": "tenant-A", "owner_principal_id": "worker-A",
+        "source_type": "CRM_LEAD", "source_id": "lead-A",
+    }
+    command = {
+        "operation": "COMPLETE", "tenant_id": "tenant-A",
+        "work_item_id": item.work_item_id, "actor_principal_id": "worker-A",
+        "completion_note": item.completion_note,
+    }
+    digest = sha3_512(json.dumps(
+        command, sort_keys=True, separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")).hexdigest()
+    audit = {
+        "operation": "COMPLETE", "actor_principal_id": "worker-A",
+        "recorded_at": NOW.isoformat(), "fingerprint": digest,
+        "before": {"status": "OPEN", "tenant_id": "tenant-A",
+                   "work_item_id": item.work_item_id,
+                   "owner_principal_id": "worker-A"},
+        "after": item.to_dict(),
+    }
+    events = SimpleNamespace(find_one=lambda query, session: audit)
+    with pytest.raises(SalesLeadWorkEmissionDenied,
+                       match="SALES_COMPLETION_AUDIT_UNAVAILABLE"):
+        read_sales_lead_follow_up(**params)
+    read = read_sales_lead_follow_up(**params, completion_events=events)
+    assert read["completion_audit_verified"] is True
+    assert read["completion_audit_fingerprint"] == digest
+    audit["fingerprint"] = "b" * 128
+    with pytest.raises(SalesLeadWorkEmissionDenied,
+                       match="SALES_COMPLETION_AUDIT_DRIFT"):
+        read_sales_lead_follow_up(**params, completion_events=events)
+    audit["fingerprint"] = digest
+    read = read_sales_lead_follow_up(**params, completion_events=events)
     assert read["work_status"] == "COMPLETED"
     assert read["completion_note_present"] is True
     assert len(work.created) == 1
@@ -184,7 +222,7 @@ def test_actor_can_never_select_another_principal():
 
 
 # ARTIFACT: tests/unit/test_sales_lead_follow_up_emitter.py
-# VERSION: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT
+# VERSION: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT
 # AUTHORITY BOUNDARY: Synthetic test; not real authenticated production task.
 # TENANT POSTURE: Exact source owner, lead and tenant.
 # FAIL-CLOSED POSTURE: No source, consent assumptions, guessed actor or task.
