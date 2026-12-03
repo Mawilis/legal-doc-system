@@ -11,6 +11,21 @@ const NEXT_ACTION={
   RESOLVE_TERMINAL_OFFER_BEFORE_AGREEMENT:'This offer is terminal. Do not issue or sign an agreement from it.',
 };
 
+function verifiedPreparation(data,tenantId,offer){
+ const row=data?.record;
+ if(data?.schema!=='WILSY-HR23-TENANT-AGREEMENT-PREPARATION/V1'
+   ||data.tenant_id!==tenantId||row?.offer_id!==offer.offer_id
+   ||row.offer_revision!==offer.revision
+   ||row.candidate_id!==offer.candidate_id
+   ||row.requisition_id!==offer.requisition_id
+   ||!/^EAP-[A-F0-9]{32}$/.test(row.preparation_id||'')
+   ||row.status!=='PREPARATION_AWAITING_INDEPENDENT_APPROVALS'
+   ||row.document_generated!==false||row.agreement_executed!==false
+   ||row.employee_admitted!==false||row.iam_granted!==false)
+   throw Error('HR23_PREPARATION_READBACK_INVALID');
+ return row;
+}
+
 export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
   const offerId=offer?.offer_id;
   const valid=Boolean(tenantId&&ID.test(offerId||'')&&offer?.candidate_id&&offer?.requisition_id);
@@ -19,6 +34,10 @@ export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
   const generation=useRef(0);
   const [state,setState]=useState({status:'IDLE',caseRow:null,message:''});
   const [opened,setOpened]=useState(false);
+  const [preparation,setPreparation]=useState({status:'IDLE',record:null});
+  const [preparing,setPreparing]=useState(false);
+  const [prepareMessage,setPrepareMessage]=useState({tone:'info',message:''});
+  const idempotency=useRef(null);
   const read=useCallback(async()=>{
     if(!valid)return;
     const serial=++generation.current,origin=scope;
@@ -39,7 +58,19 @@ export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
         ||typeof row.position_title!=='string'||!row.position_title.trim()
         ||!Object.hasOwn(NEXT_ACTION,row.next_action))
         throw Error('HR23_TENANT_AGREEMENT_SOURCE_MISMATCH');
+      let prepared=null;
+      if(row.offer_status==='APPROVED'){
+        try{
+          const answer=await api.get('/hr/employment-agreements/offers/'
+            +encodeURIComponent(offerId)+'/preparations',
+            {headers:{'X-Tenant-ID':tenantId}});
+          prepared=verifiedPreparation(answer?.data,tenantId,offer);
+        }catch(error){
+          if(error?.response?.status!==404)throw error;
+        }
+      }
       if(serial!==generation.current||origin!==current.current)return;
+      setPreparation({status:prepared?'VERIFIED':'ABSENT',record:prepared});
       setState({status:'READY',caseRow:row,message:''});
     }catch(error){
       if(serial!==generation.current||origin!==current.current)return;
@@ -50,8 +81,38 @@ export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
   },[tenantId,offerId,offer?.revision,offer?.candidate_id,offer?.requisition_id,scope,valid]);
   useEffect(()=>{
     setOpened(false);setState({status:'IDLE',caseRow:null,message:''});
+    setPreparation({status:'IDLE',record:null});setPreparing(false);
+    setPrepareMessage({tone:'info',message:''});idempotency.current=null;
     return()=>{generation.current+=1;};
   },[scope]);
+  const prepare=async()=>{
+    const row=state.caseRow,origin=scope;
+    if(preparing||!row||state.status!=='READY'
+      ||preparation.status!=='ABSENT'||row.offer_status!=='APPROVED'
+      ||row.candidate_stage!=='SELECTED')return;
+    const key=idempotency.current||(idempotency.current='hr23-tenant-'+crypto.randomUUID());
+    setPreparing(true);
+    setPrepareMessage({tone:'info',message:'Recording source-bound preparation…'});
+    try{
+      const uri='/hr/employment-agreements/offers/'+encodeURIComponent(offerId)+'/preparations';
+      const response=await api.post(uri,{
+        expected_offer_revision:row.offer_revision,
+        expected_candidate_revision:row.candidate_revision,
+        expected_requisition_revision:row.requisition_revision,
+      },{headers:{'X-Tenant-ID':tenantId,'Idempotency-Key':key}});
+      verifiedPreparation(response?.data,tenantId,offer);
+      const confirmed=await api.get(uri,{headers:{'X-Tenant-ID':tenantId}});
+      const receipt=verifiedPreparation(confirmed?.data,tenantId,offer);
+      if(origin!==current.current)return;
+      setPreparation({status:'VERIFIED',record:receipt});
+      setPrepareMessage({tone:'success',message:'Preparation saved and independently read back. Legal, Finance, identity and signing remain separate approvals.'});
+    }catch(error){
+      if(origin!==current.current)return;
+      setPrepareMessage({tone:'error',message:error?.response?.status===403
+        ?'Current HR capacity is not authorized to prepare agreements.'
+        :'Preparation was not confirmed. Refresh the case before retrying; the same request key will be used.'});
+    }finally{if(origin===current.current)setPreparing(false);}
+  };
   if(!valid)return null;
   return <section aria-label="Employment agreement case" className="mt-3 rounded-lg border border-[#b8cbe0] bg-white p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -72,6 +133,19 @@ export default function HrTenantAgreementCase({tenantId,offer,scopeKey}){
         <p className="mt-1 text-xs text-[#425a73]">Approved requisition and candidate-to-offer link verified. Independent agreement execution remains outstanding.</p>
         <AgreementExecutionStages checks={state.caseRow.checks}/>
         <p role="status" className="mt-2 text-xs font-semibold text-[#805000]">{NEXT_ACTION[state.caseRow.next_action]||'Next action requires authorized EOS source review.'}</p>
+        {preparation.status==='VERIFIED'&&<p role="status" className="mt-2 text-xs font-semibold text-[#085a3d]">
+          Governed agreement preparation recorded · Awaiting independent approvals
+        </p>}
+        {state.caseRow.offer_status==='APPROVED'&&state.caseRow.candidate_stage==='SELECTED'
+          &&preparation.status==='ABSENT'&&<button type="button"
+            className="mt-2 min-h-11 rounded-md border border-[#6952a3] bg-[#eae5fc] px-3 text-xs font-bold text-[#252055] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60"
+            disabled={preparing} onClick={()=>void prepare()}>
+            {preparing?'Recording preparation…':'Start governed agreement preparation'}
+          </button>}
+        {prepareMessage.message&&<p role={prepareMessage.tone==='error'?'alert':'status'}
+          className={'mt-2 text-xs font-semibold '+(prepareMessage.tone==='error'?'text-[#8a1f27]':prepareMessage.tone==='success'?'text-[#085a3d]':'text-[#425a73]')}>
+          {prepareMessage.message}
+        </p>}
         <p className="mt-1 text-xs text-[#425a73]">Founder-only signing permission is not transferable to this tenant or employee.</p>
         <button type="button" className="mt-3 min-h-11 rounded-md border border-[#9cb4d4] px-3 text-xs font-bold text-[#173c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" onClick={()=>void read()}>Refresh verified case</button>
       </>}
