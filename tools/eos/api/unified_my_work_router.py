@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK
+VERSION: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,8 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK independently admits offer creation, candidate and headcount read authority before projecting exact-maker, source-backed tenant agreement preparation into My Work.
+CHANGELOG: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION excludes the platform-employer-only HR23 Legal-template source from paying-tenant work admission, preserving the tenant's independent Legal work.
+HISTORICAL CHANGELOG: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK independently admits offer creation, candidate and headcount read authority before projecting exact-maker, source-backed tenant agreement preparation into My Work.
 HISTORICAL CHANGELOG: v1.16.0-P0-PRINCIPAL-MODULE-WORK restricts Operations and Intelligence
          My Work projections to authenticated creator-owned tasks until governed
          assignee edges exist; rejects corrupt source owner/tenant metadata.
@@ -519,11 +520,16 @@ def _read_hr(
                     "tenant_legal_attorney", "tenant_legal_partner"
                 )):
             raise HTTPException(403, "HR23_LEGAL_WORK_AUTHORITY_INVALID")
-        admitted = True
-        legal_tasks = employment_legal_source._project_legal_my_work(
-            tenant_id=tenant_id, principal_id=principal_id,
-        )
-        items.extend(_safe_hr_items(legal_tasks, tenant_id=tenant_id))
+        # The HR23 employer-template registry belongs exclusively to the
+        # platform employer. Customer Legal IAM can authorize other Legal
+        # work but MUST NOT admit WILSY-only template source reads. Scope
+        # exclusion is not an empty-success response for an admitted source.
+        if tenant_id == employment_legal_source.TENANT:
+            admitted = True
+            legal_tasks = employment_legal_source._project_legal_my_work(
+                tenant_id=tenant_id, principal_id=principal_id,
+            )
+            items.extend(_safe_hr_items(legal_tasks, tenant_id=tenant_id))
     if finance_review is not None:
         admitted = True
         if finance_review.tenant_id != tenant_id or finance_review.identity.identity_id != principal_id:
@@ -873,7 +879,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK
+# VERSION: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
