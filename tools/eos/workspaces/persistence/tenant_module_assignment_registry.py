@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Source-Owned Module Assignment Lineage
-VERSION: v1.0.0-P0-TRANSACTIONAL-MODULE-ASSIGNMENT-LINEAGE
+VERSION: v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK
 AUTHORITY: Operations and Intelligence source persistence only.
 EPITOME: Immutable, actor-scoped assignment history with exact tenant/module,
          expected revision and assignee CAS inside a caller-owned Mongo transaction.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant Module Work Registry, IAM, workforce recipient
          admission, module HTTP command and authenticated My Work consumers.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-P0-TRANSACTIONAL-MODULE-ASSIGNMENT-LINEAGE introduces
+CHANGELOG: v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK removes driver-owned _id from source current/history and idempotent replay outputs.
+HISTORICAL CHANGELOG: v1.0.0-P0-TRANSACTIONAL-MODULE-ASSIGNMENT-LINEAGE introduces
            source-native transfer/revocation storage; no IAM or recipient
            admission is inferred from this persistence component.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -29,7 +30,7 @@ from typing import Any, Final
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION: Final[str] = "v1.0.0-P0-TRANSACTIONAL-MODULE-ASSIGNMENT-LINEAGE"
+VERSION: Final[str] = "v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK"
 CURRENT_COLLECTION: Final[str] = "tenant_module_work_assignment_current"
 EVENT_COLLECTION: Final[str] = "tenant_module_work_assignment_events"
 _MODULES: Final[frozenset[str]] = frozenset({"operations", "intelligence"})
@@ -120,7 +121,7 @@ class ModuleAssignmentRegistry:
             )
         except PyMongoError as error:
             raise ModuleAssignmentError("MODULE_ASSIGNMENT_PERSISTENCE_UNAVAILABLE") from error
-        return dict(row) if row is not None else None
+        return {key: value for key, value in row.items() if key != "_id"} if row is not None else None
 
     def history(self, *, tenant_id: str, module: str, work_item_id: str,
                 session: Any) -> tuple[dict[str, Any], ...]:
@@ -134,7 +135,7 @@ class ModuleAssignmentRegistry:
                 {"tenant_id": tenant, "module": module, "work_item_id": identity},
                 session=session,
             ).sort("revision", ASCENDING)
-            return tuple(dict(row) for row in cursor)
+            return tuple({key: value for key, value in row.items() if key != "_id"} for row in cursor)
         except PyMongoError as error:
             raise ModuleAssignmentError("MODULE_ASSIGNMENT_PERSISTENCE_UNAVAILABLE") from error
 
@@ -192,7 +193,7 @@ class ModuleAssignmentRegistry:
                 if (held is None or held.get("revision") != prior["revision"]
                         or held.get("assignee_principal_id") != recipient):
                     raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_REPLAY_SUPERSEDED")
-                return dict(held)
+                return {key: value for key, value in held.items() if key != "_id"}
             existing = self._current.find_one(scope, session=session)
             if expected_revision == 0:
                 if existing is not None:
@@ -240,7 +241,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_assignment_registry.py
-# VERSION: v1.0.0-P0-TRANSACTIONAL-MODULE-ASSIGNMENT-LINEAGE
+# VERSION: v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK
 # AUTHORITY BOUNDARY: No IAM/recipient admission is inferred from current records.
 # TENANT POSTURE: Every event and CAS bound by tenant, module, task and actor.
 # FAIL-CLOSED POSTURE: Missing history, stale versions, divergent replay deny.
