@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.15.0-P0-MODULE-OWNER-CUSTODY
-CHANGELOG: v1.15.0-P0-MODULE-OWNER-CUSTODY rejects Operations/Intelligence
+VERSION: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY
+CHANGELOG: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY enforces strict tenant preparation work ID, exact actor, source revision and pending status before My Work projects a task.
+HISTORICAL CHANGELOG: v1.15.0-P0-MODULE-OWNER-CUSTODY rejects Operations/Intelligence
          work without exact independently projected creator and owner principal.
 HISTORICAL CHANGELOG: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY validates
          independent Legal source-owned template review key and reviewer identity.\nHISTORICAL CHANGELOG: v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY validates exact reserve/release source keys, reviewer principal and revision without granting any completion authority.\nHISTORICAL CHANGELOG: v1.12.0-HR23-FINANCE-DOSSIER-WORK-CUSTODY validates immutable FEI Finance work identity, exact reviewer principal and revision before forwarding source-owned tasks to My Work.\nHISTORICAL CHANGELOG: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY classifies source audience evidence failures as structured projection denials before My Work responds; never leaks raw unhandled policy errors.\nHISTORICAL CHANGELOG: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY validates exact FEI task identity, source principal and revision and forwards that revision to My Work without permitting completion authority.\nHISTORICAL CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
@@ -61,7 +62,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.15.0-P0-MODULE-OWNER-CUSTODY"
+VERSION = "v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
@@ -416,7 +417,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.15.0-P0-MODULE-OWNER-CUSTODY
+# VERSION: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
