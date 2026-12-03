@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Assignment Command HTTP Authority Certification
-VERSION: v1.2.0-P0-RECOVER-REVOKED-WORKER-CERT
+VERSION: v1.3.0-P0-PRIVATE-WORKER-PICKER-IAM-CERT
 AUTHORITY: Synthetic route and current-IAM transaction certification only.
 EPITOME: Assert separate assign/reassign/revoke operation gates, actor binding,
          exact source transaction and failed IAM non-execution.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Module workspace HTTP, tenant IAM composer,
          source-owned assignment service and readback.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.0-P0-RECOVER-REVOKED-WORKER-CERT proves manager IAM is still required for null-owner revoked-task recovery, preserving revision in command.
+CHANGELOG: v1.3.0-P0-PRIVATE-WORKER-PICKER-IAM-CERT denies worker picker access without independent current manager reassign IAM, verifies same-source transaction.
+HISTORICAL CHANGELOG: v1.2.0-P0-RECOVER-REVOKED-WORKER-CERT proves manager IAM is still required for null-owner revoked-task recovery, preserving revision in command.
 HISTORICAL CHANGELOG: v1.1.0-P0-SUPERVISOR-REVIEW-IAM-TRANSACTION-CERT confirms managerial completion review requires independent current permission within source transaction and does not invent WORM custody.
 HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS ensures independent
            operation bindings and no source call following denied current IAM.
@@ -185,6 +186,52 @@ def test_revoked_owner_reassignment_requires_manager_and_exact_source_revision(m
     assert recorded[0]["session"] is marker
 
 
+@pytest.mark.parametrize("slug", ["operations", "intelligence"])
+def test_recipient_picker_requires_current_manager_iam_inside_source_transaction(
+    monkeypatch, slug,
+):
+    called = []
+    marker = object()
+    listing = {
+        "schema": "WILSY-MODULE-ELIGIBLE-RECIPIENTS/V1",
+        "tenant_id": "tenant-A", "module": slug,
+        "items": [{"principal_id": "worker-one", "admission": "CURRENT"}],
+        "next_cursor": None,
+    }
+    service = SimpleNamespace(
+        eligible_assignment_recipients=lambda **kwargs: called.append(kwargs) or listing,
+    )
+    monkeypatch.setattr(module, "_transaction",
+                        lambda product, collection, callback: callback(service, marker))
+    monkeypatch.setattr(module.tenant_iam, "get_role_assignment_repository", lambda: object())
+    monkeypatch.setattr(module.tenant_iam, "get_principal_authority_repository", lambda: object())
+    monkeypatch.setattr(module.tenant_iam, "get_tenant_membership_repository", lambda: object())
+    decisions = []
+    def deny(**kwargs):
+        decisions.append(kwargs)
+        return SimpleNamespace(authorized=False)
+    monkeypatch.setattr(module, "authorize_tenant_operation", deny)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(endpoint(f"{slug}_eligible_assignment_recipients")(
+            None, 50, context(),
+        ))
+    assert error.value.status_code == 403
+    assert not called
+    assert decisions[0]["operation"] == f"{slug}_work_item_reassign"
+    assert decisions[0]["permission_id"] == f"{slug}:work_item:reassign"
+    assert decisions[0]["session"] is marker
+
+    monkeypatch.setattr(module, "authorize_tenant_operation",
+                        lambda **kwargs: SimpleNamespace(authorized=True))
+    actual = asyncio.run(endpoint(f"{slug}_eligible_assignment_recipients")(
+        None, 50, context(),
+    ))
+    assert actual == listing
+    assert called[0]["tenant_id"] == "tenant-A"
+    assert called[0]["session"] is marker
+    assert called[0]["limit"] == 50
+
+
 @pytest.mark.parametrize("action,wrong", [
     ("assign", {"expected_revision": 2}),
     ("assign", {"recipient_principal_id": None}),
@@ -209,7 +256,7 @@ def test_invalid_transition_is_denied_before_any_database_work(monkeypatch, acti
 
 
 # ARTIFACT: tests/unit/test_tenant_module_assignment_http.py
-# VERSION: v1.2.0-P0-RECOVER-REVOKED-WORKER-CERT
+# VERSION: v1.3.0-P0-PRIVATE-WORKER-PICKER-IAM-CERT
 # AUTHORITY BOUNDARY: Synthetic source manager gate only.
 # TENANT POSTURE: Exact tenant/principal and independent module action.
 # FAIL-CLOSED POSTURE: Denied IAM and invalid actions never reach source CAS.
