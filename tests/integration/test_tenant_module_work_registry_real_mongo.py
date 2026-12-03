@@ -58,12 +58,12 @@ def test_real_mongo_create_replay_tenant_isolation_and_completion(registry):
             store.get(tenant_id="OTHER-TENANT", work_item_id=item.work_item_id, session=session)
         completed = session.with_transaction(lambda active: store.complete(
             tenant_id=TENANT, work_item_id=item.work_item_id,
-            completion_note="Follow-up completed", now=NOW, session=active,
+            principal_id="principal-owner", completion_note="Follow-up completed", now=NOW, session=active,
         ))
         assert completed.status is ModuleWorkStatus.COMPLETED
         replayed_completion = session.with_transaction(lambda active: store.complete(
             tenant_id=TENANT, work_item_id=item.work_item_id,
-            completion_note="Follow-up completed", now=NOW + timedelta(minutes=1),
+            principal_id="principal-owner", completion_note="Follow-up completed", now=NOW + timedelta(minutes=1),
             session=active,
         ))
         assert replayed_completion == completed
@@ -101,7 +101,7 @@ def test_real_mongo_divergent_replay_and_terminal_completion_fail_closed(registr
             ))
         session.with_transaction(lambda active: store.complete(
             tenant_id=TENANT, work_item_id=item.work_item_id,
-            completion_note="Done", now=NOW, session=active,
+            principal_id="principal-owner", completion_note="Done", now=NOW, session=active,
         ))
         with pytest.raises(ModuleWorkRegistryConflict):
             session.with_transaction(lambda active: store.complete(
