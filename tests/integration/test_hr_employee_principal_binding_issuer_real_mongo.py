@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Independent Employee Identity Issuer Real Mongo Certificate
-VERSION: v1.0.0-P0-SIGNED-IDENTITY-ISSUER-MONGO-CERT
+VERSION: v1.1.0-P0-PINNED-ED25519-TRUST-REAL-MONGO
 AUTHORITY: Disposable transactional Mongo source and synthetic Ed25519 key.
 EPITOME: Propose, submit, deny absent proof, independently verify signed claim,
          independently read binding and revoke without IAM grants.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Protected HR identity issuer router, external signer,
          workforce Gate 2 identity/currentness prerequisite.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-SIGNED-IDENTITY-ISSUER-MONGO-CERT proves source+event
+CHANGELOG: v1.1.0-P0-PINNED-ED25519-TRUST-REAL-MONGO signs and independently reads exact approved trust key ID as part of Mongo issuer custody.
+HISTORICAL CHANGELOG: v1.0.0-P0-SIGNED-IDENTITY-ISSUER-MONGO-CERT proves source+event
            atomicity, independent trust proof and revocation on replica set.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identities, disposable database.
@@ -108,6 +109,7 @@ def test_signed_employee_link_source_transaction_readback_and_revocation(monkeyp
             "principal_id": "worker-A",
             "evidence_reference": "independent-receipt-reference-A",
             "issuer_id": "external-identity-issuer-A",
+            "trust_key_id": "independent-trust-key-A",
             "verified_at": (now - timedelta(minutes=5)).isoformat(),
             "expires_at": (now + timedelta(hours=2)).isoformat(),
             "identity_proof_method": "REGULATED_EID_HIGH_ASSURANCE",
@@ -197,7 +199,7 @@ def test_signed_employee_link_source_transaction_readback_and_revocation(monkeyp
 
 
 # ARTIFACT: tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py
-# VERSION: v1.0.0-P0-SIGNED-IDENTITY-ISSUER-MONGO-CERT
+# VERSION: v1.1.0-P0-PINNED-ED25519-TRUST-REAL-MONGO
 # AUTHORITY BOUNDARY: Disposable source-only test, not external issuer enrollment.
 # TENANT POSTURE: Exact test tenant/employee/principal.
 # FAIL-CLOSED POSTURE: No signed proof, self decision or stale revision succeeds.
