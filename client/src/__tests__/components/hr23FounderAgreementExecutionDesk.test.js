@@ -1,3 +1,20 @@
+/**
+ * TITLE: WILSY OS Founder Employment Agreement Execution Desk Regression
+ * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * AUTHORITY: Synthetic UI assertions only
+ * EPITOME: Synthetic client source verification, issuance readiness and signer denial.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr23FounderAgreementExecutionDesk.test.js
+ * COLLABORATION / OWNERSHIP: Headquarters, My Work, People, legal/Finance
+ * source authority, and exact FEI/offer/candidate readback.
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.0.1-SOVEREIGN-HR23-UX adds mandatory sovereign metadata without
+ * altering existing source-gated issuance or test behavior.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: No private document bytes or invented signature.
+ * TENANT BOUNDARY: Exact authenticated tenant, source and revision.
+ * AUTHORITY BOUNDARY: Client never grants employment or employer signature.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -64,3 +81,12 @@ describe('HR23 source-driven Founder agreement execution desk',()=>{
    expect(desk).not.toContain('/employees/admit');
  });
 });
+/*
+ * ARTIFACT: client/src/__tests__/components/hr23FounderAgreementExecutionDesk.test.js
+ * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * AUTHORITY BOUNDARY: Presentation/test only; no issuer or signer authority.
+ * TENANT POSTURE: Exact existing institution/client source.
+ * FAIL-CLOSED POSTURE: No completed agreement without audited source.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
