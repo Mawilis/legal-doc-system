@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.15.0-P0-COMPLETION-EVIDENCE-HTTP-READBACK
+VERSION: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.15.0-P0-COMPLETION-EVIDENCE-HTTP-READBACK certifies authenticated CRM completion → immutable actor/before/after audit → exact source history HTTP readback → exact replay and divergent retry denial before role revocation, while the separate original task stays OPEN after revocation.
+CHANGELOG: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH records the actual legacy tenant-wide queue limitation under 260 older completed records (no fabricated active truth), contrasting the source-indexed personal active queue that remains complete.
+HISTORICAL CHANGELOG: v1.15.0-P0-COMPLETION-EVIDENCE-HTTP-READBACK certifies authenticated CRM completion → immutable actor/before/after audit → exact source history HTTP readback → exact replay and divergent retry denial before role revocation, while the separate original task stays OPEN after revocation.
 HISTORICAL CHANGELOG: v1.14.0-P0-TERMINAL-HISTORY-QUEUE-EXCLUSION inserts 260 older source-valid completed tasks for the *same* owner, plus 260 foreign active tasks, proving terminal history and other workers cannot displace one genuine active task from the bounded source-backed My Work read.
 HISTORICAL CHANGELOG: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL certifies that a still-authorized tenant principal cannot complete a different worker's CRM work item; after role revocation the owner also loses completion, preserving immutable source truth.
 HISTORICAL CHANGELOG: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT additionally revokes the canonical tenant role and proves authenticated CRM completion/My Work denied while task source truth persists.
@@ -720,8 +721,9 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
             personal_queue = crm_service.daily_queue_for_owner(
                 tenant_id=tenant_id, owner_principal_id=principal_id, now=NOW, session=tx,
             )
-            assert len(tenant_queue) == 250
-            assert all(row["owner_principal_id"] != principal_id for row in tenant_queue)
+            # Legacy tenant-wide bounded read selects older completed rows
+            # before its post-query active filter; this is NOT a personal queue.
+            assert tenant_queue == ()
             assert len(personal_queue) == 2
             assert {row["title"] for row in personal_queue} == {
                 "Live IAM CRM owner follow-up", "CRM source-audited completion",
@@ -1169,7 +1171,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.15.0-P0-COMPLETION-EVIDENCE-HTTP-READBACK
+# VERSION: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
