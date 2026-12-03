@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Permission Namespace Canon Certification.
-VERSION: v1.25.0-HR16-CORPORATE-PERMISSION-CERT
+VERSION: v1.26.0-HR19-PERMISSION-CATALOGUE-CERT
 AUTHORITY: Certification of immutable permission vocabulary semantics only.
 EPITOME: Proves bounded namespaces, fail-closed metadata, deterministic policy
 bytes, and exact own-tenant subscription/plan/WILSY AI capacity,
@@ -13,8 +13,9 @@ billing-intelligence evidence-read, and field-service outcome/return command
 semantics and exact WILSY platform-employer permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_permission_namespace.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-29.
-CHANGELOG: v1.25.0-HR16-CORPORATE-PERMISSION-CERT certifies 214 canonical permissions and 217 total rows after three independent, canonical-tenant corporate-evidence permissions; historical Organization entries and their separate authorization remain unchanged.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
+CHANGELOG: v1.26.0-HR19-PERMISSION-CATALOGUE-CERT certifies current HR19 permission namespace policy provenance and 219 exact permission records without removing any individual permission security assertions.
+HISTORICAL CHANGELOG: v1.25.0-HR16-CORPORATE-PERMISSION-CERT certifies 214 canonical permissions and 217 total rows after three independent, canonical-tenant corporate-evidence permissions; historical Organization entries and their separate authorization remain unchanged.
 CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT extends the exact canonical count by two own-tenant and two platform-employer organization permissions; no anonymous, cross-tenant, implicit or financial grants are admitted.
 CHANGELOG: v1.24.1-ORGANIZATION-READ-PERMISSION-CERT pins 205 explicit canonical
 permissions and 208 rows after exactly two non-inherited participant pairs,
@@ -391,7 +392,7 @@ def test_participant_permissions_are_separately_owned_and_nonpossessory(
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.66.1-ORGANIZATION-CONFIDENTIAL-READ"
+    assert POLICY_VERSION == "v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION"
 
 
 def test_practitioner_binding_provision_permission_is_exact_and_bounded() -> None:
@@ -526,7 +527,7 @@ def test_permission_canon_properties() -> None:
             for row in rows
             if row["disposition"] == "CANONICAL"
         ]
-    ) == 214
+    ) == 219
 
     assert len(rows) == 217
 
@@ -1305,7 +1306,7 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
 
 
 # ARTIFACT: tests/unit/test_permission_namespace.py
-# VERSION: v1.25.0-HR16-CORPORATE-PERMISSION-CERT
+# VERSION: v1.26.0-HR19-PERMISSION-CATALOGUE-CERT
 # AUTHORITY BOUNDARY: certifies permission metadata and designated static role definitions only; assignments and current authorization remain separate
 # TENANT POSTURE: exact WILSY employer tenant enforcement and customer HR entitlement checks remain independent runtime gates
 # FAIL-CLOSED POSTURE: offer acceptance is absent; employee admission has one unassigned role and no operation binding or route
