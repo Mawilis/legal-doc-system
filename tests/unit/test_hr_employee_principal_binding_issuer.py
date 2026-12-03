@@ -79,7 +79,7 @@ def sources(*, issuer=True, actor="checker-A"):
         "evidence_reference": "certified-source-receipt-1",
     }])
     bindings = Collection()
-    private_key = Ed25519PrivateKey.from_private_bytes(b"\\x11" * 32)
+    private_key = Ed25519PrivateKey.from_private_bytes(b"\x11" * 32)
     claim = {
         "schema": SCHEMA, "tenant_id": "tenant-A",
         "employee_id": "employee-A", "principal_id": "worker-A",
