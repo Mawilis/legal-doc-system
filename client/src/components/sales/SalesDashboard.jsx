@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Sales Source-Owned Daily Execution Workspace
- * VERSION: v4.2.0-P0-SALES-COMPLETION-IMMUTABLE-EVENT-UI
+ * VERSION: v4.3.0-P0-ATOMIC-LEAD-INTAKE-ACTION
  * AUTHORITY: Python EOS CRM Lead, work registry, entitlement and IAM.
  * EPITOME: Replace static Sales unavailability with actionable source Leads,
  *          human-owned follow-ups and independent completion readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/sales/SalesDashboard.jsx
  * COLLABORATION / OWNERSHIP: EOS Sales lead emitter, CRM My Work and server.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v4.2.0-P0-SALES-COMPLETION-IMMUTABLE-EVENT-UI refuses client completion success until immutable source CRM event is independently verified, alongside completed task and queue removal.
+ * CHANGELOG: v4.3.0-P0-ATOMIC-LEAD-INTAKE-ACTION exposes compact governed lead intake, same-transaction follow-up and readback.
+ * HISTORICAL CHANGELOG: v4.2.0-P0-SALES-COMPLETION-IMMUTABLE-EVENT-UI refuses client completion success until immutable source CRM event is independently verified, alongside completed task and queue removal.
  * HISTORICAL CHANGELOG: v4.1.0-P0-OWNER-INDEXED-SELLER-QUEUE demands independently indexed personal CRM work and exact principal+tenant match, instead of displaying tenant-wide inventory.
  * HISTORICAL CHANGELOG: v4.0.0-P0-SALES-LEAD-TO-DAILY-MY-WORK shows genuine source
  *            leads, creates source-bound follow-ups and completes against EOS.
@@ -21,6 +22,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   readActionableSalesLeads,
   emitSalesLeadFollowUp,
+  intakeSalesLeadWithFollowUp,
   readSalesLeadWorkEmission,
   readPersonalSalesWork,
   completeOwnerCommercialWorkItem,
@@ -42,6 +44,17 @@ const safeDate = value => {
 
 export default function SalesDashboard() {
   const [source, setSource] = useState(null);
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  const [draft, setDraft] = useState({
+    full_name: '', company_name: '', email: '', phone: '',
+    source_channel: 'manual', priority: 'NORMAL', consent_basis: '',
+    score: 0, due_at: '',
+  });
+  const intakeKey = useRef(null);
+  const editDraft = (name, value) => {
+    intakeKey.current = null;
+    setDraft(previous => ({ ...previous, [name]: value }));
+  };
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState('');
   const [notes, setNotes] = useState({});
@@ -116,6 +129,58 @@ export default function SalesDashboard() {
     }
   };
 
+  const createLead = async event => {
+    event.preventDefault();
+    if (acting) return;
+    if (!draft.consent_basis || !draft.due_at) {
+      setError('A recorded processing basis and follow-up deadline are required.');
+      return;
+    }
+    const date = new Date(draft.due_at);
+    if (Number.isNaN(date.getTime())) {
+      setError('Choose a valid deadline.');
+      return;
+    }
+    if (!intakeKey.current) intakeKey.current = globalThis.crypto?.randomUUID?.();
+    if (!intakeKey.current) {
+      setError('Secure idempotency is unavailable. No lead was submitted.');
+      return;
+    }
+    setActing('intake');
+    setError('');
+    setMessage('');
+    try {
+      const receipt = await intakeSalesLeadWithFollowUp(
+        { ...draft, due_at: date.toISOString() }, intakeKey.current,
+      );
+      const verified = await readSalesLeadWorkEmission(receipt.lead_id);
+      if (receipt.work_item_id !== verified.work_item_id
+        || verified.owner_principal_id !== source?.leads.principalId
+        || verified.work_status !== 'OPEN') {
+        throw new Error('SALES_INTAKE_SOURCE_READBACK_DIVERGED');
+      }
+      const next = await refresh();
+      if (!next?.work.some(item => item.work_item_id === verified.work_item_id)) {
+        throw new Error('SALES_INTAKE_NOT_IN_MY_WORK');
+      }
+      intakeKey.current = null;
+      setDraft({
+        full_name: '', company_name: '', email: '', phone: '',
+        source_channel: 'manual', priority: 'NORMAL', consent_basis: '',
+        score: 0, due_at: '',
+      });
+      setIntakeOpen(false);
+      setMessage('EOS verified the new lead and assigned follow-up in My Work.');
+    } catch (failure) {
+      setError(failure?.response?.status === 403
+        ? 'Both CRM lead-create and work-create permissions are required.'
+        : failure?.message?.startsWith('SALES_') ? failure.message
+        : 'EOS could not verify intake and follow-up together. Retry the unchanged draft.');
+    } finally {
+      setActing('');
+    }
+  };
+
   const complete = async work => {
     const note = notes[work.work_item_id]?.trim();
     if (!note || note.length < 8 || acting) {
@@ -176,6 +241,63 @@ export default function SalesDashboard() {
 
       {!loading && source && (
         <div style={{ display: 'grid', gap: 16 }}>
+          <section aria-labelledby="sales-intake" style={{
+            background: '#fff', border, borderRadius: 10, padding: 16,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+              <div>
+                <h2 id="sales-intake" style={{ margin: 0, fontSize: 18 }}>New lead and follow-up</h2>
+                <p style={{ margin: '4px 0 0', color: '#465875', fontSize: 13 }}>One governed CRM transaction, one personal next action.</p>
+              </div>
+              <button type="button" style={button} disabled={isBusy}
+                aria-expanded={intakeOpen} aria-controls="sales-intake-fields"
+                onClick={() => setIntakeOpen(value => !value)}>
+                {intakeOpen ? 'Close intake' : 'Register lead'}
+              </button>
+            </div>
+            {intakeOpen && <form id="sales-intake-fields" onSubmit={createLead} style={{
+              marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12,
+            }}>
+              {[
+                ['full_name', 'Contact name', 'text'],
+                ['company_name', 'Company', 'text'],
+                ['email', 'Email address', 'email'],
+                ['phone', 'Telephone (optional)', 'tel'],
+              ].map(([name, caption, type]) => (
+                <label key={name} style={{ display: 'grid', gap: 5, fontSize: 13 }}>
+                  {caption}
+                  <input type={type} value={draft[name]} required={name !== 'phone'}
+                    disabled={isBusy} maxLength={name === 'email' ? 320 : 240}
+                    onChange={event => editDraft(name, event.target.value)}
+                    style={{ border, borderRadius: 7, padding: 10, font: 'inherit' }} />
+                </label>
+              ))}
+              {[
+                ['source_channel', 'Lead source', ['manual','website','email','referral','campaign','import','api']],
+                ['priority', 'Priority', ['LOW','NORMAL','HIGH','URGENT']],
+                ['consent_basis', 'Recorded processing basis', ['CONSENT','LEGITIMATE_INTEREST','CONTRACT','LEGAL_OBLIGATION']],
+              ].map(([name, caption, options]) => (
+                <label key={name} style={{ display: 'grid', gap: 5, fontSize: 13 }}>
+                  {caption}
+                  <select value={draft[name]} required disabled={isBusy}
+                    onChange={event => editDraft(name, event.target.value)}
+                    style={{ border, borderRadius: 7, padding: 10, font: 'inherit' }}>
+                    {name === 'consent_basis' && <option value="">Select verified basis</option>}
+                    {options.map(option => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}
+                  </select>
+                </label>
+              ))}
+              <label style={{ display: 'grid', gap: 5, fontSize: 13 }}>
+                Follow-up deadline
+                <input type="datetime-local" required value={draft.due_at} disabled={isBusy}
+                  onChange={event => editDraft('due_at', event.target.value)}
+                  style={{ border, borderRadius: 7, padding: 10, font: 'inherit' }} />
+              </label>
+              <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="submit" disabled={isBusy} style={button}>Create and verify follow-up</button>
+              </div>
+            </form>}
+          </section>
           <section aria-labelledby="sales-active-work" style={{
             background: '#fff', border, borderRadius: 10, padding: 16,
           }}>
@@ -259,7 +381,7 @@ export default function SalesDashboard() {
 }
 /*
  * ARTIFACT: client/src/components/sales/SalesDashboard.jsx
- * VERSION: v4.2.0-P0-SALES-COMPLETION-IMMUTABLE-EVENT-UI
+ * VERSION: v4.3.0-P0-ATOMIC-LEAD-INTAKE-ACTION
  * AUTHORITY BOUNDARY: Source-only Sales actions; no inferred CRM/Sales role.
  * TENANT POSTURE: Server-derived tenant and principal; no browser fallback.
  * FAIL-CLOSED POSTURE: Missing EOS source renders unavailable, not zero-success.
