@@ -191,7 +191,11 @@ def _case_projection(*,tenant,offer,candidate,requisition,funding=False):
             "INDEPENDENTLY_DECIDE_OFFER"
             if offer.status.value=="SUBMITTED" else
             "VERIFY_TENANT_AGREEMENT_POLICY_AND_SIGNING_SOURCES"
-            if offer.status.value in ("APPROVED","SENT","ACCEPTED") else
+            if offer.status.value=="APPROVED" and funding else
+            "COMMIT_TENANT_APPROVED_FINANCE_RESERVATION"
+            if offer.status.value=="APPROVED" else
+            "VERIFY_TENANT_AGREEMENT_POLICY_AND_SIGNING_SOURCES"
+            if offer.status.value in ("SENT","ACCEPTED") else
             "RESOLVE_TERMINAL_OFFER_BEFORE_AGREEMENT"
         ),
     }
