@@ -1,7 +1,21 @@
-"""Tenant-first durable registry for tenant-module work items.
-
-The caller owns the Mongo session and active transaction. This registry has no
-Legal matter access, IAM, assignment, entitlement, messaging or financial power.
+"""TITLE: WILSY OS Tenant Module Work Registry
+VERSION: v1.1.0-ACTOR-BOUND-COMPLETION
+AUTHORITY: Tenant module work repository; caller independently enforces IAM.
+EPITOME: Majority-transaction tenant registry, idempotency and principal-owned
+completion until approved assignment edges are implemented.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workspaces/persistence/tenant_module_work_registry.py
+COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, module HTTP router,
+My Work source projection, module work domain, tests.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.1.0-ACTOR-BOUND-COMPLETION blocks one tenant worker from
+completing another worker's item and repeats actor binding in Mongo CAS.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Non-owner receives not-found without item disclosure.
+TENANT BOUNDARY: Tenant and creator principal must match on mutation.
+AUTHORITY BOUNDARY: Creator ownership is not managerial reassignment authority.
+TRANSACTION / IDEMPOTENCY BOUNDARY: Caller session, compare-and-set and existing
+replay semantics; no synthetic audit or signature.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -170,14 +184,22 @@ class TenantModuleWorkRegistry:
             raise ModuleWorkRegistryError("MODULE_WORK_PERSISTENCE_UNAVAILABLE") from error
 
     def complete(
-        self, *, tenant_id: str, work_item_id: str, completion_note: str,
-        now: Any, session: Any,
+        self, *, tenant_id: str, work_item_id: str, principal_id: str,
+        completion_note: str, now: Any, session: Any,
     ) -> TenantModuleWorkItem:
-        """Complete one own-tenant active task using a status compare-and-set."""
+        """Complete only work created by the exact authenticated principal.
+
+        No assignment authority is implied by tenant/module IAM. Until EOS has
+        a governed effective-dated assignee edge, the maker is the sole owner.
+        This check precedes terminal replay; CAS repeats it to deny races.
+        """
         tenant = _exact(tenant_id, "MODULE_WORK_TENANT_INVALID")
         identity = _exact(work_item_id, "MODULE_WORK_ID_INVALID")
+        actor = _exact(principal_id, "MODULE_WORK_ACTOR_REQUIRED")
         caller_session = _session(session)
         current = self.get(tenant_id=tenant, work_item_id=identity, session=caller_session)
+        if current.created_by_principal_id != actor:
+            raise ModuleWorkRegistryNotFound("MODULE_WORK_NOT_FOUND")
         if current.status is ModuleWorkStatus.COMPLETED:
             if current.completion_note == completion_note:
                 return current
@@ -190,7 +212,8 @@ class TenantModuleWorkRegistry:
         )
         try:
             result = self._collection.update_one(
-                {"tenant_id": tenant, "work_item_id": identity, "status": current.status.value},
+                {"tenant_id": tenant, "work_item_id": identity,
+                 "created_by_principal_id": actor, "status": current.status.value},
                 {"$set": updated.to_dict()}, session=caller_session,
             )
         except PyMongoError as error:
@@ -212,3 +235,11 @@ __all__ = [
     "COLLECTION", "TenantModuleWorkRegistry", "ModuleWorkRegistryConflict",
     "ModuleWorkRegistryError", "ModuleWorkRegistryNotFound", "ensure_indexes",
 ]
+
+# ARTIFACT: tools/eos/workspaces/persistence/tenant_module_work_registry.py
+# VERSION: v1.1.0-ACTOR-BOUND-COMPLETION
+# AUTHORITY BOUNDARY: Existing IAM + principal ownership; no delegation.
+# TENANT POSTURE: Exact tenant and creator CAS for completion.
+# FAIL-CLOSED POSTURE: Non-owner denied even on completed-item replay.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
