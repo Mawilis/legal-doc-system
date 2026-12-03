@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Effective-Dated Employee Position Evidence Certification
-VERSION: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT
+VERSION: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT
 AUTHORITY: Synthetic read-only HR and verified identity binding source contract.
 EPITOME: Proves exact tenant/principal/employee and approved dated HR
          position; no claim of actual employee admission or issued identity link.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_employee_position_currentness_gate.py
 COLLABORATION / OWNERSHIP: Employee position currentness source and HR03.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT verifies
+CHANGELOG: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT adds cross-principal verified employee link collision and malformed date denial tests.
+HISTORICAL CHANGELOG: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT verifies
            status, ambiguity, tenant, effective dates and missing mapping denial.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque ids only.
@@ -143,6 +144,23 @@ def test_missing_binding_and_ambiguous_employee_principal_deny():
         proof(db)
 
 
+def test_second_principal_claiming_same_employee_id_denied():
+    db = sources()
+    other = deepcopy(db[BINDINGS_COLLECTION].records[0])
+    other["principal_id"] = "foreign-worker"
+    db[BINDINGS_COLLECTION].records.append(other)
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
+@pytest.mark.parametrize("bad_date", ["not-a-date", "2026-13-90", "2026-12-4"])
+def test_noncanonical_or_invalid_identity_date_denied(bad_date):
+    db = sources()
+    db[BINDINGS_COLLECTION].records[0]["effective_from"] = bad_date
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
 def test_cross_tenant_identity_and_assignment_cannot_pass():
     db = sources()
     db[ASSIGNMENTS_COLLECTION].records[0]["tenant_id"] = "foreign-tenant"
@@ -182,7 +200,7 @@ def test_invalid_inputs_do_not_query_any_records():
 
 
 # ARTIFACT: tests/unit/test_employee_position_currentness_gate.py
-# VERSION: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT
+# VERSION: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT
 # AUTHORITY BOUNDARY: Synthetic source checks, not HR employee admission.
 # TENANT POSTURE: Exact principal, employee and source tenant.
 # FAIL-CLOSED POSTURE: Absent/future/released/ambiguous/unverified deny.
