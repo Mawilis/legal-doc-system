@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP
+VERSION: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP exercises actual authenticated CRM reassign HTTP, denied unadmitted worker, exact tenant IAM and source history readback against the same real-Mongo transaction used for direct service acceptance.
+CHANGELOG: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT proves real-Mongo eligible-worker picker omits unadmitted and revoked principals, then exposes the exact admitted worker under independent delegated IAM; no browser-side invented directory.
+HISTORICAL CHANGELOG: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP exercises actual authenticated CRM reassign HTTP, denied unadmitted worker, exact tenant IAM and source history readback against the same real-Mongo transaction used for direct service acceptance.
 HISTORICAL CHANGELOG: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO certifies source-owned CRM reassignment against a real transactional Mongo replica set with recipient workforce/IAM denial, immutable actor/owner history, new-worker My Work visibility and revocation freeze.
 HISTORICAL CHANGELOG: v1.15.1-P0-HISTORICAL-QUEUE-BOUND-TRUTH records the actual legacy tenant-wide queue limitation under 260 older completed records (no fabricated active truth), contrasting the source-indexed personal active queue that remains complete.
 HISTORICAL CHANGELOG: v1.15.0-P0-COMPLETION-EVIDENCE-HTTP-READBACK certifies authenticated CRM completion → immutable actor/before/after audit → exact source history HTTP readback → exact replay and divergent retry denial before role revocation, while the separate original task stays OPEN after revocation.
@@ -937,6 +938,10 @@ def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_hand
         "reason": command["reason"],
     }
     with TestClient(app) as api:
+        pre_admission_picker = api.get(
+            "/api/crm/owner-workspace/eligible-recipients",
+            headers={"X-Tenant-ID": tenant_id},
+        )
         unadmitted_http = api.post(
             reassign_url, json=reassign_payload, headers=reassign_headers,
         )
@@ -944,6 +949,8 @@ def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_hand
             reassign_url, json=reassign_payload,
             headers={**reassign_headers, "X-Tenant-ID": TENANT + "-foreign"},
         )
+    assert pre_admission_picker.status_code == 200, pre_admission_picker.text
+    assert pre_admission_picker.json()["items"] == []
     assert unadmitted_http.status_code == 403, unadmitted_http.text
     assert foreign_scope.status_code == 403
     with client.start_session() as session:
@@ -976,6 +983,16 @@ def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_hand
         session.with_transaction(lambda tx: persist_workforce_relationship(
             relationship, collection=relationships, session=tx,
         ))
+    with TestClient(app) as api:
+        eligible_picker = api.get(
+            "/api/crm/owner-workspace/eligible-recipients",
+            headers={"X-Tenant-ID": tenant_id},
+        )
+    assert eligible_picker.status_code == 200, eligible_picker.text
+    assert eligible_picker.json()["schema"] == "WILSY-CRM-ELIGIBLE-WORK-RECIPIENTS/V1"
+    assert eligible_picker.json()["items"] == [{
+        "principal_id": worker_id, "admission": "CURRENT",
+    }]
     with client.start_session() as session:
         transferred = session.with_transaction(lambda tx: crm_service.reassign(
             **command, session=tx,
@@ -1040,6 +1057,13 @@ def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_hand
                     "now": NOW + timedelta(minutes=5),
                 }, session=tx,
             ))
+    with TestClient(app) as api:
+        revoked_picker = api.get(
+            "/api/crm/owner-workspace/eligible-recipients",
+            headers={"X-Tenant-ID": tenant_id},
+        )
+    assert revoked_picker.status_code == 200, revoked_picker.text
+    assert revoked_picker.json()["items"] == []
     assert database["owner_commercial_work_items"].find_one({
         "tenant_id": tenant_id, "work_item_id": created.work_item_id,
     })["owner_principal_id"] == worker_id
@@ -1364,7 +1388,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP
+# VERSION: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
