@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION
+VERSION: v1.71.0-P0-CRM-SOURCE-REASSIGNMENT-VOCABULARY
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.71.0-P0-CRM-SOURCE-REASSIGNMENT-VOCABULARY introduces distinct tenant-scoped crm:work_item:reassign permission vocabulary. No grant, role possession, employee admission, recipient authority or default delegation is created.
+HISTORICAL CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
 HISTORICAL CHANGELOG: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION adds a dedicated nonpossessory canonical employer permission for independent corporate evidence review, without assigning it to the Founder.
 CHANGELOG: v1.67.0-FOUNDER-CORPORATE-EVIDENCE-PERMISSIONS adds bounded read/upload rights for private Founder CIPC evidence, not corporate identity proof or employment admission.
 CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION gives draft and submitted organization records a dedicated tenant/platform-employer read permission; directory visibility is no longer sufficient to inspect staffing proposals.
@@ -286,7 +287,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION"
+VERSION = "v1.71.0-P0-CRM-SOURCE-REASSIGNMENT-VOCABULARY"
 
 
 class PermissionDisposition(StrEnum):
@@ -747,6 +748,7 @@ _PERMISSIONS: Final = MappingProxyType(
         "crm:work_item:create": _meta("crm:work_item:create", "TENANT", "TENANT", "create owner commercial work items", tenant=True),
         "crm:work_item:update": _meta("crm:work_item:update", "TENANT", "TENANT", "edit active owner commercial work items", tenant=True),
         "crm:work_item:complete": _meta("crm:work_item:complete", "TENANT", "TENANT", "complete owner commercial work items", tenant=True),
+        "crm:work_item:reassign": _meta("crm:work_item:reassign", "TENANT", "TENANT", "governed reassignment of source-owned CRM work under independent recipient admission", tenant=True),
         "operations:work_item:read": _meta("operations:work_item:read", "TENANT", "TENANT", "read Operations work items", tenant=True),
         "operations:work_item:create": _meta("operations:work_item:create", "TENANT", "TENANT", "create Operations work items", tenant=True),
         "operations:work_item:complete": _meta("operations:work_item:complete", "TENANT", "TENANT", "complete Operations work items", tenant=True),
@@ -1525,7 +1527,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION
+# VERSION: v1.71.0-P0-CRM-SOURCE-REASSIGNMENT-VOCABULARY
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
