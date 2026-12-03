@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Effective-Dated Employee Position Evidence Certification
-VERSION: v1.2.0-P0-LIVE-SIGNED-RECEIPT-REVOCATION-CERT
+VERSION: v1.3.0-P0-EXTERNAL-ACCREDITATION-REVOCATION-CERT
 AUTHORITY: Synthetic read-only HR and verified identity binding source contract.
 EPITOME: Proves exact tenant/principal/employee and approved dated HR
          position; no claim of actual employee admission or issued identity link.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_employee_position_currentness_gate.py
 COLLABORATION / OWNERSHIP: Employee position currentness source and HR03.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-LIVE-SIGNED-RECEIPT-REVOCATION-CERT verifies independently signed live Ed25519 receipt is required; revoked receipt, signature tamper and subject tamper deny employee work.
+CHANGELOG: v1.3.0-P0-EXTERNAL-ACCREDITATION-REVOCATION-CERT denies employee work on independent accreditation withdrawal, expiry or pinned key fingerprint drift.
+HISTORICAL CHANGELOG: v1.2.0-P0-LIVE-SIGNED-RECEIPT-REVOCATION-CERT verifies independently signed live Ed25519 receipt is required; revoked receipt, signature tamper and subject tamper deny employee work.
 HISTORICAL CHANGELOG: v1.1.0-P0-ISSUER-TRUST-EXPIRY-CURRENTNESS-CERT verifies expired proof, withdrawn issuer trust, trust expiry and missing provenance deny active employee work.
 HISTORICAL CHANGELOG: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT adds cross-principal verified employee link collision and malformed date denial tests.
 HISTORICAL CHANGELOG: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT verifies
@@ -27,6 +28,9 @@ from hashlib import sha3_512
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 from tools.eos.workforce.service.employee_identity_signature_verifier import SCHEMA
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
+    ACCREDITATIONS,
+)
 
 import pytest
 
@@ -99,8 +103,29 @@ def sources():
             "tenant_id": "tenant-a", "issuer_id": "issuer-a",
             "trust_key_id": "key-a", "status": "APPROVED",
             "approved_by": "independent-trust-governor",
+            "created_by": "trust-maker",
+            "external_verified_by": "outside-accreditor",
+            "accreditation_reference": "verified-provider-record",
+            "public_key_sha3_512": sha3_512(
+                private.public_key().public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                ),
+            ).hexdigest(),
             "public_key_base64": public_key,
             "effective_from": NOW - timedelta(days=2),
+            "expires_at": NOW + timedelta(days=3),
+        }]),
+        ACCREDITATIONS: Collection([{
+            "tenant_id": "tenant-a", "issuer_id": "issuer-a",
+            "accreditation_reference": "verified-provider-record",
+            "public_key_sha3_512": sha3_512(
+                private.public_key().public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                ),
+            ).hexdigest(),
+            "status": "VERIFIED", "verified_by": "outside-accreditor",
             "expires_at": NOW + timedelta(days=3),
         }]),
         RECEIPTS_COLLECTION: Collection([{
@@ -212,6 +237,21 @@ def test_independent_receipt_revocation_or_signature_tamper_freezes_work():
         proof(db)
 
 
+def test_external_issuer_accreditation_withdrawal_freezes_position():
+    db = sources()
+    db[ACCREDITATIONS].records[0]["status"] = "REVOKED"
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[ACCREDITATIONS].records[0]["expires_at"] = NOW
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[ACCREDITATIONS].records[0]["public_key_sha3_512"] = "b" * 128
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
 def test_missing_binding_and_ambiguous_employee_principal_deny():
     db = sources()
     db[BINDINGS_COLLECTION].records.clear()
@@ -279,7 +319,7 @@ def test_invalid_inputs_do_not_query_any_records():
 
 
 # ARTIFACT: tests/unit/test_employee_position_currentness_gate.py
-# VERSION: v1.2.0-P0-LIVE-SIGNED-RECEIPT-REVOCATION-CERT
+# VERSION: v1.3.0-P0-EXTERNAL-ACCREDITATION-REVOCATION-CERT
 # AUTHORITY BOUNDARY: Synthetic source checks, not HR employee admission.
 # TENANT POSTURE: Exact principal, employee and source tenant.
 # FAIL-CLOSED POSTURE: Absent/future/released/ambiguous/unverified deny.
