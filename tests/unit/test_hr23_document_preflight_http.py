@@ -182,8 +182,38 @@ def test_preflight_distinguishes_issuance_request_from_worker_execution(monkeypa
     assert after.status_code==200,after.text
     assert after.json()["case"]["checks"]["document_issuance_intent"]=="VERIFIED"
     assert after.json()["case"]["next_action"]=="EXECUTE_PROTECTED_DOCUMENT_ISSUANCE_WORKER"
+    assert after.json()["case"]["checks"]["unsigned_draft_custody"]=="BLOCKED"
     assert after.json()["case"]["document_generation_admitted"] is False
     events_source.rows[0]["source_fingerprint_sha3_512"]="0"*128
+    assert client.get(url).status_code==409
+    events_source.rows[0]["source_fingerprint_sha3_512"]=current
+    proof_record={
+        "provider":"aws_s3","storage_key":"internal-s3-path",
+        "object_version_id":"retained-version-one",
+        "content_sha3_512":"a"*128,
+        "template_sha3_512":"b"*128,
+        "provenance_sha3_512":"c"*128,
+        "byte_length":250,"executed":False,
+    }
+    intent["status"]="UNEXECUTED_DRAFT_CUSTODY_VERIFIED"
+    intent["custody_proof"]=proof_record
+    intent["custody_proof_sha3_512"]=subject.issuance_source._digest(proof_record)
+    events_source.rows.append({
+        "tenant_id":TENANT,"intent_id":intent["intent_id"],"revision":2,
+        "instruction_id":dossier_test.FEI,
+        "event_type":"UNEXECUTED_DRAFT_CUSTODY_VERIFIED",
+        "source_fingerprint_sha3_512":current,
+        "custody_proof_sha3_512":intent["custody_proof_sha3_512"],
+        "lease_attempt":1,"actor_worker_id":"independent-worker",
+    })
+    held=client.get(url)
+    assert held.status_code==200,held.text
+    held_case=held.json()["case"]
+    assert held_case["checks"]["unsigned_draft_custody"]=="VERIFIED"
+    assert held_case["next_action"]=="VERIFY_EMPLOYER_SIGNING_MANDATE"
+    assert held_case["agreement_executed"] is False
+    assert held_case["employee_admitted"] is False
+    events_source.rows[1]["custody_proof_sha3_512"]="0"*128
     assert client.get(url).status_code==409
 
 
