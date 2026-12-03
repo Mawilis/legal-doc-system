@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Source-Owned Module Assignment Lineage
-VERSION: v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK
+VERSION: v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY
 AUTHORITY: Operations and Intelligence source persistence only.
 EPITOME: Immutable, actor-scoped assignment history with exact tenant/module,
          expected revision and assignee CAS inside a caller-owned Mongo transaction.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant Module Work Registry, IAM, workforce recipient
          admission, module HTTP command and authenticated My Work consumers.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK removes driver-owned _id from source current/history and idempotent replay outputs.
+CHANGELOG: v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY permits one manager-authorized RESTORE of a revoked, unowned task with revision CAS and retained history; stale owner replay still denied.
+HISTORICAL CHANGELOG: v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK removes driver-owned _id from source current/history and idempotent replay outputs.
 HISTORICAL CHANGELOG: v1.0.0-P0-TRANSACTIONAL-MODULE-ASSIGNMENT-LINEAGE introduces
            source-native transfer/revocation storage; no IAM or recipient
            admission is inferred from this persistence component.
@@ -30,11 +31,11 @@ from typing import Any, Final
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION: Final[str] = "v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK"
+VERSION: Final[str] = "v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY"
 CURRENT_COLLECTION: Final[str] = "tenant_module_work_assignment_current"
 EVENT_COLLECTION: Final[str] = "tenant_module_work_assignment_events"
 _MODULES: Final[frozenset[str]] = frozenset({"operations", "intelligence"})
-_OPERATIONS: Final[frozenset[str]] = frozenset({"ASSIGN", "REASSIGN", "REVOKE"})
+_OPERATIONS: Final[frozenset[str]] = frozenset({"ASSIGN", "REASSIGN", "REVOKE", "RESTORE"})
 
 
 class ModuleAssignmentError(RuntimeError):
@@ -149,8 +150,8 @@ class ModuleAssignmentRegistry:
         """Append one source-native transition and current CAS in one transaction.
 
         First ASSIGN requires no prior lineage and expected_revision=0.
-        REASSIGN and REVOKE require exact current ACTIVE assignment and
-        revision. Replaying the same actor/key/payload returns only matching
+        REASSIGN and REVOKE require exact current ACTIVE assignment;
+        RESTORE requires the exact REVOKED revision and a newly admitted worker. Replaying the same actor/key/payload returns only matching
         current source truth; superseded replay is rejected.
         """
         tenant = _identifier(tenant_id, "MODULE_ASSIGNMENT_TENANT_INVALID")
@@ -167,10 +168,12 @@ class ModuleAssignmentRegistry:
                      if recipient_principal_id is not None else None)
         instant = _now(observed_at)
         operation = ("ASSIGN" if expected_revision == 0 else
-                     "REVOKE" if recipient is None else "REASSIGN")
+                     "REVOKE" if recipient is None else
+                     "RESTORE" if current_owner is None else "REASSIGN")
         if (operation not in _OPERATIONS or
                 (operation == "ASSIGN" and (current_owner is not None or recipient is None)) or
-                (operation != "ASSIGN" and current_owner is None) or
+                (operation in {"REASSIGN", "REVOKE"} and current_owner is None) or
+                (operation == "RESTORE" and recipient is None) or
                 (operation == "REASSIGN" and current_owner == recipient)):
             raise ModuleAssignmentError("MODULE_ASSIGNMENT_TRANSITION_INVALID")
         scope = {"tenant_id": tenant, "module": module, "work_item_id": identity}
@@ -200,7 +203,7 @@ class ModuleAssignmentRegistry:
                     raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_ALREADY_INITIALIZED")
             elif (existing is None or existing.get("revision") != expected_revision
                   or existing.get("assignee_principal_id") != current_owner
-                  or existing.get("status") != "ACTIVE"):
+                  or existing.get("status") != ("REVOKED" if operation == "RESTORE" else "ACTIVE")):
                 raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_STALE_REVISION")
             revision = expected_revision + 1
             state = {
@@ -214,7 +217,8 @@ class ModuleAssignmentRegistry:
             else:
                 changed = self._current.update_one(
                     {**scope, "revision": expected_revision,
-                     "assignee_principal_id": current_owner, "status": "ACTIVE"},
+                     "assignee_principal_id": current_owner,
+                     "status": "REVOKED" if operation == "RESTORE" else "ACTIVE"},
                     {"$set": state}, session=session,
                 )
                 if changed.matched_count != 1:
@@ -241,7 +245,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_assignment_registry.py
-# VERSION: v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK
+# VERSION: v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY
 # AUTHORITY BOUNDARY: No IAM/recipient admission is inferred from current records.
 # TENANT POSTURE: Every event and CAS bound by tenant, module, task and actor.
 # FAIL-CLOSED POSTURE: Missing history, stale versions, divergent replay deny.
