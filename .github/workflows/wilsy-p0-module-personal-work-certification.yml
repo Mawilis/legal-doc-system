@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v1.5.0-P0-AUTHENTICATED-MODULE-CUSTODY-HTTP-GATE
+# VERSION: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.5.0-P0-AUTHENTICATED-MODULE-CUSTODY-HTTP-GATE adds authenticated source HTTP completion, exact actor readback and IAM revocation on a disposable Mongo replica set.
+# CHANGELOG: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE certifies task-level worker picker, assign/revoke/recover source receipts, client completion audit and queue reconciliation alongside real Mongo source tests.
+# HISTORICAL CHANGELOG: v1.5.0-P0-AUTHENTICATED-MODULE-CUSTODY-HTTP-GATE adds authenticated source HTTP completion, exact actor readback and IAM revocation on a disposable Mongo replica set.
 # HISTORICAL CHANGELOG: v1.4.0-P0-MODULE-IMMUTABLE-COMPLETION-E2E-GATE adds immutable completion event, source readback, client reconciliation and real-Mongo custody tests to exact-head gate.
 # HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT adds exact-head assignment HTTP authorization, same-transaction manager/worker currentness, source CAS, My Work and real-Mongo revocation checks.
 # HISTORICAL CHANGELOG: v1.2.0-P0-MODULE-RECIPIENT-ADMISSION-CERT includes independently admitted module worker source and denial tests in compile, Pyright and pytest checks.
@@ -34,6 +35,11 @@ on:
       - 'tests/unit/test_tenant_module_completion_audit_registry.py'
       - 'tests/unit/test_tenant_module_workspace_service.py'
       - 'client/src/components/workspaces/MyWorkWorkspace.jsx'
+      - 'client/src/components/os/TenantModuleWorkspace.jsx'
+      - 'client/src/components/os/TenantModuleWorkspace.module.css'
+      - 'client/src/services/tenantModuleWorkspaceService.js'
+      - 'client/src/services/tenantModuleWorkspaceService.test.js'
+      - 'client/tests/client/TenantModuleWorkspace.test.jsx'
       - 'client/src/__tests__/components/MyWorkWorkspace.test.jsx'
       - 'tools/eos/api/tenant_module_workspace_router.py'
       - 'tools/eos/auth/permission_namespace.py'
@@ -191,7 +197,10 @@ jobs:
       - name: Certify authenticated My Work completion audit readback in client
         run: |
           cd client
-          npx vitest run --config vitest.config.js src/__tests__/components/MyWorkWorkspace.test.jsx
+          npx vitest run --config vitest.config.js \
+            src/__tests__/components/MyWorkWorkspace.test.jsx \
+            src/services/tenantModuleWorkspaceService.test.js \
+            tests/client/TenantModuleWorkspace.test.jsx
       - name: Retain synthetic JUnit
         if: always()
         uses: actions/upload-artifact@v4
@@ -202,7 +211,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v1.5.0-P0-AUTHENTICATED-MODULE-CUSTODY-HTTP-GATE
+# VERSION: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
