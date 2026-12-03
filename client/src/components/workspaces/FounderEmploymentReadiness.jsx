@@ -1527,6 +1527,7 @@ export default function FounderEmploymentReadiness({
           {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&
             <FounderAgreementExecutionDesk key={existingInstruction.instruction_id+':'+existingInstruction.revision}
               instruction={existingInstruction} scopeKey={scope}
+              positionTitle={positions[0]?.name}
               onOpenHrSources={onEnterHrCapacity}/>}
           {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&<details className="founderEmployment__receiptAudit">
             <summary>Advanced EOS verification and case history</summary>
