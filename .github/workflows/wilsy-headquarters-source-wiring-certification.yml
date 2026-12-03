@@ -1,0 +1,102 @@
+# TITLE: WILSY OS Headquarters EOS Source Wiring Certification
+# VERSION: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD
+# AUTHORITY: Exact-head client compile and static route-contract certification.
+# EPITOME: Enforce source-owned Sales, POS, Intelligence HQ navigation with no unauthorized CRM fallback.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-headquarters-source-wiring-certification.yml
+# COLLABORATION / OWNERSHIP: Headquarters, EOS CRM Sales, POS, Intelligence and My Work.
+# CERTIFICATION / UPDATE DATE: 2026-12-04
+# CHANGELOG: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD proves parse, guarded routes, existing sources and no fabricated KPI display.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+# SECURITY / PRIVACY POSTURE: No tenant keys or production data in CI.
+# TENANT BOUNDARY: Browser acceptance and IAM remain independent gates.
+# AUTHORITY BOUNDARY: No test creates source commands or grants permission.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+
+name: WILSY Headquarters Source Wiring Certification
+
+on:
+  pull_request:
+    paths:
+      - 'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx'
+      - 'client/src/components/sales/SalesDashboard.jsx'
+      - 'client/src/components/pos/POSWorkspace.jsx'
+      - 'client/src/components/intelligence/IntelligenceDashboard.jsx'
+      - 'client/src/__tests__/components/HeadquartersSourceWiring.test.js'
+      - '.github/workflows/wilsy-headquarters-source-wiring-certification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: headquarters-source-wiring-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  headquarters-source-wiring:
+    name: Exact-head governed Headquarters source wiring
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout reviewed head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install native canvas prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libpixman-1-dev libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
+      - name: Install pinned client dependencies
+        run: npm ci --prefix client --no-audit --no-fund
+      - name: Parse exact Headquarters JSX
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const esbuild = require('./client/node_modules/esbuild');
+          const source = fs.readFileSync('client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx', 'utf8');
+          esbuild.transformSync(source, { loader: 'jsx', sourcefile: 'WilsyHeadquartersWorkspace.jsx' });
+          console.log('HEADQUARTERS_JSX_PARSE=PASSED');
+          NODE
+      - name: Run Headquarters source route contract
+        run: |
+          cd client
+          mkdir -p ../test-results
+          npx vitest run --config vitest.config.js \
+            src/__tests__/components/HeadquartersSourceWiring.test.js \
+            --reporter=junit --outputFile=../test-results/headquarters-source-wiring.xml
+      - name: Deny failed skipped or absent cases
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('test-results/headquarters-source-wiring.xml').getroot()
+          suites = list(root.iter('testsuite'))
+          count = sum(int(x.get('tests', 0)) for x in suites)
+          skipped = sum(int(x.get('skipped', 0)) for x in suites)
+          failed = sum(int(x.get('failures', 0)) + int(x.get('errors', 0)) for x in suites)
+          if count < 7 or skipped or failed:
+              raise SystemExit(f'HEADQUARTERS_SOURCE_WIRING_NOT_CERTIFIED count={count} skipped={skipped} failed={failed}')
+          print(f'HEADQUARTERS_SOURCE_WIRING_CERT=PASSED count={count} skipped=0')
+          PY
+      - name: Upload synthetic test certificate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: headquarters-source-wiring-certificate
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+# ARTIFACT: .github/workflows/wilsy-headquarters-source-wiring-certification.yml
+# VERSION: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD
+# AUTHORITY BOUNDARY: Client compilation and route integrity only, not tenant-source admission.
+# TENANT POSTURE: No production principal.
+# FAIL-CLOSED POSTURE: Exact reviewed head, JSX parse and seven non-skipped cases required.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
