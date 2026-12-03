@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Thirteen Workforce Surface Source-Emission Certificate
-VERSION: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT
+VERSION: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT
 AUTHORITY: Synthetic contract adversarial tests, never real tenant acceptance.
 EPITOME: All §2 surfaces require domain emission, canonical EOS work, owner,
          authoritative completion and all seven independently read gates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_workforce_module_emission_contract.py
 COLLABORATION / OWNERSHIP: Universal My Work and source module emitters.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT prevents
+CHANGELOG: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT denies cross-module source relabeling and independently mismatched role, authority and business-model claims.
+HISTORICAL CHANGELOG: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT prevents
            UI-only, cross-tenant, false authority and incomplete audit claims.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identifiers only.
@@ -36,6 +37,8 @@ def proof():
             "record_id": f"evidence-{i}", "tenant_id": "tenant-a",
             "work_id": "work-1", "work_type": "CRM_ACCOUNT_ACTION",
             "owner_principal_id": "worker-a", "evidence_type": category,
+            "surface": "CRM", "role": "EMPLOYEE",
+            "authority": "CRM_OWNER", "business_model": "SERVICES",
             "occurred_at": NOW + timedelta(minutes=i),
             "source_origin": "EOS_DURABLE_SOURCE",
             "source_verified": True, "source_revision": 1,
@@ -43,6 +46,8 @@ def proof():
     checks = {
         gate: {
             "accepted": True, "tenant_id": "tenant-a",
+            "surface": "CRM", "role": "EMPLOYEE",
+            "authority": "CRM_OWNER", "business_model": "SERVICES",
             "work_id": "work-1", "owner_principal_id": "worker-a",
             "acceptance_scope": "P0 CRM worker-owned follow-up",
             "source": "EOS_INDEPENDENT_READBACK",
@@ -54,6 +59,8 @@ def proof():
         "tenant_id": "tenant-a", "surface": WorkforceSurface.CRM,
         "work_type": "CRM_ACCOUNT_ACTION", "work_id": "work-1",
         "owner_principal_id": "worker-a",
+        "role": "EMPLOYEE", "authority": "CRM_OWNER",
+        "business_model": "SERVICES",
         "acceptance_scope": "P0 CRM worker-owned follow-up",
         "evidence": records, "gates": checks,
     }
@@ -144,6 +151,35 @@ def test_cross_source_replay_or_chronology_drift_denied():
         certify_workforce_emission(**data)
 
 
+@pytest.mark.parametrize("axis,value", [
+    ("surface", "POS"), ("role", "CONTRACTOR"),
+    ("authority", "TENANT_OWNER"), ("business_model", "RETAIL"),
+])
+def test_source_evidence_cannot_certify_other_module_role_or_business_model(axis, value):
+    data = proof()
+    data["evidence"]["CANONICAL_WORK_ITEM"][axis] = value
+    with pytest.raises(WorkforceEmissionError,
+                       match="WORKFORCE_SOURCE_EVIDENCE_INVALID"):
+        certify_workforce_emission(**data)
+
+
+def test_crm_evidence_cannot_be_relabelled_as_pos_or_billing_certificate():
+    for target in (WorkforceSurface.POS, WorkforceSurface.BILLING):
+        data = proof()
+        data["surface"] = target
+        with pytest.raises(WorkforceEmissionError,
+                           match="WORKFORCE_SOURCE_EVIDENCE_INVALID"):
+            certify_workforce_emission(**data)
+
+
+def test_gate_role_or_business_model_drift_denies_even_if_emission_matches():
+    data = proof()
+    data["gates"]["EFFECTIVE_CAPACITY_IAM"]["business_model"] = "RETAIL"
+    with pytest.raises(WorkforceEmissionError,
+                       match="WORKFORCE_GATE_UNVERIFIED"):
+        certify_workforce_emission(**data)
+
+
 def test_generic_global_claims_do_not_certify_module_or_role():
     for scope in ("ALL", "ANY", "GLOBAL", "PRODUCTION_READY"):
         data = proof()
@@ -154,7 +190,7 @@ def test_generic_global_claims_do_not_certify_module_or_role():
 
 
 # ARTIFACT: tests/unit/test_workforce_module_emission_contract.py
-# VERSION: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT
+# VERSION: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT
 # AUTHORITY BOUNDARY: Synthetic adversarial checks only; no live signoff.
 # TENANT POSTURE: Strict exact source tenant/work/worker.
 # FAIL-CLOSED POSTURE: No source event, completion or gate => no certificate.
