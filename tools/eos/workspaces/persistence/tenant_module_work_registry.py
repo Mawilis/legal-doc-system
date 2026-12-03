@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work Registry
-VERSION: v1.3.0-P0-ATOMIC-MODULE-OWNER-CAS
+VERSION: v1.3.1-P0-OWNER-VERIFIED-PERSONAL-READ
 AUTHORITY: Tenant module work repository; caller independently enforces IAM.
 EPITOME: Majority-transaction tenant registry, idempotency and principal-owned
 completion until approved assignment edges are implemented.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, module HTTP router,
 My Work source projection, module work domain, tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.0-P0-ATOMIC-MODULE-OWNER-CAS adds durable source owner/assignment revision, owner-backed completion and same-transaction CAS transfer; requires independent IAM and lineage adapter.
+CHANGELOG: v1.3.1-P0-OWNER-VERIFIED-PERSONAL-READ emits only the source-verified current assignee in personal work, preserving legacy owner fallback and fail-closed completion CAS.
+HISTORICAL CHANGELOG: v1.3.0-P0-ATOMIC-MODULE-OWNER-CAS adds durable source owner/assignment revision, owner-backed completion and same-transaction CAS transfer; requires independent IAM and lineage adapter.
 HISTORICAL CHANGELOG: v1.2.0-INDEXED-CREATOR-QUEUE adds a source-owned indexed creator/status read before limit to prevent cross-principal queue starvation; no delegation or grant.
 HISTORICAL CHANGELOG: v1.1.0-ACTOR-BOUND-COMPLETION blocks one tenant worker from
 completing another worker's item and repeats actor binding in Mongo CAS.
@@ -246,7 +247,8 @@ class TenantModuleWorkRegistry:
             result = self._collection.update_one(
                 {"tenant_id": tenant, "work_item_id": identity,
                  "status": current.status.value,
-                 "owner_principal_id": actor, "assignment_revision": assigned_revision},
+                 "owner_principal_id": actor if "owner_principal_id" in persisted else {"$exists": False},
+                 "assignment_revision": assigned_revision if "assignment_revision" in persisted else {"$exists": False}},
                 {"$set": updated.to_dict()}, session=caller_session,
             )
         except PyMongoError as error:
@@ -347,10 +349,17 @@ class TenantModuleWorkRegistry:
                  ]}},
                 session=tx,
             ).sort([("due_at", ASCENDING), ("created_at", ASCENDING)]).limit(limit)
-            items = tuple(_hydrate(row) for row in rows)
-            if any(item.tenant_id != tenant for item in items):
+            snapshots = tuple(rows)
+            items = tuple(_hydrate(row) for row in snapshots)
+            if any(
+                item.tenant_id != tenant
+                or row.get("owner_principal_id", item.created_by_principal_id) != principal
+                for item, row in zip(items, snapshots, strict=True)
+            ):
                 raise ModuleWorkRegistryError("MODULE_WORK_PRINCIPAL_SOURCE_INVALID")
-            return build_daily_queue(items, tenant_id=tenant, now=now)
+            return tuple({
+                **item, "owner_principal_id": principal,
+            } for item in build_daily_queue(items, tenant_id=tenant, now=now))
         except PyMongoError as error:
             raise ModuleWorkRegistryError("MODULE_WORK_PERSISTENCE_UNAVAILABLE") from error
 
@@ -369,7 +378,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_work_registry.py
-# VERSION: v1.3.0-P0-ATOMIC-MODULE-OWNER-CAS
+# VERSION: v1.3.1-P0-OWNER-VERIFIED-PERSONAL-READ
 # AUTHORITY BOUNDARY: Existing IAM + principal ownership; no delegation.
 # TENANT POSTURE: Exact tenant and creator CAS for completion.
 # FAIL-CLOSED POSTURE: Non-owner denied even on completed-item replay.
