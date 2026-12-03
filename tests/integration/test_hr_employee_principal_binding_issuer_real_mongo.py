@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Independent Employee Identity Issuer Real Mongo Certificate
-VERSION: v1.3.0-P0-ISSUED-IDENTITY-TO-HR03-POSITION-MONGO
+VERSION: v1.4.0-P0-ISSUANCE-AUDIT-READBACK-MONGO
 AUTHORITY: Disposable transactional Mongo source and synthetic Ed25519 key.
 EPITOME: Propose, submit, deny absent proof, independently verify signed claim,
          independently read binding and revoke without IAM grants.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Protected HR identity issuer router, external signer,
          workforce Gate 2 identity/currentness prerequisite.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.0-P0-ISSUED-IDENTITY-TO-HR03-POSITION-MONGO exercises issued signed identity through real-Mongo HR03 effective position readback, then denies receipt and binding revocation.
+CHANGELOG: v1.4.0-P0-ISSUANCE-AUDIT-READBACK-MONGO certifies four immutable command events with maker/checker actor/time/before-after and independent audit readback.
+HISTORICAL CHANGELOG: v1.3.0-P0-ISSUED-IDENTITY-TO-HR03-POSITION-MONGO exercises issued signed identity through real-Mongo HR03 effective position readback, then denies receipt and binding revocation.
 HISTORICAL CHANGELOG: v1.2.0-P0-ISSUER-RECEIPT-REVOCATION-READBACK checks independent signed binding readback fails when issuer receipt is revoked and returns only after current proof.
 HISTORICAL CHANGELOG: v1.1.0-P0-PINNED-ED25519-TRUST-REAL-MONGO signs and independently reads exact approved trust key ID as part of Mongo issuer custody.
 HISTORICAL CHANGELOG: v1.0.0-P0-SIGNED-IDENTITY-ISSUER-MONGO-CERT proves source+event
@@ -254,13 +255,31 @@ def test_signed_employee_link_source_transaction_readback_and_revocation(monkeyp
             )
         assert not_found.value.status_code == 404
         assert database[issuer._EVENTS].count_documents({"tenant_id": TENANT}) == 4
+        history = issuer.read_binding_audit(
+            proposed["proposal_id"], principal("checker-A"),
+        )
+        assert history["schema"] == "WILSY-HR-IDENTITY-BINDING-AUDIT/V1"
+        assert [event["action"] for event in history["events"]] == [
+            "PROPOSE", "SUBMIT", "DECIDE", "REVOKE",
+        ]
+        assert [(event["before_status"], event["after_status"])
+                for event in history["events"]] == [
+            ("ABSENT", "DRAFT"), ("DRAFT", "SUBMITTED"),
+            ("SUBMITTED", "VERIFIED"), ("VERIFIED", "REVOKED"),
+        ]
+        assert [event["actor_id"] for event in history["events"]] == [
+            "maker-A", "maker-A", "checker-A", "checker-B",
+        ]
+        assert all(len(event["fingerprint"]) == 128 for event in history["events"])
+        assert all(event["tenant_id"] == TENANT for event in history["events"])
+
     finally:
         client.drop_database(name)
         client.close()
 
 
 # ARTIFACT: tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py
-# VERSION: v1.3.0-P0-ISSUED-IDENTITY-TO-HR03-POSITION-MONGO
+# VERSION: v1.4.0-P0-ISSUANCE-AUDIT-READBACK-MONGO
 # AUTHORITY BOUNDARY: Disposable source-only test, not external issuer enrollment.
 # TENANT POSTURE: Exact test tenant/employee/principal.
 # FAIL-CLOSED POSTURE: No signed proof, self decision or stale revision succeeds.
