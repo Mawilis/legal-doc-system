@@ -11,6 +11,7 @@ describe('HR23 source-driven Founder agreement execution desk',()=>{
    expect(headquarters).toContain('<FounderAgreementExecutionDesk key={existingInstruction.instruction_id');
    expect(headquarters).toContain('Advanced EOS verification and case history');
    expect(headquarters).toContain('scopeKey={scope}');
+   expect(headquarters).toContain('onOpenHrSources={onEnterHrCapacity}');
  });
  it('shows all agreement stages with explicit separate authority boundaries',()=>{
    for(const stage of ['Contract terms and Legal','Finance commitment','Employee identity',
@@ -19,6 +20,7 @@ describe('HR23 source-driven Founder agreement execution desk',()=>{
      expect(desk).toContain(stage);
    }
    expect(desk).toContain('aria-live="polite"');
+   expect(desk).toContain('Open authorized People sources');
    expect(desk).toContain('focus-visible');
    expect(desk).toContain('min-height:44px');
    expect(desk).not.toContain('Mark employee admitted');
