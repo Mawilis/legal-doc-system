@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW
+VERSION: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW adds source-verified supervisor completion review with distinct manager IAM responsibility and explicitly non-WORM custody status.
+CHANGELOG: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY accepts only exact source and lineage REVOKED state for manager-controlled restoration to newly verified recipient.
+HISTORICAL CHANGELOG: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW adds source-verified supervisor completion review with distinct manager IAM responsibility and explicitly non-WORM custody status.
 HISTORICAL CHANGELOG: v1.4.0-P0-MODULE-COMPLETION-IMMUTABLE-CUSTODY commits completion event with source CAS and validates independent audit readback.
 HISTORICAL CHANGELOG: v1.3.1-P0-ASSIGNEE-LIVE-COMPLETION-CURRENTNESS revalidates reassigned worker IAM and workforce status before source completion; creator-only historical tasks preserve existing guards.
 HISTORICAL CHANGELOG: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER binds exact source owner CAS to immutable assignment lineage and current recipient admission inside one caller-owned transaction.
@@ -217,7 +218,7 @@ class TenantModuleWorkspaceService:
                 raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_SOURCE_MISMATCH")
         elif (existing is None or existing.get("revision") != source_revision
               or existing.get("assignee_principal_id") != owner
-              or existing.get("status") != "ACTIVE"):
+              or existing.get("status") != ("REVOKED" if owner is None else "ACTIVE")):
             raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_SOURCE_MISMATCH")
         result = self._assignments.transition(**kwargs)
         self._registry.transfer_owner(
@@ -361,7 +362,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW
+# VERSION: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
