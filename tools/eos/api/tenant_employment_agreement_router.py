@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant-Scoped Employment Agreement Preparation API
-VERSION: v1.2.0-TENANT-GOVERNED-PREPARATION
+VERSION: v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS
 AUTHORITY: EOS independently authenticated customer HR and platform employer IAM.
 EPITOME: Read an approved requisition, candidate and offer under exact tenant and
 allow authorized makers to record an audited, idempotent agreement preparation.
@@ -7,9 +7,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/te
 COLLABORATION / OWNERSHIP: Hiring Lifecycle registry, Headcount registry,
 People Offers workspace, tenant Legal/Finance/identity sources and HR23 tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.0-TENANT-GOVERNED-PREPARATION adds tenant-safe audited preparation
-with maker IAM, exact snapshot sources, idempotent replay and strict no-signature
-or employee-admission projection.
+CHANGELOG: v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS requires a
+current HR18 Finance reservation, independently approved delegation, allocation,
+and unrevoked compensation policy before tenant agreement preparation.
 COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA for consuming client.
 SECURITY / PRIVACY POSTURE: Return source reference metadata without salary,
 candidate profile, contract bytes, signing credentials or identity documents.
@@ -39,9 +39,12 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
     COLLECTION as HEADCOUNT, EVENT_COLLECTION as HEADCOUNT_EVENTS,
 )
 from tools.eos.kernel.db import get_database
+from tools.eos.saas.hr.offer_finance_commitments import (
+    OfferFinanceCommitmentRegistry, OfferFundingConflict, OfferFundingError,
+)
 
 router = APIRouter(prefix="/hr/employment-agreements",tags=["Tenant Employment Agreements"])
-VERSION = "v1.2.0-TENANT-GOVERNED-PREPARATION"
+VERSION = "v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS"
 _OFFER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$")
 
 PREPARATIONS="hr23_tenant_agreement_preparations"
@@ -61,7 +64,22 @@ def _digest(data):
                                default=str).encode()).hexdigest()
 
 
-def _preparation_sources(tenant,offer_id,registry,session,requisitions):
+def _finance_current(tenant,offer,db,session):
+    """Read approved, non-revoked Finance reservation without granting money authority."""
+    if offer.status.value!="APPROVED":
+        return None
+    try:
+        return OfferFinanceCommitmentRegistry(db).require_active(
+            tenant_id=tenant,offer=offer,session=session,
+            occurred_at=datetime.now(timezone.utc),
+        )
+    except OfferFundingConflict:
+        return None
+    except OfferFundingError as error:
+        raise HTTPException(503,"HR23_AGREEMENT_FINANCE_SOURCE_UNAVAILABLE") from error
+
+
+def _preparation_sources(tenant,offer_id,registry,session,requisitions,db):
     offer=registry.get_offer(tenant_id=tenant,offer_id=offer_id,session=session)
     candidate=registry.get_candidate(
         tenant_id=tenant,candidate_id=offer.candidate_id,session=session)
@@ -70,11 +88,13 @@ def _preparation_sources(tenant,offer_id,registry,session,requisitions):
             tenant_id=tenant,requisition_id=offer.requisition_id,session=session)
     except HeadcountRequisitionNotFound as error:
         raise HTTPException(409,"HR23_AGREEMENT_APPROVED_REQUISITION_REQUIRED") from error
+    finance=_finance_current(tenant,offer,db,session)
     projection=_case_projection(tenant=tenant,offer=offer,candidate=candidate,
-                                 requisition=requisition)
+                                 requisition=requisition,funding=finance is not None)
     fingerprint=_digest({
         "offer":offer.to_dict(),"candidate":candidate.to_dict(),
         "requisition":requisition.to_dict(),
+        "finance":finance,
     })
     return offer,candidate,requisition,projection,fingerprint
 
@@ -118,7 +138,7 @@ def _authorized_scope(offer_context, candidate_context, requisition_context):
     return tenant,principal
 
 
-def _case_projection(*,tenant,offer,candidate,requisition):
+def _case_projection(*,tenant,offer,candidate,requisition,funding=False):
     """Source-owned reference fields only; no profile, salary or document bytes."""
     if (offer.tenant_id!=tenant or candidate.tenant_id!=tenant
         or requisition.tenant_id!=tenant
@@ -152,7 +172,7 @@ def _case_projection(*,tenant,offer,candidate,requisition):
             "approved_requisition":"VERIFIED",
             "candidate_offer_binding":"VERIFIED",
             "approved_legal_template":"BLOCKED",
-            "committed_budget_and_fte":"BLOCKED",
+            "committed_budget_and_fte":"VERIFIED" if funding else "BLOCKED",
             "independently_verified_employee_identity":"BLOCKED",
             "unsigned_draft_custody":"BLOCKED",
             "employer_signing_authority":"NOT_CONNECTED",
@@ -193,16 +213,9 @@ def read_tenant_agreement_case(
         raise HTTPException(503,"HR23_AGREEMENT_DATABASE_UNAVAILABLE")
     requisitions=HeadcountRequisitionRegistry(db[HEADCOUNT],db[HEADCOUNT_EVENTS])
     def read(registry,session):
-        offer=registry.get_offer(tenant_id=tenant,offer_id=offer_id,session=session)
-        candidate=registry.get_candidate(
-            tenant_id=tenant,candidate_id=offer.candidate_id,session=session)
-        try:
-            requisition=requisitions.get(
-                tenant_id=tenant,requisition_id=offer.requisition_id,session=session)
-        except HeadcountRequisitionNotFound as error:
-            raise HTTPException(409,"HR23_AGREEMENT_APPROVED_REQUISITION_REQUIRED") from error
-        return _case_projection(
-            tenant=tenant,offer=offer,candidate=candidate,requisition=requisition)
+        _,_,_,projection,_=_preparation_sources(
+            tenant,offer_id,registry,session,requisitions,db)
+        return projection
     return {
         "schema":"WILSY-HR23-TENANT-AGREEMENT-CASE/V1",
         "case":hiring._transaction(read,read_only=True),
@@ -231,13 +244,15 @@ def create_agreement_preparation(
     key_digest=_digest({"tenant_id":tenant,"actor":actor,"key":idempotency_key})
     def command(registry,session):
         offer,candidate,requisition,projection,source_digest=_preparation_sources(
-            tenant,offer_id,registry,session,requisitions)
+            tenant,offer_id,registry,session,requisitions,db)
         if (offer.revision!=body.expected_offer_revision
             or candidate.revision!=body.expected_candidate_revision
             or requisition.revision!=body.expected_requisition_revision):
             raise HTTPException(409,"HR23_AGREEMENT_SOURCE_REVISION_CHANGED")
         if offer.status.value!="APPROVED" or candidate.stage.value!="SELECTED":
             raise HTTPException(409,"HR23_AGREEMENT_APPROVED_OFFER_AND_SELECTION_REQUIRED")
+        if projection["checks"]["committed_budget_and_fte"]!="VERIFIED":
+            raise HTTPException(409,"HR23_AGREEMENT_ACTIVE_FINANCE_RESERVATION_REQUIRED")
         prior=rows.find_one({"tenant_id":tenant,"offer_id":offer_id},session=session)
         if prior is not None:
             if (prior.get("idempotency_sha3_512")!=key_digest
@@ -318,7 +333,7 @@ __all__=["VERSION","router"]
 
 
 # ARTIFACT: tools/eos/api/tenant_employment_agreement_router.py
-# VERSION: v1.2.0-TENANT-GOVERNED-PREPARATION
+# VERSION: v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS
 # AUTHORITY BOUNDARY: Exact-tenant HR source admission and preparation only.
 # TENANT POSTURE: No foreign tenant or cross-principal source read/write.
 # FAIL-CLOSED POSTURE: Missing approval, stale sources or audit mismatches denied.
