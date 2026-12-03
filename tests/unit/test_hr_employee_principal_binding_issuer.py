@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
-VERSION: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY
+VERSION: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT
 AUTHORITY: Synthetic source commands only; not production identity evidence.
 EPITOME: Independent maker/checker, verified external evidence, strict tenant,
          no trust without receipt and no implicit employee/IAM admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
 COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY makes unit source mock apply real Mongo $set/$inc CAS changes before testing stale revocation.
+CHANGELOG: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT signs synthetic exact employee claim with Ed25519 and tests approved trust proof before identity binding.
+HISTORICAL CHANGELOG: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY makes unit source mock apply real Mongo $set/$inc CAS changes before testing stale revocation.
 HISTORICAL CHANGELOG: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT certifies exact-revision protected binding revocation and prevents verifier self-revocation.
 HISTORICAL CHANGELOG: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL certifies independent
            checker/source evidence and no privileged self-verification.
@@ -18,7 +19,12 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+import base64
+import json
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives import serialization
+from tools.eos.workforce.service.employee_identity_signature_verifier import SCHEMA
 from types import SimpleNamespace
 
 import pytest
@@ -73,6 +79,23 @@ def sources(*, issuer=True, actor="checker-A"):
         "evidence_reference": "certified-source-receipt-1",
     }])
     bindings = Collection()
+    private_key = Ed25519PrivateKey.from_private_bytes(b"\\x11" * 32)
+    claim = {
+        "schema": SCHEMA, "tenant_id": "tenant-A",
+        "employee_id": "employee-A", "principal_id": "worker-A",
+        "evidence_reference": "certified-source-receipt-1",
+        "issuer_id": "issuer-independent",
+        "identity_proof_method": "GOVERNMENT_DOCUMENT_AND_LIVENESS",
+        "verified_at": (NOW - timedelta(minutes=30)).isoformat(),
+        "expires_at": (NOW + timedelta(days=1)).isoformat(),
+    }
+    signature = base64.b64encode(private_key.sign(json.dumps(
+        claim, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode())).decode()
+    public_key = base64.b64encode(private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )).decode()
     db = {
         subject.EMPLOYEES_COLLECTION: Collection([{
             "tenantId": "tenant-A", "employeeId": "employee-A",
@@ -88,9 +111,18 @@ def sources(*, issuer=True, actor="checker-A"):
             "tenant_id": "tenant-A", "employee_id": "employee-A",
             "principal_id": "worker-A", "evidence_reference":
                 "certified-source-receipt-1", "status": "VERIFIED",
-            "issuer_principal_id": "issuer-independent",
-            "verified_at": NOW, "evidence_fingerprint": "a" * 128,
+            "issuer_id": "issuer-independent", "claim": claim,
+            "signature_base64": signature,
         }] if issuer else []),
+        subject._IDENTITY_TRUST: Collection([{
+            "tenant_id": "tenant-A",
+            "issuer_id": "issuer-independent",
+            "trust_key_id": "independent-key-A",
+            "status": "APPROVED", "approved_by": "trust-governor",
+            "effective_from": NOW - timedelta(days=1),
+            "expires_at": NOW + timedelta(days=2),
+            "public_key_base64": public_key,
+        }]),
     }
     return db, proposed, bindings
 
@@ -224,7 +256,7 @@ def test_identity_verifier_cannot_self_revoke(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
-# VERSION: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY
+# VERSION: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT
 # AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
 # TENANT POSTURE: Exact tenant, independently verified subject source.
 # FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.
