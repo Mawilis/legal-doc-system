@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Independent Employee Identity Issuer Real Mongo Certificate
-VERSION: v1.4.0-P0-ISSUANCE-AUDIT-READBACK-MONGO
+VERSION: v1.5.0-P0-ACCREDITATION-REVOCATION-READBACK-MONGO
 AUTHORITY: Disposable transactional Mongo source and synthetic Ed25519 key.
 EPITOME: Propose, submit, deny absent proof, independently verify signed claim,
          independently read binding and revoke without IAM grants.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Protected HR identity issuer router, external signer,
          workforce Gate 2 identity/currentness prerequisite.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.4.0-P0-ISSUANCE-AUDIT-READBACK-MONGO certifies four immutable command events with maker/checker actor/time/before-after and independent audit readback.
+CHANGELOG: v1.5.0-P0-ACCREDITATION-REVOCATION-READBACK-MONGO denies identity readback on independent external issuer accreditation withdrawal while trust key remains approved.
+HISTORICAL CHANGELOG: v1.4.0-P0-ISSUANCE-AUDIT-READBACK-MONGO certifies four immutable command events with maker/checker actor/time/before-after and independent audit readback.
 HISTORICAL CHANGELOG: v1.3.0-P0-ISSUED-IDENTITY-TO-HR03-POSITION-MONGO exercises issued signed identity through real-Mongo HR03 effective position readback, then denies receipt and binding revocation.
 HISTORICAL CHANGELOG: v1.2.0-P0-ISSUER-RECEIPT-REVOCATION-READBACK checks independent signed binding readback fails when issuer receipt is revoked and returns only after current proof.
 HISTORICAL CHANGELOG: v1.1.0-P0-PINNED-ED25519-TRUST-REAL-MONGO signs and independently reads exact approved trust key ID as part of Mongo issuer custody.
@@ -37,6 +38,10 @@ from pymongo import MongoClient
 
 from tools.eos.api import hr_employee_principal_binding_router as issuer
 from tools.eos.workforce.service.employee_identity_signature_verifier import SCHEMA
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
+    ACCREDITATIONS,
+)
+from hashlib import sha3_512
 from tools.eos.workforce.service.employee_position_currentness_gate import (
     BINDINGS_COLLECTION, ASSIGNMENTS_COLLECTION, STRUCTURE_COLLECTION,
     require_effective_employee_position, EmployeePositionCurrentnessDenied,
@@ -132,12 +137,34 @@ def test_signed_employee_link_source_transaction_readback_and_revocation(monkeyp
             "tenant_id": TENANT, "issuer_id": "external-identity-issuer-A",
             "trust_key_id": "independent-trust-key-A", "status": "APPROVED",
             "approved_by": "separate-trust-governor",
+            "created_by": "separate-trust-maker",
+            "external_verified_by": "external-accreditor",
+            "accreditation_reference": "separate-accreditation-001",
+            "public_key_sha3_512": sha3_512(
+                private.public_key().public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                ),
+            ).hexdigest(),
             "effective_from": now - timedelta(days=1),
             "expires_at": now + timedelta(days=1),
             "public_key_base64": base64.b64encode(private.public_key().public_bytes(
                 encoding=serialization.Encoding.Raw,
                 format=serialization.PublicFormat.Raw,
             )).decode(),
+        })
+        database[ACCREDITATIONS].insert_one({
+            "tenant_id": TENANT,
+            "issuer_id": "external-identity-issuer-A",
+            "accreditation_reference": "separate-accreditation-001",
+            "public_key_sha3_512": sha3_512(
+                private.public_key().public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                ),
+            ).hexdigest(),
+            "status": "VERIFIED", "verified_by": "external-accreditor",
+            "expires_at": now + timedelta(days=2),
         })
         with pytest.raises(HTTPException) as self_denied:
             issuer.decide_binding(
@@ -173,6 +200,20 @@ def test_signed_employee_link_source_transaction_readback_and_revocation(monkeyp
         })["evidence_fingerprint"]
         assert len(evidence["evidence_fingerprint"]) == 128
         assert evidence["proof_current"] is True
+        database[ACCREDITATIONS].update_one({
+            "tenant_id": TENANT,
+            "issuer_id": "external-identity-issuer-A",
+        }, {"$set": {"status": "REVOKED"}})
+        with pytest.raises(HTTPException) as unaccredited:
+            issuer.read_verified_employee_binding(
+                "employee-A", principal("checker-A"),
+            )
+        assert unaccredited.value.status_code == 409
+        database[ACCREDITATIONS].update_one({
+            "tenant_id": TENANT,
+            "issuer_id": "external-identity-issuer-A",
+        }, {"$set": {"status": "VERIFIED"}})
+
         # Bridge the newly verified identity to the existing governed HR03
         # position source. Synthetic records remain inside this disposable DB.
         database[ASSIGNMENTS_COLLECTION].insert_one({
@@ -279,7 +320,7 @@ def test_signed_employee_link_source_transaction_readback_and_revocation(monkeyp
 
 
 # ARTIFACT: tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py
-# VERSION: v1.4.0-P0-ISSUANCE-AUDIT-READBACK-MONGO
+# VERSION: v1.5.0-P0-ACCREDITATION-REVOCATION-READBACK-MONGO
 # AUTHORITY BOUNDARY: Disposable source-only test, not external issuer enrollment.
 # TENANT POSTURE: Exact test tenant/employee/principal.
 # FAIL-CLOSED POSTURE: No signed proof, self decision or stale revision succeeds.
