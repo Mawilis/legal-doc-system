@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant-Scoped Employment Agreement Preparation API
-VERSION: v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS
+VERSION: v1.3.1-READBACK-FINANCE-CURRENTNESS
 AUTHORITY: EOS independently authenticated customer HR and platform employer IAM.
 EPITOME: Read an approved requisition, candidate and offer under exact tenant and
 allow authorized makers to record an audited, idempotent agreement preparation.
@@ -7,7 +7,10 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/te
 COLLABORATION / OWNERSHIP: Hiring Lifecycle registry, Headcount registry,
 People Offers workspace, tenant Legal/Finance/identity sources and HR23 tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS requires a
+CHANGELOG: v1.3.1-READBACK-FINANCE-CURRENTNESS restores the explicit database
+argument to audited agreement preparation readback while retaining active
+Finance reservation verification.
+HISTORICAL CHANGELOG: v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS requires a
 current HR18 Finance reservation, independently approved delegation, allocation,
 and unrevoked compensation policy before tenant agreement preparation.
 COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA for consuming client.
@@ -44,7 +47,7 @@ from tools.eos.saas.hr.offer_finance_commitments import (
 )
 
 router = APIRouter(prefix="/hr/employment-agreements",tags=["Tenant Employment Agreements"])
-VERSION = "v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS"
+VERSION = "v1.3.1-READBACK-FINANCE-CURRENTNESS"
 _OFFER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$")
 
 PREPARATIONS="hr23_tenant_agreement_preparations"
@@ -315,7 +318,7 @@ def read_agreement_preparation(
     requisitions=HeadcountRequisitionRegistry(db[HEADCOUNT],db[HEADCOUNT_EVENTS])
     def read(registry,session):
         offer,candidate,requisition,_,source_digest=_preparation_sources(
-            tenant,offer_id,registry,session,requisitions)
+            tenant,offer_id,registry,session,requisitions,db)
         record=rows.find_one({"tenant_id":tenant,"offer_id":offer_id},session=session)
         if record is None:
             raise HTTPException(404,"HR23_AGREEMENT_PREPARATION_NOT_FOUND")
@@ -337,7 +340,7 @@ __all__=["VERSION","router"]
 
 
 # ARTIFACT: tools/eos/api/tenant_employment_agreement_router.py
-# VERSION: v1.3.0-AUTHORITATIVE-TENANT-FINANCE-CURRENTNESS
+# VERSION: v1.3.1-READBACK-FINANCE-CURRENTNESS
 # AUTHORITY BOUNDARY: Exact-tenant HR source admission and preparation only.
 # TENANT POSTURE: No foreign tenant or cross-principal source read/write.
 # FAIL-CLOSED POSTURE: Missing approval, stale sources or audit mismatches denied.
