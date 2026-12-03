@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL
+VERSION: v1.14.0-P0-TERMINAL-HISTORY-QUEUE-EXCLUSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL certifies that a still-authorized tenant principal cannot complete a different worker's CRM work item; after role revocation the owner also loses completion, preserving immutable source truth.
+CHANGELOG: v1.14.0-P0-TERMINAL-HISTORY-QUEUE-EXCLUSION inserts 260 older source-valid completed tasks for the *same* owner, plus 260 foreign active tasks, proving terminal history and other workers cannot displace one genuine active task from the bounded source-backed My Work read.
+HISTORICAL CHANGELOG: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL certifies that a still-authorized tenant principal cannot complete a different worker's CRM work item; after role revocation the owner also loses completion, preserving immutable source truth.
 HISTORICAL CHANGELOG: v1.12.0-P0-CRM-IAM-REVOKED-EXECUTION-CERT additionally revokes the canonical tenant role and proves authenticated CRM completion/My Work denied while task source truth persists.
 HISTORICAL CHANGELOG: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT verifies source-indexed owner read before the 250-record limit using 260 synthetic foreign tasks whose earlier sort order would otherwise starve personal My Work.
 HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO seeds foreign-principal CRM work under the same tenant and proves authenticated My Work cannot disclose it while retaining the creator's own work and independently admitted module tasks.
@@ -34,6 +35,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 import os
 import uuid
@@ -72,7 +74,7 @@ from tools.eos.legal_operations.domain.legal_work_item import LegalWorkItem
 from tools.eos.legal_operations.registry.legal_work_assignment_registry import LegalWorkAssignmentRegistry
 from tools.eos.legal_operations.registry.legal_work_item_registry import LegalWorkItemRegistry
 from tools.eos.crm.domain.owner_commercial_work_item import (
-    OwnerCommercialWorkItem, OwnerWorkKind, OwnerWorkPriority,
+    OwnerCommercialWorkItem, OwnerWorkKind, OwnerWorkPriority, OwnerWorkStatus,
 )
 import tools.eos.kernel.db as kernel_db
 import tools.eos.saas.billing.plan_registry as plan_registry_module
@@ -680,6 +682,23 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
                 record, idempotency_key=f"foreign-queue-prelimit-{index}",
                 session=tx,
             )
+            historical = OwnerCommercialWorkItem.create(
+                tenant_id=tenant_id, owner_principal_id=principal_id,
+                title=f"Completed synthetic CRM task {index}",
+                description="Historical evidence remains in source, not today's queue",
+                kind=OwnerWorkKind.TASK, priority=OwnerWorkPriority.HIGH,
+                due_at=None, now=NOW - timedelta(days=3),
+            )
+            historical = replace(
+                historical, status=OwnerWorkStatus.COMPLETED,
+                updated_at=NOW - timedelta(days=2),
+                completed_at=NOW - timedelta(days=2),
+                completion_note="Synthetic historical completion",
+            )
+            crm_service._registry.create_or_replay(
+                historical, idempotency_key=f"completed-history-{index}",
+                session=tx,
+            )
     with client.start_session() as session:
         session.with_transaction(seed_foreign_queue)
     with client.start_session() as session:
@@ -692,6 +711,7 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
             assert all(row["owner_principal_id"] != principal_id for row in tenant_queue)
             assert len(personal_queue) == 1
             assert personal_queue[0]["owner_principal_id"] == principal_id
+            assert personal_queue[0]["title"] == "Live IAM CRM owner follow-up"
         session.with_transaction(read_queues)
 
     for slug in ("operations", "intelligence"):
@@ -770,7 +790,7 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     assert {row["source"] for row in payload["items"]} == {"OPERATIONS", "INTELLIGENCE", "CRM"}
     assert any(row["title"] == "Live IAM CRM owner follow-up" for row in payload["items"])
     assert all(row["title"] != "Foreign principal CRM private task" for row in payload["items"])
-    assert database["owner_commercial_work_items"].count_documents({"tenant_id": tenant_id}) == 262
+    assert database["owner_commercial_work_items"].count_documents({"tenant_id": tenant_id}) == 522
     assert foreign.status_code == 403
     assert foreign.json()["detail"] == "MY_WORK_NO_AUTHORIZED_SOURCE"
     assert denied_foreign_owner_completion.status_code == 404
@@ -1100,7 +1120,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.13.0-P0-CRM-FOREIGN-ACTOR-COMPLETION-DENIAL
+# VERSION: v1.14.0-P0-TERMINAL-HISTORY-QUEUE-EXCLUSION
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
