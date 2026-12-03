@@ -19,7 +19,7 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
 from tools.eos.kernel.db import get_database
 
 router = APIRouter(prefix="/hr/employment-agreements",tags=["Tenant Employment Agreements"])
-VERSION = "v1.0.0-TENANT-SCOPED-AGREEMENT-SOURCE"
+VERSION = "v1.1.0-TENANT-OFFER-NEXT-ACTION"
 _OFFER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$")
 
 
@@ -81,7 +81,15 @@ def _case_projection(*,tenant,offer,candidate,requisition):
         "agreement_executed":False,
         "employee_admitted":False,
         "iam_granted":False,
-        "next_action":"CONNECT_TENANT_AGREEMENT_POLICY_AND_INDEPENDENT_APPROVALS",
+        "next_action":(
+            "SUBMIT_OFFER_FOR_INDEPENDENT_APPROVAL"
+            if offer.status.value=="DRAFT" else
+            "INDEPENDENTLY_DECIDE_OFFER"
+            if offer.status.value=="SUBMITTED" else
+            "VERIFY_TENANT_AGREEMENT_POLICY_AND_SIGNING_SOURCES"
+            if offer.status.value in ("APPROVED","SENT","ACCEPTED") else
+            "RESOLVE_TERMINAL_OFFER_BEFORE_AGREEMENT"
+        ),
     }
 
 
