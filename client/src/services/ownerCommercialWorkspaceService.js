@@ -1,3 +1,32 @@
+
+/**
+ * Create one canonical CRM lead and its first assigned seller follow-up.
+ * The server alone derives tenant, owner and IDs. The caller owns a stable
+ * idempotency key across retries of the exact payload; no local task is made.
+ */
+export async function intakeSalesLeadWithFollowUp(input, idempotencyKey) {
+  if (typeof idempotencyKey !== 'string'
+      || !idempotencyKey.trim() || idempotencyKey.length > 160) {
+    throw new Error('SALES_INTAKE_IDEMPOTENCY_REQUIRED');
+  }
+  const response = await api.post(
+    '/crm/owner-workspace/sales-leads/intake-with-follow-up',
+    input,
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  );
+  const data = response?.data;
+  if (
+    data?.schema !== 'WILSY-SALES-LEAD-ATOMIC-INTAKE/V1'
+    || data.source_verified !== true
+    || typeof data.lead_id !== 'string'
+    || typeof data.work_item_id !== 'string'
+    || typeof data.replayed !== 'boolean'
+  ) {
+    throw new Error('SALES_INTAKE_RECEIPT_INVALID');
+  }
+  return Object.freeze({ ...data });
+}
+
 import api from './api.js';
 
 export async function readOwnerCommercialWorkspace() {
