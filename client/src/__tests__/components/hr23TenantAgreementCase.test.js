@@ -27,6 +27,19 @@ describe('HR23 tenant agreement case in People Offers',()=>{
     expect(desk).toContain('row.employee_admitted!==false');
     expect(desk).toContain('row.iam_granted!==false');
   });
+  it('offers tenant-specific preparation only for approved selected source and reconciles receipt',()=>{
+    expect(desk).toContain("row.offer_status==='APPROVED'");
+    expect(desk).toContain("row.candidate_stage==='SELECTED'");
+    expect(desk).toContain("preparation.status==='ABSENT'");
+    expect(desk).toContain("expected_offer_revision:row.offer_revision");
+    expect(desk).toContain("expected_candidate_revision:row.candidate_revision");
+    expect(desk).toContain("expected_requisition_revision:row.requisition_revision");
+    expect(desk).toContain("'Idempotency-Key':key");
+    expect(desk).toContain("verifiedPreparation(confirmed?.data,tenantId,offer)");
+    expect(desk).toContain('Start governed agreement preparation');
+    expect(desk).toContain('Current HR capacity is not authorized to prepare agreements.');
+    expect(desk).toContain('Legal, Finance, identity and signing remain separate approvals.');
+  });
   it('keeps absent tenant signing authority visibly blocked',()=>{
     expect(desk).toContain('Founder-only signing permission is not transferable');
     expect(desk).toContain('Your active People role is not authorized');
