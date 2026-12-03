@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK
+VERSION: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK reads canonical string entitlement lifecycle without invalid enum .value; no policy relaxation.
+CHANGELOG: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER binds exact source owner CAS to immutable assignment lineage and current recipient admission inside one caller-owned transaction.
+HISTORICAL CHANGELOG: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK reads canonical string entitlement lifecycle without invalid enum .value; no policy relaxation.
 HISTORICAL CHANGELOG: v1.2.0-INDEXED-PERSONAL-MODULE-QUEUE exposes indexed creator-owned actionable read after entitlement, distinct from tenant-wide workspace inventory.
 HISTORICAL CHANGELOG: v1.1.0-PRINCIPAL-OWNED-EXECUTION binds module completion to
 the authenticated actor and preserves caller-owned transaction semantics.
@@ -26,6 +27,13 @@ from datetime import datetime
 from hashlib import sha3_256
 from typing import Any
 
+from tools.eos.workspaces.persistence.tenant_module_assignment_registry import (
+    ModuleAssignmentRegistry, ModuleAssignmentConflict,
+)
+from tools.eos.workspaces.service.tenant_module_work_recipient_admission import (
+    require_current_module_recipient,
+)
+from tools.eos.workspaces.domain.tenant_module_work_item import ModuleWorkStatus
 from tools.eos.saas.entitlement.product_catalogue import TenantProductId, get_tenant_product
 from tools.eos.saas.entitlement.tenant_product_entitlement_composer import derive_tenant_product_entitlement_id
 from tools.eos.saas.entitlement.tenant_product_entitlement_registry import (
@@ -51,11 +59,13 @@ class TenantModuleWorkspaceError(RuntimeError):
 class TenantModuleWorkspaceService:
     """Compose one exact product entitlement with its isolated tenant work queue."""
 
-    __slots__ = ("_registry", "_product_id", "_history", "_current")
+    __slots__ = ("_registry", "_product_id", "_history", "_current", "_assignments", "_database")
 
     def __init__(
         self, registry: TenantModuleWorkRegistry, product_id: TenantProductId,
         history_collection: Any, current_collection: Any,
+        assignment_registry: ModuleAssignmentRegistry | None = None,
+        database: Any = None,
     ) -> None:
         if not isinstance(registry, TenantModuleWorkRegistry):
             raise TenantModuleWorkspaceError("MODULE_WORK_REGISTRY_REQUIRED")
@@ -65,6 +75,7 @@ class TenantModuleWorkspaceService:
             raise TenantModuleWorkspaceError("MODULE_WORK_ENTITLEMENT_DEPENDENCIES_REQUIRED")
         self._registry, self._product_id = registry, product_id
         self._history, self._current = history_collection, current_collection
+        self._assignments, self._database = assignment_registry, database
 
     def _require_product(self, tenant_id: str, session: Any):
         try:
@@ -137,6 +148,78 @@ class TenantModuleWorkspaceService:
             session=session,
         )
 
+    def transfer_work_assignment(
+        self, *, tenant_id: str, work_item_id: str,
+        actor_principal_id: str, expected_assignee_principal_id: str | None,
+        recipient_principal_id: str | None, expected_revision: int,
+        idempotency_key: str, reason: str, now: datetime, session: Any,
+    ) -> dict[str, Any]:
+        """Transfer task ownership and append lineage within the SAME transaction.
+
+        The HTTP caller must independently enforce the manager's exact module
+        reassign/revoke IAM. Recipient IAM and workforce source are revalidated
+        here in that transaction. Neither stage grants roles or employment.
+        """
+        self._require_product(tenant_id, session)
+        if self._assignments is None or self._database is None:
+            raise TenantModuleWorkspaceError("MODULE_ASSIGNMENT_SOURCE_NOT_CONFIGURED")
+        module = ("operations" if self._product_id is TenantProductId.OPERATIONS
+                  else "intelligence")
+        owner, source_revision, task = self._registry.source_assignment_state(
+            tenant_id=tenant_id, work_item_id=work_item_id, session=session,
+        )
+        if task.status not in (
+            ModuleWorkStatus.OPEN, ModuleWorkStatus.IN_PROGRESS, ModuleWorkStatus.BLOCKED,
+        ):
+            raise ModuleAssignmentConflict("MODULE_WORK_NOT_ACTIONABLE")
+        expected_source_owner = (
+            task.created_by_principal_id if expected_revision == 0
+            else expected_assignee_principal_id
+        )
+        if recipient_principal_id is not None:
+            require_current_module_recipient(
+                module=module, tenant_id=tenant_id,
+                recipient_principal_id=recipient_principal_id,
+                database=self._database, session=session, observed_at=now,
+            )
+        kwargs = dict(
+            tenant_id=tenant_id, module=module, work_item_id=work_item_id,
+            actor_principal_id=actor_principal_id,
+            expected_assignee_principal_id=expected_assignee_principal_id,
+            recipient_principal_id=recipient_principal_id,
+            expected_revision=expected_revision, idempotency_key=idempotency_key,
+            reason=reason, observed_at=now, session=session,
+        )
+        if (source_revision == expected_revision + 1
+                and owner == recipient_principal_id):
+            replay = self._assignments.transition(**kwargs)
+            if (replay["revision"] != source_revision
+                    or replay["assignee_principal_id"] != owner):
+                raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_SOURCE_MISMATCH")
+            return replay
+        if (source_revision != expected_revision
+                or owner != expected_source_owner):
+            raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_STALE_SOURCE")
+        existing = self._assignments.current(
+            tenant_id=tenant_id, module=module, work_item_id=work_item_id,
+            session=session,
+        )
+        if expected_revision == 0:
+            if existing is not None:
+                raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_SOURCE_MISMATCH")
+        elif (existing is None or existing.get("revision") != source_revision
+              or existing.get("assignee_principal_id") != owner
+              or existing.get("status") != "ACTIVE"):
+            raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_SOURCE_MISMATCH")
+        result = self._assignments.transition(**kwargs)
+        self._registry.transfer_owner(
+            tenant_id=tenant_id, work_item_id=work_item_id,
+            expected_owner_principal_id=expected_source_owner,
+            expected_revision=expected_revision,
+            recipient_principal_id=recipient_principal_id, now=now, session=session,
+        )
+        return result
+
     def complete(
         self, *, tenant_id: str, work_item_id: str, principal_id: str,
         completion_note: str, now: datetime, session: Any,
@@ -151,7 +234,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.2.1-ENTITLEMENT-STATE-TYPED-READBACK
+# VERSION: v1.3.0-P0-TENANT-MODULE-ASSIGNMENT-COMPOSER
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
