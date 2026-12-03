@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.27.2-HEADQUARTERS-EXECUTABLE-QUICK-ACTIONS
- * CHANGELOG: v4.27.2-HEADQUARTERS-EXECUTABLE-QUICK-ACTIONS adds source-native Sales, POS and Intelligence actions to compact Headquarters shortcuts without inventing module work.
+ * VERSION: v4.28.0-HEADQUARTERS-WORK-INTELLIGENCE
+ * CHANGELOG: v4.28.0-HEADQUARTERS-WORK-INTELLIGENCE adds real source-owned work distribution and overdue actionable handoff to reporting rail while preserving unavailable company reporting truth.
+ * HISTORICAL CHANGELOG: v4.27.2-HEADQUARTERS-EXECUTABLE-QUICK-ACTIONS adds source-native Sales, POS and Intelligence actions to compact Headquarters shortcuts without inventing module work.
  * HISTORICAL CHANGELOG: v4.27.1-HEADQUARTERS-OPERATING-SURFACES exposes POS and Intelligence as visible governed modules and keeps every pending department distinguishable from authorized source work.
  * HISTORICAL CHANGELOG: v4.27.0-HEADQUARTERS-EOS-SOURCE-WORKSPACES mounts independently authorized Sales, POS and Intelligence source applications, preserves refresh-safe URL sections, and projects real source-work coverage without invented company performance.
  * HISTORICAL CHANGELOG: v4.26.2-FOUNDER-LIVE-HEADCOUNT-KPI replaces the static Founder request card with an exact-tenant, capacity-verified full-register EOS summary, fail-closed loading/error, and contextual review/history navigation.
@@ -1313,9 +1314,15 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     
                   </section>
                   <section className="hq-panel hq-reports" aria-labelledby="hq-reports-title">
-                    <div className="hq-panel-heading"><h2 id="hq-reports-title">Reports & analytics</h2></div>
-                    <p className="hq-unavailable-title">Reporting source unavailable</p>
-                    <p className="hq-muted">No authenticated tenant-scoped company reporting source is connected. Report counts and business trends are not inferred.</p>
+                    <div className="hq-panel-heading"><h2 id="hq-reports-title">Workforce execution</h2><button type="button" onClick={() => openMyWork()}>Open My Work <ArrowUpRight size={12}/></button></div>
+                    {currentSnapshot && !myWorkLoading && !myWorkError ? (
+                      <div aria-label="Current verified work summary" data-source-state="VERIFIED">
+                        <div className="hq-glance-row"><CheckCircle2 size={16}/><span>Assigned active actions</span><strong>{currentSnapshot.summary.active_count}</strong></div>
+                        <div className="hq-glance-row"><Clock3 size={16}/><span>Overdue actions</span><strong>{currentSnapshot.items.filter((item) => item.is_overdue === true).length}</strong></div>
+                        <button type="button" className="hq-workload-source-link" onClick={() => openMyWork()}>Review actionable source work <ArrowUpRight size={12}/></button>
+                      </div>
+                    ) : <p className="hq-muted" role="status">Current-session EOS work evidence {myWorkLoading ? 'is being verified' : 'is unavailable'}. No values are inferred.</p>}
+                    <p className="hq-muted">Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.</p>
                   </section>
                 </div>
                   <section className="hq-panel hq-release-panel" aria-labelledby="hq-release-title">
