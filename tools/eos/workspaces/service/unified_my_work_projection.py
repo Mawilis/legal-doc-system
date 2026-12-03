@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY
-CHANGELOG: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY enforces strict tenant preparation work ID, exact actor, source revision and pending status before My Work projects a task.
+VERSION: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY
+CHANGELOG: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY rejects any CRM queue row whose source-owned principal differs from the authenticated My Work user, as a second independent boundary after source filtering; source IAM and CRM operations remain unchanged.
+HISTORICAL CHANGELOG: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY enforces strict tenant preparation work ID, exact actor, source revision and pending status before My Work projects a task.
 HISTORICAL CHANGELOG: v1.15.0-P0-MODULE-OWNER-CUSTODY rejects Operations/Intelligence
          work without exact independently projected creator and owner principal.
 HISTORICAL CHANGELOG: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY validates
@@ -62,7 +63,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY"
+VERSION = "v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
@@ -211,6 +212,8 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("HR_FINANCE_SOURCE_IDENTITY_INVALID")
+            if source == "CRM" and raw.get("owner_principal_id") != principal_id:
+                raise UnifiedMyWorkProjectionError("MY_WORK_CRM_PRINCIPAL_OWNERSHIP_REQUIRED")
             if source in {"OPERATIONS", "INTELLIGENCE"} and (
                 raw.get("owner_principal_id") != principal_id
                 or raw.get("created_by_principal_id") != principal_id
@@ -417,7 +420,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY
+# VERSION: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
