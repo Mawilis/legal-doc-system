@@ -1,8 +1,24 @@
-"""Tenant-scoped employment agreement source desk for all authorized HR users.
-
-Unlike the Founder FEI specialization, the canonical hiring case is keyed by
-authenticated tenant + offer + candidate + approved requisition. Read only:
-no browser-provided tenant or role, no signature or employee admission claim.
+"""TITLE: WILSY OS Tenant-Scoped Employment Agreement Preparation API
+VERSION: v1.2.0-TENANT-GOVERNED-PREPARATION
+AUTHORITY: EOS independently authenticated customer HR and platform employer IAM.
+EPITOME: Read an approved requisition, candidate and offer under exact tenant and
+allow authorized makers to record an audited, idempotent agreement preparation.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/tenant_employment_agreement_router.py
+COLLABORATION / OWNERSHIP: Hiring Lifecycle registry, Headcount registry,
+People Offers workspace, tenant Legal/Finance/identity sources and HR23 tests.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.2.0-TENANT-GOVERNED-PREPARATION adds tenant-safe audited preparation
+with maker IAM, exact snapshot sources, idempotent replay and strict no-signature
+or employee-admission projection.
+COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA for consuming client.
+SECURITY / PRIVACY POSTURE: Return source reference metadata without salary,
+candidate profile, contract bytes, signing credentials or identity documents.
+TENANT BOUNDARY: Resolve exact tenant and actor exclusively from three independently
+authorized session contexts; never accept browser-provided tenant identity.
+AUTHORITY BOUNDARY: Preparation is not independent approval, contract issuance,
+employee acceptance, execution, employment admission or an IAM grant.
+FINANCIAL AUTHORITY BOUNDARY: Read-only financial references; Kennel EOS alone
+controls financial execution.
 """
 from __future__ import annotations
 
@@ -299,3 +315,12 @@ def read_agreement_preparation(
             "tenant_id":tenant,"record":hiring._transaction(read,read_only=True)}
 
 __all__=["VERSION","router"]
+
+
+# ARTIFACT: tools/eos/api/tenant_employment_agreement_router.py
+# VERSION: v1.2.0-TENANT-GOVERNED-PREPARATION
+# AUTHORITY BOUNDARY: Exact-tenant HR source admission and preparation only.
+# TENANT POSTURE: No foreign tenant or cross-principal source read/write.
+# FAIL-CLOSED POSTURE: Missing approval, stale sources or audit mismatches denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
