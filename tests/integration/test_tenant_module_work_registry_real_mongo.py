@@ -106,5 +106,6 @@ def test_real_mongo_divergent_replay_and_terminal_completion_fail_closed(registr
         with pytest.raises(ModuleWorkRegistryConflict):
             session.with_transaction(lambda active: store.complete(
                 tenant_id=TENANT, work_item_id=item.work_item_id,
+                principal_id="principal-owner",
                 completion_note="Contradictory completion", now=NOW, session=active,
             ))
