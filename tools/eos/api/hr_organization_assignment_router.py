@@ -6,7 +6,7 @@ EPITOME: Establish exact-tenant, effective-dated employee→position→departmen
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_organization_assignment_router.py
 COLLABORATION / OWNERSHIP: HR employee relation and organization IAM; canonical
          legacy employee employment.department remains separate and unmodified.
-CERTIFICATION / UPDATE DATE: 2026-11-28
+CERTIFICATION / UPDATE DATE: 2026-12-03
 CHANGELOG: v1.2.0-P0-GOVERNED-ASSIGNMENT-RELEASE adds dual-IAM revision-checked position-edge release, immutable release history, and position capacity reconciliation without IAM revocation.
 HISTORICAL CHANGELOG: v1.1.0-M03-HR03-ASSIGNMENT-VERSIONS-AND-PLANNING adds immutable assignment history, capacity-safe serializable position occupancy and paginated graph-only utilization; legacy employee records remain source-owned and unchanged.
 CHANGELOG: v1.0.0 creates source-owned HR graph assignment registry and commands.
