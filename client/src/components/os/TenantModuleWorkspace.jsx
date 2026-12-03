@@ -1,11 +1,12 @@
 /** WILSY OS / TENANT MODULE PRODUCTIVE WORKSPACE
- * VERSION: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION
+ * VERSION: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE
  * AUTHORITY: Exact EOS work source and separately authorized assignment commands.
  * EPITOME: Compact task-level assign, reassign, revoke and restoration using source-verified workers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/TenantModuleWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Tenant module worker picker and My Work readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION requires independent completion evidence and source queue removal before reporting task done.
+ * CHANGELOG: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE blocks stale same-tenant cross-module fetch responses and assignment/complete callbacks; no wrong module queue shown.
+ * HISTORICAL CHANGELOG: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION requires independent completion evidence and source queue removal before reporting task done.
  * HISTORICAL CHANGELOG: v1.0.0-P0-ADMITTED-WORKER-EXECUTION-UI adds task-level assignments with exact source readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No fabricated name, authority or successful assignment.
@@ -61,6 +62,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
   const { activeTenant } = useTenants() || {};
   const titleInputRef = useRef(null);
   const activeTenantId = activeTenant?.tenantId || activeTenant?._id || user?.tenantId || '';
+  const requestScope = moduleId + ':' + activeTenantId;
   const pendingCreateRef = useRef(null);
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -78,26 +80,29 @@ export default function TenantModuleWorkspace({ moduleId }) {
   const [reason, setReason] = useState('');
   const [recipientLoading, setRecipientLoading] = useState(false);
   const pendingAssignmentRef = useRef(null);
-  const activeScopeRef = useRef(activeTenantId);
-  activeScopeRef.current = activeTenantId;
+  const activeScopeRef = useRef(requestScope);
+  activeScopeRef.current = requestScope;
 
   const refresh = useCallback(async () => {
+    const requestedScope = requestScope;
     setLoading(true);
     try {
       if (!activeTenantId) throw new Error('AUTHENTICATED_TENANT_UNAVAILABLE');
       const next = await readTenantModuleWorkspace(moduleId, activeTenantId);
+      if (activeScopeRef.current !== requestedScope) return false;
       setSnapshot(next);
       setError('');
       setActionMessage('Workspace refreshed from current EOS records.');
       return true;
     } catch (failure) {
+      if (activeScopeRef.current !== requestedScope) return false;
       setSnapshot(null);
       setError(failureMessage(failure));
       return false;
     } finally {
-      setLoading(false);
+      if (activeScopeRef.current === requestedScope) setLoading(false);
     }
-  }, [moduleId, activeTenantId]);
+  }, [moduleId, activeTenantId, requestScope]);
 
   useEffect(() => {
     setSnapshot(null);
@@ -114,10 +119,11 @@ export default function TenantModuleWorkspace({ moduleId }) {
 
   const loadRecipients = async (after = null) => {
     const tenant = activeTenantId;
+    const scope = requestScope;
     setRecipientLoading(true);
     try {
       const listing = await readTenantModuleEligibleRecipients(moduleId, tenant, after);
-      if (activeScopeRef.current !== tenant) return;
+      if (activeScopeRef.current !== scope) return;
       setRecipients(previous => after
         ? [...previous, ...listing.items.filter(row =>
           !previous.some(candidate => candidate.principal_id === row.principal_id))]
@@ -125,12 +131,12 @@ export default function TenantModuleWorkspace({ moduleId }) {
       setRecipientsCursor(listing.next_cursor);
       setError('');
     } catch (failure) {
-      if (activeScopeRef.current === tenant) {
+      if (activeScopeRef.current === scope) {
         setError(failureMessage(failure)
           + ' Worker assignment is unavailable; no unverified identities are selectable.');
       }
     } finally {
-      if (activeScopeRef.current === tenant) setRecipientLoading(false);
+      if (activeScopeRef.current === scope) setRecipientLoading(false);
     }
   };
 
@@ -157,6 +163,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
     event.preventDefault();
     if (saving || !visibleSnapshot) return;
     const tenant = activeTenantId;
+    const scope = requestScope;
     const recipient = action === 'revoke' ? null : recipientId;
     if (action !== 'revoke' && !recipients.some(row =>
       row.principal_id === recipient && row.admission === 'CURRENT')) {
@@ -192,7 +199,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
         pendingAssignmentRef.current.key,
       );
       const current = await readTenantModuleWorkspace(moduleId, tenant);
-      if (activeScopeRef.current !== tenant) return;
+      if (activeScopeRef.current !== scope) return;
       const source = current.items.find(row => row.work_item_id === item.work_item_id);
       if (!source
         || source.assignment_revision !== item.assignment_revision + 1
@@ -208,16 +215,17 @@ export default function TenantModuleWorkspace({ moduleId }) {
         ? 'EOS confirms the assignment was revoked. The task remains open for governed reassignment.'
         : 'EOS confirms the current worker and assignment revision. The new worker can see the task in My Work.');
     } catch (failure) {
-      if (activeScopeRef.current === tenant) {
+      if (activeScopeRef.current === scope) {
         setError(failure?.message?.startsWith('MODULE_') ? failure.message
           : failureMessage(failure));
       }
     } finally {
-      if (activeScopeRef.current === tenant) setSaving(false);
+      if (activeScopeRef.current === scope) setSaving(false);
     }
   };
 
-  const visibleSnapshot = snapshot?.tenantId === activeTenantId ? snapshot : null;
+  const visibleSnapshot = snapshot?.tenantId === activeTenantId
+    && snapshot?.productId === moduleId ? snapshot : null;
   const items = visibleSnapshot?.items || [];
   const counts = useMemo(() => ({
     open: items.length,
@@ -262,6 +270,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
 
   const complete = async item => {
     const tenant = activeTenantId;
+    const scope = requestScope;
     setSaving(true);
     setError('');
     setActionMessage('');
@@ -269,24 +278,24 @@ export default function TenantModuleWorkspace({ moduleId }) {
       const receipt = await completeTenantModuleWorkItem(
         moduleId, item.work_item_id, config.completionNote,
       );
-      if (activeScopeRef.current !== tenant) return;
+      if (activeScopeRef.current !== scope) return;
       if (receipt?.evidence_verified !== true) {
         throw new Error('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
       }
       const next = await readTenantModuleWorkspace(moduleId, tenant);
-      if (activeScopeRef.current !== tenant) return;
+      if (activeScopeRef.current !== scope) return;
       if (next.items.some(record => record.work_item_id === item.work_item_id)) {
         throw new Error('MODULE_COMPLETION_STILL_ACTIONABLE');
       }
       setSnapshot(next);
       setActionMessage('EOS independently verified the completion audit and removal from the active queue.');
     } catch (failure) {
-      if (activeScopeRef.current === tenant) {
+      if (activeScopeRef.current === scope) {
         setError(failure?.message?.startsWith('MODULE_') ? failure.message
           : failureMessage(failure));
       }
     } finally {
-      if (activeScopeRef.current === tenant) setSaving(false);
+      if (activeScopeRef.current === scope) setSaving(false);
     }
   };
 
@@ -463,7 +472,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
 }
 
 // ARTIFACT: client/src/components/os/TenantModuleWorkspace.jsx
-// VERSION: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION
+// VERSION: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE
 // AUTHORITY BOUNDARY: EOS admission and CAS remain independently required.
 // TENANT POSTURE: Exact authenticated tenant and task owner.
 // FAIL-CLOSED POSTURE: Missing receipt/current readback never claims successful change.
