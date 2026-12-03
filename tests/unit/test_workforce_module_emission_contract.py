@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Thirteen Workforce Surface Source-Emission Certificate
-VERSION: v1.3.0-P0-REAL-WORK-COMPLETION-STATE-REQUIRED
+VERSION: v1.4.0-P0-CURRENT-EVIDENCE-SEVEN-GATES
 AUTHORITY: Synthetic contract adversarial tests, never real tenant acceptance.
 EPITOME: All §2 surfaces require domain emission, canonical EOS work, owner,
          authoritative completion and all seven independently read gates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_workforce_module_emission_contract.py
 COLLABORATION / OWNERSHIP: Universal My Work and source module emitters.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.0-P0-REAL-WORK-COMPLETION-STATE-REQUIRED rejects sources that display status rather than attest actual domain emission, owner assignment and WORK_COMPLETED transition.
+CHANGELOG: v1.4.0-P0-CURRENT-EVIDENCE-SEVEN-GATES verifies every gate occurs after completion and source revision never regresses, preserving all 13 surfaces.
+HISTORICAL CHANGELOG: v1.3.0-P0-REAL-WORK-COMPLETION-STATE-REQUIRED rejects sources that display status rather than attest actual domain emission, owner assignment and WORK_COMPLETED transition.
 HISTORICAL CHANGELOG: v1.2.0-P0-THIRTEEN-MODULE-EVIDENCE-ADVERSARIAL validates all thirteen surface contracts and the exact four mandatory source edges with explicit coverage axes; synthetic tests are not real-tenant certificates.
 HISTORICAL CHANGELOG: v1.1.0-P0-FOUR-AXIS-SOURCE-EVIDENCE-CERT denies cross-module source relabeling and independently mismatched role, authority and business-model claims.
 HISTORICAL CHANGELOG: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT prevents
@@ -208,6 +209,37 @@ def test_gate_role_or_business_model_drift_denies_even_if_emission_matches():
         certify_workforce_emission(**data)
 
 
+def test_completion_cannot_be_certified_by_earlier_independent_gate_readback():
+    data = proof()
+    data["gates"]["PERSISTED_OUTCOME_AUDIT"]["verified_at"] = NOW + timedelta(minutes=2)
+    with pytest.raises(WorkforceEmissionError, match="WORKFORCE_GATE_UNVERIFIED"):
+        certify_workforce_emission(**data)
+
+
+@pytest.mark.parametrize("gate", list(GATES))
+def test_each_of_seven_gates_requires_post_completion_readback(gate):
+    data = proof()
+    data["gates"][gate]["verified_at"] = NOW - timedelta(seconds=1)
+    with pytest.raises(WorkforceEmissionError, match="WORKFORCE_GATE_UNVERIFIED"):
+        certify_workforce_emission(**data)
+
+
+def test_source_revisions_never_regress_between_emission_and_completion():
+    data = proof()
+    data["evidence"]["DOMAIN_EMISSION_EVENT"]["source_revision"] = 5
+    data["evidence"]["CANONICAL_WORK_ITEM"]["source_revision"] = 4
+    with pytest.raises(WorkforceEmissionError, match="WORKFORCE_EVENT_LINEAGE_INVALID"):
+        certify_workforce_emission(**data)
+
+
+def test_monotonically_advanced_source_revision_can_pass_without_fake_gates():
+    data = proof()
+    for revision, kind in enumerate(REQUIRED_LINKS, 1):
+        data["evidence"][kind]["source_revision"] = revision
+    cert = certify_workforce_emission(**data)
+    assert cert.completion_event_id == "evidence-3"
+
+
 def test_generic_global_claims_do_not_certify_module_or_role():
     for scope in ("ALL", "ANY", "GLOBAL", "PRODUCTION_READY"):
         data = proof()
@@ -218,7 +250,7 @@ def test_generic_global_claims_do_not_certify_module_or_role():
 
 
 # ARTIFACT: tests/unit/test_workforce_module_emission_contract.py
-# VERSION: v1.3.0-P0-REAL-WORK-COMPLETION-STATE-REQUIRED
+# VERSION: v1.4.0-P0-CURRENT-EVIDENCE-SEVEN-GATES
 # AUTHORITY BOUNDARY: Synthetic adversarial checks only; no live signoff.
 # TENANT POSTURE: Strict exact source tenant/work/worker.
 # FAIL-CLOSED POSTURE: No source event, completion or gate => no certificate.
