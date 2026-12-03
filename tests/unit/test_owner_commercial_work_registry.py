@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Work Registry Regression Certificate
-VERSION: v1.6.1-P0-MONGO-IN-FAITHFUL-QUERY-CERT
+VERSION: v1.9.0-P0-SOURCE-FILTERED-PERSONAL-QUEUE-CERT
 AUTHORITY: WILSY OS source-owned CRM persistence certification.
 EPITOME: Verify exact-tenant create/replay, completion compare-and-set,
          persisted readback and absence of foreign-tenant disclosure.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: CRM work item domain and registry; Python EOS
          owner workspace service and authenticated API.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.6.1-P0-MONGO-IN-FAITHFUL-QUERY-CERT implements Mongo $in semantics in the existing isolated query test double so recipient queue migration is checked against the real indexed status filter, rather than erroneously reporting an empty personal queue.
+CHANGELOG: v1.9.0-P0-SOURCE-FILTERED-PERSONAL-QUEUE-CERT certifies five non-TTL source indexes and prevents unrelated CRM work from starving bounded Sales personal queue.
+HISTORICAL CHANGELOG: v1.6.1-P0-MONGO-IN-FAITHFUL-QUERY-CERT implements Mongo $in semantics in the existing isolated query test double so recipient queue migration is checked against the real indexed status filter, rather than erroneously reporting an empty personal queue.
 HISTORICAL CHANGELOG: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT certifies exact tenant, actor, revision, recipient and reason in transactional REASSIGN audit, source owner readback, replay, wrong-tenant denial and concurrent or altered command rejection.
 HISTORICAL CHANGELOG: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT verifies source-owned completion records one immutable actor/time/before/after event, exact replay, divergent command denial, no event on non-owner, and no unaudited completion when event custody is unavailable.
 HISTORICAL CHANGELOG: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT certifies that the per-owner index includes source status before due sorting, allowing terminal and draft records to be removed before the bounded active queue while retaining the source-only audit history.
@@ -136,6 +137,25 @@ def test_get_and_list_are_exact_tenant_scoped():
     assert registry.list_for_tenant(tenant_id="OTHER-TENANT", session=object()) == ()
 
 
+def test_owner_source_filter_runs_before_queue_limit_and_cannot_starve_sales():
+    registry = OwnerCommercialWorkRegistry(Collection())
+    for index in range(5):
+        unrelated = replace(
+            make_item(), source_type="CRM_ACTIVITY", source_id=f"activity-{index}",
+        )
+        registry.create_or_replay(
+            unrelated, idempotency_key=f"other-{index}", session=object(),
+        )
+    sale = replace(make_item(), source_type="CRM_LEAD", source_id="lead-a")
+    registry.create_or_replay(sale, idempotency_key="sales-1", session=object())
+    personal = registry.daily_queue_for_owner(
+        tenant_id=TENANT, owner_principal_id="principal-1", now=NOW,
+        session=object(), source_type="CRM_LEAD", limit=1,
+    )
+    assert [row["work_item_id"] for row in personal] == [sale.work_item_id]
+    assert personal[0]["source_type"] == "CRM_LEAD"
+
+
 def test_daily_queue_projection_is_tenant_scoped():
     registry = OwnerCommercialWorkRegistry(Collection())
     item = make_item()
@@ -148,7 +168,7 @@ def test_daily_queue_projection_is_tenant_scoped():
 def test_index_set_is_tenant_first_and_has_no_ttl():
     collection = Collection()
     ensure_indexes(collection)
-    assert len(collection.indexes) == 4
+    assert len(collection.indexes) == 5
     assert all(keys[0][0] == "tenant_id" for keys, _ in collection.indexes)
     assert any(
         [field for field, _direction in keys] == [
@@ -157,6 +177,11 @@ def test_index_set_is_tenant_first_and_has_no_ttl():
         for keys, kwargs in collection.indexes
     )
     assert all(kwargs.get("expireAfterSeconds") is None for _, kwargs in collection.indexes)
+    assert any(
+        [key for key, _ in keys][:3] ==
+        ["tenant_id", "owner_principal_id", "source_type"]
+        for keys, _ in collection.indexes
+    )
 
 
 def test_manager_reassigns_existing_active_crm_work_with_immutable_audit():
@@ -551,7 +576,7 @@ def test_direct_saved_draft_creation_never_enters_active_queue_or_completes():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_registry.py
-# VERSION: v1.6.1-P0-MONGO-IN-FAITHFUL-QUERY-CERT
+# VERSION: v1.9.0-P0-SOURCE-FILTERED-PERSONAL-QUEUE-CERT
 # AUTHORITY BOUNDARY: Synthetic registry evidence only; no IAM grants.
 # TENANT POSTURE: Exact tenant, no cross-tenant existence disclosure.
 # FAIL-CLOSED POSTURE: Foreign records are indistinguishable from absent.
