@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Sales Lead-to-My Work Real Mongo Acceptance
-VERSION: v1.1.0-P0-INDEPENDENT-SALES-COMPLETION-MONGO
+VERSION: v1.2.0-P0-INDEXED-SELLER-SOURCE-PRIVACY-MONGO
 AUTHORITY: Disposable Mongo replica set and exact existing source CRM registries.
 EPITOME: Persist canonical lead, atomically emit owner follow-up, independently
          read personal queue, complete with source audit, reject foreign owner.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: CRM LeadRegistry, OwnerCommercialWorkRegistry,
          SalesLeadFollowUpEmitter and unified My Work source.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-INDEPENDENT-SALES-COMPLETION-MONGO reads back exact persisted source completion after CRM transaction and verifies no parallel Sales task.
+CHANGELOG: v1.2.0-P0-INDEXED-SELLER-SOURCE-PRIVACY-MONGO verifies exact owner-indexed lead discovery before emission and foreign principal receives empty own lead list.
+HISTORICAL CHANGELOG: v1.1.0-P0-INDEPENDENT-SALES-COMPLETION-MONGO reads back exact persisted source completion after CRM transaction and verifies no parallel Sales task.
 HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-SOURCE-EMISSION-MONGO proves real source
            emission, replay, owner personal queue and source completion custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -107,6 +108,20 @@ def test_source_lead_event_emits_personal_work_then_completes_with_audit():
             session.with_transaction(lambda tx: leads.create_or_replay(
                 lead, idempotency_key="synthetic-lead-event-01", session=tx,
             ))
+            owned = session.with_transaction(
+                lambda tx: leads.list_actionable_for_owner(
+                    tenant_id=tenant, owner_principal_id="sales-worker-a",
+                    session=tx,
+                )
+            )
+            foreign = session.with_transaction(
+                lambda tx: leads.list_actionable_for_owner(
+                    tenant_id=tenant, owner_principal_id="other-worker",
+                    session=tx,
+                )
+            )
+            assert [row.lead_id for row in owned] == [lead.lead_id]
+            assert foreign == ()
             with pytest.raises(SalesLeadWorkEmissionDenied,
                                match="SALES_LEAD_NOT_CURRENT_OWNER"):
                 session.with_transaction(lambda tx: emit_sales_lead_follow_up(
@@ -173,7 +188,7 @@ def test_source_lead_event_emits_personal_work_then_completes_with_audit():
 
 
 # ARTIFACT: tests/integration/test_sales_lead_follow_up_real_mongo.py
-# VERSION: v1.1.0-P0-INDEPENDENT-SALES-COMPLETION-MONGO
+# VERSION: v1.2.0-P0-INDEXED-SELLER-SOURCE-PRIVACY-MONGO
 # AUTHORITY BOUNDARY: Synthetic source certificate only, not live sales session.
 # TENANT POSTURE: Exact tenant+worker+lead and source work ledger.
 # FAIL-CLOSED POSTURE: Unauthorized actor cannot materialize follow-up.
