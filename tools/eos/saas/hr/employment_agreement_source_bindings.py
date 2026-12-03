@@ -30,7 +30,7 @@ import json,re
 from tools.eos.api.founder_employment_legal_template_router import _TOKENS
 from tools.eos.saas.hr.employment_agreement_pdf_composer import compose_unexecuted_draft
 
-VERSION="v1.1.0-HR23-APPROVED-LEGAL-PDF-SOURCE-MERGE"
+VERSION="v1.2.0-HR23-APPROVED-POSITION-INDEPENDENCE"
 _DIGEST=re.compile(r"^[a-f0-9]{128}$")
 _FEI=re.compile(r"^FEI-[A-F0-9]{32}$")
 _FAG=re.compile(r"^FAG-[A-F0-9]{32}$")
@@ -124,7 +124,7 @@ def build_governed_agreement_bindings(
         or position.get("kind")!="POSITION"
         or position.get("status")!="APPROVED"
         or position.get("revision")!=instruction.get("position_revision")
-        or position.get("name")!="Senior Architect"):
+        or not _text(position.get("name"),limit=160)):
         _deny("HR23_CONTRACT_BINDING_APPROVED_POSITION_CHANGED")
     if (employer.get("tenant_id")!=tenant_id
         or employer.get("status")!="VERIFIED"
