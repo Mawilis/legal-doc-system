@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT
+ * VERSION: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -323,7 +323,7 @@ const compareItems = (left, right, sortMode) => {
  * @transaction Mongo transaction/session ownership remains inside EOS source services.
  */
 export default function MyWorkWorkspace(props = {}) {
-  const { focusWorkItem: handoffFocusWorkItem = null } = props;
+  const { focusWorkItem: handoffFocusWorkItem = null, initialSource = 'ALL' } = props;
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useContext(AuthContext);
@@ -365,7 +365,8 @@ export default function MyWorkWorkspace(props = {}) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [errorStatus, setErrorStatus] = useState(null);
-  const [sourceFilter, setSourceFilter] = useState('ALL');
+  // A trusted Headquarters prop selects presentation only; it never changes EOS IAM.
+  const [sourceFilter, setSourceFilter] = useState(() => initialSource === 'CRM' ? 'CRM' : 'ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [audienceFilter, setAudienceFilter] = useState('ALL');
   const [dependencyFilter, setDependencyFilter] = useState('ALL');
@@ -2073,7 +2074,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT
+ * VERSION: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
