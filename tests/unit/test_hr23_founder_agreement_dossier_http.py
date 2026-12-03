@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
-VERSION: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT
+VERSION: v1.5.0-HR23-FUNDING-CASE-PARITY-CERT
 AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
 EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
 COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT verifies cancelled Founder instruction removes only its own Finance review task without suppressing other source work.\nHISTORICAL CHANGELOG: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT proves audit-backed Finance My Work task appears before review, disappears after source-certified review and is rejected for tampering.\nHISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+CHANGELOG: v1.5.0-HR23-FUNDING-CASE-PARITY-CERT verifies Founder funding source readback, protected draft amendment lock and reference truth without granting Finance writes.\nHISTORICAL CHANGELOG: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT verifies cancelled Founder instruction removes only its own Finance review task without suppressing other source work.\nHISTORICAL CHANGELOG: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT proves audit-backed Finance My Work task appears before review, disappears after source-certified review and is rejected for tampering.\nHISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
 source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
@@ -95,6 +95,7 @@ def harness(monkeypatch, *, tenant=TENANT, role="tenant_owner", actor=ACTOR):
     }])
     monkeypatch.setattr(agreement, "_sources", lambda: (object(), dossiers, events))
     monkeypatch.setattr(agreement, "_run", lambda client, fn: fn("TEST_TRANSACTION"))
+    monkeypatch.setattr(agreement, "_funding_state", lambda row, session: False)
     monkeypatch.setattr(agreement, "_require_canonical_founder_designation",
                         lambda **kwargs: None)
     monkeypatch.setattr(instruction, "_sources", lambda: (
@@ -449,8 +450,32 @@ def test_cancelled_founder_instruction_omits_finance_review_without_false_comple
     assert dossiers.rows[0].get("finance_review") is None
 
 
+
+def test_funded_agreement_refuses_source_draft_amendment(monkeypatch):
+    client, dossiers, events, _, _ = harness(monkeypatch)
+    created = client.post("/api/hr/founder/employment-agreements/drafts",
+        json=draft(), headers={"Idempotency-Key": "synthetic-agreement-funded-001"})
+    assert created.status_code == 201, created.text
+    dossier_id = created.json()["record"]["dossier_id"]
+    monkeypatch.setattr(agreement, "_funding_state", lambda row, session: True)
+    read = client.get("/api/hr/founder/employment-agreements/drafts/" + dossier_id)
+    assert read.status_code == 200, read.text
+    assert read.json()["record"]["finance_reserved"] is True
+    url = "/api/hr/founder/employment-agreements/drafts/" + dossier_id
+    changed = client.put(url, json={
+        "expected_revision": 1, "expected_instruction_revision": 1,
+        "particulars": {**particulars(), "workplace": "Pretoria, South Africa"},
+        "founder_acknowledged": True,
+        "reason": "A reserved contract cannot be altered without independent Finance reconciliation and release.",
+    })
+    assert changed.status_code == 409
+    assert changed.json()["detail"] == "HR23_AGREEMENT_DRAFT_LOCKED_BY_FUNDING"
+    assert dossiers.rows[0]["revision"] == 1
+    assert len(events.rows) == 1
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
-# VERSION: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT
+# VERSION: v1.5.0-HR23-FUNDING-CASE-PARITY-CERT
 # AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
 # TENANT POSTURE: Explicit exact test-only canonical Founder.
 # FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
