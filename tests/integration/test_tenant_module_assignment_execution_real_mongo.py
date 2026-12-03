@@ -1,0 +1,254 @@
+"""TITLE: WILSY OS Operations Module Assignment Execution Real Mongo Certificate
+VERSION: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO
+AUTHORITY: Disposable transaction, IAM and workforce source integration evidence.
+EPITOME: Assign actual work with admitted worker, verify source owner and queue,
+         prohibit unadmitted worker, and deny completion after IAM revocation.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_tenant_module_assignment_execution_real_mongo.py
+COLLABORATION / OWNERSHIP: EOS module source, canonical workforce, product entitlement,
+         assignment lineage and eventual authenticated HTTP certification.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO binds real
+           Mongo workload owner CAS with live workforce/role currentness.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic principals and disposable Mongo database.
+TENANT BOUNDARY: Exact tenant, task, module, actor and worker source.
+AUTHORITY BOUNDARY: Does not substitute for separately tested HTTP manager IAM.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+import pytest
+from pymongo import MongoClient
+
+from tools.eos.api import tenant_module_workspace_router as module_api
+from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
+from tools.eos.auth.principal_authority import PrincipalAuthority
+from tools.eos.auth.principal_status import PrincipalStatus
+from tools.eos.auth.tenant_membership_repository import TenantMembershipRepository
+from tools.eos.auth.tenant_membership import TenantMembershipAuthority, TenantMembershipStatus
+from tools.eos.auth.tenant_business_role_repository import TenantBusinessRoleRepository
+from tools.eos.auth.tenant_business_role import TenantBusinessRoleAuthority, TenantBusinessRoleStatus
+from tools.eos.auth.role_assignment_repository import RoleAssignmentRepository
+from tools.eos.auth.role_assignment import RoleAssignmentAuthority, RoleAssignmentStatus
+from tools.eos.saas.entitlement.product_catalogue import TenantProductId
+from tools.eos.saas.entitlement.tenant_product_entitlement_composer import (
+    derive_tenant_product_entitlement_id,
+)
+from tools.eos.saas.entitlement import tenant_product_entitlement_registry as entitlement
+from tools.eos.saas.domain.tenant_product_entitlement import (
+    TenantProductEntitlementState, create_tenant_product_entitlement,
+)
+from tools.eos.workspaces.persistence.tenant_module_work_registry import (
+    ModuleWorkRegistryNotFound, ensure_indexes as ensure_task_indexes,
+)
+from tools.eos.workspaces.persistence.tenant_module_assignment_registry import (
+    ModuleAssignmentConflict, CURRENT_COLLECTION, EVENT_COLLECTION,
+    ensure_indexes as ensure_assignment_indexes,
+)
+from tools.eos.workspaces.service.tenant_module_work_recipient_admission import (
+    ModuleRecipientAdmissionDenied,
+)
+from tools.eos.workspaces.domain.tenant_module_work_item import (
+    ModuleWorkKind, ModuleWorkPriority, ModuleWorkStatus,
+)
+from tools.eos.workforce.domain.workforce_relationship import (
+    WorkforceRelationship, WorkforceRelationshipType,
+    WorkforceRelationshipStatus, WorkforceScopeKind,
+)
+from tools.eos.workforce.registry.workforce_relationship_registry import (
+    ensure_indexes as ensure_relationship_indexes, persist_workforce_relationship,
+)
+
+URI = os.getenv("TEST_VENDOR_MONGO_URI")
+pytestmark = pytest.mark.skipif(not URI, reason="TEST_VENDOR_MONGO_URI is not configured")
+NOW = datetime(2026, 12, 3, 12, tzinfo=timezone.utc)
+TENANT = "WILSYTENANT-P0-MODULE-ASSIGNMENT"
+
+
+def activate(client, database):
+    product = TenantProductId.OPERATIONS
+    entitlement_id = derive_tenant_product_entitlement_id(TENANT, product)
+    proposed = create_tenant_product_entitlement(
+        tenant_id=TENANT, entitlement_id=entitlement_id,
+        product_id=product, source_evidence_reference="module-operating-license",
+        source_evidence_fingerprint="a" * 128,
+    )
+    history = database[entitlement.HISTORY_COLLECTION]
+    current = database[entitlement.CURRENT_COLLECTION]
+    with client.start_session() as session:
+        def write(tx):
+            entitlement.create_or_replay(proposed, history, current, session=tx)
+            entitlement.transition(
+                tenant_id=TENANT, entitlement_id=entitlement_id,
+                target_state=TenantProductEntitlementState.ACTIVE,
+                expected_revision=0, evidence_reference="module-activation",
+                evidence_fingerprint="b" * 128, occurred_at=NOW,
+                history_collection=history, current_collection=current, session=tx,
+            )
+        session.with_transaction(write)
+
+
+def admit_iam(database, principal_id):
+    principal = database["principal_authorities"]
+    member = database["tenant_memberships"]
+    capacity = database["tenant_business_roles"]
+    assigned = database["role_assignments"]
+    PrincipalAuthorityRepository.ensure_indexes(principal)
+    TenantMembershipRepository.ensure_indexes(member)
+    TenantBusinessRoleRepository.ensure_indexes(capacity)
+    RoleAssignmentRepository.ensure_indexes(assigned)
+    PrincipalAuthorityRepository.create(
+        PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0), principal,
+    )
+    TenantMembershipRepository.insert(
+        TenantMembershipAuthority(principal_id, TENANT, TenantMembershipStatus.ACTIVE, 0),
+        member,
+    )
+    TenantBusinessRoleRepository.insert(
+        TenantBusinessRoleAuthority(
+            principal_id, TENANT, "tenant_owner", TenantBusinessRoleStatus.ACTIVE,
+            0, NOW - timedelta(days=1), None,
+        ),
+        capacity,
+    )
+    RoleAssignmentRepository.insert(
+        RoleAssignmentAuthority(
+            principal_id, TENANT, "TENANT_OWNER", RoleAssignmentStatus.ACTIVE, 0,
+        ),
+        assigned,
+    )
+
+
+def admit_worker(client, database, principal_id):
+    records = database["workforce_relationship_history"]
+    ensure_relationship_indexes(records)
+    relation = WorkforceRelationship(
+        relationship_id=f"module-worker-{principal_id}",
+        revision=1, scope_kind=WorkforceScopeKind.TENANT,
+        scope_id=TENANT, principal_id=principal_id,
+        relationship_type=WorkforceRelationshipType.CONTRACTOR,
+        status=WorkforceRelationshipStatus.ACTIVE,
+        effective_from=NOW - timedelta(days=1), effective_until=None,
+        status_effective_at=NOW - timedelta(days=1),
+        reason_reference="synthetic:independent-module-worker-admission",
+        supersedes_fingerprint=None,
+    )
+    with client.start_session() as session:
+        session.with_transaction(
+            lambda tx: persist_workforce_relationship(
+                relation, collection=records, session=tx,
+            )
+        )
+
+
+def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
+    client = MongoClient(URI, serverSelectionTimeoutMS=5000)
+    name = "module_execution_" + uuid4().hex
+    database = client[name]
+    manager, worker = "module-manager", "module-worker"
+    try:
+        activate(client, database)
+        admit_iam(database, manager)
+        admit_iam(database, worker)
+        ensure_task_indexes(database[module_api._PRODUCTS["operations"][2]])
+        ensure_assignment_indexes(database[CURRENT_COLLECTION], database[EVENT_COLLECTION])
+        service = module_api._service(
+            database, TenantProductId.OPERATIONS,
+            module_api._PRODUCTS["operations"][2],
+        )
+        with client.start_session() as session:
+            created = session.with_transaction(lambda tx: service.create(
+                tenant_id=TENANT, principal_id=manager,
+                title="Verify daily client operations", description="Evidence-backed task",
+                kind=ModuleWorkKind.TASK, priority=ModuleWorkPriority.HIGH,
+                due_at=NOW + timedelta(hours=3), source_type=None, source_id=None,
+                idempotency_key="module-create-1", now=NOW, session=tx,
+            ))
+            assignment = dict(
+                tenant_id=TENANT, work_item_id=created.work_item_id,
+                actor_principal_id=manager, expected_assignee_principal_id=None,
+                recipient_principal_id=worker, expected_revision=0,
+                idempotency_key="module-assign-1",
+                reason="Assign independently admitted Operations worker",
+                now=NOW + timedelta(minutes=1),
+            )
+            with pytest.raises(ModuleRecipientAdmissionDenied):
+                session.with_transaction(
+                    lambda tx: service.transfer_work_assignment(**assignment, session=tx)
+                )
+            assert database[CURRENT_COLLECTION].count_documents({}) == 0
+            assert database[EVENT_COLLECTION].count_documents({}) == 0
+            assert database[module_api._PRODUCTS["operations"][2]].find_one({
+                "tenant_id": TENANT, "work_item_id": created.work_item_id,
+            })["owner_principal_id"] == manager
+
+        admit_worker(client, database, worker)
+        with client.start_session() as session:
+            assigned = session.with_transaction(
+                lambda tx: service.transfer_work_assignment(**assignment, session=tx)
+            )
+            replay = session.with_transaction(
+                lambda tx: service.transfer_work_assignment(**assignment, session=tx)
+            )
+            assert assigned == replay
+            manager_queue = session.with_transaction(
+                lambda tx: service.daily_queue_for_principal(
+                    tenant_id=TENANT, principal_id=manager,
+                    now=NOW + timedelta(minutes=2), session=tx,
+                )
+            )
+            worker_queue = session.with_transaction(
+                lambda tx: service.daily_queue_for_principal(
+                    tenant_id=TENANT, principal_id=worker,
+                    now=NOW + timedelta(minutes=2), session=tx,
+                )
+            )
+            assert manager_queue == ()
+            assert [task["work_item_id"] for task in worker_queue] == [created.work_item_id]
+            assert worker_queue[0]["owner_principal_id"] == worker
+            assert worker_queue[0]["created_by_principal_id"] == manager
+            with pytest.raises(ModuleWorkRegistryNotFound):
+                session.with_transaction(lambda tx: service.complete(
+                    tenant_id=TENANT, work_item_id=created.work_item_id,
+                    principal_id=manager, completion_note="Unauthorized creator completion",
+                    now=NOW + timedelta(minutes=3), session=tx,
+                ))
+            changed = session.with_transaction(lambda tx: service.transfer_work_assignment(
+                tenant_id=TENANT, work_item_id=created.work_item_id,
+                actor_principal_id=manager, expected_assignee_principal_id=worker,
+                recipient_principal_id=None, expected_revision=1,
+                idempotency_key="module-revoke-2",
+                reason="Independently revoke prior worker ownership",
+                now=NOW + timedelta(minutes=4), session=tx,
+            ))
+            assert changed["status"] == "REVOKED"
+            assert service.daily_queue_for_principal(
+                tenant_id=TENANT, principal_id=worker,
+                now=NOW + timedelta(minutes=5), session=tx,
+            ) == ()
+            with pytest.raises(ModuleWorkRegistryNotFound):
+                service.complete(
+                    tenant_id=TENANT, work_item_id=created.work_item_id,
+                    principal_id=worker, completion_note="Revoked",
+                    now=NOW + timedelta(minutes=5), session=tx,
+                )
+        assert database[EVENT_COLLECTION].count_documents({}) == 2
+        assert database[module_api._PRODUCTS["operations"][2]].find_one({
+            "tenant_id": TENANT, "work_item_id": created.work_item_id,
+        })["status"] == ModuleWorkStatus.OPEN.value
+    finally:
+        client.drop_database(name)
+        client.close()
+
+
+# ARTIFACT: tests/integration/test_tenant_module_assignment_execution_real_mongo.py
+# VERSION: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO
+# AUTHORITY BOUNDARY: Real Mongo source and recipient; HTTP manager IAM separate.
+# TENANT POSTURE: Exact tenant, worker and source task.
+# FAIL-CLOSED POSTURE: Absent relation and revoked assignment deny.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
