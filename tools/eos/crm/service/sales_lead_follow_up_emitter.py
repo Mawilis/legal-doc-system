@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead-to-Work Emission Service
-VERSION: v1.0.0-P0-SOURCE-OWNED-SALES-LEAD-FOLLOW-UP
+VERSION: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK
 AUTHORITY: Canonical exact-tenant CRM Lead and CRM source-owned EOS work.
 EPITOME: Materialize a real lead's next seller action in existing CRM My Work,
          with atomic domain-event lineage and durable idempotent readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/service/sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM LeadRegistry and OwnerCommercialWorkspaceService.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-SOURCE-OWNED-SALES-LEAD-FOLLOW-UP adds verified CRM
+CHANGELOG: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK provides independent source Lead event → personal work → completion-state readback without creating tasks on GET.
+HISTORICAL CHANGELOG: v1.0.0-P0-SOURCE-OWNED-SALES-LEAD-FOLLOW-UP adds verified CRM
            Lead-created-to-follow-up emission; no extra task registry created.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Opaque IDs, no contact PII in emitted work/audit.
@@ -34,7 +35,7 @@ from tools.eos.crm.service.owner_commercial_workspace_service import (
     OwnerCommercialWorkspaceService,
 )
 
-VERSION: Final[str] = "v1.0.0-P0-SOURCE-OWNED-SALES-LEAD-FOLLOW-UP"
+VERSION: Final[str] = "v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK"
 COLLECTION: Final[str] = "crm_sales_lead_work_emissions"
 SCHEMA: Final[str] = "WILSY-SALES-LEAD-WORK-EMISSION/V1"
 SOURCE_EVENT: Final[str] = "CRM_LEAD_CREATED"
@@ -57,6 +58,69 @@ def ensure_sales_lead_emission_indexes(collection: Any) -> None:
         [("tenant_id", 1), ("work_item_id", 1)], unique=True,
         name="sales_lead_work_readback",
     )
+
+
+def read_sales_lead_follow_up(
+    *, tenant_id: str, actor_principal_id: str, lead_id: str,
+    lead_registry: CrmLeadRegistry,
+    work_service: OwnerCommercialWorkspaceService,
+    emissions: Any, session: Any,
+) -> dict[str, Any]:
+    """Independent source readback without creating work on read.
+
+    A Lead may change stage after emission. This read preserves the
+    historical source link while refusing a mismatched current task owner.
+    A reassigned task belongs to its actual assignee, never to its creator.
+    """
+    if (
+        not all(
+            isinstance(value, str) and value and value == value.strip()
+            for value in (tenant_id, actor_principal_id, lead_id)
+        ) or session is None
+    ):
+        raise SalesLeadWorkEmissionDenied("SALES_LEAD_EMISSION_SCOPE_INVALID")
+    lead = lead_registry.get(
+        tenant_id=tenant_id, lead_id=lead_id, session=session,
+    )
+    if lead.tenant_id != tenant_id or lead.lead_id != lead_id:
+        raise SalesLeadWorkEmissionDenied("SALES_LEAD_SOURCE_MISMATCH")
+    row = emissions.find_one({
+        "tenant_id": tenant_id, "lead_id": lead_id,
+        "source_event": SOURCE_EVENT,
+    }, session=session)
+    if row is None:
+        raise SalesLeadWorkEmissionDenied("SALES_LEAD_EMISSION_NOT_FOUND")
+    key = sha3_512((
+        tenant_id + "\x00" + SOURCE_EVENT + "\x00" + lead_id
+    ).encode("utf-8")).hexdigest()
+    if (
+        row.get("schema") != SCHEMA
+        or row.get("source_verified") is not True
+        or row.get("work_type") != WORK_TYPE
+        or row.get("source_event_key") != key
+        or row.get("owner_principal_id") != lead.owner_id
+        or not isinstance(row.get("work_item_id"), str)
+    ):
+        raise SalesLeadWorkEmissionDenied("SALES_LEAD_EMISSION_CORRUPT")
+    item = work_service.read_work_item(
+        tenant_id=tenant_id, work_item_id=row["work_item_id"],
+        session=session,
+    )
+    # The GET is scoped to the authenticated *current* task owner.
+    # A former lead owner cannot read another worker's reassigned task.
+    if item.owner_principal_id != actor_principal_id:
+        raise SalesLeadWorkEmissionDenied("SALES_LEAD_WORK_NOT_OWNED")
+    if item.source_type != "CRM_LEAD" or item.source_id != lead_id:
+        raise SalesLeadWorkEmissionDenied("SALES_LEAD_WORK_SOURCE_DIVERGED")
+    return {
+        "schema": SCHEMA, "tenant_id": tenant_id, "lead_id": lead_id,
+        "source_event": SOURCE_EVENT, "source_event_key": key,
+        "work_type": WORK_TYPE, "owner_principal_id": item.owner_principal_id,
+        "work_item_id": item.work_item_id, "work_status": item.status.value,
+        "source_verified": True,
+        "completed_at": item.completed_at,
+        "completion_note_present": bool(item.completion_note),
+    }
 
 
 def emit_sales_lead_follow_up(
@@ -163,9 +227,10 @@ __all__ = [
     "VERSION", "COLLECTION", "SCHEMA", "SOURCE_EVENT", "WORK_TYPE",
     "SalesLeadWorkEmissionDenied", "ensure_sales_lead_emission_indexes",
     "emit_sales_lead_follow_up",
+    "read_sales_lead_follow_up",
 ]
 # ARTIFACT: tools/eos/crm/service/sales_lead_follow_up_emitter.py
-# VERSION: v1.0.0-P0-SOURCE-OWNED-SALES-LEAD-FOLLOW-UP
+# VERSION: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK
 # AUTHORITY BOUNDARY: Exact CRM lead and admitted owner; no autonomous sending.
 # TENANT POSTURE: Strict tenant+owner+lead domain event.
 # FAIL-CLOSED POSTURE: Missing due date/lead/owner/source refuses emission.
