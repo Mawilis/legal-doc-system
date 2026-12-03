@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Source-Owned Daily Work Emission Certification
-VERSION: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT
+VERSION: v1.3.0-P0-SALES-REPLAY-PROVENANCE-NEGATIVE-CERT
 AUTHORITY: Synthetic CRM Lead domain and existing source work service.
 EPITOME: Exact owner and tenant, domain-event provenance, once-only replay,
          persisted work and source completion coordinates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM Lead registry and commercial work service.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT denies status-only completion without source event, verifies exact actor/time/before-after and SHA3-512; tampering fails closed.
+CHANGELOG: v1.3.0-P0-SALES-REPLAY-PROVENANCE-NEGATIVE-CERT covers five altered persisted emission source fields and insists no duplicate task is created.
+HISTORICAL CHANGELOG: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT denies status-only completion without source event, verifies exact actor/time/before-after and SHA3-512; tampering fails closed.
 HISTORICAL CHANGELOG: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT verifies post-refresh completed work readback, no work on GET and revoked/former owner privacy after reassignment.
 HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-TO-MY-WORK-UNIT proves no fabricated lead,
            duplicate, incorrect owner, or unscheduled seller task.
@@ -142,6 +143,25 @@ def test_replay_detects_source_work_owner_or_coordinate_divergence():
                        match="SALES_LEAD_WORK_SOURCE_DIVERGED"):
         emit(leads, work, emissions)
     assert len(work.created) == 1
+
+
+
+@pytest.mark.parametrize("field,invalid", [
+    ("schema", "WRONG-SCHEMA"),
+    ("source_verified", False),
+    ("source_event", "CRM_LEAD_UPDATED"),
+    ("source_occurred_at", NOW + timedelta(minutes=5)),
+    ("source_status", "CONTACTED"),
+])
+def test_replay_refuses_tampered_source_emission_provenance(field, invalid):
+    leads, work, emissions = setup()
+    emit(leads, work, emissions)
+    emissions.rows[0][field] = invalid
+    with pytest.raises(
+        SalesLeadWorkEmissionDenied, match="SALES_LEAD_EMISSION_CONFLICT"
+    ):
+        emit(leads, work, emissions)
+    assert len(work.created) == len(emissions.rows) == 1
 
 
 def test_readback_reconciles_actual_completed_source_without_creating_work():
