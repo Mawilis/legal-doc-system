@@ -1,0 +1,77 @@
+/**
+ * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
+ * VERSION: v1.0.0-P0-HEADQUARTERS-EXECUTION-ROUTES
+ * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
+ * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
+ *          the existing Headquarters route without granting source IAM.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/HeadquartersSourceWiring.test.js
+ * COLLABORATION / OWNERSHIP: Headquarters navigation, Sales CRM, POS and Intelligence.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.0.0-P0-HEADQUARTERS-EXECUTION-ROUTES establishes deep-link, source-owner and no-fabricated-metrics regression.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Static source test; no browser session, identities or secrets.
+ * TENANT BOUNDARY: EOS owns authentication; test only checks component connection.
+ * AUTHORITY BOUNDARY: Testing source import/route does not certify tenant IAM.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const headquartersPath = fileURLToPath(new URL('../../components/workspaces/WilsyHeadquartersWorkspace.jsx', import.meta.url));
+const headquarters = readFileSync(headquartersPath, 'utf8');
+
+describe('Headquarters owns navigation but never source commands', () => {
+  it.each([
+    ['sales', 'SalesExecutionWorkspace', '../sales/SalesDashboard.jsx'],
+    ['pos', 'POSExecutionWorkspace', '../pos/POSWorkspace.jsx'],
+    ['intelligence', 'IntelligenceExecutionWorkspace', '../intelligence/IntelligenceDashboard.jsx'],
+  ])('%s has a live source component and refresh-safe HQ route', (section, component, importPath) => {
+    expect(headquarters).toContain(importPath);
+    expect(headquarters).toContain(`'${section}'`);
+    expect(headquarters).toMatch(new RegExp(`section === '${section}'`));
+    expect(headquarters).toContain(`navigateSection('${section}')`);
+    expect(headquarters).toContain(component);
+  });
+
+  it('retains exact requested section only from the registered allowlist', () => {
+    expect(headquarters).toContain('linkedSections.has(sectionFromUrl)');
+    expect(headquarters).toContain('linkedSections.has(requested)');
+    expect(headquarters).toContain('linkedSections.has(nextSection)');
+    expect(headquarters).toContain('updateWorkspaceUrl(nextSection');
+  });
+
+  it('keeps independent source mount and rejects fictional access claims', () => {
+    expect(headquarters).toContain('TenantModuleWorkspace moduleId="OPERATIONS"');
+    expect(headquarters).toContain('IntelligenceExecutionWorkspace');
+    expect(headquarters).toContain('SalesExecutionWorkspace');
+    expect(headquarters).toContain('POSExecutionWorkspace');
+    expect(headquarters).toContain('Source not integrated');
+    expect(headquarters).toContain('original EOS module rechecks authorization');
+    expect(headquarters).not.toMatch(/<CRMDashboard\b/);
+  });
+
+  it('shows only source-derived work counts rather than made-up financial KPIs', () => {
+    expect(headquarters).toContain('currentSnapshot.items.filter(item => item.source === name).length');
+    expect(headquarters).toContain('Financial performance source unavailable');
+    expect(headquarters).toContain('Revenue, customer growth and uptime are not inferred');
+    expect(headquarters).toContain('openMyWork()');
+  });
+
+  it('preserves independent Owner People and Founder headcount work', () => {
+    expect(headquarters).toContain('OwnerPeopleGovernanceWorkspace');
+    expect(headquarters).toContain('FounderHeadcountApprovals');
+    expect(headquarters).toContain('readUnifiedMyWork(');
+    expect(headquarters).toContain('currentUnifiedMyWorkScope(auth, workTenantId)');
+  });
+});
+
+/*
+ * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
+ * VERSION: v1.0.0-P0-HEADQUARTERS-EXECUTION-ROUTES
+ * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
+ * TENANT POSTURE: Context-owned, no global or MASTER fallback.
+ * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
