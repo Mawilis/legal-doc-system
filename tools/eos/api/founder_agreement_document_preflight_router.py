@@ -35,7 +35,7 @@ from tools.eos.api import founder_agreement_document_issuance_router as issuance
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_database
 
-VERSION = "v1.2.0-HR23-SOURCE-VERIFIED-ISSUANCE-NEXT-ACTION"
+VERSION = "v1.3.0-HR23-VERIFIED-DRAFT-CUSTODY-NEXT-ACTION"
 TENANT = agreement_source.TENANT
 router = APIRouter(
     prefix="/api/hr/founder/agreement-document-preflight",
@@ -106,6 +106,7 @@ def read_document_preflight(
             else:
                 raise
         issuance=False
+        draft_custody=False
         if legal and funding and identity and dossier.get("finance_review") is not None:
             intents,intent_events=issuance_source._collections()
             intent=intents.find_one({
@@ -126,9 +127,13 @@ def read_document_preflight(
                     instruction_revision=revision,dossier=dossier,proof=receipt,
                 )
                 issuance=True
+                draft_custody=issuance_source._custody_verified(
+                    intent,intent_events,session,
+                )
         return _projection(
             instruction_id, revision, dossier,
             legal=legal, funding=funding, identity=identity, issuance=issuance,
+            draft_custody=draft_custody,
         )
 
     return {
@@ -138,7 +143,7 @@ def read_document_preflight(
     }
 
 
-def _projection(instruction_id, revision, dossier, *, legal, funding, identity=False, issuance=False):
+def _projection(instruction_id, revision, dossier, *, legal, funding, identity=False, issuance=False, draft_custody=False):
     """Redact protected financial and personal data from the Founder checklist."""
     dossier_verified = dossier is not None
     finance_review = bool(dossier_verified and dossier.get("finance_review") is not None)
@@ -150,6 +155,7 @@ def _projection(instruction_id, revision, dossier, *, legal, funding, identity=F
         "committed_budget_and_fte": "VERIFIED" if funding else "BLOCKED",
         "independently_verified_employee_identity": "VERIFIED" if identity else "BLOCKED",
         "document_issuance_intent": "VERIFIED" if issuance else "BLOCKED",
+        "unsigned_draft_custody": "VERIFIED" if draft_custody else "BLOCKED",
         "employer_signing_authority": "NOT_CONNECTED",
         "candidate_or_employee_protected_document_delivery": "NOT_CONNECTED",
         "employee_cryptographic_acceptance": "NOT_CONNECTED",
@@ -173,7 +179,8 @@ def _projection(instruction_id, revision, dossier, *, legal, funding, identity=F
             else "COMMIT_APPROVED_BUDGET_AND_FTE" if not funding
             else "VERIFY_EXTERNAL_EMPLOYEE_IDENTITY" if not identity
             else "REQUEST_SOURCE_BOUND_DOCUMENT_ISSUANCE" if not issuance
-            else "EXECUTE_PROTECTED_DOCUMENT_ISSUANCE_WORKER"
+            else "EXECUTE_PROTECTED_DOCUMENT_ISSUANCE_WORKER" if not draft_custody
+            else "VERIFY_EMPLOYER_SIGNING_MANDATE"
         ),
     }
 
