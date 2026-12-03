@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Work Registry Regression Certificate
-VERSION: v1.4.1-P0-OWNER-INDEX-ORDER-CERT
+VERSION: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT
 AUTHORITY: WILSY OS source-owned CRM persistence certification.
 EPITOME: Verify exact-tenant create/replay, completion compare-and-set,
          persisted readback and absence of foreign-tenant disclosure.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: CRM work item domain and registry; Python EOS
          owner workspace service and authenticated API.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.4.1-P0-OWNER-INDEX-ORDER-CERT requires exact tenant/owner/due/created CRM personal-queue index before pagination, alongside prior non-TTL tenant indexes.
+CHANGELOG: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT certifies that the per-owner index includes source status before due sorting, allowing terminal and draft records to be removed before the bounded active queue while retaining the source-only audit history.
+HISTORICAL CHANGELOG: v1.4.1-P0-OWNER-INDEX-ORDER-CERT requires exact tenant/owner/due/created CRM personal-queue index before pagination, alongside prior non-TTL tenant indexes.
 HISTORICAL CHANGELOG: v1.4.0-DIRECT-DRAFT-CREATION-CERT ensures new drafts
            persist without entering active attention and cannot complete
            before an independently audited activation transition.
@@ -140,7 +141,7 @@ def test_index_set_is_tenant_first_and_has_no_ttl():
     assert all(keys[0][0] == "tenant_id" for keys, _ in collection.indexes)
     assert any(
         [field for field, _direction in keys] == [
-            "tenant_id", "owner_principal_id", "due_at", "created_at"
+            "tenant_id", "owner_principal_id", "status", "due_at", "created_at"
         ] and kwargs.get("name") == "owner_work_tenant_owner_due"
         for keys, kwargs in collection.indexes
     )
@@ -422,7 +423,7 @@ def test_direct_saved_draft_creation_never_enters_active_queue_or_completes():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_registry.py
-# VERSION: v1.4.1-P0-OWNER-INDEX-ORDER-CERT
+# VERSION: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT
 # AUTHORITY BOUNDARY: Synthetic registry evidence only; no IAM grants.
 # TENANT POSTURE: Exact tenant, no cross-tenant existence disclosure.
 # FAIL-CLOSED POSTURE: Foreign records are indistinguishable from absent.
