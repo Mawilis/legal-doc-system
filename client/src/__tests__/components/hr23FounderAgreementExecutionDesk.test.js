@@ -1,0 +1,55 @@
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+const desk=readFileSync(resolve(process.cwd(),'src/components/workspaces/FounderAgreementExecutionDesk.jsx'),'utf8');
+const headquarters=readFileSync(resolve(process.cwd(),'src/components/workspaces/FounderEmploymentReadiness.jsx'),'utf8');
+
+describe('HR23 source-driven Founder agreement execution desk',()=>{
+ it('mounts the primary workspace in Headquarters and preserves audit disclosure',()=>{
+   expect(headquarters).toContain("import FounderAgreementExecutionDesk from './FounderAgreementExecutionDesk.jsx';");
+   expect(headquarters).toContain('<FounderAgreementExecutionDesk key={existingInstruction.instruction_id');
+   expect(headquarters).toContain('Advanced EOS verification and case history');
+   expect(headquarters).toContain('scopeKey={scope}');
+ });
+ it('shows all agreement stages with explicit separate authority boundaries',()=>{
+   for(const stage of ['Contract terms and Legal','Finance commitment','Employee identity',
+     'Generate and verify draft','Employer signature','Deliver to employee',
+     'Employee signature and acceptance','Executed agreement custody','Admit employee']){
+     expect(desk).toContain(stage);
+   }
+   expect(desk).toContain('aria-live="polite"');
+   expect(desk).toContain('focus-visible');
+   expect(desk).toContain('min-height:44px');
+   expect(desk).not.toContain('Mark employee admitted');
+   expect(desk).not.toContain('Sign on behalf of employee');
+ });
+ it('requires strict exact FEI, revision, tenant, EOS gates and safe issuance state',()=>{
+   expect(desk).toContain("WILSY-HR23-DOCUMENT-EXECUTION-PREFLIGHT/V1");
+   expect(desk).toContain("WILSY-HR23-DOCUMENT-ISSUANCE-INTENT/V1");
+   expect(desk).toContain('row.instruction_revision!==revision');
+   expect(desk).toContain("data?.tenant_id!==TENANT");
+   expect(desk).toContain("row.agreement_executed!==false");
+   expect(desk).toContain("row.employee_admitted!==false");
+   expect(desk).toContain("row.iam_granted!==false");
+   expect(desk).toContain("checks.document_issuance_intent==='BLOCKED'");
+   expect(desk).toContain("checks.unsigned_draft_custody==='BLOCKED'");
+   expect(desk).toContain("PRECONDITIONS.every(key=>checks[key]==='VERIFIED')");
+ });
+ it('submits governed issuance once and verifies authoritative readback',()=>{
+   expect(desk).toContain("idempotency.current||(idempotency.current='hr23-ui-'+crypto.randomUUID())");
+   expect(desk).toContain("expected_instruction_revision:revision");
+   expect(desk).toContain("expected_dossier_revision:gate.dossier_revision");
+   expect(desk).toContain("'Idempotency-Key':key");
+   expect(desk).toContain("assertIntent(read?.data,id,revision,gate.dossier_id,gate.dossier_revision)");
+   expect(desk).toContain('await refresh()');
+   expect(desk).toContain('before retrying; the same request key will be reused');
+ });
+ it('does not invent PDF downloads, signing, or employee admission',()=>{
+   expect(desk).toContain('No downloadable PDF, employer signature, employee acceptance or admission is inferred');
+   expect(desk).toContain('document_custody_verified');
+   expect(desk).toContain('signed_document_immutable_custody');
+   expect(desk).not.toContain("window.open(");
+   expect(desk).not.toContain('/employees/admit');
+ });
+});
