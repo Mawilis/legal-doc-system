@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR23 Independently Governed Employment Legal Templates
-VERSION: v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE
+VERSION: v1.2.0-HR23-LEGAL-TEMPLATE-MY-WORK-SOURCE
 AUTHORITY: Existing tenant Legal Operations instruction-write IAM only.
 EPITOME: Govern employment template drafting and independent legal approval
 without fabricating statutory compliance, document signatures or employees.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR23 agreement dossier; legal instruction authority;
 future document generator and institutional signer evidence.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE exposes protected current-source Legal review queue and exact-content readback for independent authorized counsel.\nHISTORICAL CHANGELOG: v1.0.0-HR23-EMPLOYMENT-LEGAL-TEMPLATE-QUORUM introduces one
+CHANGELOG: v1.2.0-HR23-LEGAL-TEMPLATE-MY-WORK-SOURCE projects exact revisioned legal template review work into separately IAM-admitted My Work while preserving independent maker-checker restrictions.\nHISTORICAL CHANGELOG: v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE exposes protected current-source Legal review queue and exact-content readback for independent authorized counsel.\nHISTORICAL CHANGELOG: v1.0.0-HR23-EMPLOYMENT-LEGAL-TEMPLATE-QUORUM introduces one
 BCEA-written-particulars template candidate, source-bound token schema,
 independent lawyer maker-checker approval and immutable content custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; WCAG 2.2 AA.
@@ -40,7 +40,7 @@ from tools.eos.api import founder_appointment_link_router as founder_source
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE"
+VERSION = "v1.2.0-HR23-LEGAL-TEMPLATE-MY-WORK-SOURCE"
 TENANT = founder_source.TENANT
 TEMPLATES = "hr23_employment_legal_template_authority"
 EVENTS = "hr23_employment_legal_template_events"
@@ -307,6 +307,48 @@ def decide_template(
             "record": _public(_run(client, command))}
 
 
+def _project_legal_my_work(*, tenant_id: str, principal_id: str):
+    """Project only independently reviewable legal-template draft actions.
+
+    Caller has already admitted Legal instruction-write IAM. This source checks
+    immutable draft evidence before yielding an exact versioned task; the
+    source itself still enforces Legal role and maker-checker on mutation.
+    """
+    if tenant_id != TENANT or not isinstance(principal_id, str) or not principal_id:
+        raise HTTPException(403, "HR23_LEGAL_TEMPLATE_WORK_SCOPE_INVALID")
+    client, templates, events = _sources()
+    def read(session):
+        rows = list(templates.find({
+            "tenant_id": TENANT, "status": "DRAFT",
+        }, {"_id": 0}, session=session).sort([("created_at", 1)]).limit(51))
+        if len(rows) > 50:
+            raise HTTPException(503, "HR23_LEGAL_REVIEW_QUEUE_PAGE_LIMIT")
+        items = []
+        for row in rows:
+            _verify(row, events, session)
+            if row["created_by_principal_id"] == principal_id:
+                continue
+            identity = "LEGAL_TEMPLATE:" + row["template_id"] + ":REVIEW"
+            items.append({
+                "tenant_id": TENANT, "work_item_id": identity,
+                "title": "Review Senior Architect employment legal template",
+                "description": "Independently approve or reject exact template bytes; no document signing",
+                "kind": "HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW",
+                "status": "PENDING_ACTION", "priority": "HIGH",
+                "revision": row["revision"], "owner_principal_id": principal_id,
+                "updated_at": row["updated_at"].isoformat(),
+                "audience_evidence": {
+                    "tenant_id": TENANT, "source": "HR", "record_id": identity,
+                    "source_revision": row["revision"], "audience": "OPERATING",
+                    "evidence_ref": row["content_sha3_512"],
+                    "source_verified": True, "critical_gate": False,
+                    "critical_gate_evidence_ref": None,
+                },
+            })
+        return {"tenant_id": TENANT, "items": items}
+    return _run(client, read)
+
+
 @router.get("/review-queue")
 def review_queue(
     context: TenantAuthorizationContext = Depends(_LEGAL),
@@ -377,7 +419,7 @@ def read_current_template(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_legal_template_router.py
-# VERSION: v1.1.0-HR23-LEGAL-TEMPLATE-REVIEW-QUEUE
+# VERSION: v1.2.0-HR23-LEGAL-TEMPLATE-MY-WORK-SOURCE
 # AUTHORITY BOUNDARY: Independent Legal IAM approval, no signing/employment.
 # TENANT POSTURE: Exact Founder employer and certified Legal principal only.
 # FAIL-CLOSED POSTURE: Missing/unreviewed template cannot be used.
