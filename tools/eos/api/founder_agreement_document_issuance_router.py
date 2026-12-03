@@ -23,7 +23,7 @@ from tools.eos.api import founder_employment_identity_source_router as identity
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_database
 
-VERSION="v1.0.0-HR23-ISSUANCE-INTENT-OUTBOX"
+VERSION="v1.1.0-HR23-ISSUANCE-SOURCE-DRIFT-DENIAL"
 TENANT=agreement.TENANT
 INTENTS="hr23_agreement_document_issuance_intents"
 EVENTS="hr23_agreement_document_issuance_events"
@@ -66,6 +66,37 @@ def _public(row):
         "agreement_executed":False,"employee_admitted":False,"iam_granted":False,
         "next_action":"AUTHORIZE_PROTECTED_SOURCE_BINDING_AND_ISSUANCE_WORKER",
     }
+
+
+def _source_fingerprint(*,instruction_id,instruction_revision,dossier,proof):
+    """Recompute the admitted sources on every replay/read, not just at create."""
+    return _digest({
+        "instruction_id":instruction_id,
+        "instruction_revision":instruction_revision,
+        "dossier_id":dossier["dossier_id"],
+        "dossier_revision":dossier["revision"],
+        "dossier_content_sha3_512":dossier["content_sha3_512"],
+        "identity_claim_sha3_512":proof["claim_sha3_512"],
+    })
+
+
+def _verify_intent(row,event,*,instruction_id,instruction_revision,dossier,proof):
+    """Reject changed terms, changed identity, stale FEI and tampered events."""
+    current=_source_fingerprint(
+        instruction_id=instruction_id,instruction_revision=instruction_revision,
+        dossier=dossier,proof=proof,
+    )
+    if (row.get("source_fingerprint_sha3_512")!=current
+        or row.get("dossier_id")!=dossier["dossier_id"]
+        or row.get("dossier_revision")!=dossier["revision"]
+        or row.get("instruction_revision")!=instruction_revision
+        or event is None
+        or event.get("source_fingerprint_sha3_512")!=current
+        or event.get("instruction_id")!=instruction_id
+        or event.get("event_type")!="DOCUMENT_ISSUANCE_INTENT_ADMITTED"
+        or event.get("actor_principal_id")!=row.get("principal_id")):
+        raise HTTPException(409,"HR23_ISSUANCE_SOURCE_OR_AUDIT_CHANGED")
+    return current
 
 
 def _read_source(actor,instruction_id,expected_instruction_revision,
@@ -124,16 +155,17 @@ def request_issuance(
                 raise HTTPException(409,"HR23_ISSUANCE_INTENT_EXISTS")
             event=events.find_one({"tenant_id":TENANT,"intent_id":existing["intent_id"],
                                    "revision":1},session=session)
-            if event is None or event.get("source_fingerprint_sha3_512")!=existing.get("source_fingerprint_sha3_512"):
-                raise HTTPException(409,"HR23_ISSUANCE_INTENT_AUDIT_INVALID")
+            _verify_intent(
+                existing,event,instruction_id=instruction_id,
+                instruction_revision=body.expected_instruction_revision,
+                dossier=dossier,proof=proof,
+            )
             return existing,True
-        source_fingerprint=_digest({
-            "instruction_id":instruction_id,
-            "instruction_revision":body.expected_instruction_revision,
-            "dossier_id":dossier["dossier_id"],"dossier_revision":dossier["revision"],
-            "dossier_content_sha3_512":dossier["content_sha3_512"],
-            "identity_claim_sha3_512":proof["claim_sha3_512"],
-        })
+        source_fingerprint=_source_fingerprint(
+            instruction_id=instruction_id,
+            instruction_revision=body.expected_instruction_revision,
+            dossier=dossier,proof=proof,
+        )
         now=datetime.now(timezone.utc)
         row={"tenant_id":TENANT,"principal_id":actor,"instruction_id":instruction_id,
              "instruction_revision":body.expected_instruction_revision,
@@ -175,12 +207,15 @@ def read_issuance(
                               "instruction_id":instruction_id},session=session)
         if row is None:
             raise HTTPException(404,"HR23_ISSUANCE_INTENT_NOT_FOUND")
-        _,proof=_read_source(actor,instruction_id,row["instruction_revision"],
-                             row["dossier_revision"],session)
+        dossier,proof=_read_source(actor,instruction_id,row["instruction_revision"],
+                                    row["dossier_revision"],session)
         event=events.find_one({"tenant_id":TENANT,"intent_id":row["intent_id"],
                                "revision":1},session=session)
-        if event is None or event.get("source_fingerprint_sha3_512")!=row["source_fingerprint_sha3_512"]:
-            raise HTTPException(409,"HR23_ISSUANCE_INTENT_AUDIT_INVALID")
+        _verify_intent(
+            row,event,instruction_id=instruction_id,
+            instruction_revision=row["instruction_revision"],
+            dossier=dossier,proof=proof,
+        )
         return _public(row)
     return {"schema":"WILSY-HR23-DOCUMENT-ISSUANCE-INTENT/V1",
             "tenant_id":TENANT,"record":agreement._run(client,inspect)}
