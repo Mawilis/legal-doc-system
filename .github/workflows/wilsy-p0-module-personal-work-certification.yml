@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE
+# VERSION: v1.7.0-P0-EFFECTIVE-EMPLOYEE-POSITION-CERT
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE certifies task-level worker picker, assign/revoke/recover source receipts, client completion audit and queue reconciliation alongside real Mongo source tests.
+# CHANGELOG: v1.7.0-P0-EFFECTIVE-EMPLOYEE-POSITION-CERT adds exact employee identity-and-effective-position prerequisite tests for EMPLOYEE module recipients, separate from contractor authority.
+# HISTORICAL CHANGELOG: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE certifies task-level worker picker, assign/revoke/recover source receipts, client completion audit and queue reconciliation alongside real Mongo source tests.
 # HISTORICAL CHANGELOG: v1.5.0-P0-AUTHENTICATED-MODULE-CUSTODY-HTTP-GATE adds authenticated source HTTP completion, exact actor readback and IAM revocation on a disposable Mongo replica set.
 # HISTORICAL CHANGELOG: v1.4.0-P0-MODULE-IMMUTABLE-COMPLETION-E2E-GATE adds immutable completion event, source readback, client reconciliation and real-Mongo custody tests to exact-head gate.
 # HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT adds exact-head assignment HTTP authorization, same-transaction manager/worker currentness, source CAS, My Work and real-Mongo revocation checks.
@@ -31,6 +32,8 @@ on:
       - 'tools/eos/workspaces/persistence/tenant_module_work_registry.py'
       - 'tools/eos/workspaces/persistence/tenant_module_assignment_registry.py'
       - 'tools/eos/workspaces/service/tenant_module_work_recipient_admission.py'
+      - 'tools/eos/workforce/service/employee_position_currentness_gate.py'
+      - 'tests/unit/test_employee_position_currentness_gate.py'
       - 'tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py'
       - 'tests/unit/test_tenant_module_completion_audit_registry.py'
       - 'tests/unit/test_tenant_module_workspace_service.py'
@@ -96,6 +99,7 @@ jobs:
             tools/eos/workspaces/persistence/tenant_module_assignment_registry.py \
             tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py \
             tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
+            tools/eos/workforce/service/employee_position_currentness_gate.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py \
             tools/eos/api/tenant_module_workspace_router.py \
@@ -104,6 +108,7 @@ jobs:
             tests/unit/test_tenant_module_completion_audit_registry.py \
             tests/unit/test_tenant_module_workspace_service.py \
             tests/unit/test_tenant_module_work_recipient_admission.py \
+            tests/unit/test_employee_position_currentness_gate.py \
             tests/unit/test_tenant_module_assignment_http.py \
             tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
             tests/integration/test_unified_my_work_real_mongo.py \
@@ -121,6 +126,7 @@ jobs:
             tools/eos/workspaces/persistence/tenant_module_assignment_registry.py \
             tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py \
             tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
+            tools/eos/workforce/service/employee_position_currentness_gate.py \
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py
       - name: Start isolated MongoDB replica set
@@ -167,6 +173,7 @@ jobs:
             tests/unit/test_tenant_module_completion_audit_registry.py \
             tests/unit/test_tenant_module_workspace_service.py \
             tests/unit/test_tenant_module_work_recipient_admission.py \
+            tests/unit/test_employee_position_currentness_gate.py \
             tests/unit/test_tenant_module_assignment_http.py \
             tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
             tests/integration/test_tenant_module_assignment_real_mongo.py \
@@ -211,7 +218,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE
+# VERSION: v1.7.0-P0-EFFECTIVE-EMPLOYEE-POSITION-CERT
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
