@@ -174,6 +174,24 @@ def test_foreign_hr_tenant_denied(monkeypatch):
     assert receipts.rows==[]
 
 
+def test_readback_denies_future_or_invalid_issuer_trust_window(monkeypatch):
+    api,signed,receipts,trust,binding,_=harness(monkeypatch)
+    endpoint="/api/hr/founder/employee-identity/instructions/"+FEI
+    assert api.post(endpoint+"/attestations",json=signed()).status_code==201
+    assert api.get(endpoint).status_code==200
+    source=trust.rows[0]
+    source["valid_from"]=NOW+timedelta(days=1)
+    assert api.get(endpoint).status_code==409
+    source["valid_from"]=NOW-timedelta(days=5)
+    source["approved_at"]=NOW+timedelta(days=1)
+    assert api.get(endpoint).status_code==409
+    source["approved_at"]=NOW-timedelta(days=5)
+    source["valid_until"]=NOW-timedelta(seconds=1)
+    assert api.get(endpoint).status_code==409
+    source["valid_until"]=NOW+timedelta(days=180)
+    assert api.get(endpoint).status_code==200
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_employee_identity_source_http.py
 # VERSION: v1.0.0-HR23-INDEPENDENT-ISSUER-RECEIPT-CERT
 # AUTHORITY BOUNDARY: External identity only, no employment or signature.
