@@ -1,4 +1,18 @@
-"""Synthetic lease, concurrency and crash-recovery tests for HR23 issuance."""
+"""TITLE: WILSY OS HR23 Issuance Lease Regression
+VERSION: v1.0.1-SOVEREIGN-AUDIT
+AUTHORITY: Synthetic tests only; no live employment authority
+EPITOME: Synthetic worker-lease claim, expiry and stale-token denial.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_employment_agreement_issuance_lease.py
+COLLABORATION / OWNERSHIP: Internal worker lease and concurrency tests.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.0.1-SOVEREIGN-AUDIT supplies mandatory sovereign source metadata
+without changing institutional execution semantics or synthetic test assertions.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No employee personal data or signed-document claim.
+TENANT BOUNDARY: Exact tenant and agreement source references; no cross-tenant grants.
+AUTHORITY BOUNDARY: Unsigned draft/lease evidence is not an employee signature.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -112,3 +126,11 @@ def test_expired_first_lease_cannot_authorize_provider_write():
             lease=first, now=NOW + timedelta(seconds=15),
         )
     assert stale.value.code == "HR23_ISSUANCE_WORKER_LEASE_STALE"
+
+# ARTIFACT: tests/unit/test_hr23_employment_agreement_issuance_lease.py
+# VERSION: v1.0.1-SOVEREIGN-AUDIT
+# AUTHORITY BOUNDARY: Worker/test evidence cannot sign or admit an employee.
+# TENANT POSTURE: Exact authorized tenant/source only.
+# FAIL-CLOSED POSTURE: Stale source, missing custody or invalid lease denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
