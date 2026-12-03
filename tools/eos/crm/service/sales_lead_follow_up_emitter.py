@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead-to-Work Emission Service
-VERSION: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK
+VERSION: v1.2.0-P0-INDEPENDENT-SALES-COMPLETION-EVENT-CUSTODY
 AUTHORITY: Canonical exact-tenant CRM Lead and CRM source-owned EOS work.
 EPITOME: Materialize a real lead's next seller action in existing CRM My Work,
          with atomic domain-event lineage and durable idempotent readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/service/sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM LeadRegistry and OwnerCommercialWorkspaceService.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK provides independent source Lead event → personal work → completion-state readback without creating tasks on GET.
+CHANGELOG: v1.2.0-P0-INDEPENDENT-SALES-COMPLETION-EVENT-CUSTODY requires exact immutable CRM COMPLETE event actor, time, before/after snapshot and SHA3-512 command fingerprint before reporting Sales task completion.
+HISTORICAL CHANGELOG: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK provides independent source Lead event → personal work → completion-state readback without creating tasks on GET.
 HISTORICAL CHANGELOG: v1.0.0-P0-SOURCE-OWNED-SALES-LEAD-FOLLOW-UP adds verified CRM
            Lead-created-to-follow-up emission; no extra task registry created.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from hashlib import sha3_512
+import json
 from typing import Any, Final, Mapping
 
 from tools.eos.crm.domain.owner_commercial_work_item import (
@@ -35,7 +37,7 @@ from tools.eos.crm.service.owner_commercial_workspace_service import (
     OwnerCommercialWorkspaceService,
 )
 
-VERSION: Final[str] = "v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK"
+VERSION: Final[str] = "v1.2.0-P0-INDEPENDENT-SALES-COMPLETION-EVENT-CUSTODY"
 COLLECTION: Final[str] = "crm_sales_lead_work_emissions"
 SCHEMA: Final[str] = "WILSY-SALES-LEAD-WORK-EMISSION/V1"
 SOURCE_EVENT: Final[str] = "CRM_LEAD_CREATED"
@@ -65,6 +67,7 @@ def read_sales_lead_follow_up(
     lead_registry: CrmLeadRegistry,
     work_service: OwnerCommercialWorkspaceService,
     emissions: Any, session: Any,
+    completion_events: Any | None = None,
 ) -> dict[str, Any]:
     """Independent source readback without creating work on read.
 
@@ -112,6 +115,47 @@ def read_sales_lead_follow_up(
         raise SalesLeadWorkEmissionDenied("SALES_LEAD_WORK_NOT_OWNED")
     if item.source_type != "CRM_LEAD" or item.source_id != lead_id:
         raise SalesLeadWorkEmissionDenied("SALES_LEAD_WORK_SOURCE_DIVERGED")
+    audit_fingerprint = None
+    audit_verified = False
+    if item.status.value == "COMPLETED":
+        if completion_events is None:
+            raise SalesLeadWorkEmissionDenied("SALES_COMPLETION_AUDIT_UNAVAILABLE")
+        audit = completion_events.find_one({
+            "tenant_id": tenant_id, "work_item_id": item.work_item_id,
+            "idempotency_key": "completion:" + item.work_item_id,
+        }, session=session)
+        note = item.completion_note
+        if (
+            not isinstance(audit, Mapping)
+            or not isinstance(note, str) or not note.strip()
+            or item.completed_at is None
+            or audit.get("operation") != "COMPLETE"
+            or audit.get("actor_principal_id") != actor_principal_id
+            or audit.get("recorded_at") != item.completed_at.isoformat()
+            or audit.get("after") != item.to_dict()
+            or not isinstance(audit.get("before"), Mapping)
+            or audit["before"].get("status") not in (
+                "OPEN", "IN_PROGRESS", "BLOCKED",
+            )
+            or audit["before"].get("owner_principal_id") != actor_principal_id
+            or audit["before"].get("tenant_id") != tenant_id
+            or audit["before"].get("work_item_id") != item.work_item_id
+        ):
+            raise SalesLeadWorkEmissionDenied("SALES_COMPLETION_AUDIT_INVALID")
+        command = {
+            "operation": "COMPLETE", "tenant_id": tenant_id,
+            "work_item_id": item.work_item_id,
+            "actor_principal_id": actor_principal_id,
+            "completion_note": note,
+        }
+        expected = sha3_512(json.dumps(
+            command, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")).hexdigest()
+        if audit.get("fingerprint") != expected:
+            raise SalesLeadWorkEmissionDenied("SALES_COMPLETION_AUDIT_DRIFT")
+        audit_fingerprint = expected
+        audit_verified = True
     return {
         "schema": SCHEMA, "tenant_id": tenant_id, "lead_id": lead_id,
         "source_event": SOURCE_EVENT, "source_event_key": key,
@@ -120,6 +164,8 @@ def read_sales_lead_follow_up(
         "source_verified": True,
         "completed_at": item.completed_at,
         "completion_note_present": bool(item.completion_note),
+        "completion_audit_verified": audit_verified,
+        "completion_audit_fingerprint": audit_fingerprint,
     }
 
 
@@ -230,7 +276,7 @@ __all__ = [
     "read_sales_lead_follow_up",
 ]
 # ARTIFACT: tools/eos/crm/service/sales_lead_follow_up_emitter.py
-# VERSION: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK
+# VERSION: v1.2.0-P0-INDEPENDENT-SALES-COMPLETION-EVENT-CUSTODY
 # AUTHORITY BOUNDARY: Exact CRM lead and admitted owner; no autonomous sending.
 # TENANT POSTURE: Strict tenant+owner+lead domain event.
 # FAIL-CLOSED POSTURE: Missing due date/lead/owner/source refuses emission.
