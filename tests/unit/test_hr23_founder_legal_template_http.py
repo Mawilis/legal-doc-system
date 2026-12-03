@@ -1,12 +1,12 @@
 """TITLE: WILSY HR23 Independent Employment Legal Template Certification
-VERSION: v1.0.0-HR23-LEGAL-TEMPLATE-QUORUM-CERT
+VERSION: v1.1.0-HR23-LEGAL-TEMPLATE-WORK-RECONCILIATION
 AUTHORITY: Synthetic tenant Legal Attorney and Owner IAM test harness.
 EPITOME: Verify token-safe template proposal, independent legal approval and
 current Founder readback without signed-agreement or employee state.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_legal_template_http.py
 COLLABORATION / OWNERSHIP: HR23 legal template authority and Founder source.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-HR23-LEGAL-TEMPLATE-QUORUM-CERT certifies separate maker-
+CHANGELOG: v1.1.0-HR23-LEGAL-TEMPLATE-WORK-RECONCILIATION verifies exact source-owned Legal work, independent approval readback, queue removal and immutable-review tamper denial.\nHISTORICAL CHANGELOG: v1.0.0-HR23-LEGAL-TEMPLATE-QUORUM-CERT certifies separate maker-
 checker authority, versioned audit, mandatory tokens, idempotency and denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Generic legal text only; no real employee identity.
@@ -39,6 +39,15 @@ class Rows:
     def insert_one(self, row, *, session):
         self.rows.append(dict(row))
         return SimpleNamespace(inserted_id="test")
+    def find(self, query, projection=None, *, session):
+        matching=[dict(r) for r in self.rows
+                  if all(r.get(k)==v for k,v in query.items())]
+        class Cursor:
+            def __init__(self, rows):self.rows=rows
+            def sort(self, fields):return self
+            def limit(self, number):self.rows=self.rows[:number];return self
+            def __iter__(self):return iter(self.rows)
+        return Cursor(matching)
     def update_one(self,query,update,*,session):
         row=self.find_one(query,session=session)
         if row is None:
@@ -181,8 +190,43 @@ def test_wrong_tenant_or_role_denied(monkeypatch,tenant,capacity):
     assert templates.rows==[] and events.rows==[]
 
 
+
+def test_legal_template_my_work_appears_for_checker_only_then_clears(monkeypatch):
+    api,legal,templates,events=harness(monkeypatch)
+    recorded=post(api)
+    assert recorded.status_code==201,recorded.text
+    row=recorded.json()["record"]
+    assert subject._project_legal_my_work(
+        tenant_id=TENANT,principal_id=MAKER)["items"]==[]
+    work=subject._project_legal_my_work(
+        tenant_id=TENANT,principal_id=REVIEWER)
+    assert len(work["items"])==1
+    task=work["items"][0]
+    assert task["kind"]=="HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW"
+    assert task["work_item_id"]=="LEGAL_TEMPLATE:"+row["template_id"]+":REVIEW"
+    assert task["revision"]==1
+    assert task["owner_principal_id"]==REVIEWER
+    assert task["audience_evidence"]["source_revision"]==1
+    legal.identity.identity_id=REVIEWER
+    exact=api.get("/api/hr/employment-legal-templates/drafts/"+row["template_id"])
+    assert exact.status_code==200,exact.text
+    assert exact.json()["record"]["body_markdown"]==template_body()
+    decided=api.post("/api/hr/employment-legal-templates/drafts/"
+        +row["template_id"]+"/decision",json={
+            "expected_revision":1,"expected_content_sha3_512":row["content_sha3_512"],
+            "approved":True,
+            "reason":"Independent statutory review approves this proposed Legal source for agreement drafting only.",
+        })
+    assert decided.status_code==200,decided.text
+    assert subject._project_legal_my_work(
+        tenant_id=TENANT,principal_id=REVIEWER)["items"]==[]
+    assert api.get("/api/hr/employment-legal-templates/review-queue").json()["items"]==[]
+    events.rows.pop(0)
+    assert api.get("/api/hr/employment-legal-templates/current").status_code==409
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_legal_template_http.py
-# VERSION: v1.0.0-HR23-LEGAL-TEMPLATE-QUORUM-CERT
+# VERSION: v1.1.0-HR23-LEGAL-TEMPLATE-WORK-RECONCILIATION
 # AUTHORITY BOUNDARY: Synthetic legal approval, not an employee agreement.
 # TENANT POSTURE: Wrong role and foreign tenant denied.
 # FAIL-CLOSED POSTURE: No missing tokens or missing reviewer events accepted.
