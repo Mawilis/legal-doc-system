@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work Registry
-VERSION: v1.4.1-P0-SOURCE-OWNER-TYPED-CAS-READ
+VERSION: v1.4.2-P0-SOURCE-OWNER-SYNTAX-REPAIR
 AUTHORITY: Tenant module work repository; caller independently enforces IAM.
 EPITOME: Majority-transaction tenant registry, idempotency and principal-owned
 completion until approved assignment edges are implemented.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, module HTTP router,
 My Work source projection, module work domain, tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.4.1-P0-SOURCE-OWNER-TYPED-CAS-READ gives Mongo owner CAS a heterogeneous typed query and exact string queue lookup for Pyright and runtime correctness.
+CHANGELOG: v1.4.2-P0-SOURCE-OWNER-SYNTAX-REPAIR fixes owner/revision witness boolean grouping for Python parsing; no logic relaxation.
+HISTORICAL CHANGELOG: v1.4.1-P0-SOURCE-OWNER-TYPED-CAS-READ gives Mongo owner CAS a heterogeneous typed query and exact string queue lookup for Pyright and runtime correctness.
 HISTORICAL CHANGELOG: v1.4.0-P0-SUPERVISOR-CURRENT-OWNER-PROJECTION returns verified current assignee and revision in supervised and personal queues; revoked tasks have no assignee, creator remains intact.
 HISTORICAL CHANGELOG: v1.3.2-P0-SOURCE-ASSIGNMENT-WITNESS adds current owner/revision source witness for same-transaction event-and-work CAS integration.
 HISTORICAL CHANGELOG: v1.3.1-P0-OWNER-VERIFIED-PERSONAL-READ emits only the source-verified current assignee in personal work, preserving legacy owner fallback and fail-closed completion CAS.
@@ -278,8 +279,10 @@ class TenantModuleWorkRegistry:
         item = _hydrate(row)
         owner = row.get("owner_principal_id", item.created_by_principal_id)
         revision = row.get("assignment_revision", 0)
-        if (owner is not None and (not isinstance(owner, str) or not owner))
-                or type(revision) is not int or revision < 0):
+        if (
+            (owner is not None and (not isinstance(owner, str) or not owner))
+            or type(revision) is not int or revision < 0
+        ):
             raise ModuleWorkRegistryError("MODULE_WORK_ASSIGNMENT_SOURCE_CORRUPT")
         return owner, revision, item
 
@@ -451,7 +454,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_work_registry.py
-# VERSION: v1.4.1-P0-SOURCE-OWNER-TYPED-CAS-READ
+# VERSION: v1.4.2-P0-SOURCE-OWNER-SYNTAX-REPAIR
 # AUTHORITY BOUNDARY: Existing IAM + principal ownership; no delegation.
 # TENANT POSTURE: Exact tenant and creator CAS for completion.
 # FAIL-CLOSED POSTURE: Non-owner denied even on completed-item replay.
