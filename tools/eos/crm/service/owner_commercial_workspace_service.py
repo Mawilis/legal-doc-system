@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace Service
-VERSION: v1.13.0-P0-SOURCE-FILTERED-DAILY-WORK
+VERSION: v1.13.1-P0-LEGACY-PERSONAL-QUEUE-COMPATIBILITY
 AUTHORITY: WILSY OS Python EOS CRM source service.
 EPITOME: Enforce independent customer CRM Core or exact WILSY company-owner authority for tenant-exact work
          reads, creation, completion and canonical work-detail readback.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/se
 COLLABORATION / OWNERSHIP: CRM source domain, owner work registry and
          authenticated owner commercial workspace router.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.13.0-P0-SOURCE-FILTERED-DAILY-WORK forwards authoritative source_type filter before personal queue pagination while preserving existing unfiltered My Work callers.
+CHANGELOG: v1.13.1-P0-LEGACY-PERSONAL-QUEUE-COMPATIBILITY keeps existing CRM/My Work calls unchanged when no source filter is supplied; source filtering is opt-in for Sales only.
+HISTORICAL CHANGELOG: v1.13.0-P0-SOURCE-FILTERED-DAILY-WORK forwards authoritative source_type filter before personal queue pagination while preserving existing unfiltered My Work callers.
 HISTORICAL CHANGELOG: v1.12.0-P0-VERIFIED-TEAM-RECIPIENT-CATALOGUE provides a bounded, deterministic source-derived CRM assignment recipient picker; only ACTIVE tenant members with current CRM COMPLETE IAM and active workforce relationship appear. Missing authority hides the candidate; unavailable evidence fails closed.
 HISTORICAL CHANGELOG: v1.11.0-P0-CURRENT-RECIPIENT-REASSIGNMENT links independent owner/admin-manager reassignment to an active recipient's current principal, tenant, IAM and workforce admission within the source transaction; source CAS writes the immutable actor-bound owner change.
 HISTORICAL CHANGELOG: v1.10.0-P0-AUDITED-SOURCE-COMPLETION routes independently authorized, owner-verified CRM completion to the source's transactional immutable COMPLETE event command instead of unaudited legacy status transition. Same actor/note replay requires persisted audit readback; no new IAM grant.
@@ -191,10 +192,16 @@ class OwnerCommercialWorkspaceService:
         this source rechecks entitlement; no work or IAM is reassigned.
         """
         self._require_entitlement(tenant_id, session)
-        return self._registry.daily_queue_for_owner(
-            tenant_id=tenant_id, owner_principal_id=owner_principal_id,
-            now=now, session=session, source_type=source_type,
-        )
+        query = {
+            "tenant_id": tenant_id,
+            "owner_principal_id": owner_principal_id,
+            "now": now, "session": session,
+        }
+        # Preserve the existing unfiltered CRM registry invocation contract.
+        # Sales alone requests an explicit source filter before pagination.
+        if source_type is not None:
+            query["source_type"] = source_type
+        return self._registry.daily_queue_for_owner(**query)
 
     def revise(
         self, *, tenant_id: str, work_item_id: str,
@@ -449,7 +456,7 @@ class OwnerCommercialWorkspaceService:
 __all__ = ["OwnerCommercialWorkspaceError", "OwnerCommercialWorkspaceService"]
 
 # ARTIFACT: tools/eos/crm/service/owner_commercial_workspace_service.py
-# VERSION: v1.13.0-P0-SOURCE-FILTERED-DAILY-WORK
+# VERSION: v1.13.1-P0-LEGACY-PERSONAL-QUEUE-COMPATIBILITY
 # AUTHORITY BOUNDARY: Existing CRM HTTP IAM, entitlement and tenant-owned registry.
 # TENANT POSTURE: Exact tenant lookup; foreign record existence is not disclosed.
 # FAIL-CLOSED POSTURE: Denied, unavailable and absent source records remain explicit.
