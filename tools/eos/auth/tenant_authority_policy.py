@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION
+VERSION: v1.75.0-P0-CRM-REASSIGNMENT-ELIGIBILITY
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -18,7 +18,8 @@ exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
+CHANGELOG: v1.75.0-P0-CRM-REASSIGNMENT-ELIGIBILITY introduces independently gated CRM source reassignment eligibility for verified tenant manager/owner/admin capacity, never IAM possession, source ownership, or recipient admission.
+HISTORICAL CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
 HISTORICAL CHANGELOG: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY binds a separate interview selection capability only to exact HR Director capacity and active IAM assignment.\nHISTORICAL CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY restricts offer budget preparation to Owner and offer budget authorization/review to a separate Finance controller capacity, without granting IAM possession.
 HISTORICAL CHANGELOG: v1.72.0-CORPORATE-REVIEW-ELIGIBILITY makes corporate evidence independent review eligible only under the separately authorized HR Director business capacity, without permitting the Founder Owner to self-certify or relaxing tenant admission.
 CHANGELOG: v1.71.0-FOUNDER-CORPORATE-EVIDENCE-ELIGIBILITY introduces two independent, exact-WILSY Owner corporate evidence permissions; eligibility does not grant possession, company verification, employee admission or any customer right.
@@ -256,7 +257,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION"
+VERSION = "v1.75.0-P0-CRM-REASSIGNMENT-ELIGIBILITY"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -274,6 +275,7 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "crm_work_item_create": "crm:work_item:create",
     "crm_work_item_update": "crm:work_item:update",
     "crm_work_item_complete": "crm:work_item:complete",
+    "crm_work_item_reassign": "crm:work_item:reassign",
     "operations_work_item_read": "operations:work_item:read",
     "operations_work_item_create": "operations:work_item:create",
     "operations_work_item_complete": "operations:work_item:complete",
@@ -971,13 +973,14 @@ ELIGIBILITY = MappingProxyType(_reassignment_eligibility)
 # Owner-commercial work queue is distinct from Legal practice work items.
 # Tenant-owner/admin/manager may manage only their own tenant's commercial tasks.
 # Auditor is read-only. Specialized Legal roles remain denied by absence.
-OPERATIONS = frozenset((*OPERATIONS, "crm_work_item_read", "crm_work_item_create", "crm_work_item_update", "crm_work_item_complete"))
+OPERATIONS = frozenset((*OPERATIONS, "crm_work_item_read", "crm_work_item_create", "crm_work_item_update", "crm_work_item_complete", "crm_work_item_reassign"))
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     **BUSINESS_ROLE_OPERATION_PERMISSIONS,
     "crm_work_item_read": "crm:work_item:read",
     "crm_work_item_create": "crm:work_item:create",
     "crm_work_item_update": "crm:work_item:update",
     "crm_work_item_complete": "crm:work_item:complete",
+    "crm_work_item_reassign": "crm:work_item:reassign",
 })
 _owner_work_eligibility = dict(ELIGIBILITY)
 for _owner_work_role in ("tenant_owner", "tenant_admin", "tenant_manager"):
@@ -987,6 +990,7 @@ for _owner_work_role in ("tenant_owner", "tenant_admin", "tenant_manager"):
         "crm_work_item_create": ELIGIBLE,
         "crm_work_item_update": ELIGIBLE,
         "crm_work_item_complete": ELIGIBLE,
+        "crm_work_item_reassign": ELIGIBLE,
     })
     _owner_work_eligibility[_owner_work_role] = MappingProxyType(_owner_work_row)
 _auditor_work_row = dict(_owner_work_eligibility["tenant_auditor"])
@@ -1550,7 +1554,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION
+# VERSION: v1.75.0-P0-CRM-REASSIGNMENT-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
