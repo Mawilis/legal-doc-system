@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant-Scoped Employment Agreement Preparation API
-VERSION: v1.4.0-WORKFORCE-WORK-EMISSION
+VERSION: v1.5.0-AUDIT-VERIFIED-WORK-RETIREMENT
 AUTHORITY: EOS independently authenticated customer HR and platform employer IAM.
 EPITOME: Read an approved requisition, candidate and offer under exact tenant and
 allow authorized makers to record an audited, idempotent agreement preparation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/te
 COLLABORATION / OWNERSHIP: Hiring Lifecycle registry, Headcount registry,
 People Offers workspace, tenant Legal/Finance/identity sources and HR23 tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.4.0-WORKFORCE-WORK-EMISSION adds exact-principal, source-backed
+CHANGELOG: v1.5.0-AUDIT-VERIFIED-WORK-RETIREMENT requires an independently checked immutable preparation event and current full source fingerprint before removing tenant work from My Work.
+HISTORICAL CHANGELOG: v1.4.0-WORKFORCE-WORK-EMISSION adds exact-principal, source-backed
 agreement preparation task emission for My Work, suppressing tasks after
 persisted preparation and respecting active Finance/candidate/offer truth.
 HISTORICAL CHANGELOG: v1.3.1-READBACK-FINANCE-CURRENTNESS restored the
@@ -49,7 +50,7 @@ from tools.eos.saas.hr.offer_finance_commitments import (
 )
 
 router = APIRouter(prefix="/hr/employment-agreements",tags=["Tenant Employment Agreements"])
-VERSION = "v1.4.0-WORKFORCE-WORK-EMISSION"
+VERSION = "v1.5.0-AUDIT-VERIFIED-WORK-RETIREMENT"
 _OFFER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$")
 
 PREPARATIONS="hr23_tenant_agreement_preparations"
@@ -302,6 +303,40 @@ def create_agreement_preparation(
             "tenant_id":tenant,"record":_preparation_public(record),"replayed":replayed}
 
 
+def _require_current_preparation(*,record,events,tenant,offer,candidate,
+                                 requisition,source_digest,session):
+    """An existing row is never enough to retire source-owned work.
+
+    Verify its immutable creation event and current source fingerprint under
+    the SAME transaction as the offer/Finance/candidate snapshot.
+    """
+    if (not isinstance(record,dict)
+        or record.get("tenant_id")!=tenant
+        or record.get("offer_id")!=offer.offer_id
+        or not isinstance(record.get("preparation_id"),str)
+        or not re.fullmatch(r"EAP-[A-F0-9]{32}",record["preparation_id"])
+        or record.get("status")!="PREPARATION_AWAITING_INDEPENDENT_APPROVALS"
+        or record.get("source_sha3_512")!=source_digest
+        or record.get("offer_revision")!=offer.revision
+        or record.get("candidate_id")!=candidate.candidate_id
+        or record.get("candidate_revision")!=candidate.revision
+        or record.get("requisition_id")!=requisition.requisition_id
+        or record.get("requisition_revision")!=requisition.revision
+        or not isinstance(record.get("prepared_by_principal_id"),str)
+        or not record["prepared_by_principal_id"]):
+        raise HTTPException(409,"HR23_AGREEMENT_PREPARATION_SOURCE_OR_AUDIT_CHANGED")
+    event=events.find_one({"tenant_id":tenant,
+                           "preparation_id":record["preparation_id"],
+                           "revision":1},session=session)
+    if (event is None
+        or event.get("event_type")!="AGREEMENT_PREPARATION_STARTED"
+        or event.get("offer_id")!=offer.offer_id
+        or event.get("source_sha3_512")!=source_digest
+        or event.get("actor_principal_id")!=record["prepared_by_principal_id"]):
+        raise HTTPException(409,"HR23_AGREEMENT_PREPARATION_SOURCE_OR_AUDIT_CHANGED")
+    return record
+
+
 @router.get("/offers/{offer_id}/preparations")
 def read_agreement_preparation(
     offer_id:str,
@@ -324,17 +359,11 @@ def read_agreement_preparation(
         record=rows.find_one({"tenant_id":tenant,"offer_id":offer_id},session=session)
         if record is None:
             raise HTTPException(404,"HR23_AGREEMENT_PREPARATION_NOT_FOUND")
-        event=events.find_one({"tenant_id":tenant,"preparation_id":record["preparation_id"],
-                               "revision":1},session=session)
-        if (record.get("source_sha3_512")!=source_digest
-            or record.get("offer_revision")!=offer.revision
-            or record.get("candidate_revision")!=candidate.revision
-            or record.get("requisition_revision")!=requisition.revision
-            or event is None or event.get("event_type")!="AGREEMENT_PREPARATION_STARTED"
-            or event.get("source_sha3_512")!=source_digest
-            or event.get("actor_principal_id")!=record.get("prepared_by_principal_id")):
-            raise HTTPException(409,"HR23_AGREEMENT_PREPARATION_SOURCE_OR_AUDIT_CHANGED")
-        return _preparation_public(record)
+        verified=_require_current_preparation(
+            record=record,events=events,tenant=tenant,
+            offer=offer,candidate=candidate,requisition=requisition,
+            source_digest=source_digest,session=session)
+        return _preparation_public(verified)
     return {"schema":"WILSY-HR23-TENANT-AGREEMENT-PREPARATION/V1",
             "tenant_id":tenant,"record":hiring._transaction(read,read_only=True)}
 
@@ -355,6 +384,7 @@ def project_preparation_my_work(*,tenant_id:str,principal_id:str,now:datetime):
         raise HTTPException(503,"HR23_AGREEMENT_DATABASE_UNAVAILABLE")
     requisitions=HeadcountRequisitionRegistry(db[HEADCOUNT],db[HEADCOUNT_EVENTS])
     preparations=db[PREPARATIONS]
+    events=db[PREPARATION_EVENTS]
     def read(registry,session):
         items=[]
         offset=0
@@ -373,7 +403,7 @@ def project_preparation_my_work(*,tenant_id:str,principal_id:str,now:datetime):
                     or offer.status.value!="APPROVED"
                     or offer.terms.expires_at<=now):
                     continue
-                _,candidate,requisition,projection,_=_preparation_sources(
+                _,candidate,requisition,projection,source_digest=_preparation_sources(
                     tenant_id,offer.offer_id,registry,session,requisitions,db)
                 if (candidate.stage.value!="SELECTED"
                     or projection["checks"]["committed_budget_and_fte"]!="VERIFIED"):
@@ -381,8 +411,13 @@ def project_preparation_my_work(*,tenant_id:str,principal_id:str,now:datetime):
                 existing=preparations.find_one(
                     {"tenant_id":tenant_id,"offer_id":offer.offer_id},session=session)
                 if existing is not None:
-                    # A prepared offer has moved beyond this work step; do not
-                    # leave a stale "Start preparation" task in My Work.
+                    # A task may disappear only after the immutable event and
+                    # current offer/Finance/candidate sources are reconciled.
+                    # A corrupt row fails the whole admitted My Work read.
+                    _require_current_preparation(
+                        record=existing,events=events,tenant=tenant_id,
+                        offer=offer,candidate=candidate,requisition=requisition,
+                        source_digest=source_digest,session=session)
                     continue
                 items.append({
                     "tenant_id":tenant_id,
@@ -407,7 +442,7 @@ __all__=["VERSION","router"]
 
 
 # ARTIFACT: tools/eos/api/tenant_employment_agreement_router.py
-# VERSION: v1.4.0-WORKFORCE-WORK-EMISSION
+# VERSION: v1.5.0-AUDIT-VERIFIED-WORK-RETIREMENT
 # AUTHORITY BOUNDARY: Exact-tenant HR source admission and preparation only.
 # TENANT POSTURE: No foreign tenant or cross-principal source read/write.
 # FAIL-CLOSED POSTURE: Missing approval, stale sources or audit mismatches denied.
