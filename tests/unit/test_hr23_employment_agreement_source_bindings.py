@@ -219,6 +219,34 @@ def test_tampered_approved_legal_template_bytes_are_refused():
         compose_governed_agreement_draft(**example)
 
 
+def test_other_approved_positions_use_same_governed_agreement_binder():
+    from tools.eos.saas.hr.employment_agreement_source_bindings import (
+        build_governed_agreement_bindings,
+    )
+    for title in ("Chief Financial Officer", "HR Manager", "Accountant",
+                  "Sales Executive", "General Worker"):
+        sources=fixture()
+        sources["position"]["name"]=title
+        sources["policy"]["role_description"]="Approved duties for "+title
+        result=build_governed_agreement_bindings(**sources)
+        assert result.bindings["POSITION_TITLE"]==title
+        assert result.bindings["ROLE_DESCRIPTION"]=="Approved duties for "+title
+        assert result.executed is False
+        assert result.employee_admitted is False
+
+
+def test_approved_position_name_must_still_be_valid():
+    from tools.eos.saas.hr.employment_agreement_source_bindings import (
+        build_governed_agreement_bindings,EmploymentAgreementSourceBindingError,
+    )
+    for invalid in ("", " ", "{{MANUAL_POSITION}}", "A"*161):
+        sources=fixture()
+        sources["position"]["name"]=invalid
+        with pytest.raises(EmploymentAgreementSourceBindingError,
+                           match="HR23_CONTRACT_BINDING_APPROVED_POSITION_CHANGED"):
+            build_governed_agreement_bindings(**sources)
+
+
 # ARTIFACT: tests/unit/test_hr23_employment_agreement_source_bindings.py
 # VERSION: v1.1.0-HR23-APPROVED-LEGAL-PDF-COMPOSITION-CERT
 # AUTHORITY BOUNDARY: Source binding only, never an agreement signature.
