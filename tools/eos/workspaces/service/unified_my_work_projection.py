@@ -259,6 +259,14 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("HR23_LEGAL_WORK_IDENTITY_INVALID")
+            if source == "HR" and raw.get("kind") == "HR_TENANT_AGREEMENT_PREPARE" and (
+                raw.get("owner_principal_id") != principal_id
+                or type(raw.get("revision")) is not int or raw["revision"] < 1
+                or raw.get("status") != "PENDING_ACTION"
+                or not re.fullmatch(
+                    r"AGREEMENT_PREPARE:[A-Za-z0-9][A-Za-z0-9._:-]{3,179}",item_id)
+            ):
+                raise UnifiedMyWorkProjectionError("HR_TENANT_AGREEMENT_SOURCE_INVALID")
             if source == "HR" and raw.get("kind") == "APPROVAL" and (
                 not isinstance(raw.get("approval_request_id"), str)
                 or not re.fullmatch(r"apw_[0-9a-f]{40}", raw["approval_request_id"])
@@ -325,6 +333,7 @@ def build_unified_my_work(
                         "HR_FOUNDER_AGREEMENT_FUNDING_RESERVE",
                         "HR_FOUNDER_AGREEMENT_FUNDING_RELEASE",
                         "HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW",
+                        "HR_TENANT_AGREEMENT_PREPARE",
                     } and type(raw.get("revision")) is int
                     and raw["revision"] >= 1
                     and raw.get("owner_principal_id") == principal_id
