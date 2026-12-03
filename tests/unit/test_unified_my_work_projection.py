@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.7.0-HR23-FUNDING-WORK-REVISION-CUSTODY
+VERSION: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.7.0-HR23-FUNDING-WORK-REVISION-CUSTODY verifies exact reserve/release task principal and CAS revision independently of other HR/Finance work.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY verifies exact Finance Controller dossier task ID, reviewer principal and revision, including cross-principal rejection.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
+CHANGELOG: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY verifies independently assigned Legal template review identity, current revision and cross-principal refusal.\nHISTORICAL CHANGELOG: v1.7.0-HR23-FUNDING-WORK-REVISION-CUSTODY verifies exact reserve/release task principal and CAS revision independently of other HR/Finance work.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY verifies exact Finance Controller dossier task ID, reviewer principal and revision, including cross-principal rejection.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
 HISTORICAL CHANGELOG: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT asserts exact Finance task revision/owner propagation without inventing audience classification.
 HISTORICAL CHANGELOG: v1.2.0-PREDECESSOR-EVIDENCE-CERT verifies
          exact-source predecessor readiness and denial of conflicting counts.
@@ -442,8 +442,37 @@ def test_hr23_funding_work_rejects_foreign_or_stale_source(kind, action):
             )
 
 
+
+def test_independent_legal_template_review_work_identity_is_exact():
+    work_id="LEGAL_TEMPLATE:ELT-"+"E"*32+":REVIEW"
+    row={
+        "tenant_id":TENANT,"work_item_id":work_id,
+        "kind":"HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW",
+        "title":"Review employment legal template",
+        "status":"PENDING_ACTION","priority":"HIGH",
+        "revision":1,"owner_principal_id":PRINCIPAL,
+    }
+    projection=build_unified_my_work(
+        tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+        hr={"tenant_id":TENANT,"items":[row]},
+    )
+    assert projection["items"][0]["source_key"]=="HR:"+work_id
+    assert projection["items"][0]["revision"]==1
+    for bad in (
+        {**row,"owner_principal_id":"other"},
+        {**row,"revision":0},
+        {**row,"work_item_id":work_id.replace("ELT-","BAD-")},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR23_LEGAL_WORK_IDENTITY_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+                hr={"tenant_id":TENANT,"items":[bad]},
+            )
+
+
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.7.0-HR23-FUNDING-WORK-REVISION-CUSTODY
+# VERSION: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
