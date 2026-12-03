@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Effective-Dated Employee Position Admission Gate
-VERSION: v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS
+VERSION: v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION
 AUTHORITY: Existing HR source-owned employee directory, approved organization
            structure and governed employee-position assignment; protected
            principal-to-employee identity binding must be independently verified.
@@ -9,7 +9,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workfo
 COLLABORATION / OWNERSHIP: HR03 governed assignments, HR directory, workforce
          relationship currentness and source-authorized module recipient admission.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS refuses expired signed identity evidence or revoked/expired issuer trust on every EMPLOYEE current-position admission read.
+CHANGELOG: v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION recomputes signed Ed25519 proof against current receipt, exact issuer key and independent maker/checker provenance for every employee admission read; revoked receipt freezes work.
+HISTORICAL CHANGELOG: v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS refuses expired signed identity evidence or revoked/expired issuer trust on every EMPLOYEE current-position admission read.
 HISTORICAL CHANGELOG: v1.0.1-P0-BIDIRECTIONAL-IDENTITY-CURRENTNESS denies a VERIFIED employee ID mapped to multiple principals and invalid effective dates; still read-only and no trust issued.
 HISTORICAL CHANGELOG: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE verifies
            independent identity linkage and dated HR graph before delegated
@@ -28,13 +29,17 @@ from datetime import date, datetime, timezone
 from typing import Any, Final
 
 from pymongo.errors import PyMongoError
+from tools.eos.workforce.service.employee_identity_signature_verifier import (
+    verify_employee_identity_attestation, EmployeeIdentityProofDenied,
+)
 
-VERSION: Final[str] = "v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS"
+VERSION: Final[str] = "v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION"
 BINDINGS_COLLECTION: Final[str] = "hr_employee_principal_bindings"
 ASSIGNMENTS_COLLECTION: Final[str] = "hr_organization_assignments"
 STRUCTURE_COLLECTION: Final[str] = "hr_organization_records"
 EMPLOYEES_COLLECTION: Final[str] = "employees"
 TRUST_COLLECTION: Final[str] = "hr_employee_identity_issuer_trust"
+RECEIPTS_COLLECTION: Final[str] = "hr_employee_identity_verification_receipts"
 
 
 class EmployeePositionCurrentnessDenied(RuntimeError):
@@ -74,7 +79,7 @@ def require_effective_employee_position(
              "status": "VERIFIED"},
             {"_id": 0, "employee_id": 1, "effective_from": 1,
              "effective_until": 1, "verification_reference": 1,
-             "verified_by": 1, "revision": 1,
+             "verified_by": 1, "created_by": 1, "revision": 1,
              "proof_expires_at": 1, "proof_issuer_id": 1,
              "trust_key_id": 1, "evidence_fingerprint": 1},
             session=session,
@@ -144,7 +149,9 @@ def require_effective_employee_position(
             "trust_key_id": binding["trust_key_id"],
             "status": "APPROVED",
         }, {"_id": 0, "approved_by": 1, "effective_from": 1,
-            "expires_at": 1}, session=session)
+            "expires_at": 1, "tenant_id": 1, "status": 1,
+            "issuer_id": 1, "trust_key_id": 1,
+            "public_key_base64": 1}, session=session)
         if not isinstance(trust, dict):
             raise EmployeePositionCurrentnessDenied()
         trust_from, trust_until = trust.get("effective_from"), trust.get("expires_at")
@@ -160,6 +167,33 @@ def require_effective_employee_position(
                 or trust["approved_by"] in (
                     principal_id, binding["proof_issuer_id"],
                 )):
+            raise EmployeePositionCurrentnessDenied()
+        receipt_rows = list(database[RECEIPTS_COLLECTION].find({
+            "tenant_id": tenant_id, "principal_id": principal_id,
+            "employee_id": employee_id,
+            "evidence_reference": binding["verification_reference"],
+            "issuer_id": binding["proof_issuer_id"],
+            "status": "VERIFIED",
+        }, {"_id": 0, "claim": 1, "signature_base64": 1},
+            session=session).limit(2))
+        if len(receipt_rows) != 1 or not isinstance(
+                receipt_rows[0].get("claim"), dict):
+            raise EmployeePositionCurrentnessDenied()
+        if (not isinstance(binding.get("created_by"), str)
+                or not binding["created_by"]):
+            raise EmployeePositionCurrentnessDenied()
+        verified_fingerprint = verify_employee_identity_attestation(
+            claim=receipt_rows[0]["claim"],
+            signature_base64=receipt_rows[0].get("signature_base64"),
+            trust=trust,
+            tenant_id=tenant_id, employee_id=employee_id,
+            principal_id=principal_id,
+            evidence_reference=binding["verification_reference"],
+            checker_principal_id=binding["verified_by"],
+            maker_principal_id=binding["created_by"],
+            now=observed_at,
+        )
+        if verified_fingerprint != binding["evidence_fingerprint"]:
             raise EmployeePositionCurrentnessDenied()
         employee = database[EMPLOYEES_COLLECTION].find_one(
             {"tenantId": tenant_id, "employeeId": employee_id,
@@ -213,6 +247,10 @@ def require_effective_employee_position(
         }
     except EmployeePositionCurrentnessDenied:
         raise
+    except EmployeeIdentityProofDenied as error:
+        raise EmployeePositionCurrentnessDenied(
+            "EMPLOYEE_IDENTITY_EVIDENCE_NOT_CURRENT"
+        ) from error
     except (PyMongoError, KeyError, TypeError, ValueError, AttributeError) as error:
         raise EmployeePositionCurrentnessDenied(
             "EMPLOYEE_POSITION_SOURCE_UNAVAILABLE"
@@ -224,9 +262,10 @@ __all__ = [
     "require_effective_employee_position",
     "BINDINGS_COLLECTION", "ASSIGNMENTS_COLLECTION",
     "STRUCTURE_COLLECTION", "EMPLOYEES_COLLECTION", "TRUST_COLLECTION",
+    "RECEIPTS_COLLECTION",
 ]
 # ARTIFACT: tools/eos/workforce/service/employee_position_currentness_gate.py
-# VERSION: v1.1.0-P0-SIGNED-PROOF-AND-TRUST-LIVE-CURRENTNESS
+# VERSION: v1.2.0-P0-LIVE-SIGNED-IDENTITY-RECEIPT-REVALIDATION
 # AUTHORITY BOUNDARY: Requires independent verified binding; creates none.
 # TENANT POSTURE: Strict tenant on each source read.
 # FAIL-CLOSED POSTURE: Future, absent, released, ambiguous or unverified deny.
