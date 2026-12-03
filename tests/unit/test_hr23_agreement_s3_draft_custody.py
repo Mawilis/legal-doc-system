@@ -29,7 +29,7 @@ TENANT="WILSYTENANT-4CD2FZ4O"
 FEI="FEI-"+"A"*32
 FAG="FAG-"+"B"*32
 KMS="arn:aws:kms:af-south-1:123456789012:key/11111111-2222-3333-4444-555555555555"
-PDF=b"%PDF-1.4\nsynthetic unexecuted draft for provider verification\n%%EOF"
+PDF=b"%PDF-1.4\n"+b"synthetic unexecuted protected draft only\n"*5+b"%%EOF"
 HASH=sha3_512(PDF).hexdigest()
 TEMPLATE="f"*128
 
