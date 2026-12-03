@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Work Actor-Owned Registry Unit Certification
-VERSION: v1.2.0-P0-INDEXED-PERSONAL-QUEUE-CERT
+VERSION: v1.3.0-P0-SOURCE-OWNER-CAS-AND-INDEX-CERT
 AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
 My Work source consumer, and disposable test Mongo when configured.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.2.0-P0-INDEXED-PERSONAL-QUEUE-CERT verifies indexed creator scope, actionable status and 260-foreign-worker non-starvation.
+CHANGELOG: v1.3.0-P0-SOURCE-OWNER-CAS-AND-INDEX-CERT adds owner-index and real Mongo $or/$exists fake query parity; creator identity remains immutable.
+HISTORICAL CHANGELOG: v1.2.0-P0-INDEXED-PERSONAL-QUEUE-CERT verifies indexed creator scope, actionable status and 260-foreign-worker non-starvation.
 HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
 cross-worker denial checks without introducing role or delegated authority.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -59,9 +60,21 @@ class Collection:
 
     def find(self, query, session=None):
         assert session is not None
-        return Cursor(row for row in self.rows if all(
-            row.get(k) in v["$in"] if isinstance(v, dict) and "$in" in v
-            else row.get(k) == v for k, v in query.items()))
+        def matches(row, criteria):
+            for key, value in criteria.items():
+                if key == "$or":
+                    if not any(matches(row, clause) for clause in value):
+                        return False
+                elif isinstance(value, dict) and "$in" in value:
+                    if row.get(key) not in value["$in"]:
+                        return False
+                elif isinstance(value, dict) and "$exists" in value:
+                    if (key in row) is not value["$exists"]:
+                        return False
+                elif row.get(key) != value:
+                    return False
+            return True
+        return Cursor(row for row in self.rows if matches(row, query))
 
     def update_one(self, query, update, session=None):
         assert session is not None
@@ -120,12 +133,13 @@ def test_daily_queue_projection_is_tenant_scoped():
 def test_index_set_is_tenant_first_and_has_no_ttl():
     collection = Collection()
     ensure_indexes(collection)
-    assert len(collection.indexes) == 4
+    assert len(collection.indexes) == 5
     assert any([name for name, _ in keys] == [
         "tenant_id", "created_by_principal_id", "status", "due_at", "created_at"
     ] and options.get("name") == "module_work_tenant_creator_status_due"
        for keys, options in collection.indexes)
     assert all(keys[0][0] == "tenant_id" for keys, _ in collection.indexes)
+    assert any(options.get("name") == "module_work_tenant_owner_status_due" for _, options in collection.indexes)
     assert all(kwargs.get("expireAfterSeconds") is None for _, kwargs in collection.indexes)
 
 
@@ -219,7 +233,7 @@ def test_second_principal_cannot_complete_or_replay_same_tenant_task():
                           now=NOW,session=object())
 
 # ARTIFACT: tests/unit/test_tenant_module_work_registry.py
-# VERSION: v1.2.0-P0-INDEXED-PERSONAL-QUEUE-CERT
+# VERSION: v1.3.0-P0-SOURCE-OWNER-CAS-AND-INDEX-CERT
 # AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
 # TENANT POSTURE: Same tenant is insufficient without original creator scope.
 # FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
