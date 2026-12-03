@@ -128,9 +128,7 @@ jobs:
             tests/unit/test_tenant_module_assignment_registry.py \
             tests/integration/test_tenant_module_assignment_real_mongo.py \
             tests/unit/test_unified_my_work_router.py \
-            tests/integration/test_tenant_module_work_registry_real_mongo.py \
-            tests/unit/test_tenant_module_assignment_registry.py \
-            tests/integration/test_tenant_module_assignment_real_mongo.py
+            tests/integration/test_tenant_module_work_registry_real_mongo.py
       - name: Reject skipped, failed or absent tests
         run: |
           python - <<'PY'
