@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.13.0-P0-INDEXED-SELLER-PERSONAL-SOURCE-WORK
+VERSION: v1.14.0-P0-SOURCE-PRIORITIZED-SELLER-QUEUE
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.13.0-P0-INDEXED-SELLER-PERSONAL-SOURCE-WORK adds independent CRM READ IAM-gated personal Sales work, indexed by actual EOS principal before pagination, denying tenant-wide queue leakage.
+CHANGELOG: v1.14.0-P0-SOURCE-PRIORITIZED-SELLER-QUEUE applies source_type CRM_LEAD in owner-indexed Mongo BEFORE queue limit to prevent cross-module task starvation.
+HISTORICAL CHANGELOG: v1.13.0-P0-INDEXED-SELLER-PERSONAL-SOURCE-WORK adds independent CRM READ IAM-gated personal Sales work, indexed by actual EOS principal before pagination, denying tenant-wide queue leakage.
 HISTORICAL CHANGELOG: v1.12.0-P0-ACTIONABLE-SELLER-SOURCE-WORKLIST exposes bounded authenticated owner CRM leads with source emission state for real Sales daily action, no raw IDs or fabricated zeros.
 HISTORICAL CHANGELOG: v1.11.0-P0-SALES-LEAD-EMISSION-HTTP-READBACK provides independently IAM-gated source Sales lead work-emission and completion-state GET readback, hiding reassigned work from former owner.
 HISTORICAL CHANGELOG: v1.10.0-P0-SALES-LEAD-TO-DAILY-CRM-WORK adds source-verified Sales lead-created event materialization into existing owner CRM My Work with exact IAM, tenant owner, entitlement and atomic emission lineage.
@@ -283,7 +284,7 @@ async def read_authenticated_personal_sales_work(
             tenant_id=context.tenant_id,
             owner_principal_id=context.identity.identity_id,
             now=datetime.now(timezone.utc),
-            session=session,
+            session=session, source_type="CRM_LEAD",
         )
         if any(
             row.get("owner_principal_id") != context.identity.identity_id
@@ -695,7 +696,7 @@ async def complete_owner_work_item(
 __all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "OwnerWorkReassignRequest", "read_eligible_crm_work_recipients", "reassign_owner_work_item", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
 
 # ARTIFACT: tools/eos/api/owner_commercial_workspace_router.py
-# VERSION: v1.13.0-P0-INDEXED-SELLER-PERSONAL-SOURCE-WORK
+# VERSION: v1.14.0-P0-SOURCE-PRIORITIZED-SELLER-QUEUE
 # AUTHORITY BOUNDARY: Existing CRM read IAM and owner source entitlement.
 # TENANT POSTURE: Authorized tenant only; foreign work is indistinguishable from absent.
 # FAIL-CLOSED POSTURE: 401/403/404/503 remain distinct without fabricated evidence.
