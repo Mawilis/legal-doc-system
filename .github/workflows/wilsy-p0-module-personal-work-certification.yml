@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v2.4.0-P0-THIRD-PARTY-ACCREDITATION-REVOCATION-GATE
+# VERSION: v2.4.1-P0-EXACT-HEAD-CERT-MANIFEST-CLEANUP
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v2.4.0-P0-THIRD-PARTY-ACCREDITATION-REVOCATION-GATE includes independent issuer accreditation currentness source and revoked/stale/foreign accreditation denial across signed issuance and HR position.
+# CHANGELOG: v2.4.1-P0-EXACT-HEAD-CERT-MANIFEST-CLEANUP removes duplicated identity Mongo compile selection while preserving all distinct trust, accreditation and worker acceptance tests.
+# HISTORICAL CHANGELOG: v2.4.0-P0-THIRD-PARTY-ACCREDITATION-REVOCATION-GATE includes independent issuer accreditation currentness source and revoked/stale/foreign accreditation denial across signed issuance and HR position.
 # HISTORICAL CHANGELOG: v2.3.0-P0-EXTERNAL-ISSUER-TRUST-MONGO-CERT adds independently accredited issuer key lifecycle transaction and immutable audit Mongo certification.
 # HISTORICAL CHANGELOG: v2.2.0-P0-GOVERNED-EXTERNAL-IDENTITY-TRUST-CERT adds independently accredited Ed25519 issuer trust proposal/approval/revocation source and adversarial unit certificates.
 # HISTORICAL CHANGELOG: v2.1.0-P0-SIGNED-IDENTITY-REAL-MONGO-CERT adds transactional signed issuer proposal/submit/checker/verified readback/revocation real-Mongo certificate.
@@ -137,7 +138,6 @@ jobs:
             tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py \
             tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py \
             tests/integration/test_employee_position_currentness_real_mongo.py \
-            tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py \
             tests/unit/test_tenant_module_assignment_http.py \
             tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
             tests/integration/test_unified_my_work_real_mongo.py \
@@ -257,7 +257,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v2.4.0-P0-THIRD-PARTY-ACCREDITATION-REVOCATION-GATE
+# VERSION: v2.4.1-P0-EXACT-HEAD-CERT-MANIFEST-CLEANUP
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
