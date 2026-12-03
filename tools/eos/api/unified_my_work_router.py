@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION
+VERSION: v1.19.0-P0-CRM-PRINCIPAL-WORK-ISOLATION
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,8 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION excludes the platform-employer-only HR23 Legal-template source from paying-tenant work admission, preserving the tenant's independent Legal work.
+CHANGELOG: v1.19.0-P0-CRM-PRINCIPAL-WORK-ISOLATION restricts CRM My Work to its source-owned exact task principal; foreign task owners never reach the unified projection, and corrupt CRM coordinates fail closed without a tenant-wide fallback.
+HISTORICAL CHANGELOG: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION excludes the platform-employer-only HR23 Legal-template source from paying-tenant work admission, preserving the tenant's independent Legal work.
 HISTORICAL CHANGELOG: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK independently admits offer creation, candidate and headcount read authority before projecting exact-maker, source-backed tenant agreement preparation into My Work.
 HISTORICAL CHANGELOG: v1.16.0-P0-PRINCIPAL-MODULE-WORK restricts Operations and Intelligence
          My Work projections to authenticated creator-owned tasks until governed
@@ -389,14 +390,34 @@ def _read_module(
         raise
 
 
-def _read_crm(*, tenant_id: str) -> dict[str, Any] | None:
+def _read_crm(*, tenant_id: str, principal_id: str) -> dict[str, Any] | None:
+    """Project only source-owned work for the admitted current CRM principal.
+
+    CRM read IAM grants a tenant source read, not access to every other
+    worker's personal My Work queue. The CRM registry continues to own work
+    truth, completion, and any future governed delegation.
+    """
+    if not isinstance(principal_id, str) or not principal_id.strip():
+        raise HTTPException(503, "MY_WORK_CRM_PRINCIPAL_UNVERIFIED")
+
     def read(service: Any, session: Any) -> dict[str, Any]:
-        queue = service.daily_queue(
+        queue = list(service.daily_queue(
             tenant_id=tenant_id,
             now=datetime.now(timezone.utc),
             session=session,
-        )
-        return {"tenant_id": tenant_id, "items": list(queue)}
+        ))
+        if any(
+            not isinstance(item, dict)
+            or item.get("tenant_id") != tenant_id
+            or not isinstance(item.get("owner_principal_id"), str)
+            or not item["owner_principal_id"].strip()
+            for item in queue
+        ):
+            raise HTTPException(503, "MY_WORK_CRM_OWNER_SOURCE_INVALID")
+        return {"tenant_id": tenant_id, "items": [
+            item for item in queue
+            if item["owner_principal_id"] == principal_id
+        ]}
 
     try:
         return crm_source._transaction(read)
@@ -784,7 +805,9 @@ async def read_my_work(
             ),
         ))
     if crm_context is not None:
-        source_reads.append(("CRM", lambda: _read_crm(tenant_id=tenant_id)))
+        source_reads.append(("CRM", lambda: _read_crm(
+            tenant_id=tenant_id, principal_id=principal_id,
+        )))
     if projects_context is not None:
         source_reads.append((
             "PROJECTS",
@@ -879,7 +902,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION
+# VERSION: v1.19.0-P0-CRM-PRINCIPAL-WORK-ISOLATION
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
