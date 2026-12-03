@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.20.1-P0-HR-APPROVAL-TYPED-FAIL-CLOSED
+VERSION: v1.12.0-INDEXED-MODULE-PERSONAL-WORK-READ
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,7 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.20.1-P0-HR-APPROVAL-TYPED-FAIL-CLOSED rejects an absent/invalid Organization decision capacity before source read and explicitly narrows four Founder contexts to authorized non-null sources for exact-head Pyright; no IAM or admission is inferred.
+CHANGELOG: v1.12.0-INDEXED-MODULE-PERSONAL-WORK-READ rejects an absent/invalid Organization decision capacity before source read and explicitly narrows four Founder contexts to authorized non-null sources for exact-head Pyright; no IAM or admission is inferred.
 HISTORICAL CHANGELOG: v1.20.0-P0-CRM-INDEXED-OWNER-PROJECTION delegates principal filtering to the CRM source's indexed owner queue before its bounded limit; source envelope and actor validation remain a second fail-closed check.
 HISTORICAL CHANGELOG: v1.19.0-P0-CRM-PRINCIPAL-WORK-ISOLATION restricts CRM My Work to its source-owned exact task principal; foreign task owners never reach the unified projection, and corrupt CRM coordinates fail closed without a tenant-wide fallback.
 HISTORICAL CHANGELOG: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION excludes the platform-employer-only HR23 Legal-template source from paying-tenant work admission, preserving the tenant's independent Legal work.
@@ -355,33 +355,41 @@ def _read_module(
     )
 
     def read(service: Any, session: Any) -> dict[str, Any]:
-        readback = service.read_workspace(
-            tenant_id=tenant_id,
-            now=datetime.now(timezone.utc),
-            session=session,
-        )
-        raw_items = list(readback["items"])
-        if principal_id is not None:
-            # Tenant-level module inventory is not the current worker's queue.
-            # No reassignment model has been certified; creator-only ownership.
-            if (not isinstance(principal_id, str) or not principal_id.strip()
-                or any(not isinstance(item, dict)
-                       or item.get("tenant_id") != tenant_id
-                       or not isinstance(item.get("created_by_principal_id"), str)
-                       or not item["created_by_principal_id"]
-                       for item in raw_items)):
-                raise HTTPException(503, "MY_WORK_MODULE_OWNER_SOURCE_INVALID")
-            raw_items = [
-                {**item, "owner_principal_id": principal_id}
-                for item in raw_items
-                if item["created_by_principal_id"] == principal_id
-            ]
+        now = datetime.now(timezone.utc)
+        if principal_id is None:
+            # Only the source module workspace may request tenant-wide inventory.
+            readback = service.read_workspace(
+                tenant_id=tenant_id, now=now, session=session,
+            )
+            return {
+                "tenant_id": tenant_id,
+                "product_id": product_id.value,
+                "workspace_key": workspace_key,
+                **readback,
+            }
+        if not isinstance(principal_id, str) or not principal_id.strip():
+            raise HTTPException(503, "MY_WORK_MODULE_PRINCIPAL_UNVERIFIED")
+        # Query tenant + authenticated creator + actionable status in Mongo,
+        # before limiting. Filtering a bounded tenant-wide read starves workers.
+        raw_items = list(service.daily_queue_for_principal(
+            tenant_id=tenant_id, principal_id=principal_id,
+            now=now, session=session,
+        ))
+        if any(
+            not isinstance(item, dict)
+            or item.get("tenant_id") != tenant_id
+            or item.get("created_by_principal_id") != principal_id
+            for item in raw_items
+        ):
+            raise HTTPException(503, "MY_WORK_MODULE_OWNER_SOURCE_INVALID")
         return {
             "tenant_id": tenant_id,
             "product_id": product_id.value,
             "workspace_key": workspace_key,
-            **readback,
-            "items": raw_items,
+            "items": [
+                {**item, "owner_principal_id": principal_id}
+                for item in raw_items
+            ],
         }
 
     try:
@@ -907,7 +915,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.20.1-P0-HR-APPROVAL-TYPED-FAIL-CLOSED
+# VERSION: v1.12.0-INDEXED-MODULE-PERSONAL-WORK-READ
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
