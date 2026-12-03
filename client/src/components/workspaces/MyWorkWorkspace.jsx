@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION
+ * VERSION: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION performs the governed agreement preparation command directly in My Work with source and receipt reconciliation and independently verified task removal.
+ * CHANGELOG: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK reconciles CRM completion against the exact CRM source record and immutable actor-bound COMPLETE event before removing task details from My Work; denied or missing audit retains the task and draft note, without conferring IAM or synthetic success.
+ * HISTORICAL CHANGELOG: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION performs the governed agreement preparation command directly in My Work with source and receipt reconciliation and independently verified task removal.
  * HISTORICAL CHANGELOG: v1.52.0-P0-TENANT-AGREEMENT-EXECUTION-HANDOFF routes exact-principal HR agreement work to its offer in People for EOS-governed execution.
  * HISTORICAL CHANGELOG: v1.51.0-HR23-LEGAL-TEMPLATE-INDEPENDENT-REVIEW provides authenticated Legal counsel review of exact versioned employment template within My Work, preserving maker-checker and readback.\n * HISTORICAL CHANGELOG: v1.50.0-HR23-FUNDING-HOLD-RELEASE-ACTION executes separately Finance-authorized reserve/release tasks with source readback and durable task reconciliation; no employee or payroll rights.\n * HISTORICAL CHANGELOG: v1.49.0-HR23-FINANCE-DOSSIER-ACTION exposes independently admitted Finance Controller salary review tasks with EOS-backed allocation preflight, CAS command and work queue readback.\n * HISTORICAL CHANGELOG: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF routes exact-source Founder agreement tasks to the canonical Headquarters HR17 case with matched FEI and revision; EOS repeats authority on arrival.\n * HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
@@ -796,6 +797,48 @@ export default function MyWorkWorkspace(props = {}) {
         }
       }
       if (scopeRef.current !== commandScope) return;
+      if (item.source === 'CRM') {
+        // The source command's 200 response alone cannot establish audited
+        // work completion. Require persisted CRM record AND immutable actor,
+        // tenant, before/after history under the current authenticated session.
+        const recordPath = '/crm/owner-workspace/work-items/'
+          + encodeURIComponent(item.work_item_id);
+        const [sourceResponse, historyResponse] = await Promise.all([
+          api.get(recordPath, { forceNetworkRetry: true }),
+          api.get(recordPath + '/history', { forceNetworkRetry: true }),
+        ]);
+        if (scopeRef.current !== commandScope) return;
+        const record = sourceResponse?.data;
+        const history = historyResponse?.data;
+        const completionEvents = Array.isArray(history?.events)
+          ? history.events.filter(event => event?.operation === 'COMPLETE')
+          : [];
+        const verified = completionEvents.length === 1 && (() => {
+          const event = completionEvents[0];
+          return record?.tenant_id === authUser?.tenantId
+            && record?.work_item_id === item.work_item_id
+            && record?.owner_principal_id === authUser?.id
+            && record?.status === 'COMPLETED'
+            && record?.completion_note === note
+            && typeof record?.completed_at === 'string'
+            && !Number.isNaN(Date.parse(record.completed_at))
+            && history?.tenant_id === authUser?.tenantId
+            && history?.work_item_id === item.work_item_id
+            && event?.tenant_id === authUser?.tenantId
+            && event?.work_item_id === item.work_item_id
+            && event?.actor_principal_id === authUser?.id
+            && typeof event?.recorded_at === 'string'
+            && !Number.isNaN(Date.parse(event.recorded_at))
+            && ['OPEN', 'IN_PROGRESS', 'BLOCKED'].includes(event?.before?.status)
+            && event?.after?.status === 'COMPLETED'
+            && event?.after?.work_item_id === item.work_item_id
+            && event?.after?.owner_principal_id === authUser?.id
+            && event?.after?.completion_note === note
+            && event?.after?.completed_at === record.completed_at
+            && event?.after?.updated_at === record.updated_at;
+        })();
+        if (!verified) throw new Error('CRM_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+      }
 
       invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, authUser?.tenantId));
       const refreshed = await load({ quiet: true });
@@ -1954,7 +1997,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION
+ * VERSION: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
