@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
-VERSION: v1.7.0-P0-CURRENT-SIGNED-IDENTITY-READBACK
+VERSION: v1.8.0-P0-IDENTITY-ISSUER-BEFORE-AFTER-AUDIT
 AUTHORITY: Independently authorized HR employee-relation maker and organization
            checker, joined to an independently verified identity evidence receipt.
 EPITOME: Propose, submit and independently verify a dated, exact-tenant
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
          identity currentness and EOS tenant authorization.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.7.0-P0-CURRENT-SIGNED-IDENTITY-READBACK verifies live signer receipt, approved trust and signed digest inside snapshot read before reporting proof_current.
+CHANGELOG: v1.8.0-P0-IDENTITY-ISSUER-BEFORE-AFTER-AUDIT records immutable actor/time/tenant/proposal/employee/principal and before/after status on all issuance commands.
+HISTORICAL CHANGELOG: v1.7.0-P0-CURRENT-SIGNED-IDENTITY-READBACK verifies live signer receipt, approved trust and signed digest inside snapshot read before reporting proof_current.
 HISTORICAL CHANGELOG: v1.6.0-P0-INDEPENDENT-MAKER-PROVENANCE retains maker principal provenance for independent live signed identity receipt revalidation.
 HISTORICAL CHANGELOG: v1.5.0-P0-SIGNED-TRUST-KEY-IDENTITY-PINNING selects exact signed trust_key_id, refusing ambiguous issuer rotations and unpinned evidence.
 HISTORICAL CHANGELOG: v1.4.0-P0-IDENTITY-TRUST-EXPIRY-CUSTODY persists signed proof expiry and exact issuer-trust key provenance for live admission currentness rechecks.
@@ -139,6 +140,9 @@ def _transaction(callback: Any) -> dict[str, Any]:
         events.create_index(
             [("tenant_id", 1), ("actor_id", 1), ("key", 1)], unique=True,
         )
+        events.create_index([
+            ("tenant_id", 1), ("proposal_id", 1), ("occurred_at", 1),
+        ], name="hr_employee_identity_issuance_history")
         with client.start_session() as session:
             return session.with_transaction(
                 lambda tx: callback(db, proposed, bindings, events, tx),
@@ -173,8 +177,20 @@ def _command(
                 raise HTTPException(409, "HR_IDENTITY_BINDING_IDEMPOTENCY_CONFLICT")
             return previous["response"]
         response = callback(db, proposals, bindings, tx, tenant, actor)
+        prior_status = {
+            "PROPOSE": "ABSENT", "SUBMIT": "DRAFT",
+            "DECIDE": "SUBMITTED", "REVOKE": "VERIFIED",
+        }.get(action)
+        after_status = response.get("status")
+        if prior_status is None or after_status not in {
+                "DRAFT", "SUBMITTED", "VERIFIED", "REJECTED", "REVOKED"}:
+            raise HTTPException(503, "HR_IDENTITY_AUDIT_STATE_INVALID")
         events.insert_one({
             **identity, "action": action, "fingerprint": fingerprint,
+            "before_status": prior_status, "after_status": after_status,
+            "employee_id": response.get("employee_id"),
+            "principal_id": response.get("principal_id"),
+            "proposal_id": response.get("proposal_id"),
             "occurred_at": _now(), "response": response,
         }, session=tx)
         return response
@@ -240,6 +256,8 @@ def submit_binding(
             raise HTTPException(409, "HR_IDENTITY_SUBMISSION_CONFLICT")
         return {"schema": "WILSY-HR-IDENTITY-BINDING/V1",
                 "proposal_id": proposal_id, "tenant_id": tenant,
+                "employee_id": row["employee_id"],
+                "principal_id": row["principal_id"],
                 "status": "SUBMITTED", "revision": body.expected_revision + 1}
     return _command(context=context, key=key, action="SUBMIT",
                     payload={"proposal_id": proposal_id, **body.model_dump()},
@@ -349,6 +367,8 @@ def decide_binding(
         return {
             "schema": "WILSY-HR-IDENTITY-BINDING/V1",
             "tenant_id": tenant, "proposal_id": proposal_id,
+            "employee_id": row["employee_id"],
+            "principal_id": row["principal_id"],
             "status": "VERIFIED" if body.decision == "VERIFY" else "REJECTED",
             "revision": body.expected_revision + 1,
             "employee_admitted": False, "iam_granted": False,
@@ -392,6 +412,7 @@ def revoke_verified_binding(
             "schema": "WILSY-HR-IDENTITY-BINDING-REVOCATION/V1",
             "tenant_id": tenant, "employee_id": employee_id,
             "principal_id": existing["principal_id"],
+            "proposal_id": existing["proposal_id"],
             "status": "REVOKED", "previous_revision": body.expected_revision,
             "revision": body.expected_revision + 1, "revoked_by": actor,
             "revoked_at": now, "iam_revoked": False,
@@ -500,7 +521,7 @@ def read_binding_proposal(
 
 __all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
 # ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
-# VERSION: v1.7.0-P0-CURRENT-SIGNED-IDENTITY-READBACK
+# VERSION: v1.8.0-P0-IDENTITY-ISSUER-BEFORE-AFTER-AUDIT
 # AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
 # TENANT POSTURE: Exact tenant and independently checked evidence sources.
 # FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
