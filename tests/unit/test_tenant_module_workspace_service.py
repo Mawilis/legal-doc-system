@@ -94,7 +94,7 @@ def test_operations_and_intelligence_use_separate_entitlement_and_queue_authorit
 
     completed = ops.complete(
         tenant_id=TENANT, work_item_id=created.work_item_id,
-        completion_note="Runbook prepared", now=NOW, session=object(),
+        principal_id="principal-owner", completion_note="Runbook prepared", now=NOW, session=object(),
     )
     assert completed.status.value == "COMPLETED"
     assert ops.daily_queue(tenant_id=TENANT, now=NOW, session=object()) == ()
@@ -115,3 +115,23 @@ def test_only_operations_and_intelligence_are_supported_products():
         service_module.TenantModuleWorkspaceService(
             TenantModuleWorkRegistry(Collection()), TenantProductId.CRM, object(), object(),
         )
+
+
+def test_module_service_requires_original_authenticated_creator(monkeypatch):
+    ent=active_entitlement(TENANT,TenantProductId.OPERATIONS)
+    service=build_service(TenantProductId.OPERATIONS,Collection(),monkeypatch,
+                          {ent.entitlement_id:ent})
+    item=service.create(tenant_id=TENANT,principal_id="worker-a",
+                        title="Review runbook",description="",
+                        kind=service_module.ModuleWorkKind.TASK,
+                        priority=service_module.ModuleWorkPriority.NORMAL,
+                        due_at=None,source_type=None,source_id=None,
+                        idempotency_key="actor-ownership-test",now=NOW,session=object())
+    from tools.eos.workspaces.persistence.tenant_module_work_registry import ModuleWorkRegistryNotFound
+    with pytest.raises(ModuleWorkRegistryNotFound):
+        service.complete(tenant_id=TENANT,work_item_id=item.work_item_id,
+                         principal_id="worker-b",completion_note="Forged",
+                         now=NOW,session=object())
+    assert service.complete(tenant_id=TENANT,work_item_id=item.work_item_id,
+                            principal_id="worker-a",completion_note="Completed",
+                            now=NOW,session=object()).status.value=="COMPLETED"
