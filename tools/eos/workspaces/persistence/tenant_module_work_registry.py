@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work Registry
-VERSION: v1.3.2-P0-SOURCE-ASSIGNMENT-WITNESS
+VERSION: v1.4.0-P0-SUPERVISOR-CURRENT-OWNER-PROJECTION
 AUTHORITY: Tenant module work repository; caller independently enforces IAM.
 EPITOME: Majority-transaction tenant registry, idempotency and principal-owned
 completion until approved assignment edges are implemented.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, module HTTP router,
 My Work source projection, module work domain, tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.2-P0-SOURCE-ASSIGNMENT-WITNESS adds current owner/revision source witness for same-transaction event-and-work CAS integration.
+CHANGELOG: v1.4.0-P0-SUPERVISOR-CURRENT-OWNER-PROJECTION returns verified current assignee and revision in supervised and personal queues; revoked tasks have no assignee, creator remains intact.
+HISTORICAL CHANGELOG: v1.3.2-P0-SOURCE-ASSIGNMENT-WITNESS adds current owner/revision source witness for same-transaction event-and-work CAS integration.
 HISTORICAL CHANGELOG: v1.3.1-P0-OWNER-VERIFIED-PERSONAL-READ emits only the source-verified current assignee in personal work, preserving legacy owner fallback and fail-closed completion CAS.
 HISTORICAL CHANGELOG: v1.3.0-P0-ATOMIC-MODULE-OWNER-CAS adds durable source owner/assignment revision, owner-backed completion and same-transaction CAS transfer; requires independent IAM and lineage adapter.
 HISTORICAL CHANGELOG: v1.2.0-INDEXED-CREATOR-QUEUE adds a source-owned indexed creator/status read before limit to prevent cross-principal queue starvation; no delegation or grant.
@@ -381,8 +382,16 @@ class TenantModuleWorkRegistry:
                 for item, row in zip(items, snapshots, strict=True)
             ):
                 raise ModuleWorkRegistryError("MODULE_WORK_PRINCIPAL_SOURCE_INVALID")
+            revisions = {
+                row["work_item_id"]: row.get("assignment_revision", 0)
+                for row in snapshots
+            }
+            if any(type(revision) is not int or revision < 0
+                   for revision in revisions.values()):
+                raise ModuleWorkRegistryError("MODULE_WORK_ASSIGNMENT_SOURCE_CORRUPT")
             return tuple({
                 **item, "owner_principal_id": principal,
+                "assignment_revision": revisions[item["work_item_id"]],
             } for item in build_daily_queue(items, tenant_id=tenant, now=now))
         except PyMongoError as error:
             raise ModuleWorkRegistryError("MODULE_WORK_PERSISTENCE_UNAVAILABLE") from error
@@ -390,10 +399,49 @@ class TenantModuleWorkRegistry:
     def daily_queue(
         self, *, tenant_id: str, now: Any, session: Any, limit: int = 250,
     ) -> tuple[dict[str, object], ...]:
-        return build_daily_queue(
-            self.list_for_tenant(tenant_id=tenant_id, session=session, limit=limit),
-            tenant_id=tenant_id, now=now,
-        )
+        """Read supervisor inventory with source-verified current owners.
+
+        This is tenant inventory only; a personal My Work projection must use
+        daily_queue_for_principal and independent IAM. No assignee is inferred
+        from immutable creator after a recorded revocation.
+        """
+        tenant = _exact(tenant_id, "MODULE_WORK_TENANT_INVALID")
+        tx = _session(session)
+        if type(limit) is not int or not 1 <= limit <= 1000:
+            raise ModuleWorkRegistryError("MODULE_WORK_LIMIT_INVALID")
+        try:
+            rows = tuple(self._collection.find(
+                {"tenant_id": tenant, "status": {"$in": [
+                    ModuleWorkStatus.OPEN.value,
+                    ModuleWorkStatus.IN_PROGRESS.value,
+                    ModuleWorkStatus.BLOCKED.value,
+                ]}}, session=tx,
+            ).sort([("due_at", ASCENDING), ("created_at", ASCENDING)]).limit(limit))
+            items = tuple(_hydrate(row) for row in rows)
+            if any(item.tenant_id != tenant for item in items):
+                raise ModuleWorkRegistryError("MODULE_WORK_SOURCE_TENANT_MISMATCH")
+            owners = {
+                item.work_item_id: row.get(
+                    "owner_principal_id", item.created_by_principal_id,
+                )
+                for item, row in zip(items, rows, strict=True)
+            }
+            revisions = {
+                item.work_item_id: row.get("assignment_revision", 0)
+                for item, row in zip(items, rows, strict=True)
+            }
+            if any(
+                (owner is not None and (not isinstance(owner, str) or not owner))
+                for owner in owners.values()
+            ) or any(type(value) is not int or value < 0 for value in revisions.values()):
+                raise ModuleWorkRegistryError("MODULE_WORK_ASSIGNMENT_SOURCE_CORRUPT")
+            return tuple({
+                **item,
+                "owner_principal_id": owners[item["work_item_id"]],
+                "assignment_revision": revisions[item["work_item_id"]],
+            } for item in build_daily_queue(items, tenant_id=tenant, now=now))
+        except PyMongoError as error:
+            raise ModuleWorkRegistryError("MODULE_WORK_PERSISTENCE_UNAVAILABLE") from error
 
 
 __all__ = [
@@ -402,7 +450,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_work_registry.py
-# VERSION: v1.3.2-P0-SOURCE-ASSIGNMENT-WITNESS
+# VERSION: v1.4.0-P0-SUPERVISOR-CURRENT-OWNER-PROJECTION
 # AUTHORITY BOUNDARY: Existing IAM + principal ownership; no delegation.
 # TENANT POSTURE: Exact tenant and creator CAS for completion.
 # FAIL-CLOSED POSTURE: Non-owner denied even on completed-item replay.
