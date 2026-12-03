@@ -17,6 +17,7 @@ FINANCIAL AUTHORITY BOUNDARY: No Finance operation.
 from __future__ import annotations
 
 from hashlib import sha3_512
+from datetime import datetime,timedelta,timezone
 from io import BytesIO
 import pytest
 
@@ -43,6 +44,8 @@ class S3:
         self.version="version-abc-001"
         self.encryption="aws:kms"
         self.key=KMS
+        self.retention_mode="COMPLIANCE"
+        self.retention_until=datetime.now(timezone.utc)+timedelta(days=7)
     def get_bucket_versioning(self,*,Bucket):
         return {"Status":"Enabled" if self.versioned else "Suspended"}
     def get_object_lock_configuration(self,*,Bucket):
@@ -58,6 +61,11 @@ class S3:
         self.bytes=kwargs["Body"]
         self.put=kwargs
         return {"VersionId":self.version}
+    def get_object_retention(self,**kwargs):
+        assert kwargs["VersionId"]==self.version
+        assert kwargs["Key"]==self.put["Key"]
+        return {"Retention":{"Mode":self.retention_mode,
+                             "RetainUntilDate":self.retention_until}}
     def get_object(self,**kwargs):
         assert kwargs["VersionId"]==self.version
         assert kwargs["Key"]==self.put["Key"]
@@ -118,6 +126,34 @@ def test_provider_encryption_mismatch_denied(field,value):
                   client=remote)
     with pytest.raises(AgreementDocumentCustodyError,
                        match="HR23_DRAFT_CUSTODY_READBACK_MISMATCH"):
+        request(adapter)
+
+
+@pytest.mark.parametrize("field,value",[
+    ("retention_mode","GOVERNANCE"),
+    ("retention_mode",""),
+    ("retention_until",datetime.now(timezone.utc)-timedelta(days=1)),
+])
+def test_object_version_without_current_compliance_retention_denied(field,value):
+    remote=S3()
+    setattr(remote,field,value)
+    adapter=Store(bucket="wilsy-contract-test-bucket",kms_key_arn=KMS,
+                  client=remote)
+    with pytest.raises(AgreementDocumentCustodyError,
+                       match="HR23_DRAFT_CUSTODY_VERSION_RETENTION_INVALID"):
+        request(adapter)
+
+
+def test_version_retention_provider_read_failure_denied():
+    from botocore.exceptions import ClientError
+    class BrokenRetention(S3):
+        def get_object_retention(self,**kwargs):
+            raise ClientError({"Error":{"Code":"AccessDenied","Message":"denied"}},
+                              "GetObjectRetention")
+    remote=BrokenRetention()
+    adapter=Store(bucket="wilsy-contract-test-bucket",kms_key_arn=KMS,client=remote)
+    with pytest.raises(AgreementDocumentCustodyError,
+                       match="HR23_DRAFT_CUSTODY_RETENTION_READ_FAILED"):
         request(adapter)
 
 
