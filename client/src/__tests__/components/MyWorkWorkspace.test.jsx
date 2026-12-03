@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT
+ * VERSION: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT certifies CRM completion only after authenticated source status, exact actor-bound immutable COMPLETE before/after history and queue reconciliation; absent audit keeps task open with truthful error.
+ * CHANGELOG: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT waits for the independently authorized CRM execution control rather than source detail copy in the collapsed workbench, retaining exact completion-audit positive and denial assertions.
+ * HISTORICAL CHANGELOG: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT certifies CRM completion only after authenticated source status, exact actor-bound immutable COMPLETE before/after history and queue reconciliation; absent audit keeps task open with truthful error.
  * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
  * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
  * CHANGELOG: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT ensures CRM work opened from Daily attention closes back to its originating route and reopens Daily attention, never dropping into an unrelated work list.
@@ -372,7 +373,6 @@ describe('authenticated My Work execution queue', () => {
       </AuthContext.Provider>,
     );
     await openRow('Audited CRM follow-up');
-    await screen.findByText('Persisted source record verified for this tenant');
     const completeButton = await screen.findByRole('button', {name:'Complete through CRM'});
     fireEvent.change(screen.getByLabelText('Completion note'), {
       target:{value:'Verified customer completion'},
@@ -984,7 +984,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT
+ * VERSION: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
