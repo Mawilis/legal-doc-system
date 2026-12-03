@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace Service
-VERSION: v1.11.0-P0-CURRENT-RECIPIENT-REASSIGNMENT
+VERSION: v1.12.0-P0-VERIFIED-TEAM-RECIPIENT-CATALOGUE
 AUTHORITY: WILSY OS Python EOS CRM source service.
 EPITOME: Enforce independent customer CRM Core or exact WILSY company-owner authority for tenant-exact work
          reads, creation, completion and canonical work-detail readback.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/se
 COLLABORATION / OWNERSHIP: CRM source domain, owner work registry and
          authenticated owner commercial workspace router.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.11.0-P0-CURRENT-RECIPIENT-REASSIGNMENT links independent owner/admin-manager reassignment to an active recipient's current principal, tenant, IAM and workforce admission within the source transaction; source CAS writes the immutable actor-bound owner change.
+CHANGELOG: v1.12.0-P0-VERIFIED-TEAM-RECIPIENT-CATALOGUE provides a bounded, deterministic source-derived CRM assignment recipient picker; only ACTIVE tenant members with current CRM COMPLETE IAM and active workforce relationship appear. Missing authority hides the candidate; unavailable evidence fails closed.
+HISTORICAL CHANGELOG: v1.11.0-P0-CURRENT-RECIPIENT-REASSIGNMENT links independent owner/admin-manager reassignment to an active recipient's current principal, tenant, IAM and workforce admission within the source transaction; source CAS writes the immutable actor-bound owner change.
 HISTORICAL CHANGELOG: v1.10.0-P0-AUDITED-SOURCE-COMPLETION routes independently authorized, owner-verified CRM completion to the source's transactional immutable COMPLETE event command instead of unaudited legacy status transition. Same actor/note replay requires persisted audit readback; no new IAM grant.
 HISTORICAL CHANGELOG: v1.9.0-P0-CRM-OWNER-BOUND-COMPLETION restricts CRM source completion to the authenticated current task owner under the same caller-owned transaction and independently active entitlement. Different same-tenant principal cannot complete a task, including terminal replay.
 HISTORICAL CHANGELOG: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE exposes a separately entitled CRM source-owned personal queue; exact owner filtering is completed in its indexed registry before any limit, without changing tenant inventory or completion authority.
@@ -276,6 +277,81 @@ class OwnerCommercialWorkspaceService:
             tenant_id=tenant_id, work_item_id=work_item_id, session=session,
         )
 
+    def eligible_reassignment_recipients(
+        self, *, tenant_id: str, database: Any, now: datetime,
+        session: Any, after_principal_id: str | None = None,
+        limit: int = 50,
+    ) -> dict[str, object]:
+        """Read only current, permitted workforce recipients for task selection.
+
+        The caller must hold independent current CRM REASSIGN IAM. This
+        read never issues an assignment or infers employee identity from a
+        display name. It validates recipients with the same canonical
+        currentness gate used by the source mutation. The limited scan
+        allows incremental principal cursor pagination without false counts.
+        """
+        from tools.eos.crm.service.owner_commercial_work_recipient_admission import (
+            CRMRecipientAdmissionDenied, require_current_crm_recipient,
+        )
+        from pymongo.errors import PyMongoError
+        if (type(limit) is not int or limit < 1 or limit > 50
+                or not isinstance(tenant_id, str) or not tenant_id
+                or tenant_id != tenant_id.strip()
+                or database is None or session is None
+                or not isinstance(now, datetime) or now.tzinfo is None):
+            raise OwnerCommercialWorkspaceError("OWNER_WORK_RECIPIENT_QUERY_INVALID")
+        if after_principal_id is not None and (
+            not isinstance(after_principal_id, str)
+            or not after_principal_id or after_principal_id != after_principal_id.strip()
+        ):
+            raise OwnerCommercialWorkspaceError("OWNER_WORK_RECIPIENT_CURSOR_INVALID")
+        self._require_entitlement(tenant_id, session)
+        query: dict[str, object] = {
+            "tenant_id": tenant_id, "status": "ACTIVE",
+        }
+        if after_principal_id is not None:
+            query["principal_id"] = {"$gt": after_principal_id}
+        try:
+            rows = tuple(
+                database["tenant_memberships"].find(
+                    query, {"_id": 0, "principal_id": 1},
+                    session=session,
+                ).sort("principal_id", 1).limit(200)
+            )
+        except PyMongoError as error:
+            raise OwnerCommercialWorkspaceError(
+                "OWNER_WORK_RECIPIENT_CATALOGUE_UNAVAILABLE"
+            ) from error
+        items: list[dict[str, str]] = []
+        last_scanned = after_principal_id
+        for row in rows:
+            principal = row.get("principal_id")
+            if (not isinstance(principal, str) or not principal
+                    or principal != principal.strip()):
+                raise OwnerCommercialWorkspaceError(
+                    "OWNER_WORK_RECIPIENT_CATALOGUE_CORRUPT"
+                )
+            last_scanned = principal
+            try:
+                require_current_crm_recipient(
+                    tenant_id=tenant_id, recipient_principal_id=principal,
+                    database=database, session=session, observed_at=now,
+                )
+            except CRMRecipientAdmissionDenied as error:
+                if error.code == "CRM_WORK_RECIPIENT_NOT_ADMITTED":
+                    continue
+                raise
+            items.append({"principal_id": principal, "admission": "CURRENT"})
+            if len(items) == limit:
+                break
+        has_continuation = len(items) == limit or len(rows) == 200
+        return {
+            "schema": "WILSY-CRM-ELIGIBLE-WORK-RECIPIENTS/V1",
+            "tenant_id": tenant_id,
+            "items": items,
+            "next_cursor": last_scanned if has_continuation else None,
+        }
+
     def reassign(
         self, *, tenant_id: str, work_item_id: str,
         actor_principal_id: str, recipient_principal_id: str,
@@ -372,7 +448,7 @@ class OwnerCommercialWorkspaceService:
 __all__ = ["OwnerCommercialWorkspaceError", "OwnerCommercialWorkspaceService"]
 
 # ARTIFACT: tools/eos/crm/service/owner_commercial_workspace_service.py
-# VERSION: v1.11.0-P0-CURRENT-RECIPIENT-REASSIGNMENT
+# VERSION: v1.12.0-P0-VERIFIED-TEAM-RECIPIENT-CATALOGUE
 # AUTHORITY BOUNDARY: Existing CRM HTTP IAM, entitlement and tenant-owned registry.
 # TENANT POSTURE: Exact tenant lookup; foreign record existence is not disclosed.
 # FAIL-CLOSED POSTURE: Denied, unavailable and absent source records remain explicit.
