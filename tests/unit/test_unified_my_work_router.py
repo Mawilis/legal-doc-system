@@ -576,6 +576,8 @@ def test_tenant_agreement_emission_requires_independent_exact_principal_sources(
                         "project_preparation_my_work",project)
     monkeypatch.setattr(route.hiring_source,"_project_my_work",
                         lambda **kwargs:{"tenant_id":kwargs["tenant_id"],"items":[]})
+    monkeypatch.setattr(route.headcount_source,"_project_my_work",
+                        lambda **kwargs:{"tenant_id":kwargs["tenant_id"],"items":[]})
     context=_context()
     kwargs={
         "tenant_id":"tenant-a","principal_id":"principal-a",
