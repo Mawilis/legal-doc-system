@@ -24,7 +24,8 @@ const ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$/;
 const NEXT_ACTION={
   SUBMIT_OFFER_FOR_INDEPENDENT_APPROVAL:'Submit this draft offer through the governed Offers action.',
   INDEPENDENTLY_DECIDE_OFFER:'An authorized independent checker must decide this submitted offer.',
-  VERIFY_TENANT_AGREEMENT_POLICY_AND_SIGNING_SOURCES:'Offer authority exists. Tenant Legal, Finance, identity and signing sources must now be connected.',
+  COMMIT_TENANT_APPROVED_FINANCE_RESERVATION:'Finance approval, allocation or an active budget/FTE reservation needs independent source verification.',
+  VERIFY_TENANT_AGREEMENT_POLICY_AND_SIGNING_SOURCES:'Finance commitment verified. Independent Legal, employee identity and signing sources are next.',
   RESOLVE_TERMINAL_OFFER_BEFORE_AGREEMENT:'This offer is terminal. Do not issue or sign an agreement from it.',
 };
 
