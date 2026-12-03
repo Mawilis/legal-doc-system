@@ -1,0 +1,162 @@
+"""TITLE: WILSY OS Thirteen Workforce Surface Source-Emission Certificate
+VERSION: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT
+AUTHORITY: Synthetic contract adversarial tests, never real tenant acceptance.
+EPITOME: All §2 surfaces require domain emission, canonical EOS work, owner,
+         authoritative completion and all seven independently read gates.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_workforce_module_emission_contract.py
+COLLABORATION / OWNERSHIP: Universal My Work and source module emitters.
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT prevents
+           UI-only, cross-tenant, false authority and incomplete audit claims.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic opaque identifiers only.
+TENANT BOUNDARY: Exact tenant, authenticated assignee and work ID.
+AUTHORITY BOUNDARY: Tests cannot certify production work or authorize funds.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from copy import deepcopy
+
+import pytest
+
+from tools.eos.workspaces.domain.workforce_module_emission_contract import (
+    WorkforceSurface, SURFACES, GATES, REQUIRED_LINKS,
+    WorkforceEmissionError, certify_workforce_emission, pending_surfaces,
+)
+
+NOW = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
+
+
+def proof():
+    records = {}
+    for i, category in enumerate(REQUIRED_LINKS):
+        records[category] = {
+            "record_id": f"evidence-{i}", "tenant_id": "tenant-a",
+            "work_id": "work-1", "work_type": "CRM_ACCOUNT_ACTION",
+            "owner_principal_id": "worker-a", "evidence_type": category,
+            "occurred_at": NOW + timedelta(minutes=i),
+            "source_origin": "EOS_DURABLE_SOURCE",
+            "source_verified": True, "source_revision": 1,
+        }
+    checks = {
+        gate: {
+            "accepted": True, "tenant_id": "tenant-a",
+            "work_id": "work-1", "owner_principal_id": "worker-a",
+            "acceptance_scope": "P0 CRM worker-owned follow-up",
+            "source": "EOS_INDEPENDENT_READBACK",
+            "audit_event_id": f"check-{index}",
+            "verified_at": NOW + timedelta(minutes=5+index),
+        } for index, gate in enumerate(GATES)
+    }
+    return {
+        "tenant_id": "tenant-a", "surface": WorkforceSurface.CRM,
+        "work_type": "CRM_ACCOUNT_ACTION", "work_id": "work-1",
+        "owner_principal_id": "worker-a",
+        "acceptance_scope": "P0 CRM worker-owned follow-up",
+        "evidence": records, "gates": checks,
+    }
+
+
+def test_all_thirteen_surfaces_are_explicit_and_absent_by_default():
+    assert len(SURFACES) == 13
+    assert len(set(SURFACES)) == 13
+    assert pending_surfaces(()) == SURFACES
+    assert set(SURFACES) == set(WorkforceSurface)
+
+
+def test_exact_complete_synthetic_certificate_preserves_four_source_edges():
+    data = proof()
+    certificate = certify_workforce_emission(**data)
+    assert certificate.surface == WorkforceSurface.CRM
+    assert certificate.source_event_id == "evidence-0"
+    assert certificate.completion_event_id == "evidence-3"
+    assert certificate.owner_principal_id == "worker-a"
+    assert certificate.source_evidence_ids == tuple(f"evidence-{i}" for i in range(4))
+    assert WorkforceSurface.CRM not in pending_surfaces((certificate,))
+    assert len(pending_surfaces((certificate,))) == 12
+
+
+@pytest.mark.parametrize("missing", list(REQUIRED_LINKS))
+def test_missing_any_domain_emission_owner_or_completion_link_denied(missing):
+    data = proof()
+    data["evidence"].pop(missing)
+    with pytest.raises(WorkforceEmissionError,
+                       match="WORKFORCE_EMISSION_LINKS_INCOMPLETE"):
+        certify_workforce_emission(**data)
+
+
+@pytest.mark.parametrize("missing", list(GATES))
+def test_missing_any_seven_gate_denied(missing):
+    data = proof()
+    data["gates"].pop(missing)
+    with pytest.raises(WorkforceEmissionError,
+                       match="WORKFORCE_SEVEN_GATES_INCOMPLETE"):
+        certify_workforce_emission(**data)
+
+
+@pytest.mark.parametrize("mutation", [
+    {"source_origin": "REACT_STATE"},
+    {"source_origin": "SEED"},
+    {"source_origin": "SCREENSHOT"},
+    {"source_origin": "SERVICE_FILE"},
+    {"source_verified": False},
+    {"tenant_id": "another-tenant"},
+    {"owner_principal_id": "other-worker"},
+    {"work_id": "other-work"},
+    {"work_type": "WRONG_TYPE"},
+    {"source_revision": 0},
+])
+def test_untrusted_ui_or_wrong_tenant_owner_source_denied(mutation):
+    data = proof()
+    data["evidence"]["CANONICAL_WORK_ITEM"].update(mutation)
+    with pytest.raises(WorkforceEmissionError):
+        certify_workforce_emission(**data)
+
+
+@pytest.mark.parametrize("mutation", [
+    {"accepted": False},
+    {"source": "DASHBOARD"},
+    {"tenant_id": "another-tenant"},
+    {"owner_principal_id": "other-worker"},
+    {"acceptance_scope": "not-the-scope"},
+    {"audit_event_id": ""},
+])
+def test_independent_gate_readback_must_be_exact(mutation):
+    data = proof()
+    data["gates"]["PERSISTED_OUTCOME_AUDIT"].update(mutation)
+    with pytest.raises(WorkforceEmissionError,
+                       match="WORKFORCE_GATE_UNVERIFIED"):
+        certify_workforce_emission(**data)
+
+
+def test_cross_source_replay_or_chronology_drift_denied():
+    data = proof()
+    data["evidence"]["AUTHORITATIVE_COMPLETION_EVENT"]["record_id"] = "evidence-0"
+    with pytest.raises(WorkforceEmissionError,
+                       match="WORKFORCE_EVENT_LINEAGE_INVALID"):
+        certify_workforce_emission(**data)
+    data = proof()
+    data["evidence"]["DOMAIN_EMISSION_EVENT"]["occurred_at"] = NOW + timedelta(days=1)
+    with pytest.raises(WorkforceEmissionError,
+                       match="WORKFORCE_EVENT_LINEAGE_INVALID"):
+        certify_workforce_emission(**data)
+
+
+def test_generic_global_claims_do_not_certify_module_or_role():
+    for scope in ("ALL", "ANY", "GLOBAL", "PRODUCTION_READY"):
+        data = proof()
+        data["acceptance_scope"] = scope
+        with pytest.raises(WorkforceEmissionError,
+                           match="WORKFORCE_CERTIFICATE_SCOPE_TOO_BROAD"):
+            certify_workforce_emission(**data)
+
+
+# ARTIFACT: tests/unit/test_workforce_module_emission_contract.py
+# VERSION: v1.0.0-P0-ALL-SURFACE-EVENT-OWNER-COMPLETION-CERT
+# AUTHORITY BOUNDARY: Synthetic adversarial checks only; no live signoff.
+# TENANT POSTURE: Strict exact source tenant/work/worker.
+# FAIL-CLOSED POSTURE: No source event, completion or gate => no certificate.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
