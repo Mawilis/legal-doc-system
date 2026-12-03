@@ -7,7 +7,13 @@ no browser-provided tenant or role, no signature or employee admission claim.
 from __future__ import annotations
 
 import re
-from fastapi import APIRouter, Depends, HTTPException
+import json
+from datetime import datetime,timezone
+from hashlib import sha3_512
+from uuid import uuid4
+from fastapi import APIRouter, Depends, HTTPException, Header
+from pydantic import BaseModel, ConfigDict, Field
+from pymongo.errors import DuplicateKeyError
 from tools.eos.api import hiring_lifecycle_router as hiring
 from tools.eos.api import headcount_requisition_router as headcount
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
@@ -19,8 +25,69 @@ from tools.eos.saas.hr.headcount_requisition_registry import (
 from tools.eos.kernel.db import get_database
 
 router = APIRouter(prefix="/hr/employment-agreements",tags=["Tenant Employment Agreements"])
-VERSION = "v1.1.0-TENANT-OFFER-NEXT-ACTION"
+VERSION = "v1.2.0-TENANT-GOVERNED-PREPARATION"
 _OFFER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$")
+
+PREPARATIONS="hr23_tenant_agreement_preparations"
+PREPARATION_EVENTS="hr23_tenant_agreement_preparation_events"
+_IDEMPOTENCY=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{15,159}$")
+
+
+class AgreementPreparationRequest(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    expected_offer_revision:int=Field(strict=True,ge=1)
+    expected_candidate_revision:int=Field(strict=True,ge=1)
+    expected_requisition_revision:int=Field(strict=True,ge=1)
+
+
+def _digest(data):
+    return sha3_512(json.dumps(data,sort_keys=True,separators=(",",":"),
+                               default=str).encode()).hexdigest()
+
+
+def _preparation_sources(tenant,offer_id,registry,session,requisitions):
+    offer=registry.get_offer(tenant_id=tenant,offer_id=offer_id,session=session)
+    candidate=registry.get_candidate(
+        tenant_id=tenant,candidate_id=offer.candidate_id,session=session)
+    try:
+        requisition=requisitions.get(
+            tenant_id=tenant,requisition_id=offer.requisition_id,session=session)
+    except HeadcountRequisitionNotFound as error:
+        raise HTTPException(409,"HR23_AGREEMENT_APPROVED_REQUISITION_REQUIRED") from error
+    projection=_case_projection(tenant=tenant,offer=offer,candidate=candidate,
+                                 requisition=requisition)
+    fingerprint=_digest({
+        "offer":offer.to_dict(),"candidate":candidate.to_dict(),
+        "requisition":requisition.to_dict(),
+    })
+    return offer,candidate,requisition,projection,fingerprint
+
+
+def _preparations(db):
+    rows=db.get_collection(PREPARATIONS)
+    events=db.get_collection(PREPARATION_EVENTS)
+    rows.create_index([("tenant_id",1),("offer_id",1)],unique=True)
+    events.create_index([("tenant_id",1),("preparation_id",1),("revision",1)],unique=True)
+    return rows,events
+
+
+def _preparation_public(row):
+    return {
+        "preparation_id":row["preparation_id"],
+        "offer_id":row["offer_id"],
+        "offer_revision":row["offer_revision"],
+        "candidate_id":row["candidate_id"],
+        "candidate_revision":row["candidate_revision"],
+        "requisition_id":row["requisition_id"],
+        "requisition_revision":row["requisition_revision"],
+        "status":row["status"],
+        "document_generated":False,
+        "agreement_executed":False,
+        "employee_admitted":False,
+        "iam_granted":False,
+        "next_action":"VERIFY_INDEPENDENT_TENANT_FINANCE_LEGAL_AND_IDENTITY",
+    }
+
 
 
 def _authorized_scope(offer_context, candidate_context, requisition_context):
@@ -123,5 +190,111 @@ def read_tenant_agreement_case(
         "schema":"WILSY-HR23-TENANT-AGREEMENT-CASE/V1",
         "case":hiring._transaction(read,read_only=True),
     }
+
+
+@router.post("/offers/{offer_id}/preparations",status_code=201)
+def create_agreement_preparation(
+    offer_id:str,body:AgreementPreparationRequest,
+    idempotency_key:str|None=Header(default=None,alias="Idempotency-Key"),
+    maker_authority:TenantAuthorizationContext=Depends(hiring._OFFER_CREATE),
+    candidate_authority:TenantAuthorizationContext=Depends(hiring._CANDIDATE_READ),
+    headcount_authority:TenantAuthorizationContext=Depends(headcount._READ),
+):
+    """Authorized HR maker starts preparation; not issuance/signing/admission."""
+    tenant,actor=_authorized_scope(maker_authority,candidate_authority,headcount_authority)
+    if not _OFFER_ID.fullmatch(offer_id):
+        raise HTTPException(422,"HR23_AGREEMENT_OFFER_ID_INVALID")
+    if not idempotency_key or not _IDEMPOTENCY.fullmatch(idempotency_key):
+        raise HTTPException(422,"HR23_AGREEMENT_IDEMPOTENCY_REQUIRED")
+    db=get_database()
+    if db is None:
+        raise HTTPException(503,"HR23_AGREEMENT_DATABASE_UNAVAILABLE")
+    rows,events=_preparations(db)
+    requisitions=HeadcountRequisitionRegistry(db[HEADCOUNT],db[HEADCOUNT_EVENTS])
+    key_digest=_digest({"tenant_id":tenant,"actor":actor,"key":idempotency_key})
+    def command(registry,session):
+        offer,candidate,requisition,projection,source_digest=_preparation_sources(
+            tenant,offer_id,registry,session,requisitions)
+        if (offer.revision!=body.expected_offer_revision
+            or candidate.revision!=body.expected_candidate_revision
+            or requisition.revision!=body.expected_requisition_revision):
+            raise HTTPException(409,"HR23_AGREEMENT_SOURCE_REVISION_CHANGED")
+        if offer.status.value!="APPROVED" or candidate.stage.value!="SELECTED":
+            raise HTTPException(409,"HR23_AGREEMENT_APPROVED_OFFER_AND_SELECTION_REQUIRED")
+        prior=rows.find_one({"tenant_id":tenant,"offer_id":offer_id},session=session)
+        if prior is not None:
+            if (prior.get("idempotency_sha3_512")!=key_digest
+                or prior.get("source_sha3_512")!=source_digest
+                or prior.get("prepared_by_principal_id")!=actor):
+                raise HTTPException(409,"HR23_AGREEMENT_PREPARATION_CONFLICT")
+            event=events.find_one({"tenant_id":tenant,
+                "preparation_id":prior["preparation_id"],"revision":1},session=session)
+            if (event is None or event.get("source_sha3_512")!=source_digest
+                or event.get("actor_principal_id")!=actor):
+                raise HTTPException(409,"HR23_AGREEMENT_PREPARATION_AUDIT_INVALID")
+            return prior,True
+        now=datetime.now(timezone.utc)
+        row={
+            "tenant_id":tenant,"offer_id":offer_id,"offer_revision":offer.revision,
+            "candidate_id":candidate.candidate_id,"candidate_revision":candidate.revision,
+            "requisition_id":requisition.requisition_id,
+            "requisition_revision":requisition.revision,
+            "preparation_id":"EAP-"+uuid4().hex.upper(),
+            "prepared_by_principal_id":actor,"source_sha3_512":source_digest,
+            "idempotency_sha3_512":key_digest,
+            "status":"PREPARATION_AWAITING_INDEPENDENT_APPROVALS",
+            "created_at":now,"updated_at":now,
+        }
+        rows.insert_one(row,session=session)
+        events.insert_one({
+            "tenant_id":tenant,"preparation_id":row["preparation_id"],
+            "revision":1,"event_type":"AGREEMENT_PREPARATION_STARTED",
+            "offer_id":offer_id,"source_sha3_512":source_digest,
+            "actor_principal_id":actor,"occurred_at":now,
+        },session=session)
+        return row,False
+    try:
+        record,replayed=hiring._transaction(command)
+    except DuplicateKeyError as error:
+        raise HTTPException(409,"HR23_AGREEMENT_PREPARATION_CONCURRENT_CREATE") from error
+    return {"schema":"WILSY-HR23-TENANT-AGREEMENT-PREPARATION/V1",
+            "tenant_id":tenant,"record":_preparation_public(record),"replayed":replayed}
+
+
+@router.get("/offers/{offer_id}/preparations")
+def read_agreement_preparation(
+    offer_id:str,
+    offer_authority:TenantAuthorizationContext=Depends(hiring._OFFER_READ),
+    candidate_authority:TenantAuthorizationContext=Depends(hiring._CANDIDATE_READ),
+    headcount_authority:TenantAuthorizationContext=Depends(headcount._READ),
+):
+    """Exact-tenant source and audit revalidation for preparatory work."""
+    tenant,_=_authorized_scope(offer_authority,candidate_authority,headcount_authority)
+    if not _OFFER_ID.fullmatch(offer_id):
+        raise HTTPException(422,"HR23_AGREEMENT_OFFER_ID_INVALID")
+    db=get_database()
+    if db is None:
+        raise HTTPException(503,"HR23_AGREEMENT_DATABASE_UNAVAILABLE")
+    rows,events=_preparations(db)
+    requisitions=HeadcountRequisitionRegistry(db[HEADCOUNT],db[HEADCOUNT_EVENTS])
+    def read(registry,session):
+        offer,candidate,requisition,_,source_digest=_preparation_sources(
+            tenant,offer_id,registry,session,requisitions)
+        record=rows.find_one({"tenant_id":tenant,"offer_id":offer_id},session=session)
+        if record is None:
+            raise HTTPException(404,"HR23_AGREEMENT_PREPARATION_NOT_FOUND")
+        event=events.find_one({"tenant_id":tenant,"preparation_id":record["preparation_id"],
+                               "revision":1},session=session)
+        if (record.get("source_sha3_512")!=source_digest
+            or record.get("offer_revision")!=offer.revision
+            or record.get("candidate_revision")!=candidate.revision
+            or record.get("requisition_revision")!=requisition.revision
+            or event is None or event.get("event_type")!="AGREEMENT_PREPARATION_STARTED"
+            or event.get("source_sha3_512")!=source_digest
+            or event.get("actor_principal_id")!=record.get("prepared_by_principal_id")):
+            raise HTTPException(409,"HR23_AGREEMENT_PREPARATION_SOURCE_OR_AUDIT_CHANGED")
+        return _preparation_public(record)
+    return {"schema":"WILSY-HR23-TENANT-AGREEMENT-PREPARATION/V1",
+            "tenant_id":tenant,"record":hiring._transaction(read,read_only=True)}
 
 __all__=["VERSION","router"]
