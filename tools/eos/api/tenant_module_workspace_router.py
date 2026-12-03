@@ -1,8 +1,20 @@
-"""Authenticated tenant Operations and Intelligence task/queue HTTP authority.
-
-Each module has separate permission-operation bindings, product entitlement
-readback, Mongo collection and API namespace. Browser payloads cannot select a
-product, tenant, principal, entitlement or workspace authority.
+"""TITLE: WILSY OS Tenant Module Work HTTP Authority
+VERSION: v1.1.0-ACTOR-BOUND-OPERATING-COMPLETION
+AUTHORITY: Existing exact-tenant IAM for Operations and Intelligence.
+EPITOME: Separate module read, creation and completion operations; completion
+requires the exact authenticated task creator until governed delegation exists.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/tenant_module_workspace_router.py
+COLLABORATION / OWNERSHIP: Tenant Authorization HTTP, module work service,
+registry, product entitlement and EOS My Work projection.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.1.0-ACTOR-BOUND-OPERATING-COMPLETION passes authenticated
+actor principal to all module completion calls rather than only tenant ID.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No browser-supplied principal or completion owner.
+TENANT BOUNDARY: Exact authenticated tenant and creator binding.
+AUTHORITY BOUNDARY: Independent IAM for read/create/complete; no reviewer grant.
+TRANSACTION / IDEMPOTENCY BOUNDARY: Caller-controlled majority Mongo transaction.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -153,6 +165,7 @@ def _register_module(slug: str, config: tuple, *, read_permission: str, create_p
         def complete(service: TenantModuleWorkspaceService, session: Any):
             item = service.complete(
                 tenant_id=context.tenant_id, work_item_id=work_item_id,
+                principal_id=context.identity.identity_id,
                 completion_note=body.completion_note,
                 now=datetime.now(timezone.utc), session=session,
             )
@@ -181,3 +194,11 @@ _register_module(
 )
 
 __all__ = ["router", "ModuleWorkCreateRequest", "ModuleWorkCompleteRequest"]
+
+# ARTIFACT: tools/eos/api/tenant_module_workspace_router.py
+# VERSION: v1.1.0-ACTOR-BOUND-OPERATING-COMPLETION
+# AUTHORITY BOUNDARY: Existing module IAM plus task creator ownership.
+# TENANT POSTURE: Exact tenant and actor from authenticated EOS context.
+# FAIL-CLOSED POSTURE: Cross-principal completion denied without disclosure.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
