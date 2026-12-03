@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT
+VERSION: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT proves customer Legal IAM never admits WILSY-only HR23 template work while valid platform counsel can still review.
+CHANGELOG: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT requires authenticated CRM principal in optional entitlement-denial sources without converting absent work into empty success.
+HISTORICAL CHANGELOG: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT proves customer Legal IAM never admits WILSY-only HR23 template work while valid platform counsel can still review.
 HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-DEPENDENCY-HARNESS keeps standalone My Work ASGI tests isolated from newly registered optional HR23 and Legal IAM resolvers without altering production authorization.
 HISTORICAL CHANGELOG: v1.7.0-P0-TENANT-AGREEMENT-INDEPENDENT-IAM requires exact-principal offer-create, candidate-read and headcount-read before emitting tenant agreement work.
 HISTORICAL CHANGELOG: v1.6.0-P0-WORKER-OWNED-MODULE-READS certifies
@@ -358,7 +359,7 @@ def test_crm_core_entitlement_denial_omits_only_crm_source(monkeypatch):
         raise HTTPException(status_code=403, detail="OWNER_WORK_CRM_NOT_ENTITLED")
 
     monkeypatch.setattr(route.crm_source, "_transaction", not_entitled)
-    assert route._read_crm(tenant_id="tenant-a") is None
+    assert route._read_crm(tenant_id="tenant-a", principal_id="principal-a") is None
 
 
 def test_uncertain_crm_entitlement_does_not_become_verified_empty_work(monkeypatch):
@@ -367,7 +368,7 @@ def test_uncertain_crm_entitlement_does_not_become_verified_empty_work(monkeypat
 
     monkeypatch.setattr(route.crm_source, "_transaction", unavailable)
     with pytest.raises(HTTPException) as error:
-        route._read_crm(tenant_id="tenant-a")
+        route._read_crm(tenant_id="tenant-a", principal_id="principal-a")
     assert error.value.status_code == 503
     assert error.value.detail == "OWNER_WORK_CRM_ENTITLEMENT_UNAVAILABLE"
 
@@ -647,7 +648,7 @@ def test_tenant_agreement_emission_requires_independent_exact_principal_sources(
 
 
 # ARTIFACT: tests/unit/test_unified_my_work_router.py
-# VERSION: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT
+# VERSION: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT
 # AUTHORITY BOUNDARY: Synthetic independent IAM source admissions only.
 # TENANT POSTURE: Exact principal and tenant source guard.
 # FAIL-CLOSED POSTURE: Foreign worker and corrupt scope denied.
