@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authority Policy Certification.
-VERSION: v1.19.1-FULL-TENANT-ROLE-COUNT-CERT
+VERSION: v1.20.0-P0-CRM-REASSIGN-ELIGIBILITY-CERT
 AUTHORITY: Pure policy-canon certification only.
 EPITOME: Proves immutable tenant eligibility, WILSY AI usage-capacity and
 billing-intelligence evidence-read eligibility, WILSY platform-employer
@@ -13,7 +13,8 @@ role separation, and non-authority boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.19.1-FULL-TENANT-ROLE-COUNT-CERT aligns total with the exact closed role set, 102 HR roles, explicit POS operator and non-HR roles; preserve exact-set equality and all privilege denials.
+CHANGELOG: v1.20.0-P0-CRM-REASSIGN-ELIGIBILITY-CERT certifies separate CRM reassignment operation eligibility only for owner/admin/manager capacities, with auditor and unrelated workforce roles denied; this does not confer role assignment or actual permission.
+HISTORICAL CHANGELOG: v1.19.1-FULL-TENANT-ROLE-COUNT-CERT aligns total with the exact closed role set, 102 HR roles, explicit POS operator and non-HR roles; preserve exact-set equality and all privilege denials.
 HISTORICAL CHANGELOG: v1.19.0-FINANCE-PARTICIPANT-ELIGIBILITY-CERT certifies current Finance Controller composition and the 102-role closed catalogue; keeps participant/Owner boundary and exact current IAM eligibility rules.
 HISTORICAL CHANGELOG: v1.18.0-HR16-CORPORATE-ELIGIBILITY-CERT certifies three separately scoped CIPC documentary operations and HR Director/Owner eligibility without creating IAM assignments.
 CHANGELOG: v1.17.2-ORGANIZATION-READ-ELIGIBILITY-CERT certifies separate organization read eligibility and canonical source version, retaining denied unrelated tenant capacities.
@@ -149,7 +150,20 @@ from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 import pytest
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert VERSION == "v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION"
+    assert VERSION == "v1.75.0-P0-CRM-REASSIGNMENT-ELIGIBILITY"
+
+
+def test_crm_reassignment_has_separate_nonpossessory_manager_eligibility() -> None:
+    permission = "crm:work_item:reassign"
+    operation = "crm_work_item_reassign"
+    assert operation in OPERATIONS
+    assert BUSINESS_ROLE_OPERATION_PERMISSIONS[operation] == permission
+    assert permission_for_business_role_operation(operation) == permission
+    for role in ("tenant_owner", "tenant_admin", "tenant_manager"):
+        assert tenant_role_operation_eligibility(role, operation) == ELIGIBLE
+    for role in TENANT_ROLES - {"tenant_owner", "tenant_admin", "tenant_manager"}:
+        assert tenant_role_operation_eligibility(role, operation) == DENY
+    assert tenant_role_operation_eligibility("unknown_role", operation) == DENY
 
 
 def test_projects_have_exact_operation_vocabulary_and_owner_capacity_only() -> None:
@@ -1158,7 +1172,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
 
 
 # ARTIFACT: tests/unit/test_tenant_authority_policy.py
-# VERSION: v1.19.1-FULL-TENANT-ROLE-COUNT-CERT
+# VERSION: v1.20.0-P0-CRM-REASSIGN-ELIGIBILITY-CERT
 # AUTHORITY BOUNDARY: certification of policy facts only; no role or permission assignment
 # TENANT POSTURE: Projects business eligibility is owner-capacity only and remains conjunctive with tenant-scoped assignment, membership and entitlement
 # FAIL-CLOSED POSTURE: every non-owner business capacity remains denied; eligibility alone creates no IAM assignment or entitlement
