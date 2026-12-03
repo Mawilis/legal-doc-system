@@ -41,7 +41,8 @@ def harness(monkeypatch):
         app.dependency_overrides[dep]=lambda:founder
     monkeypatch.setattr(issue.founder,"_scope",lambda *args: OWNER)
     monkeypatch.setattr(issue,"_collections",lambda:(intents,events))
-    monkeypatch.setattr(issue.agreement,"_sources",lambda:(object(),Rows([dossier]),Rows()))
+    dossier_rows=Rows([dossier])
+    monkeypatch.setattr(issue.agreement,"_sources",lambda:(object(),dossier_rows,Rows()))
     monkeypatch.setattr(issue.agreement,"_run",lambda client,callback: callback("transaction"))
     monkeypatch.setattr(issue.agreement,"_instruction",lambda *args,**kwargs:None)
     monkeypatch.setattr(issue.agreement,"_check_event",lambda *args,**kwargs:None)
@@ -55,7 +56,7 @@ def harness(monkeypatch):
             raise HTTPException(409,"HR23_IDENTITY_EXTERNAL_ATTESTATION_REQUIRED")
         return {"claim_sha3_512":"c"*128}
     monkeypatch.setattr(issue.identity,"_receipt",receipt)
-    return TestClient(app),intents,events,state,dossier
+    return TestClient(app),intents,events,state,dossier_rows.rows[0]
 
 
 def test_source_bound_intent_replay_and_redacted_readback(monkeypatch):
