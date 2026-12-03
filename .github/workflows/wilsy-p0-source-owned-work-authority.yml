@@ -1,0 +1,91 @@
+# TITLE: WILSY OS P0 Source-Owned Work Authority Certification
+# VERSION: v1.0.0-P0-SOURCE-OWNED-AUTHORITY-CI
+# AUTHORITY: Exact-head synthetic source-contract certification, not tenant IAM.
+# EPITOME: Compile, type-check and deny uncurrent/foreign/revoked work.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-p0-source-owned-work-authority.yml
+# COLLABORATION / OWNERSHIP: EOS work-domain currentness and unit test owner.
+# CERTIFICATION / UPDATE DATE: 2026-12-03
+# CHANGELOG: v1.0.0-P0-SOURCE-OWNED-AUTHORITY-CI requires non-skipped
+# source-currentness tests and isolated static checks at exact PR head.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No connected tenant or production secrets.
+# TENANT BOUNDARY: Synthetic tenant only; no database writes.
+# AUTHORITY BOUNDARY: CI proves policy model only, never live IAM, delegation or browser operation.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+
+name: WILSY P0 Source-Owned Work Authority Certification
+
+on:
+  pull_request:
+    paths:
+      - 'tools/eos/workspaces/domain/source_owned_work_authority.py'
+      - 'tests/unit/test_source_owned_work_authority.py'
+      - '.github/workflows/wilsy-p0-source-owned-work-authority.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p0-work-authority-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-currentness:
+    name: Exact-head effective assignment and current IAM guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout PR source head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install test dependencies
+        run: python -m pip install -r requirements.txt pytest==9.1.1
+      - name: Python compile
+        run: python -m py_compile tools/eos/workspaces/domain/source_owned_work_authority.py tests/unit/test_source_owned_work_authority.py
+      - name: Pyright
+        run: |
+          npm exec --yes --package=pyright -- \
+            pyright --pythonpath "$(command -v python)" tools/eos/workspaces/domain/source_owned_work_authority.py
+      - name: Exercise fail-closed currentness
+        run: |
+          mkdir -p test-results
+          python -m pytest -q -rs \
+            --junitxml=test-results/source-owned-authority.xml \
+            tests/unit/test_source_owned_work_authority.py
+      - name: Reject skipped or absent tests
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("test-results/source-owned-authority.xml").getroot()
+          suites = list(root.iter("testsuite"))
+          count = sum(int(s.get("tests", 0)) for s in suites)
+          skipped = sum(int(s.get("skipped", 0)) for s in suites)
+          failures = sum(int(s.get("errors", 0)) + int(s.get("failures", 0)) for s in suites)
+          if count < 20 or skipped or failures:
+              raise SystemExit(f"WORK_AUTHORITY_NOT_CERTIFIED count={count} skipped={skipped} failures={failures}")
+          print(f"WORK_SOURCE_CURRENTNESS_CERT=PASSED count={count}")
+          PY
+      - name: Publish disposable JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-source-owned-work-authority
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+# ARTIFACT: .github/workflows/wilsy-p0-source-owned-work-authority.yml
+# VERSION: v1.0.0-P0-SOURCE-OWNED-AUTHORITY-CI
+# AUTHORITY BOUNDARY: Contract-only; no tenant IAM or delegated command.
+# TENANT POSTURE: Synthetic-only.
+# FAIL-CLOSED POSTURE: Compile/typecheck/tests/skip gate mandatory.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
