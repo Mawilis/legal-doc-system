@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Operations Module Assignment Execution Real Mongo Certificate
-VERSION: v1.1.0-P0-COMPLETION-AND-IAM-REVOCATION-CERT
+VERSION: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION
 AUTHORITY: Disposable transaction, IAM and workforce source integration evidence.
 EPITOME: Assign actual work with admitted worker, verify source owner and queue,
          prohibit unadmitted worker, and deny completion after IAM revocation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: EOS module source, canonical workforce, product entitlement,
          assignment lineage and eventual authenticated HTTP certification.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-P0-COMPLETION-AND-IAM-REVOCATION-CERT proves worker task completion before revocation and rejects current role-revoked completion without mutating source work.
+CHANGELOG: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION requires one persisted completion event and independent worker-only verified replay readback.
+HISTORICAL CHANGELOG: v1.1.0-P0-COMPLETION-AND-IAM-REVOCATION-CERT proves worker task completion before revocation and rejects current role-revoked completion without mutating source work.
 HISTORICAL CHANGELOG: v1.0.1-P0-TRANSACTIONAL-ASSIGNEE-REVOKE-TEST ensures post-revocation reads and completion deny execute inside explicitly owned transactions.
 HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-OWNER-HANDOFF-REVOCATION-MONGO binds real
            Mongo workload owner CAS with live workforce/role currentness.
@@ -46,6 +47,10 @@ from tools.eos.saas.domain.tenant_product_entitlement import (
 )
 from tools.eos.workspaces.persistence.tenant_module_work_registry import (
     ModuleWorkRegistryNotFound, ensure_indexes as ensure_task_indexes,
+)
+from tools.eos.workspaces.persistence.tenant_module_completion_audit_registry import (
+    COLLECTION as COMPLETION_EVENTS,
+    ModuleCompletionAuditError,
 )
 from tools.eos.workspaces.persistence.tenant_module_assignment_registry import (
     ModuleAssignmentConflict, CURRENT_COLLECTION, EVENT_COLLECTION,
@@ -262,6 +267,27 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
                 now=NOW + timedelta(minutes=8), session=tx,
             ))
             assert executed.status is ModuleWorkStatus.COMPLETED
+            audit_receipt = session.with_transaction(lambda tx: service.completion_evidence(
+                tenant_id=TENANT, work_item_id=completed_task.work_item_id,
+                principal_id=worker, session=tx,
+            ))
+            assert audit_receipt["verified"] is True
+            assert audit_receipt["task"]["status"] == "COMPLETED"
+            assert audit_receipt["event"]["operation"] == "COMPLETE"
+            assert audit_receipt["event"]["actor_principal_id"] == worker
+            assert audit_receipt["event"]["assignment_revision"] == 1
+            assert audit_receipt["event"]["completion_note"] == "Verified real source completion"
+            with pytest.raises(ModuleWorkRegistryNotFound):
+                session.with_transaction(lambda tx: service.completion_evidence(
+                    tenant_id=TENANT, work_item_id=completed_task.work_item_id,
+                    principal_id=manager, session=tx,
+                ))
+            replayed = session.with_transaction(lambda tx: service.complete(
+                tenant_id=TENANT, work_item_id=completed_task.work_item_id,
+                principal_id=worker, completion_note="Verified real source completion",
+                now=NOW + timedelta(minutes=8, seconds=20), session=tx,
+            ))
+            assert replayed == executed
 
             role_revocation_task = session.with_transaction(lambda tx: service.create(
                 tenant_id=TENANT, principal_id=manager,
@@ -298,6 +324,10 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
             })["status"] == ModuleWorkStatus.OPEN.value
 
         assert database[EVENT_COLLECTION].count_documents({}) == 4
+        assert database[COMPLETION_EVENTS].count_documents({
+            "tenant_id": TENANT, "module": "operations",
+            "work_item_id": completed_task.work_item_id,
+        }) == 1
         assert database[module_api._PRODUCTS["operations"][2]].find_one({
             "tenant_id": TENANT, "work_item_id": created.work_item_id,
         })["status"] == ModuleWorkStatus.OPEN.value
@@ -307,7 +337,7 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
 
 
 # ARTIFACT: tests/integration/test_tenant_module_assignment_execution_real_mongo.py
-# VERSION: v1.1.0-P0-COMPLETION-AND-IAM-REVOCATION-CERT
+# VERSION: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION
 # AUTHORITY BOUNDARY: Real Mongo source and recipient; HTTP manager IAM separate.
 # TENANT POSTURE: Exact tenant, worker and source task.
 # FAIL-CLOSED POSTURE: Absent relation and revoked assignment deny.
