@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Owned Tenant Module Work Client
- * VERSION: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS
+ * VERSION: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT
  * AUTHORITY: EOS tenant module endpoints exclusively.
  * EPITOME: Fail-closed source owner readback and manager-assigned workforce execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.js
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspace and module EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS adds authenticated module recipient picker and revision-bound command receipt validation.
+ * CHANGELOG: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT requires independently persisted completion audit before returning a successful completion receipt.
+ * HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS adds authenticated module recipient picker and revision-bound command receipt validation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No generated employee identities or authority grants.
  * TENANT BOUNDARY: Every worker list is bound to the authenticated active tenant.
@@ -158,16 +159,48 @@ export async function transitionTenantModuleWorkAssignment(
 
 export async function completeTenantModuleWorkItem(moduleId, workItemId, completionNote) {
   const descriptor = moduleDescriptor(moduleId);
+  const route = `/tenant-modules/${descriptor.path}/workspace/work-items/${encodeURIComponent(workItemId)}`;
   const response = await api.post(
-    `/tenant-modules/${descriptor.path}/workspace/work-items/${encodeURIComponent(workItemId)}/complete`,
+    route + '/complete',
     { completion_note: completionNote },
     { timeout: 12000 },
   );
-  return response?.data;
+  const receipt = response?.data;
+  if (receipt?.work_item_id !== workItemId || receipt?.status !== 'COMPLETED') {
+    throw new Error('MODULE_COMPLETION_RECEIPT_INVALID');
+  }
+  const { data: evidence } = await api.get(
+    route + '/completion-evidence',
+    { timeout: 12000, forceNetworkRetry: true },
+  );
+  if (evidence?.schema !== 'WILSY-MODULE-COMPLETION-READBACK/V1'
+    || evidence?.verified !== true || evidence?.module !== descriptor.path
+    || evidence?.work_item_id !== workItemId
+    || evidence?.tenant_id !== receipt.tenant_id
+    || evidence?.owner_principal_id !== evidence?.event?.actor_principal_id
+    || evidence?.event?.owner_principal_id !== evidence?.owner_principal_id
+    || evidence?.event?.work_item_id !== workItemId
+    || evidence?.event?.tenant_id !== receipt.tenant_id
+    || evidence?.event?.module !== descriptor.path
+    || evidence?.event?.operation !== 'COMPLETE'
+    || !Number.isSafeInteger(evidence?.assignment_revision)
+    || evidence?.event?.assignment_revision !== evidence?.assignment_revision
+    || !/^[a-f0-9]{128}$/.test(String(evidence?.event?.fingerprint || ''))
+    || evidence?.event?.completion_note !== completionNote
+    || evidence?.task?.status !== 'COMPLETED'
+    || evidence?.task?.work_item_id !== workItemId
+    || evidence?.task?.tenant_id !== receipt.tenant_id
+    || evidence?.task?.completed_at !== receipt.completed_at
+    || evidence?.event?.completed_at !== receipt.completed_at
+    || evidence?.task?.completion_note !== completionNote
+    || evidence?.task?.updated_at !== evidence?.event?.after_updated_at) {
+    throw new Error('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+  }
+  return { ...receipt, evidence_verified: true };
 }
 
 // ARTIFACT: client/src/services/tenantModuleWorkspaceService.js
-// VERSION: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS
+// VERSION: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT
 // AUTHORITY BOUNDARY: Client validates EOS receipts; no client-issued authority.
 // TENANT POSTURE: Exact tenant recipient catalogue and source owner.
 // FAIL-CLOSED POSTURE: Malformed assignment receipts rejected.
