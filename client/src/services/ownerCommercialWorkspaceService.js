@@ -36,3 +36,65 @@ export async function completeOwnerCommercialWorkItem(workItemId, completionNote
   );
   return response?.data;
 }
+
+export async function readActionableSalesLeads() {
+  const response = await api.get('/crm/owner-workspace/sales-leads/actionable');
+  const value = response?.data;
+  if (
+    !value || value.schema !== 'WILSY-SALES-ACTIONABLE-LEAD-WORKLIST/V1'
+    || typeof value.tenant_id !== 'string'
+    || typeof value.principal_id !== 'string'
+    || !Array.isArray(value.items)
+    || value.items.some(item => (
+      typeof item.lead_id !== 'string'
+      || typeof item.company_name !== 'string'
+      || !['NEW', 'PROSPECTING'].includes(item.status)
+      || typeof item.due_at !== 'string'
+      || typeof item.emitted !== 'boolean'
+      || (item.emitted && typeof item.work_item_id !== 'string')
+    ))
+  ) {
+    throw new Error('SALES_LEAD_WORKLIST_SOURCE_INVALID');
+  }
+  return Object.freeze({
+    tenantId: value.tenant_id,
+    principalId: value.principal_id,
+    items: Object.freeze(value.items.map(item => Object.freeze({ ...item }))),
+    hasMore: value.has_more === true,
+  });
+}
+
+export async function emitSalesLeadFollowUp(leadId) {
+  if (typeof leadId !== 'string' || !leadId.trim()) {
+    throw new Error('SALES_LEAD_ID_REQUIRED');
+  }
+  const response = await api.post(
+    `/crm/owner-workspace/sales-leads/${encodeURIComponent(leadId)}/emit-follow-up`,
+  );
+  const data = response?.data;
+  if (
+    data?.schema !== 'WILSY-SALES-LEAD-WORK-EMISSION/V1'
+    || data.source_verified !== true || data.lead_id !== leadId
+    || typeof data.work_item_id !== 'string'
+    || data.work_type !== 'SALES_LEAD_FOLLOW_UP'
+  ) {
+    throw new Error('SALES_LEAD_EMISSION_RECEIPT_INVALID');
+  }
+  return data;
+}
+
+export async function readSalesLeadWorkEmission(leadId) {
+  const response = await api.get(
+    `/crm/owner-workspace/sales-leads/${encodeURIComponent(leadId)}/work-emission`,
+  );
+  const data = response?.data;
+  if (
+    data?.schema !== 'WILSY-SALES-LEAD-WORK-EMISSION/V1'
+    || data?.source_verified !== true || data.lead_id !== leadId
+    || typeof data.work_item_id !== 'string'
+    || typeof data.work_status !== 'string'
+  ) {
+    throw new Error('SALES_LEAD_SOURCE_READBACK_INVALID');
+  }
+  return data;
+}
