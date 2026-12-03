@@ -178,6 +178,58 @@ def test_storage_digest_and_source_identity_denied():
     assert remote.bytes is None
 
 
+def test_uncertain_write_recovers_exact_existing_object_without_second_put():
+    class RecoveringS3(S3):
+        def list_object_versions(self,**kwargs):
+            assert kwargs["MaxKeys"]==3
+            return {"Versions":[{"Key":self.put["Key"],
+                                 "VersionId":self.version}],
+                    "DeleteMarkers":[],"IsTruncated":False}
+        def put_object(self,**kwargs):
+            assert not getattr(self,"stored",False), "duplicate S3 write"
+            self.stored=True
+            return super().put_object(**kwargs)
+    remote=RecoveringS3()
+    adapter=Store(bucket="wilsy-contract-test-bucket",kms_key_arn=KMS,
+                  client=remote)
+    original=request(adapter)
+    recovered=adapter.reconcile_uncertain_write(
+        tenant_id=TENANT,instruction_id=FEI,dossier_id=FAG,
+        dossier_revision=2,template_sha3_512=TEMPLATE,
+        pdf_bytes=PDF,pdf_sha3_512=HASH,
+    )
+    assert recovered==original
+    assert remote.stored is True
+
+
+@pytest.mark.parametrize("versions,markers,truncated",[
+    ([],[],False),
+    ([{"VersionId":"one"},{"VersionId":"two"}],[],False),
+    ([{"VersionId":"one"}],[{"VersionId":"marker"}],False),
+    ([{"VersionId":"one"}],[],True),
+])
+def test_uncertain_write_denies_ambiguous_storage(versions,markers,truncated):
+    class AmbiguousS3(S3):
+        def list_object_versions(self,**kwargs):
+            key=self.put["Key"]
+            return {
+                "Versions":[{"Key":key,**v} for v in versions],
+                "DeleteMarkers":[{"Key":key,**m} for m in markers],
+                "IsTruncated":truncated,
+            }
+    remote=AmbiguousS3()
+    adapter=Store(bucket="wilsy-contract-test-bucket",kms_key_arn=KMS,
+                  client=remote)
+    request(adapter)
+    with pytest.raises(AgreementDocumentCustodyError,
+                       match="HR23_DRAFT_CUSTODY_RECONCILIATION_REQUIRED"):
+        adapter.reconcile_uncertain_write(
+            tenant_id=TENANT,instruction_id=FEI,dossier_id=FAG,
+            dossier_revision=2,template_sha3_512=TEMPLATE,
+            pdf_bytes=PDF,pdf_sha3_512=HASH,
+        )
+
+
 # ARTIFACT: tests/unit/test_hr23_agreement_s3_draft_custody.py
 # VERSION: v1.0.0-HR23-WORM-KMS-READBACK-CERT
 # AUTHORITY BOUNDARY: Synthetic encrypted draft storage, never signed.
