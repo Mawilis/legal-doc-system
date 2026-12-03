@@ -1,12 +1,13 @@
 """TITLE: WILSY HR23 Governed Agreement Binding Certification
-VERSION: v1.1.0-HR23-APPROVED-LEGAL-PDF-COMPOSITION-CERT
+VERSION: v1.2.0-HR23-TENANT-LEGAL-IDENTITY-CERT
 AUTHORITY: Synthetic separately verified employer, Finance, Legal, identity and HR.
 EPITOME: Reject manually substituted references and source-role drift, while
 deriving every required draft contract field from approved records.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_employment_agreement_source_bindings.py
 COLLABORATION / OWNERSHIP: HR23 source binder and PDF composer.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-HR23-APPROVED-LEGAL-PDF-COMPOSITION-CERT verifies approved exact legal template token body, full source merge to unexecuted PDF and legal tamper denial.\nHISTORICAL CHANGELOG: v1.0.0-HR23-APPROVED-TERMS-SOURCE-CERT tests complete 19-token
+CHANGELOG: v1.2.0-HR23-TENANT-LEGAL-IDENTITY-CERT adds cross-tenant Legal-template and foreign-subject identity denial tests and places all executable tests before the sovereign end seal.
+HISTORICAL CHANGELOG: v1.2.0-HR23-TENANT-LEGAL-IDENTITY-CERT verifies approved exact legal template token body, full source merge to unexecuted PDF and legal tamper denial.\nHISTORICAL CHANGELOG: v1.0.0-HR23-APPROVED-TERMS-SOURCE-CERT tests complete 19-token
 source binding, policy mismatch, no finance reservation and wrong identity.
 COMPLIANCE: AGENTS.md; BCEA section 29; POPIA section 19.
 SECURITY / PRIVACY POSTURE: All records and compensation values synthetic.
@@ -248,13 +249,6 @@ def test_approved_position_name_must_still_be_valid():
             build_governed_agreement_bindings(**sources)
 
 
-# ARTIFACT: tests/unit/test_hr23_employment_agreement_source_bindings.py
-# VERSION: v1.1.0-HR23-APPROVED-LEGAL-PDF-COMPOSITION-CERT
-# AUTHORITY BOUNDARY: Source binding only, never an agreement signature.
-# TENANT POSTURE: Canonical approved tenant/principal/revision.
-# FAIL-CLOSED POSTURE: False Finance, Legal, identity or manual refs denied.
-# FINANCIAL EXECUTION AUTHORITY: No budget mutation or settlement.
-# END OF WILSY OS SOVEREIGN ARTIFACT
 
 
 def test_cross_tenant_legal_or_identity_source_never_enters_contract():
@@ -270,3 +264,11 @@ def test_cross_tenant_legal_or_identity_source_never_enters_contract():
     sources["verified_identity"]["principal_id"]="foreign-person"
     with pytest.raises(EmploymentAgreementSourceBindingError):
         build_governed_agreement_bindings(**sources)
+
+# ARTIFACT: tests/unit/test_hr23_employment_agreement_source_bindings.py
+# VERSION: v1.2.0-HR23-TENANT-LEGAL-IDENTITY-CERT
+# AUTHORITY BOUNDARY: Source binding only, never an agreement signature.
+# TENANT POSTURE: Canonical approved tenant/principal/revision.
+# FAIL-CLOSED POSTURE: False Finance, Legal, identity or manual refs denied.
+# FINANCIAL EXECUTION AUTHORITY: No budget mutation or settlement.
+# END OF WILSY OS SOVEREIGN ARTIFACT
