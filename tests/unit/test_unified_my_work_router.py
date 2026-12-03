@@ -1,12 +1,14 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.5.2-HR19-OPTIONAL-INTERVIEW-HTTP-FIXTURES
+VERSION: v1.6.0-P0-WORKER-OWNED-MODULE-READS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.5.2-HR19-OPTIONAL-INTERVIEW-HTTP-FIXTURES adds exact denied optional interview contexts to direct/HTTP My Work test fixtures; live IAM remains independently tested and never auto-admitted.\nHISTORICAL CHANGELOG: v1.5.1-HR18-ALL-OPTIONAL-DEPENDENCIES-CERT explicitly denies pre-existing Organization optional dependencies in direct and HTTP tests, avoiding unresolved Depends objects.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
+CHANGELOG: v1.6.0-P0-WORKER-OWNED-MODULE-READS certifies
+         per-principal module task filtering and source-tenant rejection.
+HISTORICAL CHANGELOG: v1.6.0-P0-WORKER-OWNED-MODULE-READS adds exact denied optional interview contexts to direct/HTTP My Work test fixtures; live IAM remains independently tested and never auto-admitted.\nHISTORICAL CHANGELOG: v1.5.1-HR18-ALL-OPTIONAL-DEPENDENCIES-CERT explicitly denies pre-existing Organization optional dependencies in direct and HTTP tests, avoiding unresolved Depends objects.
 HISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-WORK-SOURCE-CERT proves Finance-only action source identity, ownership and denial without Finance permission.
 HISTORICAL CHANGELOG: v1.4.0-HR18-FINANCE-SOURCE-ADMISSION-TEST adds separately denied Finance-review context to existing direct/HTTP fixtures without bypassing any admission.
 HISTORICAL CHANGELOG: v1.3.0-PROJECT-IAM-FASTAPI-TEST-FIXTURES explicitly
@@ -116,8 +118,8 @@ def _omit_hr_dependencies(app):
 def test_route_omits_denied_sources_and_reads_only_independently_admitted_sources(monkeypatch):
     calls = []
 
-    def read_module(slug, *, tenant_id):
-        calls.append((slug, tenant_id))
+    def read_module(slug, *, tenant_id, principal_id=None):
+        calls.append((slug, tenant_id, principal_id))
         return {
             "tenant_id": tenant_id,
             "items": [{
@@ -125,6 +127,8 @@ def test_route_omits_denied_sources_and_reads_only_independently_admitted_source
                 "title": f"{slug} work",
                 "status": "OPEN",
                 "priority": "HIGH",
+                "created_by_principal_id": principal_id,
+                "owner_principal_id": principal_id,
             }],
         }
 
@@ -143,7 +147,7 @@ def test_route_omits_denied_sources_and_reads_only_independently_admitted_source
         **_hr_contexts(),
     ))
 
-    assert calls == [("operations", "tenant-a")]
+    assert calls == [("operations", "tenant-a", "principal-a")]
     assert result["sources_included"] == ["OPERATIONS"]
     assert result["summary"]["active_count"] == 1
     assert result["summary"]["source_counts"] == {"OPERATIONS": 1}
@@ -283,13 +287,15 @@ def test_http_route_omits_denied_source_and_returns_only_authorized_projection(m
     monkeypatch.setattr(
         route,
         "_read_module",
-        lambda slug, *, tenant_id: {
+        lambda slug, *, tenant_id, principal_id=None: {
             "tenant_id": tenant_id,
             "items": [{
                 "work_item_id": "http-ops-1",
                 "title": "HTTP operations task",
                 "status": "OPEN",
                 "priority": "NORMAL",
+                "created_by_principal_id": principal_id,
+                "owner_principal_id": principal_id,
             }],
         },
     )
@@ -521,9 +527,33 @@ def test_finance_controller_receives_only_source_verified_budget_and_offer_tasks
 
 
 # ARTIFACT: test_unified_my_work_router.py
-# VERSION: v1.5.2-HR19-OPTIONAL-INTERVIEW-HTTP-FIXTURES
+# VERSION: v1.6.0-P0-WORKER-OWNED-MODULE-READS
 # AUTHORITY BOUNDARY: Source read admission and metadata projection only.
 # TENANT POSTURE: Exact tenant and principal contexts are mandatory in each case.
 # FAIL-CLOSED POSTURE: Denial and source errors never become an empty success.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
+
+
+def test_my_work_module_reader_filters_inventory_to_current_worker(monkeypatch):
+    rows=[
+        {"tenant_id":"tenant-a","work_item_id":"mine","title":"Mine",
+         "status":"OPEN","priority":"NORMAL","created_by_principal_id":"principal-a"},
+        {"tenant_id":"tenant-a","work_item_id":"theirs","title":"Theirs",
+         "status":"OPEN","priority":"HIGH","created_by_principal_id":"principal-b"},
+    ]
+    class FakeService:
+        def read_workspace(self,*,tenant_id,now,session):
+            return {"items":rows,"entitlement_state":"ACTIVE"}
+    monkeypatch.setattr(route.module_source,"_transaction",
+        lambda product,collection,reader:reader(FakeService(),object()))
+    result=route._read_module("operations",tenant_id="tenant-a",
+                              principal_id="principal-a")
+    assert [item["work_item_id"] for item in result["items"]]==["mine"]
+    assert result["items"][0]["owner_principal_id"]=="principal-a"
+    assert route._read_module("operations",tenant_id="tenant-a",
+                              principal_id="principal-b")["items"][0]["work_item_id"]=="theirs"
+    rows[1]["tenant_id"]="tenant-b"
+    with pytest.raises(HTTPException) as error:
+        route._read_module("operations",tenant_id="tenant-a",principal_id="principal-a")
+    assert error.value.status_code==503
