@@ -1,4 +1,18 @@
-"""Synthetic transactional custody-completion certification; never a live agreement."""
+"""TITLE: WILSY OS HR23 Issuance Completion Regression
+VERSION: v1.0.1-SOVEREIGN-AUDIT
+AUTHORITY: Synthetic tests only; no live employment authority
+EPITOME: Synthetic exact-source unsigned-draft custody completion and tamper denial.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_employment_agreement_issuance_completion.py
+COLLABORATION / OWNERSHIP: Protected custody completion and release-gate unit tests.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.0.1-SOVEREIGN-AUDIT supplies mandatory sovereign source metadata
+without changing institutional execution semantics or synthetic test assertions.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No employee personal data or signed-document claim.
+TENANT BOUNDARY: Exact tenant and agreement source references; no cross-tenant grants.
+AUTHORITY BOUNDARY: Unsigned draft/lease evidence is not an employee signature.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -186,3 +200,11 @@ def test_unauthorized_document_binding_denied_inside_transaction(monkeypatch,cha
     assert error.value.detail == "HR23_ISSUANCE_APPROVED_SOURCE_DIGEST_MISMATCH"
     assert intents.rows[0]["status"] == RUNNING
     assert len(events.rows) == 1
+
+# ARTIFACT: tests/unit/test_hr23_employment_agreement_issuance_completion.py
+# VERSION: v1.0.1-SOVEREIGN-AUDIT
+# AUTHORITY BOUNDARY: Worker/test evidence cannot sign or admit an employee.
+# TENANT POSTURE: Exact authorized tenant/source only.
+# FAIL-CLOSED POSTURE: Stale source, missing custody or invalid lease denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
