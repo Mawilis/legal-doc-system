@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Operations Module Assignment Execution Real Mongo Certificate
-VERSION: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO
+VERSION: v1.5.0-P0-REVOKED-TASK-REAL-MONGO-RECOVERY
 AUTHORITY: Disposable transaction, IAM and workforce source integration evidence.
 EPITOME: Assign actual work with admitted worker, verify source owner and queue,
          prohibit unadmitted worker, and deny completion after IAM revocation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: EOS module source, canonical workforce, product entitlement,
          assignment lineage and eventual authenticated HTTP certification.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO reads actual completed worker task from supervisor source audit without falsely asserting external immutable custody.
+CHANGELOG: v1.5.0-P0-REVOKED-TASK-REAL-MONGO-RECOVERY verifies revoked task reassignment to a separately admitted replacement while previous worker remains excluded and stale restoration fails.
+HISTORICAL CHANGELOG: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO reads actual completed worker task from supervisor source audit without falsely asserting external immutable custody.
 HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-COMPLETION-ATOMIC-ROLLBACK verifies that event persistence failure aborts the source COMPLETED update within one real Mongo transaction.
 HISTORICAL CHANGELOG: v1.2.0-P0-AUDITED-REAL-MONGO-COMPLETION requires one persisted completion event and independent worker-only verified replay readback.
 HISTORICAL CHANGELOG: v1.1.0-P0-COMPLETION-AND-IAM-REVOCATION-CERT proves worker task completion before revocation and rejects current role-revoked completion without mutating source work.
@@ -246,6 +247,49 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
                     principal_id=worker, completion_note="Revoked",
                     now=NOW + timedelta(minutes=5), session=tx,
                 ))
+        replacement = "module-replacement-worker"
+        admit_iam(database, replacement)
+        admit_worker(client, database, replacement)
+        with client.start_session() as session:
+            recovered = session.with_transaction(
+                lambda tx: service.transfer_work_assignment(
+                    tenant_id=TENANT, work_item_id=created.work_item_id,
+                    actor_principal_id=manager,
+                    expected_assignee_principal_id=None,
+                    recipient_principal_id=replacement, expected_revision=2,
+                    idempotency_key="module-restore-3",
+                    reason="Recover revoked Operations task for independent worker",
+                    now=NOW + timedelta(minutes=5, seconds=10),
+                    session=tx,
+                )
+            )
+            assert recovered["revision"] == 3
+            assert recovered["status"] == "ACTIVE"
+            assert recovered["assignee_principal_id"] == replacement
+            assert session.with_transaction(lambda tx: service.daily_queue_for_principal(
+                tenant_id=TENANT, principal_id=worker,
+                now=NOW + timedelta(minutes=5, seconds=20), session=tx,
+            )) == ()
+            replacement_queue = session.with_transaction(
+                lambda tx: service.daily_queue_for_principal(
+                    tenant_id=TENANT, principal_id=replacement,
+                    now=NOW + timedelta(minutes=5, seconds=20), session=tx,
+                )
+            )
+            assert [entry["work_item_id"] for entry in replacement_queue] == [created.work_item_id]
+            assert replacement_queue[0]["assignment_revision"] == 3
+            with pytest.raises(ModuleAssignmentConflict):
+                session.with_transaction(
+                    lambda tx: service.transfer_work_assignment(
+                        tenant_id=TENANT, work_item_id=created.work_item_id,
+                        actor_principal_id=manager,
+                        expected_assignee_principal_id=None,
+                        recipient_principal_id=worker, expected_revision=2,
+                        idempotency_key="module-stale-restore",
+                        reason="Deny stale recovery after another assignee",
+                        now=NOW + timedelta(minutes=5, seconds=30), session=tx,
+                    )
+                )
         with client.start_session() as session:
             completed_task = session.with_transaction(lambda tx: service.create(
                 tenant_id=TENANT, principal_id=manager,
@@ -381,7 +425,7 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
                 "work_item_id": rollback_task.work_item_id,
             }) == 0
 
-        assert database[EVENT_COLLECTION].count_documents({}) == 4
+        assert database[EVENT_COLLECTION].count_documents({}) == 5
         assert database[COMPLETION_EVENTS].count_documents({
             "tenant_id": TENANT, "module": "operations",
             "work_item_id": completed_task.work_item_id,
@@ -395,7 +439,7 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
 
 
 # ARTIFACT: tests/integration/test_tenant_module_assignment_execution_real_mongo.py
-# VERSION: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO
+# VERSION: v1.5.0-P0-REVOKED-TASK-REAL-MONGO-RECOVERY
 # AUTHORITY BOUNDARY: Real Mongo source and recipient; HTTP manager IAM separate.
 # TENANT POSTURE: Exact tenant, worker and source task.
 # FAIL-CLOSED POSTURE: Absent relation and revoked assignment deny.
