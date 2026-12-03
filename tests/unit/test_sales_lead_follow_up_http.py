@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Work Emission HTTP Authority Certificate
-VERSION: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT
+VERSION: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT
 AUTHORITY: Authenticated CRM CREATE/READ permission dependency contracts.
 EPITOME: Transport owns no principal, tenant or financial truth; source work
          emission and readback get exact authenticated identity and transaction.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_http.py
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspace HTTP router, Sales emitter.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT checks actionable Lead selector uses authenticated owner before limit, returns only first page and derives has_more from real extra source row.
+CHANGELOG: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT proves source emission denies revoked worker before persistence, with independent current admission required on seller reads.
+HISTORICAL CHANGELOG: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT checks actionable Lead selector uses authenticated owner before limit, returns only first page and derives has_more from real extra source row.
 HISTORICAL CHANGELOG: v1.1.0-P0-EXACT-PRINCIPAL-INDEXED-WORK-HTTP verifies seller personal queue invokes indexed owner-scoped registry and never reads tenant-wide queue.
 HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-WORK-HTTP-AUTHORITY tests current owner IAM
            dependency and exact session for source-backed Sales actions.
@@ -19,6 +20,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 from __future__ import annotations
 
 import asyncio
+import pytest
 from types import SimpleNamespace
 
 from tools.eos.api import owner_commercial_workspace_router as subject
@@ -34,6 +36,16 @@ class SourceDatabase:
         ))
 
 
+@pytest.fixture(autouse=True)
+def verified_current_worker(monkeypatch):
+    # Explicitly model the independently admitted workforce boundary.
+    checked = []
+    def admitted(**kwargs):
+        checked.append(kwargs)
+    monkeypatch.setattr(subject, "require_current_crm_recipient", admitted)
+    return checked
+
+
 def context():
     return SimpleNamespace(
         tenant_id="tenant-A",
@@ -46,6 +58,32 @@ def _route(suffix):
         route for route in subject.router.routes
         if route.path.endswith(suffix)
     )
+
+
+def test_revoked_worker_cannot_emit_sales_follow_up(monkeypatch):
+    from tools.eos.crm.service.owner_commercial_work_recipient_admission import (
+        CRMRecipientAdmissionDenied,
+    )
+    db = SourceDatabase()
+    monkeypatch.setattr(subject, "get_database", lambda: db)
+    monkeypatch.setattr(
+        subject, "_transaction",
+        lambda callback: callback(object(), object()),
+    )
+    monkeypatch.setattr(
+        subject, "require_current_crm_recipient",
+        lambda **kwargs: (_ for _ in ()).throw(CRMRecipientAdmissionDenied()),
+    )
+    emitted = []
+    monkeypatch.setattr(
+        subject, "emit_sales_lead_follow_up",
+        lambda **kwargs: emitted.append(kwargs),
+    )
+    with pytest.raises(CRMRecipientAdmissionDenied):
+        asyncio.run(subject.emit_sales_lead_owner_follow_up(
+            "lead-A", context(),
+        ))
+    assert emitted == []
 
 
 def test_sales_creation_and_readback_are_independently_iam_gated():
@@ -179,7 +217,7 @@ def test_sales_readback_never_emits_or_selects_owner_from_query(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_sales_lead_follow_up_http.py
-# VERSION: v1.2.0-P0-OWNER-INDEXED-ACTIONABLE-PAGINATION-CERT
+# VERSION: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT
 # AUTHORITY BOUNDARY: CRM IAM dependency verified; live EOS browser pending.
 # TENANT POSTURE: Auth context selects tenant and worker only.
 # FAIL-CLOSED POSTURE: No client may provide worker or tenant independently.
