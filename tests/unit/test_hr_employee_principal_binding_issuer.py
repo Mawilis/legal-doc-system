@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
-VERSION: v1.5.0-P0-EXTERNAL-ACCREDITATION-ISSUANCE-CERT
+VERSION: v1.5.1-P0-BOUNDED-ACCREDITATION-QUERY-MOCK
 AUTHORITY: Synthetic source commands only; not production identity evidence.
 EPITOME: Independent maker/checker, verified external evidence, strict tenant,
          no trust without receipt and no implicit employee/IAM admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
 COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.5.0-P0-EXTERNAL-ACCREDITATION-ISSUANCE-CERT proves external issuer accreditation withdrawal blocks independent identity issue even when approved signing key remains.
+CHANGELOG: v1.5.1-P0-BOUNDED-ACCREDITATION-QUERY-MOCK models bounded Mongo find().limit() for independently verified issuer accreditation rather than silently treating a missing mock as a denied source.
+HISTORICAL CHANGELOG: v1.5.0-P0-EXTERNAL-ACCREDITATION-ISSUANCE-CERT proves external issuer accreditation withdrawal blocks independent identity issue even when approved signing key remains.
 HISTORICAL CHANGELOG: v1.4.0-P0-ISSUER-KEY-PIN-TEST includes signed issuer key ID to guarantee exact independently approved Ed25519 trust selection.
 HISTORICAL CHANGELOG: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT denies forged signature, unapproved trust, wrong signed subject, expiry and checker self-issuer.
 HISTORICAL CHANGELOG: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT signs synthetic exact employee claim with Ed25519 and tests approved trust proof before identity binding.
@@ -41,11 +42,23 @@ from tools.eos.api import hr_employee_principal_binding_router as subject
 NOW = datetime(2026, 12, 4, 10, tzinfo=timezone.utc)
 
 
+class Cursor(list):
+    def limit(self, count):
+        return Cursor(self[:count])
+
+
 class Collection:
     def __init__(self, rows=()):
         self.rows = list(rows)
         self.inserts = []
         self.updates = []
+
+    def find(self, query, projection=None, *, session=None):
+        assert session is not None
+        return Cursor([
+            row for row in self.rows
+            if all(row.get(k) == value for k, value in query.items())
+        ])
 
     def find_one(self, query, projection=None, *, session=None):
         def matches(row, filter_):
@@ -325,7 +338,7 @@ def test_identity_verifier_cannot_self_revoke(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
-# VERSION: v1.5.0-P0-EXTERNAL-ACCREDITATION-ISSUANCE-CERT
+# VERSION: v1.5.1-P0-BOUNDED-ACCREDITATION-QUERY-MOCK
 # AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
 # TENANT POSTURE: Exact tenant, independently verified subject source.
 # FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.
