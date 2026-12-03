@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Sales Lead-to-My Work Real Mongo Acceptance
-VERSION: v1.0.0-P0-SALES-LEAD-SOURCE-EMISSION-MONGO
+VERSION: v1.1.0-P0-INDEPENDENT-SALES-COMPLETION-MONGO
 AUTHORITY: Disposable Mongo replica set and exact existing source CRM registries.
 EPITOME: Persist canonical lead, atomically emit owner follow-up, independently
          read personal queue, complete with source audit, reject foreign owner.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: CRM LeadRegistry, OwnerCommercialWorkRegistry,
          SalesLeadFollowUpEmitter and unified My Work source.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-SALES-LEAD-SOURCE-EMISSION-MONGO proves real source
+CHANGELOG: v1.1.0-P0-INDEPENDENT-SALES-COMPLETION-MONGO reads back exact persisted source completion after CRM transaction and verifies no parallel Sales task.
+HISTORICAL CHANGELOG: v1.0.0-P0-SALES-LEAD-SOURCE-EMISSION-MONGO proves real source
            emission, replay, owner personal queue and source completion custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic lead, no real customer contacted.
@@ -43,7 +44,8 @@ from tools.eos.crm.persistence.owner_commercial_work_registry import (
 )
 from tools.eos.crm.service.sales_lead_follow_up_emitter import (
     COLLECTION as EMISSIONS, ensure_sales_lead_emission_indexes,
-    emit_sales_lead_follow_up, SalesLeadWorkEmissionDenied,
+    emit_sales_lead_follow_up, read_sales_lead_follow_up,
+    SalesLeadWorkEmissionDenied,
 )
 
 URI = os.environ.get("TEST_VENDOR_MONGO_URI")
@@ -150,6 +152,18 @@ def test_source_lead_event_emits_personal_work_then_completes_with_audit():
             assert readback.status is OwnerWorkStatus.COMPLETED
             assert readback.owner_principal_id == "sales-worker-a"
             assert readback.source_id == lead.lead_id
+            independent = session.with_transaction(
+                lambda tx: read_sales_lead_follow_up(
+                    tenant_id=tenant, actor_principal_id="sales-worker-a",
+                    lead_id=lead.lead_id, lead_registry=leads,
+                    work_service=SourceWork(works), emissions=events,
+                    session=tx,
+                )
+            )
+            assert independent["work_status"] == "COMPLETED"
+            assert independent["completion_note_present"] is True
+            assert independent["work_item_id"] == created["work_item_id"]
+
             assert db[WORK_EVENTS].count_documents({
                 "tenant_id": tenant, "work_item_id": created["work_item_id"],
             }, session=session) >= 1
@@ -159,7 +173,7 @@ def test_source_lead_event_emits_personal_work_then_completes_with_audit():
 
 
 # ARTIFACT: tests/integration/test_sales_lead_follow_up_real_mongo.py
-# VERSION: v1.0.0-P0-SALES-LEAD-SOURCE-EMISSION-MONGO
+# VERSION: v1.1.0-P0-INDEPENDENT-SALES-COMPLETION-MONGO
 # AUTHORITY BOUNDARY: Synthetic source certificate only, not live sales session.
 # TENANT POSTURE: Exact tenant+worker+lead and source work ledger.
 # FAIL-CLOSED POSTURE: Unauthorized actor cannot materialize follow-up.
