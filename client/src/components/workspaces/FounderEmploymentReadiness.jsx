@@ -646,8 +646,9 @@ export default function FounderEmploymentReadiness({
       if(scopeRef.current!==requested)return;
       const data=response?.data,source=data?.case;
       const required=['instruction_audit_and_staffing','agreement_dossier',
-        'approved_legal_template','independent_finance_review','committed_budget_and_fte'];
-      const blocked=['independently_verified_employee_identity','employer_signing_authority',
+        'approved_legal_template','independent_finance_review','committed_budget_and_fte',
+        'independently_verified_employee_identity'];
+      const blocked=['employer_signing_authority',
         'candidate_or_employee_protected_document_delivery','employee_cryptographic_acceptance',
         'signed_document_immutable_custody','separate_employment_admission'];
       if(data?.schema!=='WILSY-HR23-DOCUMENT-EXECUTION-PREFLIGHT/V1'
