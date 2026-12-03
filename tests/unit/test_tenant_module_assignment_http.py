@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Assignment Command HTTP Authority Certification
-VERSION: v1.1.0-P0-SUPERVISOR-REVIEW-IAM-TRANSACTION-CERT
+VERSION: v1.2.0-P0-RECOVER-REVOKED-WORKER-CERT
 AUTHORITY: Synthetic route and current-IAM transaction certification only.
 EPITOME: Assert separate assign/reassign/revoke operation gates, actor binding,
          exact source transaction and failed IAM non-execution.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Module workspace HTTP, tenant IAM composer,
          source-owned assignment service and readback.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-P0-SUPERVISOR-REVIEW-IAM-TRANSACTION-CERT confirms managerial completion review requires independent current permission within source transaction and does not invent WORM custody.
+CHANGELOG: v1.2.0-P0-RECOVER-REVOKED-WORKER-CERT proves manager IAM is still required for null-owner revoked-task recovery, preserving revision in command.
+HISTORICAL CHANGELOG: v1.1.0-P0-SUPERVISOR-REVIEW-IAM-TRANSACTION-CERT confirms managerial completion review requires independent current permission within source transaction and does not invent WORM custody.
 HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-ASSIGNMENT-HTTP-DENY-TESTS ensures independent
            operation bindings and no source call following denied current IAM.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -154,6 +155,36 @@ def test_supervisor_review_rechecks_distinct_manager_authority_inside_transactio
     }]
 
 
+@pytest.mark.parametrize("slug", ["operations", "intelligence"])
+def test_revoked_owner_reassignment_requires_manager_and_exact_source_revision(monkeypatch, slug):
+    recorded = []
+    marker = object()
+    source = SimpleNamespace(
+        transfer_work_assignment=lambda **kwargs: recorded.append(kwargs)
+        or {"revision": 3, "status": "ACTIVE", "assignee_principal_id": "worker-B"},
+    )
+    monkeypatch.setattr(module, "_transaction",
+                        lambda product, collection, callback: callback(source, marker))
+    monkeypatch.setattr(module.tenant_iam, "get_role_assignment_repository", lambda: object())
+    monkeypatch.setattr(module.tenant_iam, "get_principal_authority_repository", lambda: object())
+    monkeypatch.setattr(module.tenant_iam, "get_tenant_membership_repository", lambda: object())
+    monkeypatch.setattr(
+        module, "authorize_tenant_operation",
+        lambda **kwargs: SimpleNamespace(authorized=True),
+    )
+    restored = asyncio.run(endpoint(f"{slug}_work_item_reassign")(
+        "revoked-task", body(expected_revision=2,
+                             expected_assignee_principal_id=None,
+                             recipient_principal_id="worker-B"),
+        "restore-command", context(),
+    ))
+    assert restored["revision"] == 3
+    assert recorded[0]["expected_assignee_principal_id"] is None
+    assert recorded[0]["expected_revision"] == 2
+    assert recorded[0]["recipient_principal_id"] == "worker-B"
+    assert recorded[0]["session"] is marker
+
+
 @pytest.mark.parametrize("action,wrong", [
     ("assign", {"expected_revision": 2}),
     ("assign", {"recipient_principal_id": None}),
@@ -178,7 +209,7 @@ def test_invalid_transition_is_denied_before_any_database_work(monkeypatch, acti
 
 
 # ARTIFACT: tests/unit/test_tenant_module_assignment_http.py
-# VERSION: v1.1.0-P0-SUPERVISOR-REVIEW-IAM-TRANSACTION-CERT
+# VERSION: v1.2.0-P0-RECOVER-REVOKED-WORKER-CERT
 # AUTHORITY BOUNDARY: Synthetic source manager gate only.
 # TENANT POSTURE: Exact tenant/principal and independent module action.
 # FAIL-CLOSED POSTURE: Denied IAM and invalid actions never reach source CAS.
