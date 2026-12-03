@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS CRM Governed Workforce Task Handoff
- * VERSION: v1.0.0-P0-VERIFIED-WORKER-ASSIGNMENT-UI
+ * VERSION: v1.1.0-P0-UNCERTAIN-TRANSFER-RECOVERY
  * AUTHORITY: CRM EOS reassignment API and current workforce/IAM source only.
  * EPITOME: Compact selectable worker handoff from authenticated CRM work to
  *          source-authorized principal; confirm event and My Work readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/CrmWorkReassignment.jsx
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace, owner CRM router, EOS work registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.0.0-P0-VERIFIED-WORKER-ASSIGNMENT-UI uses independently admitted
+ * CHANGELOG: v1.1.0-P0-UNCERTAIN-TRANSFER-RECOVERY permits retry after unverified source readback and reconciles prior persisted REASSIGN event without duplicate POST; no invented success.
+ * HISTORICAL CHANGELOG: v1.0.0-P0-VERIFIED-WORKER-ASSIGNMENT-UI uses independently admitted
  *            workers from EOS, no free-form IDs, and exact source/audit/queue
  *            reconciliation before claiming a transferred task.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -157,7 +158,7 @@ export default function CrmWorkReassignment({
 
   const submit = async (event) => {
     event.preventDefault();
-    if (commandPendingRef.current || !validSource || state !== 'VERIFIED'
+    if (commandPendingRef.current || !validSource || !['VERIFIED', 'UNVERIFIED'].includes(state)
       || !recipients.some(item => item.principal_id === recipientId)
       || recipientId === record.owner_principal_id
       || reason.trim().length < 3 || reason.trim().length > 1000) return;
@@ -171,6 +172,18 @@ export default function CrmWorkReassignment({
       const fresh = (await api.get(endpoint, {
         headers: { 'X-Tenant-ID': tenantId }, forceNetworkRetry: true,
       }))?.data;
+      if (fresh?.tenant_id === tenantId
+        && fresh?.work_item_id === original.work_item_id
+        && fresh?.owner_principal_id === recipientId) {
+        const recovered = await verifyTransfer(original, recipientId, note);
+        if (!await onVerified(recovered)) {
+          throw new Error('CRM_REASSIGN_MY_WORK_READBACK_UNVERIFIED');
+        }
+        setState('COMPLETE');
+        setMessage('Task reassigned and verified in EOS, audit history and My Work.');
+        commandRef.current = null;
+        return;
+      }
       if (fresh?.tenant_id !== tenantId
         || fresh?.work_item_id !== original.work_item_id
         || fresh?.updated_at !== original.updated_at
@@ -181,10 +194,10 @@ export default function CrmWorkReassignment({
       const signature = [tenantId, original.work_item_id,
         original.updated_at, recipientId, note].join('|');
       if (commandRef.current?.signature !== signature) {
-        if (typeof crypto?.randomUUID !== 'function') {
+        if (typeof globalThis.crypto?.randomUUID !== 'function') {
           throw new Error('CRM_REASSIGN_SECURE_COMMAND_KEY_UNAVAILABLE');
         }
-        commandRef.current = { signature, key: crypto.randomUUID() };
+        commandRef.current = { signature, key: globalThis.crypto.randomUUID() };
       }
       const receipt = (await api.post(endpoint + '/reassign', {
         recipient_principal_id: recipientId,
@@ -290,7 +303,7 @@ export default function CrmWorkReassignment({
 }
 
 // ARTIFACT: client/src/components/workspaces/CrmWorkReassignment.jsx
-// VERSION: v1.0.0-P0-VERIFIED-WORKER-ASSIGNMENT-UI
+// VERSION: v1.1.0-P0-UNCERTAIN-TRANSFER-RECOVERY
 // AUTHORITY BOUNDARY: EOS source authorizes actor, recipient and mutation; UI cannot grant.
 // TENANT POSTURE: Exact tenant and revision readback; stale requests ignored.
 // FAIL-CLOSED POSTURE: No list, IAM, persisted source or audit means no success.
