@@ -1,11 +1,12 @@
 /** WILSY OS / TENANT MODULE PRODUCTIVE WORKSPACE
- * VERSION: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK
+ * VERSION: v1.3.0-P0-EMBEDDED-HEADQUARTERS-CANVAS
  * AUTHORITY: Exact EOS work source and separately authorized assignment commands.
  * EPITOME: Compact task-level assign, reassign, revoke and restoration using source-verified workers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/TenantModuleWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Tenant module worker picker and My Work readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK distinguishes source-verified assignment from independent worker-session My Work acceptance.
+ * CHANGELOG: v1.3.0-P0-EMBEDDED-HEADQUARTERS-CANVAS supports trusted parent-chrome composition, avoiding duplicate WILSY chrome when mounted in Headquarters while retaining exact module source/IAM lifecycle.
+ * HISTORICAL CHANGELOG: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK distinguishes source-verified assignment from independent worker-session My Work acceptance.
  * HISTORICAL CHANGELOG: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE binds module creation acknowledgement to exact tenant and module before changing UI state.
  * HISTORICAL CHANGELOG: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE blocks stale same-tenant cross-module fetch responses and assignment/complete callbacks; no wrong module queue shown.
  * HISTORICAL CHANGELOG: v1.1.0-P0-MODULE-COMPLETION-AUDIT-QUEUE-RECONCILIATION requires independent completion evidence and source queue removal before reporting task done.
@@ -58,7 +59,7 @@ function failureMessage(error) {
   return 'EOS did not return a valid module workspace. No local or sample tasks are displayed.';
 }
 
-export default function TenantModuleWorkspace({ moduleId }) {
+export default function TenantModuleWorkspace({ moduleId, embedded = false }) {
   const config = MODULES[moduleId];
   const { user } = useAuth() || {};
   const { activeTenant } = useTenants() || {};
@@ -310,26 +311,7 @@ export default function TenantModuleWorkspace({ moduleId }) {
     tenantId: visibleSnapshot?.tenantId || activeTenantId,
   };
 
-  return (
-    <WilsyOSDashboardChrome
-      dashboardKey={moduleId === 'OPERATIONS' ? 'operations' : 'intelligence'}
-      commandLabel={`WILSY OS ${config.label}`}
-      title={config.label}
-      role={user?.role || user?.accountRole || 'TENANT_OPERATOR'}
-      posture={visibleSnapshot ? 'LIVE' : error ? 'SOURCE_GAPS' : 'SOURCE_REQUIRED'}
-      storyMessages={[config.subtitle]}
-      tenant={tenantIdentity}
-      operator={user || {}}
-      actions={{
-        liveSyncLabel: loading ? 'SYNCING' : 'LIVE SYNC',
-        onLiveSync: refresh,
-        isRefreshing: loading,
-        primaryActionLabel: 'NEW ACTION',
-        onPrimaryAction: () => titleInputRef.current?.focus(),
-        primaryDisabled: saving,
-      }}
-      metrics={[]}
-    >
+  const workspace = (
     <main className={styles.workspace} aria-label={config.label}>
       <header className={styles.header}>
         <div>
@@ -471,12 +453,35 @@ export default function TenantModuleWorkspace({ moduleId }) {
         </aside>
       </section>
     </main>
+  );
+  if (embedded) return workspace;
+  return (
+    <WilsyOSDashboardChrome
+      dashboardKey={moduleId === 'OPERATIONS' ? 'operations' : 'intelligence'}
+      commandLabel={`WILSY OS ${config.label}`}
+      title={config.label}
+      role={user?.role || user?.accountRole || 'TENANT_OPERATOR'}
+      posture={visibleSnapshot ? 'LIVE' : error ? 'SOURCE_GAPS' : 'SOURCE_REQUIRED'}
+      storyMessages={[config.subtitle]}
+      tenant={tenantIdentity}
+      operator={user || {}}
+      actions={{
+        liveSyncLabel: loading ? 'SYNCING' : 'LIVE SYNC',
+        onLiveSync: refresh,
+        isRefreshing: loading,
+        primaryActionLabel: 'NEW ACTION',
+        onPrimaryAction: () => titleInputRef.current?.focus(),
+        primaryDisabled: saving,
+      }}
+      metrics={[]}
+    >
+      {workspace}
     </WilsyOSDashboardChrome>
   );
 }
 
 // ARTIFACT: client/src/components/os/TenantModuleWorkspace.jsx
-// VERSION: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK
+// VERSION: v1.3.0-P0-EMBEDDED-HEADQUARTERS-CANVAS
 // AUTHORITY BOUNDARY: EOS admission and CAS remain independently required.
 // TENANT POSTURE: Exact authenticated tenant and task owner.
 // FAIL-CLOSED POSTURE: Missing receipt/current readback never claims successful change.
