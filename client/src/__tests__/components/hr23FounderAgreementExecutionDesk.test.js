@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const desk=readFileSync(resolve(process.cwd(),'src/components/workspaces/FounderAgreementExecutionDesk.jsx'),'utf8');
+const stages=readFileSync(resolve(process.cwd(),'src/components/workspaces/AgreementExecutionStages.jsx'),'utf8');
 const headquarters=readFileSync(resolve(process.cwd(),'src/components/workspaces/FounderEmploymentReadiness.jsx'),'utf8');
 
 describe('HR23 source-driven Founder agreement execution desk',()=>{
@@ -17,7 +18,7 @@ describe('HR23 source-driven Founder agreement execution desk',()=>{
    for(const stage of ['Contract terms and Legal','Finance commitment','Employee identity',
      'Generate and verify draft','Employer signature','Deliver to employee',
      'Employee signature and acceptance','Executed agreement custody','Admit employee']){
-     expect(desk).toContain(stage);
+     expect(stages).toContain(stage);
    }
    expect(desk).toContain('aria-live="polite"');
    expect(desk).toContain('Open authorized People sources');
@@ -47,10 +48,18 @@ describe('HR23 source-driven Founder agreement execution desk',()=>{
    expect(desk).toContain('await refresh()');
    expect(desk).toContain('before retrying; the same request key will be reused');
  });
+ it('uses approved position metadata and one shared role-neutral lifecycle',()=>{
+   expect(headquarters).toContain('positionTitle={positions[0]?.name}');
+   expect(desk).toContain("import AgreementExecutionStages from './AgreementExecutionStages.jsx'");
+   expect(desk).toContain('<AgreementExecutionStages checks={checks}/>');
+   expect(desk).toContain('positionTitle||"Approved position"');
+   expect(stages).not.toContain('Senior Architect');
+   expect(stages).not.toContain('WILSYTENANT-');
+ });
  it('does not invent PDF downloads, signing, or employee admission',()=>{
    expect(desk).toContain('No downloadable PDF, employer signature, employee acceptance or admission is inferred');
    expect(desk).toContain('document_custody_verified');
-   expect(desk).toContain('signed_document_immutable_custody');
+   expect(stages).toContain('signed_document_immutable_custody');
    expect(desk).not.toContain("window.open(");
    expect(desk).not.toContain('/employees/admit');
  });
