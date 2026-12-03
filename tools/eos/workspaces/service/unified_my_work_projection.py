@@ -1,6 +1,6 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY
-CHANGELOG: v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY validates exact reserve/release source keys, reviewer principal and revision without granting any completion authority.\nHISTORICAL CHANGELOG: v1.12.0-HR23-FINANCE-DOSSIER-WORK-CUSTODY validates immutable FEI Finance work identity, exact reviewer principal and revision before forwarding source-owned tasks to My Work.\nHISTORICAL CHANGELOG: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY classifies source audience evidence failures as structured projection denials before My Work responds; never leaks raw unhandled policy errors.\nHISTORICAL CHANGELOG: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY validates exact FEI task identity, source principal and revision and forwards that revision to My Work without permitting completion authority.\nHISTORICAL CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
+VERSION: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY
+CHANGELOG: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY validates exact independent Legal template review work key, version and reviewer principal as source-owned HR tasks.\nHISTORICAL CHANGELOG: v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY validates exact reserve/release source keys, reviewer principal and revision without granting any completion authority.\nHISTORICAL CHANGELOG: v1.12.0-HR23-FINANCE-DOSSIER-WORK-CUSTODY validates immutable FEI Finance work identity, exact reviewer principal and revision before forwarding source-owned tasks to My Work.\nHISTORICAL CHANGELOG: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY classifies source audience evidence failures as structured projection denials before My Work responds; never leaks raw unhandled policy errors.\nHISTORICAL CHANGELOG: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY validates exact FEI task identity, source principal and revision and forwards that revision to My Work without permitting completion authority.\nHISTORICAL CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
 HISTORICAL CHANGELOG: v1.10.1-HR18-SOVEREIGN-CHANGELOG-CORRECTION repairs historical version attribution without changing HR Finance source revision semantics.
 HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-WORK-REVISION-CUSTODY forwards only exact HR Finance task revision and principal ownership from the authenticated source, without exposing compensation or granting decision authority.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION carries only exact EOS-attested approval IDs through My Work for governed destination routing.
@@ -58,7 +58,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY"
+VERSION = "v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
@@ -240,6 +240,15 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("HR23_FUNDING_WORK_IDENTITY_INVALID")
+            if source == "HR" and raw.get("kind") == "HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW" and (
+                raw.get("owner_principal_id") != principal_id
+                or type(raw.get("revision")) is not int or raw["revision"] < 1
+                or raw.get("status") != "PENDING_ACTION"
+                or not re.fullmatch(
+                    r"LEGAL_TEMPLATE:ELT-[A-F0-9]{32}:REVIEW", item_id
+                )
+            ):
+                raise UnifiedMyWorkProjectionError("HR23_LEGAL_WORK_IDENTITY_INVALID")
             if source == "HR" and raw.get("kind") == "APPROVAL" and (
                 not isinstance(raw.get("approval_request_id"), str)
                 or not re.fullmatch(r"apw_[0-9a-f]{40}", raw["approval_request_id"])
@@ -305,6 +314,7 @@ def build_unified_my_work(
                         "HR_FOUNDER_AGREEMENT_FINANCE_REVIEW",
                         "HR_FOUNDER_AGREEMENT_FUNDING_RESERVE",
                         "HR_FOUNDER_AGREEMENT_FUNDING_RELEASE",
+                        "HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW",
                     } and type(raw.get("revision")) is int
                     and raw["revision"] >= 1
                     and raw.get("owner_principal_id") == principal_id
@@ -387,7 +397,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY
+# VERSION: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
