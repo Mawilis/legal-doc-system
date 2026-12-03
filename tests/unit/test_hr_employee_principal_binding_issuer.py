@@ -1,0 +1,183 @@
+"""TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
+VERSION: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL
+AUTHORITY: Synthetic source commands only; not production identity evidence.
+EPITOME: Independent maker/checker, verified external evidence, strict tenant,
+         no trust without receipt and no implicit employee/IAM admission.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
+COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL certifies independent
+           checker/source evidence and no privileged self-verification.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Opaque synthetic references only.
+TENANT BOUNDARY: Exact source tenant, employee, principal.
+AUTHORITY BOUNDARY: No authorization, admission or employee relationship granted.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+
+from tools.eos.api import hr_employee_principal_binding_router as subject
+
+NOW = datetime(2026, 12, 4, 10, tzinfo=timezone.utc)
+
+
+class Collection:
+    def __init__(self, rows=()):
+        self.rows = list(rows)
+        self.inserts = []
+        self.updates = []
+
+    def find_one(self, query, projection=None, *, session=None):
+        def matches(row, filter_):
+            return all(
+                any(matches(row, clause) for clause in value)
+                if key == "$or" else row.get(key) == value
+                for key, value in filter_.items()
+            )
+        return next((row for row in self.rows if matches(row, query)), None)
+
+    def insert_one(self, row, *, session):
+        self.inserts.append(row)
+        self.rows.append(row)
+
+    def update_one(self, query, update, *, session):
+        self.updates.append((query, update))
+        return SimpleNamespace(modified_count=1)
+
+
+def context(actor):
+    return SimpleNamespace(tenant_id="tenant-A",
+        identity=SimpleNamespace(identity_id=actor))
+
+
+def sources(*, issuer=True, actor="checker-A"):
+    proposed = Collection([{
+        "tenant_id": "tenant-A", "proposal_id": "HIB-001", "employee_id": "employee-A",
+        "principal_id": "worker-A", "created_by": "manager-A",
+        "submitted_by": "manager-A", "status": "SUBMITTED", "revision": 2,
+        "effective_from": "2026-12-01",
+        "evidence_reference": "certified-source-receipt-1",
+    }])
+    bindings = Collection()
+    db = {
+        subject.EMPLOYEES_COLLECTION: Collection([{
+            "tenantId": "tenant-A", "employeeId": "employee-A",
+            "isActive": True, "deletedAt": None,
+        }]),
+        "principal_authorities": Collection([{
+            "principal_id": "worker-A", "status": "ACTIVE",
+        }]),
+        "tenant_memberships": Collection([{
+            "tenant_id": "tenant-A", "principal_id": "worker-A", "status": "ACTIVE",
+        }]),
+        subject._IDENTITY_EVIDENCE: Collection([{
+            "tenant_id": "tenant-A", "employee_id": "employee-A",
+            "principal_id": "worker-A", "evidence_reference":
+                "certified-source-receipt-1", "status": "VERIFIED",
+            "issuer_principal_id": "issuer-independent",
+            "verified_at": NOW, "evidence_fingerprint": "a" * 128,
+        }] if issuer else []),
+    }
+    return db, proposed, bindings
+
+
+def install(monkeypatch, db, proposals, bindings):
+    seen = []
+    def run(*, context, key, action, payload, callback):
+        seen.append((action, context.tenant_id, context.identity.identity_id))
+        return callback(db, proposals, bindings, object(), context.tenant_id,
+                        context.identity.identity_id)
+    monkeypatch.setattr(subject, "_command", run)
+    monkeypatch.setattr(subject, "_now", lambda: NOW)
+    return seen
+
+
+def decision():
+    return subject.BindingDecision(expected_revision=2, decision="VERIFY",
+                                   reason="Independent identity proof verified")
+
+
+def test_verification_requires_independent_preexisting_identity_receipt(monkeypatch):
+    db, proposals, bindings = sources(issuer=False)
+    install(monkeypatch, db, proposals, bindings)
+    with pytest.raises(HTTPException) as error:
+        subject.decide_binding("HIB-001", decision(), "idempotent-checker-001",
+                               context("checker-A"))
+    assert error.value.status_code == 409
+    assert error.value.detail == "HR_IDENTITY_INDEPENDENT_EVIDENCE_REQUIRED"
+    assert bindings.inserts == [] and proposals.updates == []
+
+
+@pytest.mark.parametrize("actor", ["manager-A", "worker-A"])
+def test_maker_or_subject_cannot_self_verify(monkeypatch, actor):
+    db, proposals, bindings = sources()
+    install(monkeypatch, db, proposals, bindings)
+    with pytest.raises(HTTPException) as error:
+        subject.decide_binding("HIB-001", decision(), "idempotent-checker-001",
+                               context(actor))
+    assert error.value.status_code == 403
+    assert bindings.inserts == []
+
+
+def test_separate_checker_issues_only_identity_link_not_employment_or_iam(monkeypatch):
+    db, proposals, bindings = sources()
+    observed = install(monkeypatch, db, proposals, bindings)
+    receipt = subject.decide_binding(
+        "HIB-001", decision(), "idempotent-checker-001", context("checker-A"))
+    assert receipt["status"] == "VERIFIED"
+    assert receipt["employee_admitted"] is False
+    assert receipt["iam_granted"] is False
+    assert len(bindings.inserts) == 1
+    assert bindings.inserts[0]["tenant_id"] == "tenant-A"
+    assert bindings.inserts[0]["employee_id"] == "employee-A"
+    assert bindings.inserts[0]["principal_id"] == "worker-A"
+    assert bindings.inserts[0]["verified_by"] == "checker-A"
+    assert observed == [("DECIDE", "tenant-A", "checker-A")]
+
+
+def test_changed_tenant_or_missing_subject_denied(monkeypatch):
+    db, proposals, bindings = sources()
+    db["tenant_memberships"].rows[0]["tenant_id"] = "foreign"
+    install(monkeypatch, db, proposals, bindings)
+    with pytest.raises(HTTPException, match="HR_IDENTITY_SUBJECT_NOT_ACTIVE"):
+        subject.decide_binding("HIB-001", decision(), "idempotent-checker-001",
+                               context("checker-A"))
+    assert bindings.inserts == []
+
+
+def test_propose_is_only_draft_and_submission_requires_exact_maker(monkeypatch):
+    db, proposals, bindings = sources()
+    proposals.rows.clear()
+    install(monkeypatch, db, proposals, bindings)
+    draft = subject.BindingProposal(
+        employee_id="employee-A", principal_id="worker-A",
+        evidence_reference="certified-source-receipt-1",
+        effective_from=date(2026, 12, 1),
+        reason="Establish source-backed worker identity",
+    )
+    created = subject.propose_binding(
+        draft, "idempotent-maker-001", context("manager-A"))
+    assert created["status"] == "DRAFT"
+    assert bindings.inserts == []
+    with pytest.raises(HTTPException, match="HR_IDENTITY_SUBMISSION_NOT_CURRENT"):
+        subject.submit_binding(
+            created["proposal_id"],
+            subject.BindingRevision(expected_revision=1,
+                                    reason="Submit to independent checker"),
+            "idempotent-maker-002", context("other-manager"),
+        )
+
+
+# ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
+# VERSION: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL
+# AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
+# TENANT POSTURE: Exact tenant, independently verified subject source.
+# FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
