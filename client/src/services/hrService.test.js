@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Client Transport Contract Tests
- * VERSION: v1.5.2-BOTH-HIRING-SOURCE-BACKOFF-CERT
+ * VERSION: v1.5.3-CANONICAL-OFFER-SORT-CONTRACT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies tenant-scoped HR transport success, verified-empty results,
  *          and honest propagation of authorization and source failures.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: Vitest contract tests for hrService.js; no business records are created.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
  * CHANGELOG:
+ *   v1.5.3-CANONICAL-OFFER-SORT-CONTRACT — Preserves the explicit newest-first canonical offer-read sort, while verifying tenant scoping and direct EOS source read without bypassing server IAM.
  *   v1.5.2-BOTH-HIRING-SOURCE-BACKOFF-CERT — Verifies both canonical candidate and offer reads preserve a direct authenticated EOS attempt while independently enforcing source errors, exact scope and no fabricated retries.
  *   v1.5.1-CANONICAL-TRANSPORT-HEADERS-CERT — Certifies exact current EOS transport options: authenticated candidate reads bypass client source backoff without bypassing server IAM, while binary evidence uploads retain explicit Content-Type and tenant/evidence headers.
  *   v1.5.0-CANDIDATE-EVIDENCE-CUSTODY-TRANSPORT — Verifies raw binary upload and exact-version evidence readback use the existing authenticated EOS routes, exact tenant, digest and byte-length contract.
@@ -125,7 +126,7 @@ describe('HR tenant-scoped client transport', () => {
     });
     expect(api.get).toHaveBeenNthCalledWith(2, '/hr/hiring/offers', {
       disableSourceBackoff: true,
-      params: { tenantId, limit: 10, offset: 0 },
+      params: { tenantId, limit: 10, offset: 0, sort: 'newest' },
       headers: { 'X-Tenant-ID': tenantId },
     });
   });
@@ -345,7 +346,7 @@ describe('HR tenant-scoped client transport', () => {
 
 /**
  * ARTIFACT: client/src/services/hrService.test.js
- * VERSION: v1.5.2-BOTH-HIRING-SOURCE-BACKOFF-CERT
+ * VERSION: v1.5.3-CANONICAL-OFFER-SORT-CONTRACT
  * AUTHORITY BOUNDARY: Client transport contract tests only; Python EOS owns authorization and source truth.
  * TENANT POSTURE: Synthetic exact-tenant values only; no live tenant is read or modified.
  * FAIL-CLOSED POSTURE: Denials and unavailable/malformed sources must reject; only verified empty pages resolve empty.
