@@ -1,6 +1,5 @@
 """TITLE: WILSY OS Module Work Actor-Bound Service Unit Certification
-VERSION: v1.3.0-P0-VERIFIED-MODULE-WORKER-PICKER-CERT
-AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
+VERSION: v1.4.0-P0-REVOKED-DELEGATED-PERSONAL-READ-CERTnthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_module_workspace_service.py
@@ -141,6 +140,81 @@ def test_operations_and_intelligence_use_separate_entitlement_and_queue_authorit
     )
     assert completed.status.value == "COMPLETED"
     assert ops.daily_queue(tenant_id=TENANT, now=NOW, session=object()) == ()
+
+
+def test_delegated_personal_queue_rechecks_current_workforce_and_preserves_manager_history(
+    monkeypatch,
+):
+    from tools.eos.workspaces.service.tenant_module_work_recipient_admission import (
+        ModuleRecipientAdmissionDenied,
+    )
+
+    entitlement = active_entitlement(TENANT, TenantProductId.OPERATIONS)
+    source = Collection()
+    service = build_service(
+        TenantProductId.OPERATIONS, source, monkeypatch,
+        {entitlement.entitlement_id: entitlement},
+    )
+    created = service.create(
+        tenant_id=TENANT, principal_id="original-manager",
+        title="Execute source-governed operating duty", description="",
+        kind=service_module.ModuleWorkKind.TASK,
+        priority=service_module.ModuleWorkPriority.HIGH,
+        due_at=None, source_type=None, source_id=None,
+        idempotency_key="revoked-personal-source-1", now=NOW,
+        session=object(),
+    )
+    service._registry.transfer_owner(
+        tenant_id=TENANT, work_item_id=created.work_item_id,
+        expected_owner_principal_id="original-manager",
+        expected_revision=0, recipient_principal_id="assigned-worker",
+        now=NOW, session=object(),
+    )
+    # Current role/workforce sources must be present; a stored owner alone
+    # cannot create admission on a personal queue read.
+    with pytest.raises(
+        service_module.TenantModuleWorkspaceError,
+        match="MODULE_WORK_RECIPIENT_SOURCE_UNAVAILABLE",
+    ):
+        service.daily_queue_for_principal(
+            tenant_id=TENANT, principal_id="assigned-worker",
+            now=NOW, session=object(),
+        )
+
+    service._database = object()
+    service._assignments = object()
+    current = []
+    def admitted(**kwargs):
+        current.append(kwargs)
+    monkeypatch.setattr(service_module, "require_current_module_recipient", admitted)
+    visible = service.daily_queue_for_principal(
+        tenant_id=TENANT, principal_id="assigned-worker",
+        now=NOW, session=object(),
+    )
+    assert [row["work_item_id"] for row in visible] == [created.work_item_id]
+    assert visible[0]["created_by_principal_id"] == "original-manager"
+    assert visible[0]["assignment_revision"] == 1
+    assert current[0]["recipient_principal_id"] == "assigned-worker"
+    assert current[0]["tenant_id"] == TENANT
+    assert current[0]["module"] == "operations"
+    assert current[0]["database"] is service._database
+
+    def revoked(**kwargs):
+        raise ModuleRecipientAdmissionDenied()
+    monkeypatch.setattr(service_module, "require_current_module_recipient", revoked)
+    with pytest.raises(ModuleRecipientAdmissionDenied):
+        service.daily_queue_for_principal(
+            tenant_id=TENANT, principal_id="assigned-worker",
+            now=NOW, session=object(),
+        )
+    assert service.daily_queue_for_principal(
+        tenant_id=TENANT, principal_id="original-manager",
+        now=NOW, session=object(),
+    ) == ()
+    # Revocation never mutates or destroys institutional task evidence.
+    managed = service.daily_queue(tenant_id=TENANT, now=NOW, session=object())
+    assert managed[0]["owner_principal_id"] == "assigned-worker"
+    assert managed[0]["assignment_revision"] == 1
 
 
 def test_source_verified_worker_picker_filters_unauthorized_members_and_preserves_scope(monkeypatch):
