@@ -5,22 +5,12 @@
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import api from '../../services/api.js';
+import AgreementExecutionStages from './AgreementExecutionStages.jsx';
 
 const TENANT='WILSYTENANT-4CD2FZ4O';
 const BASE='/hr/founder';
 const FEI=/^FEI-[A-F0-9]{32}$/;
 const FAG=/^FAG-[A-F0-9]{32}$/;
-const STAGES=[
-  {key:'approved_legal_template',title:'Contract terms and Legal',hint:'Approved agreement clauses from an independent Legal source.'},
-  {key:'committed_budget_and_fte',title:'Finance commitment',hint:'Finance Controller-reviewed compensation and held budget/FTE.'},
-  {key:'independently_verified_employee_identity',title:'Employee identity',hint:'External identity issuer and protected subject binding are required.'},
-  {key:'unsigned_draft_custody',title:'Generate and verify draft',hint:'An authorized worker must verify the protected S3 PDF and audit receipt.'},
-  {key:'employer_signing_authority',title:'Employer signature',hint:'Separate signing mandate and cryptographic proof required.'},
-  {key:'candidate_or_employee_protected_document_delivery',title:'Deliver to employee',hint:'Protected invitation and independently verified delivery receipt required.'},
-  {key:'employee_cryptographic_acceptance',title:'Employee signature and acceptance',hint:'A verified employee signature is not the Founder session.'},
-  {key:'signed_document_immutable_custody',title:'Executed agreement custody',hint:'Signed bytes, provider evidence and immutable version readback required.'},
-  {key:'separate_employment_admission',title:'Admit employee',hint:'Separate EOS admission; never an automatic IAM grant.'},
-];
 const PRECONDITIONS=[
  'instruction_audit_and_staffing','agreement_dossier','approved_legal_template',
  'independent_finance_review','committed_budget_and_fte',
@@ -67,7 +57,7 @@ function assertIntent(data,id,revision,dossierId,dossierRevision){
  return record;
 }
 const MESSAGE={
- PREPARE_SOURCE_BOUND_AGREEMENT_DOSSIER:'Prepare a governed agreement dossier using the approved Senior Architect instruction.',
+ PREPARE_SOURCE_BOUND_AGREEMENT_DOSSIER:'Prepare a governed agreement dossier using the approved position and current employment instruction.',
  VERIFY_INDEPENDENT_LEGAL_TEMPLATE:'Independent Legal approval is required before generation.',
  COMPLETE_INDEPENDENT_FINANCE_REVIEW:'Finance Controller must review the agreed compensation.',
  COMMIT_APPROVED_BUDGET_AND_FTE:'Finance must reserve the approved annual cost and one FTE.',
@@ -105,7 +95,7 @@ const styles=`
 @media(max-width:620px){.hr23Desk{padding:12px}.hr23Desk__step{flex-wrap:wrap}.hr23Desk__tag{margin-left:0}}
 `;
 
-export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOpenHrSources}){
+export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOpenHrSources,positionTitle}){
  const id=instruction?.instruction_id,revision=instruction?.revision;
  const valid=FEI.test(id||'')&&Number.isSafeInteger(revision)&&revision>=1
    &&instruction?.status==='PREPARED_AGREEMENT_REQUIRED';
@@ -185,11 +175,11 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOp
    }finally{if(requested===active.current)setBusy(false);}
  };
  if(!valid)return null;
- return <section className="hr23Desk" aria-label="Senior Architect agreement execution desk">
+ return <section className="hr23Desk" aria-label="Employment agreement execution desk">
    <style>{styles}</style>
    <div className="hr23Desk__top">
      <div><h3>Employment agreement · Execution desk</h3>
-       <p className="hr23Desk__intro">Senior Architect · Instruction revision {revision} · EOS-controlled stages</p>
+       <p className="hr23Desk__intro">{positionTitle||"Approved position"} · Instruction revision {revision} · EOS-controlled stages</p>
      </div>
      <button type="button" className="hr23Desk__button" onClick={()=>void refresh()}
        disabled={state.status==='PENDING'||busy}>Refresh live status</button>
@@ -197,17 +187,7 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOp
    {state.status==='PENDING'&&<p role="status" className="hr23Desk__notice">Reading current EOS sources…</p>}
    {state.status==='FAILED'&&<p role="alert" className="hr23Desk__notice" data-tone="error">{state.error}</p>}
    {state.status==='READY'&&<>
-     <ol className="hr23Desk__steps">
-       {STAGES.map(stage=>{
-         const current=checks[stage.key]||'BLOCKED';
-         return <li className="hr23Desk__step" key={stage.key}>
-           <div className="hr23Desk__stepText"><strong>{stage.title}</strong><small>{stage.hint}</small></div>
-           <span className="hr23Desk__tag" data-state={current}>
-             {current==='VERIFIED'?'Verified':current==='NOT_CONNECTED'?'Integration required':'Action required'}
-           </span>
-         </li>;
-       })}
-     </ol>
+            <AgreementExecutionStages checks={checks}/>
      <p className="hr23Desk__notice" role="status" aria-live="polite">
        {MESSAGE[gate.next_action]||'A separate authorized EOS source must complete the next stage.'}
      </p>
