@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Work Registry Regression Certificate
-VERSION: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT
+VERSION: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT
 AUTHORITY: WILSY OS source-owned CRM persistence certification.
 EPITOME: Verify exact-tenant create/replay, completion compare-and-set,
          persisted readback and absence of foreign-tenant disclosure.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: CRM work item domain and registry; Python EOS
          owner workspace service and authenticated API.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT certifies that the per-owner index includes source status before due sorting, allowing terminal and draft records to be removed before the bounded active queue while retaining the source-only audit history.
+CHANGELOG: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT verifies source-owned completion records one immutable actor/time/before/after event, exact replay, divergent command denial, no event on non-owner, and no unaudited completion when event custody is unavailable.
+HISTORICAL CHANGELOG: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT certifies that the per-owner index includes source status before due sorting, allowing terminal and draft records to be removed before the bounded active queue while retaining the source-only audit history.
 HISTORICAL CHANGELOG: v1.4.1-P0-OWNER-INDEX-ORDER-CERT requires exact tenant/owner/due/created CRM personal-queue index before pagination, alongside prior non-TTL tenant indexes.
 HISTORICAL CHANGELOG: v1.4.0-DIRECT-DRAFT-CREATION-CERT ensures new drafts
            persist without entering active attention and cannot complete
@@ -146,6 +147,62 @@ def test_index_set_is_tenant_first_and_has_no_ttl():
         for keys, kwargs in collection.indexes
     )
     assert all(kwargs.get("expireAfterSeconds") is None for _, kwargs in collection.indexes)
+
+
+def test_source_audited_completion_preserves_actor_history_and_exact_replay():
+    records, events = Collection(), Collection()
+    ensure_indexes(records, events)
+    registry = OwnerCommercialWorkRegistry(records, events)
+    item = make_item()
+    registry.create_or_replay(item, idempotency_key="create-audited-completion",
+                              session=object())
+    command = dict(
+        tenant_id=TENANT, work_item_id=item.work_item_id,
+        actor_principal_id=item.owner_principal_id,
+        completion_note="Verified customer follow-up result",
+        now=NOW + timedelta(minutes=1), session=object(),
+    )
+    with pytest.raises(OwnerWorkRegistryNotFound):
+        registry.complete_with_audit(
+            **{**command, "actor_principal_id": "other-worker"},
+        )
+    assert registry.get(tenant_id=TENANT, work_item_id=item.work_item_id,
+                        session=object()).status is OwnerWorkStatus.OPEN
+    assert events.rows == []
+    completed = registry.complete_with_audit(**command)
+    assert completed.status is OwnerWorkStatus.COMPLETED
+    assert len(events.rows) == 1
+    evidence = events.rows[0]
+    assert evidence["operation"] == "COMPLETE"
+    assert evidence["tenant_id"] == TENANT
+    assert evidence["actor_principal_id"] == item.owner_principal_id
+    assert evidence["before"]["status"] == "OPEN"
+    assert evidence["after"]["status"] == "COMPLETED"
+    assert evidence["recorded_at"] == command["now"].isoformat()
+    assert registry.complete_with_audit(**command) == completed
+    assert len(events.rows) == 1
+    with pytest.raises(OwnerWorkRegistryConflict, match="DIVERGENT_COMPLETION_REPLAY"):
+        registry.complete_with_audit(**{**command, "completion_note": "Altered result"})
+    with pytest.raises(OwnerWorkRegistryConflict, match="DIVERGENT_COMPLETION_REPLAY"):
+        registry.complete_with_audit(**{**command, "actor_principal_id": "other-worker"})
+    assert len(events.rows) == 1
+
+
+def test_source_completion_never_succeeds_without_immutable_event_store():
+    records = Collection()
+    registry = OwnerCommercialWorkRegistry(records)
+    item = make_item()
+    registry.create_or_replay(item, idempotency_key="create-no-audit",
+                              session=object())
+    with pytest.raises(OwnerWorkRegistryError, match="OWNER_WORK_AUDIT_STORE_REQUIRED"):
+        registry.complete_with_audit(
+            tenant_id=TENANT, work_item_id=item.work_item_id,
+            actor_principal_id=item.owner_principal_id,
+            completion_note="Cannot certify without event custody",
+            now=NOW + timedelta(minutes=1), session=object(),
+        )
+    assert registry.get(tenant_id=TENANT, work_item_id=item.work_item_id,
+                        session=object()).status is OwnerWorkStatus.OPEN
 
 
 def test_terminal_work_item_not_in_daily_queue():
@@ -423,7 +480,7 @@ def test_direct_saved_draft_creation_never_enters_active_queue_or_completes():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_registry.py
-# VERSION: v1.4.2-P0-ACTIONABLE-STATUS-INDEX-CERT
+# VERSION: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT
 # AUTHORITY BOUNDARY: Synthetic registry evidence only; no IAM grants.
 # TENANT POSTURE: Exact tenant, no cross-tenant existence disclosure.
 # FAIL-CLOSED POSTURE: Foreign records are indistinguishable from absent.
