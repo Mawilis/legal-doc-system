@@ -1,7 +1,19 @@
 /**
- * HR23 Founder agreement execution desk. Canonical FEI across Headquarters/My Work.
- * No invented signatures, PDF downloads, employee acceptance or admission.
- * Protected document bytes are never fetched by this Founder-safe dashboard.
+ * TITLE: WILSY OS Founder Employment Agreement Operating Desk
+ * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * AUTHORITY: Source-admitted authenticated EOS client projection
+ * EPITOME: Source-gated Founder agreement issuance request with persistent EOS readback.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderAgreementExecutionDesk.jsx
+ * COLLABORATION / OWNERSHIP: Headquarters, My Work, People, legal/Finance
+ * source authority, and exact FEI/offer/candidate readback.
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.0.1-SOVEREIGN-HR23-UX adds mandatory sovereign metadata without
+ * altering existing source-gated issuance or test behavior.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: No private document bytes or invented signature.
+ * TENANT BOUNDARY: Exact authenticated tenant, source and revision.
+ * AUTHORITY BOUNDARY: Client never grants employment or employer signature.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import api from '../../services/api.js';
@@ -208,3 +220,12 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOp
      role={notice.tone==='error'?'alert':'status'} aria-live="polite">{notice.text}</p>}
  </section>;
 }
+/*
+ * ARTIFACT: client/src/components/workspaces/FounderAgreementExecutionDesk.jsx
+ * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * AUTHORITY BOUNDARY: Presentation/test only; no issuer or signer authority.
+ * TENANT POSTURE: Exact existing institution/client source.
+ * FAIL-CLOSED POSTURE: No completed agreement without audited source.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
