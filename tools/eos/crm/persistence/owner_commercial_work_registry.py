@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Source-Owned Work Registry
-VERSION: v1.4.0-DRAFT-TERMINAL-GUARD
+VERSION: v1.5.0-P0-OWNER-INDEXED-PERSONAL-QUEUE
 AUTHORITY: Python EOS CRM persistence under caller-owned Mongo transactions.
 EPITOME: Persist exact-tenant commercial task creation, completion and an
          independently permission-gated edit with immutable audit evidence.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/pe
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspaceService, owner CRM router,
          strict OwnerCommercialWorkItem domain and active session IAM.
 CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.4.0-DRAFT-TERMINAL-GUARD rejects direct completion
+CHANGELOG: v1.5.0-P0-OWNER-INDEXED-PERSONAL-QUEUE adds a bounded, tenant-and-owner-indexed personal queue read before pagination for canonical CRM owner work, preventing other principals' rows from starving authenticated My Work.
+HISTORICAL CHANGELOG: v1.4.0-DRAFT-TERMINAL-GUARD rejects direct completion
            of unpublished drafts; users must activate Open/In Progress first.
            Existing completion semantics for active tasks remain unchanged.
 CHANGELOG: v1.3.0-AUDITED-DRAFT-PROGRESS-TRANSITIONS adds owner-only
@@ -57,6 +58,7 @@ COLLECTION = "owner_commercial_work_items"
 IDENTITY_INDEX = "owner_work_tenant_identity_unique"
 IDEMPOTENCY_INDEX = "owner_work_tenant_idempotency_unique"
 QUEUE_INDEX = "owner_work_tenant_status_due"
+PERSONAL_QUEUE_INDEX = "owner_work_tenant_owner_due"
 EVENTS_COLLECTION = "owner_commercial_work_events"
 EVENT_IDEMPOTENCY_INDEX = "owner_work_edit_tenant_record_key_unique"
 
@@ -124,6 +126,11 @@ def ensure_indexes(collection: Any, events_collection: Any = None) -> None:
             [("tenant_id", ASCENDING), ("status", ASCENDING),
              ("due_at", ASCENDING), ("priority", ASCENDING)],
             name=QUEUE_INDEX,
+        )
+        target.create_index(
+            [("tenant_id", ASCENDING), ("owner_principal_id", ASCENDING),
+             ("due_at", ASCENDING), ("created_at", ASCENDING)],
+            name=PERSONAL_QUEUE_INDEX,
         )
         if events_collection is not None:
             events_collection.create_index(
@@ -565,13 +572,42 @@ class OwnerCommercialWorkRegistry:
         )
 
 
+    def daily_queue_for_owner(
+        self, *, tenant_id: str, owner_principal_id: str, now: Any,
+        session: Any, limit: int = 250,
+    ) -> tuple[dict[str, object], ...]:
+        """Read one principal's own actionable CRM queue, never tenant inventory.
+
+        Filtering occurs in the canonical CRM Mongo query before the bounded
+        limit. The caller must independently admit current tenant IAM,
+        subscription/entitlement, and exact authenticated principal. This
+        method grants no reassignment or task-completion authority.
+        """
+        tenant = _exact(tenant_id, "OWNER_WORK_TENANT_INVALID")
+        owner = _exact(owner_principal_id, "OWNER_WORK_PRINCIPAL_INVALID")
+        caller_session = _session(session)
+        if type(limit) is not int or not 1 <= limit <= 1000:
+            raise OwnerWorkRegistryError("OWNER_WORK_LIMIT_INVALID")
+        try:
+            cursor = self._collection.find(
+                {"tenant_id": tenant, "owner_principal_id": owner},
+                session=caller_session,
+            ).sort([("due_at", ASCENDING), ("created_at", ASCENDING)]).limit(limit)
+            items = tuple(_hydrate(row) for row in cursor)
+        except PyMongoError as error:
+            raise OwnerWorkRegistryError("OWNER_WORK_PERSISTENCE_UNAVAILABLE") from error
+        if any(item.tenant_id != tenant or item.owner_principal_id != owner
+               for item in items):
+            raise OwnerWorkRegistryError("OWNER_WORK_PRINCIPAL_SOURCE_MISMATCH")
+        return build_daily_queue(items, tenant_id=tenant, now=now)
+
 __all__ = [
     "COLLECTION", "EVENTS_COLLECTION", "OwnerCommercialWorkRegistry", "OwnerWorkRegistryConflict",
     "OwnerWorkRegistryError", "OwnerWorkRegistryNotFound", "ensure_indexes",
 ]
 
 # ARTIFACT: tools/eos/crm/persistence/owner_commercial_work_registry.py
-# VERSION: v1.4.0-DRAFT-TERMINAL-GUARD
+# VERSION: v1.5.0-P0-OWNER-INDEXED-PERSONAL-QUEUE
 # AUTHORITY BOUNDARY: CRM source-only transactional updates; IAM owned by API.
 # TENANT POSTURE: Exact tenant for task, replay and append-only audit event.
 # FAIL-CLOSED POSTURE: Stale CAS, replay divergence, corrupt input or missing audit store reject.
