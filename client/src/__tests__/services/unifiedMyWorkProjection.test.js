@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Unified My Work Projection Contract Tests
- * VERSION: v1.8.0-HR23-FUNDING-ACTION-GATE-CERT
+ * VERSION: v1.9.0-HR23-LEGAL-TEMPLATE-REVIEW-CLIENT-GATE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies one shared fail-closed client contract for EOS aggregate
  *          scope, source coverage, row identity and summary reconciliation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/unifiedMyWorkProjection.test.js
  * COLLABORATION / OWNERSHIP: unifiedMyWorkProjection.js and EOS /api/my-work.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.8.0-HR23-FUNDING-ACTION-GATE-CERT blocks forged reserve/release tasks, unversioned source results and unauthorized completion routes.\n * HISTORICAL CHANGELOG: v1.7.0-HR23-FINANCE-DOSSIER-CLIENT-GATE-CERT verifies exact Finance Controller agreement-review task identity and principal with unsupported completion-route rejection.\n * HISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-PROJECTION-CERT verifies exact Founder FEI My Work task ID, principal and revision, with foreign-source denial.\n * HISTORICAL CHANGELOG: v1.5.0-SOURCE-TASK-DESTINATION-CERT proves identical source-local IDs in CRM and Projects never cross-route: CRM opens the current source-owned My Work task shell, Projects returns its existing separately authorized task locator; malformed source keys fail closed.
+ * CHANGELOG: v1.9.0-HR23-LEGAL-TEMPLATE-REVIEW-CLIENT-GATE blocks forged or foreign-counsel Legal review tasks and keeps only exact approved source revision.\n * HISTORICAL CHANGELOG: v1.8.0-HR23-FUNDING-ACTION-GATE-CERT blocks forged reserve/release tasks, unversioned source results and unauthorized completion routes.\n * HISTORICAL CHANGELOG: v1.7.0-HR23-FINANCE-DOSSIER-CLIENT-GATE-CERT verifies exact Finance Controller agreement-review task identity and principal with unsupported completion-route rejection.\n * HISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-PROJECTION-CERT verifies exact Founder FEI My Work task ID, principal and revision, with foreign-source denial.\n * HISTORICAL CHANGELOG: v1.5.0-SOURCE-TASK-DESTINATION-CERT proves identical source-local IDs in CRM and Projects never cross-route: CRM opens the current source-owned My Work task shell, Projects returns its existing separately authorized task locator; malformed source keys fail closed.
  * CHANGELOG: v1.4.1-MIXED-EOS-READINESS-CERT confirms
  *            absent legacy readiness keeps the queue available with unknown
  *            readiness, while incomplete/forged evidence is rejected.
@@ -352,6 +352,27 @@ describe('unified My Work projection contract', () => {
     ])expect(()=>assertUnifiedMyWorkProjection({...payload,items:[bad]})).toThrow();
   });
 
+  it('admits only current independent Legal template review work', () => {
+    const key='LEGAL_TEMPLATE:ELT-'+'E'.repeat(32)+':REVIEW';
+    const row={
+      source:'HR',source_key:'HR:'+key,work_item_id:key,
+      kind:'HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW',
+      title:'Review governed employment template',
+      status:'PENDING_ACTION',priority:'HIGH',revision:1,
+      owner_principal_id:'principal-a',completion_route:null,due_at:null,is_overdue:false,
+    };
+    const payload=valid();
+    payload.items=[row];payload.sources_included=['HR'];
+    payload.summary={active_count:1,overdue_count:0,source_counts:{HR:1}};
+    expect(assertUnifiedMyWorkProjection(payload)).toBe(payload);
+    for(const bad of [
+      {...row,revision:0},{...row,owner_principal_id:'other'},
+      {...row,completion_route:'/employment/admit'},
+      {...row,work_item_id:key.replace('ELT-','INVALID-'),
+        source_key:'HR:'+key.replace('ELT-','INVALID-')},
+    ])expect(()=>assertUnifiedMyWorkProjection({...payload,items:[bad]})).toThrow();
+  });
+
   it('returns a known source label without labelling unknown sources', () => {
     expect(unifiedMyWorkSourceLabel('LEGAL')).toBe('Legal');
     expect(unifiedMyWorkSourceLabel('HR')).toBe('HR & Hiring');
@@ -361,7 +382,7 @@ describe('unified My Work projection contract', () => {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.test.js
- * VERSION: v1.8.0-HR23-FUNDING-ACTION-GATE-CERT
+ * VERSION: v1.9.0-HR23-LEGAL-TEMPLATE-REVIEW-CLIENT-GATE
  * AUTHORITY BOUNDARY: Deterministic projection contract evidence only.
  * TENANT POSTURE: Synthetic exact-scope and mismatch tests.
  * FAIL-CLOSED POSTURE: Unknown or divergent source metadata is rejected.
