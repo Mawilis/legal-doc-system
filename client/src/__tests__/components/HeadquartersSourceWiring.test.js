@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
- * VERSION: v1.1.0-P0-WORKFORCE-EXECUTION-READBACK
+ * VERSION: v1.2.0-P0-CRM-OWNED-MY-WORK-ENTRY
  * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
  * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
  *          the existing Headquarters route without granting source IAM.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/HeadquartersSourceWiring.test.js
  * COLLABORATION / OWNERSHIP: Headquarters navigation, Sales CRM, POS and Intelligence.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.1.0-P0-WORKFORCE-EXECUTION-READBACK asserts independent current work reports and overdue actionable handoff without claiming financial analytics.
+ * CHANGELOG: v1.2.0-P0-CRM-OWNED-MY-WORK-ENTRY verifies CRM uses existing source-filtered My Work rather than the legacy CRM tenant fallback.
+ * HISTORICAL CHANGELOG: v1.1.0-P0-WORKFORCE-EXECUTION-READBACK asserts independent current work reports and overdue actionable handoff without claiming financial analytics.
  * HISTORICAL CHANGELOG: v1.0.0-P0-HEADQUARTERS-EXECUTION-ROUTES establishes deep-link, source-owner and no-fabricated-metrics regression.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Static source test; no browser session, identities or secrets.
@@ -33,6 +34,17 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toMatch(new RegExp(`section === '${section}'`));
     expect(headquarters).toContain(`navigateSection('${section}')`);
     expect(headquarters).toContain(component);
+  });
+
+  it('CRM activities use source-filtered My Work, never the legacy CRM command center', () => {
+    const sourcePath = fileURLToPath(new URL('../../components/workspaces/MyWorkWorkspace.jsx', import.meta.url));
+    const source = readFileSync(sourcePath, 'utf8');
+    expect(headquarters).toContain("'intelligence', 'crm'");
+    expect(headquarters).toContain("section === 'crm'");
+    expect(headquarters).toContain('initialSource="CRM"');
+    expect(headquarters).toContain("navigateSection('crm')");
+    expect(source).toContain("initialSource === 'CRM' ? 'CRM' : 'ALL'");
+    expect(headquarters).not.toMatch(/<CRMDashboard\\b/);
   });
 
   it('retains exact requested section only from the registered allowlist', () => {
@@ -72,7 +84,7 @@ describe('Headquarters owns navigation but never source commands', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
- * VERSION: v1.1.0-P0-WORKFORCE-EXECUTION-READBACK
+ * VERSION: v1.2.0-P0-CRM-OWNED-MY-WORK-ENTRY
  * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
  * TENANT POSTURE: Context-owned, no global or MASTER fallback.
  * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.
