@@ -1,12 +1,12 @@
 """TITLE: WILSY HR23 Governed Agreement Binding Certification
-VERSION: v1.0.0-HR23-APPROVED-TERMS-SOURCE-CERT
+VERSION: v1.1.0-HR23-APPROVED-LEGAL-PDF-COMPOSITION-CERT
 AUTHORITY: Synthetic separately verified employer, Finance, Legal, identity and HR.
 EPITOME: Reject manually substituted references and source-role drift, while
 deriving every required draft contract field from approved records.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_employment_agreement_source_bindings.py
 COLLABORATION / OWNERSHIP: HR23 source binder and PDF composer.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-HR23-APPROVED-TERMS-SOURCE-CERT tests complete 19-token
+CHANGELOG: v1.1.0-HR23-APPROVED-LEGAL-PDF-COMPOSITION-CERT verifies approved exact legal template token body, full source merge to unexecuted PDF and legal tamper denial.\nHISTORICAL CHANGELOG: v1.0.0-HR23-APPROVED-TERMS-SOURCE-CERT tests complete 19-token
 source binding, policy mismatch, no finance reservation and wrong identity.
 COMPLIANCE: AGENTS.md; BCEA section 29; POPIA section 19.
 SECURITY / PRIVACY POSTURE: All records and compensation values synthetic.
@@ -22,7 +22,7 @@ import json
 import pytest
 
 from tools.eos.saas.hr.employment_agreement_source_bindings import (
-    build_governed_agreement_bindings,
+    build_governed_agreement_bindings,compose_governed_agreement_draft,
     EmploymentAgreementSourceBindingError,
 )
 from tools.eos.api.founder_employment_legal_template_router import _TOKENS
@@ -104,12 +104,21 @@ def fixture():
         "bargaining_council":"Source verified statutory bargaining council basis",
         "other_documents":"Approved employment annexures, current revision",
     }
+    template=(
+        "# Senior Architect Employment Agreement — Unexecuted Draft\\n"
+        + "This independent approved Legal template is only a source of written "
+          "particulars and never constitutes employer or employee signature.\\n"
+        + "\\n".join("## "+token+"\\n{{"+token+"}}" for token in sorted(_TOKENS))
+        + "\\nThis generic template remains subject to statutory and source-specific "
+          "review. Employee admission, signatures and onboarding remain separate."
+    )
     legal={
         "status":"APPROVED","revision":2,
         "template_id":details["legal_template_reference"],
         "created_by_principal_id":"LEGAL-DRAFTER",
         "reviewed_by_principal_id":"INDEPENDENT-LEGAL-REVIEWER",
-        "content_sha3_512":"3"*128,
+        "content_sha3_512":sha3_512(template.encode("utf-8")).hexdigest(),
+        "body_markdown":template,"token_schema":sorted(_TOKENS),
     }
     reservation={
         "tenant_id":TENANT,"dossier_id":FAG,"instruction_id":FEI,
@@ -189,8 +198,29 @@ def test_finance_amount_and_dossier_digest_tamper_denied():
         build_governed_agreement_bindings(**example)
 
 
+
+def test_approved_source_binding_renders_unsigned_pdf_without_manual_terms():
+    example=fixture()
+    binding,pdf=compose_governed_agreement_draft(**example)
+    assert frozenset(binding.bindings)==_TOKENS
+    assert pdf.data.startswith(b"%PDF-")
+    assert len(pdf.data)>1000
+    assert pdf.sha3_512==sha3_512(pdf.data).hexdigest()
+    assert pdf.executed is False
+    assert binding.executed is False
+    assert binding.employee_admitted is False
+
+
+def test_tampered_approved_legal_template_bytes_are_refused():
+    example=fixture()
+    example["legal_template"]["body_markdown"]+="\\nTampered unauthorized clause."
+    with pytest.raises(EmploymentAgreementSourceBindingError,
+                       match="HR23_CONTRACT_BINDING_LEGAL_APPROVAL_REQUIRED"):
+        compose_governed_agreement_draft(**example)
+
+
 # ARTIFACT: tests/unit/test_hr23_employment_agreement_source_bindings.py
-# VERSION: v1.0.0-HR23-APPROVED-TERMS-SOURCE-CERT
+# VERSION: v1.1.0-HR23-APPROVED-LEGAL-PDF-COMPOSITION-CERT
 # AUTHORITY BOUNDARY: Source binding only, never an agreement signature.
 # TENANT POSTURE: Canonical approved tenant/principal/revision.
 # FAIL-CLOSED POSTURE: False Finance, Legal, identity or manual refs denied.
