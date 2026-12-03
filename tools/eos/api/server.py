@@ -226,6 +226,7 @@ from .founder_agreement_reservation_router import router as founder_agreement_re
 from .founder_employment_legal_template_router import router as founder_employment_legal_template_router
 from .founder_agreement_document_preflight_router import router as founder_agreement_document_preflight_router
 from .founder_agreement_document_issuance_router import router as founder_agreement_document_issuance_router
+from .tenant_employment_agreement_router import router as tenant_employment_agreement_router
 from .founder_employment_identity_source_router import router as founder_employment_identity_source_router
 from .hr_workforce_directory_router import router as hr_workforce_directory_router
 from .hr_organization_lifecycle_router import router as hr_organization_lifecycle_router
@@ -1365,6 +1366,7 @@ class WilsyAPIServer:
         app.include_router(founder_employment_legal_template_router)
         app.include_router(founder_agreement_document_preflight_router)
         app.include_router(founder_agreement_document_issuance_router)
+        app.include_router(tenant_employment_agreement_router, prefix="/api")
         app.include_router(founder_employment_identity_source_router)
         app.include_router(hr_organization_assignment_router)
         app.include_router(hr_organization_business_context_router)
