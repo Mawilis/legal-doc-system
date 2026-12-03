@@ -117,9 +117,6 @@ def read_document_preflight(
                     "tenant_id":TENANT,"intent_id":intent["intent_id"],
                     "revision":1,
                 },session=session)
-                _,_,proof=identity_source._source(
-                    principal_id=actor,instruction_id=instruction_id,session=session,
-                )
                 receipt=identity_source._receipt(
                     principal_id=actor,instruction_id=instruction_id,
                     revision=revision,session=session,
