@@ -6,7 +6,7 @@ EPITOME: Enforce independent customer CRM Core or exact WILSY company-owner auth
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/service/owner_commercial_workspace_service.py
 COLLABORATION / OWNERSHIP: CRM source domain, owner work registry and
          authenticated owner commercial workspace router.
-CERTIFICATION / UPDATE DATE: 2026-11-17
+CERTIFICATION / UPDATE DATE: 2026-12-03
 CHANGELOG: v1.8.0-P0-CRM-OWNER-SOURCE-QUEUE exposes a separately entitled CRM source-owned personal queue; exact owner filtering is completed in its indexed registry before any limit, without changing tenant inventory or completion authority.
 HISTORICAL CHANGELOG: v1.7.0-DIRECT-SAVED-DRAFT-CREATION preserves deterministic
            create replay while admitting a direct DRAFT initial status;
