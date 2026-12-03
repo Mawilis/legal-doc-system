@@ -56,7 +56,10 @@ def harness(monkeypatch,tenant="TENANT-ALPHA",principal="hr-user",role="tenant_h
             if tenant_id!=source["requisition"].tenant_id or requisition_id!=source["requisition"].requisition_id:
                 raise subject.HeadcountRequisitionNotFound("missing")
             return source["requisition"]
-    monkeypatch.setattr(subject,"get_database",lambda:{} if source["database"] else None)
+    monkeypatch.setattr(subject,"get_database",
+                        lambda:{subject.HEADCOUNT:object(),
+                                subject.HEADCOUNT_EVENTS:object()}
+                        if source["database"] else None)
     monkeypatch.setattr(subject,"HeadcountRequisitionRegistry",Requisitions)
     monkeypatch.setattr(subject.hiring,"_transaction",lambda fn,read_only=False:fn(Registry(),"snapshot"))
     return TestClient(app),source,app
