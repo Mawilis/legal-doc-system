@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.19.0-GOVERNED-LEGAL-TEMPLATE-STATUS
+ * VERSION: v1.20.0-EXACT-DOCUMENT-EXECUTION-PREFLIGHT
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.19.0-GOVERNED-LEGAL-TEMPLATE-STATUS distinguishes independently approved Legal template from signing and employee acceptance in the exact Founder dossier readback.\n * HISTORICAL CHANGELOG: v1.18.0-ATTESTED-FUNDING-STATUS-IN-HEADQUARTERS displays source-audited budget/FTE reserve status separately from legal signatures, without disguising review as committed funds.\n * HISTORICAL CHANGELOG: v1.17.1-FINANCE-REVIEW-NOT-RESERVED-STATUS distinguishes recorded Finance compensation review from actual reservation and approved/executed agreement in the shared Founder case.\n * HISTORICAL CHANGELOG: v1.17.0-AGREEMENT-DOSSIER-CASE-READBACK connects the exact Founder FEI to independently sourced agreement dossier status, preserving blocked execution and rejecting stale or foreign claims.\n * HISTORICAL CHANGELOG: v1.16.0-FOUNDER-SOURCE-FOCUS-PARITY restores exact FEI and revision My Work focus in Headquarters, opens only the matching source-bound task, and reports stale revision without treating it as executable.\n * HISTORICAL CHANGELOG: v1.15.0-EOS-AGREEMENT-READINESS-READBACK adds an authenticated exact FEI/revision agreement-readiness command, validates EOS audit and prerequisite semantics, and keeps legal/signature/completion blocked without independent evidence.\n * HISTORICAL CHANGELOG: v1.14.0-FOUNDER-AGREEMENT-EXECUTION-BOUNDARY surfaces the authoritative HR17 instruction as an unfinished work item, adds a clear grounded agreement-execution boundary and authorized HR source handoff, and keeps audit data secondary without inventing signing, acceptance or admission.\n * HISTORICAL CHANGELOG: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY reconciles the Corporate Director source-check row against persisted Founder declaration and displays completed internal governance in green without claiming external CIPC verification.\n * HISTORICAL CHANGELOG: v1.13.2-FOUNDER-NEXT-ACTION-STATUS removes stale independent HR Director blocker and shows Founder declaration completion from exact source evidence.\n * HISTORICAL CHANGELOG: v1.13.1-FOUNDER-DECLARATION-TDZ-REPAIR derives the current held disclosure and Founder declaration before evaluating nextAction, eliminating the render-time temporal-dead-zone ReferenceError.\n * HISTORICAL CHANGELOG: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE creates source-backed sole Founder declaration under Owner IAM, with explicit acknowledgement, retained idempotency and readback, without implying independent CIPC verification.
+ * CHANGELOG: v1.20.0-EXACT-DOCUMENT-EXECUTION-PREFLIGHT adds canonical document execution preflight with source-level legal, funding, identity and signing gates, without providing a disabled-looking false completion.
+ * HISTORICAL CHANGELOG: v1.19.0-GOVERNED-LEGAL-TEMPLATE-STATUS distinguishes independently approved Legal template from signing and employee acceptance in the exact Founder dossier readback.\n * HISTORICAL CHANGELOG: v1.18.0-ATTESTED-FUNDING-STATUS-IN-HEADQUARTERS displays source-audited budget/FTE reserve status separately from legal signatures, without disguising review as committed funds.\n * HISTORICAL CHANGELOG: v1.17.1-FINANCE-REVIEW-NOT-RESERVED-STATUS distinguishes recorded Finance compensation review from actual reservation and approved/executed agreement in the shared Founder case.\n * HISTORICAL CHANGELOG: v1.17.0-AGREEMENT-DOSSIER-CASE-READBACK connects the exact Founder FEI to independently sourced agreement dossier status, preserving blocked execution and rejecting stale or foreign claims.\n * HISTORICAL CHANGELOG: v1.16.0-FOUNDER-SOURCE-FOCUS-PARITY restores exact FEI and revision My Work focus in Headquarters, opens only the matching source-bound task, and reports stale revision without treating it as executable.\n * HISTORICAL CHANGELOG: v1.15.0-EOS-AGREEMENT-READINESS-READBACK adds an authenticated exact FEI/revision agreement-readiness command, validates EOS audit and prerequisite semantics, and keeps legal/signature/completion blocked without independent evidence.\n * HISTORICAL CHANGELOG: v1.14.0-FOUNDER-AGREEMENT-EXECUTION-BOUNDARY surfaces the authoritative HR17 instruction as an unfinished work item, adds a clear grounded agreement-execution boundary and authorized HR source handoff, and keeps audit data secondary without inventing signing, acceptance or admission.\n * HISTORICAL CHANGELOG: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY reconciles the Corporate Director source-check row against persisted Founder declaration and displays completed internal governance in green without claiming external CIPC verification.\n * HISTORICAL CHANGELOG: v1.13.2-FOUNDER-NEXT-ACTION-STATUS removes stale independent HR Director blocker and shows Founder declaration completion from exact source evidence.\n * HISTORICAL CHANGELOG: v1.13.1-FOUNDER-DECLARATION-TDZ-REPAIR derives the current held disclosure and Founder declaration before evaluating nextAction, eliminating the render-time temporal-dead-zone ReferenceError.\n * HISTORICAL CHANGELOG: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE creates source-backed sole Founder declaration under Owner IAM, with explicit acknowledgement, retained idempotency and readback, without implying independent CIPC verification.
  * HISTORICAL CHANGELOG: v1.12.1-EXPLICIT-INDEPENDENT-REVIEWER names the required separate HR Director reviewer and clarifies that no staff assignment is automatically established; never implies switching Founder capacity satisfies maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-COMPACT-EVIDENCE-ACTION-UX limits evidence rows to latest secure custody by kind, collapses old/incomplete history without deleting it, explains the independent current-disclosure gate, and uses explicit success/attention/error semantics.\n * HISTORICAL CHANGELOG: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT distinguishes original CIPC CoR14.1A appointment receipt from current director verification, supports protected notice registration without duplicating CoR14.3 or manually retyping issue date.\n * HISTORICAL CHANGELOG: v1.10.0-DIRECTOR-READINESS-RECONCILIATION displays actual authenticated CIPC director verification blocker from protected evidence and enterprise-enquiry sources without claiming independent identity proof.\n * HISTORICAL CHANGELOG: v1.9.3-DIRECTOR-ATTENTION-STATUS-CERT maps independently pending Corporate Director verification to explicit amber attention, retains red denial and neutral source loading.\n * HISTORICAL CHANGELOG: v1.9.2-SEMANTIC-STATUS-SPECIFICITY-CERT ensures state classes beat the broad navy typography selector, marks pending employment admission as amber action, and leaves future start dates informational.\n * HISTORICAL CHANGELOG: v1.9.1-SEMANTIC-STATE-STATUS-CERT distinguishes encrypted custody success, separate director verification pending, date passed, future date and agreement action required with compact semantic status styling.\n * HISTORICAL CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
@@ -260,6 +261,7 @@ export default function FounderEmploymentReadiness({
   const [instructionExpanded,setInstructionExpanded]=useState(false);
   const [agreementReadiness,setAgreementReadiness]=useState({status:'IDLE',instructionId:null,revision:null,checks:null,message:''});
   const [agreementCase,setAgreementCase]=useState({status:'IDLE',instructionId:null,revision:null,dossier:null,message:''});
+  const [documentGate,setDocumentGate]=useState({status:'IDLE',instructionId:null,revision:null,checks:null,nextAction:'',message:''});
   const [lifecycleMode,setLifecycleMode]=useState('NONE');
   const [lifecycleStart,setLifecycleStart]=useState('');
   const [lifecycleCalendarOpen,setLifecycleCalendarOpen]=useState(false);
@@ -518,6 +520,7 @@ export default function FounderEmploymentReadiness({
     setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
     setAgreementReadiness({status:'IDLE',instructionId:null,revision:null,checks:null,message:''});
     setAgreementCase({status:'IDLE',instructionId:null,revision:null,dossier:null,message:''});
+    setDocumentGate({status:'IDLE',instructionId:null,revision:null,checks:null,nextAction:'',message:''});
   },[scope]);
   useEffect(()=>{
     const params=new URLSearchParams(location.search);
@@ -629,6 +632,43 @@ export default function FounderEmploymentReadiness({
       setAgreementCase({status:'FAILED',instructionId:id,revision,dossier:null,
         message:forbidden?'Current capacity is not authorized to read this agreement dossier.':
           'Agreement dossier readback failed. No legal signing or employee action was issued.'});
+    }
+  };
+  const verifyDocumentExecution=async(record)=>{
+    if(!record||!/^FEI-[A-F0-9]{32}$/.test(record.instruction_id)
+      ||!Number.isSafeInteger(record.revision)||record.revision<1)return;
+    const requested=scope,id=record.instruction_id,revision=record.revision;
+    setDocumentGate({status:'PENDING',instructionId:id,revision,checks:null,
+      nextAction:'',message:''});
+    try{
+      const response=await api.get('/hr/founder/agreement-document-preflight/instructions/'
+        +encodeURIComponent(id),{headers:{'X-Tenant-ID':TENANT}});
+      if(scopeRef.current!==requested)return;
+      const data=response?.data,source=data?.case;
+      const required=['instruction_audit_and_staffing','agreement_dossier',
+        'approved_legal_template','independent_finance_review','committed_budget_and_fte'];
+      const blocked=['independently_verified_employee_identity','employer_signing_authority',
+        'candidate_or_employee_protected_document_delivery','employee_cryptographic_acceptance',
+        'signed_document_immutable_custody','separate_employment_admission'];
+      if(data?.schema!=='WILSY-HR23-DOCUMENT-EXECUTION-PREFLIGHT/V1'
+        ||data.tenant_id!==TENANT||source?.instruction_id!==id
+        ||source.instruction_revision!==revision||source.checks?.instruction_audit_and_staffing!=='VERIFIED'
+        ||!required.every(key=>['VERIFIED','BLOCKED'].includes(source.checks[key]))
+        ||!blocked.every(key=>source.checks[key]==='NOT_CONNECTED')
+        ||source.document_generation_admitted!==false
+        ||source.agreement_executed!==false||source.employee_admitted!==false
+        ||source.iam_granted!==false||typeof source.next_action!=='string'){
+        throw Error('HR23_DOCUMENT_EXECUTION_PREFLIGHT_INVALID');
+      }
+      setDocumentGate({status:'VERIFIED',instructionId:id,revision,
+        checks:source.checks,nextAction:source.next_action,message:''});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      const denied=error?.response?.status===403;
+      setDocumentGate({status:'FAILED',instructionId:id,revision,
+        checks:null,nextAction:'',message:denied
+          ?'Current Founder capacity is not authorized to verify this case.'
+          :'Document execution could not be verified. No PDF generation, signature or employee admission occurred.'});
     }
   };
   const [instructionYear,instructionMonthNumber]=instructionMonth.split('-').map(Number);
@@ -1492,6 +1532,31 @@ export default function FounderEmploymentReadiness({
             </ol>
             <p>No agreement has been generated, dispatched, signed or accepted by this instruction. This task must remain outstanding until those separate EOS operations and readbacks exist.</p>
             <button type="button" className="founderEmployment__button"
+              onClick={()=>void verifyDocumentExecution(existingInstruction)}
+              disabled={documentGate.status==='PENDING'&&documentGate.instructionId===existingInstruction.instruction_id}>
+              {documentGate.status==='PENDING'&&documentGate.instructionId===existingInstruction.instruction_id
+                ?'Checking document authority…':'Verify document execution gates'}
+            </button>
+            {documentGate.instructionId===existingInstruction.instruction_id
+              &&documentGate.revision===(existingInstruction.revision??1)
+              &&documentGate.status==='FAILED'&&<p role="alert">{documentGate.message}</p>}
+            {documentGate.instructionId===existingInstruction.instruction_id
+              &&documentGate.revision===(existingInstruction.revision??1)
+              &&documentGate.status==='VERIFIED'&&<section aria-label="Verified document prerequisites"
+                role="status" aria-live="polite">
+                <strong>Document execution remains blocked until independent evidence is connected.</strong>
+                <ul>
+                  {Object.entries(documentGate.checks).map(([key,value])=>
+                    <li key={key}><span>{key.replaceAll('_',' ')}</span>: <strong
+                      className={value==='VERIFIED'?'founderEmployment__receiptSuccess':
+                        'founderEmployment__receiptAttentionText'}>{value==='VERIFIED'
+                        ?'Verified':value==='NOT_CONNECTED'?'Integration required':'Action required'}</strong></li>
+                  )}
+                </ul>
+                <p>Next EOS action: {documentGate.nextAction.replaceAll('_',' ').toLowerCase()}.
+                  No contract, signature or employee record was created.</p>
+              </section>}
+            <button type="button" className="founderEmployment__button"
               onClick={()=>void readAgreementCase(existingInstruction)}
               disabled={agreementCase.status==='PENDING'&&agreementCase.instructionId===existingInstruction.instruction_id}>
               {agreementCase.status==='PENDING'&&agreementCase.instructionId===existingInstruction.instruction_id
@@ -1674,7 +1739,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.19.0-GOVERNED-LEGAL-TEMPLATE-STATUS
+// VERSION: v1.20.0-EXACT-DOCUMENT-EXECUTION-PREFLIGHT
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
