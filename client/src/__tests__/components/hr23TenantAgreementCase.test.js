@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR23 Tenant Agreement People UX Certification
- * VERSION: v1.1.0-TENANT-PREPARATION-UX-CERT
+ * VERSION: v1.2.0-P0-EXACT-OFFER-MY-WORK-ENTRY
  * AUTHORITY: Client-only source/authority contract regressions.
  * EPITOME: Prevent tenant, candidate, role and signing drift in People Offers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr23TenantAgreementCase.test.js
  * COLLABORATION / OWNERSHIP: HrTenantAgreementCase, HrDashboard,
  * AgreementExecutionStages and HR23 exact-head client CI.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.1.0-TENANT-PREPARATION-UX-CERT checks source-gated
+ * CHANGELOG: v1.2.0-P0-EXACT-OFFER-MY-WORK-ENTRY certifies the exact My Work offer handoff and continued source revalidation.
+ * HISTORICAL CHANGELOG: v1.1.0-TENANT-PREPARATION-UX-CERT checks source-gated
  * preparation with EOS readback and no invented contract or employee state.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No live tenant profiles or credentials.
@@ -27,7 +28,8 @@ const stages=read('src/components/workspaces/AgreementExecutionStages.jsx');
 describe('HR23 tenant agreement case in People Offers',()=>{
   it('mounts on actual offer records, not a Founder-only page',()=>{
     expect(dashboard).toContain("import HrTenantAgreementCase from './HrTenantAgreementCase.jsx'");
-    expect(dashboard).toContain('<HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}/>');
+    expect(dashboard).toContain('<HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}');
+    expect(dashboard).toContain("focusOfferId={new URLSearchParams(location.search).get('agreement_offer')}");
     expect(desk).toContain("import AgreementExecutionStages from '../workspaces/AgreementExecutionStages.jsx'");
     expect(desk).not.toContain("WILSYTENANT-4CD2FZ4O");
     expect(desk).not.toContain("Senior Architect");
@@ -71,7 +73,7 @@ describe('HR23 tenant agreement case in People Offers',()=>{
 });
 /*
  * ARTIFACT: client/src/__tests__/components/hr23TenantAgreementCase.test.js
- * VERSION: v1.1.0-TENANT-PREPARATION-UX-CERT
+ * VERSION: v1.2.0-P0-EXACT-OFFER-MY-WORK-ENTRY
  * AUTHORITY BOUNDARY: Source assertion, no live employment command.
  * TENANT POSTURE: Non-Founder case and exact tenant reference preservation.
  * FAIL-CLOSED POSTURE: No UI success without source-verified receipt contract.
