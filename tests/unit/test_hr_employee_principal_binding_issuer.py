@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
-VERSION: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL
+VERSION: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT
 AUTHORITY: Synthetic source commands only; not production identity evidence.
 EPITOME: Independent maker/checker, verified external evidence, strict tenant,
          no trust without receipt and no implicit employee/IAM admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
 COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL certifies independent
+CHANGELOG: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT certifies exact-revision protected binding revocation and prevents verifier self-revocation.
+HISTORICAL CHANGELOG: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL certifies independent
            checker/source evidence and no privileged self-verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Opaque synthetic references only.
@@ -174,8 +175,49 @@ def test_propose_is_only_draft_and_submission_requires_exact_maker(monkeypatch):
         )
 
 
+def test_revocation_freezes_identity_without_deleting_audit_or_granting_iam(monkeypatch):
+    db, proposals, bindings = sources()
+    install(monkeypatch, db, proposals, bindings)
+    subject.decide_binding("HIB-001", decision(), "idempotent-checker-001",
+                           context("checker-A"))
+    assert bindings.rows[0]["status"] == "VERIFIED"
+    revoked = subject.revoke_verified_binding(
+        "employee-A",
+        subject.BindingRevision(expected_revision=1,
+            reason="Independent verification evidence withdrawn"),
+        "idempotent-revoke-001", context("checker-B"),
+    )
+    assert revoked["status"] == "REVOKED"
+    assert revoked["revision"] == 2
+    assert revoked["iam_revoked"] is False
+    assert bindings.updates[0][1]["$set"]["status"] == "REVOKED"
+    assert bindings.updates[0][1]["$inc"]["revision"] == 1
+    with pytest.raises(HTTPException, match="HR_IDENTITY_REVOCATION_NOT_CURRENT"):
+        subject.revoke_verified_binding(
+            "employee-A",
+            subject.BindingRevision(expected_revision=2,
+                reason="Attempt duplicate revocation"),
+            "idempotent-revoke-002", context("checker-B"),
+        )
+
+
+def test_identity_verifier_cannot_self_revoke(monkeypatch):
+    db, proposals, bindings = sources()
+    install(monkeypatch, db, proposals, bindings)
+    subject.decide_binding("HIB-001", decision(), "idempotent-checker-001",
+                           context("checker-A"))
+    with pytest.raises(HTTPException) as error:
+        subject.revoke_verified_binding(
+            "employee-A", subject.BindingRevision(expected_revision=1,
+                reason="Attempt self revocation"),
+            "idempotent-revoke-001", context("checker-A"),
+        )
+    assert error.value.status_code == 403
+    assert bindings.updates == []
+
+
 # ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
-# VERSION: v1.0.0-P0-HR-IDENTITY-ISSUER-ADVERSARIAL
+# VERSION: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT
 # AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
 # TENANT POSTURE: Exact tenant, independently verified subject source.
 # FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.
