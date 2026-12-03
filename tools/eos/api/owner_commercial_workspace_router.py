@@ -6,7 +6,7 @@ EPITOME: Expose source-owned CRM owner work reads and commands through exact
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/owner_commercial_workspace_router.py
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
-CERTIFICATION / UPDATE DATE: 2026-11-17
+CERTIFICATION / UPDATE DATE: 2026-12-03
 CHANGELOG: v1.7.0-P0-PRINCIPAL-BOUND-CRM-COMPLETION passes only the authenticated EOS principal to the CRM source completion guard, preventing tenant-authorized non-owner completion without leaking task existence.
 HISTORICAL CHANGELOG: v1.6.0-DIRECT-DRAFT-CREATE-HTTP accepts optional initial
            OPEN or DRAFT status on source create, without inventing active
