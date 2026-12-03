@@ -557,6 +557,10 @@ api.interceptors.request.use(
         // trace and request seal stay in headers; never append body.timestamp.
         || (/^\/hr\/hiring(?:\/|$)/i.test(config.url)
           && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
+        // Tenant agreement preparation is a strict revision-only Pydantic body.
+        // Keep forensic clock and nonce in headers, not as JSON timestamp.
+        || (/^\/hr\/employment-agreements\/offers\/[A-Za-z0-9._:-]+\/preparations\/?$/i.test(config.url)
+          && (config.method || '').toUpperCase()==='POST')
         // Canonical HR headcount commands reject unknown Pydantic fields (including body.timestamp).
         // Preserve POST create, /submit and /decision caller bodies; forensic metadata remains headers.
         || (/^\/hr\/headcount-requisitions(?:\/(?:REQ-[A-F0-9]{24})\/(?:submit|decision))?\/?$/i.test(config.url)
