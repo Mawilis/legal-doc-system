@@ -1,0 +1,168 @@
+"""TITLE: WILSY OS Effective-Dated Employee Position Admission Gate
+VERSION: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE
+AUTHORITY: Existing HR source-owned employee directory, approved organization
+           structure and governed employee-position assignment; protected
+           principal-to-employee identity binding must be independently verified.
+EPITOME: Require exact tenant, principal, employee, approved position and
+         department at observed time without granting employment or IAM.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workforce/service/employee_position_currentness_gate.py
+COLLABORATION / OWNERSHIP: HR03 governed assignments, HR directory, workforce
+         relationship currentness and source-authorized module recipient admission.
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE verifies
+           independent identity linkage and dated HR graph before delegated
+           EMPLOYEE work; never creates a workforce relationship or identity map.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Opaque IDs only; no PII or full HR documents exposed.
+TENANT BOUNDARY: Exact tenant on every source query; no alias or fallback.
+AUTHORITY BOUNDARY: Read-only prerequisite, never authorizes IAM, signs an
+                    agreement, admits employment or allocates budget.
+TRANSACTION BOUNDARY: Caller-owned Mongo transaction across source reads.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Final
+
+from pymongo.errors import PyMongoError
+
+VERSION: Final[str] = "v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE"
+BINDINGS_COLLECTION: Final[str] = "hr_employee_principal_bindings"
+ASSIGNMENTS_COLLECTION: Final[str] = "hr_organization_assignments"
+STRUCTURE_COLLECTION: Final[str] = "hr_organization_records"
+EMPLOYEES_COLLECTION: Final[str] = "employees"
+
+
+class EmployeePositionCurrentnessDenied(RuntimeError):
+    """No verified principal-employee-position source chain is available."""
+
+    def __init__(self, code: str = "EMPLOYEE_POSITION_NOT_CURRENT") -> None:
+        self.code = code
+        super().__init__(code)
+
+
+def require_effective_employee_position(
+    *, tenant_id: str, principal_id: str, database: Any,
+    session: Any, observed_at: datetime,
+) -> dict[str, str | int]:
+    """Verify source truth, with no fallback from job title, role or UI claim.
+
+    The protected binding collection is a prerequisite, not an invitation to
+    write unverified records. Until an independently governed issuer provides
+    a VERIFIED binding, an EMPLOYEE cannot pass this gate. One principal and
+    one employee must be uniquely linked at the observed date; ambiguous
+    matches deny. This function does not create such a link.
+    """
+    if (
+        not isinstance(tenant_id, str) or not tenant_id
+        or tenant_id != tenant_id.strip()
+        or not isinstance(principal_id, str) or not principal_id
+        or principal_id != principal_id.strip()
+        or database is None or session is None
+        or not isinstance(observed_at, datetime)
+        or observed_at.tzinfo is None or observed_at.utcoffset() is None
+    ):
+        raise EmployeePositionCurrentnessDenied("EMPLOYEE_POSITION_SOURCE_INVALID")
+    at = observed_at.astimezone(timezone.utc).date().isoformat()
+    try:
+        binding_rows = list(database[BINDINGS_COLLECTION].find(
+            {"tenant_id": tenant_id, "principal_id": principal_id,
+             "status": "VERIFIED"},
+            {"_id": 0, "employee_id": 1, "effective_from": 1,
+             "effective_until": 1, "verification_reference": 1,
+             "verified_by": 1, "revision": 1},
+            session=session,
+        ).limit(2))
+        if len(binding_rows) != 1:
+            raise EmployeePositionCurrentnessDenied()
+        binding = binding_rows[0]
+        employee_id = binding.get("employee_id")
+        if (
+            not isinstance(employee_id, str) or not employee_id
+            or employee_id != employee_id.strip()
+            or not isinstance(binding.get("verification_reference"), str)
+            or not binding["verification_reference"].strip()
+            or not isinstance(binding.get("verified_by"), str)
+            or not binding["verified_by"].strip()
+            or binding["verified_by"] == principal_id
+            or type(binding.get("revision")) is not int
+            or binding["revision"] < 1
+            or not isinstance(binding.get("effective_from"), str)
+            or binding["effective_from"] > at
+            or (binding.get("effective_until") is not None
+                and (not isinstance(binding["effective_until"], str)
+                     or at >= binding["effective_until"]))
+        ):
+            raise EmployeePositionCurrentnessDenied()
+        employee = database[EMPLOYEES_COLLECTION].find_one(
+            {"tenantId": tenant_id, "employeeId": employee_id,
+             "isActive": True, "deletedAt": None},
+            {"_id": 1}, session=session,
+        )
+        if employee is None:
+            raise EmployeePositionCurrentnessDenied()
+        assignment = database[ASSIGNMENTS_COLLECTION].find_one(
+            {"tenant_id": tenant_id, "employee_id": employee_id, "status": "ACTIVE"},
+            {"_id": 0, "position_id": 1, "department_id": 1,
+             "effective_from": 1, "revision": 1, "decision_id": 1},
+            session=session,
+        )
+        if not isinstance(assignment, dict):
+            raise EmployeePositionCurrentnessDenied()
+        pos = assignment.get("position_id")
+        dep = assignment.get("department_id")
+        if (
+            not isinstance(pos, str) or not pos or not isinstance(dep, str) or not dep
+            or type(assignment.get("revision")) is not int
+            or assignment["revision"] < 1
+            or not isinstance(assignment.get("decision_id"), str)
+            or not assignment["decision_id"]
+            or not isinstance(assignment.get("effective_from"), str)
+            or assignment["effective_from"] > at
+        ):
+            raise EmployeePositionCurrentnessDenied()
+        for kind, identifier in (("POSITION", pos), ("DEPARTMENT", dep)):
+            structure = database[STRUCTURE_COLLECTION].find_one(
+                {"tenant_id": tenant_id, "kind": kind,
+                 "record_id": identifier, "status": "APPROVED"},
+                {"_id": 0, "effective_from": 1, "department_id": 1},
+                session=session,
+            )
+            if (
+                not isinstance(structure, dict)
+                or not isinstance(structure.get("effective_from"), str)
+                or structure["effective_from"] > at
+                or (kind == "POSITION"
+                    and structure.get("department_id") != dep)
+            ):
+                raise EmployeePositionCurrentnessDenied()
+        return {
+            "employee_id": employee_id,
+            "position_id": pos,
+            "department_id": dep,
+            "assignment_revision": assignment["revision"],
+            "binding_revision": binding["revision"],
+            "effective_at": at,
+        }
+    except EmployeePositionCurrentnessDenied:
+        raise
+    except (PyMongoError, KeyError, TypeError, ValueError, AttributeError) as error:
+        raise EmployeePositionCurrentnessDenied(
+            "EMPLOYEE_POSITION_SOURCE_UNAVAILABLE"
+        ) from error
+
+
+__all__ = [
+    "VERSION", "EmployeePositionCurrentnessDenied",
+    "require_effective_employee_position",
+    "BINDINGS_COLLECTION", "ASSIGNMENTS_COLLECTION",
+    "STRUCTURE_COLLECTION", "EMPLOYEES_COLLECTION",
+]
+# ARTIFACT: tools/eos/workforce/service/employee_position_currentness_gate.py
+# VERSION: v1.0.0-P0-EFFECTIVE-EMPLOYEE-POSITION-READ-GATE
+# AUTHORITY BOUNDARY: Requires independent verified binding; creates none.
+# TENANT POSTURE: Strict tenant on each source read.
+# FAIL-CLOSED POSTURE: Future, absent, released, ambiguous or unverified deny.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
