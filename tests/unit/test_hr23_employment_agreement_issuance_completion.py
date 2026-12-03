@@ -99,6 +99,11 @@ def harness(monkeypatch):
         tenant_id=TENANT,lease=LEASE,evidence=evidence,
         provenance_sha3_512="e"*128,expected_pdf_sha3_512="b"*128,
         template_sha3_512="c"*128,
+        read_authorized_digests=lambda session, intent, dossier, identity: {
+            "provenance_sha3_512":"e"*128,
+            "pdf_sha3_512":"b"*128,
+            "template_sha3_512":"c"*128,
+        },
     )
     return intents,events,storage,args
 
@@ -161,3 +166,23 @@ def test_changed_source_refused_in_transaction_even_after_s3_readback(monkeypatc
     assert storage.verified==1
     assert intents.rows[0]["status"]==RUNNING
     assert len(events.rows)==1
+
+
+@pytest.mark.parametrize("changed",["pdf_sha3_512","template_sha3_512","provenance_sha3_512"])
+def test_unauthorized_document_binding_denied_inside_transaction(monkeypatch,changed):
+    intents,events,storage,args = harness(monkeypatch)
+    expected = {
+        "provenance_sha3_512":"e"*128,
+        "pdf_sha3_512":"b"*128,
+        "template_sha3_512":"c"*128,
+    }
+    expected[changed] = "0"*128
+    args["read_authorized_digests"] = (
+        lambda session, intent, dossier, identity: expected
+    )
+    with pytest.raises(HTTPException) as error:
+        subject.finalize_verified_draft(**args)
+    assert error.value.status_code == 409
+    assert error.value.detail == "HR23_ISSUANCE_APPROVED_SOURCE_DIGEST_MISMATCH"
+    assert intents.rows[0]["status"] == RUNNING
+    assert len(events.rows) == 1
