@@ -18,15 +18,19 @@ export const AGREEMENT_STAGES=Object.freeze([
 ]);
 
 export default function AgreementExecutionStages({checks}){
-  return <ol className="hr23Desk__steps" aria-label="Employment agreement lifecycle">
+  return <ol className="hr23Desk__steps m-0 grid list-none gap-0 p-0" aria-label="Employment agreement lifecycle">
     {AGREEMENT_STAGES.map(stage=>{
       const current=checks?.[stage.key]||'BLOCKED';
-      return <li className="hr23Desk__step" key={stage.key}>
-        <div className="hr23Desk__stepText">
-          <strong>{stage.title}</strong>
-          <small>{stage.hint}</small>
+      return <li className="hr23Desk__step flex flex-wrap items-start justify-between gap-3 border-t border-slate-200 py-3" key={stage.key}>
+        <div className="hr23Desk__stepText grid min-w-0 flex-1 gap-1">
+          <strong className="text-[13px] font-bold text-[#153650]">{stage.title}</strong>
+          <small className="text-xs leading-5 text-[#52677f]">{stage.hint}</small>
         </div>
-        <span className="hr23Desk__tag" data-state={current}>
+        <span className="hr23Desk__tag rounded-md border px-2 py-1 text-[11px] font-bold" data-state={current}
+          style={{color:current==='VERIFIED'?'#085a3d':current==='BLOCKED'?'#805000':'#344b66',
+            WebkitTextFillColor:current==='VERIFIED'?'#085a3d':current==='BLOCKED'?'#805000':'#344b66',
+            backgroundColor:current==='VERIFIED'?'#e2f6ec':current==='BLOCKED'?'#fff1dc':'#eef2f7',
+            borderColor:current==='VERIFIED'?'#7cbea1':current==='BLOCKED'?'#d7b36c':'#afbed0'}}>
           {current==='VERIFIED'?'Verified':current==='NOT_CONNECTED'?'Integration required':'Action required'}
         </span>
       </li>;
