@@ -113,7 +113,7 @@ def fixture():
           "review. Employee admission, signatures and onboarding remain separate."
     )
     legal={
-        "status":"APPROVED","revision":2,
+        "tenant_id":TENANT,"status":"APPROVED","revision":2,
         "template_id":details["legal_template_reference"],
         "created_by_principal_id":"LEGAL-DRAFTER",
         "reviewed_by_principal_id":"INDEPENDENT-LEGAL-REVIEWER",
@@ -127,6 +127,7 @@ def fixture():
         "allocation_id":finance["allocation_id"],
     }
     identity={
+        "tenant_id":TENANT,"principal_id":OWNER,
         "identity_verified":"true","employee_admitted":"false",
         "verified_legal_name":"Synthetic Verified Founder",
         "claim_sha3_512":"4"*128,
@@ -254,3 +255,18 @@ def test_approved_position_name_must_still_be_valid():
 # FAIL-CLOSED POSTURE: False Finance, Legal, identity or manual refs denied.
 # FINANCIAL EXECUTION AUTHORITY: No budget mutation or settlement.
 # END OF WILSY OS SOVEREIGN ARTIFACT
+
+
+def test_cross_tenant_legal_or_identity_source_never_enters_contract():
+    from tools.eos.saas.hr.employment_agreement_source_bindings import (
+        build_governed_agreement_bindings,EmploymentAgreementSourceBindingError,
+    )
+    for key in ("legal_template","verified_identity"):
+        sources=fixture()
+        sources[key]["tenant_id"]="FOREIGN-TENANT"
+        with pytest.raises(EmploymentAgreementSourceBindingError):
+            build_governed_agreement_bindings(**sources)
+    sources=fixture()
+    sources["verified_identity"]["principal_id"]="foreign-person"
+    with pytest.raises(EmploymentAgreementSourceBindingError):
+        build_governed_agreement_bindings(**sources)
