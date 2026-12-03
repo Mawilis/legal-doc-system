@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT
+ * VERSION: v1.16.6-P0-HIRING-OFFERS-NAV-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,7 +8,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT verifies the actual Interviews route heading and source-verified empty interview state without inventing an interview queue or candidate.
+ * CHANGELOG: v1.16.6-P0-HIRING-OFFERS-NAV-CERT verifies the current Offers navigation name inside the independently source-verified Hiring workspaces, retaining interview read-state and no-synthetic-write assertions.
+ * HISTORICAL CHANGELOG: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT verifies the actual Interviews route heading and source-verified empty interview state without inventing an interview queue or candidate.
  * HISTORICAL CHANGELOG: v1.16.4-P0-TASK-FIRST-HIRING-HEADING-CERT checks task-first Hiring heading instead of obsolete pipeline-page title; source routing and admission assertions are unchanged.
  * HISTORICAL CHANGELOG: v1.16.3-P0-SINGLE-NAV-PROGRESSIVE-SOURCES certifies the single canonical People navigation and progressive source-health readback without weakening existing tenant, source-count, or denial assertions.
  * HISTORICAL CHANGELOG: v1.16.2-HR20-HR-DIRECTOR-INTAKE-PREFLIGHT requires one disabled candidate intake action in HR Director's verified empty state and correct capacity guidance without inventing permission.
@@ -557,7 +558,7 @@ describe('production People Overview source contracts', () => {
     expect(mockState.candidateCreate).not.toHaveBeenCalled();
     expect(mockState.offerCreate).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole('navigation',{name:'Hiring workspaces'}))
-      .getByRole('button',{name:/Offer workbench/}));
+      .getByRole('button',{name:'Offers',exact:true}));
     await waitFor(()=>expect(window.location.pathname).toBe('/people/offers'));
     expect(await screen.findByRole('heading',{name:'Create and manage employment offers'})).toBeInTheDocument();
     expect(screen.getByRole('region',{name:'Offer lifecycle actions'})).toBeInTheDocument();
@@ -808,7 +809,7 @@ describe('production People Overview source contracts', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
- * VERSION: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT
+ * VERSION: v1.16.6-P0-HIRING-OFFERS-NAV-CERT
  * AUTHORITY BOUNDARY: Source-read regression; Python EOS owns IAM and workforce truth.
  * TENANT POSTURE: Synthetic tenant and employee examples only.
  * FAIL-CLOSED POSTURE: Denied source never materializes false workforce counts.
