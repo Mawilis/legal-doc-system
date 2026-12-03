@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR23 Employment Document Execution Preflight
-VERSION: v1.1.0-HR23-INDEPENDENT-IDENTITY-READBACK
+VERSION: v1.2.0-HR23-SOURCE-VERIFIED-ISSUANCE-NEXT-ACTION
 AUTHORITY: Canonical Founder Owner Organization and Headcount read admission.
 EPITOME: Reconcile approved legal template, exact FEI and dossier revision,
 source-owned Finance commitment and independent employee identity gates before
@@ -8,7 +8,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder HR17, HR23 dossier, Legal template, HR18 Finance
 reservation and separately verified identity/e-signature custody sources.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-HR23-INDEPENDENT-IDENTITY-READBACK uses external signed issuer/source-bound identity receipt as a separate verified gate, never a self-entered name.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOCUMENT-GENERATION-TRUTH adds an authoritative
+CHANGELOG: v1.2.0-HR23-SOURCE-VERIFIED-ISSUANCE-NEXT-ACTION uses external signed issuer/source-bound identity receipt as a separate verified gate, never a self-entered name.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOCUMENT-GENERATION-TRUTH adds an authoritative
 read-only case checklist with exact source audits and explicit blocked operations.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29; GDPR article 32.
 SECURITY / PRIVACY POSTURE: No identities, salaries, contract bodies or
@@ -31,10 +31,11 @@ from tools.eos.api import founder_employment_agreement_router as agreement_sourc
 from tools.eos.api import founder_agreement_reservation_router as funding_source
 from tools.eos.api import founder_employment_legal_template_router as legal_source
 from tools.eos.api import founder_employment_identity_source_router as identity_source
+from tools.eos.api import founder_agreement_document_issuance_router as issuance_source
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_database
 
-VERSION = "v1.1.0-HR23-INDEPENDENT-IDENTITY-READBACK"
+VERSION = "v1.2.0-HR23-SOURCE-VERIFIED-ISSUANCE-NEXT-ACTION"
 TENANT = agreement_source.TENANT
 router = APIRouter(
     prefix="/api/hr/founder/agreement-document-preflight",
@@ -83,7 +84,7 @@ def read_document_preflight(
         if dossier is None:
             return _projection(
                 instruction_id, revision, None,
-                legal=False, funding=False, identity=False,
+                legal=False, funding=False, identity=False, issuance=False,
             )
         agreement_source._check_event(dossier, dossier_events, session)
         if dossier.get("instruction_revision") != revision:
@@ -104,9 +105,33 @@ def read_document_preflight(
                 identity=False
             else:
                 raise
+        issuance=False
+        if legal and funding and identity and dossier.get("finance_review") is not None:
+            intents,intent_events=issuance_source._collections()
+            intent=intents.find_one({
+                "tenant_id":TENANT,"principal_id":actor,
+                "instruction_id":instruction_id,
+            },session=session)
+            if intent is not None:
+                event=intent_events.find_one({
+                    "tenant_id":TENANT,"intent_id":intent["intent_id"],
+                    "revision":1,
+                },session=session)
+                _,_,proof=identity_source._source(
+                    principal_id=actor,instruction_id=instruction_id,session=session,
+                )
+                receipt=identity_source._receipt(
+                    principal_id=actor,instruction_id=instruction_id,
+                    revision=revision,session=session,
+                )
+                issuance_source._verify_intent(
+                    intent,event,instruction_id=instruction_id,
+                    instruction_revision=revision,dossier=dossier,proof=receipt,
+                )
+                issuance=True
         return _projection(
             instruction_id, revision, dossier,
-            legal=legal, funding=funding, identity=identity,
+            legal=legal, funding=funding, identity=identity, issuance=issuance,
         )
 
     return {
@@ -116,7 +141,7 @@ def read_document_preflight(
     }
 
 
-def _projection(instruction_id, revision, dossier, *, legal, funding, identity=False):
+def _projection(instruction_id, revision, dossier, *, legal, funding, identity=False, issuance=False):
     """Redact protected financial and personal data from the Founder checklist."""
     dossier_verified = dossier is not None
     finance_review = bool(dossier_verified and dossier.get("finance_review") is not None)
@@ -127,6 +152,7 @@ def _projection(instruction_id, revision, dossier, *, legal, funding, identity=F
         "independent_finance_review": "VERIFIED" if finance_review else "BLOCKED",
         "committed_budget_and_fte": "VERIFIED" if funding else "BLOCKED",
         "independently_verified_employee_identity": "VERIFIED" if identity else "BLOCKED",
+        "document_issuance_intent": "VERIFIED" if issuance else "BLOCKED",
         "employer_signing_authority": "NOT_CONNECTED",
         "candidate_or_employee_protected_document_delivery": "NOT_CONNECTED",
         "employee_cryptographic_acceptance": "NOT_CONNECTED",
@@ -149,7 +175,8 @@ def _projection(instruction_id, revision, dossier, *, legal, funding, identity=F
             else "COMPLETE_INDEPENDENT_FINANCE_REVIEW" if not finance_review
             else "COMMIT_APPROVED_BUDGET_AND_FTE" if not funding
             else "VERIFY_EXTERNAL_EMPLOYEE_IDENTITY" if not identity
-            else "COMPLETE_EMPLOYER_SIGNING_AUTHORITY"
+            else "REQUEST_SOURCE_BOUND_DOCUMENT_ISSUANCE" if not issuance
+            else "EXECUTE_PROTECTED_DOCUMENT_ISSUANCE_WORKER"
         ),
     }
 
@@ -157,7 +184,7 @@ def _projection(instruction_id, revision, dossier, *, legal, funding, identity=F
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_agreement_document_preflight_router.py
-# VERSION: v1.1.0-HR23-INDEPENDENT-IDENTITY-READBACK
+# VERSION: v1.2.0-HR23-SOURCE-VERIFIED-ISSUANCE-NEXT-ACTION
 # AUTHORITY BOUNDARY: Authenticated source read, never a signature or admission.
 # TENANT POSTURE: Exact current Owner, FEI revision and dossier only.
 # FAIL-CLOSED POSTURE: No unverified identity or provider event becomes success.
