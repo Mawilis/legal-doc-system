@@ -1,3 +1,18 @@
+/**
+ * TITLE: WILSY OS Source-Owned Tenant Module Work Client
+ * VERSION: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS
+ * AUTHORITY: EOS tenant module endpoints exclusively.
+ * EPITOME: Fail-closed source owner readback and manager-assigned workforce execution.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.js
+ * COLLABORATION / OWNERSHIP: TenantModuleWorkspace and module EOS router.
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS adds authenticated module recipient picker and revision-bound command receipt validation.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No generated employee identities or authority grants.
+ * TENANT BOUNDARY: Every worker list is bound to the authenticated active tenant.
+ * AUTHORITY BOUNDARY: Backend IAM and workforce relationship remain sole admission.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
 import api from './api.js';
 
 const MODULES = Object.freeze({
@@ -87,6 +102,60 @@ export async function createTenantModuleWorkItem(moduleId, input, idempotencyKey
   return response?.data;
 }
 
+export async function readTenantModuleEligibleRecipients(
+  moduleId, expectedTenantId, after = null,
+) {
+  const descriptor = moduleDescriptor(moduleId);
+  if (!expectedTenantId || typeof expectedTenantId !== 'string') {
+    throw new Error('MODULE_RECIPIENT_TENANT_REQUIRED');
+  }
+  const query = after ? `?after=${encodeURIComponent(after)}` : '';
+  const { data } = await api.get(
+    `/tenant-modules/${descriptor.path}/workspace/eligible-recipients${query}`,
+    { timeout: 12000, forceNetworkRetry: true },
+  );
+  if (
+    data?.schema !== 'WILSY-MODULE-ELIGIBLE-RECIPIENTS/V1'
+    || data.tenant_id !== expectedTenantId
+    || data.module !== descriptor.path
+    || !Array.isArray(data.items)
+    || data.items.some(row => !row || row.admission !== 'CURRENT'
+      || typeof row.principal_id !== 'string' || !row.principal_id.trim())
+    || (data.next_cursor !== null && typeof data.next_cursor !== 'string')
+  ) {
+    throw new Error('MODULE_RECIPIENT_SOURCE_INVALID');
+  }
+  return data;
+}
+
+export async function transitionTenantModuleWorkAssignment(
+  moduleId, workItemId, action, command, idempotencyKey,
+) {
+  const descriptor = moduleDescriptor(moduleId);
+  if (!['assign', 'reassign', 'revoke'].includes(action)
+    || typeof idempotencyKey !== 'string' || !idempotencyKey
+    || !Number.isSafeInteger(command?.expected_revision)
+    || command.expected_revision < 0
+    || typeof command?.reason !== 'string' || command.reason.trim().length < 3) {
+    throw new Error('MODULE_ASSIGNMENT_COMMAND_INVALID');
+  }
+  const { data } = await api.post(
+    `/tenant-modules/${descriptor.path}/workspace/work-items/${encodeURIComponent(workItemId)}/${action}`,
+    command,
+    { timeout: 12000, headers: { 'Idempotency-Key': idempotencyKey } },
+  );
+  if (data?.tenant_id !== command.tenant_id && command.tenant_id) {
+    throw new Error('MODULE_ASSIGNMENT_RECEIPT_SCOPE_INVALID');
+  }
+  if (data?.work_item_id !== workItemId || data?.module !== descriptor.path
+    || data?.revision !== command.expected_revision + 1
+    || data?.assignee_principal_id !== command.recipient_principal_id
+    || data?.status !== (action === 'revoke' ? 'REVOKED' : 'ACTIVE')) {
+    throw new Error('MODULE_ASSIGNMENT_RECEIPT_INVALID');
+  }
+  return data;
+}
+
 export async function completeTenantModuleWorkItem(moduleId, workItemId, completionNote) {
   const descriptor = moduleDescriptor(moduleId);
   const response = await api.post(
@@ -96,3 +165,11 @@ export async function completeTenantModuleWorkItem(moduleId, workItemId, complet
   );
   return response?.data;
 }
+
+// ARTIFACT: client/src/services/tenantModuleWorkspaceService.js
+// VERSION: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS
+// AUTHORITY BOUNDARY: Client validates EOS receipts; no client-issued authority.
+// TENANT POSTURE: Exact tenant recipient catalogue and source owner.
+// FAIL-CLOSED POSTURE: Malformed assignment receipts rejected.
+// FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+// END OF WILSY OS SOVEREIGN ARTIFACT
