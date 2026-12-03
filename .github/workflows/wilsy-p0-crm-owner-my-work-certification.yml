@@ -1,5 +1,5 @@
 # TITLE: WILSY OS P0 CRM Principal-Owned My Work Real Mongo Certification
-# VERSION: v1.0.0-P0-CRM-OWNER-LIVE-IAM-MONGO-CI
+# VERSION: v1.1.0-P0-CRM-INDEX-AND-OWNER-MONGO-CI
 # AUTHORITY: Disposable exact-head GitHub certification, never production IAM.
 # EPITOME: Compile, typecheck and run authenticated My Work against a real
 # replica set with 260 foreign-owned CRM tasks and one own-principal task.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: CRM owner registry/service, My Work read adapter,
 # unified projection and their isolated Mongo/tenant IAM integration tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.0.0-P0-CRM-OWNER-LIVE-IAM-MONGO-CI rejects owner task
+# CHANGELOG: v1.1.0-P0-CRM-INDEX-AND-OWNER-MONGO-CI also executes the source registry unit certificate, including exact compound index shape, before declaring CRM personal My Work accepted.
+# HISTORICAL CHANGELOG: v1.0.0-P0-CRM-OWNER-LIVE-IAM-MONGO-CI rejects owner task
 # starvation, foreign CRM My Work disclosure, skipped tests and invalid source.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Synthetic principals and loopback Mongo only.
@@ -26,6 +27,7 @@ on:
       - 'tools/eos/workspaces/service/unified_my_work_projection.py'
       - 'tests/integration/test_unified_my_work_real_mongo.py'
       - 'tests/unit/test_unified_my_work_projection.py'
+      - 'tests/unit/test_owner_commercial_work_registry.py'
       - '.github/workflows/wilsy-p0-crm-owner-my-work-certification.yml'
   workflow_dispatch:
 
@@ -65,7 +67,8 @@ jobs:
             tools/eos/api/unified_my_work_router.py \
             tools/eos/workspaces/service/unified_my_work_projection.py \
             tests/integration/test_unified_my_work_real_mongo.py \
-            tests/unit/test_unified_my_work_projection.py
+            tests/unit/test_unified_my_work_projection.py \
+            tests/unit/test_owner_commercial_work_registry.py
       - name: Install Pyright runner
         uses: actions/setup-node@v4
         with:
@@ -117,6 +120,7 @@ jobs:
           python -m pytest -q -rs \
             --junitxml=test-results/crm-owner-my-work.xml \
             tests/unit/test_unified_my_work_projection.py \
+            tests/unit/test_owner_commercial_work_registry.py \
             tests/integration/test_unified_my_work_real_mongo.py::test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope
       - name: Reject skipped or failed CRM owner tests
         run: |
@@ -141,7 +145,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-crm-owner-my-work-certification.yml
-# VERSION: v1.0.0-P0-CRM-OWNER-LIVE-IAM-MONGO-CI
+# VERSION: v1.1.0-P0-CRM-INDEX-AND-OWNER-MONGO-CI
 # AUTHORITY BOUNDARY: Synthetic source, actual IAM HTTP checks; no grants.
 # TENANT POSTURE: Synthetic only, isolated loopback Mongo.
 # FAIL-CLOSED POSTURE: Compile, type, source, IAM and no-skips required.
