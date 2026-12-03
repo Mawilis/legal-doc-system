@@ -30,7 +30,7 @@ import json,re
 from tools.eos.api.founder_employment_legal_template_router import _TOKENS
 from tools.eos.saas.hr.employment_agreement_pdf_composer import compose_unexecuted_draft
 
-VERSION="v1.2.0-HR23-APPROVED-POSITION-INDEPENDENCE"
+VERSION="v1.3.0-HR23-STRICT-TENANT-LEGAL-IDENTITY-BINDINGS"
 _DIGEST=re.compile(r"^[a-f0-9]{128}$")
 _FEI=re.compile(r"^FEI-[A-F0-9]{32}$")
 _FAG=re.compile(r"^FAG-[A-F0-9]{32}$")
@@ -134,7 +134,8 @@ def build_governed_agreement_bindings(
         or not _text(employer.get("registered_address"),limit=240)
         or employer.get("legal_name")!=details.get("employer_legal_name")):
         _deny("HR23_CONTRACT_BINDING_INDEPENDENT_EMPLOYER_SOURCE_REQUIRED")
-    if (legal_template.get("status")!="APPROVED"
+    if (legal_template.get("tenant_id")!=tenant_id
+        or legal_template.get("status")!="APPROVED"
         or legal_template.get("revision")!=2
         or legal_template.get("template_id")!=details.get("legal_template_reference")
         or legal_template.get("reviewed_by_principal_id") in (
@@ -155,7 +156,9 @@ def build_governed_agreement_bindings(
         or reservation.get("annual_cost_minor")!=review.get("annual_employer_cost_minor")
         or reservation.get("allocation_id")!=review.get("allocation_id")):
         _deny("HR23_CONTRACT_BINDING_FUNDING_RESERVATION_REQUIRED")
-    if (verified_identity.get("identity_verified")!="true"
+    if (verified_identity.get("tenant_id")!=tenant_id
+        or verified_identity.get("principal_id")!=principal_id
+        or verified_identity.get("identity_verified")!="true"
         or verified_identity.get("employee_admitted")!="false"
         or not _exact_digest(verified_identity.get("claim_sha3_512"))
         or not _text(verified_identity.get("verified_legal_name"),limit=200)
