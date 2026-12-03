@@ -1,5 +1,5 @@
 """TITLE: WILSY OS External Employee Identity Attestation Verifier
-VERSION: v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER
+VERSION: v1.2.0-P0-SIGNED-ISSUER-KEY-PINNING
 AUTHORITY: Independently approved external identity issuer public-key trust.
 EPITOME: Verify signed exact tenant/employee/principal identity source evidence
          with issuer approval, current timestamps and no self-authority.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workfo
 COLLABORATION / OWNERSHIP: HR employee principal binding, independent trust-key
          enrollment, W3B position admission, HR agreement identity custody.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER prevents binding decision checker from being the issuer trust approver; preserves separate issuer/governance checks.
+CHANGELOG: v1.2.0-P0-SIGNED-ISSUER-KEY-PINNING binds signed Ed25519 claim to exact approved trust_key_id for safe independent issuer key rotation.
+HISTORICAL CHANGELOG: v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER prevents binding decision checker from being the issuer trust approver; preserves separate issuer/governance checks.
 HISTORICAL CHANGELOG: v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME normalizes trusted Mongo BSON UTC-naive trust timestamps only, without accepting ambiguous signed claim times.
 HISTORICAL CHANGELOG: v1.0.0-P0-HR-EXTERNAL-ED25519-IDENTITY-RECEIPT validates signed
            claims against independently approved current issuer key material.
@@ -29,7 +30,7 @@ from typing import Any, Mapping
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-VERSION = "v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER"
+VERSION = "v1.2.0-P0-SIGNED-ISSUER-KEY-PINNING"
 SCHEMA = "WILSY-HR-EMPLOYEE-PRINCIPAL-IDENTITY-ATTESTATION/V1"
 _METHODS = frozenset({
     "GOVERNMENT_DOCUMENT_AND_LIVENESS",
@@ -38,7 +39,7 @@ _METHODS = frozenset({
 })
 _CLAIM_KEYS = frozenset({
     "schema", "tenant_id", "employee_id", "principal_id",
-    "evidence_reference", "issuer_id", "verified_at", "expires_at",
+    "evidence_reference", "issuer_id", "trust_key_id", "verified_at", "expires_at",
     "identity_proof_method",
 })
 
@@ -118,6 +119,7 @@ def verify_employee_identity_attestation(
         not isinstance(issuer, str) or not issuer
         or trust.get("tenant_id") != tenant_id
         or trust.get("issuer_id") != issuer
+        or trust.get("trust_key_id") != claim.get("trust_key_id")
         or trust.get("approved_by") in (
             issuer, maker_principal_id, principal_id, checker_principal_id,
         )
@@ -153,7 +155,7 @@ __all__ = [
     "verify_employee_identity_attestation",
 ]
 # ARTIFACT: tools/eos/workforce/service/employee_identity_signature_verifier.py
-# VERSION: v1.1.0-P0-INDEPENDENT-TRUST-AND-CHECKER
+# VERSION: v1.2.0-P0-SIGNED-ISSUER-KEY-PINNING
 # AUTHORITY BOUNDARY: Approved signed external issuer proof only; no IAM.
 # TENANT POSTURE: Exact signed tenant, employee and principal.
 # FAIL-CLOSED POSTURE: No approved trust or valid signature => no binding.
