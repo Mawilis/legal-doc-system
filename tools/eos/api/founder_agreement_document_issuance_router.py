@@ -23,7 +23,7 @@ from tools.eos.api import founder_employment_identity_source_router as identity
 from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.kernel.db import get_database
 
-VERSION="v1.1.0-HR23-ISSUANCE-SOURCE-DRIFT-DENIAL"
+VERSION="v1.2.0-HR23-IMMUTABLE-DRAFT-CUSTODY-READBACK"
 TENANT=agreement.TENANT
 INTENTS="hr23_agreement_document_issuance_intents"
 EVENTS="hr23_agreement_document_issuance_events"
@@ -52,7 +52,43 @@ def _collections():
     return db.get_collection(INTENTS,**options),db.get_collection(EVENTS,**options)
 
 
-def _public(row):
+def _custody_verified(row,events,session):
+    """Read the immutable draft custody event, never infer PDF from an intent."""
+    if row.get("status")!="UNEXECUTED_DRAFT_CUSTODY_VERIFIED":
+        return False
+    proof=row.get("custody_proof")
+    if (not isinstance(proof,dict) or proof.get("executed") is not False
+        or proof.get("provider")!="aws_s3"
+        or not isinstance(proof.get("object_version_id"),str)
+        or not proof["object_version_id"]
+        or not isinstance(proof.get("storage_key"),str)
+        or not proof["storage_key"]
+        or type(proof.get("byte_length")) is not int
+        or proof["byte_length"]<100
+        or any(not isinstance(proof.get(key),str)
+               or not re.fullmatch(r"[a-f0-9]{128}",proof[key])
+               for key in ("content_sha3_512","template_sha3_512",
+                           "provenance_sha3_512"))
+        or row.get("custody_proof_sha3_512")!=_digest(proof)):
+        raise HTTPException(409,"HR23_ISSUANCE_CUSTODY_PROOF_INVALID")
+    second=events.find_one({
+        "tenant_id":TENANT,"intent_id":row["intent_id"],"revision":2,
+    },session=session)
+    if (second is None
+        or second.get("event_type")!="UNEXECUTED_DRAFT_CUSTODY_VERIFIED"
+        or second.get("instruction_id")!=row["instruction_id"]
+        or second.get("source_fingerprint_sha3_512")
+             !=row["source_fingerprint_sha3_512"]
+        or second.get("custody_proof_sha3_512")
+             !=row["custody_proof_sha3_512"]
+        or type(second.get("lease_attempt")) is not int
+        or second["lease_attempt"]<1
+        or not second.get("actor_worker_id")):
+        raise HTTPException(409,"HR23_ISSUANCE_CUSTODY_EVENT_INVALID")
+    return True
+
+
+def _public(row,*,custody_verified=False):
     return {
         "instruction_id":row["instruction_id"],
         "instruction_revision":row["instruction_revision"],
@@ -61,10 +97,12 @@ def _public(row):
         "intent_id":row["intent_id"],
         "status":row["status"],
         "source_fingerprint_sha3_512":row["source_fingerprint_sha3_512"],
-        "pdf_created":False,"document_custody_verified":False,
+        "pdf_created":custody_verified,
+        "document_custody_verified":custody_verified,
         "employer_signature_verified":False,"employee_signature_verified":False,
         "agreement_executed":False,"employee_admitted":False,"iam_granted":False,
-        "next_action":"AUTHORIZE_PROTECTED_SOURCE_BINDING_AND_ISSUANCE_WORKER",
+        "next_action":("VERIFY_EMPLOYER_SIGNING_MANDATE" if custody_verified
+            else "AUTHORIZE_PROTECTED_SOURCE_BINDING_AND_ISSUANCE_WORKER"),
     }
 
 
@@ -216,7 +254,7 @@ def read_issuance(
             instruction_revision=row["instruction_revision"],
             dossier=dossier,proof=proof,
         )
-        return _public(row)
+        return _public(row,custody_verified=_custody_verified(row,events,session))
     return {"schema":"WILSY-HR23-DOCUMENT-ISSUANCE-INTENT/V1",
             "tenant_id":TENANT,"record":agreement._run(client,inspect)}
 
