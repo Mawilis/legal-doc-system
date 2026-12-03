@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO
+VERSION: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO seeds foreign-principal CRM work under the same tenant and proves authenticated My Work cannot disclose it while retaining the creator's own work and independently admitted module tasks.
+CHANGELOG: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT verifies source-indexed owner read before the 250-record limit using 260 synthetic foreign tasks whose earlier sort order would otherwise starve personal My Work.
+HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO seeds foreign-principal CRM work under the same tenant and proves authenticated My Work cannot disclose it while retaining the creator's own work and independently admitted module tasks.
 HISTORICAL CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO checks tenant-preparation revision, source fingerprint and immutable audit ownership under real snapshot transactions; foreign and altered records deny retirement.
 HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-SOURCE-ISOLATED-MONGO isolates the real-Mongo operations test from unrelated optional HR23 IAM sources without changing live tenant/Legal authorization.
 HISTORICAL CHANGELOG: v1.9.0-P0-AUDITED-AGREEMENT-RETIREMENT-MONGO certifies majority-transacted FEI dossier creation, source revision and independent Finance compensation review against isolated live replica-set Mongo.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-MONGO-PARITY verifies the exact Founder FEI source work projection against isolated majority Mongo, source-revision drift, and tampered immutable evidence denial.\nHISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-OPTIONAL-SOURCE-TEST independently denies Finance reviewer admission in Operations-only synthetic HTTP fixture.
@@ -68,7 +69,9 @@ from tools.eos.legal_operations.domain.legal_work_assignment import LegalWorkAss
 from tools.eos.legal_operations.domain.legal_work_item import LegalWorkItem
 from tools.eos.legal_operations.registry.legal_work_assignment_registry import LegalWorkAssignmentRegistry
 from tools.eos.legal_operations.registry.legal_work_item_registry import LegalWorkItemRegistry
-from tools.eos.crm.domain.owner_commercial_work_item import OwnerWorkKind, OwnerWorkPriority
+from tools.eos.crm.domain.owner_commercial_work_item import (
+    OwnerCommercialWorkItem, OwnerWorkKind, OwnerWorkPriority,
+)
 import tools.eos.kernel.db as kernel_db
 import tools.eos.saas.billing.plan_registry as plan_registry_module
 import tools.eos.saas.billing.subscription_registry as subscription_registry_module
@@ -661,6 +664,34 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
             session=active,
         ))
 
+    # The tenant-wide bounded CRM read can start with 260 other-worker tasks.
+    # Source-indexed personal selection must happen BEFORE the 250-item bound.
+    def seed_foreign_queue(tx):
+        for index in range(260):
+            record = OwnerCommercialWorkItem.create(
+                tenant_id=tenant_id, owner_principal_id=principal_id + "-other-worker",
+                title=f"Foreign CRM queue item {index}", description="Synthetic older work",
+                kind=OwnerWorkKind.TASK, priority=OwnerWorkPriority.HIGH,
+                due_at=None, now=NOW - timedelta(days=1),
+            )
+            crm_service._registry.create_or_replay(
+                record, idempotency_key=f"foreign-queue-prelimit-{index}",
+                session=tx,
+            )
+    with client.start_session() as session:
+        session.with_transaction(seed_foreign_queue)
+    with client.start_session() as session:
+        def read_queues(tx):
+            tenant_queue = crm_service.daily_queue(tenant_id=tenant_id, now=NOW, session=tx)
+            personal_queue = crm_service.daily_queue_for_owner(
+                tenant_id=tenant_id, owner_principal_id=principal_id, now=NOW, session=tx,
+            )
+            assert len(tenant_queue) == 250
+            assert all(row["owner_principal_id"] != principal_id for row in tenant_queue)
+            assert len(personal_queue) == 1
+            assert personal_queue[0]["owner_principal_id"] == principal_id
+        session.with_transaction(read_queues)
+
     for slug in ("operations", "intelligence"):
         product_id, _workspace, collection_name, _prefix = module_source._PRODUCTS[slug]
         service = module_source._service(database, product_id, collection_name)
@@ -717,7 +748,7 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
     assert {row["source"] for row in payload["items"]} == {"OPERATIONS", "INTELLIGENCE", "CRM"}
     assert any(row["title"] == "Live IAM CRM owner follow-up" for row in payload["items"])
     assert all(row["title"] != "Foreign principal CRM private task" for row in payload["items"])
-    assert database["owner_commercial_work_items"].count_documents({"tenant_id": tenant_id}) >= 2
+    assert database["owner_commercial_work_items"].count_documents({"tenant_id": tenant_id}) == 262
     assert foreign.status_code == 403
     assert foreign.json()["detail"] == "MY_WORK_NO_AUTHORIZED_SOURCE"
 
@@ -1041,7 +1072,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.10.0-P0-CRM-PERSONAL-QUEUE-ISOLATION-MONGO
+# VERSION: v1.11.0-P0-CRM-PERSONAL-QUEUE-BOUND-CERT
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
