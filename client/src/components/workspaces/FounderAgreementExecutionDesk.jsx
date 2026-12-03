@@ -88,8 +88,11 @@ const styles=`
 .hr23Desk__stepText strong{font-size:13px;color:#153650}
 .hr23Desk__stepText small{font-size:12px;line-height:1.5;color:#52677f}
 .hr23Desk__tag{white-space:nowrap;border-radius:5px;padding:4px 7px;font-weight:750;font-size:11px;border:1px solid #c2cedd;background:#f1f5fa;color:#36516e}
-.hr23Desk__tag[data-state="VERIFIED"]{background:#e2f6ec;color:#085a3d;border-color:#7cbea1}
-.hr23Desk__tag[data-state="BLOCKED"]{background:#fff1dc;color:#805000;border-color:#d7b36c}
+.founderEmployment .hr23Desk__tag[data-state="VERIFIED"]{background:#e2f6ec;color:#085a3d!important;-webkit-text-fill-color:#085a3d!important;border-color:#7cbea1}
+.founderEmployment .hr23Desk__tag[data-state="BLOCKED"]{background:#fff1dc;color:#805000!important;-webkit-text-fill-color:#805000!important;border-color:#d7b36c}
+.founderEmployment .hr23Desk__tag[data-state="NOT_CONNECTED"]{background:#eef2f7;color:#344b66!important;-webkit-text-fill-color:#344b66!important;border-color:#afbed0}
+.founderEmployment .hr23Desk__notice[data-tone="error"]{color:#8a1f27!important;-webkit-text-fill-color:#8a1f27!important}
+.founderEmployment .hr23Desk__notice[data-tone="success"]{color:#105c3d!important;-webkit-text-fill-color:#105c3d!important}
 .hr23Desk__actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
 .hr23Desk__button{min-height:44px;padding:9px 12px;background:#fff;color:#2b2869;border:1px solid #7064af;border-radius:7px;cursor:pointer;font-size:13px;font-weight:750}
 .hr23Desk__button--primary{background:#eae5fc;border-color:#6952a3;color:#252055}
