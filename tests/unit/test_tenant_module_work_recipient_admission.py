@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Module Recipient Admission Source Certification
-VERSION: v1.0.0-P0-MODULE-RECIPIENT-ADMISSION-ADVERSARIAL
+VERSION: v1.1.0-P0-EMPLOYEE-POSITION-IAM-CONJUNCTION-TEST
 AUTHORITY: Synthetic current-principal, IAM and workforce admission tests.
 EPITOME: Verify independent module-specific completion eligibility, ACTIVE
          membership and one current workforce relationship before reassignment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_module_work_recipient_admission.py
 COLLABORATION / OWNERSHIP: Module recipient gate, canonical IAM and workforce source.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-P0-MODULE-RECIPIENT-ADMISSION-ADVERSARIAL proves
+CHANGELOG: v1.1.0-P0-EMPLOYEE-POSITION-IAM-CONJUNCTION-TEST verifies EMPLOYEE requires independent effective position and never bypasses denied role possession; CONTRACTOR admission remains separate.
+HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-RECIPIENT-ADMISSION-ADVERSARIAL proves
            no source, role, revocation or cross-module default can admit.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic references; no real employee records.
@@ -64,7 +65,12 @@ def configure(monkeypatch, *, membership=True, possession=True,
                             SimpleNamespace(relationship_id=relationship),
                         ])
     monkeypatch.setattr(subject, "derive_workforce_relationship_currentness",
-                        lambda history, when: SimpleNamespace(is_active=True))
+                        lambda history, when: SimpleNamespace(
+                            is_active=True,
+                            relationship=SimpleNamespace(
+                                relationship_type=subject.WorkforceRelationshipType.CONTRACTOR,
+                            ),
+                        ))
     return seen
 
 
@@ -121,8 +127,75 @@ def test_missing_authority_or_worker_history_denies(monkeypatch, setting):
         )
 
 
+def test_employee_relationship_cannot_receive_module_work_without_verified_position(
+    monkeypatch,
+):
+    configure(monkeypatch)
+    monkeypatch.setattr(
+        subject, "derive_workforce_relationship_currentness",
+        lambda history, when: SimpleNamespace(
+            is_active=True,
+            relationship=SimpleNamespace(
+                relationship_type=subject.WorkforceRelationshipType.EMPLOYEE,
+            ),
+        ),
+    )
+    observed = []
+    def require_position(**kwargs):
+        observed.append(kwargs)
+        raise subject.EmployeePositionCurrentnessDenied()
+    monkeypatch.setattr(subject, "require_effective_employee_position", require_position)
+    database = {key: object() for key in (
+        "principal_authorities", "tenant_memberships",
+        "tenant_business_roles", "role_assignments",
+        "workforce_relationship_history",
+    )}
+    with pytest.raises(subject.ModuleRecipientAdmissionDenied,
+                       match="MODULE_WORK_EMPLOYEE_POSITION_NOT_VERIFIED"):
+        subject.require_current_module_recipient(
+            module="operations", tenant_id="tenant-A",
+            recipient_principal_id="worker-A", database=database,
+            session=object(), observed_at=NOW,
+        )
+    assert len(observed) == 1
+    assert observed[0]["tenant_id"] == "tenant-A"
+    assert observed[0]["principal_id"] == "worker-A"
+
+
+def test_employee_can_pass_position_prerequisite_without_it_granting_iam(
+    monkeypatch,
+):
+    configure(monkeypatch, possession=False)
+    monkeypatch.setattr(
+        subject, "derive_workforce_relationship_currentness",
+        lambda history, when: SimpleNamespace(
+            is_active=True,
+            relationship=SimpleNamespace(
+                relationship_type=subject.WorkforceRelationshipType.EMPLOYEE,
+            ),
+        ),
+    )
+    checked = []
+    monkeypatch.setattr(
+        subject, "require_effective_employee_position",
+        lambda **kwargs: checked.append(kwargs),
+    )
+    database = {key: object() for key in (
+        "principal_authorities", "tenant_memberships",
+        "tenant_business_roles", "role_assignments",
+        "workforce_relationship_history",
+    )}
+    with pytest.raises(subject.ModuleRecipientAdmissionDenied):
+        subject.require_current_module_recipient(
+            module="operations", tenant_id="tenant-A",
+            recipient_principal_id="worker-A", database=database,
+            session=object(), observed_at=NOW,
+        )
+    assert checked == []  # No position check can bypass already denied IAM.
+
+
 # ARTIFACT: tests/unit/test_tenant_module_work_recipient_admission.py
-# VERSION: v1.0.0-P0-MODULE-RECIPIENT-ADMISSION-ADVERSARIAL
+# VERSION: v1.1.0-P0-EMPLOYEE-POSITION-IAM-CONJUNCTION-TEST
 # AUTHORITY BOUNDARY: Synthetic prerequisites, no module delegation command.
 # TENANT POSTURE: Exact tenant and module, no foreign subject leakage.
 # FAIL-CLOSED POSTURE: Unadmitted, expired, revoked and absent sources deny.
