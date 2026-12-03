@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Effective-Dated Employee Position Evidence Certification
-VERSION: v1.1.0-P0-ISSUER-TRUST-EXPIRY-CURRENTNESS-CERT
+VERSION: v1.2.0-P0-LIVE-SIGNED-RECEIPT-REVOCATION-CERT
 AUTHORITY: Synthetic read-only HR and verified identity binding source contract.
 EPITOME: Proves exact tenant/principal/employee and approved dated HR
          position; no claim of actual employee admission or issued identity link.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_employee_position_currentness_gate.py
 COLLABORATION / OWNERSHIP: Employee position currentness source and HR03.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-ISSUER-TRUST-EXPIRY-CURRENTNESS-CERT verifies expired proof, withdrawn issuer trust, trust expiry and missing provenance deny active employee work.
+CHANGELOG: v1.2.0-P0-LIVE-SIGNED-RECEIPT-REVOCATION-CERT verifies independently signed live Ed25519 receipt is required; revoked receipt, signature tamper and subject tamper deny employee work.
+HISTORICAL CHANGELOG: v1.1.0-P0-ISSUER-TRUST-EXPIRY-CURRENTNESS-CERT verifies expired proof, withdrawn issuer trust, trust expiry and missing provenance deny active employee work.
 HISTORICAL CHANGELOG: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT adds cross-principal verified employee link collision and malformed date denial tests.
 HISTORICAL CHANGELOG: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT verifies
            status, ambiguity, tenant, effective dates and missing mapping denial.
@@ -20,13 +21,19 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from copy import deepcopy
+import base64
+import json
+from hashlib import sha3_512
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives import serialization
+from tools.eos.workforce.service.employee_identity_signature_verifier import SCHEMA
 
 import pytest
 
 from tools.eos.workforce.service.employee_position_currentness_gate import (
     EmployeePositionCurrentnessDenied, require_effective_employee_position,
     BINDINGS_COLLECTION, ASSIGNMENTS_COLLECTION, STRUCTURE_COLLECTION,
-    EMPLOYEES_COLLECTION, TRUST_COLLECTION,
+    EMPLOYEES_COLLECTION, TRUST_COLLECTION, RECEIPTS_COLLECTION,
 )
 
 NOW = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
@@ -58,6 +65,24 @@ class Collection:
 
 
 def sources():
+    private = Ed25519PrivateKey.from_private_bytes(bytes([17]) * 32)
+    claim = {
+        "schema": SCHEMA, "tenant_id": "tenant-a",
+        "employee_id": "employee-a", "principal_id": "worker-a",
+        "evidence_reference": "governed-identity-link-1",
+        "issuer_id": "issuer-a", "trust_key_id": "key-a",
+        "identity_proof_method": "GOVERNMENT_DOCUMENT_AND_LIVENESS",
+        "verified_at": (NOW - timedelta(hours=1)).isoformat(),
+        "expires_at": (NOW + timedelta(days=2)).isoformat(),
+    }
+    material = json.dumps(claim, sort_keys=True, separators=(",", ":"),
+                          ensure_ascii=False).encode("utf-8")
+    fingerprint = sha3_512(material).hexdigest()
+    signature = base64.b64encode(private.sign(material)).decode()
+    public_key = base64.b64encode(private.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )).decode()
     return {
         BINDINGS_COLLECTION: Collection([{
             "tenant_id": "tenant-a", "principal_id": "worker-a",
@@ -65,16 +90,25 @@ def sources():
             "revision": 1, "effective_from": "2026-12-01",
             "effective_until": None, "verified_by": "independent-checker",
             "verification_reference": "governed-identity-link-1",
-            "evidence_fingerprint": "a" * 128,
+            "evidence_fingerprint": fingerprint,
             "proof_expires_at": NOW + timedelta(days=2),
             "proof_issuer_id": "issuer-a", "trust_key_id": "key-a",
+            "created_by": "maker-a",
         }]),
         TRUST_COLLECTION: Collection([{
             "tenant_id": "tenant-a", "issuer_id": "issuer-a",
             "trust_key_id": "key-a", "status": "APPROVED",
             "approved_by": "independent-trust-governor",
+            "public_key_base64": public_key,
             "effective_from": NOW - timedelta(days=2),
             "expires_at": NOW + timedelta(days=3),
+        }]),
+        RECEIPTS_COLLECTION: Collection([{
+            "tenant_id": "tenant-a", "principal_id": "worker-a",
+            "employee_id": "employee-a",
+            "evidence_reference": "governed-identity-link-1",
+            "issuer_id": "issuer-a", "status": "VERIFIED",
+            "claim": claim, "signature_base64": signature,
         }]),
         EMPLOYEES_COLLECTION: Collection([{
             "tenantId": "tenant-a", "employeeId": "employee-a",
@@ -163,6 +197,21 @@ def test_expired_signed_proof_or_revoked_issuer_trust_denies():
         proof(db)
 
 
+def test_independent_receipt_revocation_or_signature_tamper_freezes_work():
+    db = sources()
+    db[RECEIPTS_COLLECTION].records[0]["status"] = "REVOKED"
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[RECEIPTS_COLLECTION].records[0]["signature_base64"] = "A" * 88
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[RECEIPTS_COLLECTION].records[0]["claim"]["employee_id"] = "foreign"
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
 def test_missing_binding_and_ambiguous_employee_principal_deny():
     db = sources()
     db[BINDINGS_COLLECTION].records.clear()
@@ -230,7 +279,7 @@ def test_invalid_inputs_do_not_query_any_records():
 
 
 # ARTIFACT: tests/unit/test_employee_position_currentness_gate.py
-# VERSION: v1.1.0-P0-ISSUER-TRUST-EXPIRY-CURRENTNESS-CERT
+# VERSION: v1.2.0-P0-LIVE-SIGNED-RECEIPT-REVOCATION-CERT
 # AUTHORITY BOUNDARY: Synthetic source checks, not HR employee admission.
 # TENANT POSTURE: Exact principal, employee and source tenant.
 # FAIL-CLOSED POSTURE: Absent/future/released/ambiguous/unverified deny.
