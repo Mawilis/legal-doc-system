@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Protected Employee-to-Principal Identity Binding Issuer
-VERSION: v1.1.0-P0-VERIFIED-IDENTITY-READBACK
+VERSION: v1.2.0-P0-IDENTITY-LINK-REVOCATION
 AUTHORITY: Independently authorized HR employee-relation maker and organization
            checker, joined to an independently verified identity evidence receipt.
 EPITOME: Propose, submit and independently verify a dated, exact-tenant
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: HR03 governed employee assignments, W3B workforce
          identity currentness and EOS tenant authorization.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.1.0-P0-VERIFIED-IDENTITY-READBACK exposes exact-tenant, checker-only verified binding and evidence provenance readback without employment or IAM claims.
+CHANGELOG: v1.2.0-P0-IDENTITY-LINK-REVOCATION adds checker-authorized exact-revision identity link revocation, preserving historical event and freezing employee-position read gate.
+HISTORICAL CHANGELOG: v1.1.0-P0-VERIFIED-IDENTITY-READBACK exposes exact-tenant, checker-only verified binding and evidence provenance readback without employment or IAM claims.
 HISTORICAL CHANGELOG: v1.0.0-P0-INDEPENDENT-EMPLOYEE-IDENTITY-BINDING-ISSUER adds
            source-admitted independent maker/checker, immutable events,
            revision CAS and identity-evidence-issuer prerequisite.
@@ -326,6 +327,50 @@ def decide_binding(
                     callback=apply)
 
 
+@router.post("/employees/{employee_id}/revoke")
+def revoke_verified_binding(
+    employee_id: str, body: BindingRevision,
+    key: str = Header(alias="Idempotency-Key", min_length=12, max_length=128),
+    context: TenantAuthorizationContext = Depends(_CHECKER),
+) -> dict[str, Any]:
+    """Independent checker revokes current identity linkage by exact revision.
+
+    Revoking an identity link freezes employee-specific position admission
+    without deleting workforce, HR graph or prior institutional evidence.
+    """
+    def apply(db, proposals, bindings, tx, tenant, actor):
+        existing = bindings.find_one({
+            "tenant_id": tenant, "employee_id": employee_id,
+            "revision": body.expected_revision, "status": "VERIFIED",
+        }, session=tx)
+        if existing is None:
+            raise HTTPException(409, "HR_IDENTITY_REVOCATION_NOT_CURRENT")
+        if actor in (existing.get("principal_id"), existing.get("verified_by")):
+            raise HTTPException(403, "HR_IDENTITY_INDEPENDENT_REVOCATION_REQUIRED")
+        now = _now()
+        result = bindings.update_one({
+            "tenant_id": tenant, "employee_id": employee_id,
+            "revision": body.expected_revision, "status": "VERIFIED",
+        }, {"$set": {"status": "REVOKED", "effective_until": now.date().isoformat(),
+                     "revoked_by": actor, "revoked_at": now,
+                     "revocation_reason": body.reason},
+            "$inc": {"revision": 1}}, session=tx)
+        if result.modified_count != 1:
+            raise HTTPException(409, "HR_IDENTITY_REVOCATION_CONFLICT")
+        return {
+            "schema": "WILSY-HR-IDENTITY-BINDING-REVOCATION/V1",
+            "tenant_id": tenant, "employee_id": employee_id,
+            "principal_id": existing["principal_id"],
+            "status": "REVOKED", "previous_revision": body.expected_revision,
+            "revision": body.expected_revision + 1, "revoked_by": actor,
+            "revoked_at": now, "iam_revoked": False,
+        }
+    return _command(
+        context=context, key=key, action="REVOKE",
+        payload={"employee_id": employee_id, **body.model_dump()}, callback=apply,
+    )
+
+
 @router.get("/employees/{employee_id}/verified-binding")
 def read_verified_employee_binding(
     employee_id: str,
@@ -390,7 +435,7 @@ def read_binding_proposal(
 
 __all__ = ["router", "BindingProposal", "BindingDecision", "BindingRevision"]
 # ARTIFACT: tools/eos/api/hr_employee_principal_binding_router.py
-# VERSION: v1.1.0-P0-VERIFIED-IDENTITY-READBACK
+# VERSION: v1.2.0-P0-IDENTITY-LINK-REVOCATION
 # AUTHORITY BOUNDARY: Verified identity prerequisite only; no employment or IAM.
 # TENANT POSTURE: Exact tenant and independently checked evidence sources.
 # FAIL-CLOSED POSTURE: No issuer receipt => no VERIFIED identity binding.
