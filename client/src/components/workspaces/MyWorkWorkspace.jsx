@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK
+ * VERSION: v1.55.0-P0-CRM-WORKFORCE-REASSIGNMENT-WORKBENCH
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK reconciles CRM completion against the exact CRM source record and immutable actor-bound COMPLETE event before removing task details from My Work; denied or missing audit retains the task and draft note, without conferring IAM or synthetic success.
+ * CHANGELOG: v1.55.0-P0-CRM-WORKFORCE-REASSIGNMENT-WORKBENCH makes the independently authorized CRM worker-picker and reassign command available within the actual My Work task surface. EOS-owned source, immutable actor audit and fresh owner-queue reconciliation are mandatory before closing the source task.
+ * HISTORICAL CHANGELOG: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK reconciles CRM completion against the exact CRM source record and immutable actor-bound COMPLETE event before removing task details from My Work; denied or missing audit retains the task and draft note, without conferring IAM or synthetic success.
  * HISTORICAL CHANGELOG: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION performs the governed agreement preparation command directly in My Work with source and receipt reconciliation and independently verified task removal.
  * HISTORICAL CHANGELOG: v1.52.0-P0-TENANT-AGREEMENT-EXECUTION-HANDOFF routes exact-principal HR agreement work to its offer in People for EOS-governed execution.
  * HISTORICAL CHANGELOG: v1.51.0-HR23-LEGAL-TEMPLATE-INDEPENDENT-REVIEW provides authenticated Legal counsel review of exact versioned employment template within My Work, preserving maker-checker and readback.\n * HISTORICAL CHANGELOG: v1.50.0-HR23-FUNDING-HOLD-RELEASE-ACTION executes separately Finance-authorized reserve/release tasks with source readback and durable task reconciliation; no employee or payroll rights.\n * HISTORICAL CHANGELOG: v1.49.0-HR23-FINANCE-DOSSIER-ACTION exposes independently admitted Finance Controller salary review tasks with EOS-backed allocation preflight, CAS command and work queue readback.\n * HISTORICAL CHANGELOG: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF routes exact-source Founder agreement tasks to the canonical Headquarters HR17 case with matched FEI and revision; EOS repeats authority on arrival.\n * HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
@@ -193,6 +194,7 @@ import UnifiedTaskHeader from './UnifiedTaskHeader.jsx';
 import HrFinanceMyWorkDecision from './HrFinanceMyWorkDecision.jsx';
 import FounderAgreementFinanceReview from './FounderAgreementFinanceReview.jsx';
 import FounderAgreementFundingAction from './FounderAgreementFundingAction.jsx';
+import CrmWorkReassignment from './CrmWorkReassignment.jsx';
 import EmploymentLegalTemplateReview from './EmploymentLegalTemplateReview.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
@@ -1166,6 +1168,36 @@ export default function MyWorkWorkspace(props = {}) {
               />
                 </div>
               </details>
+              {selectedItem.source === 'CRM' && crmDetailState === 'VERIFIED'
+                && crmDetail && (
+                <CrmWorkReassignment
+                  key={scopeKey + ':' + crmDetail.work_item_id}
+                  scopeKey={scopeKey}
+                  record={crmDetail}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  onVerified={async (updated) => {
+                    if (scopeRef.current !== scopeKey) return false;
+                    invalidateUnifiedMyWork(
+                      currentUnifiedMyWorkScope(auth, authUser?.tenantId),
+                    );
+                    const verified = await load({ quiet: true });
+                    if (scopeRef.current !== scopeKey || !verified) return false;
+                    const row = verified.items.find(item =>
+                      item.source_key === 'CRM:' + updated.work_item_id);
+                    if (updated.owner_principal_id === authUser?.id) {
+                      if (!row || row.owner_principal_id !== authUser?.id) return false;
+                      setCrmDetail(updated);
+                    } else {
+                      if (row) return false;
+                      setSelectedKey(null);
+                      setCrmDetail(null);
+                    }
+                    setActionError('');
+                    return true;
+                  }}
+                />
+              )}
               {selectedItem.source === 'CRM' && taskDetailTab === 'DETAILS' && (
                 <p role={crmDetailState === 'UNAVAILABLE' ? 'alert' : 'status'}
                   className={crmDetailState === 'UNAVAILABLE' ? 'text-xs text-rose-800' : 'text-xs text-slate-600'}>
@@ -1997,7 +2029,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK
+ * VERSION: v1.55.0-P0-CRM-WORKFORCE-REASSIGNMENT-WORKBENCH
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
