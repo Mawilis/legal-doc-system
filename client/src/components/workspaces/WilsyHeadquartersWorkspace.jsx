@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.28.0-HEADQUARTERS-WORK-INTELLIGENCE
- * CHANGELOG: v4.28.0-HEADQUARTERS-WORK-INTELLIGENCE adds real source-owned work distribution and overdue actionable handoff to reporting rail while preserving unavailable company reporting truth.
+ * VERSION: v4.28.1-EXPLICIT-SOURCE-ROUTE-DENY
+ * CHANGELOG: v4.28.1-EXPLICIT-SOURCE-ROUTE-DENY requires exact Intelligence section rather than implicit ternary default when mounting its source owner.
+ * HISTORICAL CHANGELOG: v4.28.0-HEADQUARTERS-WORK-INTELLIGENCE adds real source-owned work distribution and overdue actionable handoff to reporting rail while preserving unavailable company reporting truth.
  * HISTORICAL CHANGELOG: v4.27.2-HEADQUARTERS-EXECUTABLE-QUICK-ACTIONS adds source-native Sales, POS and Intelligence actions to compact Headquarters shortcuts without inventing module work.
  * HISTORICAL CHANGELOG: v4.27.1-HEADQUARTERS-OPERATING-SURFACES exposes POS and Intelligence as visible governed modules and keeps every pending department distinguishable from authorized source work.
  * HISTORICAL CHANGELOG: v4.27.0-HEADQUARTERS-EOS-SOURCE-WORKSPACES mounts independently authorized Sales, POS and Intelligence source applications, preserves refresh-safe URL sections, and projects real source-work coverage without invented company performance.
@@ -1474,7 +1475,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
               <Suspense fallback={<section role="status" className="hq-people-loading">Loading the owning EOS module; permissions are checked by its source…</section>}>
                 {section === 'sales' ? <SalesExecutionWorkspace key={workScope || 'no-authenticated-scope'}/>
                   : section === 'pos' ? <POSExecutionWorkspace key={workScope || 'no-authenticated-scope'}/>
-                  : <IntelligenceExecutionWorkspace key={workScope || 'no-authenticated-scope'}/>}
+                  : section === 'intelligence' ? <IntelligenceExecutionWorkspace key={workScope || 'no-authenticated-scope'}/> : null}
               </Suspense>
             </section>
           ) : selectedDepartment ? (
