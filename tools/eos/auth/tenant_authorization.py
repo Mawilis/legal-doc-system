@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Authorization Composition.
-VERSION: v1.72.0-P0-CRM-GOVERNED-REASSIGNMENT-IAM-BINDING
+VERSION: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
 EPITOME: Produces deterministic fail-closed tenant authorization decisions,
 including the own-tenant WILSY AI usage-capacity and billing-intelligence
@@ -16,7 +16,7 @@ binding, exact WILSY platform-employer tenant restriction, and governed platform
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.72.0-P0-CRM-GOVERNED-REASSIGNMENT-IAM-BINDING adds the exact crm_work_item_reassign -> crm:work_item:reassign operation-permission binding, ensuring IAM separately composes ACTIVE tenant, eligible business role and assigned static privilege before permitting a source handoff.
+CHANGELOG: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS adds the exact crm_work_item_reassign -> crm:work_item:reassign operation-permission binding, ensuring IAM separately composes ACTIVE tenant, eligible business role and assigned static privilege before permitting a source handoff.
 HISTORICAL CHANGELOG: v1.71.0-HR19-INDEPENDENT-INTERVIEW-SELECTION binds separately authorized own-tenant and canonical-employer independent interview selection, without inheriting offer approval or candidate transition.\nHISTORICAL CHANGELOG: v1.70.0-HR18-INDEPENDENT-OFFER-EXCEPTION-BINDINGS maps separately assignable withdraw, expire and rescind operations without granting any current role; current tenant, membership, entitlement and platform-employer fences remain mandatory.
 CHANGELOG: v1.69.0-HR16-CORPORATE-EVIDENCE-OPERATION-BINDINGS adds exact documentary read/upload and independent review operation-to-permission bindings under existing canonical-tenant, active membership, selected capacity and assigned IAM checks; no employment admission or self-verification.
 CHANGELOG: v1.68.1-ORGANIZATION-CONFIDENTIAL-READ-BINDING adds separately authorized own-tenant and WILSY employer organization proposal read, without inheriting employee-directory or headcount access.
@@ -254,7 +254,7 @@ from tools.eos.workforce.registry.workforce_relationship_registry import (
 from tools.eos.auth.permission_namespace import PermissionDisposition, permission_metadata
 from tools.eos.auth.roles import get_roles_granting_permission
 
-VERSION = "v1.72.0-P0-CRM-GOVERNED-REASSIGNMENT-IAM-BINDING"
+VERSION = "v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS"
 class TenantAuthorizationReason(StrEnum):
     AUTHORIZED="AUTHORIZED"; INVALID_INPUT="INVALID_INPUT"; PRINCIPAL_NOT_FOUND="PRINCIPAL_NOT_FOUND"; PRINCIPAL_INACTIVE="PRINCIPAL_INACTIVE"; PRINCIPAL_AUTHORITY_UNAVAILABLE="PRINCIPAL_AUTHORITY_UNAVAILABLE"; MEMBERSHIP_NOT_FOUND="MEMBERSHIP_NOT_FOUND"; MEMBERSHIP_INACTIVE="MEMBERSHIP_INACTIVE"; MEMBERSHIP_AUTHORITY_UNAVAILABLE="MEMBERSHIP_AUTHORITY_UNAVAILABLE"; NO_ACTIVE_TENANT_BUSINESS_ROLE="NO_ACTIVE_TENANT_BUSINESS_ROLE"; NO_ELIGIBLE_TENANT_BUSINESS_ROLE="NO_ELIGIBLE_TENANT_BUSINESS_ROLE"; MULTIPLE_ACTIVE_TENANT_BUSINESS_ROLES="MULTIPLE_ACTIVE_TENANT_BUSINESS_ROLES"; TENANT_BUSINESS_ROLE_AUTHORITY_UNAVAILABLE="TENANT_BUSINESS_ROLE_AUTHORITY_UNAVAILABLE"; PERMISSION_UNKNOWN="PERMISSION_UNKNOWN"; PERMISSION_NOT_CANONICAL="PERMISSION_NOT_CANONICAL"; PERMISSION_NAMESPACE_MISMATCH="PERMISSION_NAMESPACE_MISMATCH"; PERMISSION_OPERATION_MISMATCH="PERMISSION_OPERATION_MISMATCH"; PERMISSION_NOT_GRANTED="PERMISSION_NOT_GRANTED"; ROLE_ASSIGNMENT_INACTIVE="ROLE_ASSIGNMENT_INACTIVE"; BUSINESS_ROLE_INELIGIBLE="BUSINESS_ROLE_INELIGIBLE"; SYSTEM_AUTHORITY_REQUIRED="SYSTEM_AUTHORITY_REQUIRED"; FINANCIAL_EXECUTION_PROHIBITED="FINANCIAL_EXECUTION_PROHIBITED"; ROLE_ASSIGNMENT_AUTHORITY_UNAVAILABLE="ROLE_ASSIGNMENT_AUTHORITY_UNAVAILABLE"; WORKFORCE_NOT_CURRENT="WORKFORCE_NOT_CURRENT"; WORKFORCE_AUTHORITY_UNAVAILABLE="WORKFORCE_AUTHORITY_UNAVAILABLE"
 @dataclass(frozen=True, slots=True)
@@ -294,9 +294,15 @@ _BINDINGS = MappingProxyType({
     "operations_work_item_read": "operations:work_item:read",
     "operations_work_item_create": "operations:work_item:create",
     "operations_work_item_complete": "operations:work_item:complete",
+    "operations_work_item_assign": "operations:work_item:assign",
+    "operations_work_item_reassign": "operations:work_item:reassign",
+    "operations_work_item_revoke": "operations:work_item:revoke",
     "intelligence_work_item_read": "intelligence:work_item:read",
     "intelligence_work_item_create": "intelligence:work_item:create",
     "intelligence_work_item_complete": "intelligence:work_item:complete",
+    "intelligence_work_item_assign": "intelligence:work_item:assign",
+    "intelligence_work_item_reassign": "intelligence:work_item:reassign",
+    "intelligence_work_item_revoke": "intelligence:work_item:revoke",
     "crm_email_template_create": "crm:email_template:create",
     "crm_email_template_read": "crm:email_template:read",
     "crm_email_template_revise": "crm:email_template:revise",
@@ -686,7 +692,7 @@ _BINDINGS = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authorization.py
-# VERSION: v1.72.0-P0-CRM-GOVERNED-REASSIGNMENT-IAM-BINDING
+# VERSION: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS
 # AUTHORITY BOUNDARY: current-truth composition only; no mutation or transport
 # TENANT POSTURE: platform_employer and the internal Projects Platform Owner grant are restricted to the canonical WILSY company tenant; all operations still require exact active membership, eligible business role, exact permission-operation pair, and active granting role
 # FAIL-CLOSED POSTURE: unknown, inactive, missing, ambiguous, unavailable, out-of-scope, mismatched, or financial requests deny; admission has no route or command and offer acceptance remains unbound
