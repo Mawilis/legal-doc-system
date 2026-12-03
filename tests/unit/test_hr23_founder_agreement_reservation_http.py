@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Finance Agreement Reservation HTTP Certification
-VERSION: v1.0.0-HR23-RESERVE-RELEASE-CERT
+VERSION: v1.1.0-HR23-SOURCE-FUNDING-WORK-CERT
 AUTHORITY: Synthetic EOS Finance Controller / source / Mongo CAS harness.
 EPITOME: Certify allocation budget/FTE encumbrance, replay and cancellation-only release.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_reservation_http.py
 COLLABORATION / OWNERSHIP: HR23 reservation API, HR18 allocations and FEI cancellation.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-HR23-RESERVE-RELEASE-CERT covers funding race, replay, wrong
+CHANGELOG: v1.1.0-HR23-SOURCE-FUNDING-WORK-CERT validates source-owned funding reserve/release tasks, exact revision, cancellation custody and principal separation.\nHISTORICAL CHANGELOG: v1.0.0-HR23-RESERVE-RELEASE-CERT covers funding race, replay, wrong
 capacity, source tampering, release after cancellation and duplicate-denial.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic numbers, no real salary commitments.
@@ -54,6 +54,14 @@ class Rows:
     def insert_one(self, row, *, session=None):
         self.rows.append(dict(row))
         return SimpleNamespace(inserted_id="synthetic")
+    def find(self, query, projection=None, *, session=None):
+        data = [dict(row) for row in self.rows if self._matches(row, query)]
+        class Cursor:
+            def __init__(self, values): self.values=values
+            def sort(self, fields): return self
+            def limit(self, size): self.values=self.values[:size]; return self
+            def __iter__(self): return iter(self.values)
+        return Cursor(data)
     def update_one(self, query, update, *, session=None):
         row = self.find_one(query, session=session)
         if row is None:
@@ -125,6 +133,8 @@ def harness(monkeypatch, *, tenant=TENANT, capacity="tenant_offer_finance_contro
         "tenant_id": TENANT, "instruction_id": FEI, "revision": 1,
         "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
         "actor_principal_id": OWNER, "command_fingerprint": "f" * 128,
+        "link_id": founder.rows[0]["link_id"],
+        "execution_id": founder.rows[0]["execution_id"],
     }])
     db = {agreements.DOSSIERS: dossiers,
           subject.finance_source.ALLOCATIONS: allocations}
@@ -233,8 +243,54 @@ def test_release_requires_audited_cancellation_and_is_idempotent(monkeypatch):
     assert allocations.rows[0]["available_minor"] == 50000000
 
 
+
+def test_funding_my_work_switches_exact_source_task_to_release_only_after_cancellation(monkeypatch):
+    api, allocations, records, events, _, founder, fei_events = harness(monkeypatch)
+    url="/api/hr/founder/agreement-reservations/dossiers/" + FAG
+    first=subject._project_finance_my_work(
+        tenant_id=TENANT, principal_id=CONTROLLER)
+    assert len(first["items"]) == 1
+    assert first["items"][0]["work_item_id"] == (
+        "FOUNDER_AGREEMENT_FUNDING:" + FAG + ":RESERVE")
+    assert first["items"][0]["revision"] == 2
+    assert first["items"][0]["kind"] == "HR_FOUNDER_AGREEMENT_FUNDING_RESERVE"
+    assert subject._project_finance_my_work(
+        tenant_id=TENANT, principal_id=OWNER)["items"] == []
+    assert api.post(url, json=reserve_body()).status_code == 201
+    assert subject._project_finance_my_work(
+        tenant_id=TENANT, principal_id=CONTROLLER)["items"] == []
+    founder.rows[0].update({
+        "status": "CANCELLED", "revision": 2,
+        "last_event_type": "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED",
+    })
+    fei_events.rows.append({
+        "tenant_id": TENANT, "instruction_id": FEI,
+        "revision": 2, "previous_revision": 1,
+        "event_type": "FOUNDER_EMPLOYMENT_PREPARATION_CANCELLED",
+        "actor_principal_id": OWNER,
+        "link_id": founder.rows[0]["link_id"],
+        "execution_id": founder.rows[0]["execution_id"],
+    })
+    second=subject._project_finance_my_work(
+        tenant_id=TENANT, principal_id=CONTROLLER)
+    assert len(second["items"]) == 1
+    assert second["items"][0]["kind"] == "HR_FOUNDER_AGREEMENT_FUNDING_RELEASE"
+    assert second["items"][0]["work_item_id"] == (
+        "FOUNDER_AGREEMENT_FUNDING:" + FAG + ":RELEASE")
+    assert second["items"][0]["revision"] == 1
+    assert api.post(url+"/release",json={
+        "expected_reservation_revision":1,
+        "expected_allocation_revision":3,
+        "expected_cancelled_instruction_revision":2,
+        "reason":"Reconcile cancelled Founder employment preparation against the held Finance allocation.",
+    }).status_code == 200
+    assert subject._project_finance_my_work(
+        tenant_id=TENANT,principal_id=CONTROLLER)["items"] == []
+    assert allocations.rows[0]["available_fte"] == 1
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_reservation_http.py
-# VERSION: v1.0.0-HR23-RESERVE-RELEASE-CERT
+# VERSION: v1.1.0-HR23-SOURCE-FUNDING-WORK-CERT
 # AUTHORITY BOUNDARY: Synthetic Finance Controller, never employee or payment.
 # TENANT POSTURE: Deny foreign tenant, wrong capacity, tampered audit and replay.
 # FAIL-CLOSED POSTURE: Missing funds/FEI cancellation event cannot refund.
