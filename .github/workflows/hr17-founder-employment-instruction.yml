@@ -24,6 +24,8 @@ on:
       - "tools/eos/api/founder_employment_legal_template_router.py"
       - "tools/eos/api/founder_agreement_document_preflight_router.py"
       - "tools/eos/api/founder_agreement_document_issuance_router.py"
+      - "tools/eos/saas/hr/employment_agreement_issuance_lease.py"
+      - "tests/unit/test_hr23_employment_agreement_issuance_lease.py"
       - "tests/unit/test_hr23_agreement_document_issuance_http.py"
       - "tests/unit/test_hr23_document_preflight_http.py"
       - "tools/eos/saas/hr/employment_agreement_pdf_composer.py"
@@ -80,6 +82,8 @@ jobs:
           python -m py_compile tools/eos/api/founder_employment_legal_template_router.py
           python -m py_compile tools/eos/api/founder_agreement_document_preflight_router.py
           python -m py_compile tools/eos/api/founder_agreement_document_issuance_router.py
+          python -m py_compile tools/eos/saas/hr/employment_agreement_issuance_lease.py
+          python -m py_compile tests/unit/test_hr23_employment_agreement_issuance_lease.py
           python -m py_compile tests/unit/test_hr23_agreement_document_issuance_http.py
           python -m py_compile tests/unit/test_hr23_document_preflight_http.py
           python -m py_compile tools/eos/saas/hr/employment_agreement_pdf_composer.py
@@ -100,7 +104,7 @@ jobs:
           python -m py_compile tests/unit/test_hr17_founder_employment_instruction_http.py
           python -m py_compile tools/eos/api/server.py
       - name: Certify exact-head governed transaction
-        run: timeout 150s env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -vv -s tests/unit/test_hr17_founder_employment_instruction_http.py tests/unit/test_hr23_founder_agreement_dossier_http.py tests/unit/test_hr23_founder_agreement_reservation_http.py tests/unit/test_hr23_founder_legal_template_http.py tests/unit/test_hr23_employment_agreement_pdf_composer.py tests/unit/test_hr23_employment_agreement_source_bindings.py tests/unit/test_hr23_agreement_s3_draft_custody.py tests/unit/test_hr23_founder_employee_identity_attestation.py tests/unit/test_hr23_founder_employee_identity_source_http.py tests/unit/test_hr23_document_preflight_http.py tests/unit/test_hr23_agreement_document_issuance_http.py tests/unit/test_unified_my_work_projection.py tests/unit/test_hr16_founder_appointment_link_http.py
+        run: timeout 150s env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -vv -s tests/unit/test_hr17_founder_employment_instruction_http.py tests/unit/test_hr23_founder_agreement_dossier_http.py tests/unit/test_hr23_founder_agreement_reservation_http.py tests/unit/test_hr23_founder_legal_template_http.py tests/unit/test_hr23_employment_agreement_pdf_composer.py tests/unit/test_hr23_employment_agreement_source_bindings.py tests/unit/test_hr23_agreement_s3_draft_custody.py tests/unit/test_hr23_founder_employee_identity_attestation.py tests/unit/test_hr23_founder_employee_identity_source_http.py tests/unit/test_hr23_document_preflight_http.py tests/unit/test_hr23_agreement_document_issuance_http.py tests/unit/test_hr23_employment_agreement_issuance_lease.py tests/unit/test_unified_my_work_projection.py tests/unit/test_hr16_founder_appointment_link_http.py
 
   founder-employment-client:
     runs-on: ubuntu-latest
