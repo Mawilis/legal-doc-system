@@ -127,6 +127,7 @@ def _case_projection(*,tenant,offer,candidate,requisition):
         "offer_revision":offer.revision,
         "candidate_id":candidate.candidate_id,
         "candidate_revision":candidate.revision,
+        "candidate_stage":candidate.stage.value,
         "requisition_id":requisition.requisition_id,
         "requisition_revision":requisition.revision,
         "position_title":requisition.position_title,
