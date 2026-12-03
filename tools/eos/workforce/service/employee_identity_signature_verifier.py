@@ -1,5 +1,5 @@
 """TITLE: WILSY OS External Employee Identity Attestation Verifier
-VERSION: v1.0.0-P0-HR-EXTERNAL-ED25519-IDENTITY-RECEIPT
+VERSION: v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME
 AUTHORITY: Independently approved external identity issuer public-key trust.
 EPITOME: Verify signed exact tenant/employee/principal identity source evidence
          with issuer approval, current timestamps and no self-authority.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workfo
 COLLABORATION / OWNERSHIP: HR employee principal binding, independent trust-key
          enrollment, W3B position admission, HR agreement identity custody.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-HR-EXTERNAL-ED25519-IDENTITY-RECEIPT validates signed
+CHANGELOG: v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME normalizes trusted Mongo BSON UTC-naive trust timestamps only, without accepting ambiguous signed claim times.
+HISTORICAL CHANGELOG: v1.0.0-P0-HR-EXTERNAL-ED25519-IDENTITY-RECEIPT validates signed
            claims against independently approved current issuer key material.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECTA.
 SECURITY / PRIVACY POSTURE: No personal identification numbers or documents.
@@ -27,7 +28,7 @@ from typing import Any, Mapping
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-VERSION = "v1.0.0-P0-HR-EXTERNAL-ED25519-IDENTITY-RECEIPT"
+VERSION = "v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME"
 SCHEMA = "WILSY-HR-EMPLOYEE-PRINCIPAL-IDENTITY-ATTESTATION/V1"
 _METHODS = frozenset({
     "GOVERNMENT_DOCUMENT_AND_LIVENESS",
@@ -59,6 +60,17 @@ def _instant(value: Any) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise EmployeeIdentityProofDenied()
     return value.astimezone(timezone.utc)
+
+
+def _trusted_bson_instant(value: Any) -> datetime:
+    """Normalize a trusted Mongo BSON UTC timestamp without UTC tz metadata.
+
+    This is ONLY used on separately sourced approved trust records; signed
+    claims must still contain explicit offset-aware issuer timestamps.
+    """
+    if isinstance(value, datetime) and value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return _instant(value)
 
 
 def _decode(value: Any, expected_size: int) -> bytes:
@@ -115,8 +127,8 @@ def verify_employee_identity_attestation(
         raise EmployeeIdentityProofDenied()
     verified_at = _instant(claim.get("verified_at"))
     expires_at = _instant(claim.get("expires_at"))
-    trust_from = _instant(trust.get("effective_from"))
-    trust_until = _instant(trust.get("expires_at"))
+    trust_from = _trusted_bson_instant(trust.get("effective_from"))
+    trust_until = _trusted_bson_instant(trust.get("expires_at"))
     if not (trust_from <= verified_at <= observed < expires_at
             and trust_from <= observed < trust_until
             and verified_at < trust_until):
@@ -138,7 +150,7 @@ __all__ = [
     "verify_employee_identity_attestation",
 ]
 # ARTIFACT: tools/eos/workforce/service/employee_identity_signature_verifier.py
-# VERSION: v1.0.0-P0-HR-EXTERNAL-ED25519-IDENTITY-RECEIPT
+# VERSION: v1.0.1-P0-BSON-UTC-ISSUER-TRUST-TIME
 # AUTHORITY BOUNDARY: Approved signed external issuer proof only; no IAM.
 # TENANT POSTURE: Exact signed tenant, employee and principal.
 # FAIL-CLOSED POSTURE: No approved trust or valid signature => no binding.
