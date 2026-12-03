@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
-VERSION: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT
+VERSION: v1.4.0-P0-ISSUER-KEY-PIN-TEST
 AUTHORITY: Synthetic source commands only; not production identity evidence.
 EPITOME: Independent maker/checker, verified external evidence, strict tenant,
          no trust without receipt and no implicit employee/IAM admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
 COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT denies forged signature, unapproved trust, wrong signed subject, expiry and checker self-issuer.
+CHANGELOG: v1.4.0-P0-ISSUER-KEY-PIN-TEST includes signed issuer key ID to guarantee exact independently approved Ed25519 trust selection.
+HISTORICAL CHANGELOG: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT denies forged signature, unapproved trust, wrong signed subject, expiry and checker self-issuer.
 HISTORICAL CHANGELOG: v1.2.0-P0-ED25519-IDENTITY-ISSUANCE-CERT signs synthetic exact employee claim with Ed25519 and tests approved trust proof before identity binding.
 HISTORICAL CHANGELOG: v1.1.1-P0-SOURCE-CAS-UNIT-FAKE-PARITY makes unit source mock apply real Mongo $set/$inc CAS changes before testing stale revocation.
 HISTORICAL CHANGELOG: v1.1.0-P0-IDENTITY-ISSUER-REVOCATION-CERT certifies exact-revision protected binding revocation and prevents verifier self-revocation.
@@ -86,6 +87,7 @@ def sources(*, issuer=True, actor="checker-A"):
         "employee_id": "employee-A", "principal_id": "worker-A",
         "evidence_reference": "certified-source-receipt-1",
         "issuer_id": "issuer-independent",
+        "trust_key_id": "independent-key-A",
         "identity_proof_method": "GOVERNMENT_DOCUMENT_AND_LIVENESS",
         "verified_at": (NOW - timedelta(minutes=30)).isoformat(),
         "expires_at": (NOW + timedelta(days=1)).isoformat(),
@@ -285,7 +287,7 @@ def test_identity_verifier_cannot_self_revoke(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
-# VERSION: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT
+# VERSION: v1.4.0-P0-ISSUER-KEY-PIN-TEST
 # AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
 # TENANT POSTURE: Exact tenant, independently verified subject source.
 # FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.
