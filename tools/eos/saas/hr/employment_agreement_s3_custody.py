@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR23 Versioned Encrypted Pre-Employment Document Custody
-VERSION: v1.0.0-HR23-KMS-S3-DRAFT-CUSTODY-PORT
+VERSION: v1.1.0-HR23-WORM-KMS-CUSTODY
 AUTHORITY: Provider-level KMS/S3 pre-employment contract draft custody.
 EPITOME: Bind exact tenant, FEI, FAG, revision and PDF digest to a versioned
 SSE-KMS S3 object, then verify the actual stored bytes and provider metadata.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: HR23 source binder, Legal PDF composer, eventual
 signer and protected employee portal; separate EOS IAM controls caller.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.0.0-HR23-KMS-S3-DRAFT-CUSTODY-PORT introduces fail-closed
+CHANGELOG: v1.1.0-HR23-WORM-KMS-CUSTODY requires Object Lock COMPLIANCE default retention in addition to S3 versioning, SSE-KMS and exact readback.\nHISTORICAL CHANGELOG: v1.0.0-HR23-KMS-S3-DRAFT-CUSTODY-PORT introduces fail-closed
 S3 versioning/KMS custody with exact data digest, key binding, readback and
 no success on failed provider evidence.
 COMPLIANCE: AGENTS.md; POPIA section 19.
@@ -27,7 +27,7 @@ from typing import Any
 from botocore.exceptions import ClientError,BotoCoreError
 import boto3
 
-VERSION="v1.0.0-HR23-KMS-S3-DRAFT-CUSTODY-PORT"
+VERSION="v1.1.0-HR23-WORM-KMS-CUSTODY"
 _BUCKET=re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
 _REGION=re.compile(r"^af-south-1$")
 _ARN=re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[a-fA-F0-9-]{36}$")
@@ -97,6 +97,17 @@ class VersionedKmsAgreementDraftCustody:
             raise AgreementDocumentCustodyError("HR23_DRAFT_CUSTODY_VERSIONING_UNAVAILABLE") from error
         if version.get("Status")!="Enabled":
             raise AgreementDocumentCustodyError("HR23_DRAFT_CUSTODY_VERSIONING_REQUIRED")
+        try:
+            lock=self.client.get_object_lock_configuration(Bucket=self.bucket)
+        except (ClientError,BotoCoreError) as error:
+            raise AgreementDocumentCustodyError("HR23_DRAFT_CUSTODY_WORM_UNAVAILABLE") from error
+        config=lock.get("ObjectLockConfiguration") or {}
+        retention=(config.get("Rule") or {}).get("DefaultRetention") or {}
+        duration=retention.get("Days", retention.get("Years", 0))
+        if (config.get("ObjectLockEnabled")!="Enabled"
+            or retention.get("Mode")!="COMPLIANCE"
+            or type(duration) is not int or duration<1):
+            raise AgreementDocumentCustodyError("HR23_DRAFT_CUSTODY_WORM_REQUIRED")
 
     def store_draft(self,*,tenant_id:str,instruction_id:str,dossier_id:str,
                     dossier_revision:int,template_sha3_512:str,pdf_bytes:bytes,
@@ -191,7 +202,7 @@ __all__=["VERSION","DraftCustodyEvidence","AgreementDocumentCustodyError",
          "VersionedKmsAgreementDraftCustody"]
 
 # ARTIFACT: tools/eos/saas/hr/employment_agreement_s3_custody.py
-# VERSION: v1.0.0-HR23-KMS-S3-DRAFT-CUSTODY-PORT
+# VERSION: v1.1.0-HR23-WORM-KMS-CUSTODY
 # AUTHORITY BOUNDARY: Versioned encrypted PDF draft; never a signature.
 # TENANT POSTURE: Exact FEI + FAG + tenant + revision identity.
 # FAIL-CLOSED POSTURE: Provider key/version/digest/metadata mismatch denied.
