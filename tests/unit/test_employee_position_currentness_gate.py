@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Effective-Dated Employee Position Evidence Certification
-VERSION: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT
+VERSION: v1.1.0-P0-ISSUER-TRUST-EXPIRY-CURRENTNESS-CERT
 AUTHORITY: Synthetic read-only HR and verified identity binding source contract.
 EPITOME: Proves exact tenant/principal/employee and approved dated HR
          position; no claim of actual employee admission or issued identity link.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_employee_position_currentness_gate.py
 COLLABORATION / OWNERSHIP: Employee position currentness source and HR03.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT adds cross-principal verified employee link collision and malformed date denial tests.
+CHANGELOG: v1.1.0-P0-ISSUER-TRUST-EXPIRY-CURRENTNESS-CERT verifies expired proof, withdrawn issuer trust, trust expiry and missing provenance deny active employee work.
+HISTORICAL CHANGELOG: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT adds cross-principal verified employee link collision and malformed date denial tests.
 HISTORICAL CHANGELOG: v1.0.0-P0-EMPLOYEE-POSITION-CONJUNCTION-UNIT-CERT verifies
            status, ambiguity, tenant, effective dates and missing mapping denial.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -17,7 +18,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from copy import deepcopy
 
 import pytest
@@ -25,7 +26,7 @@ import pytest
 from tools.eos.workforce.service.employee_position_currentness_gate import (
     EmployeePositionCurrentnessDenied, require_effective_employee_position,
     BINDINGS_COLLECTION, ASSIGNMENTS_COLLECTION, STRUCTURE_COLLECTION,
-    EMPLOYEES_COLLECTION,
+    EMPLOYEES_COLLECTION, TRUST_COLLECTION,
 )
 
 NOW = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
@@ -64,6 +65,16 @@ def sources():
             "revision": 1, "effective_from": "2026-12-01",
             "effective_until": None, "verified_by": "independent-checker",
             "verification_reference": "governed-identity-link-1",
+            "evidence_fingerprint": "a" * 128,
+            "proof_expires_at": NOW + timedelta(days=2),
+            "proof_issuer_id": "issuer-a", "trust_key_id": "key-a",
+        }]),
+        TRUST_COLLECTION: Collection([{
+            "tenant_id": "tenant-a", "issuer_id": "issuer-a",
+            "trust_key_id": "key-a", "status": "APPROVED",
+            "approved_by": "independent-trust-governor",
+            "effective_from": NOW - timedelta(days=2),
+            "expires_at": NOW + timedelta(days=3),
         }]),
         EMPLOYEES_COLLECTION: Collection([{
             "tenantId": "tenant-a", "employeeId": "employee-a",
@@ -129,6 +140,25 @@ def test_exact_verified_dated_chain_is_read_only_and_scoped():
 def test_unapproved_future_released_or_unverified_source_denied(collection, field, value):
     db = sources()
     db[collection].records[0][field] = value
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+
+
+def test_expired_signed_proof_or_revoked_issuer_trust_denies():
+    db = sources()
+    db[BINDINGS_COLLECTION].records[0]["proof_expires_at"] = NOW
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[TRUST_COLLECTION].records[0]["status"] = "REVOKED"
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[TRUST_COLLECTION].records[0]["expires_at"] = NOW
+    with pytest.raises(EmployeePositionCurrentnessDenied):
+        proof(db)
+    db = sources()
+    db[BINDINGS_COLLECTION].records[0].pop("proof_issuer_id")
     with pytest.raises(EmployeePositionCurrentnessDenied):
         proof(db)
 
@@ -200,7 +230,7 @@ def test_invalid_inputs_do_not_query_any_records():
 
 
 # ARTIFACT: tests/unit/test_employee_position_currentness_gate.py
-# VERSION: v1.0.1-P0-IDENTITY-COLLISION-DATE-CERT
+# VERSION: v1.1.0-P0-ISSUER-TRUST-EXPIRY-CURRENTNESS-CERT
 # AUTHORITY BOUNDARY: Synthetic source checks, not HR employee admission.
 # TENANT POSTURE: Exact principal, employee and source tenant.
 # FAIL-CLOSED POSTURE: Absent/future/released/ambiguous/unverified deny.
