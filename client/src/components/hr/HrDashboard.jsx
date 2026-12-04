@@ -9,9 +9,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE
+ * VERSION: v2.87.0-INTERVIEW-ACTION-OVERVIEW
  * CERTIFICATION / UPDATE DATE: 2026-12-03
  * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
+ * CHANGELOG: v2.87.0-INTERVIEW-ACTION-OVERVIEW includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
  * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
@@ -5558,8 +5559,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <div className={styles.overviewDecisionLayout}>
                 <section className={styles.overviewSection} aria-labelledby="people-queue-heading" style={{minWidth:0}}>
                   <div className={styles.overviewSectionHead}>
-                    <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Your decision queue</p><h3 id="people-queue-heading">Next actions</h3></div>
-                    <span>Verified source pages only</span>
+                    <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Your source-backed work queue</p><h3 id="people-queue-heading">Next actions</h3></div>
+                    <span>Current authorized source pages · Not complete history</span>
                   </div>
                   {(() => {
                     const items = [
@@ -5575,9 +5576,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           detail: 'Independent reviewer and offer authority', source: 'offers', status: item.status, label: 'Open offer',
                         })) : []),
                       ...(isVerifiedReadState(datasetReadStates.candidates)
-                        ? datasets.candidates.items.filter(item => ['SELECTED', 'REFERENCE_CHECK'].includes(item.stage)).map(item => ({
-                          key: 'candidate:' + item.candidate_id, title: 'Candidate · ' + item.candidate_id,
-                          detail: 'Candidate evidence and offer readiness', source: 'candidates', status: item.stage, label: 'Open candidate',
+                        ? datasets.candidates.items.filter(item => ['INTERVIEW', 'REFERENCE_CHECK', 'SELECTED'].includes(item.stage)).map(item => ({
+                          key: 'candidate:' + item.candidate_id,
+                          title: item.stage === 'INTERVIEW'
+                            ? 'Interview preparation · ' + (item.position_title || item.job_title || 'Candidate')
+                            : 'Candidate · ' + item.candidate_id,
+                          detail: item.stage === 'INTERVIEW'
+                            ? 'Interview-stage candidate. Verify the approved role standard before scheduling; no interview or selection is inferred.'
+                            : 'Review candidate evidence and independently governed selection before preparing an offer.',
+                          source: 'candidates', status: item.stage,
+                          label: item.stage === 'INTERVIEW' ? 'Open interview operations' : 'Open candidate',
+                          destination: item.stage === 'INTERVIEW' ? 'interviews' : 'pipeline',
                         })) : []),
                     ];
                     const visible = peopleQueueFilter === 'all' ? items : items.filter(item => item.source === peopleQueueFilter);
@@ -5586,7 +5595,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     return <React.Fragment>
                       <div role="group" aria-label="Filter authorized People decisions" style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:12}}>
                         {[
-                          {id:'all',label:'All decisions'}, {id:'jobOpenings',label:'Headcount'},
+                          {id:'all',label:'All work'}, {id:'jobOpenings',label:'Headcount'},
                           {id:'offers',label:'Offers'}, {id:'candidates',label:'Hiring'},
                         ].map(filter => <button type="button" key={filter.id} aria-pressed={peopleQueueFilter === filter.id}
                           onClick={() => setPeopleQueueFilter(filter.id)}
@@ -5598,13 +5607,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       </div>
                       {visible.length === 0 ? <div className={styles.queueEmpty} role="status" style={{padding:'20px 22px',borderStyle:'solid',background:'#fff',borderRadius:12}}>
                         <strong style={{display:'block',fontSize:15,color:'#183755',marginBottom:5}}>
-                          {filteredEmpty ? 'No decisions match this filter'
-                            : verifiedWorkSources ? 'Nothing needs review in these pages'
+                          {filteredEmpty ? 'No matching work in this source page'
+                            : verifiedWorkSources ? 'No listed actions in the current pages'
                             : 'Some sources still need verification'}
                         </strong>
                         <p style={{fontSize:12,color:'#4b607a',lineHeight:1.55}}>
-                          {filteredEmpty ? 'The selected queue has no matching work in the loaded source pages. Clear the filter to see other decisions.'
-                            : verifiedWorkSources ? 'There are no decisions requiring attention in the verified pages. Start with headcount or open another People source.'
+                          {filteredEmpty ? 'The selected source page has no matching actions. Clear the filter to inspect other work.'
+                            : verifiedWorkSources ? 'No matching work was returned in the verified pages. Interview standards, scheduled sessions and independent approval queues have separate EOS sources; this result does not prove they are empty.'
                             : 'Some sources are not verified. Open a source to inspect its status before acting.'}
                         </p>
                         {filteredEmpty
@@ -5626,12 +5635,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                             <span className={workStatusClasses(item.status)} style={{display:'inline-block',marginTop:7}}>{item.status.replaceAll('_', ' ')}</span>
                           </div>
                           <div className={styles.peopleQueueActions}>
-                            <button type="button" onClick={() => changeTab(item.source)}>{item.label} <ArrowUpRight size={14} aria-hidden /></button>
+                            <button type="button" onClick={() => {
+                              changeTab(item.source);
+                              if (item.destination === 'interviews') navigate('/people/hiring?workspace=interviews');
+                            }}>{item.label} <ArrowUpRight size={14} aria-hidden /></button>
                           </div>
                         </article>)}
                       </div>}
                       <p style={{fontSize:11,color:'#536781',marginTop:10}}>
-                        Showing verified pages, not full history.
+                        Showing verified work pages, not full history or all interview approval queues.
                         {overviewSources.some(source => isVerifiedReadState(source.state) && source.state.verifiedAt)
                           ? ' Last browser verification: ' + new Date(Math.max(...overviewSources.filter(source => isVerifiedReadState(source.state) && source.state.verifiedAt).map(source => Date.parse(source.state.verifiedAt)).filter(Number.isFinite))).toLocaleString()
                           : ' No completed source verification timestamp.'}
