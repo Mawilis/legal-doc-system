@@ -1,13 +1,14 @@
 """TITLE: WILSY OS Module Work Tenant HTTP and Replica Set Certification
-VERSION: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT
+VERSION: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT
 AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_tenant_module_workspace_real_mongo.py
 COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
 My Work source consumer, and disposable test Mongo when configured.
-CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT wires the canonical immutable completion-audit registry into the disposable real-Mongo service fixture; retains all actor, entitlement, and tenant guards.
+HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
 cross-worker denial checks without introducing role or delegated authority.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic tenants/principals only; no real staff data.
@@ -41,6 +42,10 @@ from tools.eos.saas.entitlement.tenant_product_entitlement_composer import deriv
 from tools.eos.workspaces.domain.tenant_module_work_item import ModuleWorkKind, ModuleWorkPriority
 from tools.eos.workspaces.persistence.tenant_module_work_registry import (
     TenantModuleWorkRegistry, ensure_indexes as ensure_work_indexes,
+)
+from tools.eos.workspaces.persistence.tenant_module_completion_audit_registry import (
+    ModuleCompletionAuditRegistry, COLLECTION as COMPLETION_EVENTS,
+    ensure_indexes as ensure_completion_indexes,
 )
 from tools.eos.api import tenant_module_workspace_router as module_router
 from tools.eos.workspaces.service.tenant_module_workspace_service import (
@@ -118,8 +123,14 @@ def build_service(database, product_id, collection_name, history, current):
         read_concern=ReadConcern("majority"),
     )
     ensure_work_indexes(collection)
+    audit_collection = database.get_collection(
+        COMPLETION_EVENTS, write_concern=WriteConcern(w="majority", j=True),
+        read_concern=ReadConcern("majority"),
+    )
+    ensure_completion_indexes(audit_collection)
     return TenantModuleWorkspaceService(
         TenantModuleWorkRegistry(collection), product_id, history, current,
+        completion_audit=ModuleCompletionAuditRegistry(audit_collection),
     )
 
 
