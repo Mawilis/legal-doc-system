@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.37.0-CUSTOMER-SUCCESS-SOURCE-ENTRY
+ * VERSION: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.37.0-CUSTOMER-SUCCESS-SOURCE-ENTRY routes Customer Success to an independent current-session case service with source-owned commands, preserving standalone CS IAM and clearly unverified customer references and contractual SLAs.
+ * CHANGELOG: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF sends exact-current Customer Success tasks directly to their owning case route with revision and principal validation.
+ * HISTORICAL CHANGELOG: v4.37.0-CUSTOMER-SUCCESS-SOURCE-ENTRY connected the source-owned Customer Success case application to Headquarters with separate IAM.
  * HISTORICAL CHANGELOG: v4.36.0-CURRENT-WORK-AGENDA separated EOS-verified overdue and other dated work with exact source navigation.
  * HISTORICAL CHANGELOG: v4.35.1-GOVERNED-DOCUMENT-ENTRY-RESTORE restored independently governed Mission and Strategy document entry points without losing the action-first Founder desk or source limitations.
  * HISTORICAL CHANGELOG: v4.35.0-OWNER-ACTION-FIRST-HEADQUARTERS presents current-session HR/Projects priority work in a compact action-first Owner desk, preserves source-owned EOS handoff and source-unavailable states, and replaces duplicate promotional strategy with a truthful source-coverage handoff.
@@ -1079,6 +1080,16 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   };
   const openGovernedWork = (item) => {
     if (!item || typeof item.source_key !== 'string') return;
+    if (item.source === 'CUSTOMER_SUCCESS'
+      && item.source_key === 'CUSTOMER_SUCCESS:' + item.work_item_id
+      && /^csc-[a-f0-9]{48}$/.test(item.work_item_id)
+      && item.owner_principal_id === authUser.id
+      && Number.isSafeInteger(item.revision) && item.revision > 0) {
+      navigateSection('customer-success');
+      navigate({ pathname: '/headquarters',
+        search: '?section=customer-success&case=' + encodeURIComponent(item.work_item_id) });
+      return;
+    }
     if (item.source === 'HR' && item.kind === 'APPROVAL'
       && /^apw_[a-f0-9]{40}$/.test(item.approval_request_id || '')
       && item.work_item_id === 'approval:' + item.approval_request_id) {
@@ -2104,7 +2115,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.37.0-CUSTOMER-SUCCESS-SOURCE-ENTRY
+ * VERSION: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
