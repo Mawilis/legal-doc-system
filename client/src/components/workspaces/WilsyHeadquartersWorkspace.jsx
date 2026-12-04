@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.43.0-PERSISTENT-DELEGATION-ENTRY
+ * VERSION: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.43.0-PERSISTENT-DELEGATION-ENTRY makes Operations create/assign/reassign/revoke work discoverable with persisted URL navigation and preserves refreshable HR, diagnostics and directory quick actions.
+ * CHANGELOG: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW uses the separately authorized no-PII EOS workforce overview aggregate for exact-tenant active employee count, keeping directory records in Organisation only.
+ * HISTORICAL CHANGELOG: v4.43.0-PERSISTENT-DELEGATION-ENTRY exposed governed task creation/delegation with persistent navigation.
  * HISTORICAL CHANGELOG: v4.42.0-MULTITENANT-OWNER-WORKDAY-HERO differentiated platform Founder and paying-tenant Owner/team roles.
  * HISTORICAL CHANGELOG: v4.41.0-SOURCE-OWNED-MODULE-NEXT-ACTIONS opened independently admitted department next actions directly from EOS source work.
  * HISTORICAL CHANGELOG: v4.40.0-SOURCE-VERIFIED-WORKFORCE-OVERVIEW added a bounded authenticated workforce read on overview.
@@ -639,14 +640,17 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [workforceSearch, setWorkforceSearch] = useState('');
   const [workforceOffset, setWorkforceOffset] = useState(0);
   const [workforceRefresh, setWorkforceRefresh] = useState(0);
+  const [workforceOverview, setWorkforceOverview] = useState(null);
+  const [workforceOverviewScope, setWorkforceOverviewScope] = useState(null);
+  const [workforceOverviewLoading, setWorkforceOverviewLoading] = useState(false);
+  const [workforceOverviewError, setWorkforceOverviewError] = useState('');
   const workforceRequestScope = JSON.stringify([
     workScope,
     workTenantId,
     authUser.id,
     auth.sessionGeneration,
-    section === 'overview' ? 'EXECUTIVE_SUMMARY' : 'DIRECTORY',
-    section === 'people' ? workforceOffset : 0,
-    section === 'people' && workforceSearch.trim().length >= 2 ? workforceSearch.trim() : '',
+    'DIRECTORY', workforceOffset,
+    workforceSearch.trim().length >= 2 ? workforceSearch.trim() : '',
   ]);
   const [requisitions, setRequisitions] = useState(null);
   const [requisitionsLoading, setRequisitionsLoading] = useState(false);
@@ -749,10 +753,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     };
   }, [workScope, section, showMyWork, myWorkError, myWorkRefresh]);
   useEffect(() => {
-    // The overview needs a lightweight authoritative workforce count; the
-    // full 50-record directory is opened only in Organisation. Both paths
-    // use exact authenticated EOS tenant/identity scope and fail closed.
-    if ((section !== 'people' && section !== 'overview') || showMyWork) return undefined;
+    // Full employee records stay in Organisation; Headquarters reads the
+    // no-PII, independently authorized HR aggregate below.
+    if (section !== 'people' || showMyWork) return undefined;
     if (!workScope || !workTenantId || !authUser.id) {
       setWorkforce(null);
       setWorkforceScope(null);
@@ -768,8 +771,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     setWorkforceLoading(true);
     setWorkforceError('');
     const query = workforceSearch.trim();
-    const limit = section === 'overview' ? 1 : 50;
-    const offset = section === 'overview' ? 0 : workforceOffset;
+    const limit = 50;
+    const offset = workforceOffset;
 
     const validateDirectory = (candidate) => {
       const itemsValid = Array.isArray(candidate?.items) && candidate.items.every((item) => (
@@ -796,7 +799,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
       params: {
         limit,
         offset,
-        ...(section === 'people' && query.length >= 2 ? { q: query } : {}),
+        ...(query.length >= 2 ? { q: query } : {}),
       },
       headers: { 'X-Tenant-ID': requestedTenantId },
       signal: controller.signal,
@@ -836,6 +839,54 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     section, workforceSearch, workforceOffset, workforceRefresh, workScope,
     workTenantId, auth.sessionGeneration, authUser.id, workforceRequestScope, showMyWork,
   ]);
+  useEffect(() => {
+    if (section !== 'overview' || showMyWork) return undefined;
+    if (!workScope || !workTenantId || !authUser.id) {
+      setWorkforceOverview(null);
+      setWorkforceOverviewScope(null);
+      setWorkforceOverviewError('AUTHENTICATION_REQUIRED');
+      setWorkforceOverviewLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    let current = true;
+    setWorkforceOverviewLoading(true);
+    setWorkforceOverviewError('');
+    api.get('/hr/workforce/overview', {
+      headers: { 'X-Tenant-ID': workTenantId },
+      signal: controller.signal,
+      forceNetworkRetry: true,
+    }).then((response) => {
+      const payload = response?.data;
+      if (payload?.schema !== 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1'
+        || payload.tenant_id !== workTenantId
+        || payload.source !== 'AUTHORISED_HR_EMPLOYEE_REGISTRY'
+        || !Number.isFinite(Date.parse(payload.generated_at))
+        || !Number.isSafeInteger(payload.metrics?.active_employees)
+        || payload.metrics.active_employees < 0
+        || !Number.isSafeInteger(payload.metrics?.departments)
+        || payload.metrics.departments < 0
+        || payload.metrics.departments > payload.metrics.active_employees) {
+        throw new Error('WORKFORCE_OVERVIEW_SOURCE_INVALID');
+      }
+      if (current) {
+        setWorkforceOverview(payload);
+        setWorkforceOverviewScope(workScope);
+        setWorkforceOverviewError('');
+      }
+    }).catch((error) => {
+      if (!current || error?.name === 'CanceledError' || error?.name === 'AbortError') return;
+      const status = error?.response?.status ?? error?.status;
+      setWorkforceOverview(null);
+      setWorkforceOverviewScope(workScope);
+      setWorkforceOverviewError(status === 401 ? 'AUTHENTICATION_REQUIRED'
+        : status === 403 ? 'ACCESS_DENIED'
+          : error?.message === 'WORKFORCE_OVERVIEW_SOURCE_INVALID'
+            ? 'SOURCE_RESPONSE_INVALID' : 'SOURCE_UNAVAILABLE');
+    }).finally(() => { if (current) setWorkforceOverviewLoading(false); });
+    return () => { current = false; controller.abort(); };
+  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration]);
+
   useEffect(() => {
     if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
     const requestedScope = workScope;
@@ -1047,8 +1098,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const currentWorkforceError = !workScope
     ? 'AUTHENTICATION_REQUIRED'
     : workforceScopeCurrent ? workforceError : '';
-  const currentWorkforceLoading = (section === 'people' || section === 'overview') && !showMyWork
+  const currentWorkforceLoading = section === 'people' && !showMyWork
     && (workforceLoading || (Boolean(workScope) && !workforceScopeCurrent));
+  const currentWorkforceOverview = workforceOverviewScope === workScope ? workforceOverview : null;
+  const currentWorkforceOverviewLoading = section === 'overview' && !showMyWork
+    && (workforceOverviewLoading || (Boolean(workScope) && workforceOverviewScope !== workScope));
+  const currentWorkforceOverviewError = !workScope ? 'AUTHENTICATION_REQUIRED'
+    : workforceOverviewScope === workScope ? workforceOverviewError : '';
   const currentSnapshot = myWorkSnapshotScope === workScope ? myWorkSnapshot : null;
   // A retained same-scope snapshot may be useful for retry, but must never
   // masquerade as current action authority during an EOS read failure/refresh.
@@ -1324,7 +1380,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </section>
                 <section className="hq-panel hq-glance" aria-labelledby="hq-glance-title">
                   <h2 id="hq-glance-title">Company at a glance</h2>
-                  <div className="hq-glance-row"><Users size={18}/><span>Employees</span><strong>{workforceMetricValue(currentWorkforce, currentWorkforceLoading, currentWorkforceError)}</strong></div>
+                  <div className="hq-glance-row"><Users size={18}/><span>Employees</span><strong>{workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</strong></div>
                   <div className="hq-glance-row"><CheckCircle2 size={18}/><span>Active work</span><strong>{currentSnapshot && !myWorkLoading && !myWorkError ? currentSnapshot.summary.active_count : '—'}</strong></div>
                   <div className="hq-glance-row"><Activity size={18}/><span>EOS kernel API</span><strong>{kernelMetricValue(kennelHealth)}</strong></div>
                   <details className="hq-source-note"><summary>Source coverage</summary><p>Projects: {currentProjectsSummaryState === 'READY' ? 'verified EOS summary' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'access denied' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route not mounted' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS service unavailable' : currentProjectsSummaryState === 'LOADING' ? 'verifying current session' : 'unavailable'}</p><p>Sales, POS and Intelligence operations open their independently authorized EOS sources. No commercial metrics are inferred.</p><p>Kernel response does not establish platform uptime.</p>{currentProjectsSummaryState === 'UNAVAILABLE' && <><p>Projects feed: {currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'request timed out' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'server unavailable' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'invalid EOS summary response' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'route not mounted' : currentProjectsSummaryError === 'PROJECTS_REQUEST_INVALID' ? 'request rejected' : 'read failed'}.</p><button type="button" onClick={retryProjectsSummary} className="hq-text-button" aria-label="Retry Projects source">Retry Projects source <RefreshCw size={12}/></button></>}</details>
@@ -1392,8 +1448,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <div className="hq-operating-column hq-organisation-column" data-hq-column="organisation">
                 <section className="hq-panel hq-organisation" aria-labelledby="hq-organization-title">
                   <div className="hq-panel-heading"><h2 id="hq-organization-title">Organisation overview</h2><button type="button" onClick={() => navigateSection('people')}>View directory <ArrowUpRight size={12}/></button></div>
-                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><small>People</small></div><span className="hq-org-divider"/><div><strong>{departments.length}</strong><small>Listed workspace destinations</small></div></div>
-                  <p className="hq-muted">{workforceMetricDetail(currentWorkforce, currentWorkforceLoading, currentWorkforceError)}</p>
+                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? currentWorkforceOverview.metrics.active_employees.toLocaleString() : '—'}</strong><small>People</small></div><span className="hq-org-divider"/><div><strong>{departments.length}</strong><small>Listed workspace destinations</small></div></div>
+                  <p className="hq-muted">{workforceOverviewMetricDetail(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</p>
                   {operatingCapacity && <div className="hq-org-capacity"><ShieldCheck size={15}/><span>Current capacity · {operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ')}</span></div>}
                 </section>
                   <section className="hq-panel hq-departments" aria-labelledby="hq-departments-title">
@@ -1935,6 +1991,20 @@ function WorkforceStatePanel({ state, onRetry }) {
   return <section role={state === 'AUTHENTICATION_REQUIRED' || state === 'ACCESS_DENIED' ? 'alert' : 'status'} data-workforce-state={state} className="rounded-2xl border border-amber-300/15 bg-[#101a2a] p-5 sm:p-6"><div className="flex items-start gap-3"><CircleAlert size={19} className="mt-0.5 shrink-0 text-amber-200"/><div className="min-w-0"><h2 className="font-semibold text-white">{title}</h2><p className="mt-2 text-sm leading-6 text-slate-300">{detail}</p>{retryAllowed && <button type="button" onClick={onRetry} className="mt-4 min-h-10 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-slate-100 hover:border-amber-200/40">Retry authorized directory read</button>}</div></div></section>;
 }
 
+function workforceOverviewMetricValue(source, loading, error) {
+  if (loading) return 'Verifying';
+  if (Number.isSafeInteger(source?.metrics?.active_employees))
+    return source.metrics.active_employees.toLocaleString();
+  return workforceStateLabel(null, false, error);
+}
+
+function workforceOverviewMetricDetail(source, loading, error) {
+  if (loading) return 'Checking exact-tenant active workforce aggregate';
+  if (Number.isSafeInteger(source?.metrics?.active_employees))
+    return 'Verified active employees · authoritative EOS HR source · no personal records requested';
+  return workforceStateLabel(null, false, error);
+}
+
 function workforceMetricValue(workforce, loading, error) {
   if (loading) return 'Verifying';
   if (Number.isSafeInteger(workforce?.total)) return workforce.total.toLocaleString();
@@ -2201,7 +2271,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.43.0-PERSISTENT-DELEGATION-ENTRY
+ * VERSION: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
