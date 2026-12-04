@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Customer Success Case Transactional Registry
-VERSION: v1.0.0-CUSTOMER-CASE-MONGO-CUSTODY
+VERSION: v1.0.1-CUSTOMER-CASE-SEMANTIC-IDEMPOTENCY
 AUTHORITY: Customer Success source-owned MongoDB custody; caller EOS IAM and transaction.
 EPITOME: Exact-tenant, indexed, majority/journaled case persistence, CAS and immutable events.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/customer_success/persistence/customer_case_registry.py
 COLLABORATION / OWNERSHIP: Case domain, future authorized HTTP source and unified My Work projection.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-CUSTOMER-CASE-MONGO-CUSTODY creates fail-closed indexed transactional case and event registry.
+CHANGELOG: v1.0.1-CUSTOMER-CASE-SEMANTIC-IDEMPOTENCY fingerprints only authenticated semantic create inputs so new generated case IDs and creation timestamps cannot manufacture replay conflicts.
+HISTORICAL CHANGELOG: v1.0.0-CUSTOMER-CASE-MONGO-CUSTODY introduced indexed transaction-owned creation, case CAS and immutable event receipts.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No customer PII or rationale in audit event; opaque identifiers.
 TENANT BOUNDARY: Every persistence query includes exact tenant and case/owner identity.
@@ -101,8 +102,14 @@ def _hydrate_case(row: Mapping[str, Any]) -> CustomerCase:
 
 def _canonical_create_fingerprint(case: CustomerCase, key: str) -> str:
     """Bind exact creation data and key; do not include Mongo-generated metadata."""
+    # Case identity and server-created timestamps are generated only once.
+    # A genuine retry with the same authenticated command must replay the
+    # originally stored case, not be rejected because now()/random ID differs.
     value = _case_document(case)
-    payload = {k: v.isoformat() if isinstance(v, datetime) else v for k, v in value.items()}
+    semantic_keys = ("schema", "tenant_id", "customer_ref", "owner_principal_id",
+                     "status", "priority", "response_due_at", "resolution_due_at")
+    payload = {k: v.isoformat() if isinstance(v, datetime) else v
+               for k, v in value.items() if k in semantic_keys}
     payload["idempotency_key"] = key
     return sha3_512(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
@@ -296,7 +303,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/customer_success/persistence/customer_case_registry.py
-# VERSION: v1.0.0-CUSTOMER-CASE-MONGO-CUSTODY
+# VERSION: v1.0.1-CUSTOMER-CASE-SEMANTIC-IDEMPOTENCY
 # AUTHORITY BOUNDARY: Registry never authorizes HTTP, actor, or assignee.
 # TENANT POSTURE: Exact tenant CAS and indexed principal queue.
 # FAIL-CLOSED POSTURE: Transaction required, mismatched revision or event denied.
