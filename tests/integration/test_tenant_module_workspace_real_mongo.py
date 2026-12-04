@@ -306,7 +306,7 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
         assert denied.status_code == 403
 
 # ARTIFACT: tests/integration/test_tenant_module_workspace_real_mongo.py
-# VERSION: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT
+# VERSION: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT
 # AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
 # TENANT POSTURE: Same tenant is insufficient without original creator scope.
 # FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
