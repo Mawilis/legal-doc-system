@@ -358,8 +358,8 @@ export default function HrInterviewPlanWorkbench({
         line-height:1.45 !important;opacity:1 !important;
       }
       .wilsyInterviewStandards .wilsyStandardHandoff .wilsyHandoffPending {
-        color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;
-        background:#ede9fe !important;
+        color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;
+        background:#ffedd5 !important;
       }
     `}</style>
     <div style={{display:'flex',alignItems:'end',gap:12,flexWrap:'wrap'}}>
