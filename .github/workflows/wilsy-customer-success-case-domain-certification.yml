@@ -1,11 +1,12 @@
 # TITLE: WILSY OS Customer Success Source Case Lifecycle Certification
-# VERSION: v1.3.0-CUSTOMER-CASE-INDEPENDENT-IAM-CI
+# VERSION: v1.4.0-CUSTOMER-CASE-HTTP-MOUNT-CI
 # AUTHORITY: Exact-head domain certification, not live Customer Success IAM.
 # EPITOME: Reject invalid tenant, CAS, lifecycle, SLA and event evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-customer-success-case-domain-certification.yml
 # COLLABORATION / OWNERSHIP: Customer Success domain case and synthetic tests.
 # CERTIFICATION / UPDATE DATE: 2026-12-04
-# CHANGELOG: v1.3.0-CUSTOMER-CASE-INDEPENDENT-IAM-CI adds 10 independent CRM-versus-CS permission/eligibility cases and requires 35 no-skip cases with source, BSON and IAM readbacks.
+# CHANGELOG: v1.4.0-CUSTOMER-CASE-HTTP-MOUNT-CI adds three canonical transport/mount guards; requires at least 38 unskipped Customer Success domain, Mongo, My Work, IAM and HTTP mount checks.
+# HISTORICAL CHANGELOG: v1.3.0-CUSTOMER-CASE-INDEPENDENT-IAM-CI added 10 independent CRM-versus-CS policy cases.
 # HISTORICAL CHANGELOG: v1.2.2-CUSTOMER-CASE-BSON-UTC-CERT included exact BSON UTC regression and 25 source/custody cases.
 # HISTORICAL CHANGELOG: v1.2.1-CUSTOMER-CASE-COUNT-CERT reconciled the collected test threshold before BSON-specific coverage.
 # HISTORICAL CHANGELOG: v1.2.0-CUSTOMER-CASE-MY-WORK-CI added first exact-owner My Work source checks.
@@ -30,6 +31,10 @@ on:
       - 'tools/eos/workspaces/service/unified_my_work_projection.py'
       - 'tests/unit/test_customer_success_my_work_projection.py'
       - 'tests/unit/test_customer_success_iam_policy.py'
+      - 'tests/unit/test_customer_success_case_http_mount.py'
+      - 'tools/eos/api/customer_success_case_router.py'
+      - 'tools/eos/api/server.py'
+      - 'tools/eos/api/unified_my_work_router.py'
       - 'tools/eos/auth/roles.py'
       - 'tools/eos/auth/permission_namespace.py'
       - 'tools/eos/auth/tenant_authority_policy.py'
@@ -61,11 +66,11 @@ jobs:
       - name: Install deterministic test runner
         run: python -m pip install pytest==9.1.1 'pymongo>=4.10,<5'
       - name: Compile exact source and test
-        run: python -m py_compile tools/eos/customer_success/domain/customer_case.py tests/unit/test_customer_success_case_domain.py tools/eos/customer_success/persistence/customer_case_registry.py tests/unit/test_customer_success_case_registry.py tools/eos/workspaces/service/unified_my_work_projection.py tests/unit/test_customer_success_my_work_projection.py tests/unit/test_customer_success_iam_policy.py
+        run: python -m py_compile tools/eos/customer_success/domain/customer_case.py tests/unit/test_customer_success_case_domain.py tools/eos/customer_success/persistence/customer_case_registry.py tests/unit/test_customer_success_case_registry.py tools/eos/workspaces/service/unified_my_work_projection.py tests/unit/test_customer_success_my_work_projection.py tests/unit/test_customer_success_iam_policy.py tests/unit/test_customer_success_case_http_mount.py
       - name: Exercise source case state, CAS, SLA and audit
         run: |
           mkdir -p test-results
-          python -m pytest -q -rs --junitxml=test-results/customer-case.xml tests/unit/test_customer_success_case_domain.py tests/unit/test_customer_success_case_registry.py tests/unit/test_customer_success_my_work_projection.py tests/unit/test_customer_success_iam_policy.py
+          python -m pytest -q -rs --junitxml=test-results/customer-case.xml tests/unit/test_customer_success_case_domain.py tests/unit/test_customer_success_case_registry.py tests/unit/test_customer_success_my_work_projection.py tests/unit/test_customer_success_iam_policy.py tests/unit/test_customer_success_case_http_mount.py
       - name: Deny incomplete test execution
         run: |
           python - <<'PY'
@@ -74,7 +79,7 @@ jobs:
           count = sum(int(s.get("tests", 0)) for s in suites)
           skipped = sum(int(s.get("skipped", 0)) for s in suites)
           failures = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
-          if count < 35 or skipped or failures:
+          if count < 38 or skipped or failures:
               raise SystemExit(f"CUSTOMER_CASE_DOMAIN_UNCERTIFIED tests={count} skipped={skipped} failed={failures}")
           print(f"CUSTOMER_CASE_DOMAIN_PASSED tests={count}")
           PY
@@ -87,9 +92,9 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-customer-success-case-domain-certification.yml
-# VERSION: v1.3.0-CUSTOMER-CASE-INDEPENDENT-IAM-CI
+# VERSION: v1.4.0-CUSTOMER-CASE-HTTP-MOUNT-CI
 # AUTHORITY BOUNDARY: Exact-head domain-only test, not deployed source acceptance.
 # TENANT POSTURE: Synthetic isolated tenant.
-# FAIL-CLOSED POSTURE: Compile and at least 35 unskipped domain, custody, My Work and IAM cases.
+# FAIL-CLOSED POSTURE: Compile and at least 38 unskipped domain, custody, My Work, IAM and transport cases.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
