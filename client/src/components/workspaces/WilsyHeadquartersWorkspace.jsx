@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY
- * CHANGELOG: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY surfaces authenticated HR and Projects execution before CRM backlog in the Headquarters preview, preserving all work/filters/actions, and labels workspace count as navigation inventory rather than verified organizational structure.
+ * VERSION: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING
+ * CHANGELOG: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING connects the Engineering entry to the existing authenticated Projects delivery workspace while expressly withholding release, CI and incident certification.
+ * HISTORICAL CHANGELOG: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY surfaces authenticated HR and Projects execution before CRM backlog in the Headquarters preview, preserving all work/filters/actions, and labels workspace count as navigation inventory rather than verified organizational structure.
  * HISTORICAL CHANGELOG: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS gives the verified workforce report a distinct navigation label, avoiding duplicate ambiguous Open My Work controls without changing commands.
  * HISTORICAL CHANGELOG: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE prevents last-known My Work data from remaining actionable or implying current deadline proof while EOS is loading or denied/unavailable.
  * HISTORICAL CHANGELOG: v4.30.1-ALL-ADMITTED-SOURCE-METRICS reports every independently admitted My Work source and exact EOS-validated source/overdue summary counts, without a hard-coded module shortlist.
@@ -49,7 +50,7 @@
  *          tenant-scoped workforce truth, and operational destinations.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
- * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
  * CHANGELOG: v4.18.1-STRATEGY-RETURN-URL-PRIORITY mounts the Strategy return from exact URL provenance independently of asynchronous workspace section loading; no authority changes.
  * CHANGELOG: v4.18.0-STRATEGY-RETURN-ROUTE retains exact Strategy origin for handoffs and returns directly to the existing governed M04 workspace without a new project workflow or IAM grant.
  * CHANGELOG: v4.17.0-ASSIGNED-WORK-URL-FOCUS preserves independently authorized assigned-task navigation from the Dock.
@@ -258,10 +259,10 @@ const businessModels = [
   'Clinics', 'Spare-parts businesses', 'Mechanics & workshops',
   'Vehicle dealerships', 'Agriculture', 'General trading',
 ];
-const linkedSections = new Set(['hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence', 'crm']);
+const linkedSections = new Set(['engineering', 'hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence', 'crm']);
 const navigationGroups = [
   { id: 'departments', label: 'Departments', icon: Building2, items: [
-    { id: 'engineering', label: 'Engineering', icon: Code2 },
+    { id: 'engineering', label: 'Engineering delivery (Projects)', icon: Code2 },
   ] },
   { id: 'products', label: 'Products & R&D', icon: Globe2, items: [
     { id: 'products', label: 'Products & Business Portfolio', icon: Globe2 },
@@ -1304,13 +1305,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <div className="hq-panel-heading"><h2 id="hq-departments-title">Operating workspaces</h2></div>
                     <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
                       const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
-                      const connected = ['operations', 'sales', 'pos', 'intelligence'].includes(id);
-                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{connected ? 'Open governed work' : 'Source not integrated'}</small></>;
+                      const connected = ['engineering', 'operations', 'sales', 'pos', 'intelligence'].includes(id);
+                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{id === 'engineering' ? 'Projects delivery only' : connected ? 'Open governed work' : 'Source not integrated'}</small></>;
                       return connected
                         ? <button key={id} type="button" onClick={() => navigateSection(id)} title={'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
                         : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
                     })}</div>
-                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Sales, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
+                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens governed Projects delivery only; CI, incidents and deployments are not yet connected. Sales, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
                   </section>
                   <section className="hq-strategy" aria-label="Company strategy">
                     <span className="hq-strategy-icon"><img src={WILSY_PLATFORM_LOGO_SRC} alt="" aria-hidden="true"/></span>
@@ -1453,8 +1454,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
               }}
               onRefresh={() => setRequisitionsRefresh((value) => value + 1)}
             />
-          ) : section === 'projects' ? (
+          ) : ['projects', 'engineering'].includes(section) ? (
             <>
+              {section === 'engineering' && <section role="status" className="mb-3 rounded-lg border border-blue-300 bg-blue-50 px-4 py-3 text-sm text-blue-950" data-source-state="PARTIAL">
+                <strong>Engineering delivery · governed Projects source</strong>
+                <p className="mt-1">Project tasks, ownership and dependencies are enforced by the existing Projects EOS workspace. Repository CI, deployment approvals, incidents and release evidence require separate verified integrations and are not certified here.</p>
+              </section>}
               <ProjectsWorkspace key={workScope || 'no-authenticated-scope'} tenantId={workTenantId} principalId={authUser.id} sessionScope={workScope || ''} selectedCapacity={operatingCapacity} onReturnToPeople={() => navigate('/headquarters?section=hr-workspace')} focusProjectId={projectDeliveryFocus} focusTaskId={projectTaskFocus} focusAssignedProjectId={attentionProjectFocus}
                 strategyOrigin={new URLSearchParams(location.search).get('returnTo') === 'STRATEGY'}
                 onReturnToAttention={location.state?.attentionReturn
@@ -2007,7 +2012,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY
+ * VERSION: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
