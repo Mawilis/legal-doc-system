@@ -14,7 +14,7 @@
  * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
  * CHANGELOG: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
  * CHANGELOG: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
- * CHANGELOG: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
+ * CHANGELOG: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
  * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
@@ -5592,7 +5592,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           detail: 'Independent reviewer and offer authority', source: 'offers', status: item.status, label: 'Open offer',
                         })) : []),
                       ...(isVerifiedReadState(datasetReadStates.candidates)
-                        ? datasets.candidates.items.filter(item => ['INTERVIEW', 'REFERENCE_CHECK', 'SELECTED'].includes(item.stage)).map(item => ({
+                        ? datasets.candidates.items.filter(item => (item.stage==='INTERVIEW' ? currentCapacity==='tenant_hr_manager' : ['REFERENCE_CHECK','SELECTED'].includes(item.stage))).map(item => ({
                           key: 'candidate:' + item.candidate_id,
                           title: item.stage === 'INTERVIEW'
                             ? 'Interview preparation · ' + (isVerifiedReadState(datasetReadStates.jobOpenings)
