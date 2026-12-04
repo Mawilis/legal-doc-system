@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authorization Composition Certification.
-VERSION: v1.40.0-P0-CRM-REASSIGN-PROJECT-COLLECTION-CERT
+VERSION: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
 capacity and billing-intelligence evidence reads, remain conjunctive with
@@ -14,7 +14,8 @@ permissions are restricted to the exact WILSY company tenant before authority re
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.40.0-P0-CRM-REASSIGN-PROJECT-COLLECTION-CERT certifies CRM work reassignment only under matching permission, eligible current tenant role and separately ACTIVE TENANT_OWNER/ENTERPRISE_ADMIN static assignment. Crossed operation, missing role, inactive membership, and specialist business roles deny.
+CHANGELOG: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION certifies canonical runtime VERSION equality after independently governed module delegation/assignment permissions, without removing any IAM or denial assertions.
+HISTORICAL CHANGELOG: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION certifies CRM work reassignment only under matching permission, eligible current tenant role and separately ACTIVE TENANT_OWNER/ENTERPRISE_ADMIN static assignment. Crossed operation, missing role, inactive membership, and specialist business roles deny.
 HISTORICAL CHANGELOG: v1.38.0-HR19-TENANT-AUTH-PROVENANCE-CERT certifies current exact HR19 independently gated selection binding provenance without changing authorization, maker-checker or cross-tenant denial assertions.
 HISTORICAL CHANGELOG: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS certifies exact current CIPC operation bindings plus canonical Founder headcount and separate reviewer eligibility without altering runtime authorization.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT asserts exact canonical Owner organization read/decide eligibility while denying creation and unrelated operations without issuing IAM grants.
@@ -1738,7 +1739,7 @@ def test_l8_6a_queue_read_binding_is_exact_and_sheriff_only() -> None:
 def test_m14_evidence_bindings_are_exact_and_unique() -> None:
     """Both evidence operations resolve only through their immutable exact pairs."""
 
-    assert ta.VERSION == "v1.72.0-P0-CRM-GOVERNED-REASSIGNMENT-IAM-BINDING"
+    assert ta.VERSION == "v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS"
     assert ta._BINDINGS["wilsy_ai_usage_capacity_read"] == (
         "wilsy_ai:usage_capacity:read"
     )
@@ -1752,7 +1753,7 @@ def test_m14_evidence_bindings_are_exact_and_unique() -> None:
 def test_wilsy_ai_legal_tool_binding_is_exact_tenant_and_fail_closed() -> None:
     """Gateway reads require canonical own-tenant IAM and never create authority."""
 
-    assert ta.VERSION == "v1.72.0-P0-CRM-GOVERNED-REASSIGNMENT-IAM-BINDING"
+    assert ta.VERSION == "v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS"
     assert ta._BINDINGS["wilsy_ai_legal_tool_read"] == "wilsy_ai:legal_tool:read"
     assert list(ta._BINDINGS).count("wilsy_ai_legal_tool_read") == 1
 
@@ -3368,7 +3369,7 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
 
 
 # ARTIFACT: tests/unit/test_tenant_authorization.py
-# VERSION: v1.40.0-P0-CRM-REASSIGN-PROJECT-COLLECTION-CERT
+# VERSION: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION
 # AUTHORITY BOUNDARY: certifies exact composition, operation policy and static role conjunctions only; fixtures create no assignment
 # TENANT POSTURE: platform-employer decisions are restricted to the canonical WILSY company tenant and require active membership, eligible business role and active assigned authorization role
 # FAIL-CLOSED POSTURE: crossed pairs deny; offer acceptance remains unbound; admission has no command or route
