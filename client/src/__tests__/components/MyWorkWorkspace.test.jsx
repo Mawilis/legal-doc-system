@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK
+ * VERSION: v1.29.0-WORKER-READY-WORK-ENTRY-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK identifies the specific EOS source verification text inside its status landmark instead of falsely assuming only one page status node.
+ * CHANGELOG: v1.29.0-WORKER-READY-WORK-ENTRY-CERT proves every-worker next ready source entry and fail-closed handling of dependency-blocked Projects tasks without command side effects.
+ * HISTORICAL CHANGELOG: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK removed ambiguous status landmark lookup.
  * HISTORICAL CHANGELOG: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT certified source verification, safe return and deny-by-default work display.
  * HISTORICAL CHANGELOG: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS asserted pending-action lifecycle without generic HR completion authority.
  * HISTORICAL CHANGELOG: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT checks Owner focus displays source-verified Projects ahead of stale CRM backlog, retains all rows and manual due ordering, preserves CRM direct filter and emits no mutation.
@@ -313,6 +314,38 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.getByRole('main')).toHaveClass('bg-[#f5f7fc]');
     fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
     expect(screen.getByTestId('current-work-route')).toHaveTextContent('/headquarters');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('starts a worker from an admitted next source action without inventing completion', async () => {
+    renderWorkspace();
+    const next = await screen.findByRole('region', { name: 'Next available work' });
+    expect(next).toHaveTextContent('Prepare daily operations report');
+    fireEvent.click(within(next).getByRole('button', { name: 'Open next source action' }));
+    expect(await screen.findByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('does not offer dependency-blocked Projects work as immediately available', async () => {
+    const projectId = 'prj-' + 'a'.repeat(48);
+    const taskId = 'ptk-' + 'b'.repeat(48);
+    const blocked = {
+      source: 'PROJECTS', source_key: 'PROJECTS:' + taskId, work_item_id: taskId,
+      project_id: projectId, owner_principal_id: 'principal-a', title: 'Await project prerequisite',
+      description: 'One governed predecessor is incomplete', kind: 'TASK',
+      status: 'BLOCKED', priority: 'HIGH', is_overdue: false,
+      due_at: null, due_date: '2026-11-27', action_authority: 'SOURCE_SERVICE_ONLY',
+      completion_route: null, dependency_total: 1, dependency_remaining: 1,
+      dependency_readiness: 'WAITING',
+    };
+    api.get.mockResolvedValue({ data: {
+      ...payload, items: [blocked], sources_included: ['PROJECTS'],
+      summary: { active_count: 1, overdue_count: 0, source_counts: { PROJECTS: 1 } },
+    } });
+    renderAuthorizedWorkspace();
+    expect(await screen.findByText('Await project prerequisite')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Next available work' })).toBeNull();
+    expect(screen.getByText('Waiting on 1 predecessor')).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -1118,7 +1151,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK
+ * VERSION: v1.29.0-WORKER-READY-WORK-ENTRY-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
