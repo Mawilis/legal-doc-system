@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT
+ * VERSION: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT certifies Headquarters Finance shows only independently admitted HR Finance actions without inventing accounting, settlement or revenue truth.
+ * CHANGELOG: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS validates the action-first Founder heading, unique accessible My Work CTA, eight source-routed destinations and truthful Engineering Projects limitations.
+ * HISTORICAL CHANGELOG: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT tested the earlier four-destination Headquarters source model.
  * HISTORICAL CHANGELOG: v1.43.0-P0-TENANT-SECURITY-INCIDENT-ENTRY-CERT verifies the tenant-owned security incident view reads exact-tenant EOS receipts and never exposes or executes SYSTEM responder commands.
  * HISTORICAL CHANGELOG: v1.42.0-P0-ENGINEERING-PROJECT-DELIVERY-CERT checks Engineering opens the existing EOS-governed Projects delivery application, explicitly marks CI and incident integrations pending and performs no mutation.
  * HISTORICAL CHANGELOG: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY asserts authenticated Founder agreement work outranks old CRM backlog in the Headquarters summary while counts, CRM records and EOS-owned actions remain unchanged.
@@ -492,8 +493,9 @@ describe('WILSY Headquarters authenticated shell', () => {
 
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Open My Work' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Customer Success cases' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Organisation directory' })).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Open My Work' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open My Work' }));
@@ -541,7 +543,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getAllByRole('button', { name: 'Return to Headquarters' })).toHaveLength(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
-    expect(await screen.findByRole('heading', { name: 'WILSY Headquarters' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Your next decision' })).toBeTruthy();
     expect(layout).not.toHaveClass('hq-layout--people-owned');
   });
 
@@ -600,7 +602,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('presents the company operating environment and the verified Projects summary', async () => {
     renderHeadquarters();
-    expect(screen.getByRole('heading', { name: 'WILSY Headquarters' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Your next decision' })).toBeTruthy();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     expect(within(navigation).getByRole('button', { name: /My Work/ })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toHaveAttribute('data-source-state', 'READY');
@@ -776,17 +778,18 @@ describe('WILSY Headquarters authenticated shell', () => {
     } finally { api.get.mockImplementation(originalGet); }
   });
 
-  it('exposes four source-owned operating destinations and keeps four unsupported departments disabled', () => {
+  it('exposes eight separately guarded operating destinations without fabricating financial metrics', () => {
     renderHeadquarters();
     expect(screen.getByRole('heading', { name: 'Company performance' })).toBeTruthy();
     expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Workforce execution' })).toBeTruthy();
     expect(screen.getByText(/Company revenue and customer analytics remain unavailable/)).toBeTruthy();
-    expect(document.querySelectorAll('.hq-department-pending[aria-disabled="true"]')).toHaveLength(4);
-    for (const label of ['Operations', 'Sales', 'Point of sale', 'Intelligence']) {
-      expect(screen.getByRole('button', { name: new RegExp(label + '.*Open governed work', 'i') })).toBeTruthy();
+    expect(document.querySelectorAll('.hq-department-pending[aria-disabled="true"]')).toHaveLength(0);
+    const operatingDestinations = within(document.querySelector('.hq-department-grid'));
+    for (const label of ['Engineering', 'Finance', 'Sales', 'Customer Success', 'Operations', 'Point of sale', 'Intelligence', 'Security']) {
+      expect(operatingDestinations.getByRole('button', { name: new RegExp(label, 'i') })).toBeTruthy();
     }
-    expect(screen.queryByRole('button', { name: /Engineering.*Open governed work/ })).toBeNull();
+    expect(screen.getByText(/Engineering opens governed Projects delivery only/)).toBeTruthy();
     expect(document.querySelector('.hq-overview').textContent).toContain('Work calendar');
     const style = document.querySelector('.wilsyHqShell style').textContent;
     expect(style).toContain('grid-template-columns:repeat(12,minmax(0,1fr))');
@@ -1001,13 +1004,13 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByText(/does not imply that a listed business is already a customer/)).toBeTruthy();
   });
 
-  it('does not represent unconnected department services as operational', () => {
+  it('routes Engineering to governed Projects without claiming release certification', () => {
     renderHeadquarters();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     fireEvent.click(within(navigation).getByRole('button', { name: /Departments/ }));
     fireEvent.click(within(navigation).getByRole('button', { name: /Engineering/ }));
-    expect(screen.getByText('Engineering source is not yet connected')).toBeTruthy();
-    expect(screen.getByText('Source integration not yet certified')).toBeTruthy();
+    expect(screen.getByText('Engineering delivery · governed Projects source')).toBeTruthy();
+    expect(screen.getByText(/Repository CI, deployment approvals, incidents and release evidence require separate verified integrations/)).toBeTruthy();
   });
 
   it('renders an exact-tenant EOS headcount requisition page', async () => {
@@ -1244,7 +1247,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT
+ * VERSION: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
