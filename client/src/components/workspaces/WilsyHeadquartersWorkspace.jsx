@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK
+ * VERSION: v4.44.2-DARK-SURFACE-CONTRAST
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK admits already actor-scoped legacy Operations and Intelligence tasks lacking owner fields for verified department action links; all other sources require exact owner matching.
+ * CHANGELOG: v4.44.2-DARK-SURFACE-CONTRAST preserves readable dark-surface headings, emphasized operational counts and tabular KPI digits under the global light-canvas typography override without changing source authority.
+ * HISTORICAL CHANGELOG: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK admits already actor-scoped legacy Operations and Intelligence tasks lacking owner fields for verified department action links; all other sources require exact owner matching.
  * HISTORICAL CHANGELOG: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW isolated authorized no-PII workforce aggregate from the full employee directory.
  * HISTORICAL CHANGELOG: v4.43.0-PERSISTENT-DELEGATION-ENTRY exposed governed task creation/delegation with persistent navigation.
  * HISTORICAL CHANGELOG: v4.42.0-MULTITENANT-OWNER-WORKDAY-HERO differentiated platform Founder and paying-tenant Owner/team roles.
@@ -336,8 +337,12 @@ const HEADQUARTERS_STYLES = `
 .wilsyHqShell .hq-overview :is(small,label){color:#61708f!important;letter-spacing:normal!important;text-transform:none!important}
 .wilsyHqShell .hq-overview :is(input,textarea){color:var(--hq-ink)!important;letter-spacing:normal!important;text-transform:none!important}
 .wilsyHqShell .hq-kpi small{color:var(--hq-ink)!important}.wilsyHqShell .hq-kpi strong{text-transform:none!important;letter-spacing:normal!important}
-.wilsyHqShell .hq-hero h1,.wilsyHqShell .hq-work-heading h2,.wilsyHqShell .hq-strategy h2{color:white!important}
-.wilsyHqShell .hq-hero h2{color:#ffcf65!important}
+/* Contrast is determined by the containing surface, not typography alone.
+   Keep text and verified KPI values legible against every dark Headquarters
+   execution panel, including in global night-chrome and forced dark themes. */
+.wilsyHqShell .hq-overview :is(.hq-hero,.hq-work-heading,.hq-strategy) :is(h1,h2,h3,strong){color:#fff!important;text-shadow:none!important}
+.wilsyHqShell .hq-overview .hq-hero h2{color:#ffcf65!important}
+.wilsyHqShell .hq-overview .hq-hero .hq-command-summary strong{color:#fff!important;font-size:clamp(18px,1.5vw,24px);font-variant-numeric:tabular-nums;line-height:1.25!important}
 .wilsyHqShell .hq-illustration-label{color:#e6edff!important;letter-spacing:.05em!important}
 body:has(.wilsyHqShell)::after{display:none}
 @media(max-width:767px){.wilsyHqShell .hq-record-active .hq-hero,.wilsyHqShell .hq-record-active .hq-kpis{display:none}}
@@ -2274,7 +2279,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK
+ * VERSION: v4.44.2-DARK-SURFACE-CONTRAST
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
