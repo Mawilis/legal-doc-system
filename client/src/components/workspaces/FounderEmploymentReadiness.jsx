@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS
+ * VERSION: v1.21.2-STAFFING-INTERVIEW-SEPARATION
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
+ * CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
+ * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
  * HISTORICAL CHANGELOG: v1.21.0-VERIFIED-AGREEMENT-DEEP-LINK-FOCUS introduced one-time focus on the verified Founder instruction.
  * HISTORICAL CHANGELOG: v1.20.0-EXACT-DOCUMENT-EXECUTION-PREFLIGHT introduced document preflight and independent legal/funding/identity signing gates.
  * HISTORICAL CHANGELOG: v1.19.0-GOVERNED-LEGAL-TEMPLATE-STATUS distinguishes independently approved Legal template from signing and employee acceptance in the exact Founder dossier readback.\n * HISTORICAL CHANGELOG: v1.18.0-ATTESTED-FUNDING-STATUS-IN-HEADQUARTERS displays source-audited budget/FTE reserve status separately from legal signatures, without disguising review as committed funds.\n * HISTORICAL CHANGELOG: v1.17.1-FINANCE-REVIEW-NOT-RESERVED-STATUS distinguishes recorded Finance compensation review from actual reservation and approved/executed agreement in the shared Founder case.\n * HISTORICAL CHANGELOG: v1.17.0-AGREEMENT-DOSSIER-CASE-READBACK connects the exact Founder FEI to independently sourced agreement dossier status, preserving blocked execution and rejecting stale or foreign claims.\n * HISTORICAL CHANGELOG: v1.16.0-FOUNDER-SOURCE-FOCUS-PARITY restores exact FEI and revision My Work focus in Headquarters, opens only the matching source-bound task, and reports stale revision without treating it as executable.\n * HISTORICAL CHANGELOG: v1.15.0-EOS-AGREEMENT-READINESS-READBACK adds an authenticated exact FEI/revision agreement-readiness command, validates EOS audit and prerequisite semantics, and keeps legal/signature/completion blocked without independent evidence.\n * HISTORICAL CHANGELOG: v1.14.0-FOUNDER-AGREEMENT-EXECUTION-BOUNDARY surfaces the authoritative HR17 instruction as an unfinished work item, adds a clear grounded agreement-execution boundary and authorized HR source handoff, and keeps audit data secondary without inventing signing, acceptance or admission.\n * HISTORICAL CHANGELOG: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY reconciles the Corporate Director source-check row against persisted Founder declaration and displays completed internal governance in green without claiming external CIPC verification.\n * HISTORICAL CHANGELOG: v1.13.2-FOUNDER-NEXT-ACTION-STATUS removes stale independent HR Director blocker and shows Founder declaration completion from exact source evidence.\n * HISTORICAL CHANGELOG: v1.13.1-FOUNDER-DECLARATION-TDZ-REPAIR derives the current held disclosure and Founder declaration before evaluating nextAction, eliminating the render-time temporal-dead-zone ReferenceError.\n * HISTORICAL CHANGELOG: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE creates source-backed sole Founder declaration under Owner IAM, with explicit acknowledgement, retained idempotency and readback, without implying independent CIPC verification.
@@ -1427,10 +1428,11 @@ export default function FounderEmploymentReadiness({
       </p>}
       <div className="founderEmployment__instructionSummary">
         <div className="founderEmployment__instructionSummaryText">
-          <h3>Senior Architect employment agreement</h3>
+          <h3>Senior Architect · Founder employment preparation</h3>
+          <span className="founderEmployment__instructionHelp">Separate staffing-origin instruction. No interview-plan approval, completed interview, candidate selection or signed contract is verified by this record.</span>
           <span className="founderEmployment__instructionHelp">
             {existingInstruction
-              ?existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Instruction recorded · Agreement outstanding':'Instruction recorded · Agreement outstanding'
+              ?existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Preparation recorded · Agreement not executed':'Preparation recorded · Agreement not executed'
               :instructionSubmit.status==='PENDING'?'Processing your agreement instruction…'
               :instructionSubmit.status==='FAILED'?'Action requires attention'
               :currentInstructions.status==='PENDING'?'Checking EOS records…'
@@ -1442,7 +1444,7 @@ export default function FounderEmploymentReadiness({
             aria-expanded={instructionExpanded} aria-controls="founderEmploymentInstructionDetails"
             onClick={()=>setInstructionExpanded(open=>!open)}
             disabled={instructionSubmit.status==='PENDING'}>
-            {instructionExpanded?'Close agreement task':existingInstruction?'Continue agreement task':'Prepare agreement'}
+            {instructionExpanded?'Close preparation':existingInstruction?'Review preparation':'Request preparation'}
           </button>
           {instructionExpanded&&<button type="button" className="founderEmployment__button"
             onClick={refreshInstructions}>Refresh</button>}
@@ -1776,7 +1778,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS
+// VERSION: v1.21.2-STAFFING-INTERVIEW-SEPARATION
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
