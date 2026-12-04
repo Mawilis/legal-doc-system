@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Source-Owned Daily Work Emission Certification
-VERSION: v1.3.1-P0-MONGO-UTC-REPLAY-CERT
+VERSION: v1.3.2-P0-EMITTER-CERT-SEAL-ALIGNMENT
 AUTHORITY: Synthetic CRM Lead domain and existing source work service.
 EPITOME: Exact owner and tenant, domain-event provenance, once-only replay,
          persisted work and source completion coordinates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM Lead registry and commercial work service.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.1-P0-MONGO-UTC-REPLAY-CERT verifies canonical UTC BSON-naive timestamp replay preserves one task and source evidence.
+CHANGELOG: v1.3.2-P0-EMITTER-CERT-SEAL-ALIGNMENT aligns the terminal sovereign seal with current adversarial replay tests without removing or changing coverage.
+HISTORICAL CHANGELOG: v1.3.1-P0-MONGO-UTC-REPLAY-CERT verifies canonical UTC BSON-naive timestamp replay preserves one task and source evidence.
 HISTORICAL CHANGELOG: v1.3.0-P0-SALES-REPLAY-PROVENANCE-NEGATIVE-CERT covers five altered persisted emission source fields and insists no duplicate task is created.
 HISTORICAL CHANGELOG: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT denies status-only completion without source event, verifies exact actor/time/before-after and SHA3-512; tampering fails closed.
 HISTORICAL CHANGELOG: v1.1.0-P0-SALES-LEAD-READBACK-OWNERSHIP-CERT verifies post-refresh completed work readback, no work on GET and revoked/former owner privacy after reassignment.
@@ -256,7 +257,7 @@ def test_actor_can_never_select_another_principal():
 
 
 # ARTIFACT: tests/unit/test_sales_lead_follow_up_emitter.py
-# VERSION: v1.2.0-P0-SALES-IMMUTABLE-COMPLETION-CUSTODY-CERT
+# VERSION: v1.3.2-P0-EMITTER-CERT-SEAL-ALIGNMENT
 # AUTHORITY BOUNDARY: Synthetic test; not real authenticated production task.
 # TENANT POSTURE: Exact source owner, lead and tenant.
 # FAIL-CLOSED POSTURE: No source, consent assumptions, guessed actor or task.

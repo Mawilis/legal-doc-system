@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Independent Employee Principal Binding Issuer Tests
-VERSION: v1.5.1-P0-BOUNDED-ACCREDITATION-QUERY-MOCK
+VERSION: v1.5.2-P0-CURRENT-ISSUER-GATE-PRECEDENCE
 AUTHORITY: Synthetic source commands only; not production identity evidence.
 EPITOME: Independent maker/checker, verified external evidence, strict tenant,
          no trust without receipt and no implicit employee/IAM admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_principal_binding_issuer.py
 COLLABORATION / OWNERSHIP: HR binding router and Gate 2 position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.5.1-P0-BOUNDED-ACCREDITATION-QUERY-MOCK models bounded Mongo find().limit() for independently verified issuer accreditation rather than silently treating a missing mock as a denied source.
+CHANGELOG: v1.5.2-P0-CURRENT-ISSUER-GATE-PRECEDENCE distinguishes current accreditation refusal from cryptographic evidence refusal in negative tests; both must 409 and perform no binding write.
+HISTORICAL CHANGELOG: v1.5.1-P0-BOUNDED-ACCREDITATION-QUERY-MOCK models bounded Mongo find().limit() for independently verified issuer accreditation rather than silently treating a missing mock as a denied source.
 HISTORICAL CHANGELOG: v1.5.0-P0-EXTERNAL-ACCREDITATION-ISSUANCE-CERT proves external issuer accreditation withdrawal blocks independent identity issue even when approved signing key remains.
 HISTORICAL CHANGELOG: v1.4.0-P0-ISSUER-KEY-PIN-TEST includes signed issuer key ID to guarantee exact independently approved Ed25519 trust selection.
 HISTORICAL CHANGELOG: v1.3.0-P0-IDENTITY-ATTESTATION-TAMPER-CERT denies forged signature, unapproved trust, wrong signed subject, expiry and checker self-issuer.
@@ -247,7 +248,14 @@ def test_signed_receipt_cannot_be_forged_or_reused(monkeypatch, tamper):
         subject.decide_binding("HIB-001", decision(),
                                "idempotent-checker-001", context("checker-A"))
     assert error.value.status_code == 409
-    assert error.value.detail == "HR_IDENTITY_INDEPENDENT_EVIDENCE_REQUIRED"
+    # Accreditation currentness is checked before cryptographic evidence.
+    # Both conditions must return 409 without binding any principal.
+    expected = (
+        "HR_IDENTITY_EXTERNAL_ACCREDITATION_NOT_CURRENT"
+        if tamper in {"issuer_trust", "self_issuer"}
+        else "HR_IDENTITY_INDEPENDENT_EVIDENCE_REQUIRED"
+    )
+    assert error.value.detail == expected
     assert bindings.inserts == []
 
 
@@ -338,7 +346,7 @@ def test_identity_verifier_cannot_self_revoke(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr_employee_principal_binding_issuer.py
-# VERSION: v1.5.1-P0-BOUNDED-ACCREDITATION-QUERY-MOCK
+# VERSION: v1.5.2-P0-CURRENT-ISSUER-GATE-PRECEDENCE
 # AUTHORITY BOUNDARY: No unverified evidence or self-checker issues identity.
 # TENANT POSTURE: Exact tenant, independently verified subject source.
 # FAIL-CLOSED POSTURE: Absent evidence/maker mismatch prevents binding write.

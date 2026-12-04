@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Source-Owned Module Assignment Lineage
-VERSION: v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY
+VERSION: v1.1.1-P0-MONGO-DRIVER-ID-FREE-RECEIPT
 AUTHORITY: Operations and Intelligence source persistence only.
 EPITOME: Immutable, actor-scoped assignment history with exact tenant/module,
          expected revision and assignee CAS inside a caller-owned Mongo transaction.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant Module Work Registry, IAM, workforce recipient
          admission, module HTTP command and authenticated My Work consumers.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY permits one manager-authorized RESTORE of a revoked, unowned task with revision CAS and retained history; stale owner replay still denied.
+CHANGELOG: v1.1.1-P0-MONGO-DRIVER-ID-FREE-RECEIPT passes a detached dict to PyMongo insert_one so its driver-owned _id cannot mutate or leak into canonical source assignment receipts; immutable audit/CAS unchanged.
+HISTORICAL CHANGELOG: v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY permits one manager-authorized RESTORE of a revoked, unowned task with revision CAS and retained history; stale owner replay still denied.
 HISTORICAL CHANGELOG: v1.0.1-P0-ASSIGNMENT-CANONICAL-READBACK removes driver-owned _id from source current/history and idempotent replay outputs.
 HISTORICAL CHANGELOG: v1.0.0-P0-TRANSACTIONAL-MODULE-ASSIGNMENT-LINEAGE introduces
            source-native transfer/revocation storage; no IAM or recipient
@@ -31,7 +32,7 @@ from typing import Any, Final
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION: Final[str] = "v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY"
+VERSION: Final[str] = "v1.1.1-P0-MONGO-DRIVER-ID-FREE-RECEIPT"
 CURRENT_COLLECTION: Final[str] = "tenant_module_work_assignment_current"
 EVENT_COLLECTION: Final[str] = "tenant_module_work_assignment_events"
 _MODULES: Final[frozenset[str]] = frozenset({"operations", "intelligence"})
@@ -213,7 +214,7 @@ class ModuleAssignmentRegistry:
                 "changed_at": instant.isoformat(),
             }
             if existing is None:
-                self._current.insert_one(state, session=session)
+                self._current.insert_one(dict(state), session=session)
             else:
                 changed = self._current.update_one(
                     {**scope, "revision": expected_revision,
@@ -245,7 +246,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_assignment_registry.py
-# VERSION: v1.1.0-P0-REVOKED-ASSIGNMENT-RECOVERY
+# VERSION: v1.1.1-P0-MONGO-DRIVER-ID-FREE-RECEIPT
 # AUTHORITY BOUNDARY: No IAM/recipient admission is inferred from current records.
 # TENANT POSTURE: Every event and CAS bound by tenant, module, task and actor.
 # FAIL-CLOSED POSTURE: Missing history, stale versions, divergent replay deny.
