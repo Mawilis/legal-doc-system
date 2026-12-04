@@ -2,74 +2,103 @@
 # WILSY OS — DEDICATED PYTHON EOS PRODUCTION IMAGE
 #
 # TITLE: Dedicated Python EOS Production Runtime Image
-# VERSION: v1.0.2-DEBIAN-BOOKWORM-UTIL-LINUX-REMEDIATION
+# VERSION: v1.0.3-ALPINE-MULTISTAGE-SOURCE-BUILT-PYMONGO
 # AUTHORITY: Wilsy OS Core Governance
-# EPITOME: Minimal, non-root, fail-closed production image for the canonical
-#          Python EOS FastAPI authority on port 9095.
-# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/docker/Dockerfile.eos
+# EPITOME: Multi-stage, minimal, non-root Python 3.12 EOS with build tools
+#          absent from the final OCI runtime and immutable digest admission.
+# ABSOLUTE CANONICAL PATH:
+#   /Users/wilsonkhanyezi/legal-doc-system/infra/docker/Dockerfile.eos
 # COLLABORATION / OWNERSHIP:
-#   Python EOS owns sovereign business, authority, lifecycle, and evidence truth.
-#   The frontend is a presentation client; the Python EOS API remains the sole application backend.
-# CERTIFICATION OR UPDATE DATE: 2026-11-09
+#   Python EOS owns sovereign business, authority, lifecycle and evidence truth.
+#   This Dockerfile owns source-proven OCI assembly only, not ECS deployment.
+# CERTIFICATION OR UPDATE DATE: 2026-12-04
 # CHANGELOG:
+#   v1.0.3-ALPINE-MULTISTAGE-SOURCE-BUILT-PYMONGO
+#     - Use Python 3.12 Alpine with dedicated build stage for PyMongo 4.18.2
+#       compiled from its pinned source distribution (no musllinux wheel).
+#     - AWS isolated CodeBuild dependency probe verified all pinned packages
+#       install and key Python imports. No experimental image was published.
+#     - Keep gcc, Rust, headers and CMake out of the final runtime; preserve
+#       non-root UID/GID 10001 and EOS read-only-Fargate-root contract.
+#     - Final image still requires 36-workflow exact-head CI, independent ECR
+#       image vulnerability scan and an authorized deployed readback.
 #   v1.0.2-DEBIAN-BOOKWORM-UTIL-LINUX-REMEDIATION
-#     - Select maintained Python 3.12 Debian Bookworm instead of Debian Trixie
-#       as a response to four ECR HIGH util-linux CVEs with no stable Trixie
-#       fix available in Debian tracker on 2026-12-04.
-#     - Preserve non-root UID, read-only task root posture, source-owned
-#       business authority, all runtime dependency installs and health probe.
-#     - Require a fresh exact-head image scan and runtime CI before ECS use.
-#   v1.0.2-DEBIAN-BOOKWORM-UTIL-LINUX-REMEDIATION
-#     - Create and assign UID/GID 10001 ownership to the application data,
-#       reports, log and temporary directories used by the ECS task volumes.
-#     - Preserve the non-root runtime, Python EOS entrypoint and root health probe.
+#     - Trial Debian Bookworm after Trixie util-linux HIGH findings. The
+#       independent Bookworm image scan instead identified 14 HIGH findings;
+#       do not use that digest as deployment evidence.
+#   v1.0.1-EOS-FARGATE-WRITABLE-MOUNT-OWNERSHIP
+#     - Assign 10001 ownership to data, reports, logs and temporary mounts.
 #   v1.0.0-P0-C12F7C-E1-R9-R5
-#     - Establish dedicated Python 3.12 production image.
-#     - Bind canonical tools.eos.api.server:app through Uvicorn on port 9095.
-#     - Run as a fixed non-root runtime principal.
-#     - Use repository-pinned Python runtime requirements.
-#     - Provide bounded root-health container probe.
-# COMPLIANCE:
-#   AGENTS.md v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION.
+#     - Establish dedicated Python EOS non-root runtime on port 9095.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ISO 27001
 # SECURITY / PRIVACY POSTURE:
-#   No secrets, AWS static credentials, tenant data, deployment credentials, or
-#   provider coordinates are baked into the image. Runtime authority arrives only
-#   through the deployment environment / workload identity.
+#   No secrets, AWS keys, tenant data or provider credentials baked into image.
+#   Build-only packages are absent from final runtime stage.
 # TENANT BOUNDARY:
-#   Container construction creates no tenant truth and confers no cross-tenant
-#   authority. Tenant enforcement remains owned by canonical Python EOS services.
+#   Image build confers no principal, employee, tenant, finance or IAM authority.
 # AUTHORITY BOUNDARY:
-#   The image pre-creates writable, UID-owned mount points for task-scoped storage. This artifact starts Python EOS only. It does not create AWS infrastructure,
-#   grant IAM authority, or repurpose the predictive/Node production workload.
+#   Python EOS is sole backend; deployment role and KMS custody remain external.
 # FINANCIAL AUTHORITY BOUNDARY:
-#   Kennel EOS remains the exclusive financial execution authority. This image
-#   creates no payment, settlement, paid-state, destination, or banking truth.
+#   Kennel EOS exclusively owns all financial execution.
 # ==============================================================================
 
-FROM python:3.12-slim-bookworm
+FROM python:3.12-alpine AS wheel-builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /build
+
+RUN apk add --no-cache \
+    build-base \
+    cmake \
+    linux-headers \
+    libffi-dev \
+    openssl-dev \
+    jpeg-dev \
+    zlib-dev \
+    freetype-dev \
+    cargo \
+    rust
+
+COPY requirements.txt /build/requirements.txt
+
+RUN python -m venv /opt/wilsy-venv \
+    && /opt/wilsy-venv/bin/python -m pip install \
+        --no-cache-dir --requirement /build/requirements.txt
+
+FROM python:3.12-alpine
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
+    PATH="/opt/wilsy-venv/bin:$PATH" \
     WILSY_ENV=production
 
 WORKDIR /app
 
-COPY requirements.txt /app/requirements.txt
-
-RUN python -m pip install --no-cache-dir --requirement /app/requirements.txt \
-    && groupadd --system --gid 10001 wilsy \
-    && useradd \
-        --system \
-        --uid 10001 \
-        --gid 10001 \
-        --home-dir /nonexistent \
-        --shell /usr/sbin/nologin \
-        wilsy \
+RUN apk add --no-cache \
+    ca-certificates \
+    libgcc \
+    libstdc++ \
+    libffi \
+    openssl \
+    libjpeg-turbo \
+    freetype \
+    zlib \
+    && addgroup -S -g 10001 wilsy \
+    && adduser -S -D -u 10001 -G wilsy \
+        -h /nonexistent -s /sbin/nologin wilsy \
     && mkdir -p /app/data /app/reports /var/log/wilsy-os /tmp \
     && chown -R 10001:10001 /app/data /app/reports /var/log/wilsy-os /tmp \
     && chmod 1777 /tmp
+
+COPY --from=wheel-builder /opt/wilsy-venv /opt/wilsy-venv
+
+RUN python -c "import fastapi, uvicorn, pymongo, reportlab, awscrt, pydantic_core, jiter, cryptography"
 
 COPY --chown=10001:10001 tools /app/tools
 
@@ -90,16 +119,14 @@ CMD ["python", "-m", "uvicorn", "tools.eos.api.server:app", "--host", "0.0.0.0",
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 #
 # ARTIFACT: infra/docker/Dockerfile.eos
-# VERSION: v1.0.2-DEBIAN-BOOKWORM-UTIL-LINUX-REMEDIATION
+# VERSION: v1.0.3-ALPINE-MULTISTAGE-SOURCE-BUILT-PYMONGO
 # AUTHORITY BOUNDARY:
-#   Dedicated container runtime for canonical Python EOS only; no IAM or
-#   infrastructure provisioning authority is conferred by this artifact.
+#   Source-built runtime only; no AWS role, service, task or deployment grant.
 # TENANT POSTURE:
 #   Tenant isolation remains fail-closed inside canonical Python EOS authority.
 # FAIL-CLOSED POSTURE:
-#   Missing runtime configuration, provider authority, database authority, or
-#   downstream capability must fail through the application contract rather than
-#   being fabricated or silently downgraded.
+#   Final runtime excludes compilers and build headers; ECR security scan,
+#   source CI, IAM, Mongo provider access and network acceptance remain gates.
 # FINANCIAL EXECUTION AUTHORITY:
 #   Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
