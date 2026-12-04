@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.50.0-GOVERNED-DELEGATION-URL-CERT
+ * VERSION: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certifies source-owned create/delegate Operations action resolves to persistent URL without issuing an unauthorized command.
+ * CHANGELOG: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
+ * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
  * HISTORICAL CHANGELOG: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ certified bounded workforce overview and full Organisation directory reads.
@@ -188,6 +189,12 @@ vi.mock('../../services/api.js', () => ({
     post: vi.fn(),
     get: vi.fn((path, config = {}) => {
       if (path === '/projects/summary') return Promise.resolve({ data: projectSummary() });
+      if (path === '/hr/workforce/overview') return Promise.resolve({ data: {
+        schema: 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',
+        tenant_id: exactTenant, source: 'AUTHORISED_HR_EMPLOYEE_REGISTRY',
+        generated_at: '2026-12-04T08:00:00+02:00',
+        metrics: { active_employees: 1, departments: 1 },
+      } });
       if (path === '/my-work') return Promise.resolve({
         data: workProjection(),
       });
@@ -673,13 +680,15 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
-  it('reads bounded workforce count on Headquarters and full directory on Organisation', async () => {
+  it('reads the no-PII authenticated workforce aggregate on Headquarters, with full records only in Organisation', async () => {
     renderHeadquarters();
     expect((await screen.findAllByText('3')).length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toBeTruthy();
     expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
     await waitFor(() => expect(api.get.mock.calls.some(([path, config]) =>
-      path === '/hr/workforce' && config?.params?.limit === 1 && config?.params?.offset === 0)).toBe(true));
+      path === '/hr/workforce/overview' && config?.headers?.['X-Tenant-ID'] === exactTenant)).toBe(true));
+    expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
+    expect(screen.getByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
@@ -696,6 +705,23 @@ describe('WILSY Headquarters authenticated shell', () => {
   });
 
 
+
+  it('never promotes malformed workforce overview metrics to employee counts', async () => {
+    const originalGet = api.get.getMockImplementation();
+    api.get.mockImplementation((path, config = {}) => path === '/hr/workforce/overview'
+      ? Promise.resolve({ data: {
+        schema: 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',
+        tenant_id: exactTenant, source: 'AUTHORISED_HR_EMPLOYEE_REGISTRY',
+        generated_at: '2026-12-04T08:00:00+02:00',
+        metrics: { active_employees: -1, departments: 0 },
+      } }) : originalGet(path, config));
+    try {
+      renderHeadquarters();
+      const glance = screen.getByRole('region', { name: 'Company at a glance' });
+      await waitFor(() => expect(within(glance).getByText('Invalid source response')).toBeTruthy());
+      expect(within(glance).queryByText('-1')).toBeNull();
+    } finally { api.get.mockImplementation(originalGet); }
+  });
 
   it('never presents zero saved drafts when separate exact-owner EOS evidence is unavailable', async () => {
     const previous = api.get.getMockImplementation();
@@ -1293,7 +1319,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.50.0-GOVERNED-DELEGATION-URL-CERT
+ * VERSION: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
