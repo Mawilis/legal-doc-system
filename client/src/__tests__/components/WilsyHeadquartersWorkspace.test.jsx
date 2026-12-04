@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ
+ * VERSION: v1.48.0-DIRECT-MODULE-WORK-ENTRY
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ proves Headquarters performs bounded authoritative HR workforce read while Organisation retains independently verified full-directory fetch.
+ * CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certifies authenticated Operations next-action direct handoff from Headquarters with exact work source key and no command side effects.
+ * HISTORICAL CHANGELOG: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ certified bounded workforce overview and full Organisation directory reads.
  * HISTORICAL CHANGELOG: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF certified direct Founder agreement handoff without queue remount or commands.
  * HISTORICAL CHANGELOG: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS certified action-first headings, unique My Work actions and eight source destinations.
  * HISTORICAL CHANGELOG: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT tested the earlier four-destination Headquarters source model.
@@ -806,6 +807,19 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(style).toContain('grid-template-columns:minmax(0,1fr)');
   });
 
+  it('opens current authenticated Operations action from its department entry without a generic module detour', async () => {
+    renderHeadquarters();
+    const departments = within(document.querySelector('.hq-department-grid'));
+    const operations = await departments.findByRole('button', {
+      name: /Operations.*Open assigned work.*Repair source workflow/i,
+    });
+    expect(operations).toHaveAttribute('data-source-state', 'VERIFIED_ACTION');
+    fireEvent.click(operations);
+    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
+    expect(screen.getByTestId('my-work-focus')).toHaveTextContent('OPERATIONS:HQ-1');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('opens an exact source record in view and hands it into My Work without inventing authority', async () => {
     renderHeadquarters();
     fireEvent.click(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
@@ -1256,7 +1270,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ
+ * VERSION: v1.48.0-DIRECT-MODULE-WORK-ENTRY
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
