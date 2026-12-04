@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF
+ * VERSION: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF sends exact-current Customer Success tasks directly to their owning case route with revision and principal validation.
+ * CHANGELOG: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE separates today and other dated work without source-unauthorized overdue inference, and shows exact admitted workload on matching workspace destinations.
+ * HISTORICAL CHANGELOG: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF routed current Customer Success tasks to exact-case owner readback.
  * HISTORICAL CHANGELOG: v4.37.0-CUSTOMER-SUCCESS-SOURCE-ENTRY connected the source-owned Customer Success case application to Headquarters with separate IAM.
  * HISTORICAL CHANGELOG: v4.36.0-CURRENT-WORK-AGENDA separated EOS-verified overdue and other dated work with exact source navigation.
  * HISTORICAL CHANGELOG: v4.35.1-GOVERNED-DOCUMENT-ENTRY-RESTORE restored independently governed Mission and Strategy document entry points without losing the action-first Founder desk or source limitations.
@@ -1065,6 +1066,20 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   // EOS determines overdue truth. Never infer due time from Projects' date-only field.
   const overdueDatedWork = datedWork.filter((item) => item.is_overdue === true);
   const nextDatedWork = datedWork.filter((item) => item.is_overdue !== true);
+  // Calendar-day bucketing is presentation only: EOS alone owns overdue truth.
+  // Projects supplies a date-only day; instant-based deadlines follow the
+  // viewing worker's local calendar day without inventing a due-time.
+  const localDay = (value) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')].join('-');
+  };
+  const todayDay = localDay(Date.now());
+  const itemCalendarDay = (item) => item.source === 'PROJECTS' && item.due_date
+    ? item.due_date : localDay(item.due_at);
+  const todayDatedWork = nextDatedWork.filter((item) => itemCalendarDay(item) === todayDay);
+  const otherDatedWork = nextDatedWork.filter((item) => itemCalendarDay(item) !== todayDay);
   const openMyWork = (item = null) => {
     const sourceKey = typeof item?.source_key === 'string' && item.source_key.trim()
       ? item.source_key
@@ -1355,7 +1370,17 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
                       const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
                       const connected = ['finance', 'engineering', 'security', 'operations', 'sales', 'pos', 'intelligence', 'customer-success'].includes(id);
-                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{id === 'finance' ? 'HR Finance work only' : id === 'engineering' ? 'Projects delivery only' : id === 'security' ? 'Report tenant incidents' : id === 'customer-success' ? 'Assigned cases & actions' : connected ? 'Open governed work' : 'Source not integrated'}</small></>;
+                      const source = ({ engineering: 'PROJECTS', operations: 'OPERATIONS',
+                        intelligence: 'INTELLIGENCE', 'customer-success': 'CUSTOMER_SUCCESS' })[id];
+                      const assignedCount = source && currentVerifiedWork?.sources_included.includes(source)
+                        ? currentVerifiedWork.summary.source_counts[source] : null;
+                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{assignedCount !== null
+                        ? assignedCount + ' assigned actions · Open'
+                        : id === 'finance' ? 'HR Finance work only'
+                          : id === 'engineering' ? 'Projects source rechecks access'
+                            : id === 'security' ? 'Report tenant incidents'
+                              : id === 'customer-success' ? 'Verify assigned cases'
+                                : connected ? 'Open governed work' : 'Source not integrated'}</small></>;
                       return connected
                         ? <button key={id} type="button" onClick={() => navigateSection(id)} title={'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
                         : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
@@ -1376,8 +1401,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       <>
                         {overdueDatedWork.length > 0 && <p className="hq-agenda-section" data-status="OVERDUE">Overdue · {overdueDatedWork.length} verified actions</p>}
                         {overdueDatedWork.slice(0,2).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)} aria-label={'Open overdue work: ' + item.title}><span className="hq-agenda-icon"><Clock3 size={18}/></span><span><small>Overdue · {item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
-                        {nextDatedWork.length > 0 && <p className="hq-agenda-section">Other dated work · {nextDatedWork.length}</p>}
-                        {nextDatedWork.slice(0,3).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
+                        {todayDatedWork.length > 0 && <p className="hq-agenda-section">Today · {todayDatedWork.length} due actions</p>}
+                        {todayDatedWork.slice(0,3).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
+                        {otherDatedWork.length > 0 && <p className="hq-agenda-section">Other dated work · {otherDatedWork.length}</p>}
+                        {otherDatedWork.slice(0,2).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
                         {datedWork.length > 5 && <button type="button" onClick={() => setCalendarOpen(true)}>View all verified dated work <ArrowUpRight size={12}/></button>}
                       </>
                     ) : <p className="hq-muted">No dated work in the included sources.</p> : <p className="hq-muted" role="status">{myWorkLoading ? 'Verifying current-session deadlines…' : myWorkError ? 'Live work source unavailable; older deadlines are not actionable until refreshed.' : 'Calendar awaits a verified work projection.'}</p>}</div>
@@ -2115,7 +2142,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF
+ * VERSION: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
