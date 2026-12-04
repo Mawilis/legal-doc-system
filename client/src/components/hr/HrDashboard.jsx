@@ -5590,6 +5590,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           source: 'candidates', status: item.stage,
                           label: item.stage === 'INTERVIEW' ? 'Open interview operations' : 'Open candidate',
                           destination: item.stage === 'INTERVIEW' ? 'interviews' : 'pipeline',
+                          requisitionId: item.requisition_id,
                         })) : []),
                     ];
                     const visible = peopleQueueFilter === 'all' ? items : items.filter(item => item.source === peopleQueueFilter);
@@ -5640,7 +5641,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           <div className={styles.peopleQueueActions}>
                             <button type="button" onClick={() => {
                               changeTab(item.source);
-                              if (item.destination === 'interviews') navigate('/people/hiring?workspace=interviews');
+                              if (item.destination === 'interviews') navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisitionId));
                             }}>{item.label} <ArrowUpRight size={14} aria-hidden /></button>
                           </div>
                         </article>)}
