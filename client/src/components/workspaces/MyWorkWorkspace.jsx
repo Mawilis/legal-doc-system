@@ -1133,7 +1133,7 @@ export default function MyWorkWorkspace(props = {}) {
             className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-3 text-slate-900">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wide text-blue-800">Next available work · current EOS session</p>
-              <p className="mt-1 text-sm font-semibold">{nextAvailableWork.title}</p>
+              <p className="mt-1 text-sm font-semibold">Work: {nextAvailableWork.title}</p>
               <p className="mt-0.5 text-xs text-slate-700">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {nextAvailableWork.priority.toLowerCase()} priority · {statusLabel(nextAvailableWork)}</p>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
