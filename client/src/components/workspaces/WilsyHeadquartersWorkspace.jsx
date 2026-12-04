@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY
- * CHANGELOG: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY connects Headquarters Security to current-principal tenant incident intake and immutable receipt readback, never restricted SYSTEM responder privileges.
+ * VERSION: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY
+ * CHANGELOG: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY exposes exact-principal independently emitted HR Finance review and funding tasks in Headquarters, preserving EOS command routing and withholding ledger/settlement claims.
+ * HISTORICAL CHANGELOG: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY connects Headquarters Security to current-principal tenant incident intake and immutable receipt readback, never restricted SYSTEM responder privileges.
  * HISTORICAL CHANGELOG: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING connects the Engineering entry to the existing authenticated Projects delivery workspace while expressly withholding release, CI and incident certification.
  * HISTORICAL CHANGELOG: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY surfaces authenticated HR and Projects execution before CRM backlog in the Headquarters preview, preserving all work/filters/actions, and labels workspace count as navigation inventory rather than verified organizational structure.
  * HISTORICAL CHANGELOG: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS gives the verified workforce report a distinct navigation label, avoiding duplicate ambiguous Open My Work controls without changing commands.
@@ -261,7 +262,7 @@ const businessModels = [
   'Clinics', 'Spare-parts businesses', 'Mechanics & workshops',
   'Vehicle dealerships', 'Agriculture', 'General trading',
 ];
-const linkedSections = new Set(['engineering', 'security', 'hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence', 'crm']);
+const linkedSections = new Set(['finance', 'engineering', 'security', 'hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence', 'crm']);
 const navigationGroups = [
   { id: 'departments', label: 'Departments', icon: Building2, items: [
     { id: 'engineering', label: 'Engineering delivery (Projects)', icon: Code2 },
@@ -275,7 +276,7 @@ const navigationGroups = [
     { id: 'operations', label: 'Operations workspace', icon: RefreshCw },
   ] },
   { id: 'finance-group', label: 'Finance', icon: Wallet, items: [
-    { id: 'finance', label: 'Finance workspace', icon: Wallet, unavailable: true },
+    { id: 'finance', label: 'Finance · authorised reviews', icon: Wallet },
   ] },
   { id: 'sales-group', label: 'Sales & Growth', icon: BriefcaseBusiness, items: [
     { id: 'sales', label: 'Sales daily execution', icon: BriefcaseBusiness },
@@ -1307,13 +1308,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <div className="hq-panel-heading"><h2 id="hq-departments-title">Operating workspaces</h2></div>
                     <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
                       const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
-                      const connected = ['engineering', 'security', 'operations', 'sales', 'pos', 'intelligence'].includes(id);
-                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{id === 'engineering' ? 'Projects delivery only' : id === 'security' ? 'Report tenant incidents' : connected ? 'Open governed work' : 'Source not integrated'}</small></>;
+                      const connected = ['finance', 'engineering', 'security', 'operations', 'sales', 'pos', 'intelligence'].includes(id);
+                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{id === 'finance' ? 'HR Finance work only' : id === 'engineering' ? 'Projects delivery only' : id === 'security' ? 'Report tenant incidents' : connected ? 'Open governed work' : 'Source not integrated'}</small></>;
                       return connected
                         ? <button key={id} type="button" onClick={() => navigateSection(id)} title={'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
                         : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
                     })}</div>
-                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens governed Projects delivery only; CI and deployments remain unconnected. Security opens authenticated tenant incident reporting only; privileged SYSTEM incident response and access reviews remain separately governed. Sales, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
+                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens governed Projects delivery only; CI and deployments remain unconnected. Security opens authenticated tenant incident reporting only; privileged SYSTEM response remains governed. Finance opens independently admitted HR Finance decisions, not a general ledger. Sales, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
                   </section>
                   <section className="hq-strategy" aria-label="Company strategy">
                     <span className="hq-strategy-icon"><img src={WILSY_PLATFORM_LOGO_SRC} alt="" aria-hidden="true"/></span>
@@ -1488,6 +1489,44 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             </>
           ) : section === 'crm' ? (
             <MyWorkWorkspace key={'CRM:' + (workScope || 'no-authenticated-scope')} initialSource="CRM" />
+          ) : section === 'finance' ? (
+            <section aria-label="Governed Finance work" className="mx-auto max-w-5xl space-y-4 p-4 text-slate-900">
+              <header>
+                <h1 className="text-xl font-bold">Finance · authorised decisions</h1>
+                <p className="mt-2 text-sm text-slate-700">Only Finance review and funding tasks admitted by the current EOS My Work projection can appear here. Budget approval is not reservation, execution or settlement.</p>
+              </header>
+              {currentVerifiedWork && !myWorkLoading && !myWorkError ? (
+                <div className="rounded-xl border border-slate-300 bg-white p-4" data-source-state="VERIFIED">
+                  <h2 className="mb-3 font-semibold">Assigned Finance actions</h2>
+                  {currentVerifiedWork.items.filter((item) => item.source === 'HR'
+                    && ['HR_FINANCE_BUDGET_DECISION', 'HR_FINANCE_OFFER_REVIEW',
+                      'HR_FOUNDER_AGREEMENT_FINANCE_REVIEW',
+                      'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE',
+                      'HR_FOUNDER_AGREEMENT_FUNDING_RELEASE'].includes(item.kind)).length
+                    ? currentVerifiedWork.items.filter((item) => item.source === 'HR'
+                      && ['HR_FINANCE_BUDGET_DECISION', 'HR_FINANCE_OFFER_REVIEW',
+                        'HR_FOUNDER_AGREEMENT_FINANCE_REVIEW',
+                        'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE',
+                        'HR_FOUNDER_AGREEMENT_FUNDING_RELEASE'].includes(item.kind))
+                      .map((item) => <button type="button" key={item.source_key}
+                        className="flex w-full items-center justify-between gap-3 border-b border-slate-200 px-2 py-3 text-left text-sm hover:bg-blue-50"
+                        onClick={() => openGovernedWork(item)}>
+                        <span><strong>{item.title}</strong><small className="mt-1 block text-slate-700">{item.status === 'PENDING_ACTION' ? 'Action required' : item.status}</small></span>
+                        <ArrowUpRight size={16}/>
+                      </button>)
+                    : <p role="status" className="text-sm text-slate-700">No Finance decision assigned to this principal in the verified admitted sources. This does not establish that all Finance queues are empty.</p>}
+                </div>
+              ) : <section role={myWorkError ? 'alert' : 'status'} data-source-state="UNVERIFIED"
+                className="rounded-xl border border-red-300 bg-white p-4 text-sm text-red-900">
+                {myWorkLoading ? 'Verifying current EOS Finance work admission…'
+                  : 'Finance work cannot be verified in the current EOS projection. No empty or approved state is inferred.'}
+                <button type="button" className="ml-3 underline" onClick={() => {
+                  myWorkRetryRef.current = { scope: workScope, attempts: 0 };
+                  invalidateUnifiedMyWork(workScope);
+                }}>Retry source</button>
+              </section>}
+              <p className="text-sm text-slate-700">General ledger, cash, AP/AR, reconciled company performance and provider settlement remain unconnected. This page does not invent them.</p>
+            </section>
           ) : section === 'operations' ? (
             <TenantModuleWorkspace moduleId="OPERATIONS" embedded />
           ) : section === 'security' ? (
@@ -2018,7 +2057,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY
+ * VERSION: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
