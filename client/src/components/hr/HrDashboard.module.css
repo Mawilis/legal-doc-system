@@ -3,8 +3,9 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.2-HR-DIRECTOR-ALERT-CONTRAST
- * Changelog:      v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
+ * Version:        v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW
+ * Changelog:      v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
+ * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
  * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
@@ -2840,6 +2841,107 @@ FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 END OF WILSY OS SOVEREIGN ARTIFACT
 */
 
+
+
+/* Director operating overview: authority, not decorative role-colored cards.
+   Each pending plan is source-owned and may be nonactionable for this principal. */
+.peopleSurface .overviewDirectorAttention {
+  background:#fff !important;
+  border:1px solid #cbd7e6 !important;
+  border-left:4px solid #173c70 !important;
+  color:#173451 !important;
+  border-radius:10px;
+  padding:12px 14px;
+  gap:10px;
+}
+.peopleSurface .overviewDirectorAttentionText strong {
+  color:#173451 !important;
+  -webkit-text-fill-color:#173451 !important;
+  font-size:15px !important;
+}
+.peopleSurface .overviewDirectorAttentionText span {
+  color:#405975 !important;
+  -webkit-text-fill-color:#405975 !important;
+}
+.peopleSurface .overviewDirectorPlanRows { grid-template-columns:minmax(0,1fr); }
+.peopleSurface .overviewDirectorPlanRow {
+  background:#fff !important;
+  border:1px solid #d3dfea !important;
+  border-left:3px solid #173c70 !important;
+  color:#173451 !important;
+  box-shadow:none !important;
+  min-height:60px;
+  flex-wrap:wrap;
+}
+.peopleSurface .overviewDirectorPlanRow[data-decision-eligible="false"] {
+  background:#fffaf2 !important;
+  border-left-color:#b45309 !important;
+}
+.peopleSurface .overviewDirectorPlanRow strong {
+  color:#173451 !important;
+  -webkit-text-fill-color:#173451 !important;
+  font-weight:760;
+}
+.peopleSurface .overviewDirectorPlanRow small {
+  color:#465a70 !important;
+  -webkit-text-fill-color:#465a70 !important;
+  font-size:12px;
+}
+.peopleSurface .overviewDirectorPlanRow[data-decision-eligible="false"] small {
+  color:#854d0e !important;
+  -webkit-text-fill-color:#854d0e !important;
+}
+.peopleSurface .overviewDirectorPlanStatus {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-size:12px;
+  font-weight:750;
+  color:#173c70 !important;
+  -webkit-text-fill-color:#173c70 !important;
+}
+.peopleSurface .overviewDirectorReviewAction {
+  background:#173c70 !important;
+  border:1px solid #173c70 !important;
+  color:#fff !important;
+  -webkit-text-fill-color:#fff !important;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+}
+.peopleSurface .overviewDirectorCalendar {
+  order:3;
+  border:1px solid #d5e0ef;
+  border-radius:9px;
+  background:#fff;
+}
+.peopleSurface .overviewDirectorCalendarToggle {
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:7px;
+  padding:10px 14px;
+  color:#173451 !important;
+  -webkit-text-fill-color:#173451 !important;
+  background:#fff !important;
+  font-size:12px;
+  font-weight:720;
+  border:0;
+  border-radius:9px;
+  text-align:left;
+}
+.peopleSurface .overviewDirectorCalendarToggle>span:last-child {
+  color:#173c70 !important;
+  -webkit-text-fill-color:#173c70 !important;
+}
+.peopleSurface .overviewDirectorCalendar [aria-label="Interview calendar connections"] {
+  border:0 !important;
+  border-top:1px solid #d5e0ef !important;
+  margin-bottom:0 !important;
+  border-radius:0 0 9px 9px !important;
+}
 
 /* HR Director task-first operating overview — source-backed and gold-free. */
 .overview {
