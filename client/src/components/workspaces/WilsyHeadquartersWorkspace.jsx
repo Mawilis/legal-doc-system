@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE
+ * VERSION: v4.38.1-UNIQUE-CUSTOMER-SUCCESS-QUICK-ACTION
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE separates today and other dated work without source-unauthorized overdue inference, and shows exact admitted workload on matching workspace destinations.
+ * CHANGELOG: v4.38.1-UNIQUE-CUSTOMER-SUCCESS-QUICK-ACTION removes duplicate Open My Work CTA and uses that space for the independently authorized Customer Success case source.
+ * HISTORICAL CHANGELOG: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE grouped source-verified dated work and current assigned workload without guessing.
  * HISTORICAL CHANGELOG: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF routed current Customer Success tasks to exact-case owner readback.
  * HISTORICAL CHANGELOG: v4.37.0-CUSTOMER-SUCCESS-SOURCE-ENTRY connected the source-owned Customer Success case application to Headquarters with separate IAM.
  * HISTORICAL CHANGELOG: v4.36.0-CURRENT-WORK-AGENDA separated EOS-verified overdue and other dated work with exact source navigation.
@@ -1430,7 +1431,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
                     <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-more" onClick={() => setQuickActionsExpanded((expanded) => !expanded)}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
                     <div className="hq-quick-actions"><button type="button" onClick={() => navigateSection('hiring')}><Users size={20}/><span>Review headcount</span></button><button type="button" onClick={() => setSection('operations')}><BriefcaseBusiness size={20}/><span>Create work</span></button><button type="button" onClick={() => setSection('hr-workspace')}><Building2 size={20}/><span>HR workspace</span></button><button type="button" onClick={() => setSection('diagnostics')}><Activity size={20}/><span>Diagnostics</span></button></div>
-                    <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => openMyWork()}><CheckCircle2 size={18}/><span>Open My Work</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button><button type="button" onClick={() => navigateSection('sales')}><BriefcaseBusiness size={18}/><span>Sales follow-ups</span></button><button type="button" onClick={() => navigateSection('crm')}><CheckCircle2 size={18}/><span>CRM activities</span></button><button type="button" onClick={() => navigateSection('pos')}><Wallet size={18}/><span>POS operations</span></button><button type="button" onClick={() => navigateSection('intelligence')}><Activity size={18}/><span>Intelligence work</span></button></div>
+                    <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => navigateSection('customer-success')}><Headphones size={18}/><span>Customer Success cases</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button><button type="button" onClick={() => navigateSection('sales')}><BriefcaseBusiness size={18}/><span>Sales follow-ups</span></button><button type="button" onClick={() => navigateSection('crm')}><CheckCircle2 size={18}/><span>CRM activities</span></button><button type="button" onClick={() => navigateSection('pos')}><Wallet size={18}/><span>POS operations</span></button><button type="button" onClick={() => navigateSection('intelligence')}><Activity size={18}/><span>Intelligence work</span></button></div>
                   </section>
                   </div>
                 </div>
@@ -2142,7 +2143,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE
+ * VERSION: v4.38.1-UNIQUE-CUSTOMER-SUCCESS-QUICK-ACTION
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
