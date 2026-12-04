@@ -1,11 +1,12 @@
 # TITLE: WILSY OS Headquarters EOS Source Wiring Certification
-# VERSION: v1.2.0-P0-HQ-NESTED-CHROME-CERT
+# VERSION: v1.2.1-P0-HQ-BABEL-JSX-PARSER
 # AUTHORITY: Exact-head client compile and static route-contract certification.
 # EPITOME: Enforce source-owned Sales, POS, Intelligence HQ navigation with no unauthorized CRM fallback.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-headquarters-source-wiring-certification.yml
 # COLLABORATION / OWNERSHIP: Headquarters, EOS CRM Sales, POS, Intelligence and My Work.
 # CERTIFICATION / UPDATE DATE: 2026-12-04
-# CHANGELOG: v1.2.0-P0-HQ-NESTED-CHROME-CERT adds embedded source-module JSX parse and 9-case navigation/chrome integrity gate.
+# CHANGELOG: v1.2.1-P0-HQ-BABEL-JSX-PARSER uses the actually installed client Babel JSX compiler rather than a nonexistent esbuild path, without skipping parse checks.
+# HISTORICAL CHANGELOG: v1.2.0-P0-HQ-NESTED-CHROME-CERT adds embedded source-module JSX parse and 9-case navigation/chrome integrity gate.
 # HISTORICAL CHANGELOG: v1.1.0-P0-HQ-CRM-PERSONAL-SOURCE-CERT includes the CRM-owned My Work source filter and source editor compilation without alternate task ownership.
 # HISTORICAL CHANGELOG: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD proves parse, guarded routes, existing sources and no fabricated KPI display.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -63,13 +64,25 @@ jobs:
         run: |
           node - <<'NODE'
           const fs = require('node:fs');
-          const esbuild = require('./client/node_modules/esbuild');
-          const source = fs.readFileSync('client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx', 'utf8');
-          esbuild.transformSync(source, { loader: 'jsx', sourcefile: 'WilsyHeadquartersWorkspace.jsx' });
-          const myWork = fs.readFileSync('client/src/components/workspaces/MyWorkWorkspace.jsx', 'utf8');
-          esbuild.transformSync(myWork, { loader: 'jsx', sourcefile: 'MyWorkWorkspace.jsx' });
-          const moduleSource = fs.readFileSync('client/src/components/os/TenantModuleWorkspace.jsx', 'utf8');
-          esbuild.transformSync(moduleSource, { loader: 'jsx', sourcefile: 'TenantModuleWorkspace.jsx' });
+          const path = require('node:path');
+          const { createRequire } = require('node:module');
+          const clientRequire = createRequire(path.resolve('client/package.json'));
+          const babel = clientRequire('@babel/core');
+          const jsxPreset = clientRequire.resolve('@babel/preset-react');
+          for (const filename of [
+            'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx',
+            'client/src/components/workspaces/MyWorkWorkspace.jsx',
+            'client/src/components/os/TenantModuleWorkspace.jsx',
+          ]) {
+            const source = fs.readFileSync(filename, 'utf8');
+            const transformed = babel.transformSync(source, {
+              filename, babelrc: false, configFile: false,
+              presets: [[jsxPreset, { runtime: 'automatic' }]],
+            });
+            if (!transformed || !transformed.code) {
+              throw new Error('HEADQUARTERS_JSX_TRANSFORM_MISSING: ' + filename);
+            }
+          }
           console.log('HEADQUARTERS_JSX_PARSE=PASSED');
           NODE
       - name: Run Headquarters source route contract
@@ -102,7 +115,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-headquarters-source-wiring-certification.yml
-# VERSION: v1.2.0-P0-HQ-NESTED-CHROME-CERT
+# VERSION: v1.2.1-P0-HQ-BABEL-JSX-PARSER
 # AUTHORITY BOUNDARY: Client compilation and route integrity only, not tenant-source admission.
 # TENANT POSTURE: No production principal.
 # FAIL-CLOSED POSTURE: Exact reviewed head, JSX parse and nine non-skipped cases required.
