@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Customer Success Case Registry Custody Tests
-VERSION: v1.0.0-CUSTOMER-CASE-REGISTRY-TEST
+VERSION: v1.0.1-CUSTOMER-CASE-BSON-UTC-TEST
 AUTHORITY: Source persistence unit certification only.
 EPITOME: Validate exact session, tenant, original idempotency, case CAS and audit writes.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_customer_success_case_registry.py
 COLLABORATION / OWNERSHIP: Customer Success domain, persistence and EOS future source router.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-CUSTOMER-CASE-REGISTRY-TEST covers optimistic CAS and transaction/error contracts with synthetic records.
+CHANGELOG: v1.0.1-CUSTOMER-CASE-BSON-UTC-TEST tests trusted BSON UTC-naive decode to exact UTC domain state while preserving external timestamp validation.
+HISTORICAL CHANGELOG: v1.0.0-CUSTOMER-CASE-REGISTRY-TEST covered indexed Mongo CAS, transaction and audit custody.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers, no customer PII.
 TENANT BOUNDARY: Every selector uses exact tenant and principal.
@@ -90,6 +91,26 @@ def test_foreign_tenant_lookup_does_not_fall_back_to_global_case() -> None:
         registry.get(tenant_id="TENANT-OTHER", case_id="CASE-A", session=_session())
     query = cases.find_one.call_args.args[0]
     assert query == {"tenant_id": "TENANT-OTHER", "case_id": "CASE-A"}
+
+
+def test_trusted_bson_utc_is_restored_before_domain_validation() -> None:
+    """Known Mongo BSON UTC-naive decoder output must not erase valid case truth."""
+    registry, cases, _ = _registry()
+    item = _source()
+    cases.find_one.return_value = {
+        **asdict(item), "schema": SCHEMA,
+        "status": item.status.value, "priority": item.priority.value,
+        "created_at": item.created_at.replace(tzinfo=None),
+        "updated_at": item.updated_at.replace(tzinfo=None),
+        "response_due_at": item.response_due_at.replace(tzinfo=None),
+        "resolution_due_at": item.resolution_due_at.replace(tzinfo=None),
+    }
+    result = registry.get(
+        tenant_id="TENANT-A", case_id="CASE-A", session=_session(),
+    )
+    assert result.created_at.tzinfo is timezone.utc
+    assert result.resolution_due_at.tzinfo is timezone.utc
+    assert result == item
 
 
 def test_source_create_same_key_divergent_content_is_rejected() -> None:
@@ -178,7 +199,7 @@ def test_index_ownership_is_explicit_and_tenant_scoped() -> None:
 
 
 # ARTIFACT: tests/unit/test_customer_success_case_registry.py
-# VERSION: v1.0.0-CUSTOMER-CASE-REGISTRY-TEST
+# VERSION: v1.0.1-CUSTOMER-CASE-BSON-UTC-TEST
 # AUTHORITY BOUNDARY: Mock custody assertions, real Mongo/authorization separate.
 # TENANT POSTURE: Exact tenant selectors and principal-owner index inspected.
 # FAIL-CLOSED POSTURE: No mocked persistence failure reports verified success.
