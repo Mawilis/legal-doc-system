@@ -9,10 +9,11 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.84.2-INTERVIEW-ACTION-OVERVIEW
+ * VERSION: v2.84.3-FOCUSED-INTERVIEW-STANDARD-HANDOFF
  * CERTIFICATION / UPDATE DATE: 2026-12-03
  * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
- * CHANGELOG: v2.84.2-INTERVIEW-ACTION-OVERVIEW includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
+ * CHANGELOG: v2.84.3-FOCUSED-INTERVIEW-STANDARD-HANDOFF includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
+ * CHANGELOG: v2.84.3-FOCUSED-INTERVIEW-STANDARD-HANDOFF carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
  * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
@@ -6429,7 +6430,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             {hiringView==='interviews' && hiringRequisitionsVerified &&
               <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
                 principalId={principalId} capacity={currentCapacity}
-                approvedRoles={hiringApprovedRoles}/>
+                approvedRoles={hiringApprovedRoles}
+                focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey
+                  ? hiringLoadedCandidates.find(row=>row.candidate_id===hiringSchedulerCandidate.candidateId
+                    &&row.stage==='INTERVIEW')?.requisition_id||null : null}/>
             }
             {shownState?.status === HR_READ_STATE.PENDING && <p role="status" style={{padding:22,color:'#455e79'}}>Checking the current hiring pipeline…</p>}
             {shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE && <p role="status" style={{padding:22,color:'#455e79'}}>The hiring pipeline is temporarily unavailable. Refresh to try again.</p>}
@@ -6492,7 +6496,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     tenantId={tenantId} principalId={principalId}
                     scopeKey={tenantScopeKey} candidate={candidate}
                     onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}
-                    onOpenStandards={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews');}}
+                    onOpenStandards={()=>{
+                      setHiringSchedulerCandidate(null);
+                      navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(candidate.requisition_id));
+                    }}
                   />
                 </section>;
               })()}
@@ -6638,7 +6645,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
                       <button type="button" disabled={hiringCommandState.status==='PENDING'}
                         onClick={()=>item.stage==='INTERVIEW'
-                          ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}))
+                          ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}),
+                              navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id)))
                           : beginHiringCommand('candidateTransition',item)}
                         style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
                           padding:'8px 12px',borderRadius:8,color:'#173c70',
@@ -8155,7 +8163,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.84.2-INTERVIEW-ACTION-OVERVIEW
+ * VERSION: v2.84.3-FOCUSED-INTERVIEW-STANDARD-HANDOFF
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
