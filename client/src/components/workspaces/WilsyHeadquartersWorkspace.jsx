@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.39.0-FOUNDER-AGREEMENT-DIRECT-SOURCE-ROUTE
+ * VERSION: v4.40.0-SOURCE-VERIFIED-WORKFORCE-OVERVIEW
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.39.0-FOUNDER-AGREEMENT-DIRECT-SOURCE-ROUTE opens the exact Founder agreement directly in Owner People by source-validated instruction and revision; EOS independently reauthorizes its instruction before execution.
+ * CHANGELOG: v4.40.0-SOURCE-VERIFIED-WORKFORCE-OVERVIEW admits a one-record authenticated EOS workforce registry read on Headquarters overview, without loading the full employee directory or fabricating personnel counts.
+ * HISTORICAL CHANGELOG: v4.39.0-FOUNDER-AGREEMENT-DIRECT-SOURCE-ROUTE opened exact Founder agreement source workflow instead of generic My Work queue.
  * HISTORICAL CHANGELOG: v4.38.1-UNIQUE-CUSTOMER-SUCCESS-QUICK-ACTION removed the duplicate My Work action and added source-governed Customer Success access.
  * HISTORICAL CHANGELOG: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE grouped source-verified dated work and current assigned workload without guessing.
  * HISTORICAL CHANGELOG: v4.37.1-CUSTOMER-SUCCESS-ACTION-HANDOFF routed current Customer Success tasks to exact-case owner readback.
@@ -745,7 +746,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     };
   }, [workScope, section, showMyWork, myWorkError, myWorkRefresh]);
   useEffect(() => {
-    if (section !== 'people') return undefined;
+    // The overview needs a lightweight authoritative workforce count; the
+    // full 50-record directory is opened only in Organisation. Both paths
+    // use exact authenticated EOS tenant/identity scope and fail closed.
+    if ((section !== 'people' && section !== 'overview') || showMyWork) return undefined;
     if (!workScope || !workTenantId || !authUser.id) {
       setWorkforce(null);
       setWorkforceScope(null);
@@ -827,7 +831,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     };
   }, [
     section, workforceSearch, workforceOffset, workforceRefresh, workScope,
-    workTenantId, auth.sessionGeneration, authUser.id, workforceRequestScope,
+    workTenantId, auth.sessionGeneration, authUser.id, workforceRequestScope, showMyWork,
   ]);
   useEffect(() => {
     if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
@@ -1040,8 +1044,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const currentWorkforceError = !workScope
     ? 'AUTHENTICATION_REQUIRED'
     : workforceScopeCurrent ? workforceError : '';
-  const currentWorkforceLoading = section === 'people' && (workforceLoading
-    || (Boolean(workScope) && !workforceScopeCurrent));
+  const currentWorkforceLoading = (section === 'people' || section === 'overview') && !showMyWork
+    && (workforceLoading || (Boolean(workScope) && !workforceScopeCurrent));
   const currentSnapshot = myWorkSnapshotScope === workScope ? myWorkSnapshot : null;
   // A retained same-scope snapshot may be useful for retry, but must never
   // masquerade as current action authority during an EOS read failure/refresh.
@@ -2164,7 +2168,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.39.0-FOUNDER-AGREEMENT-DIRECT-SOURCE-ROUTE
+ * VERSION: v4.40.0-SOURCE-VERIFIED-WORKFORCE-OVERVIEW
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
