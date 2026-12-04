@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Work Tenant HTTP and Replica Set Certification
-VERSION: v1.2.2-P0-EXPLICIT-APIRoute-LOCAL-CERT
+VERSION: v1.2.3-P0-NONNULL-DEPENDENCY-CERT
 AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
 My Work source consumer, and disposable test Mongo when configured.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.2-P0-EXPLICIT-APIRoute-LOCAL-CERT keeps a runtime route guard and accesses FastAPI-specific attributes only through an explicitly typed API-route local.
+CHANGELOG: v1.2.3-P0-NONNULL-DEPENDENCY-CERT rejects nullable FastAPI dependency callables before registering authenticated test overrides; preserves exact source-owner and tenant authorization coverage.
+HISTORICAL CHANGELOG: v1.2.2-P0-EXPLICIT-APIRoute-LOCAL-CERT keeps a runtime route guard and accesses FastAPI-specific attributes only through an explicitly typed API-route local.
 HISTORICAL CHANGELOG: v1.2.1-P0-TYPED-FASTAPI-ROUTE-CERT narrows router route typing through explicit APIRoute validation; retains dependency identity and authenticated ownership checks.
 HISTORICAL CHANGELOG: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT wires the canonical immutable completion-audit registry into the disposable real-Mongo service fixture; retains all actor, entitlement, and tenant guards.
 HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
@@ -227,6 +228,8 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
             raise AssertionError("MODULE_TEST_UNEXPECTED_NON_API_ROUTE")
         api_route: APIRoute = cast(APIRoute, route)
         dependency = api_route.dependant.dependencies[0].call
+        if dependency is None:
+            raise AssertionError("MODULE_TEST_DEPENDENCY_CALLABLE_REQUIRED")
         dependencies[api_route.path] = dependency
         context = intelligence_context if "/intelligence/" in api_route.path else operations_context
         app.dependency_overrides[dependency] = lambda context=context: context
@@ -312,7 +315,7 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
         assert denied.status_code == 403
 
 # ARTIFACT: tests/integration/test_tenant_module_workspace_real_mongo.py
-# VERSION: v1.2.2-P0-EXPLICIT-APIRoute-LOCAL-CERT
+# VERSION: v1.2.3-P0-NONNULL-DEPENDENCY-CERT
 # AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
 # TENANT POSTURE: Same tenant is insufficient without original creator scope.
 # FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
