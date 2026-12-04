@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Founder Employment Agreement Operating Desk
- * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * VERSION: v1.1.0-FORENSIC-READBACK-DIAGNOSTICS
  * AUTHORITY: Source-admitted authenticated EOS client projection
  * EPITOME: Source-gated Founder agreement issuance request with persistent EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderAgreementExecutionDesk.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, My Work, People, legal/Finance
  * source authority, and exact FEI/offer/candidate readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.0.1-SOVEREIGN-HR23-UX adds mandatory sovereign metadata without
+ * CHANGELOG: v1.1.0-FORENSIC-READBACK-DIAGNOSTICS separates preflight and issuance readback failures with bounded safe EOS status/error codes, preserving fail-closed actions and avoiding protected response disclosure.
+ * HISTORICAL CHANGELOG: v1.0.1-SOVEREIGN-HR23-UX adds mandatory sovereign metadata without
  * altering existing source-gated issuance or test behavior.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: No private document bytes or invented signature.
@@ -68,6 +69,30 @@ function assertIntent(data,id,revision,dossierId,dossierRevision){
    ||record.iam_granted!==false)throw Error('HR23_ISSUANCE_SOURCE_MISMATCH');
  return record;
 }
+const READBACK_HINT={
+  401:'Sign in again with the current authorized Founder session.',
+  403:'The active Founder capacity is not authorized for this case.',
+  404:'The requested EOS source was not found. Confirm the current instruction and deployed API revision.',
+  409:'EOS rejected the source evidence as stale or inconsistent. Review the instruction, dossier and source audit.',
+  422:'EOS rejected this instruction or revision. Verify that the workspace and API use the same current contract.',
+  503:'A required EOS database or evidence provider is unavailable. Restore that source before retrying.',
+};
+function readbackError(error,operation){
+  const status=error?.response?.status;
+  const raw=error?.response?.data?.detail ?? error?.response?.data?.error_code;
+  const candidate=typeof raw==='string'?raw:'';
+  // Only admit institutional identifier syntax; never echo source content, personal
+  // data, request bodies, headers, tokens or arbitrary provider exception text.
+  const code=/^[A-Z][A-Z0-9_]{2,95}$/.test(candidate)?candidate:'';
+  const contract=error?.message;
+  const localCode=typeof contract==='string'&&/^HR23_[A-Z0-9_]{3,95}$/.test(contract)?contract:'';
+  const diagnostic=[operation,status?'HTTP '+status:'Network or client validation',
+    code||localCode].filter(Boolean).join(' · ');
+  const help=READBACK_HINT[status]||(localCode?
+    'EOS returned a response that does not match the expected tenant, revision or source contract.':
+    'Verify the EOS service and API route, then refresh the authoritative source.');
+  return diagnostic+'. '+help+' No contract, signature or employee admission was confirmed.';
+}
 const MESSAGE={
  PREPARE_SOURCE_BOUND_AGREEMENT_DOSSIER:'Prepare a governed agreement dossier using the approved position and current employment instruction.',
  VERIFY_INDEPENDENT_LEGAL_TEMPLATE:'Independent Legal approval is required before generation.',
@@ -123,12 +148,14 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOp
    if(!valid)return;
    const sequence=++generation.current,requested=scope;
    setState(s=>({...s,status:'PENDING',error:''}));
+   let operation='Agreement preflight';
    try{
      const response=await api.get(BASE+'/agreement-document-preflight/instructions/'
        +encodeURIComponent(id),{headers:{'X-Tenant-ID':TENANT}});
      const gate=assertPreflight(response?.data,id,revision);
      let intent=null;
      if(gate.checks.document_issuance_intent==='VERIFIED'){
+       operation='Issuance intent readback';
        const receipt=await api.get(BASE+'/agreement-document-issuance/instructions/'
          +encodeURIComponent(id)+'/intents',{headers:{'X-Tenant-ID':TENANT}});
        intent=assertIntent(receipt?.data,id,revision,gate.dossier_id,gate.dossier_revision);
@@ -139,9 +166,7 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOp
      setState({status:'READY',gate,intent,error:''});
    }catch(error){
      if(sequence!==generation.current||requested!==active.current)return;
-     setState({status:'FAILED',gate:null,intent:null,error:error?.response?.status===403
-       ?'The active Founder capacity is not authorized for this case.'
-       :'EOS did not confirm this agreement state. Review the source and retry. No contract or signature was issued by this screen.'});
+     setState({status:'FAILED',gate:null,intent:null,error:readbackError(error,operation)});
    }
  },[scope,id,revision,valid]);
 
@@ -222,7 +247,7 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOp
 }
 /*
  * ARTIFACT: client/src/components/workspaces/FounderAgreementExecutionDesk.jsx
- * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * VERSION: v1.1.0-FORENSIC-READBACK-DIAGNOSTICS
  * AUTHORITY BOUNDARY: Presentation/test only; no issuer or signer authority.
  * TENANT POSTURE: Exact existing institution/client source.
  * FAIL-CLOSED POSTURE: No completed agreement without audited source.
