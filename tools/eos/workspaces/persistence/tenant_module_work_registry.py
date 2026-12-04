@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work Registry
-VERSION: v1.5.0-P0-REVOKED-OWNER-RESTORE-CAS
+VERSION: v1.5.1-P0-TYPED-SOURCE-ASSIGNMENT-REVISIONS
 AUTHORITY: Tenant module work repository; caller independently enforces IAM.
 EPITOME: Majority-transaction tenant registry, idempotency and principal-owned
 completion until approved assignment edges are implemented.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, module HTTP router,
 My Work source projection, module work domain, tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.5.0-P0-REVOKED-OWNER-RESTORE-CAS permits exact null-owner revision CAS only for previously revoked tasks; never restores original creator automatically.
+CHANGELOG: v1.5.1-P0-TYPED-SOURCE-ASSIGNMENT-REVISIONS requires exact nonnegative integer source revisions before building typed supervisor queue with no policy relaxation.
+HISTORICAL CHANGELOG: v1.5.0-P0-REVOKED-OWNER-RESTORE-CAS permits exact null-owner revision CAS only for previously revoked tasks; never restores original creator automatically.
 HISTORICAL CHANGELOG: v1.4.2-P0-SOURCE-OWNER-SYNTAX-REPAIR fixes owner/revision witness boolean grouping for Python parsing; no logic relaxation.
 HISTORICAL CHANGELOG: v1.4.1-P0-SOURCE-OWNER-TYPED-CAS-READ gives Mongo owner CAS a heterogeneous typed query and exact string queue lookup for Pyright and runtime correctness.
 HISTORICAL CHANGELOG: v1.4.0-P0-SUPERVISOR-CURRENT-OWNER-PROJECTION returns verified current assignee and revision in supervised and personal queues; revoked tasks have no assignee, creator remains intact.
@@ -436,14 +437,16 @@ class TenantModuleWorkRegistry:
                 )
                 for item, row in zip(items, rows, strict=True)
             }
-            revisions = {
-                item.work_item_id: row.get("assignment_revision", 0)
-                for item, row in zip(items, rows, strict=True)
-            }
+            revisions: dict[str, int] = {}
+            for item, row in zip(items, rows, strict=True):
+                revision = row.get("assignment_revision", 0)
+                if not isinstance(revision, int) or type(revision) is not int or revision < 0:
+                    raise ModuleWorkRegistryError("MODULE_WORK_ASSIGNMENT_SOURCE_CORRUPT")
+                revisions[item.work_item_id] = revision
             if any(
                 (owner is not None and (not isinstance(owner, str) or not owner))
                 for owner in owners.values()
-            ) or any(type(value) is not int or value < 0 for value in revisions.values()):
+            ):
                 raise ModuleWorkRegistryError("MODULE_WORK_ASSIGNMENT_SOURCE_CORRUPT")
             return tuple({
                 **item,
@@ -460,7 +463,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_work_registry.py
-# VERSION: v1.5.0-P0-REVOKED-OWNER-RESTORE-CAS
+# VERSION: v1.5.1-P0-TYPED-SOURCE-ASSIGNMENT-REVISIONS
 # AUTHORITY BOUNDARY: Existing IAM + principal ownership; no delegation.
 # TENANT POSTURE: Exact tenant and creator CAS for completion.
 # FAIL-CLOSED POSTURE: Non-owner denied even on completed-item replay.
