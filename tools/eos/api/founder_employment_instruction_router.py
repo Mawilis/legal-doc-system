@@ -1,5 +1,5 @@
 """TITLE: WILSY OS — Founder Senior Architect Employment Instruction
-VERSION: v1.5.1-LEGACY-CREATION-AUDIT-READBACK
+VERSION: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH
 AUTHORITY: Existing exact Owner Organization + Headcount EOS decisions.
 EPITOME: Persist a source-bound instruction to prepare an employment agreement,
 without claiming contract execution, employee admission, or additional IAM.
@@ -8,7 +8,7 @@ COLLABORATION / OWNERSHIP: Founder appointment links, future independent
 employment agreement acceptance and HR employee-admission authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-04
 CHANGELOG: v1.5.1-LEGACY-CREATION-AUDIT-READBACK accepts the historical revision-implicit creation event only when all canonical tenant, principal, instruction, execution, staffing-link, fingerprint and event-type coordinates match; verifies subsequent revision chain and preserves fail-closed custody.
-HISTORICAL CHANGELOG: v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE projects exact-principal unfinished FEI agreement execution work to the separately authorized My Work aggregator with source revision, immutable instruction evidence and no inferred completion.\nHISTORICAL CHANGELOG: v1.4.0-AGREEMENT-READINESS-RECONCILIATION adds exact-instruction agreement readiness with immutable audit verification and explicit unverified legal/compensation/signature boundaries; never grants execution or employment.\nHISTORICAL CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
+CHANGELOG: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH labels the staffing-origin preparation task without implying interview approval, selection or executed contract; preserves EOS identity, audit and tenant routing.\nHISTORICAL CHANGELOG: v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE projects exact-principal unfinished FEI agreement execution work to the separately authorized My Work aggregator with source revision, immutable instruction evidence and no inferred completion.\nHISTORICAL CHANGELOG: v1.4.0-AGREEMENT-READINESS-RECONCILIATION adds exact-instruction agreement readiness with immutable audit verification and explicit unverified legal/compensation/signature boundaries; never grants execution or employment.\nHISTORICAL CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
 instruction and audit, exact-source checks, idempotency and safe readback.
 COMPLIANCE: AGENTS.md, POPIA section 19, GDPR article 32.
 SECURITY / PRIVACY POSTURE: No names, identity numbers, compensation,
@@ -37,7 +37,7 @@ from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE"
+VERSION = "v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH"
 TENANT = link_source.TENANT
 INSTRUCTIONS = "founder_senior_architect_employment_instructions"
 EVENTS = "founder_senior_architect_employment_instruction_events"
@@ -507,8 +507,10 @@ def _project_my_work(*, tenant_id: str, principal_id: str) -> dict[str, object]:
                 _current_link(actor=principal_id, link_id=row["link_id"],
                               positions=positions, requisitions=requisitions,
                               links=links, session=session)
-                title = "Complete Senior Architect employment agreement"
-                description = "Preparation recorded; separate legal terms, signing and verified acceptance required"
+                title = "Review Senior Architect employment preparation"
+                description = ("Founder staffing instruction only. Interview approval, "
+                               "candidate selection, executed agreement and employee "
+                               "admission are not verified by this task.")
             except HTTPException as exc:
                 if exc.status_code not in (404, 409):
                     raise
