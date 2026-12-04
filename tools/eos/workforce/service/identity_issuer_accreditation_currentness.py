@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Current External Identity Issuer Accreditation Gate
-VERSION: v1.0.0-P0-CURRENT-THIRD-PARTY-ACCREDITATION-READ
+VERSION: v1.0.1-P0-STRICT-PUBLIC-KEY-MATERIAL
 AUTHORITY: Independently verified external issuer accreditation source only.
 EPITOME: Deny new identity issuance and continued employee work if the
          issuer's exact verified accreditation is absent, revoked or expired.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workfo
 COLLABORATION / OWNERSHIP: Employee identity issuer trust, protected signed
          receipt verification, effective employee position currentness.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.0-P0-CURRENT-THIRD-PARTY-ACCREDITATION-READ checks exact
+CHANGELOG: v1.0.1-P0-STRICT-PUBLIC-KEY-MATERIAL fails closed on missing, empty or non-string key material before strict base64 decode.
+HISTORICAL CHANGELOG: v1.0.0-P0-CURRENT-THIRD-PARTY-ACCREDITATION-READ checks exact
            tenant, issuer, public key, approved trust, independent validator
            and expiry in caller-owned Mongo session.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -27,7 +28,7 @@ from typing import Any, Mapping
 
 from pymongo.errors import PyMongoError
 
-VERSION = "v1.0.0-P0-CURRENT-THIRD-PARTY-ACCREDITATION-READ"
+VERSION = "v1.0.1-P0-STRICT-PUBLIC-KEY-MATERIAL"
 ACCREDITATIONS = "hr_employee_identity_issuer_accreditations"
 
 
@@ -73,8 +74,11 @@ def require_current_identity_issuer_accreditation(
     ):
         raise IdentityIssuerAccreditationDenied()
     try:
+        encoded_public_key = trust.get("public_key_base64")
+        if not isinstance(encoded_public_key, str) or not encoded_public_key:
+            raise IdentityIssuerAccreditationDenied()
         material = base64.b64decode(
-            trust.get("public_key_base64"), validate=True,
+            encoded_public_key, validate=True,
         )
         if len(material) != 32:
             raise IdentityIssuerAccreditationDenied()
@@ -114,7 +118,7 @@ __all__ = [
     "require_current_identity_issuer_accreditation",
 ]
 # ARTIFACT: tools/eos/workforce/service/identity_issuer_accreditation_currentness.py
-# VERSION: v1.0.0-P0-CURRENT-THIRD-PARTY-ACCREDITATION-READ
+# VERSION: v1.0.1-P0-STRICT-PUBLIC-KEY-MATERIAL
 # AUTHORITY BOUNDARY: No independently current accreditation => no issuer trust.
 # TENANT POSTURE: Exact source tenant and pinned public-key fingerprint.
 # FAIL-CLOSED POSTURE: Revoked/expired/absent/ambiguous accreditation denies.
