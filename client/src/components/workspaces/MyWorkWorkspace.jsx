@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF
+ * VERSION: v1.61.0-BOUNDED-SOURCE-VERIFICATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,8 +13,9 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF sends independently verified Customer Success personal-work rows to exact Headquarters case source, leaving mutation and current actor ownership with EOS.
- * CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF displays the verified PENDING_ACTION lifecycle as actionable Founder agreement work and labels the source task in human-readable form; EOS remains the exclusive status authority.
+ * CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
+ * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
+ * CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION displays the verified PENDING_ACTION lifecycle as actionable Founder agreement work and labels the source task in human-readable form; EOS remains the exclusive status authority.
  * HISTORICAL CHANGELOG: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS opens Owner My Work with independently verified HR and Projects work before historical CRM overdue items, while retaining every source item, manual sort, CRM filter and governed commands; CRM draft access remains available independently.
  * HISTORICAL CHANGELOG: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY lets trusted Headquarters CRM navigation initialize the existing authenticated source filter without creating separate CRM tasks or granting authority.
  * HISTORICAL CHANGELOG: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT verifies Operations/Intelligence complete response against independently persisted task and immutable event before queue reconciliation.
@@ -939,10 +940,22 @@ export default function MyWorkWorkspace(props = {}) {
 
   if (loading && !projection) {
     return (
-      <main className="min-h-screen bg-[#080b10] text-white flex items-center justify-center">
-        <div role="status" className="flex items-center gap-3 text-sm text-amber-200">
-          <Loader2 className="animate-spin" size={20} /> Verifying your authorized work…
-        </div>
+      <main className="min-h-[24rem] bg-[#f5f7fc] px-4 py-8 text-[#182f51] sm:px-8" aria-busy="true">
+        <section aria-labelledby="my-work-verification-title" className="mx-auto max-w-3xl rounded-xl border border-[#cbd6e6] bg-white p-5 shadow-sm sm:p-7">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#466080]">WILSY OS · My Work</p>
+          <h1 id="my-work-verification-title" className="mt-2 text-xl font-bold">Opening your authorized work</h1>
+          <div role="status" aria-live="polite" className="mt-5 flex items-center gap-3 text-sm font-medium text-[#24466c]">
+            <Loader2 className="shrink-0 animate-spin" size={20} aria-hidden="true" />
+            Verifying your authorized work…
+          </div>
+          <p className="mt-3 text-sm leading-6 text-[#48617e]">
+            EOS is checking your current tenant, identity and source-owned tasks. No unverified work or completion is shown.
+          </p>
+          <button type="button" onClick={() => navigate('/headquarters')}
+            className="mt-5 rounded-lg border border-[#8ca9cd] bg-white px-4 py-2 text-sm font-semibold text-[#15365d] hover:bg-[#eaf2ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+            Return to Headquarters
+          </button>
+        </section>
       </main>
     );
   }
@@ -2105,7 +2118,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF
+ * VERSION: v1.61.0-BOUNDED-SOURCE-VERIFICATION
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
