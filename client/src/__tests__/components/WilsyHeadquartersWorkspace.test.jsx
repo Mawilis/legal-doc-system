@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.48.0-DIRECT-MODULE-WORK-ENTRY
+ * VERSION: v1.49.0-PAYING-TENANT-OWNER-WORKDAY
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certifies authenticated Operations next-action direct handoff from Headquarters with exact work source key and no command side effects.
+ * CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY certifies company Owner and team daily-work headings are capacity-neutral for paying tenants without leaking WILSY Founder presentation or bypassing EOS.
+ * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
  * HISTORICAL CHANGELOG: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ certified bounded workforce overview and full Organisation directory reads.
  * HISTORICAL CHANGELOG: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF certified direct Founder agreement handoff without queue remount or commands.
  * HISTORICAL CHANGELOG: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS certified action-first headings, unique My Work actions and eight source destinations.
@@ -257,6 +258,18 @@ const renderHeadquarters = (initialEntries = ['/'], authValue = auth, tenantIdVa
 );
 
 describe('WILSY Headquarters authenticated shell', () => {
+  it('labels a paying-tenant Owner workday without claiming WILSY Founder status', async () => {
+    renderHeadquarters(['/headquarters']);
+    expect(screen.getByText(/Company owner operating desk · authenticated source work/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Your next action' })).toBeTruthy();
+    expect(screen.queryByText(/Founder operating desk/)).toBeNull();
+  });
+
+  it('labels an admitted team capacity without granting it Owner decisions', () => {
+    renderHeadquarters(['/headquarters'], hrOperatingAuth);
+    expect(screen.getByText(/Team operating desk · authenticated source work/)).toBeTruthy();
+    expect(screen.queryByText(/Founder operating desk/)).toBeNull();
+  });
   it('returns directly from a Strategy-originated Projects task to the existing M04 execution document', async () => {
     const project = 'prj-' + 'a'.repeat(48);
     const task = 'ptk-' + 'b'.repeat(48);
@@ -1270,7 +1283,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.48.0-DIRECT-MODULE-WORK-ENTRY
+ * VERSION: v1.49.0-PAYING-TENANT-OWNER-WORKDAY
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
