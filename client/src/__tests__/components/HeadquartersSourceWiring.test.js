@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
- * VERSION: v1.4.0-P0-STALE-EOS-READBACK-FREEZE
+ * VERSION: v1.4.1-P0-VITEST-PATH-RESOLUTION
  * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
  * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
  *          the existing Headquarters route without granting source IAM.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/HeadquartersSourceWiring.test.js
  * COLLABORATION / OWNERSHIP: Headquarters navigation, Sales CRM, POS and Intelligence.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.4.0-P0-STALE-EOS-READBACK-FREEZE denies actionable calendar and queue preview from retained stale EOS snapshot during loading, denial or unavailability.
+ * CHANGELOG: v1.4.1-P0-VITEST-PATH-RESOLUTION reads exact repository source files from Vitest's client-root cwd without relying on bundler-rewritten import.meta.url.
+ * HISTORICAL CHANGELOG: v1.4.0-P0-STALE-EOS-READBACK-FREEZE denies actionable calendar and queue preview from retained stale EOS snapshot during loading, denial or unavailability.
  * HISTORICAL CHANGELOG: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS requires all admitted EOS source counts and verified overdue count, not a hardcoded subset.
  * HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-NESTED-CHROME-REGRESSION certifies that embedded Operations/Intelligence omit duplicate dashboard chrome while direct module navigation preserves it.
  * HISTORICAL CHANGELOG: v1.2.1-P0-CRM-FULL-WIDTH-LAYOUT-CERT requires the CRM source-filtered My Work view to receive the same full application canvas as the ordinary My Work route.
@@ -21,10 +22,10 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const headquartersPath = fileURLToPath(new URL('../../components/workspaces/WilsyHeadquartersWorkspace.jsx', import.meta.url));
+const headquartersPath = resolve(process.cwd(), 'src/components/workspaces/WilsyHeadquartersWorkspace.jsx');
 const headquarters = readFileSync(headquartersPath, 'utf8');
 
 describe('Headquarters owns navigation but never source commands', () => {
@@ -41,7 +42,7 @@ describe('Headquarters owns navigation but never source commands', () => {
   });
 
   it('CRM activities use source-filtered My Work, never the legacy CRM command center', () => {
-    const sourcePath = fileURLToPath(new URL('../../components/workspaces/MyWorkWorkspace.jsx', import.meta.url));
+    const sourcePath = resolve(process.cwd(), 'src/components/workspaces/MyWorkWorkspace.jsx');
     const source = readFileSync(sourcePath, 'utf8');
     expect(headquarters).toContain("'intelligence', 'crm'");
     expect(headquarters).toContain("section === 'crm'");
@@ -53,8 +54,8 @@ describe('Headquarters owns navigation but never source commands', () => {
   });
 
   it('embeds module work controls without nesting their standalone chrome', () => {
-    const modulePath = fileURLToPath(new URL('../../components/os/TenantModuleWorkspace.jsx', import.meta.url));
-    const intelligencePath = fileURLToPath(new URL('../../components/intelligence/IntelligenceDashboard.jsx', import.meta.url));
+    const modulePath = resolve(process.cwd(), 'src/components/os/TenantModuleWorkspace.jsx');
+    const intelligencePath = resolve(process.cwd(), 'src/components/intelligence/IntelligenceDashboard.jsx');
     const module = readFileSync(modulePath, 'utf8');
     const intelligence = readFileSync(intelligencePath, 'utf8');
     expect(headquarters).toContain('<TenantModuleWorkspace moduleId="OPERATIONS" embedded />');
@@ -114,7 +115,7 @@ describe('Headquarters owns navigation but never source commands', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
- * VERSION: v1.4.0-P0-STALE-EOS-READBACK-FREEZE
+ * VERSION: v1.4.1-P0-VITEST-PATH-RESOLUTION
  * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
  * TENANT POSTURE: Context-owned, no global or MASTER fallback.
  * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.

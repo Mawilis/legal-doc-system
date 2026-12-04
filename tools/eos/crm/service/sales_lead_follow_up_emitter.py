@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead-to-Work Emission Service
-VERSION: v1.3.1-P0-BSON-UTC-REPLAY-CURRENTNESS
+VERSION: v1.4.0-P0-IMMUTABLE-LEAD-EVENT-COORDINATE
 AUTHORITY: Canonical exact-tenant CRM Lead and CRM source-owned EOS work.
 EPITOME: Materialize a real lead's next seller action in existing CRM My Work,
          with atomic domain-event lineage and durable idempotent readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/service/sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM LeadRegistry and OwnerCommercialWorkspaceService.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.3.1-P0-BSON-UTC-REPLAY-CURRENTNESS normalizes persisted Mongo UTC instants before verifying source event provenance.
+CHANGELOG: v1.4.0-P0-IMMUTABLE-LEAD-EVENT-COORDINATE prevents source-event field tampering from evading exact lead replay detection; adds a tenant/lead unique index and preserves source-event verification.
+HISTORICAL CHANGELOG: v1.3.1-P0-BSON-UTC-REPLAY-CURRENTNESS normalizes persisted Mongo UTC instants before verifying source event provenance.
 HISTORICAL CHANGELOG: v1.3.0-P0-LEAD-EMISSION-REPLAY-PROVENANCE-GUARD refuses altered source-event schema, verification flag, timestamp and recorded creation status on replay.
 HISTORICAL CHANGELOG: v1.2.0-P0-INDEPENDENT-SALES-COMPLETION-EVENT-CUSTODY requires exact immutable CRM COMPLETE event actor, time, before/after snapshot and SHA3-512 command fingerprint before reporting Sales task completion.
 HISTORICAL CHANGELOG: v1.1.0-P0-LEAD-TO-WORK-INDEPENDENT-READBACK provides independent source Lead event → personal work → completion-state readback without creating tasks on GET.
@@ -39,7 +40,7 @@ from tools.eos.crm.service.owner_commercial_workspace_service import (
     OwnerCommercialWorkspaceService,
 )
 
-VERSION: Final[str] = "v1.3.1-P0-BSON-UTC-REPLAY-CURRENTNESS"
+VERSION: Final[str] = "v1.4.0-P0-IMMUTABLE-LEAD-EVENT-COORDINATE"
 COLLECTION: Final[str] = "crm_sales_lead_work_emissions"
 SCHEMA: Final[str] = "WILSY-SALES-LEAD-WORK-EMISSION/V1"
 SOURCE_EVENT: Final[str] = "CRM_LEAD_CREATED"
@@ -57,6 +58,10 @@ def ensure_sales_lead_emission_indexes(collection: Any) -> None:
     collection.create_index(
         [("tenant_id", 1), ("source_event", 1), ("lead_id", 1)],
         unique=True, name="sales_lead_event_single_emission",
+    )
+    collection.create_index(
+        [("tenant_id", 1), ("lead_id", 1)], unique=True,
+        name="sales_lead_single_created_event",
     )
     collection.create_index(
         [("tenant_id", 1), ("work_item_id", 1)], unique=True,
@@ -207,9 +212,10 @@ def emit_sales_lead_follow_up(
         tenant_id + "\x00" + SOURCE_EVENT + "\x00" + lead.lead_id
     )
     event_key = sha3_512(event_coordinate.encode("utf-8")).hexdigest()
+    # Find by the immutable tenant+lead coordinate rather than the source
+    # event field, which could be tampered with to evade replay detection.
     previous = emissions.find_one({
         "tenant_id": tenant_id, "lead_id": lead_id,
-        "source_event": SOURCE_EVENT,
     }, session=session)
     if previous is not None:
         # BSON datetime hydration may return UTC-naive values depending on

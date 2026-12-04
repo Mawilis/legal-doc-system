@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.11.0-P0-CRM-OWNER-ISOLATION-CERT
+VERSION: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.11.0-P0-CRM-OWNER-ISOLATION-CERT rejects foreign CRM task owner from the same tenant at the final My Work read-projection boundary, preserving source-specific command and IAM ownership.
+CHANGELOG: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT rejects foreign module creator without valid positive source assignment revision, verifies legitimate reassignment and rejects invalid revision types.
+HISTORICAL CHANGELOG: v1.11.0-P0-CRM-OWNER-ISOLATION-CERT rejects foreign CRM task owner from the same tenant at the final My Work read-projection boundary, preserving source-specific command and IAM ownership.
 HISTORICAL CHANGELOG: v1.10.0-P0-AGREEMENT-WORK-IDENTITY-CERT adds exact tenant HR agreement-work owner, revision, pending status and malformed source rejection, and locates the sovereign end seal after all executable tests.
 HISTORICAL CHANGELOG: v1.9.0-P0-WORKER-OWNERSHIP-CERT denies foreign-worker
          Operations and Intelligence task projection even in the same tenant.
@@ -526,6 +527,24 @@ def test_module_task_rejects_foreign_worker_even_when_tenant_matches():
                            match="MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"):
             build_unified_my_work(tenant_id=TENANT,principal_id=PRINCIPAL,
                                   now=NOW,operations={"tenant_id":TENANT,"items":[other]})
+    # A legitimately delegated task has a source-owned positive revision.
+    delegated = {**module_item, "created_by_principal_id": "prior-worker",
+                 "assignment_revision": 1}
+    projected = build_unified_my_work(
+        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+        operations={"tenant_id": TENANT, "items": [delegated]},
+    )
+    assert projected["items"][0]["owner_principal_id"] == PRINCIPAL
+    assert projected["items"][0]["created_by_principal_id"] == "prior-worker"
+    for bad_revision in (-1, None, True, "1"):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"):
+            build_unified_my_work(
+                tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+                operations={"tenant_id": TENANT, "items": [
+                    {**delegated, "assignment_revision": bad_revision}
+                ]},
+            )
     with pytest.raises(UnifiedMyWorkProjectionError,
                        match="MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"):
         build_unified_my_work(tenant_id=TENANT,principal_id=PRINCIPAL,
@@ -554,7 +573,7 @@ def test_crm_work_owner_cannot_be_replaced_by_tenant_read_permission():
             )
 
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.11.0-P0-CRM-OWNER-ISOLATION-CERT
+# VERSION: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies

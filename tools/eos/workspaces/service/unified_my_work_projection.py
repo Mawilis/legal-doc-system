@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION
-CHANGELOG: v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION initializes Projects-only dependency projections to None for all other source rows; preserves the exact Projects source evidence denial and eliminates unbound optional values under Pyright.
+VERSION: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD
+CHANGELOG: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD requires an exact positive assignment revision for foreign-created module tasks, while preserving authenticated current-owner projection for legitimately delegated work.
+HISTORICAL CHANGELOG: v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION initializes Projects-only dependency projections to None for all other source rows; preserves the exact Projects source evidence denial and eliminates unbound optional values under Pyright.
 HISTORICAL CHANGELOG: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY rejects any CRM queue row whose source-owned principal differs from the authenticated My Work user, as a second independent boundary after source filtering; source IAM and CRM operations remain unchanged.
 HISTORICAL CHANGELOG: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY enforces strict tenant preparation work ID, exact actor, source revision and pending status before My Work projects a task.
 HISTORICAL CHANGELOG: v1.15.0-P0-MODULE-OWNER-CUSTODY rejects Operations/Intelligence
@@ -64,7 +65,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION"
+VERSION = "v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
@@ -218,7 +219,13 @@ def build_unified_my_work(
             if source in {"OPERATIONS", "INTELLIGENCE"} and (
                 raw.get("owner_principal_id") != principal_id
                 or not isinstance(raw.get("created_by_principal_id"), str)
-                or not raw["created_by_principal_id"]
+                or not raw["created_by_principal_id"].strip()
+                or type(raw.get("assignment_revision", 0)) is not int
+                or raw.get("assignment_revision", 0) < 0
+                or (
+                    raw["created_by_principal_id"] != principal_id
+                    and raw.get("assignment_revision", 0) == 0
+                )
             ):
                 raise UnifiedMyWorkProjectionError(
                     "MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"
@@ -425,7 +432,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION
+# VERSION: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.

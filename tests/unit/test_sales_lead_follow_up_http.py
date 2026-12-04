@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead Work Emission HTTP Authority Certificate
-VERSION: v1.4.2-P0-RECEIPT-DRIFT-NEGATIVE-CERT
+VERSION: v1.4.3-P0-CANONICAL-INTAKE-CALL-ORDER
 AUTHORITY: Authenticated CRM CREATE/READ permission dependency contracts.
 EPITOME: Transport owns no principal, tenant or financial truth; source work
          emission and readback get exact authenticated identity and transaction.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_sales_lead_follow_up_http.py
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspace HTTP router, Sales emitter.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.4.2-P0-RECEIPT-DRIFT-NEGATIVE-CERT explicitly rejects tampered source-event key on receipt replay.
+CHANGELOG: v1.4.3-P0-CANONICAL-INTAKE-CALL-ORDER asserts exact independent entitlement, source-domain, persistence and event-emission call order in one session.
+HISTORICAL CHANGELOG: v1.4.2-P0-RECEIPT-DRIFT-NEGATIVE-CERT explicitly rejects tampered source-event key on receipt replay.
 HISTORICAL CHANGELOG: v1.4.1-P0-INTAKE-RECEIPT-SOURCE-DIGEST-CERT checks the independent source-event key and verified receipt during replay.
 HISTORICAL CHANGELOG: v1.4.0-P0-ATOMIC-SALES-INTAKE-HTTP-CERT verifies dual IAM, exact context, transaction session, receipt replay and divergent payload refusal.
 HISTORICAL CHANGELOG: v1.3.0-P0-LIVE-WORKFORCE-SALES-ADMISSION-CERT proves source emission denies revoked worker before persistence, with independent current admission required on seller reads.
@@ -310,9 +311,9 @@ def test_atomic_sales_intake_persists_lead_emission_and_receipt_in_one_session(m
     ))
     assert first["replayed"] is False
     assert first["lead_id"] == "synthetic-lead-A"
-    assert calls[1] == ("persist", "sales-intake:intake-key", session)
-    assert calls[2][0] == "emit"
-    assert calls[2][1]["session"] is session
+    assert [entry[0] for entry in calls[:4]] == ["entitlement", "domain", "persist", "emit"]
+    assert calls[2] == ("persist", "sales-intake:intake-key", session)
+    assert calls[3][1]["session"] is session
     assert len(receipts) == 1
     replay = asyncio.run(subject.intake_sales_lead_with_follow_up(
         body, "intake-key", context(), context(),
@@ -335,7 +336,7 @@ def test_atomic_sales_intake_persists_lead_emission_and_receipt_in_one_session(m
 
 
 # ARTIFACT: tests/unit/test_sales_lead_follow_up_http.py
-# VERSION: v1.4.2-P0-RECEIPT-DRIFT-NEGATIVE-CERT
+# VERSION: v1.4.3-P0-CANONICAL-INTAKE-CALL-ORDER
 # AUTHORITY BOUNDARY: CRM IAM dependency verified; live EOS browser pending.
 # TENANT POSTURE: Auth context selects tenant and worker only.
 # FAIL-CLOSED POSTURE: No client may provide worker or tenant independently.
