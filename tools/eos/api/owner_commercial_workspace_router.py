@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Owner Commercial Workspace HTTP Router
-VERSION: v1.17.2-P0-OPTIONAL-SALES-DEADLINE-TYPING
+VERSION: v1.17.3-P0-CRM-ROUTER-SEAL-ALIGNMENT
 AUTHORITY: WILSY OS Python EOS institutional CRM API.
 EPITOME: Expose source-owned CRM owner work reads and commands through exact
          tenant authorization, entitlement admission and Mongo transactions.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ow
 COLLABORATION / OWNERSHIP: Tenant IAM dependency, CRM owner source service,
          tenant-scoped work registry and Python EOS API gateway.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.17.2-P0-OPTIONAL-SALES-DEADLINE-TYPING preserves nullable canonical lead due dates rather than calling isoformat on None.
+CHANGELOG: v1.17.3-P0-CRM-ROUTER-SEAL-ALIGNMENT aligns mandatory sovereign header and end seal with committed CRM authority/nullable deadline transport, without relaxing IAM or business checks.
+HISTORICAL CHANGELOG: v1.17.2-P0-OPTIONAL-SALES-DEADLINE-TYPING preserves nullable canonical lead due dates rather than calling isoformat on None.
 HISTORICAL CHANGELOG: v1.17.1-P0-INDEPENDENT-RECEIPT-KEY-READBACK refuses replay where the independent source event fingerprint differs from the intake receipt.
 HISTORICAL CHANGELOG: v1.17.0-P0-ATOMIC-SALES-LEAD-INTAKE-WORK binds independently permitted canonical CRM lead intake to same-transaction follow-up emission and replay receipts.
 HISTORICAL CHANGELOG: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ independently reads immutable source CRM completion event alongside Sales task, refusing success without actor/time/before-after/fingerprint match.
@@ -873,7 +874,7 @@ async def complete_owner_work_item(
 __all__ = ["router", "OwnerWorkCreateRequest", "OwnerWorkReviseRequest", "OwnerWorkCancelRequest", "OwnerWorkStatusRequest", "read_owner_work_drafts", "transition_owner_work_status", "OwnerWorkCompleteRequest", "OwnerWorkReassignRequest", "read_eligible_crm_work_recipients", "reassign_owner_work_item", "read_owner_work_item", "read_owner_work_item_history", "revise_owner_work_item", "cancel_owner_work_item"]
 
 # ARTIFACT: tools/eos/api/owner_commercial_workspace_router.py
-# VERSION: v1.16.0-P0-SALES-COMPLETION-AUDIT-INDEPENDENT-READ
+# VERSION: v1.17.3-P0-CRM-ROUTER-SEAL-ALIGNMENT
 # AUTHORITY BOUNDARY: Existing CRM read IAM and owner source entitlement.
 # TENANT POSTURE: Authorized tenant only; foreign work is indistinguishable from absent.
 # FAIL-CLOSED POSTURE: 401/403/404/503 remain distinct without fabricated evidence.

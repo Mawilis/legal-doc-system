@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Sales Lead-to-Work Emission Service
-VERSION: v1.4.0-P0-IMMUTABLE-LEAD-EVENT-COORDINATE
+VERSION: v1.4.1-P0-EMITTER-SEAL-ALIGNMENT
 AUTHORITY: Canonical exact-tenant CRM Lead and CRM source-owned EOS work.
 EPITOME: Materialize a real lead's next seller action in existing CRM My Work,
          with atomic domain-event lineage and durable idempotent readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/service/sales_lead_follow_up_emitter.py
 COLLABORATION / OWNERSHIP: CRM LeadRegistry and OwnerCommercialWorkspaceService.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.4.0-P0-IMMUTABLE-LEAD-EVENT-COORDINATE prevents source-event field tampering from evading exact lead replay detection; adds a tenant/lead unique index and preserves source-event verification.
+CHANGELOG: v1.4.1-P0-EMITTER-SEAL-ALIGNMENT aligns the final artifact seal and runtime VERSION with the source-owned immutable tenant/lead replay coordinate.
+HISTORICAL CHANGELOG: v1.4.0-P0-IMMUTABLE-LEAD-EVENT-COORDINATE prevents source-event field tampering from evading exact lead replay detection; adds a tenant/lead unique index and preserves source-event verification.
 HISTORICAL CHANGELOG: v1.3.1-P0-BSON-UTC-REPLAY-CURRENTNESS normalizes persisted Mongo UTC instants before verifying source event provenance.
 HISTORICAL CHANGELOG: v1.3.0-P0-LEAD-EMISSION-REPLAY-PROVENANCE-GUARD refuses altered source-event schema, verification flag, timestamp and recorded creation status on replay.
 HISTORICAL CHANGELOG: v1.2.0-P0-INDEPENDENT-SALES-COMPLETION-EVENT-CUSTODY requires exact immutable CRM COMPLETE event actor, time, before/after snapshot and SHA3-512 command fingerprint before reporting Sales task completion.
@@ -40,7 +41,7 @@ from tools.eos.crm.service.owner_commercial_workspace_service import (
     OwnerCommercialWorkspaceService,
 )
 
-VERSION: Final[str] = "v1.4.0-P0-IMMUTABLE-LEAD-EVENT-COORDINATE"
+VERSION: Final[str] = "v1.4.1-P0-EMITTER-SEAL-ALIGNMENT"
 COLLECTION: Final[str] = "crm_sales_lead_work_emissions"
 SCHEMA: Final[str] = "WILSY-SALES-LEAD-WORK-EMISSION/V1"
 SOURCE_EVENT: Final[str] = "CRM_LEAD_CREATED"
@@ -296,7 +297,7 @@ __all__ = [
     "read_sales_lead_follow_up",
 ]
 # ARTIFACT: tools/eos/crm/service/sales_lead_follow_up_emitter.py
-# VERSION: v1.2.0-P0-INDEPENDENT-SALES-COMPLETION-EVENT-CUSTODY
+# VERSION: v1.4.1-P0-EMITTER-SEAL-ALIGNMENT
 # AUTHORITY BOUNDARY: Exact CRM lead and admitted owner; no autonomous sending.
 # TENANT POSTURE: Strict tenant+owner+lead domain event.
 # FAIL-CLOSED POSTURE: Missing due date/lead/owner/source refuses emission.

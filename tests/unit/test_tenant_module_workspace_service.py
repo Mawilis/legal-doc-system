@@ -1,12 +1,15 @@
 """TITLE: WILSY OS Module Work Actor-Bound Service Unit Certification
-VERSION: v1.4.0-P0-REVOKED-DELEGATED-PERSONAL-READ-CERTnthetic test fixture; never production IAM, payroll or employment.
+VERSION: v1.4.1-P0-MODULE-SERVICE-CERT-METADATA
+AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_module_workspace_service.py
 COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
 My Work source consumer, and disposable test Mongo when configured.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.3.0-P0-VERIFIED-MODULE-WORKER-PICKER-CERT confirms no unadmitted worker enters module recipient picker, cursor and tenant validation fail closed.
+CHANGELOG: v1.4.1-P0-MODULE-SERVICE-CERT-METADATA restores the mandatory independent AUTHORITY field and aligns the module-service test artifact end seal; no test or production authorization changed.
+HISTORICAL CHANGELOG: v1.4.0-P0-REVOKED-DELEGATED-PERSONAL-READ-CERT introduced delegated personal-read currentness and revocation checks.
+HISTORICAL CHANGELOG: v1.3.0-P0-VERIFIED-MODULE-WORKER-PICKER-CERT confirms no unadmitted worker enters module recipient picker, cursor and tenant validation fail closed.
 HISTORICAL CHANGELOG: v1.2.1-P0-MODULE-QUEUE-FAKE-MONGO-PARITY supplies Mongo $in/$or/$exists query semantics for unit queue and custody readback.
 HISTORICAL CHANGELOG: v1.2.0-P0-IMMUTABLE-COMPLETION-CUSTODY-UNIT requires event custody and source owner CAS in completion fixture.
 HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
@@ -298,7 +301,7 @@ def test_module_service_requires_original_authenticated_creator(monkeypatch):
                             now=NOW,session=object()).status.value=="COMPLETED"
 
 # ARTIFACT: tests/unit/test_tenant_module_workspace_service.py
-# VERSION: v1.3.0-P0-VERIFIED-MODULE-WORKER-PICKER-CERT
+# VERSION: v1.4.1-P0-MODULE-SERVICE-CERT-METADATA
 # AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
 # TENANT POSTURE: Same tenant is insufficient without original creator scope.
 # FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
