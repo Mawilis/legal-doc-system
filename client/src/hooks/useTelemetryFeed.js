@@ -13,6 +13,8 @@
  * ║ • AI Engineering (Gemini) - FORTIFIED: Injected AbortController, Exponential Backoff, forensic sealing.                               ║
  * ║ • Cline (Executor) - RECONNECTED: Added fallback to /api/telemetry/boardroom when /api/v1/events is unavailable.                       ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ * CANONICAL UPDATE: 2026-12-04 — Emit only EOS-admitted event types and
+ * strict schema fields; keep tenant selection in authenticated context.
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
@@ -53,6 +55,25 @@ const generateHeartbeat = (tenantId) => ({
  * @param {Object} payload - The telemetry event payload (without seal fields)
  * @returns {Promise<Object>} Payload augmented with traceId, timestamp, nonce, forensicSeal
  */
+// Exact event taxonomy accepted by the authenticated EOS telemetry router.
+const TELEMETRY_EVENT_TYPES = new Set([
+  'METRICS_FETCH_SUCCESS', 'METRICS_FETCH_RETRY', 'METRICS_FETCH_ERROR',
+  'POLLING_STARTED', 'POLLING_STOPPED',
+  'PERMISSIONS_CACHE_HIT', 'PERMISSIONS_FETCH_SUCCESS',
+  'PERMISSIONS_FETCH_RETRY', 'PERMISSIONS_FETCH_ERROR',
+  'TENANT_SWITCHED', 'TENANT_SWITCH_ERROR', 'REFRESH_TENANTS',
+  'REFRESH_TENANTS_ERROR', 'MANAGE_TENANTS_CLICKED',
+  'COVER_PAGE_ENTERED', 'BOARDROOM_ENTERED', 'SHARD_HEARTBEAT',
+  'BOARDROOM_TELEMETRY', 'SYSTEM_EVENT', 'NEURAL_PULSE', 'GENESIS_FAILURE',
+  'eos.execution.started', 'eos.execution.completed', 'eos.execution.failed',
+  'eos.task.started', 'eos.task.completed', 'eos.task.failed',
+  'eos.repository.scanned', 'eos.knowledge_graph.updated',
+  'eos.artifact.stored', 'eos.artifact.published', 'eos.decision.produced',
+  'eos.quality.passed', 'eos.quality.failed', 'eos.review.passed',
+  'eos.review.failed', 'eos.release.published', 'eos.sentinel.alert',
+  'eos.system.alert',
+]);
+
 const sealTelemetryPacket = async (payload) => {
   const traceId = `TRC-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
   const timestamp = new Date().toISOString();
@@ -239,8 +260,18 @@ export const useTelemetryFeed = (tenantId, baseInterval = 2500) => {
         console.warn('[TELEMETRY_EMIT] No authenticated tenant context; dropping packet.');
         return;
       }
-      const sealedEvent = await sealTelemetryPacket({ ...eventPayload, tenantId: activeTenantId });
-        await api.post('/api/telemetry/event', sealedEvent, {
+      // Only the canonical event envelope is admitted by EOS. Tenant identity
+      // belongs exclusively to the authenticated header, not the request body.
+      const eventType = eventPayload.eventType;
+      if (typeof eventType !== 'string' || !TELEMETRY_EVENT_TYPES.has(eventType)) {
+        return; // Unsupported UI instrumentation must not flood the EOS 422 path.
+      }
+      const sealedEvent = await sealTelemetryPacket({
+        eventType,
+        metadata: eventPayload.metadata && typeof eventPayload.metadata === 'object'
+          && !Array.isArray(eventPayload.metadata) ? eventPayload.metadata : {},
+      });
+      await api.post('/api/telemetry/event', sealedEvent, {
           headers: {
             Authorization: `Bearer ${cleanToken}`,
             'X-Telemetry-Type': 'CLIENT_EMIT'
