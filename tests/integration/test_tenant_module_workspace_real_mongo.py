@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Module Work Tenant HTTP and Replica Set Certification
-VERSION: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT
+VERSION: v1.2.1-P0-TYPED-FASTAPI-ROUTE-CERT
 AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
 EPITOME: Verify authenticated tenant/module creator scope and prohibit
 foreign-principal completion or replay without a governed assignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
 My Work source consumer, and disposable test Mongo when configured.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT wires the canonical immutable completion-audit registry into the disposable real-Mongo service fixture; retains all actor, entitlement, and tenant guards.
+CHANGELOG: v1.2.1-P0-TYPED-FASTAPI-ROUTE-CERT narrows router route typing through explicit APIRoute validation; retains dependency identity and authenticated ownership checks.
+HISTORICAL CHANGELOG: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT wires the canonical immutable completion-audit registry into the disposable real-Mongo service fixture; retains all actor, entitlement, and tenant guards.
 HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
 cross-worker denial checks without introducing role or delegated authority.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -27,6 +28,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from fastapi.routing import APIRoute
 from types import SimpleNamespace
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
@@ -220,6 +222,7 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
     )
     dependencies = {}
     for route in module_router.router.routes:
+        assert isinstance(route, APIRoute), "MODULE_TEST_UNEXPECTED_NON_API_ROUTE"
         dependency = route.dependant.dependencies[0].call
         dependencies[route.path] = dependency
         context = intelligence_context if "/intelligence/" in route.path else operations_context
@@ -306,7 +309,7 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
         assert denied.status_code == 403
 
 # ARTIFACT: tests/integration/test_tenant_module_workspace_real_mongo.py
-# VERSION: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT
+# VERSION: v1.2.1-P0-TYPED-FASTAPI-ROUTE-CERT
 # AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
 # TENANT POSTURE: Same tenant is insufficient without original creator scope.
 # FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
