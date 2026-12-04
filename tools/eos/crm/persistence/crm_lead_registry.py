@@ -1,7 +1,7 @@
 """Sovereign durable Mongo registry for WILSY OS CRM Lead truth.
 
 TITLE: WILSY OS CRM Lead Durable Registry
-VERSION: v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY
+VERSION: v1.1.1-P0-FAIL-CLOSED-REGISTRY-SEAL
 AUTHORITY: Wilsy OS Core Governance
 EPITOME:
     Persists exact immutable tenant-bound CRM Lead truth with deterministic
@@ -15,7 +15,8 @@ COLLABORATION / OWNERSHIP:
 CERTIFICATION / UPDATE DATE:
     2026-10-06
 CHANGELOG:
-    v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY adds tenant-owner indexed bounded actionable Lead discovery before pagination, enabling productive seller My Work emission without unsafe lead-ID entry.
+    v1.1.1-P0-FAIL-CLOSED-REGISTRY-SEAL includes explicit integrity-verified fail-closed source persistence posture in the sovereign seal without modifying registry methods or tenant scope.
+    HISTORICAL v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY adds tenant-owner indexed bounded actionable Lead discovery before pagination, enabling productive seller My Work emission without unsafe lead-ID entry.
     v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY introduces durable tenant-scoped Lead persistence,
     deterministic indexes, SHA3-512 command fingerprints, exact replay,
     caller-session forwarding, strict domain hydration and fail-closed reads.
@@ -430,11 +431,12 @@ __all__ = [
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: crm_lead_registry.py
-# VERSION: v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY
+# VERSION: v1.1.1-P0-FAIL-CLOSED-REGISTRY-SEAL
 # AUTHORITY BOUNDARY: durable tenant-scoped CRM Lead persistence only
 # TENANT POSTURE: exact tenant scope; no MASTER/global/root/default fallback
 # TRANSACTION POSTURE: caller owns session and transaction lifecycle
 # REPLAY POSTURE: SHA3-512 exact tenant-local idempotency evidence
+# FAIL-CLOSED POSTURE: Mismatched tenant, replay, lineage or malformed persisted Lead denies source read/write.
 # TTL POSTURE: no TTL deletion index
 # FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS exclusively
 # END OF WILSY OS SOVEREIGN ARTIFACT

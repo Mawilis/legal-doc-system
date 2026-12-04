@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.22.6-P0-SCREENING-CUSTODY-LABEL-CERT
+ * VERSION: v1.22.7-P0-SCREENING-DUAL-PREREQUISITE-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,7 +8,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.22.6-P0-SCREENING-CUSTODY-LABEL-CERT verifies actual applicant-filter empty/clear controls and protected screening 'Document verified' state without inventing EOS custody or changing candidate advancement policy.
+ * CHANGELOG: v1.22.7-P0-SCREENING-DUAL-PREREQUISITE-CERT requires both independently verified custody and nonblank objective decision notes before screening transition may be enabled; prior note-absent stage remains disabled.
+ * HISTORICAL CHANGELOG: v1.22.6-P0-SCREENING-CUSTODY-LABEL-CERT verifies actual applicant-filter empty/clear controls and protected screening 'Document verified' state without inventing EOS custody or changing candidate advancement policy.
  * HISTORICAL CHANGELOG: v1.22.5-P0-ROLE-GATED-SCREENING-UX-CERT exercises the current role-gated screening form: explicit stage choice, stage-specific evidence, objective decision notes, custody upload/readback and EOS transition; no obsolete generic command labels.
  * HISTORICAL CHANGELOG: v1.22.4-P0-ASYNCHRONOUS-CUSTODY-ADMISSION-CERT waits for independently loaded applicant KMS configuration before interacting with protected PII form fields, and keeps backend requisition IDs non-visible in a task-first application queue.
  * HISTORICAL CHANGELOG: v1.22.3-P0-CANDIDATE-ARTICLE-IDENTITY-CERT asserts current accessible source-bound application article identities instead of obsolete visible private ID labels; stage filtering, source custody and readback tests remain intact.
@@ -602,7 +603,9 @@ describe('mounted HR dashboard read-state boundaries', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Upload and verify evidence' }));
 
       expect(await screen.findByText('Document verified')).toBeInTheDocument();
-      expect(runCommand).toBeEnabled();
+      // Verified custody alone must NOT enable a business decision:
+      // objective decision notes remain an independent mandatory input.
+      expect(runCommand).toBeDisabled();
       expect(mockState.candidateEvidenceUpload).toHaveBeenCalledWith(
         candidate.candidate_id, evidenceId, evidenceVersionId, file,
         { mediaType: 'application/pdf', originalFilename: 'founder-candidate-profile.pdf', evidenceKind: 'CANDIDATE_PROFILE' },
@@ -612,6 +615,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
         candidate.candidate_id, evidenceId, evidenceVersionId, 'TENANT-HR-A',
       );
       fireEvent.change(screen.getByLabelText('Decision notes *'), { target: { value: 'Reviewed candidate profile' } });
+      expect(runCommand).toBeEnabled();
       fireEvent.click(runCommand);
       await waitFor(()=>{
         const application=screen.getByRole('article',{name:'Application '+candidate.candidate_id});
@@ -884,7 +888,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.22.6-P0-SCREENING-CUSTODY-LABEL-CERT
+ * VERSION: v1.22.7-P0-SCREENING-DUAL-PREREQUISITE-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.
