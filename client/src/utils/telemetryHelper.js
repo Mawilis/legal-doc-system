@@ -455,6 +455,13 @@ async function sendBatch(events) {
           failedIds.push(ev.id);
           continue;
         }
+        if (response.status === 422) {
+          // EOS permanently rejected this schema; automatic replay is an
+          // infinite 422 loop. Retire only this invalid telemetry envelope.
+          // Never report it as durably accepted by the backend.
+          console.warn('[TELEMETRY] Invalid event envelope rejected; not replaying.');
+          continue;
+        }
         if (response.status === 429) {
           pauseTransport('RATE_LIMITED');
           failedIds.push(ev.id);
@@ -631,6 +638,11 @@ export async function broadcastTelemetry(tenantId, category, event, source, meta
       }
       if (response.status === 401 || response.status === 403) {
         markDeniedTelemetryAuth(currentContext);
+      }
+      if (response.status === 422) {
+        // Invalid payloads are permanent schema failures, not offline work.
+        // Do not persist/replay this event indefinitely.
+        return { success: false, traceId, queued: false, dropped: true, reason: 'INVALID_TELEMETRY_EVENT' };
       }
       if (response.status === 429) {
         pauseTransport('RATE_LIMITED');
