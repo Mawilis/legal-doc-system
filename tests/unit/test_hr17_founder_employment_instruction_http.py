@@ -1,12 +1,13 @@
 """TITLE: WILSY HR17 Founder Employment Instruction HTTP Certification
-VERSION: v1.5.0-HR23-FOUNDER-MY-WORK-PARITY-CERT
+VERSION: v1.5.1-LEGACY-AUDIT-CREATION-REGRESSION
 AUTHORITY: Synthetic exact tenant/IAM harness; no employee or agreement truth.
 EPITOME: Verify audited instruction persistence, source drift, maker authority,
 idempotency, no employee admission and readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr17_founder_employment_instruction_http.py
 COLLABORATION / OWNERSHIP: Founder employment instruction EOS router.
-CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.5.0-HR23-FOUNDER-MY-WORK-PARITY-CERT tests exact-principal FEI work projection, amendment revision parity, cancellation removal and audit failure.\nHISTORICAL CHANGELOG: v1.4.0-HR23-AGREEMENT-READINESS-CERT exercises the exact FEI/revision audited agreement readiness route, false execution/admission flags, source drift and immutable-event tamper denials.\nHISTORICAL CHANGELOG: v1.3.0-HR17-INSTRUCTION-LIFECYCLE-CERT covers revisioned dates, soft cancellation, immutable events, stale/racing commands and legacy records.\nHISTORICAL CHANGELOG: v1.2.0-HR17-POST-AUDIT-CERT certifies exact decision preflight, execution-correlation event and event readback including tamper denial.\nHISTORICAL CHANGELOG: v1.1.0-HR17-REASON-PROPOSAL-CERT tests real source-bound proposal, invalid and revision-drift denials without state mutation.\nHISTORICAL CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.5.1-LEGACY-AUDIT-CREATION-REGRESSION certifies historical revision-implicit creation evidence with preserved signed source coordinates, revision-two history and tamper denial without fabricating employee admission.
+HISTORICAL CHANGELOG: v1.5.0-HR23-FOUNDER-MY-WORK-PARITY-CERT tests exact-principal FEI work projection, amendment revision parity, cancellation removal and audit failure.\nHISTORICAL CHANGELOG: v1.4.0-HR23-AGREEMENT-READINESS-CERT exercises the exact FEI/revision audited agreement readiness route, false execution/admission flags, source drift and immutable-event tamper denials.\nHISTORICAL CHANGELOG: v1.3.0-HR17-INSTRUCTION-LIFECYCLE-CERT covers revisioned dates, soft cancellation, immutable events, stale/racing commands and legacy records.\nHISTORICAL CHANGELOG: v1.2.0-HR17-POST-AUDIT-CERT certifies exact decision preflight, execution-correlation event and event readback including tamper denial.\nHISTORICAL CHANGELOG: v1.1.0-HR17-REASON-PROPOSAL-CERT tests real source-bound proposal, invalid and revision-drift denials without state mutation.\nHISTORICAL CHANGELOG: v1.0.0-HR17-INSTRUCTION-HTTP-CERT tests transaction-scoped instructions.
 COMPLIANCE: AGENTS.md, POPIA section 19.
 SECURITY / PRIVACY POSTURE: No real PII or contracts.
 TENANT BOUNDARY: Exact WILSY synthetic Founder only.
@@ -494,6 +495,42 @@ def test_founder_agreement_my_work_projects_exact_pending_revision(monkeypatch):
     assert subject._project_my_work(tenant_id=TENANT, principal_id=ACTOR)["items"] == []
 
 
+
+def test_legacy_creation_event_without_revision_preserves_audited_founder_work(monkeypatch):
+    """Historical creation events may omit revision; later history remains mandatory."""
+    client, _, _, _, _, events = harness(monkeypatch)
+    created = post(client).json()["record"]
+    endpoint = "/api/hr/founder/employment-instructions/" + created["instruction_id"]
+    amendment = client.patch(endpoint + "/start-date", json={
+        "expected_revision": 1,
+        "new_start_date": (date.today() + timedelta(days=45)).isoformat(),
+        "founder_acknowledged": True,
+    })
+    assert amendment.status_code == 200, amendment.text
+    assert len(events.rows) == 2
+    creation = next(event for event in events.rows if event["event_type"] ==
+                    "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED")
+    creation.pop("revision")
+    work = subject._project_my_work(tenant_id=TENANT, principal_id=ACTOR)
+    assert len(work["items"]) == 1
+    assert work["items"][0]["revision"] == 2
+    assert work["items"][0]["audience_evidence"]["source_verified"] is True
+    readiness = client.get(endpoint + "/agreement-readiness")
+    assert readiness.status_code == 200, readiness.text
+    assert readiness.json()["audit_verified"] is True
+    assert readiness.json()["agreement_executed"] is False
+    assert readiness.json()["employee_admitted"] is False
+
+    # Revision omission cannot authorize an event with a forged source fingerprint.
+    creation["command_fingerprint"] = "0" * 128
+    with pytest.raises(subject.HTTPException) as exc:
+        subject._project_my_work(tenant_id=TENANT, principal_id=ACTOR)
+    assert exc.value.status_code == 409
+    assert exc.value.detail == "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED"
+    assert client.get(endpoint + "/agreement-readiness").status_code == 409
+
+
+
 def test_founder_agreement_my_work_rejects_foreign_scope_and_tampered_history(monkeypatch):
     client, _, _, _, _, events = harness(monkeypatch)
     record = post(client).json()["record"]
@@ -508,7 +545,7 @@ def test_founder_agreement_my_work_rejects_foreign_scope_and_tampered_history(mo
 
 
 # ARTIFACT: tests/unit/test_hr17_founder_employment_instruction_http.py
-# VERSION: v1.5.0-HR23-FOUNDER-MY-WORK-PARITY-CERT
+# VERSION: v1.5.1-LEGACY-AUDIT-CREATION-REGRESSION
 # AUTHORITY BOUNDARY: Exact Founder auth, no employment or IAM granted.
 # TENANT POSTURE: Canonical tenant only.
 # FAIL-CLOSED POSTURE: Stale sources, replay conflicts and missing consent deny.
