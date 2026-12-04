@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK
+ * VERSION: v1.14.1-FOCUSED-INTERVIEW-APPROVAL-HANDOFF
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
+ * CHANGELOG: v1.14.1-FOCUSED-INTERVIEW-APPROVAL-HANDOFF binds the verified candidate requisition to interview standards and distinguishes amber blocked reviewer handoff from Manager action; no authorization changes.
+ * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-REASON-LENGTH-BOUND bounds the role-aware reason strings within the existing 120-character EOS decision reason contract without changing the API.
  * HISTORICAL CHANGELOG: v1.10.0-HR20-ROLE-AWARE-REASON-SUGGESTIONS replaces inherited pale-gold plan metadata with readable navy and gives draft-makers three role-aware editable submission reasons plus an explicit Other option; all reasons remain intentional user selections and EOS remains authoritative.
@@ -98,7 +99,7 @@ const emptyCriteria=()=>categories.map(([code])=>({
  * @returns {React.ReactElement} Accessible sourced plan preparation and decisions.
  */
 export default function HrInterviewPlanWorkbench({
-  tenantId,scopeKey,principalId,capacity,approvedRoles=[],
+  tenantId,scopeKey,principalId,capacity,approvedRoles=[],focusedRequisitionId=null,
 }) {
   const [roleId,setRoleId]=useState('');
   const [plans,setPlans]=useState([]);
@@ -119,6 +120,7 @@ export default function HrInterviewPlanWorkbench({
   const approved=approvedRoles.filter(row=>row?.id&&row?.status==='APPROVED');
   const isMaker=capacity==='tenant_hr_manager';
   const isChecker=capacity==='tenant_hr_director';
+  const canIndependentlyDecide=plan=>isChecker&&plan.created_by_principal_id!==principalId;
   const role=approved.find(row=>row.id===roleId);
   const current=plans.find(row=>row.plan_id===selected);
   const approvedPlans=plans.filter(row=>row.status==='APPROVED');
@@ -158,10 +160,11 @@ export default function HrInterviewPlanWorkbench({
     // A director's Overview may supply a requisition pointer, but it is
     // selected only after current authorized approvedRoles contains it.
     // URL parameters never grant approval, tenant scope or checker authority.
-    const requested=new URLSearchParams(window.location.search).get('requisitionId');
+    const urlRole=new URLSearchParams(window.location.search).get('requisitionId');
+    const requested=focusedRequisitionId||urlRole;
     if(!requested || !approvedRoles.some(option=>option.id===requested))return;
-    setRoleId(current=>current||requested);
-  },[approvedRoles,tenantId,scopeKey,principalId,capacity]);
+    setRoleId(current=>current===requested?current:requested);
+  },[approvedRoles,tenantId,scopeKey,principalId,capacity,focusedRequisitionId]);
 
   useEffect(()=>{
     const generation=++fence.current;
@@ -189,6 +192,9 @@ export default function HrInterviewPlanWorkbench({
       if(requestedRole===roleId && requestedPlan &&
         rows.some(plan=>plan.plan_id===requestedPlan && plan.status==='SUBMITTED')) {
         setSelected(requestedPlan);
+      }
+      if(!requestedPlan && rows.some(plan=>plan.status==='SUBMITTED')) {
+        setSelected(rows.find(plan=>plan.status==='SUBMITTED').plan_id);
       }
       setStatus('VERIFIED');
     }).catch(error=>{
@@ -393,26 +399,26 @@ export default function HrInterviewPlanWorkbench({
     {status==='VERIFIED'&&role&&submittedPlans.length>0&&
       <div role="region" aria-label="Interview standard approval handoff" className="wilsyStandardHandoff"
         style={{display:'flex',gap:12,alignItems:'center',justifyContent:'space-between',
-          flexWrap:'wrap',padding:'10px 13px',background:'#f5f3ff',
-          border:'1px solid #c4b5fd',borderRadius:9}}>
+          flexWrap:'wrap',padding:'10px 13px',background:'#fff7ed',
+          border:'1px solid #f3bf80',borderRadius:9}}>
         <div style={{display:'grid',gap:3,flex:'1 1 360px'}}>
-          <strong style={{fontSize:14,color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}>
-            {isChecker?'Your next action · Review submitted interview standard':
-              'Next action · Independent HR Director approval'}
+          <strong style={{fontSize:14,color:'#854d0e',WebkitTextFillColor:'#854d0e'}}>
+            {submittedPlans.some(canIndependentlyDecide)?'Your next action · Review submitted interview standard':
+              'Waiting for independent HR Director decision'}
           </strong>
           <span style={{fontSize:13,color:'#334155',WebkitTextFillColor:'#334155'}}>
-            {isChecker
-              ? 'Open the submitted assessment, review its job-related questions, then approve or reject it with a recorded reason.'
-              : 'The HR Manager submission is complete. An independently authorized HR Director must approve or reject this assessment before the interview can be booked.'}
+            {submittedPlans.some(canIndependentlyDecide)
+              ? 'Review the submitted assessment and record an independent decision before booking.'
+              : 'Manager submission complete. Scheduling is blocked until a distinct authorized reviewer approves or rejects the plan. Switching capacity does not bypass the same-principal rule.'}
           </span>
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
           <span className="wilsyHandoffPending" style={{padding:'6px 10px',
-            background:'#ede9fe',color:'#5b21b6',WebkitTextFillColor:'#5b21b6',
-            borderRadius:999,fontWeight:750,fontSize:12}}>Awaiting decision · {submittedPlans.length}</span>
-          {isChecker&&<button type="button" style={{...action,background:'#ede9fe',
+            background:'#ffedd5',color:'#854d0e',WebkitTextFillColor:'#854d0e',
+            borderRadius:999,fontWeight:750,fontSize:12}}>Blocked · Awaiting independent approval · {submittedPlans.length}</span>
+          {submittedPlans.some(canIndependentlyDecide)&&<button type="button" style={{...action,background:'#ffedd5',
             color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}
-            onClick={()=>{setSelected(submittedPlans[0].plan_id);setDecisionReason('');
+            onClick={()=>{setSelected(submittedPlans.find(canIndependentlyDecide).plan_id);setDecisionReason('');
               setReasonMode('');operationKey.current=null;}}>
             Review and decide
           </button>}
@@ -675,7 +681,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK
+ * VERSION: v1.14.1-FOCUSED-INTERVIEW-APPROVAL-HANDOFF
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
