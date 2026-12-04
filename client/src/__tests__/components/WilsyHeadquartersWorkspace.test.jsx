@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS
+ * VERSION: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS validates the action-first Founder heading, unique accessible My Work CTA, eight source-routed destinations and truthful Engineering Projects limitations.
+ * CHANGELOG: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF proves a verified Founder agreement opens its precise Owner People instruction and revision without remounting the generic My Work queue or executing a command.
+ * HISTORICAL CHANGELOG: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS certified action-first headings, unique My Work actions and eight source destinations.
  * HISTORICAL CHANGELOG: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT tested the earlier four-destination Headquarters source model.
  * HISTORICAL CHANGELOG: v1.43.0-P0-TENANT-SECURITY-INCIDENT-ENTRY-CERT verifies the tenant-owned security incident view reads exact-tenant EOS receipts and never exposes or executes SYSTEM responder commands.
  * HISTORICAL CHANGELOG: v1.42.0-P0-ENGINEERING-PROJECT-DELIVERY-CERT checks Engineering opens the existing EOS-governed Projects delivery application, explicitly marks CI and incident integrations pending and performs no mutation.
@@ -644,6 +645,11 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Complete governed employment agreement');
       expect(rows.some(row => row.getAttribute('aria-label') === 'Open authorized record: Review customer request')).toBe(true);
       expect(screen.getByRole('button', { name: 'All (4)' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Open verified work' }));
+      await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
+        '/headquarters?section=hr-workspace&employment_instruction=FEI-' + 'A'.repeat(32) + '&revision=2',
+      ));
+      expect(screen.queryByRole('heading', { name: 'My Work certified task centre' })).toBeNull();
       expect(api.post).not.toHaveBeenCalled();
     } finally {
       api.get.mockImplementation(originalGet);
@@ -1247,7 +1253,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS
+ * VERSION: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
