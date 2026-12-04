@@ -1,32 +1,20 @@
 /* eslint-disable */
 /**
- * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS - SOVEREIGN TELEMETRY HELPER [V73.0.0-OMEGA-PHASE5]                                                                          ║
- * ║ [OFFLINE‑FIRST TELEMETRY | FORENSIC SEALING | SPAM SHIELD | KENNEL EOS AWARE]                                                        ║
- * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 73.2.0-EOS-STRICT-ENVELOPE-AND-422-TERMINAL | FAIL-CLOSED                                                                                       ║
- * ║ EPITOME: TELEMETRY WITHOUT PROOF IS NOISE – SOVEREIGN, AUDITABLE, AND RESILIENT                                                      ║
- * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/utils/telemetryHelper.js                                             ║
- * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ 👥 COLLABORATION & SOVEREIGN SIGN‑OFF:                                                                                                 ║
- * ║ • Wilson Khanyezi (CEO/Lead Architect) – Mandated zero‑loss offline resilience, forensic integrity, and billion‑dollar scale.         ║
- * ║ • AI Engineering (Gemini) – ENGINEERED: Offline‑first IndexedDB queue, spam shield, forensic sealing, and DEV suppression.            ║
- * ║ • AI Engineering (DeepSeek) – FORTIFIED: Exponential backoff, rate limiting, and transport pause.                                    ║
- * ║ • Compliance: POPIA §19, GDPR §32, SOC2 §CC7.2, ISO 27001.                                                                           ║
- * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ 2026-12-04: Canonical EOS event envelope, legacy category metadata, and terminal 422 handling; no replay storms.                              ║
- * ║ 🔧 FEATURES:                                                                                                                           ║
- * ║   1. Offline‑first telemetry with IndexedDB persistence (memory fallback).                                                            ║
- * ║   2. Spam shield – deduplicates identical events within a window.                                                                     ║
- * ║   3. Forensic sealing – SHA3‑512‑style cryptographic sealing per event.                                                               ║
- * ║   4. Tenant isolation – every event carries X-Tenant-ID header.                                                                       ║
- * ║   5. Exponential backoff and rate‑limiting pause for 429 responses.                                                                   ║
- * ║   6. DEV mode suppression – telemetry is silenced in development to prevent 404 floods.                                              ║
- * ║   7. Auto‑flush on network online events.                                                                                            ║
- * ║   8. JSDoc documentation for all exported functions.                                                                                 ║
- * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ * TITLE: WILSY OS Tenant-Scoped Browser Telemetry Transport
+ * VERSION: v73.2.1-EOS-TELEMETRY-GOVERNANCE-CERT
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Bounded authenticated telemetry submission, offline buffering, and terminal rejection for malformed requests.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/utils/telemetryHelper.js
+ * COLLABORATION / OWNERSHIP: Browser telemetry consumers, EOS telemetry_ingestion_router, authenticated API.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v73.2.1-EOS-TELEMETRY-GOVERNANCE-CERT preserves strict canonical envelope normalization and prevents invalid 422 telemetry replay with complete sovereign artifact governance.
+ * HISTORICAL CHANGELOG: v73.2.0-EOS-STRICT-ENVELOPE-AND-422-TERMINAL normalized legacy telemetry and blocked permanent 422 replays.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Transport never grants IAM; malformed telemetry is not recorded as successful.
+ * TENANT BOUNDARY: Current scoped tenant context is mandatory; EOS independently authenticates the caller.
+ * AUTHORITY BOUNDARY: Browser instrumentation is informational and cannot create business evidence or authorization.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
  */
-
 import api from '../services/api';
 
 // ============================================================================
@@ -782,4 +770,14 @@ export default telemetryService;
  *   ✅ Auto‑flush on network online events
  *   ✅ JSDoc documentation for all exported functions
  * ═══════════════════════════════════════════════════════════════════════════════
+ */
+
+/*
+ * ARTIFACT: telemetryHelper.js
+ * VERSION: v73.2.1-EOS-TELEMETRY-GOVERNANCE-CERT
+ * AUTHORITY BOUNDARY: EOS remains the exclusive authority to accept telemetry events.
+ * TENANT POSTURE: Current authenticated tenant scope must be independently checked at EOS.
+ * FAIL-CLOSED POSTURE: Invalid request envelopes never enter recurring automatic replay.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
  */
