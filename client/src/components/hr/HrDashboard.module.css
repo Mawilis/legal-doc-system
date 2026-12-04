@@ -2910,7 +2910,6 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   gap:7px;
 }
 .peopleSurface .overviewDirectorCalendar {
-  order:3;
   border:1px solid #d5e0ef;
   border-radius:9px;
   background:#fff;
@@ -2935,6 +2934,12 @@ END OF WILSY OS SOVEREIGN ARTIFACT
 .peopleSurface .overviewDirectorCalendarToggle>span:last-child {
   color:#173c70 !important;
   -webkit-text-fill-color:#173c70 !important;
+}
+.peopleSurface .overviewDirectorCalendar [aria-label="Interview calendar connections"] :is(strong,p,small,span) {
+  color:#334b66 !important;
+  -webkit-text-fill-color:#334b66 !important;
+  text-transform:none !important;
+  letter-spacing:normal !important;
 }
 .peopleSurface .overviewDirectorCalendar [aria-label="Interview calendar connections"] {
   border:0 !important;
