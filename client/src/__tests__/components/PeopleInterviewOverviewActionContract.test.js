@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Interview Overview Action Contract
- * VERSION: v1.0.1-INTERVIEW-EXACT-ROLE-DEEPLINK-CERT
+ * VERSION: v1.0.2-INTERVIEW-CAPACITY-WORK-OWNERSHIP-CERT
  * AUTHORITY: WILSY OS source-readback UX regression
  * EPITOME: Verify the People Overview projects real interview-stage work and never
  * mistakes the candidate pipeline stage for a completed interview or approval.
@@ -27,7 +27,8 @@ const dashboard = readFileSync(
 describe('People action-first interview overview contract', () => {
   it('includes only authorized source-verified candidates in the action queue', () => {
     expect(dashboard).toContain('isVerifiedReadState(datasetReadStates.candidates)');
-    expect(dashboard).toContain("['INTERVIEW', 'REFERENCE_CHECK', 'SELECTED'].includes(item.stage)");
+    expect(dashboard).toContain("item.stage==='INTERVIEW' ? currentCapacity==='tenant_hr_manager'");
+    expect(dashboard).toContain("['REFERENCE_CHECK','SELECTED'].includes(item.stage)");
     expect(dashboard).toContain("key: 'candidate:' + item.candidate_id");
   });
 
