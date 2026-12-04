@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Tenant Security Incident Reporting Workspace
- * VERSION: v1.0.0-P0-TENANT-INCIDENT-EOS-CONNECT
+ * VERSION: v1.0.1-P0-SECURITY-INCIDENT-REPLAY-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Authenticated principal-owned security incident intake and exact EOS receipt readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/TenantSecurityIncidentWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters Owner navigation, EOS system_services_router self-service security incident endpoints.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.0.0-P0-TENANT-INCIDENT-EOS-CONNECT exposes only structured incident reporting and authenticated readback, never SYSTEM responder assignment or remediation.
+ * CHANGELOG: v1.0.1-P0-SECURITY-INCIDENT-REPLAY-CERT retains exact category, observation time and idempotency key across uncertain transport/readback retries; resets only on verified completion or authenticated scope change.
+ * HISTORICAL CHANGELOG: v1.0.0-P0-TENANT-INCIDENT-EOS-CONNECT exposes only structured incident reporting and authenticated readback, never SYSTEM responder assignment or remediation.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No text fields for passwords, recovery data, personal secrets or unverified claim of containment.
  * TENANT BOUNDARY: EOS independently verifies the current principal, ACTIVE membership and exact X-Tenant-ID for every request.
@@ -48,6 +49,7 @@ export default function TenantSecurityIncidentWorkspace() {
   currentScope.current = scope;
   const requestNumber = useRef(0);
   const pendingCommand = useRef(null);
+  const previousAttempt = useRef(null);
   const [items, setItems] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -87,6 +89,7 @@ export default function TenantSecurityIncidentWorkspace() {
 
   useEffect(() => {
     pendingCommand.current = null;
+    previousAttempt.current = null;
     setItems(null);
     setResult('');
     void read();
@@ -97,10 +100,13 @@ export default function TenantSecurityIncidentWorkspace() {
     event.preventDefault();
     if (pendingCommand.current || !tenantId || !principalId || !Object.hasOwn(CATEGORIES, category)) return;
     const requestedScope = scope;
-    // Hold the same idempotency key for a transport retry of this exact category.
-    const command = pendingCommand.current = {
-      category, key: crypto.randomUUID(), observed_at: new Date().toISOString(),
-    };
+    // Reconcile the same observation with its original key after an uncertain
+    // transport/readback result; never create a second incident implicitly.
+    const command = previousAttempt.current?.category === category
+      ? previousAttempt.current
+      : { category, key: crypto.randomUUID(), observed_at: new Date().toISOString() };
+    previousAttempt.current = command;
+    pendingCommand.current = command;
     setReporting(true);
     setResult('');
     try {
@@ -113,6 +119,7 @@ export default function TenantSecurityIncidentWorkspace() {
       if (!records || !records.some(row => row.incidentId === response.data.incidentId)) {
         throw new Error('SECURITY_INCIDENT_READBACK_PENDING');
       }
+      previousAttempt.current = null;
       setResult('Incident receipt verified in EOS. This does not confirm containment or remediation.');
     } catch (failure) {
       if (currentScope.current === requestedScope) {
@@ -165,7 +172,7 @@ export default function TenantSecurityIncidentWorkspace() {
 }
 /*
  * ARTIFACT: TenantSecurityIncidentWorkspace.jsx
- * VERSION: v1.0.0-P0-TENANT-INCIDENT-EOS-CONNECT
+ * VERSION: v1.0.1-P0-SECURITY-INCIDENT-REPLAY-CERT
  * AUTHORITY BOUNDARY: Source self-service intake only; no SYSTEM response privileges.
  * TENANT POSTURE: Exact authenticated tenant and reporter membership rechecked by EOS.
  * FAIL-CLOSED POSTURE: Invalid or unavailable readback never appears as verified data.
