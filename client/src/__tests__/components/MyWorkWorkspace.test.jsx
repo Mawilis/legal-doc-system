@@ -309,7 +309,7 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.getByRole('heading', { name: 'Opening your authorized work' })).toBeTruthy();
     expect(screen.getByRole('status')).toHaveTextContent('Verifying your authorized work');
     expect(screen.queryByText('Prepare daily operations report')).toBeNull();
-    expect(document.querySelector('main.min-h-screen.bg-\\[\\#080b10\\]')).toBeNull();
+    expect(screen.getByRole('main')).toHaveClass('bg-[#f5f7fc]');
     fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
     expect(screen.getByTestId('current-work-route')).toHaveTextContent('/headquarters');
     expect(api.post).not.toHaveBeenCalled();
