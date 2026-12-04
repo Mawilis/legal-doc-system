@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY
+ * VERSION: v1.42.0-P0-ENGINEERING-PROJECT-DELIVERY-CERT
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY asserts authenticated Founder agreement work outranks old CRM backlog in the Headquarters summary while counts, CRM records and EOS-owned actions remain unchanged.
+ * CHANGELOG: v1.42.0-P0-ENGINEERING-PROJECT-DELIVERY-CERT checks Engineering opens the existing EOS-governed Projects delivery application, explicitly marks CI and incident integrations pending and performs no mutation.
+ * HISTORICAL CHANGELOG: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY asserts authenticated Founder agreement work outranks old CRM backlog in the Headquarters summary while counts, CRM records and EOS-owned actions remain unchanged.
  * HISTORICAL CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS aligns legacy assertions with four real source-owned destination choices while preserving financial metrics unavailable and denied-action checks.
  * CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS tests the full-canvas operating return journey without looking for the intentionally hidden Headquarters sidebar inside My Work; it verifies restored queue and clean source focus after returning.
  * CHANGELOG: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT additionally requires My Work to record its canonical route for browser refresh and return navigation.
@@ -335,6 +336,18 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
+
+  it('connects Engineering delivery to the canonical Projects EOS workspace without pretending CI is certified', async () => {
+    renderHeadquarters();
+    const group = screen.getByRole('button', { name: 'Departments' });
+    fireEvent.click(group);
+    fireEvent.click(screen.getByRole('button', { name: 'Engineering delivery (Projects)' }));
+    expect(await screen.findByText('Engineering delivery · governed Projects source')).toBeTruthy();
+    expect(screen.getByText(/Repository CI, deployment approvals, incidents and release evidence require separate verified integrations/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy();
+    expect(api.get.mock.calls.some(([path]) => path === '/projects')).toBe(true);
+    expect(api.post).not.toHaveBeenCalled();
+  });
 
   it('opens the EOS Projects workspace from the governed navigation with the selected tenant scope', async () => {
     const previous = api.get.getMockImplementation();
@@ -1169,7 +1182,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY
+ * VERSION: v1.42.0-P0-ENGINEERING-PROJECT-DELIVERY-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
