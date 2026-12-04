@@ -5579,7 +5579,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         ? datasets.candidates.items.filter(item => ['INTERVIEW', 'REFERENCE_CHECK', 'SELECTED'].includes(item.stage)).map(item => ({
                           key: 'candidate:' + item.candidate_id,
                           title: item.stage === 'INTERVIEW'
-                            ? 'Interview preparation · ' + (item.position_title || item.job_title || 'Candidate')
+                            ? 'Interview preparation · ' + (isVerifiedReadState(datasetReadStates.jobOpenings)
+                              ? datasets.jobOpenings.items.find(role => role.id === item.requisition_id)?.title || 'Candidate'
+                              : 'Candidate')
                             : 'Candidate · ' + item.candidate_id,
                           detail: item.stage === 'INTERVIEW'
                             ? 'Interview-stage candidate. Verify the approved role standard before scheduling; no interview or selection is inferred.'
