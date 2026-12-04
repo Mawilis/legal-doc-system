@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL
+ * VERSION: v20.19.0-OWNER-HQ-CANONICAL-ROOT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,7 +24,8 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
- * CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL routes authenticated candidate interview self-service without HR/Owner IAM inheritance; EOS still independently validates enrolled candidate session.\n * CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL admits exact authenticated People onboarding route from the Offers workflow, without extending employee admission authority.
+ * CHANGELOG: v20.19.0-OWNER-HQ-CANONICAL-ROOT redirects authenticated Owner home to canonical /headquarters while retaining search state and existing EOS IAM.
+ * HISTORICAL CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL routes authenticated candidate interviews through the protected application shell.
  * HISTORICAL CHANGELOG: v20.17.1-EOS-SELF-ACCESS-REFRESH adds an explicit bounded current-session refresh for My access without persisting permission verdicts or re-authenticating.
  * CHANGELOG: v20.17.0-EOS-SELF-ACCESS-PROFILE replaces static My access with exact-tenant authenticated Owner role and permission inspection without IAM grants.
  * CHANGELOG: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE admits only the authenticated canonical WILSY HR Director capacity to the independently authorized CIPC reviewer workspace; EOS still enforces distinct principal maker-checker and current review IAM.
@@ -1153,7 +1154,9 @@ const SovereignRouter = () => {
       <Route path="/" element={isAuthenticated && user ? (
         ['tenant_hr_director', 'tenant_hr_manager'].includes(user.businessRole || user.role)
           ? <Navigate to="/people/overview" replace />
-          : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+          : (user.businessRole || user.role) === 'tenant_owner' && !systemServicesSession
+            ? <Navigate to={{ pathname: '/headquarters', search: location.search }} replace />
+            : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
       ) : <Navigate to={unauthenticatedEntryPath} replace />} />
       {/* Explicit /dashboard route for soft navigation */}
       <Route path="/dashboard" element={
@@ -1510,7 +1513,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL
+ * VERSION: v20.19.0-OWNER-HQ-CANONICAL-ROOT
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
