@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Customer Success Case Transactional Registry
-VERSION: v1.0.1-CUSTOMER-CASE-SEMANTIC-IDEMPOTENCY
+VERSION: v1.0.2-CUSTOMER-CASE-BSON-UTC-READBACK
 AUTHORITY: Customer Success source-owned MongoDB custody; caller EOS IAM and transaction.
 EPITOME: Exact-tenant, indexed, majority/journaled case persistence, CAS and immutable events.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/customer_success/persistence/customer_case_registry.py
 COLLABORATION / OWNERSHIP: Case domain, future authorized HTTP source and unified My Work projection.
 CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.0.1-CUSTOMER-CASE-SEMANTIC-IDEMPOTENCY fingerprints only authenticated semantic create inputs so new generated case IDs and creation timestamps cannot manufacture replay conflicts.
+CHANGELOG: v1.0.2-CUSTOMER-CASE-BSON-UTC-READBACK restores UTC timezone exclusively on trusted BSON datetime decode because the shared PyMongo client uses naive UTC reads; external/domain naive input remains forbidden.
+HISTORICAL CHANGELOG: v1.0.1-CUSTOMER-CASE-SEMANTIC-IDEMPOTENCY fingerprinted stable create command semantics across generated IDs.
 HISTORICAL CHANGELOG: v1.0.0-CUSTOMER-CASE-MONGO-CUSTODY introduced indexed transaction-owned creation, case CAS and immutable event receipts.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No customer PII or rationale in audit event; opaque identifiers.
@@ -95,6 +96,14 @@ def _hydrate_case(row: Mapping[str, Any]) -> CustomerCase:
         )}
         fields["status"] = CaseStatus(fields["status"])
         fields["priority"] = CasePriority(fields["priority"])
+        # BSON datetime is stored as UTC, while the shared PyMongo client
+        # decodes UTC to naive datetime by default. Normalize exclusively at
+        # this trusted BSON boundary; API/domain timestamps still require tz.
+        for stamp in ("created_at", "updated_at", "response_due_at",
+                      "resolution_due_at", "resolved_at", "closed_at"):
+            value = fields[stamp]
+            if isinstance(value, datetime) and value.tzinfo is None:
+                fields[stamp] = value.replace(tzinfo=timezone.utc)
         return CustomerCase(**fields)
     except (KeyError, TypeError, ValueError, CustomerCaseError) as exc:
         raise CustomerCaseRegistryError("CUSTOMER_CASE_CORRUPT_SOURCE") from exc
@@ -303,7 +312,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/customer_success/persistence/customer_case_registry.py
-# VERSION: v1.0.1-CUSTOMER-CASE-SEMANTIC-IDEMPOTENCY
+# VERSION: v1.0.2-CUSTOMER-CASE-BSON-UTC-READBACK
 # AUTHORITY BOUNDARY: Registry never authorizes HTTP, actor, or assignee.
 # TENANT POSTURE: Exact tenant CAS and indexed principal queue.
 # FAIL-CLOSED POSTURE: Transaction required, mismatched revision or event denied.
