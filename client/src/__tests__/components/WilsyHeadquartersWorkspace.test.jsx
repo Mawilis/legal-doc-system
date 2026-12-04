@@ -544,7 +544,8 @@ describe('WILSY Headquarters authenticated shell', () => {
       work_item_id: 'FOUNDER_AGREEMENT:FEI-' + 'A'.repeat(32) + ':EXECUTE',
       title: 'Complete governed employment agreement', description: 'Agreement review required',
       status: 'PENDING_ACTION', priority: 'HIGH', due_at: null, is_overdue: false,
-      kind: 'HR_FOUNDER_AGREEMENT_EXECUTION',
+      kind: 'HR_FOUNDER_AGREEMENT_EXECUTION', revision: 2,
+      owner_principal_id: exactPrincipal, completion_route: null,
     };
     const revised = {
       ...source,
