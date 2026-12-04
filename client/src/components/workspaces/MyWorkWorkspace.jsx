@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS
+ * VERSION: v1.58.1-P0-FOUNDER-ACTION-STATUS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS opens Owner My Work with independently verified HR and Projects work before historical CRM overdue items, while retaining every source item, manual sort, CRM filter and governed commands; CRM draft access remains available independently.
+ * CHANGELOG: v1.58.1-P0-FOUNDER-ACTION-STATUS displays the verified PENDING_ACTION lifecycle as actionable Founder agreement work and labels the source task in human-readable form; EOS remains the exclusive status authority.
+ * HISTORICAL CHANGELOG: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS opens Owner My Work with independently verified HR and Projects work before historical CRM overdue items, while retaining every source item, manual sort, CRM filter and governed commands; CRM draft access remains available independently.
  * HISTORICAL CHANGELOG: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY lets trusted Headquarters CRM navigation initialize the existing authenticated source filter without creating separate CRM tasks or granting authority.
  * HISTORICAL CHANGELOG: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT verifies Operations/Intelligence complete response against independently persisted task and immutable event before queue reconciliation.
  * HISTORICAL CHANGELOG: v1.55.0-P0-CRM-WORKFORCE-REASSIGNMENT-WORKBENCH makes the independently authorized CRM worker-picker and reassign command available within the actual My Work task surface. EOS-owned source, immutable actor audit and fresh owner-queue reconciliation are mandatory before closing the source task.
@@ -273,13 +274,15 @@ const formatVerified = (value) => {
 const statusLabel = (item) => {
   const labels = {
     DRAFT: 'Draft', OPEN: 'Open', IN_PROGRESS: 'In Progress',
-    BLOCKED: 'Blocked', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
+    BLOCKED: 'Blocked', PENDING_ACTION: 'Action required',
+    COMPLETED: 'Completed', CANCELLED: 'Cancelled',
   };
   return typeof item.status === 'string'
     ? labels[item.status] || 'Status unavailable' : 'Status unavailable';
 };
 const kindLabel = (item) => (
-  typeof item.kind === 'string' && item.kind.trim() ? item.kind : 'Type unavailable'
+  item?.kind === 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Employment agreement'
+    : typeof item.kind === 'string' && item.kind.trim() ? item.kind : 'Type unavailable'
 );
 
 const isDueToday = (item, now = new Date()) => {
@@ -2095,7 +2098,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS
+ * VERSION: v1.58.1-P0-FOUNDER-ACTION-STATUS
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
