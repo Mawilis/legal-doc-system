@@ -1,12 +1,13 @@
 # TITLE: WILSY EOS Tenant Module Workspace API and Transport Contract Tests
-# VERSION: v1.0.4-APIR0UTE-STATIC-CERTIFICATION
+# VERSION: v1.0.5-NINE-MODULE-ROUTE-AUTHORITY-CERT
 # AUTHORITY: Static and in-process Python EOS route/transport certification only.
 # EPITOME: Verify authenticated Operations and Intelligence workspace routes, tenant-authority input rejection, canonical Python EOS mounting, fixed loopback proxy defaults, isolated browser-runner rewriting, distinct module persistence, and permission-operation separation.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_module_workspace_server_mount.py
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS owns tenant module workspace API and durable work authority.
 # CERTIFICATION OR UPDATE DATE: 2026-11-10
 # CHANGELOG:
-#   v1.0.4-APIR0UTE-STATIC-CERTIFICATION narrows Starlette BaseRoute values to
+#   v1.0.5-NINE-MODULE-ROUTE-AUTHORITY-CERT asserts all nine independently authorized endpoints for each module (18 exact routes) including assignment and evidence, preserving strict one-mount and dependency proof.
+#   HISTORICAL v1.0.4-APIR0UTE-STATIC-CERTIFICATION narrows Starlette BaseRoute values to
 #   FastAPI APIRoute before reading path, methods or dependency metadata so
 #   Pyright checks the existing route assertions without changing their scope.
 #   v1.0.3-CANONICAL-DEV-TRANSPORT removes assertions for unused alternate
@@ -60,20 +61,23 @@ def test_operations_and_intelligence_workspace_routes_are_distinct_and_mounted_o
         for route in router.routes
         if isinstance(route, APIRoute)
     }
-    expected = {
-        ("/tenant-modules/operations/workspace", ("GET",)),
-        ("/tenant-modules/operations/workspace/work-items", ("POST",)),
-        (
-            "/tenant-modules/operations/workspace/work-items/{work_item_id}/complete",
-            ("POST",),
-        ),
-        ("/tenant-modules/intelligence/workspace", ("GET",)),
-        ("/tenant-modules/intelligence/workspace/work-items", ("POST",)),
-        (
-            "/tenant-modules/intelligence/workspace/work-items/{work_item_id}/complete",
-            ("POST",),
-        ),
-    }
+    # All nine source endpoints per module are required. A newly added
+    # endpoint must have independent tenant-IAM admission and be added here,
+    # not silently dropped to preserve an obsolete six-route whitelist.
+    expected = set()
+    for module in ("operations", "intelligence"):
+        prefix = f"/tenant-modules/{module}/workspace"
+        expected.update({
+            (prefix, ("GET",)),
+            (f"{prefix}/work-items", ("POST",)),
+            (f"{prefix}/work-items/{{work_item_id}}/complete", ("POST",)),
+            (f"{prefix}/work-items/{{work_item_id}}/completion-evidence", ("GET",)),
+            (f"{prefix}/work-items/{{work_item_id}}/completion-review", ("GET",)),
+            (f"{prefix}/eligible-recipients", ("GET",)),
+            (f"{prefix}/work-items/{{work_item_id}}/assign", ("POST",)),
+            (f"{prefix}/work-items/{{work_item_id}}/reassign", ("POST",)),
+            (f"{prefix}/work-items/{{work_item_id}}/revoke", ("POST",)),
+        })
     assert set(routes) == expected
     for route in routes.values():
         dependencies = route.dependant.dependencies
@@ -166,32 +170,25 @@ def test_each_module_command_has_separate_permission_operation_pair():
     routes = {
         route.path: route for route in router.routes if isinstance(route, APIRoute)
     }
-    cases = {
-        "/tenant-modules/operations/workspace": (
-            "operations:work_item:read",
-            "operations_work_item_read",
-        ),
-        "/tenant-modules/operations/workspace/work-items": (
-            "operations:work_item:create",
-            "operations_work_item_create",
-        ),
-        "/tenant-modules/operations/workspace/work-items/{work_item_id}/complete": (
-            "operations:work_item:complete",
-            "operations_work_item_complete",
-        ),
-        "/tenant-modules/intelligence/workspace": (
-            "intelligence:work_item:read",
-            "intelligence_work_item_read",
-        ),
-        "/tenant-modules/intelligence/workspace/work-items": (
-            "intelligence:work_item:create",
-            "intelligence_work_item_create",
-        ),
-        "/tenant-modules/intelligence/workspace/work-items/{work_item_id}/complete": (
-            "intelligence:work_item:complete",
-            "intelligence_work_item_complete",
-        ),
-    }
+    cases = {}
+    for module in ("operations", "intelligence"):
+        prefix = f"/tenant-modules/{module}/workspace"
+        for suffix, permission, operation in (
+            ("", "read", "read"),
+            ("/work-items", "create", "create"),
+            ("/work-items/{work_item_id}/complete", "complete", "complete"),
+            ("/work-items/{work_item_id}/completion-evidence", "read", "read"),
+            ("/work-items/{work_item_id}/completion-review", "reassign", "reassign"),
+            ("/eligible-recipients", "reassign", "reassign"),
+            ("/work-items/{work_item_id}/assign", "assign", "assign"),
+            ("/work-items/{work_item_id}/reassign", "reassign", "reassign"),
+            ("/work-items/{work_item_id}/revoke", "revoke", "revoke"),
+        ):
+            cases[prefix + suffix] = (
+                f"{module}:work_item:{permission}",
+                f"{module}_work_item_{operation}",
+            )
+    assert len(cases) == len(routes) == 18
     for path, expected in cases.items():
         dependency = cast(
             RequireTenantAuthorization,
@@ -201,7 +198,7 @@ def test_each_module_command_has_separate_permission_operation_pair():
 
 
 # ARTIFACT: tests/unit/test_tenant_module_workspace_server_mount.py
-# VERSION: v1.0.4-APIR0UTE-STATIC-CERTIFICATION
+# VERSION: v1.0.5-NINE-MODULE-ROUTE-AUTHORITY-CERT
 # AUTHORITY BOUNDARY: In-process API and frontend development transport tests only.
 # TENANT POSTURE: Forged tenant/principal inputs are rejected; no tenant records are mutated.
 # FAIL-CLOSED POSTURE: Missing EOS route mounts, invalid request boundaries or proxy drift fail the focused suite.

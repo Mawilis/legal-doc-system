@@ -1,11 +1,13 @@
-/** WILSY OS / TENANT MODULE PRODUCTIVE WORKSPACE
- * VERSION: v1.3.0-P0-EMBEDDED-HEADQUARTERS-CANVAS
+/**
+ * TITLE: WILSY OS Tenant Module Productive Workspace
+ * VERSION: v1.3.1-P0-SOVEREIGN-HEADER-CERT
  * AUTHORITY: Exact EOS work source and separately authorized assignment commands.
  * EPITOME: Compact task-level assign, reassign, revoke and restoration using source-verified workers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/TenantModuleWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Tenant module worker picker and My Work readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.3.0-P0-EMBEDDED-HEADQUARTERS-CANVAS supports trusted parent-chrome composition, avoiding duplicate WILSY chrome when mounted in Headquarters while retaining exact module source/IAM lifecycle.
+ * CHANGELOG: v1.3.1-P0-SOVEREIGN-HEADER-CERT restores explicit required TITLE metadata for the already source-bound embedded and standalone workspace; EOS commands and authorization unchanged.
+ * HISTORICAL CHANGELOG: v1.3.0-P0-EMBEDDED-HEADQUARTERS-CANVAS supports trusted parent-chrome composition, avoiding duplicate WILSY chrome when mounted in Headquarters while retaining exact module source/IAM lifecycle.
  * HISTORICAL CHANGELOG: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK distinguishes source-verified assignment from independent worker-session My Work acceptance.
  * HISTORICAL CHANGELOG: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE binds module creation acknowledgement to exact tenant and module before changing UI state.
  * HISTORICAL CHANGELOG: v1.2.0-P0-EXACT-TENANT-AND-MODULE-ASYNC-SCOPE blocks stale same-tenant cross-module fetch responses and assignment/complete callbacks; no wrong module queue shown.
@@ -481,7 +483,7 @@ export default function TenantModuleWorkspace({ moduleId, embedded = false }) {
 }
 
 // ARTIFACT: client/src/components/os/TenantModuleWorkspace.jsx
-// VERSION: v1.3.0-P0-EMBEDDED-HEADQUARTERS-CANVAS
+// VERSION: v1.3.1-P0-SOVEREIGN-HEADER-CERT
 // AUTHORITY BOUNDARY: EOS admission and CAS remain independently required.
 // TENANT POSTURE: Exact authenticated tenant and task owner.
 // FAIL-CLOSED POSTURE: Missing receipt/current readback never claims successful change.
