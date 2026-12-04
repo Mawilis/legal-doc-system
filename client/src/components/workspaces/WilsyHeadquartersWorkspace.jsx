@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.35.0-OWNER-ACTION-FIRST-HEADQUARTERS
+ * VERSION: v4.35.1-GOVERNED-DOCUMENT-ENTRY-RESTORE
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.35.0-OWNER-ACTION-FIRST-HEADQUARTERS presents current-session HR/Projects priority work in a compact action-first Owner desk, preserves source-owned EOS handoff and source-unavailable states, and replaces duplicate promotional strategy with a truthful source-coverage handoff.
+ * CHANGELOG: v4.35.1-GOVERNED-DOCUMENT-ENTRY-RESTORE restores independently governed Mission and Strategy document entry points without losing the action-first Founder desk or source limitations.
+ * HISTORICAL CHANGELOG: v4.35.0-OWNER-ACTION-FIRST-HEADQUARTERS presents current-session HR/Projects priority work in a compact action-first Owner desk, preserves source-owned EOS handoff and source-unavailable states, and replaces duplicate promotional strategy with a truthful source-coverage handoff.
  * HISTORICAL CHANGELOG: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY exposes exact-principal independently emitted HR Finance review and funding tasks in Headquarters, preserving EOS command routing and withholding ledger/settlement claims.
  * HISTORICAL CHANGELOG: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY connects Headquarters Security to current-principal tenant incident intake and immutable receipt readback, never restricted SYSTEM responder privileges.
  * HISTORICAL CHANGELOG: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING connects the Engineering entry to the existing authenticated Projects delivery workspace while expressly withholding release, CI and incident certification.
@@ -1255,6 +1256,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <span>Assigned actions <strong>{currentVerifiedWork ? currentVerifiedWork.summary.active_count : '—'}</strong></span>
                     <span>Overdue actions <strong>{currentVerifiedWork ? currentVerifiedWork.summary.overdue_count : '—'}</strong></span>
                     <button type="button" onClick={() => openMyWork()}>Open My Work <ArrowUpRight size={13}/></button>
+                    <button type="button" onClick={() => openOperatingDocument('MISSION')}>Our Mission <ArrowUpRight size={13}/></button>
                   </div>
                 </section>
                 <section className="hq-panel hq-glance" aria-labelledby="hq-glance-title">
@@ -1346,7 +1348,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <section className="hq-strategy" aria-label="Source coverage and operating accountability">
                     <span className="hq-strategy-icon"><ShieldCheck size={28} aria-hidden="true"/></span>
                     <div><h2>Source coverage is not company performance</h2><p>Finance ledger, customer success, analytics and deployed release certification need independent authorized evidence. No missing source is treated as zero.</p></div>
-                    <button type="button" onClick={() => navigateSection('diagnostics')}>Inspect source health <ArrowUpRight size={14}/></button>
+                    <button type="button" onClick={() => openOperatingDocument('STRATEGY')}>Our Strategy <ArrowUpRight size={14}/></button>
                   </section>
                   </div>
                   <div className="hq-operating-column hq-reporting-column" data-hq-column="reporting">
@@ -2084,7 +2086,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.35.0-OWNER-ACTION-FIRST-HEADQUARTERS
+ * VERSION: v4.35.1-GOVERNED-DOCUMENT-ENTRY-RESTORE
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
