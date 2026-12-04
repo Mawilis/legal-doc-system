@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES
+ * VERSION: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/MyWorkWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
- * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES supplies exact actor and tenant context to evidence-based Operations completion client tests.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT checks Owner focus displays source-verified Projects ahead of stale CRM backlog, retains all rows and manual due ordering, preserves CRM direct filter and emits no mutation.
+ * HISTORICAL CHANGELOG: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES supplies exact actor and tenant context to evidence-based Operations completion client tests.
  * HISTORICAL CHANGELOG: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT confirms independent module event+task readback before removing completed source task, retaining notes on missing audit.
  * HISTORICAL CHANGELOG: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT waits for the independently authorized CRM execution control rather than source detail copy in the collapsed workbench, retaining exact completion-audit positive and denial assertions.
  * HISTORICAL CHANGELOG: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT certifies CRM completion only after authenticated source status, exact actor-bound immutable COMPLETE before/after history and queue reconciliation; absent audit keeps task open with truthful error.
@@ -248,6 +249,49 @@ describe('canonical source-owned project task routing', () => {
     expect(query.get('task')).toBe(taskId);
     expect(query.get('work')).toBeNull();
     expect(screen.queryByRole('region', { name: /Verify engineering milestone/ })).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+});
+
+describe('Founder daily execution opening order', () => {
+  it('puts governed Projects before overdue CRM without suppressing the CRM work or changing source custody', async () => {
+    const projectId = 'prj-' + 'a'.repeat(48);
+    const taskId = 'ptk-' + 'b'.repeat(48);
+    const project = {
+      source: 'PROJECTS', source_key: 'PROJECTS:' + taskId, work_item_id: taskId,
+      project_id: projectId, owner_principal_id: 'principal-a', title: 'Review governed project milestone',
+      description: 'Project next action', kind: 'TASK', status: 'IN_PROGRESS',
+      priority: 'NORMAL', is_overdue: false, due_at: null, due_date: '2026-12-10',
+      action_authority: 'SOURCE_SERVICE_ONLY', completion_route: null,
+      dependency_total: 0, dependency_remaining: 0, dependency_readiness: 'READY',
+    };
+    const crm = {
+      ...payload.items[0], source: 'CRM', source_key: 'CRM:crm-overdue',
+      work_item_id: 'crm-overdue', title: 'Old CRM follow-up', priority: 'CRITICAL',
+    };
+    api.get.mockResolvedValue({ data: {
+      ...payload, sources_included: ['CRM', 'PROJECTS'], items: [crm, project],
+      summary: { active_count: 2, overdue_count: 1, source_counts: { CRM: 1, PROJECTS: 1 } },
+    } });
+    render(<AuthContext.Provider value={{
+      user: { id: 'principal-a', tenantId: 'tenant-a', businessRole: 'tenant_owner' },
+      sessionGeneration: 78,
+    }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>);
+    await screen.findByText('Review governed project milestone');
+    const queue = screen.getByRole('list', { name: 'Authorized work items' });
+    const titles = () => Array.from(queue.querySelectorAll('button[aria-label]'))
+      .map(button => button.getAttribute('aria-label'));
+    expect(titles()[0]).toContain('Review governed project milestone');
+    expect(titles()[1]).toContain('Old CRM follow-up');
+    expect(screen.getByText(/CRM remains in the verified queue below/)).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), {
+      target: { value: 'due' },
+    });
+    expect(titles()[0]).toContain('Old CRM follow-up');
+    fireEvent.click(screen.getByRole('button', { name: 'CRM 1' }));
+    expect(screen.getByText('Old CRM follow-up')).toBeTruthy();
+    expect(screen.queryByText('Review governed project milestone')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -1055,7 +1099,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES
+ * VERSION: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
