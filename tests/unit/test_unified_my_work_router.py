@@ -107,6 +107,7 @@ def _hr_contexts():
 def _omit_hr_dependencies(app):
     """Keep HTTP fixtures independent of live HR IAM repositories."""
     for dependency in (
+        route._CUSTOMER_SUCCESS_READ,
         route._HEADCOUNT_READ,
         route._HEADCOUNT_SUBMIT,
         route._HEADCOUNT_DECIDE,
