@@ -438,4 +438,3 @@ __all__ = [
 # TTL POSTURE: no TTL deletion index
 # FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS exclusively
 # END OF WILSY OS SOVEREIGN ARTIFACT
-# =============================================================================
