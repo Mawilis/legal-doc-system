@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.43.0-P0-TENANT-SECURITY-INCIDENT-ENTRY-CERT
+ * VERSION: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.43.0-P0-TENANT-SECURITY-INCIDENT-ENTRY-CERT verifies the tenant-owned security incident view reads exact-tenant EOS receipts and never exposes or executes SYSTEM responder commands.
+ * CHANGELOG: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT certifies Headquarters Finance shows only independently admitted HR Finance actions without inventing accounting, settlement or revenue truth.
+ * HISTORICAL CHANGELOG: v1.43.0-P0-TENANT-SECURITY-INCIDENT-ENTRY-CERT verifies the tenant-owned security incident view reads exact-tenant EOS receipts and never exposes or executes SYSTEM responder commands.
  * HISTORICAL CHANGELOG: v1.42.0-P0-ENGINEERING-PROJECT-DELIVERY-CERT checks Engineering opens the existing EOS-governed Projects delivery application, explicitly marks CI and incident integrations pending and performs no mutation.
  * HISTORICAL CHANGELOG: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY asserts authenticated Founder agreement work outranks old CRM backlog in the Headquarters summary while counts, CRM records and EOS-owned actions remain unchanged.
  * HISTORICAL CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS aligns legacy assertions with four real source-owned destination choices while preserving financial metrics unavailable and denied-action checks.
@@ -337,6 +338,41 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
+
+  it('shows only source-verified Finance decision work and never invents a general ledger', async () => {
+    const oldGet = api.get.getMockImplementation();
+    const base = workProjection();
+    const id = 'FOUNDER_AGREEMENT_FINANCE:FAG-' + 'B'.repeat(32) + ':REVIEW';
+    const finance = {
+      source: 'HR', source_key: 'HR:' + id, work_item_id: id,
+      owner_principal_id: exactPrincipal, title: 'Review approved agreement allocation',
+      description: 'Independent finance decision', status: 'PENDING_ACTION',
+      kind: 'HR_FOUNDER_AGREEMENT_FINANCE_REVIEW', revision: 2,
+      priority: 'HIGH', is_overdue: false, due_at: null, completion_route: null,
+    };
+    const data = {
+      ...base, items: [...base.items, finance],
+      sources_included: ['OPERATIONS', 'CRM', 'HR'],
+      summary: { active_count: 4, overdue_count: 1,
+        source_counts: { OPERATIONS: 2, CRM: 1, HR: 1 } },
+    };
+    api.get.mockImplementation((path, config) => path === '/my-work'
+      ? Promise.resolve({ data }) : oldGet(path, config));
+    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    try {
+      renderHeadquarters();
+      fireEvent.click(screen.getByRole('button', { name: /Finance/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Finance · authorised reviews' }));
+      expect(await screen.findByRole('heading', { name: 'Finance · authorised decisions' })).toBeTruthy();
+      expect(await screen.findByText('Review approved agreement allocation')).toBeTruthy();
+      expect(screen.getByText(/General ledger, cash, AP\/AR/)).toBeTruthy();
+      expect(screen.queryByText('Review customer request')).toBeNull();
+      expect(api.post).not.toHaveBeenCalled();
+    } finally {
+      api.get.mockImplementation(oldGet);
+      invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    }
+  });
 
   it('opens the tenant-owned Security incident source without granting responder authority', async () => {
     const previous = api.get.getMockImplementation();
@@ -1208,7 +1244,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.43.0-P0-TENANT-SECURITY-INCIDENT-ENTRY-CERT
+ * VERSION: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
