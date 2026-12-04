@@ -193,9 +193,6 @@ export default function HrInterviewPlanWorkbench({
         rows.some(plan=>plan.plan_id===requestedPlan && plan.status==='SUBMITTED')) {
         setSelected(requestedPlan);
       }
-      if(!requestedPlan && rows.some(plan=>plan.status==='SUBMITTED')) {
-        setSelected(rows.find(plan=>plan.status==='SUBMITTED').plan_id);
-      }
       setStatus('VERIFIED');
     }).catch(error=>{
       if(generation!==fence.current)return;
