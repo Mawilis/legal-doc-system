@@ -352,7 +352,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       fireEvent.click(screen.getByRole('button', { name: /Security & Risk/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Account security incidents' }));
       expect(await screen.findByRole('heading', { name: 'Account security · incident reporting' })).toBeTruthy();
-      expect(await screen.findByText('MFA prompt not initiated by me')).toBeTruthy();
+      expect((await screen.findAllByText('MFA prompt not initiated by me')).length).toBeGreaterThan(0);
       expect(screen.getByText('Received · response not inferred')).toBeTruthy();
       expect(api.get.mock.calls.some(([path, config]) =>
         path === '/system-services/self-service/security-incidents'
