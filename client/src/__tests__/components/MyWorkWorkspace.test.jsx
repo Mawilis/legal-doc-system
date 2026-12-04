@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS
+ * VERSION: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS asserts the exact EOS PENDING_ACTION lifecycle appears as actionable status without exposing a generic HR completion command.
+ * CHANGELOG: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT certifies a bounded EOS verification state, explicit Headquarters return, no unverified task display and no command side effects.
+ * HISTORICAL CHANGELOG: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS asserted pending-action lifecycle without generic HR completion authority.
  * HISTORICAL CHANGELOG: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT checks Owner focus displays source-verified Projects ahead of stale CRM backlog, retains all rows and manual due ordering, preserves CRM direct filter and emits no mutation.
  * HISTORICAL CHANGELOG: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES supplies exact actor and tenant context to evidence-based Operations completion client tests.
  * HISTORICAL CHANGELOG: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT confirms independent module event+task readback before removing completed source task, retaining notes on missing audit.
@@ -299,6 +300,21 @@ describe('Founder daily execution opening order', () => {
 });
 
 describe('authenticated My Work execution queue', () => {
+  it('keeps current-source verification bounded and offers a return path without exposing unverified tasks', async () => {
+    api.get.mockImplementation(() => new Promise(() => {}));
+    render(<MemoryRouter initialEntries={['/my-work']}>
+      <MyWorkWorkspace/>
+      <RouteProbe/>
+    </MemoryRouter>);
+    expect(screen.getByRole('heading', { name: 'Opening your authorized work' })).toBeTruthy();
+    expect(screen.getByRole('status')).toHaveTextContent('Verifying your authorized work');
+    expect(screen.queryByText('Prepare daily operations report')).toBeNull();
+    expect(document.querySelector('main.min-h-screen.bg-\\[\\#080b10\\]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
+    expect(screen.getByTestId('current-work-route')).toHaveTextContent('/headquarters');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('loads the validated EOS projection and renders one compact row per item', async () => {
     renderWorkspace();
     expect(await screen.findByRole('heading', { name: 'My Work' })).toBeTruthy();
@@ -1101,7 +1117,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS
+ * VERSION: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
