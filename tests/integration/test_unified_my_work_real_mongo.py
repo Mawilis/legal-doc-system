@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.19.0-P0-MODULE-COMPLETION-HTTP-REAL-MONGO-CERT
+VERSION: v1.20.0-CUSTOMER-SUCCESS-OPTIONAL-MONGO-ISOLATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.19.0-P0-MODULE-COMPLETION-HTTP-REAL-MONGO-CERT authenticates module completion, independent actor audit readback, same-note replay and IAM revocation on real Mongo.
+CHANGELOG: v1.20.0-CUSTOMER-SUCCESS-OPTIONAL-MONGO-ISOLATION keeps the actual Mongo Operations and Intelligence authenticated HTTP test isolated from unrelated unseeded optional Customer Success IAM; live source authorization and Mongo custody are unchanged.
+HISTORICAL CHANGELOG: v1.19.0-P0-MODULE-COMPLETION-HTTP-REAL-MONGO-CERT retained previous source ownership and independent authorization contracts.
 HISTORICAL CHANGELOG: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT proves real-Mongo eligible-worker picker omits unadmitted and revoked principals, then exposes the exact admitted worker under independent delegated IAM; no browser-side invented directory.
 HISTORICAL CHANGELOG: v1.17.0-P0-CRM-REASSIGNMENT-AUTHENTICATED-HTTP exercises actual authenticated CRM reassign HTTP, denied unadmitted worker, exact tenant IAM and source history readback against the same real-Mongo transaction used for direct service acceptance.
 HISTORICAL CHANGELOG: v1.16.0-P0-CRM-WORKFORCE-REASSIGNMENT-REAL-MONGO certifies source-owned CRM reassignment against a real transactional Mongo replica set with recipient workforce/IAM denial, immutable actor/owner history, new-worker My Work visibility and revocation freeze.
@@ -387,6 +388,10 @@ def test_authenticated_my_work_http_reads_real_operations_queue_inside_owner_tra
     app.dependency_overrides[my_work._OPERATIONS_READ] = _context
     app.dependency_overrides[my_work._INTELLIGENCE_READ] = _context
     app.dependency_overrides[my_work._CRM_READ] = lambda: None
+    # This is a real-Mongo Operations/Intelligence-only journey. An unrelated
+    # Customer Success IAM gate requires its own fixtures and is deliberately
+    # unadmitted; do not bypass current runtime source authorization.
+    app.dependency_overrides[my_work._CUSTOMER_SUCCESS_READ] = lambda: None
     app.dependency_overrides[my_work._PROJECTS_READ] = lambda: None
     app.dependency_overrides[my_work._HEADCOUNT_READ] = lambda: None
     app.dependency_overrides[my_work._HEADCOUNT_SUBMIT] = lambda: None
@@ -1504,7 +1509,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.19.0-P0-MODULE-COMPLETION-HTTP-REAL-MONGO-CERT
+# VERSION: v1.20.0-CUSTOMER-SUCCESS-OPTIONAL-MONGO-ISOLATION
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.
