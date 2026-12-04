@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR
+ * VERSION: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR restores exact Founder funding FAG source keys and versioned Legal template identity validation without accepting forged approvals.
+ * CHANGELOG: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION validates exact-owner Customer Success task identity, revision, nonterminal state and governed source destination without granting case authority.
+ * HISTORICAL CHANGELOG: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR restored Founder funding and Legal template source identity validation.
  * HISTORICAL CHANGELOG: v1.12.0-P0-TENANT-AGREEMENT-WORK-ROUTE validates owned tenant HR agreement work identity and resolves canonical People offer navigation from a source-backed task.
  * HISTORICAL CHANGELOG: v1.11.1-DUPLICATE-TAIL-SYNTAX-REPAIR preserves the exact previous client projection validator and repairs malformed legacy syntax.\n * HISTORICAL CHANGELOG: v1.10.0-HR23-FUNDING-RESERVE-RELEASE-VALIDATOR rejects malformed, foreign-principal or unversioned Finance reserve/release tasks before rendering an EOS command.\n * HISTORICAL CHANGELOG: v1.9.0-HR23-FINANCE-DOSSIER-WORK-VALIDATOR rejects foreign or unversioned HR23 Finance agreement reviews before an action can be rendered.\n * HISTORICAL CHANGELOG: v1.8.0-HR23-FOUNDER-AGREEMENT-VALIDATOR rejects foreign, unversioned or malformed Founder FEI work before rendering actionable My Work and preserves exact revision for deep linking.\n * HISTORICAL CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
  * HISTORICAL CHANGELOG: v1.6.0-HR03-APPROVAL-DESTINATION introduces one pure, fail-closed destination resolver for EOS-admitted work identities: CRM and other admitted sources retain their My Work task shell, while Projects uses its authorized Projects task locator; no source service or IAM authority is transferred.
@@ -49,6 +50,7 @@ const SOURCES = Object.freeze({
   OPERATIONS: 'Operations',
   INTELLIGENCE: 'Intelligence',
   CRM: 'CRM',
+  CUSTOMER_SUCCESS: 'Customer Success',
   HR: 'HR & Hiring',
   PROJECTS: 'Projects & Delivery',
 });
@@ -210,6 +212,15 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
         || item.status !== 'PENDING_ACTION'
         || item.completion_route != null
       ))
+      || (item.source === 'CUSTOMER_SUCCESS' && (
+        !/^csc-[0-9a-f]{48}$/.test(item.work_item_id)
+        || item.owner_principal_id !== payload.principal_id
+        || item.kind !== 'CUSTOMER_SUCCESS_CASE'
+        || !Number.isSafeInteger(item.revision) || item.revision < 1
+        || !['OPEN', 'IN_PROGRESS', 'WAITING_CUSTOMER'].includes(item.status)
+        || item.action_authority !== 'SOURCE_SERVICE_ONLY'
+        || item.completion_route != null
+      ))
       || (item.source === 'PROJECTS' && (
         typeof item.project_id !== 'string'
         || !/^prj-[0-9a-f]{48}$/.test(item.project_id)
@@ -305,6 +316,17 @@ export function resolveUnifiedWorkDestination(item) {
       locator:{approval_id:item.approval_request_id,
         workspace:'FOUNDER_ORGANIZATION_APPROVALS'}};
   }
+  if (item.source === 'CUSTOMER_SUCCESS') {
+    if (item.kind !== 'CUSTOMER_SUCCESS_CASE'
+      || !/^csc-[0-9a-f]{48}$/.test(item.work_item_id)
+      || !Number.isSafeInteger(item.revision) || item.revision < 1) {
+      throw new Error('MY_WORK_CUSTOMER_CASE_DESTINATION_INVALID');
+    }
+    return { kind: 'CUSTOMER_SUCCESS_CASE', locator: {
+      workspace: 'CUSTOMER_SUCCESS', case_id: item.work_item_id,
+      source_revision: item.revision,
+    } };
+  }
   if (item.source === 'PROJECTS') {
     if (typeof item.project_id !== 'string'
       || !/^prj-[a-f0-9]{48}$/.test(item.project_id)
@@ -339,6 +361,11 @@ export function resolveUnifiedWorkRoute(item) {
       search:'?agreement_offer='+encodeURIComponent(destination.locator.offer_id),
       state:null};
   }
+  if (destination.kind === 'CUSTOMER_SUCCESS_CASE') {
+    return { pathname: '/headquarters',
+      search: '?section=customer-success&case=' + encodeURIComponent(destination.locator.case_id),
+      state: null };
+  }
   if (destination.kind === 'PROJECTS_TASK') {
     const query = new URLSearchParams({
       section: 'projects', project: destination.locator.project_id,
@@ -355,7 +382,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR
+ * VERSION: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
