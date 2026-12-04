@@ -2,7 +2,7 @@
 # WILSY OS — DEDICATED PYTHON EOS PRODUCTION IMAGE
 #
 # TITLE: Dedicated Python EOS Production Runtime Image
-# VERSION: v1.0.3-ALPINE-MULTISTAGE-SOURCE-BUILT-PYMONGO
+# VERSION: v1.0.4-ALPINE324-SECURITY-REPOSITORY-UPGRADE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Multi-stage, minimal, non-root Python 3.12 EOS with build tools
 #          absent from the final OCI runtime and immutable digest admission.
@@ -13,7 +13,15 @@
 #   This Dockerfile owns source-proven OCI assembly only, not ECS deployment.
 # CERTIFICATION OR UPDATE DATE: 2026-12-04
 # CHANGELOG:
-#   v1.0.3-ALPINE-MULTISTAGE-SOURCE-BUILT-PYMONGO
+#   v1.0.4-ALPINE324-SECURITY-REPOSITORY-UPGRADE
+#     - Pin both build and final Python 3.12 stages to Alpine 3.24.
+#     - Explicitly upgrade Alpine repository packages before stage-specific
+#       additions; nonproduction full-image probe verified krb5-libs 1.22.3-r0,
+#       zlib 1.4-r0 and busybox 1.37.0-r32 in final image.
+#     - Preserve non-root 10001:10001, source-built pinned PyMongo,
+#       read-only ECS root compatibility and exact-head ECR scan gate.
+#     - Probe evidence is not live ECR/tenant release certification.
+#   v1.0.4-ALPINE324-SECURITY-REPOSITORY-UPGRADE
 #     - Use Python 3.12 Alpine with dedicated build stage for PyMongo 4.18.2
 #       compiled from its pinned source distribution (no musllinux wheel).
 #     - AWS isolated CodeBuild dependency probe verified all pinned packages
@@ -42,7 +50,7 @@
 #   Kennel EOS exclusively owns all financial execution.
 # ==============================================================================
 
-FROM python:3.12-alpine AS wheel-builder
+FROM python:3.12-alpine3.24 AS wheel-builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -51,7 +59,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /build
 
-RUN apk add --no-cache \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
     build-base \
     cmake \
     linux-headers \
@@ -69,7 +78,7 @@ RUN python -m venv /opt/wilsy-venv \
     && /opt/wilsy-venv/bin/python -m pip install \
         --no-cache-dir --requirement /build/requirements.txt
 
-FROM python:3.12-alpine
+FROM python:3.12-alpine3.24
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -80,7 +89,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN apk add --no-cache \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
     ca-certificates \
     libgcc \
     libstdc++ \
@@ -119,7 +129,7 @@ CMD ["python", "-m", "uvicorn", "tools.eos.api.server:app", "--host", "0.0.0.0",
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 #
 # ARTIFACT: infra/docker/Dockerfile.eos
-# VERSION: v1.0.3-ALPINE-MULTISTAGE-SOURCE-BUILT-PYMONGO
+# VERSION: v1.0.4-ALPINE324-SECURITY-REPOSITORY-UPGRADE
 # AUTHORITY BOUNDARY:
 #   Source-built runtime only; no AWS role, service, task or deployment grant.
 # TENANT POSTURE:
