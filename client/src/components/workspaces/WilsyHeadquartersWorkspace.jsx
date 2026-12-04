@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.40.0-SOURCE-VERIFIED-WORKFORCE-OVERVIEW
+ * VERSION: v4.41.0-SOURCE-OWNED-MODULE-NEXT-ACTIONS
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.40.0-SOURCE-VERIFIED-WORKFORCE-OVERVIEW admits a one-record authenticated EOS workforce registry read on Headquarters overview, without loading the full employee directory or fabricating personnel counts.
+ * CHANGELOG: v4.41.0-SOURCE-OWNED-MODULE-NEXT-ACTIONS converts department launchers into exact-owner current EOS task handoffs when available, preserving source reauthorization, blocked dependency labeling and zero inferred Finance/Sales work.
+ * HISTORICAL CHANGELOG: v4.40.0-SOURCE-VERIFIED-WORKFORCE-OVERVIEW added a bounded authenticated workforce read on overview.
  * HISTORICAL CHANGELOG: v4.39.0-FOUNDER-AGREEMENT-DIRECT-SOURCE-ROUTE opened exact Founder agreement source workflow instead of generic My Work queue.
  * HISTORICAL CHANGELOG: v4.38.1-UNIQUE-CUSTOMER-SUCCESS-QUICK-ACTION removed the duplicate My Work action and added source-governed Customer Success access.
  * HISTORICAL CHANGELOG: v4.38.0-ACTIONABLE-CALENDAR-SOURCE-COVERAGE grouped source-verified dated work and current assigned workload without guessing.
@@ -1396,19 +1397,47 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
                       const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
                       const connected = ['finance', 'engineering', 'security', 'operations', 'sales', 'pos', 'intelligence', 'customer-success'].includes(id);
+                      // An admitted source can nominate one actionable work
+                      // item, never an employee/team backlog or inferred task.
+                      // Finance only maps explicitly approved HR finance kinds;
+                      // CRM activity is not mislabelled as Sales revenue.
                       const source = ({ engineering: 'PROJECTS', operations: 'OPERATIONS',
                         intelligence: 'INTELLIGENCE', 'customer-success': 'CUSTOMER_SUCCESS' })[id];
-                      const assignedCount = source && currentVerifiedWork?.sources_included.includes(source)
-                        ? currentVerifiedWork.summary.source_counts[source] : null;
-                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{assignedCount !== null
-                        ? assignedCount + ' assigned actions · Open'
-                        : id === 'finance' ? 'HR Finance work only'
-                          : id === 'engineering' ? 'Projects source rechecks access'
-                            : id === 'security' ? 'Report tenant incidents'
-                              : id === 'customer-success' ? 'Verify assigned cases'
-                                : connected ? 'Open governed work' : 'Source not integrated'}</small></>;
+                      const financeKinds = ['HR_FINANCE_BUDGET_DECISION', 'HR_FINANCE_OFFER_REVIEW',
+                        'HR_FOUNDER_AGREEMENT_FINANCE_REVIEW', 'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE',
+                        'HR_FOUNDER_AGREEMENT_FUNDING_RELEASE'];
+                      const admitted = source && currentVerifiedWork?.sources_included.includes(source);
+                      const assignedCount = admitted ? currentVerifiedWork.summary.source_counts[source] : null;
+                      const workCandidates = currentVerifiedWork?.items.filter((item) =>
+                        item.owner_principal_id === authUser.id
+                        && (source ? admitted && item.source === source
+                          : id === 'finance' && item.source === 'HR'
+                            && financeKinds.includes(item.kind))) || [];
+                      // Do not advertise a prerequisite-blocked project as
+                      // immediately executable. Opening it still shows owning
+                      // source evidence and the reason it is blocked.
+                      const nextWork = workCandidates.find((item) =>
+                        item.source !== 'PROJECTS'
+                        || (item.dependency_remaining === 0 && item.status !== 'BLOCKED'))
+                        || workCandidates[0] || null;
+                      const waiting = nextWork?.source === 'PROJECTS'
+                        && (nextWork.dependency_remaining > 0 || nextWork.status === 'BLOCKED');
+                      const description = nextWork
+                        ? (waiting ? 'Inspect blocked work · ' : 'Open assigned work · ') + nextWork.title
+                        : assignedCount !== null
+                          ? assignedCount === 0 ? 'No assigned actions in this admitted source'
+                            : assignedCount + ' assigned actions · Open source'
+                          : id === 'finance' ? 'Open governed HR Finance work'
+                            : id === 'engineering' ? 'Projects source rechecks access'
+                              : id === 'security' ? 'Report tenant incidents'
+                                : id === 'customer-success' ? 'Verify assigned cases'
+                                  : connected ? 'Open governed work' : 'Source not integrated';
+                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small title={description}>{description}</small></>;
                       return connected
-                        ? <button key={id} type="button" onClick={() => navigateSection(id)} title={'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
+                        ? <button key={id} type="button" data-source-state={nextWork ? 'VERIFIED_ACTION' : admitted ? 'VERIFIED_NO_ACTION' : 'SOURCE_RECHECK_REQUIRED'}
+                            onClick={() => nextWork ? openGovernedWork(nextWork) : navigateSection(id)}
+                            title={nextWork ? 'Open EOS source record; current actor and revision are rechecked'
+                              : 'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
                         : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
                     })}</div>
                     <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens governed Projects delivery only; CI and deployments remain unconnected. Security opens authenticated tenant incident reporting only; privileged SYSTEM response remains governed. Finance opens independently admitted HR Finance decisions, not a general ledger. Sales, Customer Success, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
@@ -2168,7 +2197,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.40.0-SOURCE-VERIFIED-WORKFORCE-OVERVIEW
+ * VERSION: v4.41.0-SOURCE-OWNED-MODULE-NEXT-ACTIONS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
