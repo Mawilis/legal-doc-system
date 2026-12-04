@@ -5,15 +5,16 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY
+ * VERSION: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/MyWorkWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
- * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY lets trusted Headquarters CRM navigation initialize the existing authenticated source filter without creating separate CRM tasks or granting authority.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS opens Owner My Work with independently verified HR and Projects work before historical CRM overdue items, while retaining every source item, manual sort, CRM filter and governed commands; CRM drafts are presented only in the CRM context.
+ * HISTORICAL CHANGELOG: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY lets trusted Headquarters CRM navigation initialize the existing authenticated source filter without creating separate CRM tasks or granting authority.
  * HISTORICAL CHANGELOG: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT verifies Operations/Intelligence complete response against independently persisted task and immutable event before queue reconciliation.
  * HISTORICAL CHANGELOG: v1.55.0-P0-CRM-WORKFORCE-REASSIGNMENT-WORKBENCH makes the independently authorized CRM worker-picker and reassign command available within the actual My Work task surface. EOS-owned source, immutable actor audit and fresh owner-queue reconciliation are mandatory before closing the source task.
  * CHANGELOG: v1.55.0-P0-MODULE-COMPLETION-AUDIT-READBACK requires independently verified persisted module completion evidence before removing Operations/Intelligence task from My Work.
@@ -295,6 +296,15 @@ const sourceVerifiedAudience = (item) => item?.audience === 'OPERATING'
   ? item.audience : 'UNCLASSIFIED';
 
 const compareItems = (left, right, sortMode) => {
+  // Founder presentation preference only: retain the entire authenticated EOS
+  // queue, but surface governed HR/Projects work ahead of legacy CRM backlog.
+  // No task is omitted or marked complete by this client ordering.
+  if (sortMode === 'owner-focus') {
+    const focusRank = (item) => item.source === 'HR' ? 0
+      : item.source === 'PROJECTS' ? 1 : item.source === 'CRM' ? 3 : 2;
+    const sourceOrder = focusRank(left) - focusRank(right);
+    if (sourceOrder) return sourceOrder;
+  }
   if (left.is_overdue !== right.is_overdue) return left.is_overdue ? -1 : 1;
   const leftDue = left.due_at ? new Date(left.due_at).getTime() : Number.POSITIVE_INFINITY;
   const rightDue = right.due_at ? new Date(right.due_at).getTime() : Number.POSITIVE_INFINITY;
@@ -372,7 +382,10 @@ export default function MyWorkWorkspace(props = {}) {
   const [audienceFilter, setAudienceFilter] = useState('ALL');
   const [dependencyFilter, setDependencyFilter] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [sortMode, setSortMode] = useState('due');
+  const ownerWorkFocus = authUser?.businessRole === 'tenant_owner'
+    || authUser?.role === 'tenant_owner';
+  const defaultSortMode = ownerWorkFocus && initialSource !== 'CRM' ? 'owner-focus' : 'due';
+  const [sortMode, setSortMode] = useState(defaultSortMode);
   const [notes, setNotes] = useState({});
   const [legalEvidence, setLegalEvidence] = useState({});
   const [completing, setCompleting] = useState('');
@@ -452,7 +465,8 @@ export default function MyWorkWorkspace(props = {}) {
     setDraftsBusy(false);
     setSelectedKey(null);
     setCloseGuard(false);
-    setSourceFilter('ALL');
+    setSourceFilter(initialSource === 'CRM' ? 'CRM' : 'ALL');
+    setSortMode(defaultSortMode);
     setStatusFilter('ALL');
     setAudienceFilter('ALL');
     setDependencyFilter('ALL');
@@ -1013,7 +1027,7 @@ export default function MyWorkWorkspace(props = {}) {
                   </FilterButton>
                 ))}
               </div>
-              {admittedSources.includes('CRM') && <button type="button" onClick={openDrafts}
+              {admittedSources.includes('CRM') && sourceFilter === 'CRM' && <button type="button" onClick={openDrafts}
                 disabled={draftsBusy} aria-expanded={draftsVisible}
                 aria-controls="my-work-saved-drafts"
                 className="inline-flex min-h-9 items-center rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-950 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-60">
@@ -1052,6 +1066,7 @@ export default function MyWorkWorkspace(props = {}) {
                 <span className="sr-only sm:not-sr-only">Sort</span>
                 <select value={sortMode} onChange={(event) => setSortMode(event.target.value)}
                   className="min-h-9 rounded-lg border border-white/15 bg-[#0b1421] px-3 text-sm text-slate-100 focus:border-amber-300/70">
+                  {ownerWorkFocus && <option value="owner-focus">Owner focus · HR &amp; Projects first</option>}
                   <option value="due">Due soon, then priority</option>
                   <option value="priority">Priority, then due</option>
                 </select>
@@ -1076,6 +1091,11 @@ export default function MyWorkWorkspace(props = {}) {
             </div>}
           </section>
 
+          {sortMode === 'owner-focus' && sourceFilter === 'ALL' && items.some(item => item.source === 'CRM') && (
+            <p role="status" className="px-4 py-2 text-xs text-slate-700">
+              Owner focus displays governed HR and Projects work first. CRM remains in the verified queue below and in the CRM filter; no task has been removed.
+            </p>
+          )}
           <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
             <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
               <span>Work</span><span>Priority</span><span>Deadline</span><span>Status</span>
@@ -2075,7 +2095,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY
+ * VERSION: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
