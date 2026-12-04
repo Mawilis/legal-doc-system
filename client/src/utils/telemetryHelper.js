@@ -4,7 +4,7 @@
  * ║ WILSY OS - SOVEREIGN TELEMETRY HELPER [V73.0.0-OMEGA-PHASE5]                                                                          ║
  * ║ [OFFLINE‑FIRST TELEMETRY | FORENSIC SEALING | SPAM SHIELD | KENNEL EOS AWARE]                                                        ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 73.1.0-HR20-DENIED-TELEMETRY-CIRCUIT | FAIL-CLOSED                                                                                       ║
+ * ║ VERSION: 73.2.0-EOS-STRICT-ENVELOPE-AND-422-TERMINAL | FAIL-CLOSED                                                                                       ║
  * ║ EPITOME: TELEMETRY WITHOUT PROOF IS NOISE – SOVEREIGN, AUDITABLE, AND RESILIENT                                                      ║
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/utils/telemetryHelper.js                                             ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
@@ -14,6 +14,7 @@
  * ║ • AI Engineering (DeepSeek) – FORTIFIED: Exponential backoff, rate limiting, and transport pause.                                    ║
  * ║ • Compliance: POPIA §19, GDPR §32, SOC2 §CC7.2, ISO 27001.                                                                           ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ 2026-12-04: Canonical EOS event envelope, legacy category metadata, and terminal 422 handling; no replay storms.                              ║
  * ║ 🔧 FEATURES:                                                                                                                           ║
  * ║   1. Offline‑first telemetry with IndexedDB persistence (memory fallback).                                                            ║
  * ║   2. Spam shield – deduplicates identical events within a window.                                                                     ║
@@ -377,6 +378,43 @@ let lastTransportWarningAt = 0;
 // A denied tenant/JWT cannot succeed by automatic replay. Hold queued records
 // without discarding them; a new session token re-opens the transport.
 const deniedTelemetryAuth = new Map();
+// EOS accepts a strict telemetry envelope. Historic client records include
+// tenantId/event/source at top level; those fields belong in authenticated
+// headers or bounded metadata, never in the request JSON root.
+const EOS_TELEMETRY_TYPES = new Set([
+  'METRICS_FETCH_SUCCESS', 'METRICS_FETCH_RETRY', 'METRICS_FETCH_ERROR',
+  'POLLING_STARTED', 'POLLING_STOPPED', 'PERMISSIONS_CACHE_HIT',
+  'PERMISSIONS_FETCH_SUCCESS', 'PERMISSIONS_FETCH_RETRY', 'PERMISSIONS_FETCH_ERROR',
+  'TENANT_SWITCHED', 'TENANT_SWITCH_ERROR', 'REFRESH_TENANTS',
+  'REFRESH_TENANTS_ERROR', 'MANAGE_TENANTS_CLICKED', 'COVER_PAGE_ENTERED',
+  'BOARDROOM_ENTERED', 'SHARD_HEARTBEAT', 'BOARDROOM_TELEMETRY',
+  'SYSTEM_EVENT', 'NEURAL_PULSE', 'GENESIS_FAILURE',
+  'eos.execution.started', 'eos.execution.completed', 'eos.execution.failed',
+  'eos.task.started', 'eos.task.completed', 'eos.task.failed',
+  'eos.repository.scanned', 'eos.knowledge_graph.updated',
+  'eos.artifact.stored', 'eos.artifact.published', 'eos.decision.produced',
+  'eos.quality.passed', 'eos.quality.failed', 'eos.review.passed',
+  'eos.review.failed', 'eos.release.published', 'eos.sentinel.alert',
+  'eos.system.alert',
+]);
+const eosTelemetryEnvelope = (event) => {
+  const type = EOS_TELEMETRY_TYPES.has(event.eventType)
+    ? event.eventType : 'SYSTEM_EVENT';
+  const metadata = event.metadata && typeof event.metadata === 'object'
+    && !Array.isArray(event.metadata) ? { ...event.metadata } : {};
+  if (type === 'SYSTEM_EVENT' && event.eventType !== 'SYSTEM_EVENT') {
+    metadata.legacy_category = String(event.eventType || '').slice(0, 64);
+    metadata.legacy_event = String(event.event || '').slice(0, 120);
+    metadata.legacy_source = String(event.source || '').slice(0, 120);
+  }
+  const traceId = metadata.traceId;
+  return {
+    eventType: type,
+    metadata,
+    ...(typeof traceId === 'string' && traceId.length <= 128
+      && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(traceId) ? { traceId } : {}),
+  };
+};
 const telemetryAuthContext = (ev) => {
   const headers = buildForensicHeaders(ev);
   if (!headers) return null;
@@ -446,7 +484,7 @@ async function sendBatch(events) {
       const response = await fetch(url, {
         method: 'POST',
         headers: context.headers,
-        body: JSON.stringify(ev)
+        body: JSON.stringify(eosTelemetryEnvelope(ev))
       });
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
@@ -630,7 +668,7 @@ export async function broadcastTelemetry(tenantId, category, event, source, meta
       const response = await fetch(url, {
         method: 'POST',
         headers,
-        body: JSON.stringify(telemetryEvent)
+        body: JSON.stringify(eosTelemetryEnvelope(telemetryEvent))
       });
       if (response.ok) {
         resetTransportPause();
