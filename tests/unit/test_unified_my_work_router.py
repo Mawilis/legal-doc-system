@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT
+VERSION: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT verifies current recipient distinct from immutable creator and rejects fabricated projection owner.
+CHANGELOG: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE isolate newly introduced optional case IAM dependency in existing HTTP tests; tests preserve deny-by-default semantics and require exact current source contracts.
+HISTORICAL CHANGELOG: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT established the previous certified static/transport baseline.
 HISTORICAL CHANGELOG: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT confirms source-indexed personal reads, separate authorized inventory, exact owner/tenant and corrupt-source denial.
 HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT requires authenticated CRM principal in optional entitlement-denial sources without converting absent work into empty success.
 HISTORICAL CHANGELOG: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT proves customer Legal IAM never admits WILSY-only HR23 template work while valid platform counsel can still review.
@@ -688,7 +689,7 @@ def test_tenant_agreement_emission_requires_independent_exact_principal_sources(
 
 
 # ARTIFACT: tests/unit/test_unified_my_work_router.py
-# VERSION: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT
+# VERSION: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE
 # AUTHORITY BOUNDARY: Synthetic independent IAM source admissions only.
 # TENANT POSTURE: Exact principal and tenant source guard.
 # FAIL-CLOSED POSTURE: Foreign worker and corrupt scope denied.
