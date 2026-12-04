@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD
-CHANGELOG: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD requires an exact positive assignment revision for foreign-created module tasks, while preserving authenticated current-owner projection for legitimately delegated work.
+VERSION: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION
+CHANGELOG: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION admits only source-authorized, exact-tenant, current-owner Customer Success case work and revision into personal queue; no generalized CRM authority or case completion claim.
+HISTORICAL CHANGELOG: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD required exact positive assignment revision on delegated module work.
 HISTORICAL CHANGELOG: v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION initializes Projects-only dependency projections to None for all other source rows; preserves the exact Projects source evidence denial and eliminates unbound optional values under Pyright.
 HISTORICAL CHANGELOG: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY rejects any CRM queue row whose source-owned principal differs from the authenticated My Work user, as a second independent boundary after source filtering; source IAM and CRM operations remain unchanged.
 HISTORICAL CHANGELOG: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY enforces strict tenant preparation work ID, exact actor, source revision and pending status before My Work projects a task.
@@ -65,10 +66,10 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD"
+VERSION = "v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
-_SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
+_SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "CUSTOMER_SUCCESS", "HR", "PROJECTS")
 _PRIORITY = {"CRITICAL": 0, "HIGH": 1, "NORMAL": 2, "LOW": 3}
 _TERMINAL = frozenset({"COMPLETED", "CANCELLED"})
 
@@ -112,7 +113,7 @@ def _source_items(
         return ()
     if not isinstance(payload, Mapping) or payload.get("tenant_id") != tenant_id:
         raise UnifiedMyWorkProjectionError("SOURCE_TENANT_MISMATCH")
-    if source in {"OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS"}:
+    if source in {"OPERATIONS", "INTELLIGENCE", "CRM", "CUSTOMER_SUCCESS", "HR", "PROJECTS"}:
         items = payload.get("items")
         if not isinstance(items, (list, tuple)):
             raise UnifiedMyWorkProjectionError("SOURCE_ITEMS_INVALID")
@@ -139,6 +140,7 @@ def build_unified_my_work(
     operations: Mapping[str, Any] | None = None,
     intelligence: Mapping[str, Any] | None = None,
     crm: Mapping[str, Any] | None = None,
+    customer_success: Mapping[str, Any] | None = None,
     hr: Mapping[str, Any] | None = None,
     projects: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -170,6 +172,7 @@ def build_unified_my_work(
         "OPERATIONS": operations,
         "INTELLIGENCE": intelligence,
         "CRM": crm,
+        "CUSTOMER_SUCCESS": customer_success,
         "HR": hr,
         "PROJECTS": projects,
     }
@@ -214,6 +217,15 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("HR_FINANCE_SOURCE_IDENTITY_INVALID")
+            if source == "CUSTOMER_SUCCESS" and (
+                raw.get("owner_principal_id") != principal_id
+                or raw.get("tenant_id") != tenant_id
+                or not re.fullmatch(r"csc-[0-9a-f]{48}", item_id)
+                or type(raw.get("revision")) is not int or raw["revision"] < 1
+                or raw.get("kind") != "CUSTOMER_SUCCESS_CASE"
+                or status not in {"OPEN", "IN_PROGRESS", "WAITING_CUSTOMER"}
+            ):
+                raise UnifiedMyWorkProjectionError("CUSTOMER_CASE_SOURCE_IDENTITY_INVALID")
             if source == "CRM" and raw.get("owner_principal_id") != principal_id:
                 raise UnifiedMyWorkProjectionError("MY_WORK_CRM_PRINCIPAL_OWNERSHIP_REQUIRED")
             if source in {"OPERATIONS", "INTELLIGENCE"} and (
@@ -342,7 +354,7 @@ def build_unified_my_work(
                 "priority": priority,
                 "kind": raw.get("kind", "TASK"),
                 "revision": raw.get("revision") if (
-                    source == "HR" and raw.get("kind") in {
+                    (source == "CUSTOMER_SUCCESS" or source == "HR" and raw.get("kind") in {
                         "HR_FINANCE_BUDGET_DECISION", "HR_FINANCE_OFFER_REVIEW",
                         "HR_FOUNDER_AGREEMENT_EXECUTION",
                         "HR_FOUNDER_AGREEMENT_FINANCE_REVIEW",
@@ -350,7 +362,7 @@ def build_unified_my_work(
                         "HR_FOUNDER_AGREEMENT_FUNDING_RELEASE",
                         "HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW",
                         "HR_TENANT_AGREEMENT_PREPARE",
-                    } and type(raw.get("revision")) is int
+                    }) and type(raw.get("revision")) is int
                     and raw["revision"] >= 1
                     and raw.get("owner_principal_id") == principal_id
                 ) else None,
@@ -432,7 +444,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD
+# VERSION: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
