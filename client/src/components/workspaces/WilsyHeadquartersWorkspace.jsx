@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY
- * CHANGELOG: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY exposes exact-principal independently emitted HR Finance review and funding tasks in Headquarters, preserving EOS command routing and withholding ledger/settlement claims.
+ * VERSION: v4.34.1-P0-FINANCE-CURRENT-WORK-READ
+ * CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshes the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
+ * HISTORICAL CHANGELOG: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY exposes exact-principal independently emitted HR Finance review and funding tasks in Headquarters, preserving EOS command routing and withholding ledger/settlement claims.
  * HISTORICAL CHANGELOG: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY connects Headquarters Security to current-principal tenant incident intake and immutable receipt readback, never restricted SYSTEM responder privileges.
  * HISTORICAL CHANGELOG: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING connects the Engineering entry to the existing authenticated Projects delivery workspace while expressly withholding release, CI and incident certification.
  * HISTORICAL CHANGELOG: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY surfaces authenticated HR and Projects execution before CRM backlog in the Headquarters preview, preserving all work/filters/actions, and labels workspace count as navigation inventory rather than verified organizational structure.
@@ -655,7 +656,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [myWorkRefresh, setMyWorkRefresh] = useState(0);
   const myWorkRetryRef = useRef({ scope: null, attempts: 0 });
   useEffect(() => {
-    if (section !== 'overview' || showMyWork) return undefined;
+    if (!['overview', 'finance'].includes(section) || showMyWork) return undefined;
     if (!workScope) {
       setMyWorkSnapshot(null);
       setMyWorkSnapshotScope(null);
@@ -2057,7 +2058,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY
+ * VERSION: v4.34.1-P0-FINANCE-CURRENT-WORK-READ
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
