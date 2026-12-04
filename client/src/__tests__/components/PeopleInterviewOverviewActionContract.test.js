@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Interview Overview Action Contract
- * VERSION: v1.0.0-INTERVIEW-ACTION-OVERVIEW-CERT
+ * VERSION: v1.0.1-INTERVIEW-EXACT-ROLE-DEEPLINK-CERT
  * AUTHORITY: WILSY OS source-readback UX regression
  * EPITOME: Verify the People Overview projects real interview-stage work and never
  * mistakes the candidate pipeline stage for a completed interview or approval.
@@ -40,7 +40,7 @@ describe('People action-first interview overview contract', () => {
 
   it('opens the real interview operations route rather than invoking an approval', () => {
     expect(dashboard).toContain("destination: item.stage === 'INTERVIEW' ? 'interviews' : 'pipeline'");
-    expect(dashboard).toContain("if (item.destination === 'interviews') navigate('/people/hiring?workspace=interviews')");
+    expect(dashboard).toContain("if (item.destination === 'interviews') navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisitionId))");
     expect(dashboard).toContain('Verify the approved role standard before scheduling');
     expect(dashboard).not.toContain("markInterviewApprovedFromOverview");
   });
