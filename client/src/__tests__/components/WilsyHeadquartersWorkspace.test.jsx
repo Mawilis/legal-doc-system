@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF
+ * VERSION: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF proves a verified Founder agreement opens its precise Owner People instruction and revision without remounting the generic My Work queue or executing a command.
+ * CHANGELOG: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ proves Headquarters performs bounded authoritative HR workforce read while Organisation retains independently verified full-directory fetch.
+ * HISTORICAL CHANGELOG: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF certified direct Founder agreement handoff without queue remount or commands.
  * HISTORICAL CHANGELOG: v1.45.0-ACTION-FIRST-HQ-SOURCE-TESTS certified action-first headings, unique My Work actions and eight source destinations.
  * HISTORICAL CHANGELOG: v1.44.0-P0-HR-FINANCE-WORK-ENTRY-CERT tested the earlier four-destination Headquarters source model.
  * HISTORICAL CHANGELOG: v1.43.0-P0-TENANT-SECURITY-INCIDENT-ENTRY-CERT verifies the tenant-owned security incident view reads exact-tenant EOS receipts and never exposes or executes SYSTEM responder commands.
@@ -657,12 +658,13 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
-  it('renders My Work and Projects without probing HR until People is opened', async () => {
+  it('reads bounded workforce count on Headquarters and full directory on Organisation', async () => {
     renderHeadquarters();
     expect((await screen.findAllByText('3')).length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toBeTruthy();
     expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
-    expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
+    await waitFor(() => expect(api.get.mock.calls.some(([path, config]) =>
+      path === '/hr/workforce' && config?.params?.limit === 1 && config?.params?.offset === 0)).toBe(true));
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
@@ -674,7 +676,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByRole('button', { name: 'Open authorized record: Ship work release' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Organisation & People/ }));
     expect(await screen.findByText('Test Directory Person')).toBeTruthy();
-    expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(true);
+    expect(api.get.mock.calls.some(([path, config]) => path === '/hr/workforce'
+      && config?.params?.limit === 50)).toBe(true);
   });
 
 
@@ -1253,7 +1256,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF
+ * VERSION: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
