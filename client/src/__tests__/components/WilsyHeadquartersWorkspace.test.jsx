@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS
+ * VERSION: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS aligns legacy assertions with four real source-owned destination choices while preserving financial metrics unavailable and denied-action checks.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY asserts authenticated Founder agreement work outranks old CRM backlog in the Headquarters summary while counts, CRM records and EOS-owned actions remain unchanged.
+ * HISTORICAL CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS aligns legacy assertions with four real source-owned destination choices while preserving financial metrics unavailable and denied-action checks.
  * CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS tests the full-canvas operating return journey without looking for the intentionally hidden Headquarters sidebar inside My Work; it verifies restored queue and clean source focus after returning.
  * CHANGELOG: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT additionally requires My Work to record its canonical route for browser refresh and return navigation.
  * CHANGELOG: v1.37.0-MY-WORK-FULL-CANVAS-CERT verifies My Work claims the complete Headquarters canvas with one global footer, and restores the normal layout after returning to Headquarters.
@@ -532,6 +533,44 @@ describe('WILSY Headquarters authenticated shell', () => {
     const request = api.get.mock.calls.find(([path]) => path === '/projects/summary');
     expect(request[1].headers).toEqual({ 'X-Tenant-ID': exactTenant });
     expect(request[1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('prioritizes verified HR execution over stale CRM tasks on the Headquarters overview without removing CRM', async () => {
+    const originalGet = api.get.getMockImplementation();
+    const source = workProjection();
+    const hr = {
+      source: 'HR',
+      source_key: 'HR:FOUNDER_AGREEMENT:FEI-' + 'A'.repeat(32) + ':EXECUTE',
+      work_item_id: 'FOUNDER_AGREEMENT:FEI-' + 'A'.repeat(32) + ':EXECUTE',
+      title: 'Complete governed employment agreement', description: 'Agreement review required',
+      status: 'PENDING_ACTION', priority: 'HIGH', due_at: null, is_overdue: false,
+      kind: 'HR_FOUNDER_AGREEMENT_EXECUTION',
+    };
+    const revised = {
+      ...source,
+      items: [...source.items, hr],
+      summary: {
+        active_count: 4, overdue_count: 1,
+        source_counts: { OPERATIONS: 2, CRM: 1, HR: 1 },
+      },
+      sources_included: ['OPERATIONS', 'CRM', 'HR'],
+    };
+    api.get.mockImplementation((path, config) => path === '/my-work'
+      ? Promise.resolve({ data: revised }) : originalGet(path, config));
+    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    try {
+      renderHeadquarters();
+      const queue = await screen.findByLabelText('Authorized Headquarters work queue');
+      await waitFor(() => expect(within(queue).getAllByRole('button').length).toBe(4));
+      const rows = within(queue).getAllByRole('button');
+      expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Complete governed employment agreement');
+      expect(rows.some(row => row.getAttribute('aria-label') === 'Open authorized record: Review customer request')).toBe(true);
+      expect(screen.getByRole('button', { name: 'All (4)' })).toBeTruthy();
+      expect(api.post).not.toHaveBeenCalled();
+    } finally {
+      api.get.mockImplementation(originalGet);
+      invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    }
   });
 
   it('renders My Work and Projects without probing HR until People is opened', async () => {
@@ -1129,7 +1168,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS
+ * VERSION: v1.41.0-P0-HQ-OWNER-PREVIEW-PRIORITY
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
