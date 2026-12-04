@@ -2,7 +2,7 @@
 # WILSY OS — DEDICATED PYTHON EOS PRODUCTION IMAGE
 #
 # TITLE: Dedicated Python EOS Production Runtime Image
-# VERSION: v1.0.1-EOS-FARGATE-WRITABLE-MOUNT-OWNERSHIP
+# VERSION: v1.0.2-DEBIAN-BOOKWORM-UTIL-LINUX-REMEDIATION
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Minimal, non-root, fail-closed production image for the canonical
 #          Python EOS FastAPI authority on port 9095.
@@ -12,7 +12,14 @@
 #   The frontend is a presentation client; the Python EOS API remains the sole application backend.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
-#   v1.0.1-EOS-FARGATE-WRITABLE-MOUNT-OWNERSHIP
+#   v1.0.2-DEBIAN-BOOKWORM-UTIL-LINUX-REMEDIATION
+#     - Select maintained Python 3.12 Debian Bookworm instead of Debian Trixie
+#       as a response to four ECR HIGH util-linux CVEs with no stable Trixie
+#       fix available in Debian tracker on 2026-12-04.
+#     - Preserve non-root UID, read-only task root posture, source-owned
+#       business authority, all runtime dependency installs and health probe.
+#     - Require a fresh exact-head image scan and runtime CI before ECS use.
+#   v1.0.2-DEBIAN-BOOKWORM-UTIL-LINUX-REMEDIATION
 #     - Create and assign UID/GID 10001 ownership to the application data,
 #       reports, log and temporary directories used by the ECS task volumes.
 #     - Preserve the non-root runtime, Python EOS entrypoint and root health probe.
@@ -39,7 +46,7 @@
 #   creates no payment, settlement, paid-state, destination, or banking truth.
 # ==============================================================================
 
-FROM python:3.12-slim
+FROM python:3.12-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -83,7 +90,7 @@ CMD ["python", "-m", "uvicorn", "tools.eos.api.server:app", "--host", "0.0.0.0",
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 #
 # ARTIFACT: infra/docker/Dockerfile.eos
-# VERSION: v1.0.1-EOS-FARGATE-WRITABLE-MOUNT-OWNERSHIP
+# VERSION: v1.0.2-DEBIAN-BOOKWORM-UTIL-LINUX-REMEDIATION
 # AUTHORITY BOUNDARY:
 #   Dedicated container runtime for canonical Python EOS only; no IAM or
 #   infrastructure provisioning authority is conferred by this artifact.
