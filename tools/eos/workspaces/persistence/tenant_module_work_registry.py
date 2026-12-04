@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Work Registry
-VERSION: v1.5.1-P0-TYPED-SOURCE-ASSIGNMENT-REVISIONS
+VERSION: v1.5.2-P0-STRING-WORK-REVISION-LOOKUP
 AUTHORITY: Tenant module work repository; caller independently enforces IAM.
 EPITOME: Majority-transaction tenant registry, idempotency and principal-owned
 completion until approved assignment edges are implemented.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, module HTTP router,
 My Work source projection, module work domain, tests.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.5.1-P0-TYPED-SOURCE-ASSIGNMENT-REVISIONS requires exact nonnegative integer source revisions before building typed supervisor queue with no policy relaxation.
+CHANGELOG: v1.5.2-P0-STRING-WORK-REVISION-LOOKUP uses the independently hydrated string work ID as the exact revision-map key; no change to tenant, ownership or CAS.
+HISTORICAL CHANGELOG: v1.5.1-P0-TYPED-SOURCE-ASSIGNMENT-REVISIONS requires exact nonnegative integer source revisions before building typed supervisor queue with no policy relaxation.
 HISTORICAL CHANGELOG: v1.5.0-P0-REVOKED-OWNER-RESTORE-CAS permits exact null-owner revision CAS only for previously revoked tasks; never restores original creator automatically.
 HISTORICAL CHANGELOG: v1.4.2-P0-SOURCE-OWNER-SYNTAX-REPAIR fixes owner/revision witness boolean grouping for Python parsing; no logic relaxation.
 HISTORICAL CHANGELOG: v1.4.1-P0-SOURCE-OWNER-TYPED-CAS-READ gives Mongo owner CAS a heterogeneous typed query and exact string queue lookup for Pyright and runtime correctness.
@@ -451,7 +452,7 @@ class TenantModuleWorkRegistry:
             return tuple({
                 **item,
                 "owner_principal_id": owners[str(item["work_item_id"])],
-                "assignment_revision": revisions[item["work_item_id"]],
+                "assignment_revision": revisions[str(item["work_item_id"])],
             } for item in build_daily_queue(items, tenant_id=tenant, now=now))
         except PyMongoError as error:
             raise ModuleWorkRegistryError("MODULE_WORK_PERSISTENCE_UNAVAILABLE") from error
@@ -463,7 +464,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/workspaces/persistence/tenant_module_work_registry.py
-# VERSION: v1.5.1-P0-TYPED-SOURCE-ASSIGNMENT-REVISIONS
+# VERSION: v1.5.2-P0-STRING-WORK-REVISION-LOOKUP
 # AUTHORITY BOUNDARY: Existing IAM + principal ownership; no delegation.
 # TENANT POSTURE: Exact tenant and creator CAS for completion.
 # FAIL-CLOSED POSTURE: Non-owner denied even on completed-item replay.
