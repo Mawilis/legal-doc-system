@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS
- * CHANGELOG: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS gives the verified workforce report a distinct navigation label, avoiding duplicate ambiguous Open My Work controls without changing commands.
+ * VERSION: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY
+ * CHANGELOG: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY surfaces authenticated HR and Projects execution before CRM backlog in the Headquarters preview, preserving all work/filters/actions, and labels workspace count as navigation inventory rather than verified organizational structure.
+ * HISTORICAL CHANGELOG: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS gives the verified workforce report a distinct navigation label, avoiding duplicate ambiguous Open My Work controls without changing commands.
  * HISTORICAL CHANGELOG: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE prevents last-known My Work data from remaining actionable or implying current deadline proof while EOS is loading or denied/unavailable.
  * HISTORICAL CHANGELOG: v4.30.1-ALL-ADMITTED-SOURCE-METRICS reports every independently admitted My Work source and exact EOS-validated source/overdue summary counts, without a hard-coded module shortlist.
  * HISTORICAL CHANGELOG: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME embeds Operations and Intelligence source workflows without a second dashboard header; their EOS module IAM and commands are unchanged.
@@ -1295,7 +1296,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <div className="hq-operating-column hq-organisation-column" data-hq-column="organisation">
                 <section className="hq-panel hq-organisation" aria-labelledby="hq-organization-title">
                   <div className="hq-panel-heading"><h2 id="hq-organization-title">Organisation overview</h2><button type="button" onClick={() => setSection('people')}>View directory <ArrowUpRight size={12}/></button></div>
-                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><small>People</small></div><span className="hq-org-divider"/><div><strong>{departments.length}</strong><small>Operating views</small></div></div>
+                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><small>People</small></div><span className="hq-org-divider"/><div><strong>{departments.length}</strong><small>Listed workspace destinations</small></div></div>
                   <p className="hq-muted">{workforceMetricDetail(currentWorkforce, currentWorkforceLoading, currentWorkforceError)}</p>
                   {operatingCapacity && <div className="hq-org-capacity"><ShieldCheck size={15}/><span>Current capacity · {operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ')}</span></div>}
                 </section>
@@ -1621,6 +1622,11 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
     }
     return () => { current = false; };
   }, [scopeKey, includedKey]);
+  // Headquarters is the Owner's execution desk, not a CRM backlog dashboard.
+  // This only reorders current-session EOS-verified records; all admitted
+  // source tasks and their existing actions, counts and filters remain intact.
+  const ownerWorkRank = (item) => item.source === 'HR' ? 0
+    : item.source === 'PROJECTS' ? 1 : item.source === 'CRM' ? 3 : 2;
   const visibleItems = items.filter((item) => (
     (source === 'ALL' || source === item.source)
     && (view !== 'OVERDUE' || item.is_overdue)
@@ -1631,7 +1637,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
       unifiedMyWorkSourceLabel(item.source)].some((value) => (
       typeof value === 'string' && value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
     )))
-  ));
+  )).sort((left, right) => ownerWorkRank(left) - ownerWorkRank(right));
   const performCompletion = async (event) => {
     event.preventDefault();
     if (commandRef.current || !activeRef.current || !selected || !scopeKey
@@ -2001,7 +2007,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS
+ * VERSION: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
