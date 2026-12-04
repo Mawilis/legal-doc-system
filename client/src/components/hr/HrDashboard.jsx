@@ -5456,20 +5456,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         <div className={styles.peopleMain + " min-w-0 flex-1"} role="region" aria-label="People application content">
           {activeTab === 'overview' && (
             <div className={styles.overview} data-testid="people-lifecycle-overview">
-              {currentCapacity === 'tenant_hr_director' && tenantId && principalId &&
-                <div className={styles.overviewDirectorCalendar}>
-                  <button type="button" aria-expanded={directorCalendarExpanded}
-                    aria-controls="director-interview-calendar-settings"
-                    onClick={()=>setDirectorCalendarExpanded(value=>!value)}
-                    className={styles.overviewDirectorCalendarToggle}>
-                    <span>Interview calendar connections</span>
-                    <span>{directorCalendarExpanded?'Hide connection settings':'Manage calendar connections'}</span>
-                  </button>
-                  {directorCalendarExpanded && <div id="director-interview-calendar-settings">
-                    <HrCalendarConnectionEnrollment tenantId={tenantId} principalId={principalId}/>
-                  </div>}
-                </div>}
-
               {overviewHasAuthorizedSource && (datasetReadStates.employees?.status === HR_READ_STATE.ACCESS_DENIED
                 || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED) && (
                   <div className={styles.overviewAuthority} role="alert">
@@ -5773,6 +5759,20 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </aside>
                 </div>}
               </div>
+              {currentCapacity === 'tenant_hr_director' && tenantId && principalId &&
+                <div className={styles.overviewDirectorCalendar}>
+                  <button type="button" aria-expanded={directorCalendarExpanded}
+                    aria-controls="director-interview-calendar-settings"
+                    onClick={()=>setDirectorCalendarExpanded(value=>!value)}
+                    className={styles.overviewDirectorCalendarToggle}>
+                    <span>Interview calendar connections</span>
+                    <span>{directorCalendarExpanded?'Hide connection settings':'Manage calendar connections'}</span>
+                  </button>
+                  {directorCalendarExpanded && <div id="director-interview-calendar-settings">
+                    <HrCalendarConnectionEnrollment tenantId={tenantId} principalId={principalId}/>
+                  </div>}
+                </div>}
+
               </React.Fragment>}
 
             </div>
