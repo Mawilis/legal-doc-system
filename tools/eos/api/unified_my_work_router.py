@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT
+VERSION: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,8 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT preserves direct-call compatibility for existing aggregate tests by defaulting the newly admitted Customer Success projection to absent when not independently supplied.
+CHANGELOG: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION omits only explicit CRM-parent product-not-entitled Customer Success source from unified work, preserving other authorized sources; unknown outages still fail the aggregate.
+HISTORICAL CHANGELOG: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT preserved old aggregate call compatibility with an optional new source.
 HISTORICAL CHANGELOG: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE independently admitted exact-owner Customer Success source through separate IAM and product checks.
 HISTORICAL CHANGELOG: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ required actual indexed source owner on personal work, allowing authenticated recipient ownership without fabricating it in projection.
 HISTORICAL CHANGELOG: v1.21.0-INDEXED-MODULE-PERSONAL-WORK-READ indexes Operations and Intelligence personal work through source-owned creator/status queries before bounding, retaining module-wide supervisor inventory separately.
@@ -656,7 +657,7 @@ def _safe_hr_items(
     return cast(list[dict[str, Any]], raw_items)
 
 
-def _read_customer_success(*, tenant_id: str, principal_id: str) -> dict[str, Any]:
+def _read_customer_success(*, tenant_id: str, principal_id: str) -> dict[str, Any] | None:
     """Read only source-owned personal cases under independent CS IAM admission.
 
     Called only after the aggregate's Customer Success permission gate succeeds.
@@ -687,7 +688,15 @@ def _read_customer_success(*, tenant_id: str, principal_id: str) -> dict[str, An
                 "updated_at": case.updated_at.isoformat(),
             })
         return {"tenant_id": tenant_id, "principal_id": principal_id, "items": items}
-    return customer_case_source._transaction(source_read)
+    try:
+        return customer_case_source._transaction(source_read)
+    except HTTPException as error:
+        # Match CRM/Operations semantics: a denied commercial entitlement
+        # omits this independently authorized source. Backend/source outage
+        # is never converted to a verified empty queue.
+        if error.status_code == 403 and error.detail == "CUSTOMER_CASE_PRODUCT_NOT_ENTITLED":
+            return None
+        raise
 
 
 def _build_result(
@@ -970,7 +979,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT
+# VERSION: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
