@@ -361,7 +361,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
     try {
       renderHeadquarters();
-      fireEvent.click(screen.getByRole('button', { name: /Finance/ }));
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Headquarters navigation' })).getByRole('button', { name: 'Finance' }));
       fireEvent.click(screen.getByRole('button', { name: 'Finance · authorised reviews' }));
       expect(await screen.findByRole('heading', { name: 'Finance · authorised decisions' })).toBeTruthy();
       expect(await screen.findByText('Review approved agreement allocation')).toBeTruthy();
