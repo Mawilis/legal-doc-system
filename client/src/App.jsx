@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.19.1-CAPACITY-CONFIRMATION-FOCUS
+ * VERSION: v20.19.2-PEOPLE-CANVAS-VIEWPORT-CONTINUITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,7 +24,8 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
- * CHANGELOG: v20.19.1-CAPACITY-CONFIRMATION-FOCUS puts keyboard focus on the actual secure capacity confirmation instead of leaving My Work falsely highlighted; scopes keyboard menu traversal to the active confirmation while keeping explicit MFA reauthentication.
+ * CHANGELOG: v20.19.2-PEOPLE-CANVAS-VIEWPORT-CONTINUITY maintains continuous light People work canvas through the shared HR scroll viewport to the existing global footer, without altering content, scroll containment or EOS authority.
+ * HISTORICAL CHANGELOG: v20.19.1-CAPACITY-CONFIRMATION-FOCUS puts keyboard focus on the actual secure capacity confirmation instead of leaving My Work falsely highlighted; scopes keyboard menu traversal to the active confirmation while keeping explicit MFA reauthentication.
  * HISTORICAL CHANGELOG: v20.19.0-OWNER-HQ-CANONICAL-ROOT redirects authenticated Owner home to canonical /headquarters while retaining search state and existing EOS IAM.
  * HISTORICAL CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL routes authenticated candidate interviews through the protected application shell.
  * HISTORICAL CHANGELOG: v20.17.1-EOS-SELF-ACCESS-REFRESH adds an explicit bounded current-session refresh for My access without persisting permission verdicts or re-authenticating.
@@ -868,7 +869,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
         </div>
       </header>
 
-      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
+      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? `min-h-0 flex-1 overflow-y-auto overscroll-contain${isHrCapacity ? ' bg-[#f5f7fb]' : ''}` : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
       {!(isOwnerCapacity && ['/headquarters', '/', '/dashboard'].includes(location.pathname)) && (
         <WilsySystemFooter
           surface={isHrCapacity ? 'People · Hire to Exit' : isOwnerCapacity ? 'Headquarters · Enterprise operations' : 'WILSY OS · Authorized workspace'}
