@@ -5,20 +5,20 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.21.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS
+ * VERSION: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.21.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS aligns legacy assertions with four real source-owned destination choices while preserving financial metrics unavailable and denied-action checks.
- * CHANGELOG: v1.21.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS tests the full-canvas operating return journey without looking for the intentionally hidden Headquarters sidebar inside My Work; it verifies restored queue and clean source focus after returning.
+ * CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS aligns legacy assertions with four real source-owned destination choices while preserving financial metrics unavailable and denied-action checks.
+ * CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS tests the full-canvas operating return journey without looking for the intentionally hidden Headquarters sidebar inside My Work; it verifies restored queue and clean source focus after returning.
  * CHANGELOG: v1.38.0-MY-WORK-URL-CURRENTNESS-CERT additionally requires My Work to record its canonical route for browser refresh and return navigation.
  * CHANGELOG: v1.37.0-MY-WORK-FULL-CANVAS-CERT verifies My Work claims the complete Headquarters canvas with one global footer, and restores the normal layout after returning to Headquarters.
  * CHANGELOG: v1.36.0-HR03-CAPACITY-CORRECT-HQ-CERT certifies HR Director-owned People application and footer only under an HR Director session, and no longer assumes Owner capacity is an HR operating grant.
- * CHANGELOG: v1.21.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS requires an actual bounded viewport grid with a dedicated footer row in People rather than relying on footer DOM existence or flex layout that can overflow.
- * CHANGELOG: v1.21.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS verifies document callers supply exact tenant scope while shared API owns the current session bearer, preventing stale Owner/HR bearer overrides.
+ * CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS requires an actual bounded viewport grid with a dedicated footer row in People rather than relying on footer DOM existence or flex layout that can overflow.
+ * CHANGELOG: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS verifies document callers supply exact tenant scope while shared API owns the current session bearer, preventing stale Owner/HR bearer overrides.
  * CHANGELOG: v1.31.0-PEOPLE-COMPACT-INHEADER-RETURN-CERT proves the redundant breadcrumb strip is absent, the People application owns exactly one working back control and authenticated employer identity remains in the shared footer.
  * CHANGELOG: v1.30.1-EXACT-EMPLOYER-DOM-SELECTOR locates the visible contextual employer container directly in the authenticated Headquarters DOM while retaining positive and foreign-tenant denial tests.
  * CHANGELOG: v1.30.0-EXACT-EMPLOYER-HEADER-FOOTER-CERT verifies current tenant legal identity in People header/footer and denies presentation of a foreign tenant's legal name under the selected authenticated session.
@@ -1129,7 +1129,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.21.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS
+ * VERSION: v1.40.0-P0-HQ-CANONICAL-OPERATING-DESTINATIONS
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
