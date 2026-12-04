@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT
+ * VERSION: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT certifies a bounded EOS verification state, explicit Headquarters return, no unverified task display and no command side effects.
+ * CHANGELOG: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK identifies the specific EOS source verification text inside its status landmark instead of falsely assuming only one page status node.
+ * HISTORICAL CHANGELOG: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT certified source verification, safe return and deny-by-default work display.
  * HISTORICAL CHANGELOG: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS asserted pending-action lifecycle without generic HR completion authority.
  * HISTORICAL CHANGELOG: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT checks Owner focus displays source-verified Projects ahead of stale CRM backlog, retains all rows and manual due ordering, preserves CRM direct filter and emits no mutation.
  * HISTORICAL CHANGELOG: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES supplies exact actor and tenant context to evidence-based Operations completion client tests.
@@ -307,7 +308,7 @@ describe('authenticated My Work execution queue', () => {
       <RouteProbe/>
     </MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Opening your authorized work' })).toBeTruthy();
-    expect(screen.getByRole('status')).toHaveTextContent('Verifying your authorized work');
+    expect(screen.getByText('Verifying your authorized work…').closest('[role="status"]')).toBeTruthy();
     expect(screen.queryByText('Prepare daily operations report')).toBeNull();
     expect(screen.getByRole('main')).toHaveClass('bg-[#f5f7fc]');
     fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
@@ -1117,7 +1118,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT
+ * VERSION: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
