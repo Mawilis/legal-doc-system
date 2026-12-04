@@ -1,13 +1,14 @@
 """TITLE: WILSY OS — Founder Senior Architect Employment Instruction
-VERSION: v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE
+VERSION: v1.5.1-LEGACY-CREATION-AUDIT-READBACK
 AUTHORITY: Existing exact Owner Organization + Headcount EOS decisions.
 EPITOME: Persist a source-bound instruction to prepare an employment agreement,
 without claiming contract execution, employee admission, or additional IAM.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/founder_employment_instruction_router.py
 COLLABORATION / OWNERSHIP: Founder appointment links, future independent
 employment agreement acceptance and HR employee-admission authorities.
-CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE projects exact-principal unfinished FEI agreement execution work to the separately authorized My Work aggregator with source revision, immutable instruction evidence and no inferred completion.\nHISTORICAL CHANGELOG: v1.4.0-AGREEMENT-READINESS-RECONCILIATION adds exact-instruction agreement readiness with immutable audit verification and explicit unverified legal/compensation/signature boundaries; never grants execution or employment.\nHISTORICAL CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.5.1-LEGACY-CREATION-AUDIT-READBACK accepts the historical revision-implicit creation event only when all canonical tenant, principal, instruction, execution, staffing-link, fingerprint and event-type coordinates match; verifies subsequent revision chain and preserves fail-closed custody.
+HISTORICAL CHANGELOG: v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE projects exact-principal unfinished FEI agreement execution work to the separately authorized My Work aggregator with source revision, immutable instruction evidence and no inferred completion.\nHISTORICAL CHANGELOG: v1.4.0-AGREEMENT-READINESS-RECONCILIATION adds exact-instruction agreement readiness with immutable audit verification and explicit unverified legal/compensation/signature boundaries; never grants execution or employment.\nHISTORICAL CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
 instruction and audit, exact-source checks, idempotency and safe readback.
 COMPLIANCE: AGENTS.md, POPIA section 19, GDPR article 32.
 SECURITY / PRIVACY POSTURE: No names, identity numbers, compensation,
@@ -483,12 +484,13 @@ def _project_my_work(*, tenant_id: str, principal_id: str) -> dict[str, object]:
                 raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_REVISION_INVALID")
             created = events.find_one({
                 "tenant_id": TENANT, "instruction_id": row["instruction_id"],
-                "revision": 1, "actor_principal_id": principal_id,
+                "actor_principal_id": principal_id,
                 "link_id": row["link_id"], "execution_id": row.get("execution_id"),
                 "command_fingerprint": row["command_fingerprint"],
                 "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
             }, session=session)
-            if created is None:
+            if (created is None or type(created.get("revision", 1)) is not int
+                    or created.get("revision", 1) != 1):
                 raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
             for number in range(2, revision + 1):
                 event = events.find_one({
@@ -569,9 +571,9 @@ def read_agreement_readiness(
             "actor_principal_id": actor, "link_id": row["link_id"],
             "command_fingerprint": row["command_fingerprint"],
             "execution_id": row.get("execution_id"),
-            "revision": 1,
         }, session=session)
-        if creation is None:
+        if (creation is None or type(creation.get("revision", 1)) is not int
+                or creation.get("revision", 1) != 1):
             raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
         revision = row.get("revision", 1)
         if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
@@ -663,7 +665,7 @@ def list_instructions(
 
 
 # ARTIFACT: tools/eos/api/founder_employment_instruction_router.py
-# VERSION: v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE
+# VERSION: v1.5.1-LEGACY-CREATION-AUDIT-READBACK
 # AUTHORITY BOUNDARY: Dual exact Owner authorizations; no employee authority.
 # TENANT POSTURE: Canonical Founder employer only.
 # FAIL-CLOSED POSTURE: Source revision drift, replay conflicts deny.
