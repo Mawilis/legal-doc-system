@@ -395,7 +395,7 @@ def test_participant_permissions_are_separately_owned_and_nonpossessory(
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY"
+    assert POLICY_VERSION == "v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY"
 
 
 def test_practitioner_binding_provision_permission_is_exact_and_bounded() -> None:
@@ -537,9 +537,9 @@ def test_permission_canon_properties() -> None:
             for row in rows
             if row["disposition"] == "CANONICAL"
         ]
-    ) == 226
+    ) == 230
 
-    assert len(rows) == 229
+    assert len(rows) == 233
 
     for org_permission in (
         "hr:organization:read", "hr:organization:create", "hr:organization:decide",
