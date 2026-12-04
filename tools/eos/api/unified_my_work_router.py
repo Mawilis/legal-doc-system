@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ
+VERSION: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,8 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ requires actual indexed source owner on personal work, allowing authenticated recipient ownership without fabricating it in projection.
+CHANGELOG: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE independently admits exact-owner Customer Success case source under its own IAM and CRM commercial entitlement; aggregate authority and source custody remain unchanged.
+HISTORICAL CHANGELOG: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ required actual indexed source owner on personal work, allowing authenticated recipient ownership without fabricating it in projection.
 HISTORICAL CHANGELOG: v1.21.0-INDEXED-MODULE-PERSONAL-WORK-READ indexes Operations and Intelligence personal work through source-owned creator/status queries before bounding, retaining module-wide supervisor inventory separately.
 HISTORICAL CHANGELOG: v1.20.1-P0-HR-APPROVAL-TYPED-FAIL-CLOSED rejects an absent/invalid Organization decision capacity before source read and explicitly narrows four Founder contexts to authorized non-null sources for exact-head Pyright; no IAM or admission is inferred.
 HISTORICAL CHANGELOG: v1.20.0-P0-CRM-INDEXED-OWNER-PROJECTION delegates principal filtering to the CRM source's indexed owner queue before its bounded limit; source envelope and actor validation remain a second fail-closed check.
@@ -122,6 +123,7 @@ from tools.eos.api import tenant_employment_agreement_router as tenant_agreement
 from tools.eos.kernel.db import get_database, get_client
 from tools.eos.api import owner_commercial_workspace_router as crm_source
 from tools.eos.api import tenant_module_workspace_router as module_source
+from tools.eos.api import customer_success_case_router as customer_case_source
 
 router = APIRouter(prefix="/my-work", tags=["My Work"])
 logger = logging.getLogger("WilsyOS.API.UnifiedMyWork")
@@ -139,6 +141,7 @@ _INTELLIGENCE_READ = OptionalTenantAuthorization(
     "intelligence:work_item:read", "intelligence_work_item_read"
 )
 _CRM_READ = OptionalTenantAuthorization("crm:work_item:read", "crm_work_item_read")
+_CUSTOMER_SUCCESS_READ = OptionalTenantAuthorization("customer_success:case:read", "customer_success_case_read")
 _PROJECTS_READ = OptionalTenantAuthorization(
     "project:participant:read", "project_participant_detail",
 )
@@ -652,6 +655,40 @@ def _safe_hr_items(
     return cast(list[dict[str, Any]], raw_items)
 
 
+def _read_customer_success(*, tenant_id: str, principal_id: str) -> dict[str, Any]:
+    """Read only source-owned personal cases under independent CS IAM admission.
+
+    Called only after the aggregate's Customer Success permission gate succeeds.
+    The case registry and current CRM product entitlement are independently
+    read in a caller-owned transaction, never through legacy /cs/tickets.
+    """
+    def source_read(registry: Any, database: Any, session: Any) -> dict[str, Any]:
+        customer_case_source._require_product(database, tenant_id=tenant_id, session=session)
+        cases = registry.list_for_owner(
+            tenant_id=tenant_id, principal_id=principal_id,
+            session=session, limit=250,
+        )
+        items: list[dict[str, Any]] = []
+        for case in cases:
+            if case.tenant_id != tenant_id or case.owner_principal_id != principal_id:
+                raise HTTPException(503, "MY_WORK_CUSTOMER_CASE_SOURCE_INVALID")
+            items.append({
+                "tenant_id": case.tenant_id,
+                "work_item_id": case.case_id,
+                "title": "Customer Success case " + case.case_id,
+                "description": "Open the owning case source to review verified next actions.",
+                "status": case.status.value,
+                "priority": case.priority.value,
+                "kind": "CUSTOMER_SUCCESS_CASE",
+                "revision": case.revision,
+                "owner_principal_id": case.owner_principal_id,
+                "due_at": case.resolution_due_at.isoformat(),
+                "updated_at": case.updated_at.isoformat(),
+            })
+        return {"tenant_id": tenant_id, "principal_id": principal_id, "items": items}
+    return customer_case_source._transaction(source_read)
+
+
 def _build_result(
     *,
     tenant_id: str,
@@ -660,6 +697,7 @@ def _build_result(
     operations: dict[str, Any] | None,
     intelligence: dict[str, Any] | None,
     crm: dict[str, Any] | None,
+    customer_success: dict[str, Any] | None,
     hr: dict[str, Any] | None,
     projects: dict[str, Any] | None,
 ) -> dict[str, Any]:
@@ -675,6 +713,7 @@ def _build_result(
             operations=operations,
             intelligence=intelligence,
             crm=crm,
+            customer_success=customer_success,
             hr=hr,
             projects=projects,
         )
@@ -700,6 +739,7 @@ def _build_result(
             ("OPERATIONS", operations),
             ("INTELLIGENCE", intelligence),
             ("CRM", crm),
+            ("CUSTOMER_SUCCESS", customer_success),
             ("HR", hr),
             ("PROJECTS", projects),
         ) if payload is not None
@@ -717,6 +757,7 @@ async def read_my_work(
     operations_context: TenantAuthorizationContext | None = Depends(_OPERATIONS_READ),
     intelligence_context: TenantAuthorizationContext | None = Depends(_INTELLIGENCE_READ),
     crm_context: TenantAuthorizationContext | None = Depends(_CRM_READ),
+    customer_success_context: TenantAuthorizationContext | None = Depends(_CUSTOMER_SUCCESS_READ),
     projects_context: TenantAuthorizationContext | None = Depends(_PROJECTS_READ),
     headcount_read_context: TenantAuthorizationContext | None = Depends(_HEADCOUNT_READ),
     headcount_submit_context: TenantAuthorizationContext | None = Depends(_HEADCOUNT_SUBMIT),
@@ -744,6 +785,8 @@ async def read_my_work(
     # Direct non-ASGI callers can leave new optional interview dependencies
     # at FastAPI's unresolved default descriptor. Treat only that descriptor
     # as absent; malformed supplied contexts are never silently admitted.
+    if isinstance(customer_success_context, DependsParameter):
+        customer_success_context = None
     if isinstance(interview_read_context, DependsParameter):
         interview_read_context = None
     if isinstance(interview_review_context, DependsParameter):
@@ -766,6 +809,7 @@ async def read_my_work(
         operations_context,
         intelligence_context,
         crm_context,
+        customer_success_context,
         projects_context,
         headcount_read_context,
         headcount_submit_context,
@@ -822,6 +866,13 @@ async def read_my_work(
         source_reads.append(("CRM", lambda: _read_crm(
             tenant_id=tenant_id, principal_id=principal_id,
         )))
+    if customer_success_context is not None:
+        source_reads.append((
+            "CUSTOMER_SUCCESS",
+            lambda: _read_customer_success(
+                tenant_id=tenant_id, principal_id=principal_id,
+            ),
+        ))
     if projects_context is not None:
         source_reads.append((
             "PROJECTS",
@@ -871,6 +922,7 @@ async def read_my_work(
         "OPERATIONS": None,
         "INTELLIGENCE": None,
         "CRM": None,
+        "CUSTOMER_SUCCESS": None,
         "HR": None,
         "PROJECTS": None,
     }
@@ -899,6 +951,7 @@ async def read_my_work(
         operations=payloads["OPERATIONS"],
         intelligence=payloads["INTELLIGENCE"],
         crm=payloads["CRM"],
+        customer_success=payloads["CUSTOMER_SUCCESS"],
         hr=payloads["HR"],
         projects=payloads["PROJECTS"],
     )
@@ -916,7 +969,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ
+# VERSION: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
