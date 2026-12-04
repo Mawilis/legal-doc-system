@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE
- * CHANGELOG: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE prevents last-known My Work data from remaining actionable or implying current deadline proof while EOS is loading or denied/unavailable.
+ * VERSION: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS
+ * CHANGELOG: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS gives the verified workforce report a distinct navigation label, avoiding duplicate ambiguous Open My Work controls without changing commands.
+ * HISTORICAL CHANGELOG: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE prevents last-known My Work data from remaining actionable or implying current deadline proof while EOS is loading or denied/unavailable.
  * HISTORICAL CHANGELOG: v4.30.1-ALL-ADMITTED-SOURCE-METRICS reports every independently admitted My Work source and exact EOS-validated source/overdue summary counts, without a hard-coded module shortlist.
  * HISTORICAL CHANGELOG: v4.30.0-MODULE-EMBEDDED-NO-DUPLICATE-CHROME embeds Operations and Intelligence source workflows without a second dashboard header; their EOS module IAM and commands are unchanged.
  * HISTORICAL CHANGELOG: v4.29.1-CRM-FULL-WIDTH-CANVAS ensures source-filtered CRM My Work receives the full application canvas, preventing a clipped nested workspace.
@@ -1324,7 +1325,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     
                   </section>
                   <section className="hq-panel hq-reports" aria-labelledby="hq-reports-title">
-                    <div className="hq-panel-heading"><h2 id="hq-reports-title">Workforce execution</h2><button type="button" onClick={() => openMyWork()}>Open My Work <ArrowUpRight size={12}/></button></div>
+                    <div className="hq-panel-heading"><h2 id="hq-reports-title">Workforce execution</h2><button type="button" onClick={() => openMyWork()}>Review execution queue <ArrowUpRight size={12}/></button></div>
                     {currentSnapshot && !myWorkLoading && !myWorkError ? (
                       <div aria-label="Current verified work summary" data-source-state="VERIFIED">
                         <div className="hq-glance-row"><CheckCircle2 size={16}/><span>Assigned active actions</span><strong>{currentSnapshot.summary.active_count}</strong></div>
@@ -2000,7 +2001,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE
+ * VERSION: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
