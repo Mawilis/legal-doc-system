@@ -1,3 +1,19 @@
+/**
+ * TITLE: WILSY OS Tenant Module Workspace API Client Certification
+ * VERSION: v1.0.0-P0-MODULE-SOURCE-CLIENT-GOVERNANCE
+ * AUTHORITY: Existing authenticated EOS module client contract; synthetic Vitest evidence only.
+ * EPITOME: Verifies exact tenant module source, assignment and independently audited completion receipts.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.test.js
+ * COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, Operations and Intelligence EOS source, My Work projection.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.0.0-P0-MODULE-SOURCE-CLIENT-GOVERNANCE adds complete institutional metadata and sovereign seal to existing synthetic API contract, without changing or skipping assertions.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Synthetic-only, no real principals, tokens or financial execution.
+ * TENANT BOUNDARY: Client test checks exact tenant identity; EOS remains the admission authority.
+ * AUTHORITY BOUNDARY: Test client never grants capacity or task completion authority.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { get, post } = vi.hoisted(() => ({
@@ -199,3 +215,13 @@ describe('tenant module workspace API contract', () => {
   });
 
 });
+
+/*
+ * ARTIFACT: client/src/services/tenantModuleWorkspaceService.test.js
+ * VERSION: v1.0.0-P0-MODULE-SOURCE-CLIENT-GOVERNANCE
+ * AUTHORITY BOUNDARY: Only synthetic assertions; EOS retains all module mutations and IAM.
+ * TENANT POSTURE: No cross-tenant fallback or source grants.
+ * FAIL-CLOSED POSTURE: Incorrect source receipt/audit rejects completion.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ */
+// END OF WILSY OS SOVEREIGN ARTIFACT

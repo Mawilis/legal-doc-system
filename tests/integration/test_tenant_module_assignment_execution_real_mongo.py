@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Operations Module Assignment Execution Real Mongo Certificate
-VERSION: v1.6.0-P0-ROLE-REVOKED-READ-AND-EXECUTION-MONGO
+VERSION: v1.6.1-P0-CANONICAL-W3B-PERSIST-REVISION
 AUTHORITY: Disposable transaction, IAM and workforce source integration evidence.
 EPITOME: Assign actual work with admitted worker, verify source owner and queue,
          prohibit unadmitted worker, and deny completion after IAM revocation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: EOS module source, canonical workforce, product entitlement,
          assignment lineage and eventual authenticated HTTP certification.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.6.0-P0-ROLE-REVOKED-READ-AND-EXECUTION-MONGO adds real-Mongo verification that revoked worker loses personal queue visibility and completion rights while manager history remains intact.
+CHANGELOG: v1.6.1-P0-CANONICAL-W3B-PERSIST-REVISION imports and calls the actual immutable W3B workforce registry persist_revision operation under the same caller-owned Mongo session, preserving live revocation/cross-principal assertions.
+HISTORICAL CHANGELOG: v1.6.0-P0-ROLE-REVOKED-READ-AND-EXECUTION-MONGO adds real-Mongo verification that revoked worker loses personal queue visibility and completion rights while manager history remains intact.
 HISTORICAL CHANGELOG: v1.5.1-P0-RECOVERED-WORKER-COMPLETION-CERT proves newly admitted replacement completes recovered work with revision-3 independent immutable Mongo event, while revoked worker remains excluded.
 HISTORICAL CHANGELOG: v1.5.0-P0-REVOKED-TASK-REAL-MONGO-RECOVERY verifies revoked task reassignment to a separately admitted replacement while previous worker remains excluded and stale restoration fails.
 HISTORICAL CHANGELOG: v1.4.0-P0-SUPERVISOR-AUDIT-REVIEW-REAL-MONGO reads actual completed worker task from supervisor source audit without falsely asserting external immutable custody.
@@ -73,7 +74,7 @@ from tools.eos.workforce.domain.workforce_relationship import (
     WorkforceRelationshipStatus, WorkforceScopeKind,
 )
 from tools.eos.workforce.registry.workforce_relationship_registry import (
-    ensure_indexes as ensure_relationship_indexes, persist_workforce_relationship,
+    ensure_indexes as ensure_relationship_indexes, persist_revision,
 )
 
 URI = os.getenv("TEST_VENDOR_MONGO_URI")
@@ -152,7 +153,7 @@ def admit_worker(client, database, principal_id):
     )
     with client.start_session() as session:
         session.with_transaction(
-            lambda tx: persist_workforce_relationship(
+            lambda tx: persist_revision(
                 relation, collection=records, session=tx,
             )
         )
@@ -480,7 +481,7 @@ def test_real_mongo_admission_assignment_queue_replay_and_revoked_completion():
 
 
 # ARTIFACT: tests/integration/test_tenant_module_assignment_execution_real_mongo.py
-# VERSION: v1.6.0-P0-ROLE-REVOKED-READ-AND-EXECUTION-MONGO
+# VERSION: v1.6.1-P0-CANONICAL-W3B-PERSIST-REVISION
 # AUTHORITY BOUNDARY: Real Mongo source and recipient; HTTP manager IAM separate.
 # TENANT POSTURE: Exact tenant, worker and source task.
 # FAIL-CLOSED POSTURE: Absent relation and revoked assignment deny.
