@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION
+ * VERSION: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,9 +13,10 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
+ * CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
  * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
- * CHANGELOG: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION retains validated source-scoped legacy tasks without an owner field while rejecting explicitly mismatched owner principals and retaining independent source reauthorization.
+ * CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
+ * HISTORICAL CHANGELOG: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION retained legacy actor-scoped tasks in next-ready entry.
  * HISTORICAL CHANGELOG: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION introduced next available work from admitted EOS sources.
  * HISTORICAL CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION retained bounded verification and pending-action human-readable status.
  * HISTORICAL CHANGELOG: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS opens Owner My Work with independently verified HR and Projects work before historical CRM overdue items, while retaining every source item, manual sort, CRM filter and governed commands; CRM draft access remains available independently.
@@ -657,7 +658,9 @@ export default function MyWorkWorkspace(props = {}) {
   // random task or a simulated completion. Project predecessor gates and
   // customer-waiting states are source-owned and must remain respected.
   const nextAvailableWork = filteredItems.find((item) =>
-    (!item.owner_principal_id || item.owner_principal_id === authUser?.id)
+    (item.owner_principal_id === authUser?.id
+      || (item.owner_principal_id == null
+        && ['OPERATIONS', 'INTELLIGENCE', 'LEGAL'].includes(item.source)))
     && item.status !== 'BLOCKED' && item.status !== 'WAITING_CUSTOMER'
     && (item.source !== 'PROJECTS' || item.dependency_readiness === 'READY')) || null;
 
@@ -2140,7 +2143,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION
+ * VERSION: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
