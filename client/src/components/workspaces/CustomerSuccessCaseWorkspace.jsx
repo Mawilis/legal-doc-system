@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Customer Success Source-Owned Case Execution Workspace
- * VERSION: v1.0.0-CUSTOMER-CASE-TASK-FIRST-CLIENT
+ * VERSION: v1.0.1-CUSTOMER-CASE-INPUT-PREFLIGHT
  * AUTHORITY: EOS Customer Success case commands, authenticated principal and CRM product prerequisite.
  * EPITOME: Current owned cases, case creation, source deadlines, governed transitions and independent readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/CustomerSuccessCaseWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters source navigation, EOS case router and unified My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.0.0-CUSTOMER-CASE-TASK-FIRST-CLIENT adds source-bound case execution and denial-aware readback without legacy fake CS metrics.
+ * CHANGELOG: v1.0.1-CUSTOMER-CASE-INPUT-PREFLIGHT rejects incomplete/invalid local dates before ISO conversion, avoiding uncaught runtime exceptions on create.
+ * HISTORICAL CHANGELOG: v1.0.0-CUSTOMER-CASE-TASK-FIRST-CLIENT added source-bound case execution and denial-aware readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No customer contact details, secrets or raw audit rationale in logs.
  * TENANT BOUNDARY: Current session scope aborts stale display; server owns actor and tenant authorization.
@@ -129,6 +130,12 @@ export default function CustomerSuccessCaseWorkspace() {
     event.preventDefault();
     if (pending.current || !tenantId || !principalId) return;
     const requested = scope;
+    if (!customerRef.trim() || !responseTarget || !resolutionTarget
+        || !Number.isFinite(Date.parse(responseTarget))
+        || !Number.isFinite(Date.parse(resolutionTarget))) {
+      setCommandError('Complete the customer reference and both planned response and resolution targets.');
+      return;
+    }
     const form = {
       customer_ref: customerRef.trim(), priority,
       response_due_at: new Date(responseTarget).toISOString(),
@@ -310,7 +317,7 @@ export default function CustomerSuccessCaseWorkspace() {
 }
 /*
  * ARTIFACT: CustomerSuccessCaseWorkspace.jsx
- * VERSION: v1.0.0-CUSTOMER-CASE-TASK-FIRST-CLIENT
+ * VERSION: v1.0.1-CUSTOMER-CASE-INPUT-PREFLIGHT
  * AUTHORITY BOUNDARY: Current-session API projection only; independently IAM-gated EOS commands.
  * TENANT POSTURE: Exact scope and owner validation; stale/denied reads never become success.
  * FAIL-CLOSED POSTURE: Command result requires source revision and separate readback.
