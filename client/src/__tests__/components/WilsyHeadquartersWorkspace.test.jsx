@@ -560,7 +560,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getAllByRole('button', { name: 'Return to Headquarters' })).toHaveLength(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
-    expect(await screen.findByRole('heading', { name: 'Your next decision' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Your next action' })).toBeTruthy();
     expect(layout).not.toHaveClass('hq-layout--people-owned');
   });
 
@@ -619,7 +619,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('presents the company operating environment and the verified Projects summary', async () => {
     renderHeadquarters();
-    expect(screen.getByRole('heading', { name: 'Your next decision' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Your next action' })).toBeTruthy();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     expect(within(navigation).getByRole('button', { name: /My Work/ })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toHaveAttribute('data-source-state', 'READY');
