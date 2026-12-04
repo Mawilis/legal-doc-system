@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.49.0-PAYING-TENANT-OWNER-WORKDAY
+ * VERSION: v1.50.0-GOVERNED-DELEGATION-URL-CERT
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY certifies company Owner and team daily-work headings are capacity-neutral for paying tenants without leaking WILSY Founder presentation or bypassing EOS.
+ * CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certifies source-owned create/delegate Operations action resolves to persistent URL without issuing an unauthorized command.
+ * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
  * HISTORICAL CHANGELOG: v1.47.0-EXECUTIVE-VERIFIED-WORKFORCE-READ certified bounded workforce overview and full Organisation directory reads.
  * HISTORICAL CHANGELOG: v1.46.0-FOUNDER-EXACT-AGREEMENT-HANDOFF certified direct Founder agreement handoff without queue remount or commands.
@@ -833,6 +834,15 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it('opens governed Operations delegation with a refreshable URL, not a transient tile state', async () => {
+    renderHeadquarters(['/headquarters']);
+    fireEvent.click(screen.getByRole('button', { name: 'Create or delegate work' }));
+    await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
+      '/headquarters?section=operations',
+    ));
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('opens an exact source record in view and hands it into My Work without inventing authority', async () => {
     renderHeadquarters();
     fireEvent.click(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
@@ -1283,7 +1293,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.49.0-PAYING-TENANT-OWNER-WORKDAY
+ * VERSION: v1.50.0-GOVERNED-DELEGATION-URL-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
