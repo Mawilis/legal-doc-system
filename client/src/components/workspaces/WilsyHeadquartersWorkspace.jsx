@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW
+ * VERSION: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW uses the separately authorized no-PII EOS workforce overview aggregate for exact-tenant active employee count, keeping directory records in Organisation only.
+ * CHANGELOG: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK admits already actor-scoped legacy Operations and Intelligence tasks lacking owner fields for verified department action links; all other sources require exact owner matching.
+ * HISTORICAL CHANGELOG: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW isolated authorized no-PII workforce aggregate from the full employee directory.
  * HISTORICAL CHANGELOG: v4.43.0-PERSISTENT-DELEGATION-ENTRY exposed governed task creation/delegation with persistent navigation.
  * HISTORICAL CHANGELOG: v4.42.0-MULTITENANT-OWNER-WORKDAY-HERO differentiated platform Founder and paying-tenant Owner/team roles.
  * HISTORICAL CHANGELOG: v4.41.0-SOURCE-OWNED-MODULE-NEXT-ACTIONS opened independently admitted department next actions directly from EOS source work.
@@ -1469,7 +1470,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       const admitted = source && currentVerifiedWork?.sources_included.includes(source);
                       const assignedCount = admitted ? currentVerifiedWork.summary.source_counts[source] : null;
                       const workCandidates = currentVerifiedWork?.items.filter((item) =>
-                        item.owner_principal_id === authUser.id
+                        (item.owner_principal_id === authUser.id
+                          || (item.owner_principal_id == null
+                            && ['OPERATIONS', 'INTELLIGENCE', 'LEGAL'].includes(item.source)))
                         && (source ? admitted && item.source === source
                           : id === 'finance' && item.source === 'HR'
                             && financeKinds.includes(item.kind))) || [];
@@ -2271,7 +2274,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW
+ * VERSION: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
