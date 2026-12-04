@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated Daily Attention Calendar Browser Certificate
- * VERSION: v3.15.0-INPLACE-CHROMIUM-TASK-EXECUTION-CERT
+ * VERSION: v3.15.1-FOUNDER-ACTION-FIRST-HOME-CERT
  * AUTHORITY: Repository-governed disposable browser fixture only.
  * EPITOME: Verify real EOS work creation, replay, tenant denial, calendar
  * navigation, window bounds, dismissal and persisted source-owned completion.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: browser_cert_fixture.py, run-browser-cert.mjs,
  * App.jsx, WilsyDailyAttentionCentre, WilsyWorkDeadlineCalendar and My Work.
  * CERTIFICATION / UPDATE DATE: 2026-11-26.
- * CHANGELOG: v3.15.0-INPLACE-CHROMIUM-TASK-EXECUTION-CERT certifies Calendar/Daily Attention to an in-place full-canvas source task rather than a retired dialog, and requires the independently verified CRM editor to be directly usable at 1440px and 390px with durable Mongo readback.
+ * CHANGELOG: v3.15.1-FOUNDER-ACTION-FIRST-HOME-CERT confirms the authenticated WILSY Home returns to the action-first Founder decision heading after navigation, preserving real Mongo source work checks.
+ * HISTORICAL CHANGELOG: v3.15.0-INPLACE-CHROMIUM-TASK-EXECUTION-CERT preserved in-place Chromium task execution certification.
  * CHANGELOG: v3.14.2-EOS-BOOTSTRAP-EMAIL-PROVENANCE-CERT binds account email to exact READY EOS bootstrap tenant/principal, never a credential candidate, and preserves authorized menu security assertions.
  * CHANGELOG: v3.14.1-VERIFIED-ACCOUNT-AND-MENU-ACTIONS-CERT asserts EOS verified operating capacity, excludes credential email and tests functional profile/security items without relaxing IAM or daily work journeys.
  * CHANGELOG: v3.14.0-NONFOUNDER-SCOPE-CERT adds a real browser
@@ -248,7 +249,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       await accountTrigger.click();
       await page.getByRole('button', {name: 'WILSY home'}).click();
       await expect(accountMenu).toBeHidden();
-      await expect(page.getByRole('heading', {name: 'WILSY Headquarters'})).toBeVisible();
+      await expect(page.getByRole('heading', {name: 'Your next decision'})).toBeVisible();
 
       const workspaceSearch = page.getByRole('button', {name: 'Open workspace navigation'});
       await page.evaluate(() => {
@@ -1117,7 +1118,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
 }
 
 // ARTIFACT: daily-attention-calendar.browser.spec.js
-// VERSION: v3.15.0-INPLACE-CHROMIUM-TASK-EXECUTION-CERT
+// VERSION: v3.15.1-FOUNDER-ACTION-FIRST-HOME-CERT
 // AUTHORITY BOUNDARY: Synthetic authenticated browser and source-command evidence only.
 // TENANT POSTURE: Existing approved fixture actor in a disposable loopback database.
 // FAIL-CLOSED POSTURE: Missing source, replay conflict, wrong scope or browser error fails.
