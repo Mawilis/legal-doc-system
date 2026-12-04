@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE
+VERSION: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -16,7 +16,8 @@ COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE independently admits exact-owner Customer Success case source under its own IAM and CRM commercial entitlement; aggregate authority and source custody remain unchanged.
+CHANGELOG: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT preserves direct-call compatibility for existing aggregate tests by defaulting the newly admitted Customer Success projection to absent when not independently supplied.
+HISTORICAL CHANGELOG: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE independently admitted exact-owner Customer Success source through separate IAM and product checks.
 HISTORICAL CHANGELOG: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ required actual indexed source owner on personal work, allowing authenticated recipient ownership without fabricating it in projection.
 HISTORICAL CHANGELOG: v1.21.0-INDEXED-MODULE-PERSONAL-WORK-READ indexes Operations and Intelligence personal work through source-owned creator/status queries before bounding, retaining module-wide supervisor inventory separately.
 HISTORICAL CHANGELOG: v1.20.1-P0-HR-APPROVAL-TYPED-FAIL-CLOSED rejects an absent/invalid Organization decision capacity before source read and explicitly narrows four Founder contexts to authorized non-null sources for exact-head Pyright; no IAM or admission is inferred.
@@ -697,9 +698,9 @@ def _build_result(
     operations: dict[str, Any] | None,
     intelligence: dict[str, Any] | None,
     crm: dict[str, Any] | None,
-    customer_success: dict[str, Any] | None,
     hr: dict[str, Any] | None,
     projects: dict[str, Any] | None,
+    customer_success: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate and compose completed independent source snapshots."""
     started_ns = time.perf_counter_ns()
@@ -969,7 +970,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE
+# VERSION: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.
