@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.61.0-BOUNDED-SOURCE-VERIFICATION
+ * VERSION: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,9 +13,10 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
+ * CHANGELOG: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
  * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
- * CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION displays the verified PENDING_ACTION lifecycle as actionable Founder agreement work and labels the source task in human-readable form; EOS remains the exclusive status authority.
+ * CHANGELOG: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION surfaces the first admitted executable personal task for every worker, skipping blocked/waiting source states and routing exclusively through current EOS source ownership.
+ * HISTORICAL CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION retained bounded verification and pending-action human-readable status.
  * HISTORICAL CHANGELOG: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS opens Owner My Work with independently verified HR and Projects work before historical CRM overdue items, while retaining every source item, manual sort, CRM filter and governed commands; CRM draft access remains available independently.
  * HISTORICAL CHANGELOG: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY lets trusted Headquarters CRM navigation initialize the existing authenticated source filter without creating separate CRM tasks or granting authority.
  * HISTORICAL CHANGELOG: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT verifies Operations/Intelligence complete response against independently persisted task and immutable event before queue reconciliation.
@@ -651,6 +652,13 @@ export default function MyWorkWorkspace(props = {}) {
       )))
       .sort((left, right) => compareItems(left, right, sortMode));
   }, [items, search, sortMode, sourceFilter, statusFilter, audienceFilter, dependencyFilter]);
+  // A personal workday begins with an admitted, ready source action, not a
+  // random task or a simulated completion. Project predecessor gates and
+  // customer-waiting states are source-owned and must remain respected.
+  const nextAvailableWork = filteredItems.find((item) =>
+    item.owner_principal_id === authUser?.id
+    && item.status !== 'BLOCKED' && item.status !== 'WAITING_CUSTOMER'
+    && (item.source !== 'PROJECTS' || item.dependency_readiness === 'READY')) || null;
 
   useEffect(() => {
     // Exact current-session CRM source read; never a client authorization grant.
@@ -1119,6 +1127,19 @@ export default function MyWorkWorkspace(props = {}) {
               Owner focus displays governed HR and Projects work first. CRM remains in the verified queue below and in the CRM filter; no task has been removed.
             </p>
           )}
+          {nextAvailableWork && !refreshing && !error && <section
+            aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-3 text-slate-900">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-blue-800">Next available work · current EOS session</p>
+              <p className="mt-1 text-sm font-semibold">{nextAvailableWork.title}</p>
+              <p className="mt-0.5 text-xs text-slate-700">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {nextAvailableWork.priority.toLowerCase()} priority · {statusLabel(nextAvailableWork)}</p>
+            </div>
+            <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
+              className="min-h-10 rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+              Open next source action
+            </button>
+          </section>}
           <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
             <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
               <span>Work</span><span>Priority</span><span>Deadline</span><span>Status</span>
@@ -2118,7 +2139,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.61.0-BOUNDED-SOURCE-VERIFICATION
+ * VERSION: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
