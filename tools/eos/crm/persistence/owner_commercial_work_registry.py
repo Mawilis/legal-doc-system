@@ -1,5 +1,5 @@
 """TITLE: WILSY OS CRM Source-Owned Work Registry
-VERSION: v1.9.0-P0-SOURCE-INDEXED-PERSONAL-QUEUE
+VERSION: v1.9.1-P0-TYPED-SOURCE-FILTER-QUERY
 AUTHORITY: Python EOS CRM persistence under caller-owned Mongo transactions.
 EPITOME: Persist exact-tenant commercial task creation, completion and an
          independently permission-gated edit with immutable audit evidence.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/pe
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspaceService, owner CRM router,
          strict OwnerCommercialWorkItem domain and active session IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.9.0-P0-SOURCE-INDEXED-PERSONAL-QUEUE indexes tenant/owner/source/status/due and filters source_type within Mongo before bounded queue, preventing Sales follow-up starvation from unrelated CRM work.
+CHANGELOG: v1.9.1-P0-TYPED-SOURCE-FILTER-QUERY ensures Mongo query represents structured operators as well as strings, fixing Pyright without changing indexed query behavior.
+HISTORICAL CHANGELOG: v1.9.0-P0-SOURCE-INDEXED-PERSONAL-QUEUE indexes tenant/owner/source/status/due and filters source_type within Mongo before bounded queue, preventing Sales follow-up starvation from unrelated CRM work.
 HISTORICAL CHANGELOG: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT rejects stale expected revisions before evaluating already-owned recipient conflicts, preserving active-task CAS, independent admission, audit and replay.
 HISTORICAL CHANGELOG: v1.8.1-P0-OWNER-RECOVERY-REASSIGN permits independent manager ownership recovery while denying already-owned recipients.
 HISTORICAL CHANGELOG: v1.8.0-P0-ATOMIC-CRM-OWNER-REASSIGN adds revision-checked, idempotent, immutable-audited CRM work ownership handoff, changing the exact source owner in the same caller-owned transaction. Independent reassignment IAM and recipient workforce admission are enforced by service/API, never inferred by this registry.
@@ -805,7 +806,7 @@ class OwnerCommercialWorkRegistry:
             raise OwnerWorkRegistryError("OWNER_WORK_LIMIT_INVALID")
         if source_type is not None:
             _exact(source_type, "OWNER_WORK_SOURCE_TYPE_INVALID")
-        query = {"tenant_id": tenant, "owner_principal_id": owner}
+        query: dict[str, object] = {"tenant_id": tenant, "owner_principal_id": owner}
         if source_type is not None:
             query["source_type"] = source_type
         query["status"] = {"$in": [
@@ -833,7 +834,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/crm/persistence/owner_commercial_work_registry.py
-# VERSION: v1.9.0-P0-SOURCE-INDEXED-PERSONAL-QUEUE
+# VERSION: v1.9.1-P0-TYPED-SOURCE-FILTER-QUERY
 # AUTHORITY BOUNDARY: CRM source-only transactional updates; IAM owned by API.
 # TENANT POSTURE: Exact tenant for task, replay and append-only audit event.
 # FAIL-CLOSED POSTURE: Stale CAS, replay divergence, corrupt input or missing audit store reject.
