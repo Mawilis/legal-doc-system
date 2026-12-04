@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Customer Success Source-Owned Case Execution Workspace
- * VERSION: v1.0.1-CUSTOMER-CASE-INPUT-PREFLIGHT
+ * VERSION: v1.1.0-CUSTOMER-CASE-DEEP-LINK-READBACK
  * AUTHORITY: EOS Customer Success case commands, authenticated principal and CRM product prerequisite.
  * EPITOME: Current owned cases, case creation, source deadlines, governed transitions and independent readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/CustomerSuccessCaseWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters source navigation, EOS case router and unified My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.0.1-CUSTOMER-CASE-INPUT-PREFLIGHT rejects incomplete/invalid local dates before ISO conversion, avoiding uncaught runtime exceptions on create.
+ * CHANGELOG: v1.1.0-CUSTOMER-CASE-DEEP-LINK-READBACK opens case deep-link IDs only after fresh, independently authorized exact-owner detail GET; malformed locators deny without any command.
+ * HISTORICAL CHANGELOG: v1.0.1-CUSTOMER-CASE-INPUT-PREFLIGHT rejects missing or invalid user dates before command creation.
  * HISTORICAL CHANGELOG: v1.0.0-CUSTOMER-CASE-TASK-FIRST-CLIENT added source-bound case execution and denial-aware readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No customer contact details, secrets or raw audit rationale in logs.
@@ -16,6 +17,7 @@
  */
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import AuthContext from '../../contexts/authContext.jsx';
+import { useLocation } from 'react-router-dom';
 import api from '../../services/api.js';
 
 const PRIORITIES = ['CRITICAL', 'HIGH', 'NORMAL', 'LOW'];
@@ -63,6 +65,8 @@ const nowLocal = () => {
 
 export default function CustomerSuccessCaseWorkspace() {
   const auth = useContext(AuthContext) || {};
+  const location = useLocation();
+  const requestedCaseId = new URLSearchParams(location.search).get('case');
   const tenantId = auth.user?.tenantId;
   const principalId = auth.user?.id;
   const scope = JSON.stringify([auth.sessionGeneration, tenantId, principalId,
@@ -235,6 +239,17 @@ export default function CustomerSuccessCaseWorkspace() {
     }
   };
 
+  // Deep-link IDs are navigation hints only; a separate exact owner GET
+  // reauthorizes the source case before allowing any command controls.
+  useEffect(() => {
+    if (!requestedCaseId) return;
+    if (!/^csc-[a-f0-9]{48}$/.test(requestedCaseId)) {
+      setCommandError('Case locator is invalid. Open a verified assigned case.');
+      return;
+    }
+    void openCase(requestedCaseId);
+  }, [requestedCaseId, scope]);
+
   const onChangeForm = (setter) => (value) => {
     creationAttempt.current = null;
     setter(value);
@@ -317,7 +332,7 @@ export default function CustomerSuccessCaseWorkspace() {
 }
 /*
  * ARTIFACT: CustomerSuccessCaseWorkspace.jsx
- * VERSION: v1.0.1-CUSTOMER-CASE-INPUT-PREFLIGHT
+ * VERSION: v1.1.0-CUSTOMER-CASE-DEEP-LINK-READBACK
  * AUTHORITY BOUNDARY: Current-session API projection only; independently IAM-gated EOS commands.
  * TENANT POSTURE: Exact scope and owner validation; stale/denied reads never become success.
  * FAIL-CLOSED POSTURE: Command result requires source revision and separate readback.
