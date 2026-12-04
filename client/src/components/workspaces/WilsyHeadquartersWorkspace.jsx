@@ -6,7 +6,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
  * VERSION: v4.35.0-OWNER-ACTION-FIRST-HEADQUARTERS
- * CHANGELOG: v4.35.0-OWNER-ACTION-FIRST-HEADQUARTERS refreshes the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
+ * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
  * CHANGELOG: v4.35.0-OWNER-ACTION-FIRST-HEADQUARTERS presents current-session HR/Projects priority work in a compact action-first Owner desk, preserves source-owned EOS handoff and source-unavailable states, and replaces duplicate promotional strategy with a truthful source-coverage handoff.
  * HISTORICAL CHANGELOG: v4.34.0-P0-HR-FINANCE-DECISION-ENTRY exposes exact-principal independently emitted HR Finance review and funding tasks in Headquarters, preserving EOS command routing and withholding ledger/settlement claims.
  * HISTORICAL CHANGELOG: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY connects Headquarters Security to current-principal tenant incident intake and immutable receipt readback, never restricted SYSTEM responder privileges.
