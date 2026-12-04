@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING
- * CHANGELOG: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING connects the Engineering entry to the existing authenticated Projects delivery workspace while expressly withholding release, CI and incident certification.
+ * VERSION: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY
+ * CHANGELOG: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY connects Headquarters Security to current-principal tenant incident intake and immutable receipt readback, never restricted SYSTEM responder privileges.
+ * HISTORICAL CHANGELOG: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING connects the Engineering entry to the existing authenticated Projects delivery workspace while expressly withholding release, CI and incident certification.
  * HISTORICAL CHANGELOG: v4.31.0-P0-OWNER-HEADQUARTERS-PRIORITY surfaces authenticated HR and Projects execution before CRM backlog in the Headquarters preview, preserving all work/filters/actions, and labels workspace count as navigation inventory rather than verified organizational structure.
  * HISTORICAL CHANGELOG: v4.30.3-P0-UNIQUE-EXECUTION-ACTIONS gives the verified workforce report a distinct navigation label, avoiding duplicate ambiguous Open My Work controls without changing commands.
  * HISTORICAL CHANGELOG: v4.30.2-P0-STALE-SNAPSHOT-ACTION-FREEZE prevents last-known My Work data from remaining actionable or implying current deadline proof while EOS is loading or denied/unavailable.
@@ -242,6 +243,7 @@ const FounderHeadcountApprovals = lazy(() => import('./FounderHeadcountApprovals
 const SalesExecutionWorkspace = lazy(() => import('../sales/SalesDashboard.jsx'));
 const POSExecutionWorkspace = lazy(() => import('../pos/POSWorkspace.jsx'));
 const IntelligenceExecutionWorkspace = lazy(() => import('../intelligence/IntelligenceDashboard.jsx'));
+const TenantSecurityIncidentWorkspace = lazy(() => import('./TenantSecurityIncidentWorkspace.jsx'));
 
 const departments = [
   { id: 'engineering', label: 'Engineering', icon: Code2, description: 'Product delivery, repository activity, releases and CI evidence.' },
@@ -259,7 +261,7 @@ const businessModels = [
   'Clinics', 'Spare-parts businesses', 'Mechanics & workshops',
   'Vehicle dealerships', 'Agriculture', 'General trading',
 ];
-const linkedSections = new Set(['engineering', 'hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence', 'crm']);
+const linkedSections = new Set(['engineering', 'security', 'hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence', 'crm']);
 const navigationGroups = [
   { id: 'departments', label: 'Departments', icon: Building2, items: [
     { id: 'engineering', label: 'Engineering delivery (Projects)', icon: Code2 },
@@ -289,7 +291,7 @@ const navigationGroups = [
     { id: 'intelligence', label: 'Intelligence work', icon: Activity },
   ] },
   { id: 'security-group', label: 'Security & Risk', icon: LockKeyhole, items: [
-    { id: 'security', label: 'Security workspace', icon: LockKeyhole, unavailable: true },
+    { id: 'security', label: 'Account security incidents', icon: LockKeyhole },
   ] },
   { id: 'reports-group', label: 'Reports & Analytics', icon: BarChart3, items: [
     { id: 'reports', label: 'Company reports', icon: BarChart3, unavailable: true },
@@ -1305,13 +1307,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <div className="hq-panel-heading"><h2 id="hq-departments-title">Operating workspaces</h2></div>
                     <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
                       const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
-                      const connected = ['engineering', 'operations', 'sales', 'pos', 'intelligence'].includes(id);
-                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{id === 'engineering' ? 'Projects delivery only' : connected ? 'Open governed work' : 'Source not integrated'}</small></>;
+                      const connected = ['engineering', 'security', 'operations', 'sales', 'pos', 'intelligence'].includes(id);
+                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small>{id === 'engineering' ? 'Projects delivery only' : id === 'security' ? 'Report tenant incidents' : connected ? 'Open governed work' : 'Source not integrated'}</small></>;
                       return connected
                         ? <button key={id} type="button" onClick={() => navigateSection(id)} title={'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
                         : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
                     })}</div>
-                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens governed Projects delivery only; CI, incidents and deployments are not yet connected. Sales, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
+                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens governed Projects delivery only; CI and deployments remain unconnected. Security opens authenticated tenant incident reporting only; privileged SYSTEM incident response and access reviews remain separately governed. Sales, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
                   </section>
                   <section className="hq-strategy" aria-label="Company strategy">
                     <span className="hq-strategy-icon"><img src={WILSY_PLATFORM_LOGO_SRC} alt="" aria-hidden="true"/></span>
@@ -1488,6 +1490,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             <MyWorkWorkspace key={'CRM:' + (workScope || 'no-authenticated-scope')} initialSource="CRM" />
           ) : section === 'operations' ? (
             <TenantModuleWorkspace moduleId="OPERATIONS" embedded />
+          ) : section === 'security' ? (
+            <Suspense fallback={<section role="status" className="hq-people-loading">Verifying tenant security incident source…</section>}>
+              <TenantSecurityIncidentWorkspace key={workScope || 'no-authenticated-scope'}/>
+            </Suspense>
           ) : ['sales', 'pos', 'intelligence'].includes(section) ? (
             <section data-hq-source-workspace={section} aria-label={section === 'sales' ? 'Sales source-owned execution' : section === 'pos' ? 'POS source-owned operations' : 'Intelligence source-owned work'}>
               <Suspense fallback={<section role="status" className="hq-people-loading">Loading the owning EOS module; permissions are checked by its source…</section>}>
@@ -2012,7 +2018,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.32.0-P0-ENGINEERING-PROJECT-DELIVERY-WIRING
+ * VERSION: v4.33.0-P0-TENANT-SECURITY-INCIDENT-ENTRY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
