@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Tenant Module Workspace Service
-VERSION: v1.8.0-P0-REVOKED-WORKER-PERSONAL-READ-FREEZE
+VERSION: v1.8.1-P0-TYPED-ASSIGNMENT-CURRENTNESS
 AUTHORITY: Independently IAM-authorized Operations/Intelligence module service.
 EPITOME: Tenant product entitlement, durable personal work creation and
 principal-owned completion, not ungoverned task reassignment.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/worksp
 COLLABORATION / OWNERSHIP: Tenant module registry, HTTP module router,
 tenant entitlement sources and unified My Work reader.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.8.0-P0-REVOKED-WORKER-PERSONAL-READ-FREEZE rechecks live IAM, tenant membership and workforce currentness on delegated personal-work reads, preserving historical source rows while denying revoked worker visibility.
+CHANGELOG: v1.8.1-P0-TYPED-ASSIGNMENT-CURRENTNESS explicitly narrows verified assignment revisions and typed transition arguments without altering IAM, replay or source CAS.
+HISTORICAL CHANGELOG: v1.8.0-P0-REVOKED-WORKER-PERSONAL-READ-FREEZE rechecks live IAM, tenant membership and workforce currentness on delegated personal-work reads, preserving historical source rows while denying revoked worker visibility.
 HISTORICAL CHANGELOG: v1.7.0-P0-ADMITTED-MODULE-WORKER-PICKER adds bounded indexed tenant-member cursor selection with each candidate verified by current module-specific workforce and IAM authority.
 HISTORICAL CHANGELOG: v1.6.0-P0-REVOKED-TASK-ASSIGNMENT-RECOVERY accepts only exact source and lineage REVOKED state for manager-controlled restoration to newly verified recipient.
 HISTORICAL CHANGELOG: v1.5.0-P0-SUPERVISOR-COMPLETION-REVIEW adds source-verified supervisor completion review with distinct manager IAM responsibility and explicitly non-WORM custody status.
@@ -141,14 +142,19 @@ class TenantModuleWorkspaceService:
         # Recheck the authenticated worker when at least one task was delegated.
         # Do not delete or reassign historical work on a read: revoked work
         # remains visible to authorized managers for governed recovery.
-        if any(
-            type(row.get("assignment_revision")) is not int
-            or row["assignment_revision"] < 0
-            or row.get("owner_principal_id") != principal_id
-            for row in rows
-        ):
-            raise TenantModuleWorkspaceError("MODULE_PERSONAL_WORK_OWNER_SOURCE_INVALID")
-        if any(row["assignment_revision"] > 0 for row in rows):
+        revisions: list[int] = []
+        for row in rows:
+            revision = row.get("assignment_revision")
+            if (
+                type(revision) is not int
+                or row.get("owner_principal_id") != principal_id
+            ):
+                raise TenantModuleWorkspaceError("MODULE_PERSONAL_WORK_OWNER_SOURCE_INVALID")
+            assert isinstance(revision, int)
+            if revision < 0:
+                raise TenantModuleWorkspaceError("MODULE_PERSONAL_WORK_OWNER_SOURCE_INVALID")
+            revisions.append(revision)
+        if any(revision > 0 for revision in revisions):
             if self._database is None or self._assignments is None:
                 raise TenantModuleWorkspaceError("MODULE_WORK_RECIPIENT_SOURCE_UNAVAILABLE")
             module = (
@@ -279,7 +285,10 @@ class TenantModuleWorkspaceService:
                 recipient_principal_id=recipient_principal_id,
                 database=self._database, session=session, observed_at=now,
             )
-        kwargs = dict(
+
+        if (source_revision == expected_revision + 1
+                and owner == recipient_principal_id):
+            replay = self._assignments.transition(
             tenant_id=tenant_id, module=module, work_item_id=work_item_id,
             actor_principal_id=actor_principal_id,
             expected_assignee_principal_id=expected_assignee_principal_id,
@@ -287,9 +296,6 @@ class TenantModuleWorkspaceService:
             expected_revision=expected_revision, idempotency_key=idempotency_key,
             reason=reason, observed_at=now, session=session,
         )
-        if (source_revision == expected_revision + 1
-                and owner == recipient_principal_id):
-            replay = self._assignments.transition(**kwargs)
             if (replay["revision"] != source_revision
                     or replay["assignee_principal_id"] != owner):
                 raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_SOURCE_MISMATCH")
@@ -308,7 +314,14 @@ class TenantModuleWorkspaceService:
               or existing.get("assignee_principal_id") != owner
               or existing.get("status") != ("REVOKED" if owner is None else "ACTIVE")):
             raise ModuleAssignmentConflict("MODULE_ASSIGNMENT_SOURCE_MISMATCH")
-        result = self._assignments.transition(**kwargs)
+        result = self._assignments.transition(
+            tenant_id=tenant_id, module=module, work_item_id=work_item_id,
+            actor_principal_id=actor_principal_id,
+            expected_assignee_principal_id=expected_assignee_principal_id,
+            recipient_principal_id=recipient_principal_id,
+            expected_revision=expected_revision, idempotency_key=idempotency_key,
+            reason=reason, observed_at=now, session=session,
+        )
         self._registry.transfer_owner(
             tenant_id=tenant_id, work_item_id=work_item_id,
             expected_owner_principal_id=expected_source_owner,
@@ -450,7 +463,7 @@ class TenantModuleWorkspaceService:
 __all__ = ["TenantModuleWorkspaceError", "TenantModuleWorkspaceService"]
 
 # ARTIFACT: tools/eos/workspaces/service/tenant_module_workspace_service.py
-# VERSION: v1.8.0-P0-REVOKED-WORKER-PERSONAL-READ-FREEZE
+# VERSION: v1.8.1-P0-TYPED-ASSIGNMENT-CURRENTNESS
 # AUTHORITY BOUNDARY: No cross-worker completion or role grant.
 # TENANT POSTURE: Exact tenant + caller principal at registry.
 # FAIL-CLOSED POSTURE: Non-owner completion rejected.
