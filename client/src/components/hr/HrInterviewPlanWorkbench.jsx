@@ -55,7 +55,7 @@ const action={
   background:'#fff',color:'#173c70',cursor:'pointer',
 };
 const paint={
-  DRAFT:['#e2e8f0','#334155'],SUBMITTED:['#ede9fe','#5b21b6'],
+  DRAFT:['#e2e8f0','#334155'],SUBMITTED:['#ffedd5','#854d0e'],
   APPROVED:['#dcfce7','#166534'],REJECTED:['#fee2e2','#991b1b'],
 };
 /**
@@ -378,7 +378,7 @@ export default function HrInterviewPlanWorkbench({
           </option>)}
         </select>
       </label>
-      {isMaker&&role&&status==='VERIFIED'&&<button type="button"
+      {isMaker&&role&&status==='VERIFIED'&&submittedPlans.length===0&&<button type="button"
         style={{...action,background:'#173c70',color:'#fff',minHeight:38}}
         onClick={()=>{
           if(!expanded)applyStarter(recommendedTemplateId);
@@ -550,7 +550,7 @@ export default function HrInterviewPlanWorkbench({
               <small className="wilsyPlanRevision" style={{fontSize:12,color:'#405975',WebkitTextFillColor:'#405975'}}>Revision {row.revision} · {row.criteria.length} job-related competencies</small>
             </div>
             <span style={{background:tone[0],color:tone[1],padding:'5px 9px',borderRadius:7,
-              fontSize:12,fontWeight:800}}>{row.status}</span>
+              fontSize:12,fontWeight:800}}>{row.status==='SUBMITTED'?'Submitted · Awaiting reviewer':row.status}</span>
           </div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" style={action} onClick={()=>{
