@@ -1,22 +1,19 @@
-/* eslint-disable */
 /**
- * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS - FORENSIC TELEMETRY HOOK [V35.2.0-KENNEL-FALLBACK]                                                                         ║
- * ║ [NEURAL EVENT STREAMING | EXPONENTIAL BACKOFF | FALLBACK TO BOARDROOM | SHA3-512 READY]                                              ║
- * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 35.2.0-KENNEL-FALLBACK | PRODUCTION READY | BILLION DOLLAR SPEC                                                               ║
- * ║ EPITOME: THROTTLED TELEMETRY EMISSION + TITAN-PULSE INGESTION | NO RENDER FLOOD | FALLBACK TO BOARDROOM IF EVENTS ENDPOINT MISSING     ║
- * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/hooks/useTelemetryFeed.js                                             ║
- * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ 👥 COLLABORATION & SOVEREIGN SIGN-OFF:                                                                                                 ║
- * ║ • Wilson Khanyezi (CEO/Lead Architect) - Mandated zero-latency feel, forensic pulse finality, and Mars-spec resilience.                ║
- * ║ • AI Engineering (Gemini) - FORTIFIED: Injected AbortController, Exponential Backoff, forensic sealing.                               ║
- * ║ • Cline (Executor) - RECONNECTED: Added fallback to /api/telemetry/boardroom when /api/v1/events is unavailable.                       ║
- * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
- * CANONICAL UPDATE: 2026-12-04 — Emit only EOS-admitted event types and
- * strict schema fields; keep tenant selection in authenticated context.
+ * TITLE: WILSY OS Authenticated Client Telemetry Feed
+ * VERSION: v35.3.0-EOS-STRICT-ENVELOPE-CERT
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Tenant-scoped telemetry feed with strict EOS event submission and bounded polling.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/hooks/useTelemetryFeed.js
+ * COLLABORATION / OWNERSHIP: useTelemetryFeed, client API transport, EOS telemetry_ingestion_router.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v35.3.0-EOS-STRICT-ENVELOPE-CERT preserves the canonical event envelope and approved event taxonomy, replacing the legacy incomplete governance metadata.
+ * HISTORICAL CHANGELOG: v35.2.0-KENNEL-FALLBACK supported read fallback and bounded telemetry emission.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No client-selected principal or tenant in the event body; EOS owns authorization and durable storage.
+ * TENANT BOUNDARY: Current authenticated tenant and token required; browser scope never grants EOS permissions.
+ * AUTHORITY BOUNDARY: Telemetry is informational, never identity, permission, legal or business execution evidence.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively controls monetary execution and settlement.
  */
-
 import { useEffect, useState, useCallback, useRef } from 'react';
 import axios from 'axios';
 import api from '../services/api';
@@ -334,3 +331,13 @@ export const useTelemetryFeed = (tenantId, baseInterval = 2500) => {
 };
 
 export default useTelemetryFeed;
+
+/*
+ * ARTIFACT: useTelemetryFeed.js
+ * VERSION: v35.3.0-EOS-STRICT-ENVELOPE-CERT
+ * AUTHORITY BOUNDARY: EOS validates telemetry authentication and persistence; browser events grant no access.
+ * TENANT POSTURE: The authenticated EOS session, not client body fields, determines tenant ownership.
+ * FAIL-CLOSED POSTURE: Unsupported event types are not sent or reported as accepted by EOS.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
