@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT
+ * VERSION: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT checks Owner focus displays source-verified Projects ahead of stale CRM backlog, retains all rows and manual due ordering, preserves CRM direct filter and emits no mutation.
+ * CHANGELOG: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS asserts the exact EOS PENDING_ACTION lifecycle appears as actionable status without exposing a generic HR completion command.
+ * HISTORICAL CHANGELOG: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT checks Owner focus displays source-verified Projects ahead of stale CRM backlog, retains all rows and manual due ordering, preserves CRM direct filter and emits no mutation.
  * HISTORICAL CHANGELOG: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES supplies exact actor and tenant context to evidence-based Operations completion client tests.
  * HISTORICAL CHANGELOG: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT confirms independent module event+task readback before removing completed source task, retaining notes on missing audit.
  * HISTORICAL CHANGELOG: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT waits for the independently authorized CRM execution control rather than source detail copy in the collapsed workbench, retaining exact completion-audit positive and denial assertions.
@@ -1080,6 +1081,7 @@ describe('authenticated My Work execution queue', () => {
     } });
     renderWorkspace();
     expect(await screen.findByRole('button', { name: 'Open HR & Hiring' })).toBeTruthy();
+    expect(screen.getByText('Action required')).toBeTruthy();
     await openRow('Independently decide employment offer');
     expect(screen.getByText('This source does not expose a completion action in the current My Work contract.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Complete through HR/ })).toBeNull();
@@ -1099,7 +1101,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT
+ * VERSION: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
