@@ -7,7 +7,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleInterviewOverviewActionContract.test.js
  * COLLABORATION / OWNERSHIP: People Overview, Hiring and independently governed interview assessment plans.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.0.0-INTERVIEW-ACTION-OVERVIEW-CERT asserts source-gated
+ * CHANGELOG: v1.0.2-INTERVIEW-CAPACITY-WORK-OWNERSHIP-CERT scopes interview preparation to HR Manager and preserves exact requisition-linked Director/Founder authority boundaries.
+ * HISTORICAL CHANGELOG: v1.0.0-INTERVIEW-ACTION-OVERVIEW-CERT asserts source-gated
  * interview work visibility, exact requisition title provenance, direct operations
  * navigation and honest empty scope without bypassing the maker-checker policy.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
