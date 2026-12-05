@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Global Chrome Source Truth and Multi-Tenant Cockpit Certificate
- * VERSION: v1.1.1-EXPLICIT-MODULE-ROUTE-VERIFY-CERT
+ * VERSION: v1.1.2-SOURCE-BOUND-KPI-TRUTH-CERT
  * AUTHORITY: Client-only presentation; Python EOS owns authorization and evidence.
  * EPITOME: Every tenant receives no invented user, verified status, metric or audit.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/wilsyChromeSourceTruth.test.jsx
  * COLLABORATION / OWNERSHIP: Shared Chrome, Headquarters, CRM, Legal, HR, Finance and Security.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.1.1-EXPLICIT-MODULE-ROUTE-VERIFY-CERT refuses decorative ready module labels without independently signaled sourceVerified state; includes negative launch tests.
+ * CHANGELOG: v1.1.2-SOURCE-BOUND-KPI-TRUTH-CERT requires source-verified KPI values, rejects fabricated ACTIVE states and keeps an authentic zero visible.
+ * HISTORICAL CHANGELOG: v1.1.1-EXPLICIT-MODULE-ROUTE-VERIFY-CERT rejected cosmetic ready route labels without source verification.
  * HISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-COMMAND-RAIL-CERT added source sync, controlled search and actual action callback tests.
  * HISTORICAL CHANGELOG: v1.0.1-TENANT-SCOPE-KEYBOARD-CERT verified no fake tenant switching and accessible keyboard action.
  * HISTORICAL CHANGELOG: v1.0.0-NO-FABRICATED-ENTERPRISE-STATUS verifies no invented identities, statistics or browser audit.
@@ -19,7 +20,7 @@
 import React from 'react';
 import {fireEvent,render,screen,within} from '@testing-library/react';
 import {describe,it,expect,vi} from 'vitest';
-import {WilsyIdentityPlate,WilsyTenantScopeControl,WilsyCommandIdentityCockpit,WilsyCommandTopRail} from '../../components/chrome/WilsyChromePrimitives.jsx';
+import {WilsyIdentityPlate,WilsyTenantScopeControl,WilsyCommandIdentityCockpit,WilsyCommandTopRail,WilsyMetricTile} from '../../components/chrome/WilsyChromePrimitives.jsx';
 
 describe('source-owned WILSY enterprise cockpit',()=>{
   it('does not invent identity, verification, count or module readiness when sources are absent',()=>{
@@ -65,6 +66,20 @@ describe('source-owned WILSY enterprise cockpit',()=>{
     expect(onReceiptLog).not.toHaveBeenCalled();
   });
 
+  it('does not invent success for generic KPIs and preserves verified zero',()=>{
+    const stale=render(<WilsyMetricTile label="Revenue" value={750000}
+      status="ACTIVE" evidence="Unverified ledger"/>);
+    expect(within(stale.container).getByText('Not verified')).toBeInTheDocument();
+    expect(within(stale.container).getByText('UNVERIFIED')).toBeInTheDocument();
+    expect(stale.container.textContent).not.toContain('750000');
+    stale.unmount();
+
+    const genuineZero=render(<WilsyMetricTile label="Incidents" value={0}
+      sourceVerified status="CURRENT" evidence="EOS incident source"/>);
+    expect(within(genuineZero.container).getByText('0')).toBeInTheDocument();
+    expect(within(genuineZero.container).getByText('CURRENT')).toBeInTheDocument();
+    genuineZero.unmount();
+  });
   it('does not present Founder authority, live sync or a decorative search as operational truth',()=>{
     const {container}=render(<WilsyCommandTopRail primaryAction="Approve" syncLabel="Live sync"/>);
     expect(container.textContent).not.toContain('Founder Command');
@@ -138,7 +153,7 @@ describe('source-owned WILSY enterprise cockpit',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/wilsyChromeSourceTruth.test.jsx
- * VERSION: v1.1.1-EXPLICIT-MODULE-ROUTE-VERIFY-CERT
+ * VERSION: v1.1.2-SOURCE-BOUND-KPI-TRUTH-CERT
  * AUTHORITY BOUNDARY: Assertions only; no IAM role or EOS event mutations.
  * TENANT POSTURE: Synthetic independent tenants; no WILSY owner fallbacks.
  * FAIL-CLOSED POSTURE: Missing identity, readiness and metrics are explicitly unverified.
