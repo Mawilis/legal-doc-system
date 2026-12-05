@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE
+ * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,9 +13,10 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
+ * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK requires independent, current-authenticated EOS immutable Legal completion readback matching exact event, actor, tenant, evidence fingerprint and receipt before My Work can remove the work item.
+ * HISTORICAL CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
  * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
- * CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
+ * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
  * HISTORICAL CHANGELOG: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION retained legacy actor-scoped tasks in next-ready entry.
  * HISTORICAL CHANGELOG: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION introduced next available work from admitted EOS sources.
  * HISTORICAL CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION retained bounded verification and pending-action human-readable status.
@@ -881,6 +882,33 @@ export default function MyWorkWorkspace(props = {}) {
             && event?.after?.updated_at === record.updated_at;
         })();
         if (!verified) throw new Error('CRM_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+      } else if (item.source === 'LEGAL') {
+        // The Legal POST receipt alone does not prove source completion.
+        // Re-read the immutable actor-bound completion event inside EOS'
+        // separately authorized productive-work snapshot, then refresh My Work.
+        const readPath = '/legal-operations/work-items/'
+          + encodeURIComponent(item.work_item_id) + '/completion-evidence';
+        const { data: verifiedEvidence } = await api.get(readPath, {
+          forceNetworkRetry: true,
+        });
+        if (scopeRef.current !== commandScope) return;
+        const event = verifiedEvidence?.event;
+        if (verifiedEvidence?.schema !== 'WILSY-LEGAL-COMPLETION-READBACK/V1'
+          || verifiedEvidence?.verified !== true
+          || verifiedEvidence?.tenant_id !== authUser?.tenantId
+          || verifiedEvidence?.principal_id !== authUser?.id
+          || verifiedEvidence?.work_item_id !== item.work_item_id
+          || event?.tenant_id !== authUser?.tenantId
+          || event?.work_item_id !== item.work_item_id
+          || event?.actor_principal_id !== authUser?.id
+          || event?.completion_evidence_reference !== String(evidence.reference).trim()
+          || event?.completion_evidence_fingerprint !== String(evidence.fingerprint).trim()
+          || !/^[a-f0-9]{128}$/.test(String(event?.fingerprint || ''))
+          || receipt?.completion_event_id !== event?.completion_event_id
+          || receipt?.fingerprint !== event.fingerprint
+          || receipt?.completed_at !== event?.completed_at) {
+          throw new Error('LEGAL_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+        }
       } else if (item.source === 'OPERATIONS' || item.source === 'INTELLIGENCE') {
         // A completion POST receipt is insufficient: read back persisted task
         // and immutable source audit through the independently gated source GET.
@@ -2143,7 +2171,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE
+ * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
