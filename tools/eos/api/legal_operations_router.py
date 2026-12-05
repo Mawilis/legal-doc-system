@@ -1,7 +1,7 @@
 """Authenticated deterministic read projections for Legal Operations.
 
 TITLE: WILSY OS Legal Operations Read Projection Router
-VERSION: v1.19.0-L8-6E-D22B5-SUBSCRIPTION-ADMISSION
+VERSION: v1.20.0-LEGAL-EXACT-COMPLETION-READBACK
 AUTHORITY: Authenticated, tenant-scoped projection of canonical Legal Operations evidence only.
 EPITOME: Preserve exact authorized internal/sheriff/deputy/client reads while
          exposing one snapshot-consistent legal-practice workspace projection and
@@ -21,8 +21,9 @@ COLLABORATION / OWNERSHIP: Python EOS API composition. P1 owns lifecycle truth,
                             L8-8E owns immutable conflict-screening persistence;
                             tenant authorization owns access authority.
 CERTIFICATION / UPDATE DATE: 2026-11-02
+CHANGELOG: v1.20.0-LEGAL-EXACT-COMPLETION-READBACK introduces actor- and tenant-scoped immutable Legal completion readback under existing productive-work IAM and the same Mongo snapshot; ambiguous or divergent evidence fails closed.
 CHANGELOG: 2026-10-30 v1.18.0-L8-6E-DEPUTY-CURRENT-SERVING-ASSIGNMENT joins each active Deputy attempt to the exact current P4B pointer and fingerprint-verified receipt inside one snapshot; exposes Deputy, Sheriff office, allocation time and current attempt state. Missing or mismatched evidence fails closed. G68 confidentiality containment remains unchanged.
-CHANGELOG: 2026-11-02 v1.19.0-L8-6E-D22B5-SUBSCRIPTION-ADMISSION closes the D22B5 workspace consumer gap by requiring canonical ACTIVE Legal subscription currentness together with product availability in the same read-only snapshot. Existing four operation-specific IAM dependencies, Deputy receipt verification, location-evidence routes, confidentiality denial and transaction ownership remain intact.
+CHANGELOG: 2026-11-02 v1.20.0-LEGAL-EXACT-COMPLETION-READBACK closes the D22B5 workspace consumer gap by requiring canonical ACTIVE Legal subscription currentness together with product availability in the same read-only snapshot. Existing four operation-specific IAM dependencies, Deputy receipt verification, location-evidence routes, confidentiality denial and transaction ownership remain intact.
             2026-10-24 v1.17.0-G68-P2-PRACTITIONER-CONFIDENTIALITY-CONTAINMENT fails closed before any workspace collection access while certified positive practitioner confidentiality authority remains unavailable; returns a distinct non-disclosing 503 and grants no access.
 CHANGELOG: 2026-10-22 v1.16.0-R67-ENTERPRISE-DAILY-WORK-EXECUTION-READ adds
            one deterministic, deduplicated and urgency-ordered daily execution
@@ -213,6 +214,7 @@ from tools.eos.legal_operations.registry.process_service_location_evidence_regis
 from tools.eos.legal_operations.registry.legal_work_item_registry import (
     COLLECTION_NAME as LEGAL_WORK_ITEM_COLLECTION,
     LegalWorkItemRegistry,
+    LegalWorkItemRegistryNotFoundError,
 )
 from tools.eos.legal_operations.registry.legal_matter_workflow_instance_registry import (
     COLLECTION_NAME as LEGAL_WORKFLOW_INSTANCE_COLLECTION,
@@ -304,7 +306,7 @@ from tools.eos.saas.entitlement.tenant_product_entitlement_registry import (
 )
 
 
-VERSION: Final[str] = "v1.19.0-L8-6E-D22B5-SUBSCRIPTION-ADMISSION"
+VERSION: Final[str] = "v1.20.0-LEGAL-EXACT-COMPLETION-READBACK"
 logger = logging.getLogger("WilsyOS.API.LegalOperationsRouter")
 _IDENTITY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _CLIENT_ROLE = "tenant_legal_client"
@@ -1455,6 +1457,65 @@ async def get_legal_commercial_context_projection(
         ) from error
 
 
+@router.get("/work-items/{work_item_id}/completion-evidence")
+async def get_legal_work_completion_evidence(
+    work_item_id: str,
+    context: TenantAuthorizationContext = Depends(_PRODUCTIVE_WORK_READ),
+) -> dict[str, object]:
+    """Read the exact source-owned immutable completion by its current actor.
+
+    This uses the existing productive-work read IAM and snapshot transaction;
+    it cannot grant Legal completion, reassign work, or infer financial truth.
+    Both item and completion history are retrieved under the authenticated
+    tenant. A different actor's completion is indistinguishable from absence.
+    The unique completion event is domain-hydrated and fingerprint-verified by
+    its canonical registry before any positive response is projected.
+    """
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,159}", work_item_id):
+        raise HTTPException(422, "LEGAL_COMPLETION_WORK_ID_INVALID")
+
+    def read(session: Any, database: Any) -> dict[str, object]:
+        work_registry = LegalWorkItemRegistry(
+            database.get_collection(LEGAL_WORK_ITEM_COLLECTION)
+        )
+        completion_registry = LegalWorkCompletionEventRegistry(
+            database.get_collection(LEGAL_WORK_COMPLETION_EVENT_COLLECTION)
+        )
+        try:
+            work = work_registry.get_by_id(
+                context.tenant_id, work_item_id, session=session
+            )
+        except LegalWorkItemRegistryNotFoundError as error:
+            raise HTTPException(404, "LEGAL_COMPLETION_NOT_FOUND") from error
+
+        history = completion_registry.list_work_history(
+            context.tenant_id, work_item_id, session=session
+        )
+        if not history:
+            raise HTTPException(404, "LEGAL_COMPLETION_NOT_FOUND")
+        if len(history) != 1:
+            raise HTTPException(409, "LEGAL_COMPLETION_AUDIT_CONFLICT")
+        event = history[0]
+        if (event.tenant_id != context.tenant_id
+            or event.work_item_id != work_item_id
+            or event.actor_principal_id != context.identity.identity_id):
+            raise HTTPException(404, "LEGAL_COMPLETION_NOT_FOUND")
+        if (event.case_matter_id != work.case_matter_id
+            or event.work_item_fingerprint != work.fingerprint):
+            raise HTTPException(409, "LEGAL_COMPLETION_SOURCE_MISMATCH")
+
+        return {
+            "schema": "WILSY-LEGAL-COMPLETION-READBACK/V1",
+            "verified": True,
+            "tenant_id": context.tenant_id,
+            "principal_id": context.identity.identity_id,
+            "work_item_id": work_item_id,
+            "event": event.to_dict(),
+        }
+
+    return _productive_work_projection_transaction(read)
+
+
 @router.get("/productive-work")
 async def get_legal_productive_work_projection(
     context: TenantAuthorizationContext = Depends(
@@ -2475,7 +2536,7 @@ __all__ = [
 
 
 # ARTIFACT: legal_operations_router.py
-# VERSION: v1.19.0-L8-6E-D22B5-SUBSCRIPTION-ADMISSION
+# VERSION: v1.20.0-LEGAL-EXACT-COMPLETION-READBACK
 # AUTHORITY BOUNDARY: authenticated Legal reads and bounded post-authorization temporal observation only; temporal and specialist workflow projections remain bounded by productive-work visibility and grant no command, IAM assignment, plan/subscription mutation, payment execution or settlement authority
 # TENANT POSTURE: every projection uses exact authenticated/current-authorized tenant context; foreign lifecycle, deadline, workflow, screening, subscription and entitlement evidence is never disclosed
 # COMPLETION PROVENANCE: Canonical immutable completion history
