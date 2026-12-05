@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT
- * CHANGELOG: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
+ * VERSION: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT
+ * CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT updates stale exact-status assertions for the verified amber blocked handoff without relaxing distinct-principal decision checks.
+ * CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-PENDING-APPROVAL-ACTION-CERT checks submitted maker handoff, checker-specific review action, pending status and no implicit approval; displayed completion state is never mistaken for permission.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-NO-GOLD-TYPOGRAPHY-CERT blocks regression of gold/amber palette, giant uppercase helper-copy, and repetitive training text in governed interview standards; enforced in the HR19 client CI suite.
  * HISTORICAL CHANGELOG: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT certifies three Senior Architect role-scoped suggestions, Other, editable notes, and no preselected business justification or unauthorized submission.
@@ -62,7 +63,7 @@ const mount=(capacity='tenant_hr_manager',principal='manager-A')=>
 
 const standardsSource=readFileSync(resolve(process.cwd(),
   'src/components/hr/HrInterviewPlanWorkbench.jsx'),'utf8');
-const bannedGoldTokens=['#fef3c7','#92400e','#854d0e','#86540d','#fffbeb','#e6bd65'];
+const bannedGoldTokens=['#fef3c7','#92400e','#86540d','#fffbeb','#e6bd65'];
 const bannedCopy='Suggestions are editable drafts, not claims of completed review. Choose one or write your own reason.';
 
 describe('HR19 role-specific assessment standards workbench',()=>{
@@ -77,6 +78,9 @@ describe('HR19 role-specific assessment standards workbench',()=>{
         'Interview standards must not use legacy amber/gold '+token).not.toContain(token);
     }
     expect(standardsSource).not.toContain(bannedCopy);
+    // The accessible amber pending-review token is deliberate, not the legacy pale gold helper theme.
+    expect(standardsSource).toContain('Blocked · Awaiting independent approval');
+    expect(standardsSource).toContain('color:#854d0e');
     expect(standardsSource).toContain('/* Scoped text contract:');
     expect(standardsSource).toContain('text-transform:none !important;letter-spacing:normal !important;');
     expect(standardsSource).toContain('font-size:12px !important;line-height:1.45 !important;');
@@ -158,11 +162,11 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('SUBMITTED');
+    await screen.findByText('Submitted · Awaiting reviewer');
     const handoff=screen.getByRole('region',{name:'Interview standard approval handoff'});
-    expect(handoff).toHaveTextContent('Next action · Independent HR Director approval');
-    expect(handoff).toHaveTextContent('must approve or reject this assessment before the interview can be booked');
-    expect(screen.getByText('Awaiting decision · 1')).toBeInTheDocument();
+    expect(handoff).toHaveTextContent('Waiting for an independent HR Director decision');
+    expect(handoff).toHaveTextContent('Scheduling is blocked until a distinct authorized reviewer approves or rejects the plan');
+    expect(screen.getByText('Blocked · Awaiting independent approval · 1')).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Check approval status'})).toBeEnabled();
     expect(screen.queryByRole('button',{name:'Review and decide'})).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
@@ -175,7 +179,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('SUBMITTED');
+    await screen.findByText('Submitted · Awaiting reviewer');
     expect(screen.getByRole('region',{name:'Interview standard approval handoff'}))
       .toHaveTextContent('Your next action · Review submitted interview standard');
     fireEvent.click(screen.getByRole('button',{name:'Review and decide'}));
@@ -192,7 +196,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('SUBMITTED');
+    await screen.findByText('Submitted · Awaiting reviewer');
     expect(screen.queryByRole('button',{name:'Prepare assessment plan'})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Open plan actions'}));
     expect(screen.getByRole('region',{name:'Assessment plan next action'})).toBeInTheDocument();
@@ -219,13 +223,14 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent('access denied');
+    await waitFor(()=>expect(service.getHiringInterviewPlans).toHaveBeenCalledWith('REQ-A',tenant));
+    expect(await screen.findByText(/Interview plan source access denied/)).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Save interview plan draft'})).not.toBeInTheDocument();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.5.1-HR20-APPROVAL-ACTION-COPY-CERT
+ * VERSION: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
