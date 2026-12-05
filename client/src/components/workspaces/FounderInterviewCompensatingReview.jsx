@@ -1,15 +1,16 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.2.0-SOURCE-VERIFIED-FOUR-CRITERION-REVIEW
+ * VERSION: v1.2.1-FOUNDER-DECISION-ACTION-COPY
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.2.0-SOURCE-VERIFIED-FOUR-CRITERION-REVIEW requires EOS readback of exact submitted rubric and all four questions and scoring anchors before Founder approval is enabled; no fabricated review or candidate progression.
+ * CHANGELOG: v1.2.1-FOUNDER-DECISION-ACTION-COPY presents the actionable Founder review instead of misleading unrelated IAM instructions, retaining verified four-criterion evidence and consent.
+ * HISTORICAL CHANGELOG: v1.2.0-SOURCE-VERIFIED-FOUR-CRITERION-REVIEW requires EOS readback of exact submitted rubric and all four questions and scoring anchors before Founder approval is enabled; no fabricated review or candidate progression.
  * HISTORICAL CHANGELOG: v1.1.3-FOUNDER-ACCESSIBLE-FORM-CONTRAST removes gold/cream from Founder decision status and form, enforces dark legible labels in inherited night chrome, normal-case typography and visible control focus; global light-surface contract applies to full desk.
  * HISTORICAL CHANGELOG: v1.1.2-FOUNDER-DECISION-READABLE-HEADING makes the Founder interview decision heading readable against the light Headquarters canvas while preserving precise 404/contract error messages.
- * HISTORICAL CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.2.0-SOURCE-VERIFIED-FOUR-CRITERION-REVIEW distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
+ * HISTORICAL CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.2.1-FOUNDER-DECISION-ACTION-COPY distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
  * HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES uses Founder-specific EOS queue and exact-case readback under current executive-governance IAM, without HR Director cross-role dependency.
  * HISTORICAL CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
  * HISTORICAL CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
@@ -224,7 +225,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
       <div key={plan.plan_id} style={{border:'1px solid #d4dfeb',borderRadius:8,padding:11,display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10,background:'#f4f7fc'}}>
         <div style={{display:'grid',gap:3}}>
           <strong style={{fontSize:13,color:'#183451'}}>{plan.position_title}</strong>
-          <span style={{fontSize:12,color:'#244869'}}>SUBMITTED · Revision {plan.revision} · {plan.can_request_decision?'Ordinary independent review available':'Original principal conflict — Founder exception requires explicit separate authorization'}</span>
+          <span style={{fontSize:12,color:'#244869'}}>SUBMITTED · Revision {plan.revision} · {plan.can_request_decision?'Ordinary independent review available':'Founder compensating decision available · Review the assessment before recording your choice'}</span>
         </div>
         {!plan.can_request_decision?<button style={button} type="button" onClick={()=>choose(plan)}>Review as Founder</button>
           :<span style={{fontSize:12,color:'#405975'}}>Use ordinary independent reviewer process</span>}
@@ -267,7 +268,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   </section></>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.2.0-SOURCE-VERIFIED-FOUR-CRITERION-REVIEW
+ * VERSION: v1.2.1-FOUNDER-DECISION-ACTION-COPY
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
