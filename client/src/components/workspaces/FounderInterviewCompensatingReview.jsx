@@ -1,0 +1,170 @@
+/**
+ * TITLE: WILSY OS Founder Interview Compensating Review
+ * VERSION: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK
+ * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
+ * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
+ * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
+ * CERTIFICATION / UPDATE DATE: 2026-12-05
+ * CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK provides a guarded, reasoned,
+ * idempotent, revision-checked Owner-only review of submitted interview standards
+ * with exact EOS readback and no invented decision on failed source verification.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: No candidate identity, tokens or interview responses.
+ * TENANT BOUNDARY: Only canonical Wilsy tenant; source rechecks all scope.
+ * AUTHORITY BOUNDARY: Founder designation alone never grants interviewer IAM.
+ * FINANCIAL AUTHORITY BOUNDARY: No offer, compensation or employee admission.
+ */
+import React,{useEffect,useRef,useState} from 'react';
+import api from '../../services/api.js';
+
+const TENANT='WILSYTENANT-4CD2FZ4O';
+const BASIS='WILSY_CANONICAL_FOUNDER_INTERVIEW_COMPENSATING_REVIEW_V1';
+const ID=/^IAP-[A-F0-9]{32}$/;
+const REQ=/^REQ-[A-Z0-9-]{8,90}$/;
+const button={minHeight:40,padding:'8px 13px',border:'1px solid #9db3cb',borderRadius:8,background:'#fff',color:'#173c70',fontSize:13,fontWeight:700,cursor:'pointer'};
+const messageFor=error=>{
+  const status=error?.response?.status;
+  if(status===403)return 'EOS denied Founder interview-decision IAM or durable Founder designation. This review cannot proceed until separately authorized.';
+  if(status===409)return 'The plan or role changed, or the exceptional decision is not applicable. Refresh the authoritative plan.';
+  if(status===422)return 'EOS rejected the decision contract. Confirm the reason, revision and acknowledgment.';
+  if(status===503)return 'The EOS decision or custody source is unavailable. No approval was recorded by this screen.';
+  return 'EOS did not verify this decision. Inspect the authenticated source and retry; no approval is claimed.';
+};
+export default function FounderInterviewCompensatingReview({tenantId,principalId,operatingCapacity,sessionScope}) {
+  const admitted=tenantId===TENANT&&operatingCapacity==='tenant_owner'&&Boolean(principalId&&sessionScope);
+  const scope=JSON.stringify([tenantId,principalId,operatingCapacity,sessionScope]);
+  const [state,setState]=useState({status:'PENDING',items:[],message:''});
+  const [selected,setSelected]=useState(null);
+  const [reason,setReason]=useState('');
+  const [ack,setAck]=useState(false);
+  const [decision,setDecision]=useState('APPROVE');
+  const [receipt,setReceipt]=useState(null);
+  const pending=useRef(false);
+  const fence=useRef(0);
+  const mutationKey=useRef(null);
+  const load=async()=>{
+    if(!admitted)return;
+    const generation=++fence.current;
+    setState({status:'PENDING',items:[],message:''});
+    try {
+      const result=await api.get('/hr/hiring/interview-plans/pending-decisions',{
+        headers:{'X-Tenant-ID':TENANT},params:{limit:12},
+      });
+      const data=result?.data;
+      if(data?.scope!=='CURRENT_APPROVED_REQUISITIONS'||data?.limit!==12
+        || !Array.isArray(data.items)||typeof data.has_more!=='boolean'
+        || data.items.some(item=>!ID.test(item.plan_id)||!REQ.test(item.requisition_id)
+          ||item.status!=='SUBMITTED'||!Number.isInteger(item.revision)
+          || typeof item.position_title!=='string'||typeof item.can_request_decision!=='boolean')){
+        throw new Error('SOURCE_CONTRACT_UNVERIFIED');
+      }
+      if(generation===fence.current)setState({status:'VERIFIED',items:data.items,message:''});
+    }catch(error){
+      if(generation===fence.current)setState({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[],message:messageFor(error)});
+    }
+  };
+  useEffect(()=>{
+    ++fence.current;
+    setSelected(null);setReason('');setAck(false);setReceipt(null);mutationKey.current=null;
+    if(admitted)void load();
+    else setState({status:'DENIED',items:[],message:'Founder Owner session required.'});
+    return ()=>{++fence.current;};
+    // scope change requires new verified read and no retained form state
+  },[scope]);
+  const choose=plan=>{
+    setSelected(plan);setReason('');setAck(false);setDecision('APPROVE');
+    mutationKey.current=null;setReceipt(null);
+  };
+  const record=async()=>{
+    if(!admitted||pending.current||!selected||!ack||reason.trim().length<20||reason.trim().length>120)return;
+    if(!state.items.some(row=>row.plan_id===selected.plan_id&&row.revision===selected.revision))return;
+    const capturedScope=scope;
+    pending.current=true;
+    const key=mutationKey.current||crypto.randomUUID();
+    mutationKey.current=key;
+    setReceipt({status:'PENDING',message:'Recording governed Founder review…'});
+    try{
+      const endpoint='/hr/hiring/requisitions/'+encodeURIComponent(selected.requisition_id)+
+        '/interview-plans/'+encodeURIComponent(selected.plan_id);
+      const response=await api.post(endpoint+'/founder-decision',{
+        expected_revision:selected.revision,action:decision,
+        reason_code:reason.trim(),founder_override_acknowledged:true,
+      },{headers:{'X-Tenant-ID':TENANT,'Idempotency-Key':key}});
+      const result=response?.data;
+      if(result?.plan_id!==selected.plan_id||result?.requisition_id!==selected.requisition_id
+        ||result?.decision_basis!==BASIS||result?.revision!==selected.revision+1
+        ||result?.status!==(decision==='APPROVE'?'APPROVED':'REJECTED'))
+        throw new Error('FOUNDER_RECEIPT_CONTRACT_UNVERIFIED');
+      const verification=await api.get(endpoint,{headers:{'X-Tenant-ID':TENANT}});
+      const source=verification?.data;
+      if(capturedScope!==scope)return;
+      if(source?.plan_id!==result.plan_id||source?.revision!==result.revision
+        ||source?.status!==result.status||source?.rubric_fingerprint!==result.rubric_fingerprint
+        ||source?.decision_basis!==BASIS)
+        throw new Error('FOUNDER_READBACK_NOT_VERIFIED');
+      setReceipt({status:'VERIFIED',message:'EOS verified '+source.status.toLowerCase()+
+        ' Founder compensating review, revision '+source.revision+'. This does not conduct an interview or select a candidate.'});
+      mutationKey.current=null;
+      setSelected(null);setReason('');setAck(false);
+      await load();
+    }catch(error){
+      if(capturedScope===scope)setReceipt({status:'FAILED',message:messageFor(error)});
+    }finally{pending.current=false;}
+  };
+  if(!admitted)return null;
+  const candidate=selected&&state.items.find(p=>p.plan_id===selected.plan_id&&p.revision===selected.revision);
+  return <section aria-label="Founder interview review" style={{background:'#fff',border:'1px solid #c9d8e9',borderLeft:'4px solid #173c70',borderRadius:10,padding:14,display:'grid',gap:10,color:'#183451'}}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+      <div>
+        <h3 style={{fontSize:16,fontWeight:800,color:'#183451',margin:0}}>Founder interview-standard decisions</h3>
+        <p style={{fontSize:12,color:'#405975',margin:'4px 0 0'}}>Exceptional compensating review · not an HR Director capacity switch</p>
+      </div>
+      <button type="button" style={button} disabled={pending.current} onClick={()=>void load()}>Refresh source</button>
+    </div>
+    {state.status!=='VERIFIED'&&<p role={state.status==='DENIED'?'alert':'status'} style={{fontSize:13,color:state.status==='DENIED'?'#991b1b':'#445c74'}}>
+      {state.status==='PENDING'?'Verifying authorized interview decisions…':state.message}
+    </p>}
+    {state.status==='VERIFIED'&&state.items.length===0&&
+      <p role="status" style={{fontSize:13,color:'#425b73'}}>No submitted plans on this authorized page. Other pages and sources are not represented as empty.</p>}
+    {state.status==='VERIFIED'&&state.items.map(plan=>
+      <div key={plan.plan_id} style={{border:'1px solid #d4dfeb',borderRadius:8,padding:11,display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10,background:'#fffaf2'}}>
+        <div style={{display:'grid',gap:3}}>
+          <strong style={{fontSize:13,color:'#183451'}}>{plan.position_title}</strong>
+          <span style={{fontSize:12,color:'#854d0e'}}>SUBMITTED · Revision {plan.revision} · {plan.can_request_decision?'Ordinary independent review available':'Original principal conflict — Founder exception requires explicit separate authorization'}</span>
+        </div>
+        <button style={button} type="button" onClick={()=>choose(plan)}>Review as Founder</button>
+      </div>)}
+    {candidate&&<form onSubmit={event=>{event.preventDefault();void record();}} style={{display:'grid',gap:10,border:'1px solid #d8b77a',padding:12,borderRadius:8,background:'#fffaf2'}}>
+      <strong style={{fontSize:14,color:'#183451'}}>Compensating decision · {candidate.position_title}</strong>
+      <p style={{fontSize:12,color:'#445a70'}}>This is an exceptional, attributable governance decision about the interview scoring standard only. It cannot attest interview completion, candidate selection, offer or employment.</p>
+      <label style={{fontSize:13,fontWeight:700,color:'#183451'}}>Decision
+        <select value={decision} onChange={event=>{setDecision(event.target.value);mutationKey.current=null;}} style={{display:'block',width:'100%',minHeight:42,marginTop:5,color:'#183451',background:'#fff',border:'1px solid #9bb2ca',borderRadius:7,padding:8}}>
+          <option value="APPROVE">Approve interview standard</option><option value="REJECT">Reject interview standard</option>
+        </select>
+      </label>
+      <label style={{fontSize:13,fontWeight:700,color:'#183451'}}>Exceptional governance reason (20–120 characters)
+        <textarea value={reason} minLength={20} maxLength={120} required rows={3} onChange={event=>{setReason(event.target.value);mutationKey.current=null;}}
+          style={{display:'block',width:'100%',marginTop:5,color:'#183451',background:'#fff',border:'1px solid #9bb2ca',borderRadius:7,padding:9,fontSize:13}}/>
+      </label>
+      <label style={{display:'flex',alignItems:'flex-start',gap:9,color:'#183451',fontSize:12,lineHeight:1.5}}>
+        <input type="checkbox" checked={ack} onChange={event=>setAck(event.target.checked)} style={{width:18,height:18,flexShrink:0}}/>
+        I acknowledge this is an exceptional canonical Founder compensating review, not independent maker-checker approval. EOS must verify my assigned decision IAM, designation and the source revision.
+      </label>
+      <div style={{display:'flex',gap:9,flexWrap:'wrap'}}>
+        <button style={{...button,background:'#173c70',color:'#fff'}} type="submit"
+          disabled={!ack||reason.trim().length<20||pending.current}>Record exceptional decision</button>
+        <button style={button} type="button" onClick={()=>setSelected(null)}>Cancel</button>
+      </div>
+    </form>}
+    {receipt&&<p role={receipt.status==='FAILED'?'alert':'status'} style={{fontSize:13,color:receipt.status==='VERIFIED'?'#126346':receipt.status==='FAILED'?'#991b1b':'#405975',fontWeight:650}}>{receipt.message}</p>}
+  </section>;
+}
+/* ARTIFACT: FounderInterviewCompensatingReview.jsx
+ * VERSION: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK
+ * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
+ * TENANT POSTURE: Canonical tenant and authenticated session.
+ * FAIL-CLOSED POSTURE: No UI success without GET source readback.
+ * FINANCIAL EXECUTION AUTHORITY: None.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
