@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Role Definition Policy Unit Contract.
-VERSION: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT
+VERSION: v1.23.0-FOUNDER-INTERVIEW-SEPARATE-ROLE-CERT
 AUTHORITY: Deterministic unit verification of canonical Python role-definition policy only.
 EPITOME: Proves the exact closed role vocabulary, tenant/subscription/plan and
 WILSY AI usage-capacity and billing-intelligence evidence read permission grants, deterministic expansion,
@@ -13,9 +13,9 @@ reverse lookup, and fail-closed non-bypass behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_roles.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT reconcile role snapshots with separate Customer Success grants; tests preserve deny-by-default semantics and require exact current source contracts.
+CHANGELOG: v1.23.0-FOUNDER-INTERVIEW-SEPARATE-ROLE-CERT reconcile role snapshots with separate Customer Success grants; tests preserve deny-by-default semantics and require exact current source contracts.
 HISTORICAL CHANGELOG: v1.21.0-P0-CANONICAL-DELEGATION-ROLE-VERSION established the previous certified static/transport baseline.
-HISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT certifies CRM reassignment is static possession only for the existing TENANT_OWNER and ENTERPRISE_ADMIN role definitions, with no permission for auditors or specialist roles.
+HISTORICAL CHANGELOG: v1.23.0-FOUNDER-INTERVIEW-SEPARATE-ROLE-CERT certifies CRM reassignment is static possession only for the existing TENANT_OWNER and ENTERPRISE_ADMIN role definitions, with no permission for auditors or specialist roles.
 HISTORICAL CHANGELOG: v1.18.0-HR19-ROLE-PROVENANCE-CERT certifies exact current HR19 selection-checker role provenance while preserving all possession and separation assertions.
 HISTORICAL CHANGELOG: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION certifies canonical Founder headcount possession and distinct CIPC custody/reviewer role grants while preserving nonpossessory permission checks.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT checks the exact, non-inherited organization read role grant for HR Director and Manager, including WILSY employer variants.
@@ -195,7 +195,7 @@ def test_project_participant_roles_never_inherit_owner_privileges() -> None:
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES"
+    assert POLICY_VERSION == "v1.78.0-FOUNDER-INTERVIEW-REVIEWER-SEPARATE-GRANT"
 
 def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     """Verify exact HR, owner-signing, and dedicated admission-role grants."""
@@ -997,8 +997,22 @@ def test_legal_evidence_write_is_granted_only_to_partner() -> None:
         assert get_roles_granting_permission(malformed) == ()
 
 
+def test_founder_interview_role_is_separate_from_standard_owner_and_hr_grants():
+    """Single-purpose permission needs an independently ACTIVE role assignment."""
+    special = "PLATFORM_FOUNDER_INTERVIEW_REVIEWER"
+    permission = "platform_employer:interview_selection:decide"
+    assert ROLE_PERMISSIONS_MAP[special] == [permission]
+    assert set(get_roles_granting_permission(permission)) == {
+        special, "HR_DIRECTOR",
+    }
+    assert permission not in ROLE_PERMISSIONS_MAP["TENANT_OWNER"]
+    assert permission not in ROLE_PERMISSIONS_MAP["HR_MANAGER"]
+    assert get_roles_granting_permission("hr:interview_selection:decide") == ("HR_DIRECTOR",)
+
+
+
 # ARTIFACT: test_roles.py
-# VERSION: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT
+# VERSION: v1.23.0-FOUNDER-INTERVIEW-SEPARATE-ROLE-CERT
 # AUTHORITY BOUNDARY: deterministic verification of static role definitions only; no assignment or current authorization is created
 # TENANT POSTURE: platform-employer use is restricted by the separate exact WILSY tenant authorization gate; customer HR authority remains separate
 # FAIL-CLOSED POSTURE: offer acceptance stays ungranted; admission has one unassigned role and no operation binding; unknown permissions deny
