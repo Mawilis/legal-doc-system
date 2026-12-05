@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS role-specific interview plan HTTP authority.
-VERSION: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS
+VERSION: v1.3.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prepare, submit and independently approve job-specific interview
     questions, behavioural anchors, weights and their immutable source version.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Mounted beneath /hr/hiring; canonical headcount,
     IAM and interview assessment plan registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS exposes independently checker-authorized bounded submitted role standards tasks, verifies each current approved requisition and signals same-principal conflict without deciding.\nHISTORICAL CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
+CHANGELOG: v1.3.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW adds explicitly acknowledged Founder interview compensating review admitted only by assigned checker IAM, current canonical Owner identity, durable Founder designation and majority-transaction source readback.\nHISTORICAL CHANGELOG: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS exposes independently checker-authorized bounded submitted role standards tasks, verifies each current approved requisition and signals same-principal conflict without deciding.\nHISTORICAL CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
 HISTORICAL CHANGELOG: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES — Splits submit and approve/reject into independently authenticated HTTP routes, preventing a forced intersection of maker/checker permissions.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP — Exposes authenticated
     exact-tenant requisition plan creation, submission, independent HR Director
     approval/rejection and source readback without inventing role standards.
@@ -34,6 +34,8 @@ from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
 from tools.eos.kernel.db import get_client, get_database
+from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
+from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
 from tools.eos.saas.domain.headcount_requisition import RequisitionStatus
 from tools.eos.saas.hr.headcount_requisition_registry import (
     COLLECTION as REQUISITIONS, EVENT_COLLECTION as REQUISITION_EVENTS,
@@ -89,6 +91,15 @@ class PlanProposal(Strict):
     plan_version: int = Field(strict=True, ge=1)
     job_analysis_reference: str | None = Field(default=None, min_length=10, max_length=250)
     criteria: list[Criterion] = Field(min_length=4, max_length=4)
+
+
+class FounderPlanDecision(Strict):
+    """Explicit compensating Founder review, never an ordinary checker decision."""
+
+    expected_revision: int = Field(strict=True, ge=1)
+    action: Literal["APPROVE", "REJECT"]
+    reason_code: str = Field(min_length=20, max_length=120)
+    founder_override_acknowledged: Literal[True]
 
 
 class PlanAction(Strict):
@@ -327,6 +338,43 @@ async def decide_interview_plan(
             actor_principal_id=context.identity.identity_id,
             reason_code=body.reason_code, idempotency_key=idempotency_key,
             session=tx,
+        )
+
+    return _transaction(command, mutate=True)
+
+
+@router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/founder-decision")
+async def founder_decide_interview_plan(
+    requisition_id: str, plan_id: str, body: FounderPlanDecision,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_CHECKER),
+) -> dict[str, object]:
+    """Admit only the canonical WILSY Founder to a disclosed compensating review.
+
+    Explicit independent interview decision IAM is required before any source
+    access. The separate verified Owner designation is never itself an IAM grant.
+    Ordinary HR Director decisions retain the strict different-principal rule.
+    """
+    if (context.tenant_id != WILSY_COMPANY_TENANT_ID
+        or getattr(context.decision, "business_role", None) != "tenant_owner"):
+        raise HTTPException(status_code=403, detail="INTERVIEW_PLAN_FOUNDER_DECISION_NOT_AUTHORIZED")
+
+    def command(plans, requisitions, tx):
+        _require_canonical_founder_designation(
+            principal_id=context.identity.identity_id, session=tx,
+        )
+        _approved(requisitions, tenant=context.tenant_id, requisition_id=requisition_id, tx=tx)
+        record = plans.get(tenant_id=context.tenant_id, plan_id=plan_id, session=tx)
+        if record["requisition_id"] != requisition_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_PLAN_SOURCE_NOT_FOUND")
+        if record["created_by_principal_id"] != context.identity.identity_id:
+            raise HTTPException(status_code=409, detail="INTERVIEW_PLAN_FOUNDER_EXCEPTION_NOT_APPLICABLE")
+        return plans.transition(
+            tenant_id=context.tenant_id, plan_id=plan_id,
+            expected_revision=body.expected_revision, action=body.action,
+            actor_principal_id=context.identity.identity_id,
+            reason_code=body.reason_code, idempotency_key=idempotency_key,
+            session=tx, founder_compensating_review=True,
         )
 
     return _transaction(command, mutate=True)
