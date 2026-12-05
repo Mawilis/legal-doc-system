@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS role-specific interview plan HTTP authority.
-VERSION: v1.3.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW
+VERSION: v1.4.0-FOUNDER-EXECUTIVE-REVIEW-ADMISSION
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prepare, submit and independently approve job-specific interview
     questions, behavioural anchors, weights and their immutable source version.
@@ -48,7 +48,7 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     InterviewPlanConflict, InterviewPlanNotFound,
 )
 
-VERSION = "v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS"
+VERSION = "v1.4.0-FOUNDER-EXECUTIVE-REVIEW-ADMISSION"
 router = APIRouter(tags=["Hiring Assessment Plans"])
 
 _READ = RequireTenantAuthorization(
@@ -66,6 +66,24 @@ _CHECKER = RequireTenantAuthorization(
     platform_employer_permission_id="platform_employer:interview_selection:decide",
     platform_employer_operation="platform_employer_interview_selection_decide",
 )
+
+# Solo-Founder exceptional review uses EXISTING separately admitted, actively
+# assigned canonical WILSY headcount-governance decision authority. This is NOT
+# an ordinary interview-selection grant and never relaxes the HR Director
+# checker permission. The unique active Founder identity is reverified inside
+# every underlying Mongo source transaction before even reading a plan.
+_FOUNDER_EXECUTIVE = RequireTenantAuthorization(
+    "hr:headcount_requisition:decide", "hr_headcount_requisition_decide",
+    platform_employer_permission_id="platform_employer:headcount_requisition:decide",
+    platform_employer_operation="platform_employer_headcount_requisition_decide",
+)
+
+
+def _require_founder_executive_context(context: TenantAuthorizationContext) -> None:
+    if (context.tenant_id != WILSY_COMPANY_TENANT_ID
+        or getattr(context.decision, "business_role", None) != "tenant_owner"):
+        raise HTTPException(status_code=403, detail="INTERVIEW_PLAN_FOUNDER_DECISION_NOT_AUTHORIZED")
+
 
 
 class Strict(BaseModel):
@@ -343,21 +361,91 @@ async def decide_interview_plan(
     return _transaction(command, mutate=True)
 
 
+
+@router.get("/founder-interview-plans/pending-decisions")
+async def list_founder_interview_plan_decisions(
+    limit: int = Query(default=12, ge=1, le=20),
+    context: TenantAuthorizationContext = Depends(_FOUNDER_EXECUTIVE),
+) -> dict[str, object]:
+    """Source-verified WILSY Founder-only pending plans, not Director queue."""
+    _require_founder_executive_context(context)
+
+    def query(plans, requisitions, tx):
+        _require_canonical_founder_designation(
+            principal_id=context.identity.identity_id, session=tx,
+        )
+        page = plans.list_submitted(
+            tenant_id=context.tenant_id, limit=limit, session=tx,
+        )
+        tasks = []
+        for plan in page["items"]:
+            try:
+                role = requisitions.get(
+                    tenant_id=context.tenant_id,
+                    requisition_id=plan["requisition_id"], session=tx,
+                )
+            except HeadcountRequisitionNotFound:
+                continue
+            if role.status is not RequisitionStatus.APPROVED:
+                continue
+            # A compensating review applies only to the same original maker.
+            # Other plans retain normal independent HR Director decision law.
+            tasks.append({
+                "plan_id": plan["plan_id"],
+                "requisition_id": plan["requisition_id"],
+                "position_title": role.position_title,
+                "revision": plan["revision"],
+                "status": plan["status"],
+                "submitted_at": plan["updated_at"],
+                "can_request_decision": (
+                    plan["created_by_principal_id"] != context.identity.identity_id
+                ),
+            })
+        return {"items": tasks, "limit": limit, "has_more": page["has_more"],
+                "scope": "CURRENT_APPROVED_REQUISITIONS"}
+
+    return _transaction(query, mutate=False)
+
+
+@router.get("/founder-requisitions/{requisition_id}/interview-plans/{plan_id}")
+async def read_founder_interview_plan(
+    requisition_id: str, plan_id: str,
+    context: TenantAuthorizationContext = Depends(_FOUNDER_EXECUTIVE),
+) -> dict[str, object]:
+    """Confidential exact-case pre/post readback under Founder governance."""
+    _require_founder_executive_context(context)
+
+    def query(plans, requisitions, tx):
+        _require_canonical_founder_designation(
+            principal_id=context.identity.identity_id, session=tx,
+        )
+        _approved(requisitions, tenant=context.tenant_id,
+                  requisition_id=requisition_id, tx=tx)
+        plan = plans.get(
+            tenant_id=context.tenant_id, plan_id=plan_id, session=tx,
+        )
+        if plan["requisition_id"] != requisition_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_PLAN_SOURCE_NOT_FOUND")
+        # Exception readback cannot create or confer unrelated candidate access.
+        return plan
+
+    return _transaction(query, mutate=False)
+
+
 @router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/founder-decision")
 async def founder_decide_interview_plan(
     requisition_id: str, plan_id: str, body: FounderPlanDecision,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
-    context: TenantAuthorizationContext = Depends(_CHECKER),
+    context: TenantAuthorizationContext = Depends(_FOUNDER_EXECUTIVE),
 ) -> dict[str, object]:
     """Admit only the canonical WILSY Founder to a disclosed compensating review.
 
-    Explicit independent interview decision IAM is required before any source
-    access. The separate verified Owner designation is never itself an IAM grant.
-    Ordinary HR Director decisions retain the strict different-principal rule.
+    Existing separately assigned Founder executive headcount decision IAM is
+    verified before source access. The canonical designation is independently
+    verified in the same transaction. Ordinary HR Director decisions retain the
+    distinct-principal rule; no customer Owner gains this path.
     """
-    if (context.tenant_id != WILSY_COMPANY_TENANT_ID
-        or getattr(context.decision, "business_role", None) != "tenant_owner"):
-        raise HTTPException(status_code=403, detail="INTERVIEW_PLAN_FOUNDER_DECISION_NOT_AUTHORIZED")
+    _require_founder_executive_context(context)
 
     def command(plans, requisitions, tx):
         _require_canonical_founder_designation(
