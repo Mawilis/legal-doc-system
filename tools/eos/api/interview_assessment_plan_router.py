@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Mounted beneath /hr/hiring; canonical headcount,
     IAM and interview assessment plan registries.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.3.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW adds explicitly acknowledged Founder interview compensating review admitted only by assigned checker IAM, current canonical Owner identity, durable Founder designation and majority-transaction source readback.\nHISTORICAL CHANGELOG: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS exposes independently checker-authorized bounded submitted role standards tasks, verifies each current approved requisition and signals same-principal conflict without deciding.\nHISTORICAL CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
+CHANGELOG: v1.4.0-FOUNDER-EXECUTIVE-REVIEW-ADMISSION reuses verified Founder executive governance IAM for the canonically scoped compensating interview decision, retaining independent HR approval rules for ordinary tenants.\nHISTORICAL CHANGELOG: v1.3.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW adds explicitly acknowledged Founder interview compensating review admitted only by assigned checker IAM, current canonical Owner identity, durable Founder designation and majority-transaction source readback.\nHISTORICAL CHANGELOG: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS exposes independently checker-authorized bounded submitted role standards tasks, verifies each current approved requisition and signals same-principal conflict without deciding.\nHISTORICAL CHANGELOG: v1.1.0-HR20-AUTO-APPROVED-ROLE-BASIS derives the source-owned approved requisition revision/fingerprint as interview evidence without manual job-analysis IDs; no separate job-analysis approval is inferred.
 HISTORICAL CHANGELOG: v1.0.1-HR19-SEPARATE-MAKER-CHECKER-ROUTES — Splits submit and approve/reject into independently authenticated HTTP routes, preventing a forced intersection of maker/checker permissions.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-HTTP — Exposes authenticated
     exact-tenant requisition plan creation, submission, independent HR Director
     approval/rejection and source readback without inventing role standards.
@@ -469,7 +469,7 @@ async def founder_decide_interview_plan(
 
 
 # ARTIFACT: tools/eos/api/interview_assessment_plan_router.py
-# VERSION: v1.3.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW
+# VERSION: v1.4.0-FOUNDER-EXECUTIVE-REVIEW-ADMISSION
 # AUTHORITY BOUNDARY: Maker and checker distinct authenticated capabilities.
 # TENANT POSTURE: Exact authenticated source, approved requisition check.
 # FAIL-CLOSED POSTURE: No free approval, no mocked questions or weight policy.
