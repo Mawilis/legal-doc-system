@@ -684,7 +684,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT
+ * VERSION: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
