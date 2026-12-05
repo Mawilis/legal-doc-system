@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.1.2-FOUNDER-DECISION-READABLE-HEADING
+ * VERSION: v1.1.3-FOUNDER-ACCESSIBLE-FORM-CONTRAST
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.1.2-FOUNDER-DECISION-READABLE-HEADING makes the Founder interview decision heading readable against the light Headquarters canvas while preserving precise 404/contract error messages.
- * HISTORICAL CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.1.2-FOUNDER-DECISION-READABLE-HEADING distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
+ * CHANGELOG: v1.1.3-FOUNDER-ACCESSIBLE-FORM-CONTRAST removes gold/cream from Founder decision status and form, enforces dark legible labels in inherited night chrome, normal-case typography and visible control focus; global light-surface contract applies to full desk.
+ * HISTORICAL CHANGELOG: v1.1.2-FOUNDER-DECISION-READABLE-HEADING makes the Founder interview decision heading readable against the light Headquarters canvas while preserving precise 404/contract error messages.
+ * HISTORICAL CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.1.3-FOUNDER-ACCESSIBLE-FORM-CONTRAST distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
  * HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES uses Founder-specific EOS queue and exact-case readback under current executive-governance IAM, without HR Director cross-role dependency.
  * HISTORICAL CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
  * HISTORICAL CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
@@ -143,6 +144,33 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   if(!admitted)return null;
   const candidate=selected&&state.items.find(p=>p.plan_id===selected.plan_id&&p.revision===selected.revision);
   return <><style>{`
+    .wilsyFounderInterviewDecisionDesk :is(label,legend) {
+      color:#193854 !important;
+      -webkit-text-fill-color:#193854 !important;
+      text-transform:none !important;
+      letter-spacing:normal !important;
+      font-size:13px !important;
+      font-weight:700 !important;
+      opacity:1 !important;
+      line-height:1.5 !important;
+    }
+    .wilsyFounderInterviewDecisionDesk :is(label,legend) :is(span,small,strong) {
+      color:inherit !important;
+      -webkit-text-fill-color:currentColor !important;
+    }
+    .wilsyFounderInterviewDecisionDesk :is(select,textarea,option) {
+      background:#fff !important;
+      color:#193854 !important;
+      -webkit-text-fill-color:#193854 !important;
+      font-size:14px !important;
+      letter-spacing:normal !important;
+      text-transform:none !important;
+    }
+    .wilsyFounderInterviewDecisionDesk input[type="checkbox"] {
+      accent-color:#173c70 !important;
+      width:18px;
+      height:18px;
+    }
     .wilsyFounderInterviewDecisionDesk h3 {
       color:#183451 !important;
       -webkit-text-fill-color:#183451 !important;
@@ -151,7 +179,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
       text-transform:none !important;
       letter-spacing:normal !important;
     }
-  `}</style><section aria-label="Founder interview review" className="wilsyFounderInterviewDecisionDesk" style={{background:'#fff',border:'1px solid #c9d8e9',borderLeft:'4px solid #173c70',borderRadius:10,padding:14,display:'grid',gap:10,color:'#183451'}}>
+  `}</style><section aria-label="Founder interview review" className="wilsyFounderInterviewDecisionDesk" data-wilsy-surface="light" style={{background:'#fff',border:'1px solid #c9d8e9',borderLeft:'4px solid #173c70',borderRadius:10,padding:14,display:'grid',gap:10,color:'#183451'}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
       <div>
         <h3 style={{fontSize:16,fontWeight:800,color:'#183451',WebkitTextFillColor:'#183451',margin:0}}>Founder interview-standard decisions</h3>
@@ -165,15 +193,15 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
     {state.status==='VERIFIED'&&state.items.length===0&&
       <p role="status" style={{fontSize:13,color:'#425b73'}}>No submitted plans on this authorized page. Other pages and sources are not represented as empty.</p>}
     {state.status==='VERIFIED'&&state.items.map(plan=>
-      <div key={plan.plan_id} style={{border:'1px solid #d4dfeb',borderRadius:8,padding:11,display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10,background:'#fffaf2'}}>
+      <div key={plan.plan_id} style={{border:'1px solid #d4dfeb',borderRadius:8,padding:11,display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10,background:'#f4f7fc'}}>
         <div style={{display:'grid',gap:3}}>
           <strong style={{fontSize:13,color:'#183451'}}>{plan.position_title}</strong>
-          <span style={{fontSize:12,color:'#854d0e'}}>SUBMITTED · Revision {plan.revision} · {plan.can_request_decision?'Ordinary independent review available':'Original principal conflict — Founder exception requires explicit separate authorization'}</span>
+          <span style={{fontSize:12,color:'#244869'}}>SUBMITTED · Revision {plan.revision} · {plan.can_request_decision?'Ordinary independent review available':'Original principal conflict — Founder exception requires explicit separate authorization'}</span>
         </div>
         {!plan.can_request_decision?<button style={button} type="button" onClick={()=>choose(plan)}>Review as Founder</button>
           :<span style={{fontSize:12,color:'#405975'}}>Use ordinary independent reviewer process</span>}
       </div>)}
-    {candidate&&<form onSubmit={event=>{event.preventDefault();void record();}} style={{display:'grid',gap:10,border:'1px solid #d8b77a',padding:12,borderRadius:8,background:'#fffaf2'}}>
+    {candidate&&<form onSubmit={event=>{event.preventDefault();void record();}} style={{display:'grid',gap:10,border:'1px solid #c7d7ec',padding:12,borderRadius:8,background:'#f4f7fc'}}>
       <strong style={{fontSize:14,color:'#183451'}}>Compensating decision · {candidate.position_title}</strong>
       <p style={{fontSize:12,color:'#445a70'}}>This is an exceptional, attributable governance decision about the interview scoring standard only. It cannot attest interview completion, candidate selection, offer or employment.</p>
       <label style={{fontSize:13,fontWeight:700,color:'#183451'}}>Decision
@@ -199,7 +227,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   </section></>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.1.2-FOUNDER-DECISION-READABLE-HEADING
+ * VERSION: v1.1.3-FOUNDER-ACCESSIBLE-FORM-CONTRAST
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
