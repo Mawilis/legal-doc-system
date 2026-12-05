@@ -1,13 +1,18 @@
 """TITLE: HR23 exact legacy founder employment instruction audit regression.
-VERSION: v1.0.0-EXACT-LEGACY-CREATION-CUSTODY
+VERSION: v1.0.1-LEGACY-AUDIT-SOVEREIGN-CERT
 EPITOME: Read-only validation of pre-revision-tagged immutable creation event.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_legacy_founder_instruction_audit.py
 AUTHORITY: EOS source truth, not authorization bypass.
 CERTIFICATION / UPDATE DATE: 2026-12-05
-CHANGELOG: v1.0.0-EXACT-LEGACY-CREATION-CUSTODY accepts only an authentic
+CHANGELOG: v1.0.1-LEGACY-AUDIT-SOVEREIGN-CERT retains original-event custody fixtures and adds mandatory sovereign boundary metadata.
+HISTORICAL CHANGELOG: v1.0.0-EXACT-LEGACY-CREATION-CUSTODY accepts only an authentic
 original event with missing revision, with exact fingerprint and chained amendment.
 TENANT BOUNDARY: Synthetic fixtures only.
-SECURITY: No audit writes or invented revisions.
+COLLABORATION / OWNERSHIP: Founder employment agreement router and immutable instruction-event ledger.
+COMPLIANCE: AGENTS.md; POPIA section 19; immutable source-evidence safeguards.
+SECURITY / PRIVACY POSTURE: Synthetic actor and tenant only; no audit writes or invented revisions.
+AUTHORITY BOUNDARY: Does not provide IAM, self-approval or interview permission.
+FINANCIAL AUTHORITY BOUNDARY: No financial approval, execution or settlement.
 """
 from types import SimpleNamespace
 import pytest
@@ -72,5 +77,9 @@ def test_missing_or_tampered_custody_still_fails_closed(monkeypatch,revision,fp,
 
 
 # ARTIFACT: tests/unit/test_hr23_legacy_founder_instruction_audit.py
-# VERSION: v1.0.0-EXACT-LEGACY-CREATION-CUSTODY
-# END OF WILSY OS SOURCE-TRUTH CERTIFICATION
+# VERSION: v1.0.1-LEGACY-AUDIT-SOVEREIGN-CERT
+# AUTHORITY BOUNDARY: Read-only synthetic source custody certification.
+# TENANT POSTURE: Canonical synthetic test tenant, no global tenant override.
+# FAIL-CLOSED POSTURE: Missing or forged source event is rejected.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
