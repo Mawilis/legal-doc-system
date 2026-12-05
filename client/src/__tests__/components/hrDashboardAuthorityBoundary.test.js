@@ -1,14 +1,16 @@
 /**
  * TITLE: WILSY OS HR Dashboard Authority and Read-State Regression Certificate
- * VERSION: v1.12.0-P0-PEOPLE-TASK-FIRST-TRUTH-CERT
+ * VERSION: v1.11.0-VERIFIED-PEOPLE-EMPTY-STATE-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Prevents dashboard consumers from presenting unavailable or stale HR
  *          sources as empty success and guards the exact session invalidation boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardAuthorityBoundary.test.js
  * COLLABORATION / OWNERSHIP: Client HR dashboard and hrService contract maintainers.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.11.0-VERIFIED-PEOPLE-EMPTY-STATE-CERT requires the constrained EOS-source empty-state disclosure and prevents false global all-clear claims.
+ * HISTORICAL CHANGELOG: v1.12.0-P0-PEOPLE-TASK-FIRST-TRUTH-CERT remains in prior source history.
  * CHANGELOG:
- *   v1.12.0-P0-PEOPLE-TASK-FIRST-TRUTH-CERT checks source-backed task-first Overview, one primary navigation and progressive health disclosure while retaining all EOS currentness, tenant, and admission denials.
+ *   v1.11.0-VERIFIED-PEOPLE-EMPTY-STATE-CERT checks source-backed task-first Overview, one primary navigation and progressive health disclosure while retaining all EOS currentness, tenant, and admission denials.
  *   HISTORICAL CHANGELOG: v1.11.0-HR-OFFERS-THREE-SOURCE-AUTHORITY certifies deliberate Offers three-source admission, verified candidate/requisition gating and unrelated People tab isolation.
  *   HISTORICAL v1.10.0-FOUNDER-PEOPLE-TEST-CURRENTNESS asserts current source-authorized candidate creation and separately mounted Founder decision canvas without brittle obsolete presentation copy.
  *   v1.9.0-HR06-INDEPENDENT-HIRING-SOURCE-PAIR certifies Hiring independently reads candidates and source-admitted headcount for role-first creation, while other non-Overview functions retain their own isolated source and 401/session boundaries.
@@ -278,7 +280,9 @@ describe('HR dashboard authority and read-state boundary', () => {
     expect(dashboard).toContain("{verified ? metric.total : '—'}");
     expect(dashboard).toContain('metric.state?.status === HR_READ_STATE.ACCESS_DENIED');
     expect(dashboard).toContain('metric.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE');
-    expect(dashboard).toContain('Nothing needs review in these pages');
+    expect(dashboard).toContain('No matching work was returned in the verified pages.');
+    expect(dashboard).toContain('this result does not prove they are empty.');
+    expect(dashboard).not.toContain('Nothing needs review in these pages');
     expect(dashboard).toContain('Open Headcount requests');
     expect(dashboard).toContain('Your decision queue');
     expect(dashboard).toContain('People lifecycle at a glance');
@@ -360,7 +364,7 @@ describe('HR dashboard authority and read-state boundary', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardAuthorityBoundary.test.js
- * VERSION: v1.12.0-P0-PEOPLE-TASK-FIRST-TRUTH-CERT
+ * VERSION: v1.11.0-VERIFIED-PEOPLE-EMPTY-STATE-CERT
  * AUTHORITY BOUNDARY: Regression assertions only; Python EOS owns HR authorization and truth.
  * TENANT POSTURE: Checks exact principal, tenant and session scope without fixture credentials.
  * FAIL-CLOSED POSTURE: Prevents denied, unavailable, malformed and unauthenticated reads from becoming empty success.
