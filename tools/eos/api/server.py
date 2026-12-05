@@ -7,7 +7,9 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE
+VERSION: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT
+CHANGELOG: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT registers independently IAM-gated exact-tenant Customer Success case router once under /api without CRM task authority or generated customer verification.
+HISTORICAL CHANGELOG: v1.71.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE-MOUNT preserved independent issuer trust lifecycle routing.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
@@ -17,8 +19,11 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
          authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
-CERTIFICATION / UPDATE DATE: 2026-11-27
-CHANGELOG: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE mounts the separately dual-authorized exact Founder position-headcount link service without granting candidate, employee, corporate verification or payroll state.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT mounts HR protected accredited external identity issuer key proposal, approval, revocation and audit without creating external accreditation.
+HISTORICAL CHANGELOG: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT mounts governed employee-principal binding proposal, independent checker and readback endpoints without admitting any employee.
+HISTORICAL CHANGELOG: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT mounts tenant HR agreement preparation under independent hiring permissions without granting Founder authority to customers.
+HISTORICAL CHANGELOG: v1.68.0-HR23-INDEPENDENT-EMPLOYEE-IDENTITY-RECEIPT mounts read-only verified Founder agreement document-gate preflight without issuing unverified documents or admission.\nHISTORICAL CHANGELOG: v1.66.0-HR23-INDEPENDENT-EMPLOYMENT-LEGAL-TEMPLATES mounts distinct Legal-authorized employment template proposal and maker-checker approval, without converting template approval into a signed contract.\nHISTORICAL CHANGELOG: v1.65.0-HR23-ATOMIC-FINANCE-RESERVATION-MOUNT mounts the separately Finance-authorized HR23 allocation reservation/release source with CAS and audit; no payment, signing or employee admission.\nHISTORICAL CHANGELOG: v1.64.0-HR23-FOUNDER-AGREEMENT-DOSSIER-MOUNT mounts the separately authenticated Founder agreement dossier, Finance readback and revision-audited case routes without granting signature, compensation approval, employee admission or payroll authority.
 CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-HTTP mounts the separately authorized canonical Founder private CIPC PDF custody router; no director verification or employee admission is inferred.
 CHANGELOG: v1.61.0-HR03-DURABLE-APPROVAL-GRAPH mounts separately authorized source-owned pending approval work reads and explicit reconciliation, no new decision authority or permissions.
 CHANGELOG: v1.60.0-M03-HR03-ORGANIZATION-LIFECYCLE-COMPOSITION mounts HR business activity context and department change routers before the workforce detail reader, preserving independent tenant IAM and legacy route hygiene.
@@ -182,6 +187,7 @@ from .headcount_requisition_router import router as headcount_requisition_router
 from .hiring_lifecycle_router import router as hiring_lifecycle_router
 from .candidate_evidence_upload_router import router as candidate_evidence_upload_router
 from .tenant_module_workspace_router import router as tenant_module_workspace_router
+from .customer_success_case_router import router as customer_success_case_router
 from .unified_my_work_router import router as unified_my_work_router
 from .attention_router import router as attention_router
 from .pos_workspace_router import router as pos_workspace_router, ensure_pos_workspace_indexes
@@ -221,10 +227,19 @@ from .hr_document_router import router as hr_document_router
 from .founder_corporate_evidence_router import router as founder_corporate_evidence_router
 from .founder_appointment_link_router import router as founder_appointment_link_router
 from .founder_employment_instruction_router import router as founder_employment_instruction_router
+from .founder_employment_agreement_router import router as founder_employment_agreement_router
+from .founder_agreement_reservation_router import router as founder_agreement_reservation_router
+from .founder_employment_legal_template_router import router as founder_employment_legal_template_router
+from .founder_agreement_document_preflight_router import router as founder_agreement_document_preflight_router
+from .founder_agreement_document_issuance_router import router as founder_agreement_document_issuance_router
+from .tenant_employment_agreement_router import router as tenant_employment_agreement_router
+from .founder_employment_identity_source_router import router as founder_employment_identity_source_router
 from .hr_workforce_directory_router import router as hr_workforce_directory_router
 from .hr_organization_lifecycle_router import router as hr_organization_lifecycle_router
 from .hr_organization_business_context_router import router as hr_organization_business_context_router
 from .hr_organization_assignment_router import router as hr_organization_assignment_router
+from .hr_employee_principal_binding_router import router as hr_employee_principal_binding_router
+from .hr_employee_identity_issuer_trust_router import router as hr_employee_identity_issuer_trust_router
 from .hr_approval_work_graph_router import router as hr_approval_work_graph_router
 from .company_operating_document_router import router as company_operating_document_router
 from .projects_router import router as projects_router
@@ -1287,6 +1302,7 @@ class WilsyAPIServer:
         app.include_router(hiring_lifecycle_router, prefix="/api")
         app.include_router(candidate_evidence_upload_router, prefix="/api")
         app.include_router(tenant_module_workspace_router, prefix="/api")
+        app.include_router(customer_success_case_router, prefix="/api")
         app.include_router(unified_my_work_router, prefix="/api")
         app.include_router(attention_router, prefix="/api")
         app.include_router(pos_workspace_router, prefix="/api")
@@ -1354,7 +1370,16 @@ class WilsyAPIServer:
         app.include_router(founder_corporate_evidence_router)
         app.include_router(founder_appointment_link_router)
         app.include_router(founder_employment_instruction_router)
+        app.include_router(founder_employment_agreement_router)
+        app.include_router(founder_agreement_reservation_router)
+        app.include_router(founder_employment_legal_template_router)
+        app.include_router(founder_agreement_document_preflight_router)
+        app.include_router(founder_agreement_document_issuance_router)
+        app.include_router(tenant_employment_agreement_router, prefix="/api")
+        app.include_router(founder_employment_identity_source_router)
         app.include_router(hr_organization_assignment_router)
+        app.include_router(hr_employee_principal_binding_router)
+        app.include_router(hr_employee_identity_issuer_trust_router)
         app.include_router(hr_organization_business_context_router)
         app.include_router(hr_approval_work_graph_router)
         app.include_router(hr_organization_lifecycle_router)
@@ -1378,7 +1403,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE
+# VERSION: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.

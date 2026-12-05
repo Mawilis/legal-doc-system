@@ -149,6 +149,37 @@ body.night-mode,
   color: rgba(255, 240, 183, 0.88) !important;
 }
 
+/* LIGHT OPERATING SURFACE CONTRACT (global)
+ * Light task forms embedded in an authenticated night-themed shell must never
+ * inherit champagne/gold label ink or global uppercase/letter spacing.
+ * Works across HQ, People and any module opting into the same surface contract.
+ * Theme/brand accents belong to borders and discrete badges, never form copy.
+ */
+:is([data-wilsy-resolved-mode="night"], .crmShell[data-wilsy-theme="sovereign_black"],
+    .crmShell[data-wilsy-theme="wilsy_aurora"])
+  [data-wilsy-surface="light"] :is(label, legend, small, .wac-eyebrow, [class*="label"], [class*="eyebrow"]),
+[data-wilsy-surface="light"] :is(label, legend, [class*="label"], [class*="eyebrow"]) {
+  color: #193854 !important;
+  -webkit-text-fill-color: #193854 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  opacity: 1 !important;
+  line-height: 1.5 !important;
+}
+[data-wilsy-surface="light"] :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, option) {
+  color: #193854 !important;
+  -webkit-text-fill-color: #193854 !important;
+  background-color: #ffffff !important;
+}
+[data-wilsy-surface="light"] :is(label,legend) {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+[data-wilsy-surface="light"] :is(input,textarea,select,button):focus-visible {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px !important;
+}
+
 /* Persistent active authority highlight */
 .wac-tab[data-active="true"],
 .wac-mode[data-active="true"],

@@ -1,8 +1,26 @@
-"""Real-Mongo certification for tenant module work persistence."""
+"""TITLE: WILSY OS Module Work Actor-Owned Real Mongo Certification
+VERSION: v1.2.0-P0-INDEXED-REAL-MONGO-PERSONAL-QUEUE
+AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
+EPITOME: Verify authenticated tenant/module creator scope and prohibit
+foreign-principal completion or replay without a governed assignment.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_tenant_module_work_registry_real_mongo.py
+COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
+My Work source consumer, and disposable test Mongo when configured.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.2.0-P0-INDEXED-REAL-MONGO-PERSONAL-QUEUE verifies source indexed creator ownership with 260 foreign tasks, terminal exclusions, and tenant isolation.
+HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
+cross-worker denial checks without introducing role or delegated authority.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic tenants/principals only; no real staff data.
+TENANT BOUNDARY: Exact tenant and original creator must match.
+AUTHORITY BOUNDARY: Source IAM plus original creator, not manager reassignment.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution.
+"""
 from __future__ import annotations
 
 import os
 import uuid
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -58,12 +76,12 @@ def test_real_mongo_create_replay_tenant_isolation_and_completion(registry):
             store.get(tenant_id="OTHER-TENANT", work_item_id=item.work_item_id, session=session)
         completed = session.with_transaction(lambda active: store.complete(
             tenant_id=TENANT, work_item_id=item.work_item_id,
-            completion_note="Follow-up completed", now=NOW, session=active,
+            principal_id="principal-owner", completion_note="Follow-up completed", now=NOW, session=active,
         ))
         assert completed.status is ModuleWorkStatus.COMPLETED
         replayed_completion = session.with_transaction(lambda active: store.complete(
             tenant_id=TENANT, work_item_id=item.work_item_id,
-            completion_note="Follow-up completed", now=NOW + timedelta(minutes=1),
+            principal_id="principal-owner", completion_note="Follow-up completed", now=NOW + timedelta(minutes=1),
             session=active,
         ))
         assert replayed_completion == completed
@@ -88,6 +106,52 @@ def test_real_mongo_queue_orders_overdue_and_today_and_is_tenant_scoped(registry
     assert queue[1]["is_due_today"] is True
 
 
+def test_real_mongo_personal_queue_survives_260_foreign_worker_items(registry):
+    client, collection, store = registry
+    owner = make_item(title="My required customer response", due_at=NOW + timedelta(hours=2))
+    foreign = [
+        replace(make_item(title=f"Foreign task {index}", due_at=NOW),
+                created_by_principal_id="principal-other")
+        for index in range(260)
+    ]
+    completed = replace(
+        make_item(title="Historical completed task"),
+        status=ModuleWorkStatus.COMPLETED, completed_at=NOW,
+    )
+    with client.start_session() as session:
+        def seed(active):
+            collection.insert_many(
+                [*({**item.to_dict(), "idempotency_key": f"foreign-{i}"}
+                   for i, item in enumerate(foreign)),
+                 {**completed.to_dict(), "idempotency_key": "completed-task"},
+                 {**owner.to_dict(), "idempotency_key": "my-task"}],
+                session=active,
+            )
+        session.with_transaction(seed)
+        personal = session.with_transaction(
+            lambda active: store.daily_queue_for_principal(
+                tenant_id=TENANT, principal_id="principal-owner",
+                now=NOW, session=active, limit=250,
+            )
+        )
+        other = session.with_transaction(
+            lambda active: store.daily_queue_for_principal(
+                tenant_id=TENANT, principal_id="principal-other",
+                now=NOW, session=active, limit=250,
+            )
+        )
+        alien = session.with_transaction(
+            lambda active: store.daily_queue_for_principal(
+                tenant_id="FOREIGN-TENANT", principal_id="principal-owner",
+                now=NOW, session=active,
+            )
+        )
+    assert [row["work_item_id"] for row in personal] == [owner.work_item_id]
+    assert len(other) == 250
+    assert alien == ()
+    assert all(row["created_by_principal_id"] == "principal-other" for row in other)
+
+
 def test_real_mongo_divergent_replay_and_terminal_completion_fail_closed(registry):
     client, collection, store = registry
     item = make_item()
@@ -101,10 +165,19 @@ def test_real_mongo_divergent_replay_and_terminal_completion_fail_closed(registr
             ))
         session.with_transaction(lambda active: store.complete(
             tenant_id=TENANT, work_item_id=item.work_item_id,
-            completion_note="Done", now=NOW, session=active,
+            principal_id="principal-owner", completion_note="Done", now=NOW, session=active,
         ))
         with pytest.raises(ModuleWorkRegistryConflict):
             session.with_transaction(lambda active: store.complete(
                 tenant_id=TENANT, work_item_id=item.work_item_id,
+                principal_id="principal-owner",
                 completion_note="Contradictory completion", now=NOW, session=active,
             ))
+
+# ARTIFACT: tests/integration/test_tenant_module_work_registry_real_mongo.py
+# VERSION: v1.2.0-P0-INDEXED-REAL-MONGO-PERSONAL-QUEUE
+# AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
+# TENANT POSTURE: Same tenant is insufficient without original creator scope.
+# FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

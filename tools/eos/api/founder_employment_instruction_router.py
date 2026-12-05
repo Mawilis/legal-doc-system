@@ -1,13 +1,15 @@
 """TITLE: WILSY OS — Founder Senior Architect Employment Instruction
-VERSION: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE
+VERSION: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH
 AUTHORITY: Existing exact Owner Organization + Headcount EOS decisions.
 EPITOME: Persist a source-bound instruction to prepare an employment agreement,
 without claiming contract execution, employee admission, or additional IAM.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/founder_employment_instruction_router.py
 COLLABORATION / OWNERSHIP: Founder appointment links, future independent
 employment agreement acceptance and HR employee-admission authorities.
-CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH labels staffing-origin preparation without implying interview approval, selection or executed contract; preserves source authority.
+HISTORICAL CHANGELOG: v1.5.1-LEGACY-CREATION-AUDIT-READBACK verifies historical creation-event custody and revision chains.
+HISTORICAL CHANGELOG: v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE projects exact-principal unfinished FEI agreement execution work to the separately authorized My Work aggregator with source revision, immutable instruction evidence and no inferred completion.\nHISTORICAL CHANGELOG: v1.4.0-AGREEMENT-READINESS-RECONCILIATION adds exact-instruction agreement readiness with immutable audit verification and explicit unverified legal/compensation/signature boundaries; never grants execution or employment.\nHISTORICAL CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
 instruction and audit, exact-source checks, idempotency and safe readback.
 COMPLIANCE: AGENTS.md, POPIA section 19, GDPR article 32.
 SECURITY / PRIVACY POSTURE: No names, identity numbers, compensation,
@@ -36,7 +38,7 @@ from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE"
+VERSION = "v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH"
 TENANT = link_source.TENANT
 INSTRUCTIONS = "founder_senior_architect_employment_instructions"
 EVENTS = "founder_senior_architect_employment_instruction_events"
@@ -454,6 +456,180 @@ def cancel_instruction(
             "employee_admitted": False}
 
 
+def _project_my_work(*, tenant_id: str, principal_id: str) -> dict[str, object]:
+    """Project authenticated Founder agreement tasks from original EOS source.
+
+    Caller independently admits Owner Organization and Headcount read/decide
+    privileges before calling this helper. The source revalidates the active
+    designated Founder and exact tenant/principal inside its own snapshot. The
+    projection is non-mutating and never asserts legal execution or admission.
+    """
+    if tenant_id != TENANT or not isinstance(principal_id, str) or not principal_id:
+        raise HTTPException(403, "FOUNDER_EMPLOYMENT_SOURCE_SCOPE_INVALID")
+    client, positions, requisitions, links, instructions, events = _sources()
+
+    def read(session):
+        _require_canonical_founder_designation(principal_id=principal_id, session=session)
+        rows = list(instructions.find(
+            {"tenant_id": TENANT, "principal_id": principal_id},
+            {"_id": 0}, session=session,
+        ).sort([("created_at", -1), ("instruction_id", 1)]).limit(51))
+        if len(rows) > 50:
+            raise HTTPException(503, "FOUNDER_EMPLOYMENT_INSTRUCTION_PAGE_LIMIT")
+        tasks = []
+        for row in rows:
+            if row.get("status", "PREPARED_AGREEMENT_REQUIRED") != "PREPARED_AGREEMENT_REQUIRED":
+                continue
+            revision = row.get("revision", 1)
+            if type(revision) is not int or revision < 1:
+                raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_REVISION_INVALID")
+            created = events.find_one({
+                "tenant_id": TENANT, "instruction_id": row["instruction_id"],
+                "actor_principal_id": principal_id,
+                "link_id": row["link_id"], "execution_id": row.get("execution_id"),
+                "command_fingerprint": row["command_fingerprint"],
+                "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+            }, session=session)
+            if (created is None or type(created.get("revision", 1)) is not int
+                    or created.get("revision", 1) != 1):
+                raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+            for number in range(2, revision + 1):
+                event = events.find_one({
+                    "tenant_id": TENANT, "instruction_id": row["instruction_id"],
+                    "revision": number, "previous_revision": number - 1,
+                    "actor_principal_id": principal_id,
+                    "execution_id": row.get("execution_id"),
+                    "link_id": row["link_id"],
+                }, session=session)
+                if event is None or (number == revision and
+                                     event.get("event_type") != row.get("last_event_type")):
+                    raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+            try:
+                _current_link(actor=principal_id, link_id=row["link_id"],
+                              positions=positions, requisitions=requisitions,
+                              links=links, session=session)
+                title = "Review Senior Architect employment preparation"
+                description = ("Founder staffing instruction only. Interview approval, "
+                               "candidate selection, executed agreement and employee "
+                               "admission are not verified by this task.")
+            except HTTPException as exc:
+                if exc.status_code not in (404, 409):
+                    raise
+                title = "Review Senior Architect staffing before agreement"
+                description = "Source changed; reverify approved position and headcount before agreement execution"
+            tasks.append({
+                "tenant_id": TENANT,
+                "work_item_id": "FOUNDER_AGREEMENT:" + row["instruction_id"] + ":EXECUTE",
+                "title": title,
+                "description": description,
+                "kind": "HR_FOUNDER_AGREEMENT_EXECUTION",
+                "status": "PENDING_ACTION",
+                "priority": "HIGH",
+                "revision": revision,
+                "owner_principal_id": principal_id,
+                "updated_at": row.get("updated_at", row["created_at"]).isoformat(),
+                "audience_evidence": {
+                    "tenant_id": TENANT, "source": "HR",
+                    "record_id": "FOUNDER_AGREEMENT:" + row["instruction_id"] + ":EXECUTE",
+                    "source_revision": revision, "audience": "OPERATING",
+                    "evidence_ref": row["execution_id"] + ":revision:" + str(revision),
+                    "source_verified": True, "critical_gate": False,
+                    "critical_gate_evidence_ref": None,
+                },
+            })
+        return {"tenant_id": TENANT, "items": tasks}
+
+    return _run(client, read)
+
+
+@router.get("/{instruction_id}/agreement-readiness")
+def read_agreement_readiness(
+    instruction_id: str,
+    organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
+    headcount: TenantAuthorizationContext = Depends(link_source._HC_READ),
+):
+    """Read one exact Founder case, current staffing link and immutable audit.
+
+    This is an authorized read-only prerequisite projection. Neither a pending
+    signed document nor an absent compensation-policy integration is treated as
+    proof that an agreement, authorization or acceptance exists. No new
+    entitlement, compensation disclosure, admission or mutation occurs.
+    """
+    if not __import__("re").fullmatch(r"FEI-[A-F0-9]{32}", instruction_id):
+        raise HTTPException(422, "FOUNDER_EMPLOYMENT_INSTRUCTION_ID_INVALID")
+    actor = link_source._scope(organization, headcount)
+    client, positions, requisitions, links, instructions, events = _sources()
+
+    def inspect(session):
+        _require_canonical_founder_designation(principal_id=actor, session=session)
+        row = instructions.find_one({
+            "tenant_id": TENANT, "principal_id": actor,
+            "instruction_id": instruction_id,
+        }, session=session)
+        if row is None:
+            raise HTTPException(404, "FOUNDER_EMPLOYMENT_INSTRUCTION_NOT_FOUND")
+        creation = events.find_one({
+            "tenant_id": TENANT, "instruction_id": instruction_id,
+            "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+            "actor_principal_id": actor, "link_id": row["link_id"],
+            "command_fingerprint": row["command_fingerprint"],
+            "execution_id": row.get("execution_id"),
+        }, session=session)
+        if (creation is None or type(creation.get("revision", 1)) is not int
+                or creation.get("revision", 1) != 1):
+            raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+        revision = row.get("revision", 1)
+        if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+            raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_REVISION_INVALID")
+        for number in range(2, revision + 1):
+            step = events.find_one({
+                "tenant_id": TENANT, "instruction_id": instruction_id,
+                "actor_principal_id": actor, "link_id": row["link_id"],
+                "execution_id": row.get("execution_id"),
+                "revision": number, "previous_revision": number - 1,
+            }, session=session)
+            if step is None or (number == revision and
+                                step.get("event_type") != row.get("last_event_type")):
+                raise HTTPException(409, "FOUNDER_EMPLOYMENT_INSTRUCTION_AUDIT_UNVERIFIED")
+        state = row.get("status", "PREPARED_AGREEMENT_REQUIRED")
+        if state != "CANCELLED":
+            try:
+                _current_link(actor=actor, link_id=row["link_id"], positions=positions,
+                              requisitions=requisitions, links=links, session=session)
+            except HTTPException as error:
+                if error.status_code not in (404, 409):
+                    raise
+                state = "SOURCE_CHANGED"
+        return row, state
+
+    row, state = _run(client, inspect)
+    staffing_current = state == "PREPARED_AGREEMENT_REQUIRED"
+    return {
+        "schema": "WILSY-FOUNDER-AGREEMENT-READINESS/V1",
+        "tenant_id": TENANT,
+        "instruction_id": row["instruction_id"],
+        "instruction_revision": row.get("revision", 1),
+        "link_id": row["link_id"],
+        "record": _public(row, state),
+        "audit_verified": True,
+        "checks": {
+            "instruction_audit": "VERIFIED",
+            "approved_staffing": "VERIFIED" if staffing_current else "BLOCKED",
+            "compensation_policy": "NOT_VERIFIED_BY_THIS_SERVICE",
+            "employment_legal_template": "NOT_VERIFIED_BY_THIS_SERVICE",
+            "employer_signing_custody": "NOT_VERIFIED_BY_THIS_SERVICE",
+            "employee_identity_acceptance": "NOT_VERIFIED_BY_THIS_SERVICE",
+        },
+        "next_action": "RECONCILE_GOVERNED_TERMS_AND_LEGAL_EXECUTION"
+                       if staffing_current else "RESOLVE_INSTRUCTION_OR_STAFFING",
+        "agreement_executed": False,
+        "identity_acceptance_verified": False,
+        "employee_admitted": False,
+        "identity_granted": False,
+        "agreement_execution_admitted": False,
+    }
+
+
 @router.get("")
 def list_instructions(
     organization: TenantAuthorizationContext = Depends(link_source._ORG_READ),
@@ -492,7 +668,7 @@ def list_instructions(
 
 
 # ARTIFACT: tools/eos/api/founder_employment_instruction_router.py
-# VERSION: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE
+# VERSION: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH
 # AUTHORITY BOUNDARY: Dual exact Owner authorizations; no employee authority.
 # TENANT POSTURE: Canonical Founder employer only.
 # FAIL-CLOSED POSTURE: Source revision drift, replay conflicts deny.

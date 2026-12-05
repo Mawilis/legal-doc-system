@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 structured assessment plan registry regression.
-VERSION: v1.0.0-HR19-PLAN-MAKER-CHECKER-REGRESSION
+VERSION: v1.1.0-FOUNDER-COMPENSATING-EVIDENCE-REGRESSION
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Certify role-specific anchor, weights, independence, revision and replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_assessment_plan_registry.py
 COLLABORATION / OWNERSHIP: Canonical plan registry and authenticated plan router.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-PLAN-MAKER-CHECKER-REGRESSION — Synthetic draft,
+CHANGELOG: v1.1.0-FOUNDER-COMPENSATING-EVIDENCE-REGRESSION — Synthetic draft,
     submit, independent approval and source-readback integrity tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; South African employment fairness.
 SECURITY / PRIVACY POSTURE: No candidate PII; all questions synthetic.
@@ -194,8 +194,77 @@ def test_approved_rubric_tampering_is_detected():
         registry.get(tenant_id="tenant-A",plan_id=row["plan_id"],session=tx)
 
 
+def test_explicit_founder_compensating_review_is_audited_and_revision_checked():
+    """Registry records exception evidence only for an explicit signed-off decision.
+
+    Separate API IAM, canonical Owner and durable Founder designation must admit
+    the exceptional flag. Ordinary registry commands still reject self-approval.
+    """
+    from tools.eos.saas.hr.interview_assessment_plan_registry import (
+        FOUNDER_INTERVIEW_DECISION_BASIS,
+    )
+    registry,records,events,tx=source()
+    draft=create(registry,tx)
+    submitted=change(registry,tx,draft,"SUBMIT","hr-manager-A","submit-A")
+    with pytest.raises(InterviewPlanConflict,match="INDEPENDENT_CHECKER"):
+        change(registry,tx,submitted,"APPROVE","hr-manager-A","unacknowledged")
+    approved=registry.transition(
+        tenant_id="tenant-A",plan_id=submitted["plan_id"],
+        expected_revision=submitted["revision"],action="APPROVE",
+        actor_principal_id="hr-manager-A",
+        reason_code="Documented exceptional governance review of role criteria.",
+        idempotency_key="founder-exception-A",session=tx,
+        founder_compensating_review=True,
+    )
+    assert approved["status"]=="APPROVED"
+    assert approved["decision_basis"]==FOUNDER_INTERVIEW_DECISION_BASIS
+    assert approved["rubric_fingerprint"]==draft["rubric_fingerprint"]
+    assert events.rows[-1]["receipt"]["decision_basis"]==FOUNDER_INTERVIEW_DECISION_BASIS
+    assert registry.get(tenant_id="tenant-A",plan_id=draft["plan_id"],session=tx)==approved
+    assert registry.transition(
+        tenant_id="tenant-A",plan_id=submitted["plan_id"],
+        expected_revision=submitted["revision"],action="APPROVE",
+        actor_principal_id="hr-manager-A",
+        reason_code="Documented exceptional governance review of role criteria.",
+        idempotency_key="founder-exception-A",session=tx,
+        founder_compensating_review=True,
+    )==approved
+    with pytest.raises(InterviewPlanConflict,match="DIVERGENT_REPLAY"):
+        registry.transition(
+            tenant_id="tenant-A",plan_id=submitted["plan_id"],
+            expected_revision=submitted["revision"],action="APPROVE",
+            actor_principal_id="hr-manager-A",
+            reason_code="Documented exceptional governance review of role criteria.",
+            idempotency_key="founder-exception-A",session=tx,
+        )
+
+
+def test_founder_exception_rejects_short_reason_and_independent_actor():
+    """Compensating basis cannot be attached to a normal independent decision."""
+    registry,records,events,tx=source()
+    draft=create(registry,tx)
+    submitted=change(registry,tx,draft,"SUBMIT","hr-manager-A","submit-A")
+    with pytest.raises(InterviewPlanError,match="FOUNDER_REASON_REQUIRED"):
+        registry.transition(
+            tenant_id="tenant-A",plan_id=submitted["plan_id"],
+            expected_revision=submitted["revision"],action="APPROVE",
+            actor_principal_id="hr-manager-A",reason_code="brief",
+            idempotency_key="bad-founder-reason",session=tx,
+            founder_compensating_review=True,
+        )
+    with pytest.raises(InterviewPlanConflict,match="EXCEPTION_NOT_APPLICABLE"):
+        registry.transition(
+            tenant_id="tenant-A",plan_id=submitted["plan_id"],
+            expected_revision=submitted["revision"],action="APPROVE",
+            actor_principal_id="different-director",reason_code="Independent review must not claim Founder exception.",
+            idempotency_key="bad-founder-basis",session=tx,
+            founder_compensating_review=True,
+        )
+    assert len(events.rows)==2
+
+
 # ARTIFACT: tests/unit/test_hr19_interview_assessment_plan_registry.py
-# VERSION: v1.0.0-HR19-PLAN-MAKER-CHECKER-REGRESSION
+# VERSION: v1.1.0-FOUNDER-COMPENSATING-EVIDENCE-REGRESSION
 # AUTHORITY BOUNDARY: Distinct source checker; API independently verifies IAM.
 # TENANT POSTURE: Tenant-first immutable policy and replay.
 # FAIL-CLOSED POSTURE: Unapproved, incomplete or tampered policy denied.

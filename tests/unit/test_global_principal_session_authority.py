@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Global Principal Session Authority Certification.
-VERSION: v1.4.0-REVALIDATION-TRACE-HANDOFF-TESTS
+VERSION: v1.5.0-REVALIDATION-DETERMINISTIC-CLOCK-TESTS
 AUTHORITY: Adversarial unit verification of global-principal session and refresh authority.
 EPITOME: Verifies exact tenant-aware workspace revalidation, revision-bound session
          currentness, refresh rotation and fail-closed revocation semantics.
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH:
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-15.
 CHANGELOG:
-    2026-11-15 v1.4.0-REVALIDATION-TRACE-HANDOFF-TESTS exercises actual
+    2026-12-03 v1.5.0-REVALIDATION-DETERMINISTIC-CLOCK-TESTS supplies a fixed in-validity-window evaluation instant for historical concurrency and telemetry fixtures; expiry and revocation tests remain unchanged.
+    2026-11-15 v1.5.0-REVALIDATION-DETERMINISTIC-CLOCK-TESTS exercises actual
     concurrent worker trace handoff, strict trace rejection, telemetry fault
     isolation, and unchanged currentness and revocation outcomes.
     2026-11-15 v1.3.0-REVALIDATION-READ-TIMING-TESTS certifies opt-in,
@@ -265,6 +266,7 @@ def test_sessionless_currentness_overlaps_independent_revalidation_reads(
         principal_id="principal-A",
         tenant_id="tenant-A",
         session_reference=receipt.session_reference,
+        now=datetime(2026, 11, 3, 0, 5, tzinfo=timezone.utc),
     )
     assert sorted(observed) == [
         "capacity",
@@ -332,6 +334,7 @@ def test_revalidation_timing_is_opt_in_trace_bound_and_fault_isolated(
         principal_id="principal-A",
         tenant_id="tenant-A",
         session_reference=receipt.session_reference,
+        now=datetime(2026, 11, 3, 0, 5, tzinfo=timezone.utc),
     )
     assert {value["stage"] for value in observations} == {
         "GLOBAL_SESSION_REVALIDATE_PRINCIPAL",
@@ -356,6 +359,7 @@ def test_revalidation_timing_is_opt_in_trace_bound_and_fault_isolated(
         principal_id="principal-A",
         tenant_id="tenant-A",
         session_reference=receipt.session_reference,
+        now=datetime(2026, 11, 3, 0, 5, tzinfo=timezone.utc),
     )
     assert len(observations) == count_when_enabled
 
@@ -366,6 +370,7 @@ def test_revalidation_timing_is_opt_in_trace_bound_and_fault_isolated(
         principal_id="principal-A",
         tenant_id="tenant-A",
         session_reference=receipt.session_reference,
+        now=datetime(2026, 11, 3, 0, 5, tzinfo=timezone.utc),
     )
     assert len(observations) == invalid_trace_event_count
     authentication_module._TIMING_CORRELATION.reset(correlation_token)
@@ -376,6 +381,7 @@ def test_revalidation_timing_is_opt_in_trace_bound_and_fault_isolated(
         principal_id="principal-A",
         tenant_id="tenant-A",
         session_reference=receipt.session_reference,
+        now=datetime(2026, 11, 3, 0, 5, tzinfo=timezone.utc),
     )
     assert len(observations) == absent_trace_event_count
     authentication_module._TIMING_CORRELATION.reset(correlation_token)
@@ -385,6 +391,7 @@ def test_revalidation_timing_is_opt_in_trace_bound_and_fault_isolated(
         principal_id="principal-A",
         tenant_id="tenant-A",
         session_reference=receipt.session_reference,
+        now=datetime(2026, 11, 3, 0, 5, tzinfo=timezone.utc),
     )
     assert observations[-1]["stage"] == "GLOBAL_SESSION_REVALIDATE"
     assert observations[-1]["outcome"] == "REJECTED"
@@ -399,6 +406,7 @@ def test_revalidation_timing_is_opt_in_trace_bound_and_fault_isolated(
         principal_id="principal-A",
         tenant_id="tenant-A",
         session_reference=receipt.session_reference,
+        now=datetime(2026, 11, 3, 0, 5, tzinfo=timezone.utc),
     )
 
 
@@ -441,7 +449,7 @@ def test_cross_tenant_session_lookup_and_revocation_are_isolated(monkeypatch):
                                           session_reference=receipt.session_reference)
 
 # ARTIFACT: test_global_principal_session_authority.py
-# VERSION: v1.4.0-REVALIDATION-TRACE-HANDOFF-TESTS
+# VERSION: v1.5.0-REVALIDATION-DETERMINISTIC-CLOCK-TESTS
 # AUTHORITY BOUNDARY: adversarial unit certification of global session lifecycle only
 # TENANT POSTURE: exact principal and tenant scope remain isolated
 # FAIL-CLOSED POSTURE: stale or divergent workspace, revision and session authority rejects

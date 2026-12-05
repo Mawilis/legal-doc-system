@@ -1,0 +1,123 @@
+# TITLE: WILSY OS Headquarters EOS Source Wiring Certification
+# VERSION: v1.2.1-P0-HQ-BABEL-JSX-PARSER
+# AUTHORITY: Exact-head client compile and static route-contract certification.
+# EPITOME: Enforce source-owned Sales, POS, Intelligence HQ navigation with no unauthorized CRM fallback.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-headquarters-source-wiring-certification.yml
+# COLLABORATION / OWNERSHIP: Headquarters, EOS CRM Sales, POS, Intelligence and My Work.
+# CERTIFICATION / UPDATE DATE: 2026-12-04
+# CHANGELOG: v1.2.1-P0-HQ-BABEL-JSX-PARSER uses the actually installed client Babel JSX compiler rather than a nonexistent esbuild path, without skipping parse checks.
+# HISTORICAL CHANGELOG: v1.2.0-P0-HQ-NESTED-CHROME-CERT adds embedded source-module JSX parse and 9-case navigation/chrome integrity gate.
+# HISTORICAL CHANGELOG: v1.1.0-P0-HQ-CRM-PERSONAL-SOURCE-CERT includes the CRM-owned My Work source filter and source editor compilation without alternate task ownership.
+# HISTORICAL CHANGELOG: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD proves parse, guarded routes, existing sources and no fabricated KPI display.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+# SECURITY / PRIVACY POSTURE: No tenant keys or production data in CI.
+# TENANT BOUNDARY: Browser acceptance and IAM remain independent gates.
+# AUTHORITY BOUNDARY: No test creates source commands or grants permission.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+
+name: WILSY Headquarters Source Wiring Certification
+
+on:
+  pull_request:
+    paths:
+      - 'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx'
+      - 'client/src/components/workspaces/MyWorkWorkspace.jsx'
+      - 'client/src/components/os/TenantModuleWorkspace.jsx'
+      - 'client/src/components/sales/SalesDashboard.jsx'
+      - 'client/src/components/pos/POSWorkspace.jsx'
+      - 'client/src/components/intelligence/IntelligenceDashboard.jsx'
+      - 'client/src/__tests__/components/HeadquartersSourceWiring.test.js'
+      - '.github/workflows/wilsy-headquarters-source-wiring-certification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: headquarters-source-wiring-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  headquarters-source-wiring:
+    name: Exact-head governed Headquarters source wiring
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout reviewed head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install native canvas prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libpixman-1-dev libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
+      - name: Install pinned client dependencies
+        run: npm ci --prefix client --no-audit --no-fund
+      - name: Parse exact Headquarters JSX
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { createRequire } = require('node:module');
+          const clientRequire = createRequire(path.resolve('client/package.json'));
+          const babel = clientRequire('@babel/core');
+          const jsxPreset = clientRequire.resolve('@babel/preset-react');
+          for (const filename of [
+            'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx',
+            'client/src/components/workspaces/MyWorkWorkspace.jsx',
+            'client/src/components/os/TenantModuleWorkspace.jsx',
+          ]) {
+            const source = fs.readFileSync(filename, 'utf8');
+            const transformed = babel.transformSync(source, {
+              filename, babelrc: false, configFile: false,
+              presets: [[jsxPreset, { runtime: 'automatic' }]],
+            });
+            if (!transformed || !transformed.code) {
+              throw new Error('HEADQUARTERS_JSX_TRANSFORM_MISSING: ' + filename);
+            }
+          }
+          console.log('HEADQUARTERS_JSX_PARSE=PASSED');
+          NODE
+      - name: Run Headquarters source route contract
+        run: |
+          cd client
+          mkdir -p ../test-results
+          npx vitest run --config vitest.config.js \
+            src/__tests__/components/HeadquartersSourceWiring.test.js \
+            --reporter=junit --outputFile=../test-results/headquarters-source-wiring.xml
+      - name: Deny failed skipped or absent cases
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('test-results/headquarters-source-wiring.xml').getroot()
+          suites = list(root.iter('testsuite'))
+          count = sum(int(x.get('tests', 0)) for x in suites)
+          skipped = sum(int(x.get('skipped', 0)) for x in suites)
+          failed = sum(int(x.get('failures', 0)) + int(x.get('errors', 0)) for x in suites)
+          if count < 9 or skipped or failed:
+              raise SystemExit(f'HEADQUARTERS_SOURCE_WIRING_NOT_CERTIFIED count={count} skipped={skipped} failed={failed}')
+          print(f'HEADQUARTERS_SOURCE_WIRING_CERT=PASSED count={count} skipped=0')
+          PY
+      - name: Upload synthetic test certificate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: headquarters-source-wiring-certificate
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+# ARTIFACT: .github/workflows/wilsy-headquarters-source-wiring-certification.yml
+# VERSION: v1.2.1-P0-HQ-BABEL-JSX-PARSER
+# AUTHORITY BOUNDARY: Client compilation and route integrity only, not tenant-source admission.
+# TENANT POSTURE: No production principal.
+# FAIL-CLOSED POSTURE: Exact reviewed head, JSX parse and nine non-skipped cases required.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

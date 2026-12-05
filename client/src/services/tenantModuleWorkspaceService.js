@@ -1,3 +1,20 @@
+/**
+ * TITLE: WILSY OS Source-Owned Tenant Module Work Client
+ * VERSION: v1.2.0-P0-CANONICAL-MODULE-OWNER-CONTRACT
+ * AUTHORITY: EOS tenant module endpoints exclusively.
+ * EPITOME: Fail-closed source owner readback and manager-assigned workforce execution.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.js
+ * COLLABORATION / OWNERSHIP: TenantModuleWorkspace and module EOS router.
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.2.0-P0-CANONICAL-MODULE-OWNER-CONTRACT rejects missing or corrupt owner and assignment-revision readback, and requires nonempty receipt tenant.
+ * HISTORICAL CHANGELOG: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT requires independently persisted completion audit before returning a successful completion receipt.
+ * HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS adds authenticated module recipient picker and revision-bound command receipt validation.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No generated employee identities or authority grants.
+ * TENANT BOUNDARY: Every worker list is bound to the authenticated active tenant.
+ * AUTHORITY BOUNDARY: Backend IAM and workforce relationship remain sole admission.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
 import api from './api.js';
 
 const MODULES = Object.freeze({
@@ -34,6 +51,17 @@ export async function readTenantModuleWorkspace(moduleId, expectedTenantId = '')
     item.tenant_id === value.tenant_id &&
     typeof item.work_item_id === 'string' &&
     typeof item.title === 'string' &&
+    typeof item.created_by_principal_id === 'string' &&
+    item.created_by_principal_id.trim().length > 0 &&
+    Object.prototype.hasOwnProperty.call(item, 'owner_principal_id') &&
+    (item.owner_principal_id === null || (
+      typeof item.owner_principal_id === 'string' &&
+      item.owner_principal_id.trim().length > 0
+    )) &&
+    Number.isSafeInteger(item.assignment_revision) &&
+    item.assignment_revision >= 0 &&
+    (item.assignment_revision !== 0
+      || item.owner_principal_id === item.created_by_principal_id) &&
     ['TASK', 'REMINDER', 'FOLLOW_UP'].includes(item.kind) &&
     ['OPEN', 'IN_PROGRESS', 'BLOCKED'].includes(item.status) &&
     ['CRITICAL', 'HIGH', 'NORMAL', 'LOW'].includes(item.priority) &&
@@ -87,12 +115,106 @@ export async function createTenantModuleWorkItem(moduleId, input, idempotencyKey
   return response?.data;
 }
 
+export async function readTenantModuleEligibleRecipients(
+  moduleId, expectedTenantId, after = null,
+) {
+  const descriptor = moduleDescriptor(moduleId);
+  if (!expectedTenantId || typeof expectedTenantId !== 'string') {
+    throw new Error('MODULE_RECIPIENT_TENANT_REQUIRED');
+  }
+  const query = after ? `?after=${encodeURIComponent(after)}` : '';
+  const { data } = await api.get(
+    `/tenant-modules/${descriptor.path}/workspace/eligible-recipients${query}`,
+    { timeout: 12000, forceNetworkRetry: true },
+  );
+  if (
+    data?.schema !== 'WILSY-MODULE-ELIGIBLE-RECIPIENTS/V1'
+    || data.tenant_id !== expectedTenantId
+    || data.module !== descriptor.path
+    || !Array.isArray(data.items)
+    || data.items.some(row => !row || row.admission !== 'CURRENT'
+      || typeof row.principal_id !== 'string' || !row.principal_id.trim())
+    || (data.next_cursor !== null && typeof data.next_cursor !== 'string')
+  ) {
+    throw new Error('MODULE_RECIPIENT_SOURCE_INVALID');
+  }
+  return data;
+}
+
+export async function transitionTenantModuleWorkAssignment(
+  moduleId, workItemId, action, command, idempotencyKey,
+) {
+  const descriptor = moduleDescriptor(moduleId);
+  if (!['assign', 'reassign', 'revoke'].includes(action)
+    || typeof idempotencyKey !== 'string' || !idempotencyKey
+    || !Number.isSafeInteger(command?.expected_revision)
+    || command.expected_revision < 0
+    || typeof command?.reason !== 'string' || command.reason.trim().length < 3) {
+    throw new Error('MODULE_ASSIGNMENT_COMMAND_INVALID');
+  }
+  const { data } = await api.post(
+    `/tenant-modules/${descriptor.path}/workspace/work-items/${encodeURIComponent(workItemId)}/${action}`,
+    command,
+    { timeout: 12000, headers: { 'Idempotency-Key': idempotencyKey } },
+  );
+  if (typeof data?.tenant_id !== 'string' || !data.tenant_id.trim()) {
+    throw new Error('MODULE_ASSIGNMENT_RECEIPT_SCOPE_INVALID');
+  }
+  if (data?.work_item_id !== workItemId || data?.module !== descriptor.path
+    || data?.revision !== command.expected_revision + 1
+    || data?.assignee_principal_id !== command.recipient_principal_id
+    || data?.status !== (action === 'revoke' ? 'REVOKED' : 'ACTIVE')) {
+    throw new Error('MODULE_ASSIGNMENT_RECEIPT_INVALID');
+  }
+  return data;
+}
+
 export async function completeTenantModuleWorkItem(moduleId, workItemId, completionNote) {
   const descriptor = moduleDescriptor(moduleId);
+  const route = `/tenant-modules/${descriptor.path}/workspace/work-items/${encodeURIComponent(workItemId)}`;
   const response = await api.post(
-    `/tenant-modules/${descriptor.path}/workspace/work-items/${encodeURIComponent(workItemId)}/complete`,
+    route + '/complete',
     { completion_note: completionNote },
     { timeout: 12000 },
   );
-  return response?.data;
+  const receipt = response?.data;
+  if (receipt?.work_item_id !== workItemId || receipt?.status !== 'COMPLETED') {
+    throw new Error('MODULE_COMPLETION_RECEIPT_INVALID');
+  }
+  const { data: evidence } = await api.get(
+    route + '/completion-evidence',
+    { timeout: 12000, forceNetworkRetry: true },
+  );
+  if (evidence?.schema !== 'WILSY-MODULE-COMPLETION-READBACK/V1'
+    || evidence?.verified !== true || evidence?.module !== descriptor.path
+    || evidence?.work_item_id !== workItemId
+    || evidence?.tenant_id !== receipt.tenant_id
+    || evidence?.owner_principal_id !== evidence?.event?.actor_principal_id
+    || evidence?.event?.owner_principal_id !== evidence?.owner_principal_id
+    || evidence?.event?.work_item_id !== workItemId
+    || evidence?.event?.tenant_id !== receipt.tenant_id
+    || evidence?.event?.module !== descriptor.path
+    || evidence?.event?.operation !== 'COMPLETE'
+    || !Number.isSafeInteger(evidence?.assignment_revision)
+    || evidence?.event?.assignment_revision !== evidence?.assignment_revision
+    || !/^[a-f0-9]{128}$/.test(String(evidence?.event?.fingerprint || ''))
+    || evidence?.event?.completion_note !== completionNote
+    || evidence?.task?.status !== 'COMPLETED'
+    || evidence?.task?.work_item_id !== workItemId
+    || evidence?.task?.tenant_id !== receipt.tenant_id
+    || evidence?.task?.completed_at !== receipt.completed_at
+    || evidence?.event?.completed_at !== receipt.completed_at
+    || evidence?.task?.completion_note !== completionNote
+    || evidence?.task?.updated_at !== evidence?.event?.after_updated_at) {
+    throw new Error('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+  }
+  return { ...receipt, evidence_verified: true };
 }
+
+// ARTIFACT: client/src/services/tenantModuleWorkspaceService.js
+// VERSION: v1.2.0-P0-CANONICAL-MODULE-OWNER-CONTRACT
+// AUTHORITY BOUNDARY: Client validates EOS receipts; no client-issued authority.
+// TENANT POSTURE: Exact tenant recipient catalogue and source owner.
+// FAIL-CLOSED POSTURE: Malformed assignment receipts rejected.
+// FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+// END OF WILSY OS SOVEREIGN ARTIFACT

@@ -1,14 +1,21 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.22.1-HR18-AXIOS-RESPONSE-SHAPE-CERT
+ * VERSION: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
  *          acknowledgement cannot be confirmed by current source readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
- * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.22.1-HR18-AXIOS-RESPONSE-SHAPE-CERT wraps the source mock in Axios {data} so the mounted direct Offers reader receives the same shape as the real authenticated transport.\n * HISTORICAL CHANGELOG: v1.22.0-HR18-AUTHENTICATED-OFFERS-API-GET proves the mounted Offers workbench dispatches a real authenticated API GET with tenant header and bounded filters instead of only calling a mocked service stub; source failure, absence of fabricated drafts and all independent gates remain guarded.\n * HISTORICAL CHANGELOG: v1.21.0-HR18-RETRY-SCHEDULES-OFFERS-GET certifies the actual Retry sources click schedules Offers alongside Candidates and Headcount, and never enables or submits offer creation during an outage.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-MULTISOURCE-UNAVAILABLE-READBACK accepts source-aware multi-failure labels such as Offers and approved positions, while requiring an accessible red alert, user-facing recovery text and no internal EOS error codes.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-SEMANTIC-FAILURE-STATE-CERT certifies source-unavailable red alert, readable recovery wording and no raw EOS error code; creation remains disabled and existing dialog identity checks remain.\n * HISTORICAL CHANGELOG: v1.19.3-HR18-DIALOG-SCOPED-HEADING-CERT validates the guided form heading within the actual EOS hiring command dialog while preserving the separate page-level offer creation heading.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-EXPLICIT-SOURCE-RETRY-CERT retains a scope-preserving user-initiated offers read retry contract while certifying real picker state.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-OFFER-HEADING-DIALOG-CERT verifies the existing independently labeled Python EOS command dialog and the new Prepare employment offer heading, without weakening command authorization.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-TASK-FIRST-CANDIDATE-PICKER-CERT certifies visible fail-closed offer creation, selection from EOS-verified candidate/approved requisition, and no unsolicited draft mutation.\n * HISTORICAL CHANGELOG: v1.18.2-HR18-OFFER-ROW-PRESENTATION-ASSERTION asserts the full displayed offer-reference label while retaining exact EOS identity verification and compensation non-disclosure.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT verifies the canonical sanitized evidence upload filename while preserving exact custody readback and objective screening decision prerequisites.
+ * HISTORICAL CHANGELOG: v1.22.7-P0-SCREENING-DUAL-PREREQUISITE-CERT requires both independently verified custody and nonblank objective decision notes before screening transition may be enabled; prior note-absent stage remains disabled.
+ * HISTORICAL CHANGELOG: v1.22.6-P0-SCREENING-CUSTODY-LABEL-CERT verifies actual applicant-filter empty/clear controls and protected screening 'Document verified' state without inventing EOS custody or changing candidate advancement policy.
+ * HISTORICAL CHANGELOG: v1.22.5-P0-ROLE-GATED-SCREENING-UX-CERT exercises the current role-gated screening form: explicit stage choice, stage-specific evidence, objective decision notes, custody upload/readback and EOS transition; no obsolete generic command labels.
+ * HISTORICAL CHANGELOG: v1.22.4-P0-ASYNCHRONOUS-CUSTODY-ADMISSION-CERT waits for independently loaded applicant KMS configuration before interacting with protected PII form fields, and keeps backend requisition IDs non-visible in a task-first application queue.
+ * HISTORICAL CHANGELOG: v1.22.3-P0-CANDIDATE-ARTICLE-IDENTITY-CERT asserts current accessible source-bound application article identities instead of obsolete visible private ID labels; stage filtering, source custody and readback tests remain intact.
+ * HISTORICAL CHANGELOG: v1.22.2-HR20-APPLICANT-READINESS-TEST-CONTRACT adds explicit synthetic readiness-source preflight to mounted candidate intake; no KMS verification, admission or success is fabricated.
+ * HISTORICAL CHANGELOG: v1.22.1-HR18-AXIOS-RESPONSE-SHAPE-CERT wraps the source mock in Axios {data} so the mounted direct Offers reader receives the same shape as the real authenticated transport.\n * HISTORICAL CHANGELOG: v1.22.0-HR18-AUTHENTICATED-OFFERS-API-GET proves the mounted Offers workbench dispatches a real authenticated API GET with tenant header and bounded filters instead of only calling a mocked service stub; source failure, absence of fabricated drafts and all independent gates remain guarded.\n * HISTORICAL CHANGELOG: v1.21.0-HR18-RETRY-SCHEDULES-OFFERS-GET certifies the actual Retry sources click schedules Offers alongside Candidates and Headcount, and never enables or submits offer creation during an outage.\n * HISTORICAL CHANGELOG: v1.20.1-HR18-MULTISOURCE-UNAVAILABLE-READBACK accepts source-aware multi-failure labels such as Offers and approved positions, while requiring an accessible red alert, user-facing recovery text and no internal EOS error codes.\n * HISTORICAL CHANGELOG: v1.20.0-HR18-SEMANTIC-FAILURE-STATE-CERT certifies source-unavailable red alert, readable recovery wording and no raw EOS error code; creation remains disabled and existing dialog identity checks remain.\n * HISTORICAL CHANGELOG: v1.19.3-HR18-DIALOG-SCOPED-HEADING-CERT validates the guided form heading within the actual EOS hiring command dialog while preserving the separate page-level offer creation heading.\n * HISTORICAL CHANGELOG: v1.19.2-HR18-EXPLICIT-SOURCE-RETRY-CERT retains a scope-preserving user-initiated offers read retry contract while certifying real picker state.\n * HISTORICAL CHANGELOG: v1.19.1-HR18-OFFER-HEADING-DIALOG-CERT verifies the existing independently labeled Python EOS command dialog and the new Prepare employment offer heading, without weakening command authorization.\n * HISTORICAL CHANGELOG: v1.19.0-HR18-TASK-FIRST-CANDIDATE-PICKER-CERT certifies visible fail-closed offer creation, selection from EOS-verified candidate/approved requisition, and no unsolicited draft mutation.\n * HISTORICAL CHANGELOG: v1.18.2-HR18-OFFER-ROW-PRESENTATION-ASSERTION asserts the full displayed offer-reference label while retaining exact EOS identity verification and compensation non-disclosure.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies mounted protected-profile creation followed by server-issued candidate intake and exact-source fingerprint readback, preserving stable distinct idempotency keys and rejection of legacy write transport.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK mounts the current canonical HR dashboard under MemoryRouter, retaining real navigation hooks and all race, 401, source-readback, and PII-denial regression assertions.
  * CHANGELOG: v1.18.1-HR16-STABLE-SOURCE-ROW-READBACK certifies application-prefixed immutable candidate IDs, the role-first Hiring display and source-bound task-first protected intake labels without introducing manual identities, source mutation, or bypasses.
@@ -65,6 +72,7 @@ const mockState = vi.hoisted(() => ({
   candidateTransition: vi.fn(),
   candidateCreate: vi.fn(),
   applicantProfileCreate: vi.fn(),
+  applicantReadiness: vi.fn(),
   candidateEvidenceUpload: vi.fn(),
   candidateEvidenceReadback: vi.fn(),
   offerRead: vi.fn(),
@@ -98,6 +106,7 @@ vi.mock('../../services/hrService', () => {
     retryHiringOffersSource: vi.fn(),
     createHiringCandidate: mockState.legacyCandidateCreate,
     createHiringApplicantProfile: mockState.applicantProfileCreate,
+    getHiringApplicantProfileReadiness: mockState.applicantReadiness,
     intakeHiringCandidate: mockState.candidateCreate,
     uploadHiringCandidateEvidence: mockState.candidateEvidenceUpload,
     readHiringCandidateEvidence: mockState.candidateEvidenceReadback,
@@ -244,9 +253,9 @@ const admitApprovedRequisition = requisitionId => {
   });
 };
 
-const fillProtectedApplicant = (candidate) => {
+const fillProtectedApplicant = async (candidate) => {
   // The user enters PII; EOS issues both identity references.
-  fireEvent.change(screen.getByRole('combobox',{name:/Hiring for/}), {
+  fireEvent.change(await screen.findByRole('combobox',{name:/Hiring for/}), {
     target: { value: candidate.requisition_id },
   });
   fireEvent.change(screen.getByLabelText(/How did this person apply/), {
@@ -282,6 +291,7 @@ beforeEach(() => {
   mockState.candidateRead.mockReset().mockResolvedValue(emptyPage);
   mockState.offerRead.mockReset().mockResolvedValue(emptyPage);
   mockState.candidateCreate.mockReset();
+  mockState.applicantReadiness.mockReset().mockResolvedValue({state:'CONFIGURED_UNVERIFIED'});
   mockState.applicantProfileCreate.mockReset().mockResolvedValue({
     profile_reference: 'applicant-profile://' + 'a'.repeat(32), custody_state: 'ENCRYPTED',
   });
@@ -452,15 +462,15 @@ describe('mounted HR dashboard read-state boundaries', () => {
     await renderDashboard();
     expect(await screen.findByRole('button', { name: /Tenant A Verified Employee/ })).toBeInTheDocument();
     await openLane('Hiring');
-    expect(await screen.findByText('Application CAN-EOS-2026-01')).toBeInTheDocument();
-    expect(screen.getByText(/REQ-EOS-2026-01/)).toBeInTheDocument();
+    expect(await screen.findByRole('article',{name:'Application CAN-EOS-2026-01'})).toBeInTheDocument();
+    expect(screen.queryByText(/REQ-EOS-2026-01/)).not.toBeInTheDocument();
     expect(screen.queryByText('PROFILE-PRIVATE-REF')).not.toBeInTheDocument();
     const stageFilter=screen.getByRole('combobox',{name:'Filter candidate stage'});
     fireEvent.change(stageFilter,{target:{value:'INTERVIEW'}});
-    expect(screen.queryByText('Application CAN-EOS-2026-01')).not.toBeInTheDocument();
-    expect(screen.getByText('No candidate records on this verified page match the current filters.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button',{name:'Clear pipeline filters'}));
-    expect(screen.getByText('Application CAN-EOS-2026-01')).toBeInTheDocument();
+    expect(screen.queryByRole('article',{name:'Application CAN-EOS-2026-01'})).not.toBeInTheDocument();
+    expect(screen.getByText('No matching applications on this page')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Clear filters'}));
+    expect(screen.getByRole('article',{name:'Application CAN-EOS-2026-01'})).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Begin screening' })).toBeInTheDocument();
     expect(mockState.candidateRead).toHaveBeenCalledWith('TENANT-HR-A', expect.objectContaining({ limit: 12, offset: 0 }));
@@ -549,6 +559,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
   });
 
   it('requires matching EOS custody readback before enabling a candidate stage transition', async () => {
+    admitApprovedRequisition('REQ-APPROVED-UI-1');
     const candidate = {
       tenant_id: 'TENANT-HR-A', candidate_id: 'CAN-EVIDENCE-UI-1',
       requisition_id: 'REQ-APPROVED-UI-1', stage: 'APPLIED', revision: 1,
@@ -584,15 +595,18 @@ describe('mounted HR dashboard read-state boundaries', () => {
       await renderDashboard();
       expect(await screen.findByRole('button', { name: /Tenant A Verified Employee/ })).toBeInTheDocument();
       await openLane('Hiring');
-      expect(await screen.findByText('Application '+candidate.candidate_id)).toBeInTheDocument();
+      expect(await screen.findByRole('article',{name:'Application '+candidate.candidate_id})).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Begin screening' }));
-      const runCommand = screen.getByRole('button', { name: 'Record candidate stage' });
+      fireEvent.click(screen.getByRole('radio', { name: 'Start screening' }));
+      const runCommand = screen.getByRole('button', { name: 'Start screening' });
       expect(runCommand).toBeDisabled();
-      fireEvent.change(screen.getByLabelText('Candidate evidence file *'), { target: { files: [file] } });
+      fireEvent.change(screen.getByLabelText('Application document *'), { target: { files: [file] } });
       fireEvent.click(screen.getByRole('button', { name: 'Upload and verify evidence' }));
 
-      expect(await screen.findByText('EOS custody verified')).toBeInTheDocument();
-      expect(runCommand).toBeEnabled();
+      expect(await screen.findByText('Document verified')).toBeInTheDocument();
+      // Verified custody alone must NOT enable a business decision:
+      // objective decision notes remain an independent mandatory input.
+      expect(runCommand).toBeDisabled();
       expect(mockState.candidateEvidenceUpload).toHaveBeenCalledWith(
         candidate.candidate_id, evidenceId, evidenceVersionId, file,
         { mediaType: 'application/pdf', originalFilename: 'candidate-profile.pdf', evidenceKind: 'CANDIDATE_PROFILE' },
@@ -601,7 +615,8 @@ describe('mounted HR dashboard read-state boundaries', () => {
       expect(mockState.candidateEvidenceReadback).toHaveBeenCalledWith(
         candidate.candidate_id, evidenceId, evidenceVersionId, 'TENANT-HR-A',
       );
-      fireEvent.change(screen.getByLabelText('Decision reason *'), { target: { value: 'Reviewed candidate profile' } });
+      fireEvent.change(screen.getByLabelText('Decision notes *'), { target: { value: 'Reviewed candidate profile' } });
+      expect(runCommand).toBeEnabled();
       fireEvent.click(runCommand);
       await waitFor(()=>{
         const application=screen.getByRole('article',{name:'Application '+candidate.candidate_id});
@@ -622,6 +637,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
   it('ignores late candidate evidence upload results after authenticated tenant scope changes', async () => {
     const pendingUpload = deferred();
+    admitApprovedRequisition('REQ-APPROVED-RACE-1');
     const candidate = {
       tenant_id: 'TENANT-HR-A', candidate_id: 'CAN-EVIDENCE-RACE-1',
       requisition_id: 'REQ-APPROVED-RACE-1', stage: 'APPLIED', revision: 1,
@@ -637,11 +653,12 @@ describe('mounted HR dashboard read-state boundaries', () => {
       const view = await renderDashboard();
       expect(await screen.findByRole('button', { name: /Tenant A Verified Employee/ })).toBeInTheDocument();
       await openLane('Hiring');
-      expect(await screen.findByText('Application '+candidate.candidate_id)).toBeInTheDocument();
+      expect(await screen.findByRole('article',{name:'Application '+candidate.candidate_id})).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Begin screening' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Start screening' }));
       const file = new File(['late evidence'], 'profile.pdf', { type: 'application/pdf' });
       file.arrayBuffer = vi.fn().mockResolvedValue(new TextEncoder().encode('late evidence').buffer);
-      fireEvent.change(screen.getByLabelText('Candidate evidence file *'), { target: { files: [file] } });
+      fireEvent.change(screen.getByLabelText('Application document *'), { target: { files: [file] } });
       fireEvent.click(screen.getByRole('button', { name: 'Upload and verify evidence' }));
       await waitFor(() => expect(mockState.candidateEvidenceUpload).toHaveBeenCalled());
 
@@ -689,10 +706,10 @@ describe('mounted HR dashboard read-state boundaries', () => {
       expect(await screen.findByRole('heading', { name: 'No candidates yet' })).toBeInTheDocument();
       await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
       fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
-      fillProtectedApplicant(candidate);
+      await fillProtectedApplicant(candidate);
       fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
 
-      expect(await screen.findByText('Application '+candidate.candidate_id)).toBeInTheDocument();
+      expect(await screen.findByRole('article',{name:'Application '+candidate.candidate_id})).toBeInTheDocument();
       expect(mockState.applicantProfileCreate).toHaveBeenCalledWith({
         requisition_id: candidate.requisition_id,
         legal_given_name: 'Example', legal_family_name: 'Applicant',
@@ -738,13 +755,13 @@ describe('mounted HR dashboard read-state boundaries', () => {
       expect(await screen.findByRole('heading', { name: 'No candidates yet' })).toBeInTheDocument();
       await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
       fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
-      fillProtectedApplicant(candidate);
+      await fillProtectedApplicant(candidate);
       fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
       expect(await screen.findByText(/tenant-scoped durable readback is unavailable/i)).toBeInTheDocument();
-      expect(screen.queryByText('Application '+candidate.candidate_id)).not.toBeInTheDocument();
+      expect(screen.queryByRole('article',{name:'Application '+candidate.candidate_id})).not.toBeInTheDocument();
 
       fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
-      expect(await screen.findByText('Application '+candidate.candidate_id)).toBeInTheDocument();
+      expect(await screen.findByRole('article',{name:'Application '+candidate.candidate_id})).toBeInTheDocument();
       expect(mockState.candidateCreate).toHaveBeenCalledTimes(2);
       expect(mockState.applicantProfileCreate).toHaveBeenCalledTimes(2);
       expect(mockState.candidateCreate).toHaveBeenNthCalledWith(
@@ -862,7 +879,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
     });
     await waitFor(()=>expect(screen.getAllByRole('button',{name:'Add candidate',exact:true})[0]).toBeEnabled());
     fireEvent.click(screen.getAllByRole('button', { name: 'Add candidate', exact: true })[0]);
-    fillProtectedApplicant(candidate);
+    await fillProtectedApplicant(candidate);
     fireEvent.click(within(screen.getByRole('dialog',{name:'Add candidate'})).getByRole('button',{name:'Add candidate',exact:true}));
     expect(await screen.findByText(/current source page does not prove the exact identity/)).toHaveTextContent('No success is claimed.');
     expect(screen.queryByText(/is confirmed by the current tenant-scoped EOS readback/)).not.toBeInTheDocument();
@@ -872,7 +889,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.22.1-HR18-AXIOS-RESPONSE-SHAPE-CERT
+ * VERSION: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.

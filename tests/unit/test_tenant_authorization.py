@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authorization Composition Certification.
-VERSION: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS
+VERSION: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
 capacity and billing-intelligence evidence reads, remain conjunctive with
@@ -13,8 +13,11 @@ principal, membership, business-role, and durable final-role truth. It also prov
 permissions are restricted to the exact WILSY company tenant before authority reads.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-29.
-CHANGELOG: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS certifies exact current CIPC operation bindings plus canonical Founder headcount and separate reviewer eligibility without altering runtime authorization.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
+CHANGELOG: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION certifies canonical runtime VERSION equality after independently governed module delegation/assignment permissions, without removing any IAM or denial assertions.
+HISTORICAL CHANGELOG: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION certifies CRM work reassignment only under matching permission, eligible current tenant role and separately ACTIVE TENANT_OWNER/ENTERPRISE_ADMIN static assignment. Crossed operation, missing role, inactive membership, and specialist business roles deny.
+HISTORICAL CHANGELOG: v1.38.0-HR19-TENANT-AUTH-PROVENANCE-CERT certifies current exact HR19 independently gated selection binding provenance without changing authorization, maker-checker or cross-tenant denial assertions.
+HISTORICAL CHANGELOG: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS certifies exact current CIPC operation bindings plus canonical Founder headcount and separate reviewer eligibility without altering runtime authorization.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT asserts exact canonical Owner organization read/decide eligibility while denying creation and unrelated operations without issuing IAM grants.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT verifies explicit read operation binding and HR-only eligibility for confidential organization proposals without inheriting employee-directory visibility.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT pins exact own-tenant and WILSY employer operation bindings and HR-manager/HR-director eligibility, while retaining active membership, tenant fence and no-implicit-owner grants.
@@ -880,6 +883,49 @@ def test_permission_operation_binding_remains_exact() -> None:
     assert assignments.calls == []
 
 
+def test_crm_work_reassignment_is_independently_iam_bound_and_denied_by_default() -> None:
+    """Manager eligibility does not grant delegation without ACTIVE role possession."""
+    operation = "crm_work_item_reassign"
+    permission = "crm:work_item:reassign"
+    assert ta._BINDINGS.get(operation) == permission
+    owner = _decision(
+        permission_id=permission, operation=operation,
+        business_repository=_business("tenant_owner"),
+        assignment_repository=_assignments("TENANT_OWNER"),
+    )
+    assert owner.authorized is True
+    assert owner.authorization_role == "TENANT_OWNER"
+    missing = _decision(
+        permission_id=permission, operation=operation,
+        business_repository=_business("tenant_manager"),
+        assignment_repository=_assignments(),
+    )
+    assert missing.authorized is False
+    assert missing.reason is TenantAuthorizationReason.PERMISSION_NOT_GRANTED
+    crossed = _decision(
+        permission_id="crm:work_item:update", operation=operation,
+        business_repository=_business("tenant_owner"),
+        assignment_repository=_assignments("TENANT_OWNER"),
+    )
+    assert crossed.authorized is False
+    assert crossed.reason is TenantAuthorizationReason.PERMISSION_OPERATION_MISMATCH
+    specialist = _decision(
+        permission_id=permission, operation=operation,
+        business_repository=_business("tenant_auditor"),
+        assignment_repository=_assignments("TENANT_OWNER"),
+    )
+    assert specialist.authorized is False
+    assert specialist.reason is TenantAuthorizationReason.BUSINESS_ROLE_INELIGIBLE
+    suspended = _decision(
+        permission_id=permission, operation=operation,
+        business_repository=_business("tenant_owner"),
+        assignment_repository=_assignments("TENANT_OWNER"),
+        membership_repository=_membership(status=TenantMembershipStatus.SUSPENDED),
+    )
+    assert suspended.authorized is False
+    assert suspended.reason is TenantAuthorizationReason.MEMBERSHIP_INACTIVE
+
+
 @pytest.mark.parametrize(
     ("operation", "permission"),
     [
@@ -1693,7 +1739,7 @@ def test_l8_6a_queue_read_binding_is_exact_and_sheriff_only() -> None:
 def test_m14_evidence_bindings_are_exact_and_unique() -> None:
     """Both evidence operations resolve only through their immutable exact pairs."""
 
-    assert ta.VERSION == "v1.68.1-ORGANIZATION-CONFIDENTIAL-READ-BINDING"
+    assert ta.VERSION == "v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS"
     assert ta._BINDINGS["wilsy_ai_usage_capacity_read"] == (
         "wilsy_ai:usage_capacity:read"
     )
@@ -1707,7 +1753,7 @@ def test_m14_evidence_bindings_are_exact_and_unique() -> None:
 def test_wilsy_ai_legal_tool_binding_is_exact_tenant_and_fail_closed() -> None:
     """Gateway reads require canonical own-tenant IAM and never create authority."""
 
-    assert ta.VERSION == "v1.68.1-ORGANIZATION-CONFIDENTIAL-READ-BINDING"
+    assert ta.VERSION == "v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS"
     assert ta._BINDINGS["wilsy_ai_legal_tool_read"] == "wilsy_ai:legal_tool:read"
     assert list(ta._BINDINGS).count("wilsy_ai_legal_tool_read") == 1
 
@@ -3323,7 +3369,7 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
 
 
 # ARTIFACT: tests/unit/test_tenant_authorization.py
-# VERSION: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS
+# VERSION: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION
 # AUTHORITY BOUNDARY: certifies exact composition, operation policy and static role conjunctions only; fixtures create no assignment
 # TENANT POSTURE: platform-employer decisions are restricted to the canonical WILSY company tenant and require active membership, eligible business role and active assigned authorization role
 # FAIL-CLOSED POSTURE: crossed pairs deny; offer acceptance remains unbound; admission has no command or route

@@ -1,12 +1,21 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.5.2-HR19-OPTIONAL-INTERVIEW-HTTP-FIXTURES
+VERSION: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.5.2-HR19-OPTIONAL-INTERVIEW-HTTP-FIXTURES adds exact denied optional interview contexts to direct/HTTP My Work test fixtures; live IAM remains independently tested and never auto-admitted.\nHISTORICAL CHANGELOG: v1.5.1-HR18-ALL-OPTIONAL-DEPENDENCIES-CERT explicitly denies pre-existing Organization optional dependencies in direct and HTTP tests, avoiding unresolved Depends objects.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
+CHANGELOG: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE isolate newly introduced optional case IAM dependency in existing HTTP tests; tests preserve deny-by-default semantics and require exact current source contracts.
+HISTORICAL CHANGELOG: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT established the previous certified static/transport baseline.
+HISTORICAL CHANGELOG: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT confirms source-indexed personal reads, separate authorized inventory, exact owner/tenant and corrupt-source denial.
+HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT requires authenticated CRM principal in optional entitlement-denial sources without converting absent work into empty success.
+HISTORICAL CHANGELOG: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT proves customer Legal IAM never admits WILSY-only HR23 template work while valid platform counsel can still review.
+HISTORICAL CHANGELOG: v1.8.0-P0-OPTIONAL-DEPENDENCY-HARNESS keeps standalone My Work ASGI tests isolated from newly registered optional HR23 and Legal IAM resolvers without altering production authorization.
+HISTORICAL CHANGELOG: v1.7.0-P0-TENANT-AGREEMENT-INDEPENDENT-IAM requires exact-principal offer-create, candidate-read and headcount-read before emitting tenant agreement work.
+HISTORICAL CHANGELOG: v1.6.0-P0-WORKER-OWNED-MODULE-READS certifies
+         per-principal module task filtering and source-tenant rejection.
+HISTORICAL CHANGELOG: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT adds exact denied optional interview contexts to direct/HTTP My Work test fixtures; live IAM remains independently tested and never auto-admitted.\nHISTORICAL CHANGELOG: v1.5.1-HR18-ALL-OPTIONAL-DEPENDENCIES-CERT explicitly denies pre-existing Organization optional dependencies in direct and HTTP tests, avoiding unresolved Depends objects.
 HISTORICAL CHANGELOG: v1.5.0-HR18-FINANCE-WORK-SOURCE-CERT proves Finance-only action source identity, ownership and denial without Finance permission.
 HISTORICAL CHANGELOG: v1.4.0-HR18-FINANCE-SOURCE-ADMISSION-TEST adds separately denied Finance-review context to existing direct/HTTP fixtures without bypassing any admission.
 HISTORICAL CHANGELOG: v1.3.0-PROJECT-IAM-FASTAPI-TEST-FIXTURES explicitly
@@ -84,6 +93,9 @@ def _hr_contexts():
         "offer_submit_context": None,
         "offer_decide_context": None,
         "offer_send_context": None,
+        "offer_prepare_context": None,
+        "candidate_source_read_context": None,
+        "legal_template_review_context": None,
         "finance_review_context": None,
         "organization_read_context": None,
         "organization_decide_context": None,
@@ -96,6 +108,7 @@ def _hr_contexts():
 def _omit_hr_dependencies(app):
     """Keep HTTP fixtures independent of live HR IAM repositories."""
     for dependency in (
+        route._CUSTOMER_SUCCESS_READ,
         route._HEADCOUNT_READ,
         route._HEADCOUNT_SUBMIT,
         route._HEADCOUNT_DECIDE,
@@ -103,6 +116,9 @@ def _omit_hr_dependencies(app):
         route._OFFER_SUBMIT,
         route._OFFER_DECIDE,
         route._OFFER_SEND,
+        route._OFFER_PREPARE,
+        route._CANDIDATE_SOURCE_READ,
+        route._LEGAL_TEMPLATE_WRITE,
         route._FINANCE_REVIEW,
         route._ORGANIZATION_READ,
         route._ORGANIZATION_DECIDE,
@@ -116,8 +132,8 @@ def _omit_hr_dependencies(app):
 def test_route_omits_denied_sources_and_reads_only_independently_admitted_sources(monkeypatch):
     calls = []
 
-    def read_module(slug, *, tenant_id):
-        calls.append((slug, tenant_id))
+    def read_module(slug, *, tenant_id, principal_id=None):
+        calls.append((slug, tenant_id, principal_id))
         return {
             "tenant_id": tenant_id,
             "items": [{
@@ -125,6 +141,8 @@ def test_route_omits_denied_sources_and_reads_only_independently_admitted_source
                 "title": f"{slug} work",
                 "status": "OPEN",
                 "priority": "HIGH",
+                "created_by_principal_id": principal_id,
+                "owner_principal_id": principal_id,
             }],
         }
 
@@ -143,7 +161,7 @@ def test_route_omits_denied_sources_and_reads_only_independently_admitted_source
         **_hr_contexts(),
     ))
 
-    assert calls == [("operations", "tenant-a")]
+    assert calls == [("operations", "tenant-a", "principal-a")]
     assert result["sources_included"] == ["OPERATIONS"]
     assert result["summary"]["active_count"] == 1
     assert result["summary"]["source_counts"] == {"OPERATIONS": 1}
@@ -283,13 +301,15 @@ def test_http_route_omits_denied_source_and_returns_only_authorized_projection(m
     monkeypatch.setattr(
         route,
         "_read_module",
-        lambda slug, *, tenant_id: {
+        lambda slug, *, tenant_id, principal_id=None: {
             "tenant_id": tenant_id,
             "items": [{
                 "work_item_id": "http-ops-1",
                 "title": "HTTP operations task",
                 "status": "OPEN",
                 "priority": "NORMAL",
+                "created_by_principal_id": principal_id,
+                "owner_principal_id": principal_id,
             }],
         },
     )
@@ -343,7 +363,7 @@ def test_crm_core_entitlement_denial_omits_only_crm_source(monkeypatch):
         raise HTTPException(status_code=403, detail="OWNER_WORK_CRM_NOT_ENTITLED")
 
     monkeypatch.setattr(route.crm_source, "_transaction", not_entitled)
-    assert route._read_crm(tenant_id="tenant-a") is None
+    assert route._read_crm(tenant_id="tenant-a", principal_id="principal-a") is None
 
 
 def test_uncertain_crm_entitlement_does_not_become_verified_empty_work(monkeypatch):
@@ -352,7 +372,7 @@ def test_uncertain_crm_entitlement_does_not_become_verified_empty_work(monkeypat
 
     monkeypatch.setattr(route.crm_source, "_transaction", unavailable)
     with pytest.raises(HTTPException) as error:
-        route._read_crm(tenant_id="tenant-a")
+        route._read_crm(tenant_id="tenant-a", principal_id="principal-a")
     assert error.value.status_code == 503
     assert error.value.detail == "OWNER_WORK_CRM_ENTITLEMENT_UNAVAILABLE"
 
@@ -520,10 +540,158 @@ def test_finance_controller_receives_only_source_verified_budget_and_offer_tasks
 
 
 
+
+def test_customer_legal_partner_does_not_join_platform_employer_template_source(monkeypatch):
+    called=[]
+    def template(**kwargs):
+        called.append(kwargs)
+        return {"tenant_id":kwargs["tenant_id"],"items":[]}
+    monkeypatch.setattr(route.employment_legal_source,"_project_legal_my_work",template)
+    def legal_context(tenant):
+        return SimpleNamespace(
+            tenant_id=tenant,identity=SimpleNamespace(identity_id="principal-a"),
+            decision=SimpleNamespace(business_role="tenant_legal_partner"),
+        )
+    common=dict(
+        principal_id="principal-a",headcount_read=None,headcount_submit=None,
+        headcount_decide=None,offer_read=None,offer_submit=None,
+        offer_decide=None,offer_send=None,
+    )
+    assert route._read_hr(
+        tenant_id="customer-tenant",legal_template_review=legal_context("customer-tenant"),
+        **common,
+    ) is None
+    assert called==[]
+    platform=route.employment_legal_source.TENANT
+    result=route._read_hr(
+        tenant_id=platform,legal_template_review=legal_context(platform),
+        **common,
+    )
+    assert result=={"tenant_id":platform,"items":[]}
+    assert called==[{"tenant_id":platform,"principal_id":"principal-a"}]
+    with pytest.raises(HTTPException) as error:
+        route._read_hr(
+            tenant_id="customer-tenant",legal_template_review=legal_context(platform),
+            **common,
+        )
+    assert error.value.status_code==403
+
+
+
 # ARTIFACT: test_unified_my_work_router.py
-# VERSION: v1.5.2-HR19-OPTIONAL-INTERVIEW-HTTP-FIXTURES
+# VERSION: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT
 # AUTHORITY BOUNDARY: Source read admission and metadata projection only.
 # TENANT POSTURE: Exact tenant and principal contexts are mandatory in each case.
 # FAIL-CLOSED POSTURE: Denial and source errors never become an empty success.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
+
+
+def test_my_work_module_reader_uses_indexed_source_owner_query(monkeypatch):
+    rows = [
+        {"tenant_id": "tenant-a", "work_item_id": "mine", "title": "Mine",
+         "status": "OPEN", "priority": "NORMAL",
+         "created_by_principal_id": "principal-a",
+         "owner_principal_id": "principal-a"},
+        {"tenant_id": "tenant-a", "work_item_id": "delegated", "title": "Delegated",
+         "status": "OPEN", "priority": "HIGH",
+         "created_by_principal_id": "principal-a",
+         "owner_principal_id": "principal-b"},
+    ]
+    observed = []
+
+    class FakeService:
+        def read_workspace(self, *, tenant_id, now, session):
+            observed.append(("inventory", tenant_id))
+            return {"items": rows, "entitlement_state": "ACTIVE"}
+
+        def daily_queue_for_principal(self, *, tenant_id, principal_id, now, session):
+            observed.append(("personal", principal_id))
+            return [item for item in rows if item["tenant_id"] == tenant_id
+                    and item["owner_principal_id"] == principal_id]
+
+    monkeypatch.setattr(
+        route.module_source, "_transaction",
+        lambda product, collection, reader: reader(FakeService(), object()),
+    )
+    own = route._read_module(
+        "operations", tenant_id="tenant-a", principal_id="principal-a",
+    )
+    assert [item["work_item_id"] for item in own["items"]] == ["mine"]
+    assert own["items"][0]["owner_principal_id"] == "principal-a"
+    assert observed == [("personal", "principal-a")]
+    delegated = route._read_module(
+        "operations", tenant_id="tenant-a", principal_id="principal-b",
+    )
+    assert [item["work_item_id"] for item in delegated["items"]] == ["delegated"]
+    assert delegated["items"][0]["created_by_principal_id"] == "principal-a"
+    assert delegated["items"][0]["owner_principal_id"] == "principal-b"
+    assert route._read_module("operations", tenant_id="tenant-a")["items"] == rows
+    assert observed[-1] == ("inventory", "tenant-a")
+    rows[0]["tenant_id"] = "tenant-b"
+    assert route._read_module(
+        "operations", tenant_id="tenant-a", principal_id="principal-a",
+    )["items"] == []
+    rows[0]["tenant_id"] = "tenant-a"
+
+    def corrupt(*, tenant_id, principal_id, now, session):
+        return [{"tenant_id": "tenant-a", "work_item_id": "foreign",
+                 "owner_principal_id": "principal-b",
+                 "created_by_principal_id": "principal-a"}]
+
+    FakeService.daily_queue_for_principal = staticmethod(corrupt)
+    with pytest.raises(HTTPException) as error:
+        route._read_module(
+            "operations", tenant_id="tenant-a", principal_id="principal-a",
+        )
+    assert error.value.status_code == 503
+
+
+
+def test_tenant_agreement_emission_requires_independent_exact_principal_sources(monkeypatch):
+    calls=[]
+    def project(**kwargs):
+        calls.append(kwargs)
+        return {"tenant_id":kwargs["tenant_id"],"items":[{
+            "tenant_id":kwargs["tenant_id"],
+            "work_item_id":"AGREEMENT_PREPARE:OFF-123456",
+            "kind":"HR_TENANT_AGREEMENT_PREPARE",
+            "title":"Prepare employment agreement",
+            "status":"PENDING_ACTION","priority":"HIGH",
+            "revision":3,"owner_principal_id":kwargs["principal_id"],
+        }]}
+    monkeypatch.setattr(route.tenant_agreement_source,
+                        "project_preparation_my_work",project)
+    monkeypatch.setattr(route.hiring_source,"_project_my_work",
+                        lambda **kwargs:{"tenant_id":kwargs["tenant_id"],"items":[]})
+    monkeypatch.setattr(route.headcount_source,"_project_my_work",
+                        lambda **kwargs:{"tenant_id":kwargs["tenant_id"],"items":[]})
+    context=_context()
+    kwargs={
+        "tenant_id":"tenant-a","principal_id":"principal-a",
+        "headcount_read":context,"headcount_submit":None,"headcount_decide":None,
+        "offer_read":context,"offer_submit":None,
+        "offer_decide":None,"offer_send":None,
+        "offer_prepare":context,"candidate_source_read":context,
+    }
+    result=route._read_hr(**kwargs)
+    assert len(result["items"])==1
+    assert result["items"][0]["work_item_id"]=="AGREEMENT_PREPARE:OFF-123456"
+    assert calls[0]["principal_id"]=="principal-a"
+    kwargs["candidate_source_read"]=None
+    assert route._read_hr(**kwargs)["items"]==[]
+    assert len(calls)==1
+    kwargs["candidate_source_read"]=_context("foreign-tenant")
+    with pytest.raises(HTTPException) as denied:
+        route._read_hr(**kwargs)
+    assert denied.value.status_code==403
+    assert len(calls)==1
+
+
+# ARTIFACT: tests/unit/test_unified_my_work_router.py
+# VERSION: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE
+# AUTHORITY BOUNDARY: Synthetic independent IAM source admissions only.
+# TENANT POSTURE: Exact principal and tenant source guard.
+# FAIL-CLOSED POSTURE: Foreign worker and corrupt scope denied.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT

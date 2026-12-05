@@ -9,9 +9,16 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL mounts authenticated Google/Microsoft calendar enrollment in Director Overview even when other People sources fail, with tab-bound PKCE callback and EOS readback.\n * HISTORICAL CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.\n * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
+ * VERSION: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
+ * CHANGELOG: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
+ * CHANGELOG: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
+ * CHANGELOG: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
+ * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
+ * from authenticated My Work deep links, with all source authorization rechecked.
+ * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
+ * HISTORICAL CHANGELOG: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL mounts authenticated Google/Microsoft calendar enrollment in Director Overview even when other People sources fail, with tab-bound PKCE callback and EOS readback.\n * HISTORICAL CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.\n * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
  * HISTORICAL CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
@@ -244,6 +251,7 @@ import OrganizationLifecycleWorkspace from './OrganizationLifecycleWorkspace.jsx
 import BusinessActivityContextWorkspace from './BusinessActivityContextWorkspace.jsx';
 import OrganizationAssignmentWorkspace from './OrganizationAssignmentWorkspace.jsx';
 import HrOnboardingPreparationWorkspace from './HrOnboardingPreparationWorkspace.jsx';
+import HrTenantAgreementCase from './HrTenantAgreementCase.jsx';
 import HrInterviewOperationsWorkspace from './HrInterviewOperationsWorkspace.jsx';
 import HrCalendarConnectionEnrollment from './HrCalendarConnectionEnrollment.jsx';
 import HrCandidateActivityTimeline from './HrCandidateActivityTimeline.jsx';
@@ -2517,6 +2525,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [peopleQueueFilter, setPeopleQueueFilter] = useState('all');
   const [peopleVerificationHelpOpen, setPeopleVerificationHelpOpen] = useState(false);
   const [overviewSourcesExpanded,setOverviewSourcesExpanded] = useState(false);
+  const [directorCalendarExpanded,setDirectorCalendarExpanded] = useState(false);
   const [directorPlanQueue,setDirectorPlanQueue] = useState({
     status:'IDLE',items:[],hasMore:false,
   });
@@ -5447,10 +5456,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         <div className={styles.peopleMain + " min-w-0 flex-1"} role="region" aria-label="People application content">
           {activeTab === 'overview' && (
             <div className={styles.overview} data-testid="people-lifecycle-overview">
-              {currentCapacity === 'tenant_hr_director' && tenantId && principalId &&
-                <HrCalendarConnectionEnrollment
-                  tenantId={tenantId} principalId={principalId}/>}
-
               {overviewHasAuthorizedSource && (datasetReadStates.employees?.status === HR_READ_STATE.ACCESS_DENIED
                 || snapshotReadState.status === HR_READ_STATE.ACCESS_DENIED) && (
                   <div className={styles.overviewAuthority} role="alert">
@@ -5468,12 +5473,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <p className={styles.overviewTagline}>{currentCapacity === 'tenant_hr_director'
                     ? 'Review what needs your decision. Follow source-backed workforce and hiring activity.'
                     : 'Follow the hire-to-exit workflow and act on verified People sources.'}</p>
-                </div>
-                <div className={styles.overviewActions} aria-label="People work navigation">
-                  <button type="button" onClick={() => changeTab('candidates')}>Hiring <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('jobOpenings')}>Headcount <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('employees')}>Workforce <ArrowUpRight size={15} aria-hidden /></button>
-                  <button type="button" onClick={() => changeTab('offers')}>Offers <ArrowUpRight size={15} aria-hidden /></button>
                 </div>
               </section>
               {!overviewHasAuthorizedSource && (
@@ -5520,47 +5519,64 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </section>
               )}
               {overviewHasAuthorizedSource && <React.Fragment>
-              {currentCapacity === 'tenant_hr_director' && <div className={styles.overviewDirectorAttention}
-                role="region" aria-label="Director interview review">
-                <div className={styles.overviewDirectorAttentionText}>
-                  <strong>{directorPlanQueue.status==='VERIFIED'
-                    ? directorPlanQueue.items.length>0
-                      ? `Interview standards to review · ${directorPlanQueue.items.length}${directorPlanQueue.hasMore?'+':''}`
-                      : 'No submitted interview standards in the verified page'
-                    : directorPlanQueue.status==='DENIED' ? 'Interview approval access denied'
-                    : directorPlanQueue.status==='UNAVAILABLE' ? 'Interview approval source unavailable'
-                    : 'Checking submitted interview standards'}</strong>
-                  <span>{directorPlanQueue.status==='VERIFIED'
-                    ? directorPlanQueue.items.length>0
-                      ? 'Open a submitted standard below. Independent authorization is checked by EOS on each decision.'
-                      : 'Open interviews to prepare or inspect role standards. Verified queue scope is limited to 12 current records.'
-                    : directorPlanQueue.status==='DENIED'
-                      ? 'The current Director session is not authorized to read interview decisions. No results are disclosed.'
-                      : directorPlanQueue.status==='UNAVAILABLE'
-                        ? 'EOS could not verify pending decisions. Nothing is represented as empty.'
-                        : 'Reading the independent assessment decision queue from EOS.'}</span>
-                </div>
-                <button type="button"
-                  onClick={() => {changeTab('candidates');navigate('/people/hiring?workspace=interviews');}}>
-                  Open interview reviews <ArrowUpRight size={15} aria-hidden />
-                </button>
-                {directorPlanQueue.status==='VERIFIED' && directorPlanQueue.items.length>0 &&
-                  <div className={styles.overviewDirectorPlanRows}>
-                    {directorPlanQueue.items.map(plan=><button key={plan.plan_id} type="button"
-                      className={styles.overviewDirectorPlanRow}
-                      onClick={()=>{changeTab('candidates');navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(plan.requisition_id)+'&planId='+encodeURIComponent(plan.plan_id));}}>
-                      <span><strong>{plan.position_title}</strong>
-                        <small>Submitted · Revision {plan.revision} · {plan.can_request_decision?'Independent review required':'Another authorized principal must decide'}</small>
-                      </span>
-                      <ArrowUpRight size={16} aria-hidden />
-                    </button>)}
-                  </div>}
-              </div>}
+              {currentCapacity === 'tenant_hr_director' && (() => {
+                const verified=directorPlanQueue.status==='VERIFIED';
+                const actionable=verified?directorPlanQueue.items.filter(plan=>plan.can_request_decision):[];
+                const independentRequired=verified?directorPlanQueue.items.filter(plan=>!plan.can_request_decision):[];
+                return <section className={styles.overviewDirectorAttention}
+                  aria-label="Director interview decision source">
+                  <div className={styles.overviewDirectorAttentionText}>
+                    <strong>{verified
+                      ? actionable.length>0
+                        ? `Interview decisions you can make · ${actionable.length}`
+                        : independentRequired.length>0
+                          ? 'Interview approvals awaiting another principal'
+                          : 'No interview decisions assigned in the verified page'
+                      : directorPlanQueue.status==='DENIED'?'Interview decision source access denied'
+                      : directorPlanQueue.status==='UNAVAILABLE'?'Interview decision source unavailable'
+                      : 'Verifying interview decision authority'}</strong>
+                    <span>{verified
+                      ? independentRequired.length>0
+                        ? `${independentRequired.length} submitted plan${independentRequired.length===1?' is':'s are'} blocked for this principal. Switching between HR Manager and HR Director does not establish an independent reviewer.`
+                        : actionable.length>0
+                          ? 'Review the submitted job assessment and record an independently authorized decision in EOS.'
+                          : 'No submitted decisions appear in the current authorized page (up to 12). This is not an all-clear for other sources.'
+                      : directorPlanQueue.status==='DENIED'
+                        ? 'EOS withheld the decision queue for this capacity.'
+                        : directorPlanQueue.status==='UNAVAILABLE'
+                          ? 'The decision source could not be verified. No empty queue is inferred.'
+                          : 'Checking submitted standards and same-principal eligibility against EOS.'}</span>
+                  </div>
+                  {verified && actionable.length>0 &&
+                    <button type="button" className={styles.overviewDirectorReviewAction}
+                      onClick={()=>{changeTab('candidates');navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(actionable[0].requisition_id)+'&planId='+encodeURIComponent(actionable[0].plan_id));}}>
+                      Review eligible decision <ArrowUpRight size={15} aria-hidden/>
+                    </button>}
+                  {verified && directorPlanQueue.items.length>0 &&
+                    <div className={styles.overviewDirectorPlanRows}>
+                      {directorPlanQueue.items.map(plan=>
+                        <button key={plan.plan_id} type="button"
+                          className={styles.overviewDirectorPlanRow}
+                          data-decision-eligible={plan.can_request_decision?'true':'false'}
+                          onClick={()=>{changeTab('candidates');navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(plan.requisition_id)+'&planId='+encodeURIComponent(plan.plan_id));}}>
+                          <span>
+                            <strong>{plan.position_title}</strong>
+                            <small>Revision {plan.revision} · {plan.can_request_decision
+                              ? 'Your independent decision required'
+                              : 'Submitted · You cannot approve a plan created by this principal'}</small>
+                          </span>
+                          <span className={styles.overviewDirectorPlanStatus}>
+                            {plan.can_request_decision?'Review decision':'Inspect blocked plan'} <ArrowUpRight size={14} aria-hidden/>
+                          </span>
+                        </button>)}
+                    </div>}
+                </section>;
+              })()}
               <div className={styles.overviewDecisionLayout}>
                 <section className={styles.overviewSection} aria-labelledby="people-queue-heading" style={{minWidth:0}}>
                   <div className={styles.overviewSectionHead}>
-                    <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Your decision queue</p><h3 id="people-queue-heading">Next actions</h3></div>
-                    <span>Verified source pages only</span>
+                    <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Your source-backed work queue</p><h3 id="people-queue-heading">Next actions</h3></div>
+                    <span>Current authorized source pages · Not complete history</span>
                   </div>
                   {(() => {
                     const items = [
@@ -5576,9 +5592,20 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           detail: 'Independent reviewer and offer authority', source: 'offers', status: item.status, label: 'Open offer',
                         })) : []),
                       ...(isVerifiedReadState(datasetReadStates.candidates)
-                        ? datasets.candidates.items.filter(item => ['SELECTED', 'REFERENCE_CHECK'].includes(item.stage)).map(item => ({
-                          key: 'candidate:' + item.candidate_id, title: 'Candidate · ' + item.candidate_id,
-                          detail: 'Candidate evidence and offer readiness', source: 'candidates', status: item.stage, label: 'Open candidate',
+                        ? datasets.candidates.items.filter(item => (item.stage==='INTERVIEW' ? currentCapacity==='tenant_hr_manager' : ['REFERENCE_CHECK','SELECTED'].includes(item.stage))).map(item => ({
+                          key: 'candidate:' + item.candidate_id,
+                          title: item.stage === 'INTERVIEW'
+                            ? 'Interview preparation · ' + (isVerifiedReadState(datasetReadStates.jobOpenings)
+                              ? datasets.jobOpenings.items.find(role => role.id === item.requisition_id)?.title || 'Candidate'
+                              : 'Candidate')
+                            : 'Candidate · ' + item.candidate_id,
+                          detail: item.stage === 'INTERVIEW'
+                            ? 'Interview-stage candidate. Verify the approved role standard before scheduling; no interview or selection is inferred.'
+                            : 'Review candidate evidence and independently governed selection before preparing an offer.',
+                          source: 'candidates', status: item.stage,
+                          label: item.stage === 'INTERVIEW' ? 'Open interview operations' : 'Open candidate',
+                          destination: item.stage === 'INTERVIEW' ? 'interviews' : 'pipeline',
+                          requisitionId: item.requisition_id,
                         })) : []),
                     ];
                     const visible = peopleQueueFilter === 'all' ? items : items.filter(item => item.source === peopleQueueFilter);
@@ -5587,7 +5614,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     return <React.Fragment>
                       <div role="group" aria-label="Filter authorized People decisions" style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:12}}>
                         {[
-                          {id:'all',label:'All decisions'}, {id:'jobOpenings',label:'Headcount'},
+                          {id:'all',label:'All work'}, {id:'jobOpenings',label:'Headcount'},
                           {id:'offers',label:'Offers'}, {id:'candidates',label:'Hiring'},
                         ].map(filter => <button type="button" key={filter.id} aria-pressed={peopleQueueFilter === filter.id}
                           onClick={() => setPeopleQueueFilter(filter.id)}
@@ -5599,13 +5626,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       </div>
                       {visible.length === 0 ? <div className={styles.queueEmpty} role="status" style={{padding:'20px 22px',borderStyle:'solid',background:'#fff',borderRadius:12}}>
                         <strong style={{display:'block',fontSize:15,color:'#183755',marginBottom:5}}>
-                          {filteredEmpty ? 'No decisions match this filter'
-                            : verifiedWorkSources ? 'Nothing needs review in these pages'
+                          {filteredEmpty ? 'No matching work in this source page'
+                            : verifiedWorkSources ? 'No listed actions in the current pages'
                             : 'Some sources still need verification'}
                         </strong>
                         <p style={{fontSize:12,color:'#4b607a',lineHeight:1.55}}>
-                          {filteredEmpty ? 'The selected queue has no matching work in the loaded source pages. Clear the filter to see other decisions.'
-                            : verifiedWorkSources ? 'There are no decisions requiring attention in the verified pages. Start with headcount or open another People source.'
+                          {filteredEmpty ? 'The selected source page has no matching actions. Clear the filter to inspect other work.'
+                            : verifiedWorkSources ? 'No matching work was returned in the verified pages. Interview standards, scheduled sessions and independent approval queues have separate EOS sources; this result does not prove they are empty.'
                             : 'Some sources are not verified. Open a source to inspect its status before acting.'}
                         </p>
                         {filteredEmpty
@@ -5627,12 +5654,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                             <span className={workStatusClasses(item.status)} style={{display:'inline-block',marginTop:7}}>{item.status.replaceAll('_', ' ')}</span>
                           </div>
                           <div className={styles.peopleQueueActions}>
-                            <button type="button" onClick={() => changeTab(item.source)}>{item.label} <ArrowUpRight size={14} aria-hidden /></button>
+                            <button type="button" onClick={() => {
+                              changeTab(item.source);
+                              if (item.destination === 'interviews') navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisitionId));
+                            }}>{item.label} <ArrowUpRight size={14} aria-hidden /></button>
                           </div>
                         </article>)}
                       </div>}
                       <p style={{fontSize:11,color:'#536781',marginTop:10}}>
-                        Showing verified pages, not full history.
+                        Showing verified work pages, not full history or all interview approval queues.
                         {overviewSources.some(source => isVerifiedReadState(source.state) && source.state.verifiedAt)
                           ? ' Last browser verification: ' + new Date(Math.max(...overviewSources.filter(source => isVerifiedReadState(source.state) && source.state.verifiedAt).map(source => Date.parse(source.state.verifiedAt)).filter(Number.isFinite))).toLocaleString()
                           : ' No completed source verification timestamp.'}
@@ -5729,6 +5759,20 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </aside>
                 </div>}
               </div>
+              {currentCapacity === 'tenant_hr_director' && tenantId && principalId &&
+                <div className={styles.overviewDirectorCalendar}>
+                  <button type="button" aria-expanded={directorCalendarExpanded}
+                    aria-controls="director-interview-calendar-settings"
+                    onClick={()=>setDirectorCalendarExpanded(value=>!value)}
+                    className={styles.overviewDirectorCalendarToggle}>
+                    <span>Interview calendar connections</span>
+                    <span>{directorCalendarExpanded?'Hide connection settings':'Manage calendar connections'}</span>
+                  </button>
+                  {directorCalendarExpanded && <div id="director-interview-calendar-settings">
+                    <HrCalendarConnectionEnrollment tenantId={tenantId} principalId={principalId}/>
+                  </div>}
+                </div>}
+
               </React.Fragment>}
 
             </div>
@@ -6416,7 +6460,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             {hiringView==='interviews' && hiringRequisitionsVerified &&
               <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
                 principalId={principalId} capacity={currentCapacity}
-                approvedRoles={hiringApprovedRoles}/>
+                approvedRoles={hiringApprovedRoles}
+                focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey
+                  ? hiringLoadedCandidates.find(row=>row.candidate_id===hiringSchedulerCandidate.candidateId
+                    &&row.stage==='INTERVIEW')?.requisition_id||null : null}/>
             }
             {shownState?.status === HR_READ_STATE.PENDING && <p role="status" style={{padding:22,color:'#455e79'}}>Checking the current hiring pipeline…</p>}
             {shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE && <p role="status" style={{padding:22,color:'#455e79'}}>The hiring pipeline is temporarily unavailable. Refresh to try again.</p>}
@@ -6479,7 +6526,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     tenantId={tenantId} principalId={principalId}
                     scopeKey={tenantScopeKey} candidate={candidate}
                     onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}
-                    onOpenStandards={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews');}}
+                    onOpenStandards={()=>{
+                      setHiringSchedulerCandidate(null);
+                      navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(candidate.requisition_id));
+                    }}
                   />
                 </section>;
               })()}
@@ -6625,7 +6675,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
                       <button type="button" disabled={hiringCommandState.status==='PENDING'}
                         onClick={()=>item.stage==='INTERVIEW'
-                          ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}))
+                          ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}),
+                              navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id)))
                           : beginHiringCommand('candidateTransition',item)}
                         style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
                           padding:'8px 12px',borderRadius:8,color:'#173c70',
@@ -7037,6 +7088,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 className="min-h-10 rounded-lg bg-[#173c70] px-3 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-55">{actionLabel}</button>}
                             </div>
                           </div>
+                          <HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}
+                            focusOfferId={new URLSearchParams(location.search).get('agreement_offer')}/>
                           <details className="group mt-3 w-full rounded-lg border border-[#b8cbe0] bg-[#f8fafc]">
                                 <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-xs font-bold text-[#173c70] hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                                   Lifecycle and evidence <span className="ml-1 group-open:hidden" aria-hidden="true">▾</span><span className="ml-1 hidden group-open:inline" aria-hidden="true">▴</span>
@@ -8140,7 +8193,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL
+ * VERSION: v2.84.4-DIRECTOR-ACTIONABLE-DECISION-DESK
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

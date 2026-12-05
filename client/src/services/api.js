@@ -6,7 +6,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * WILSY OS — INSTITUTIONAL HTTP CLIENT
  * TITLE: Wilsy OS Diplomatic Bridge and Institutional HTTP Client
- * VERSION: v74.28.0-HR20-HIRING-STRICT-BODIES
+ * VERSION: v74.29.0-HR23-AGREEMENT-STRICT-BODIES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Provides the governed browser HTTP transport seam while preserving
  *          server-owned authentication, recovery, tenant, credential, and
@@ -15,8 +15,9 @@
  * COLLABORATION / OWNERSHIP: React client callers supply presentation inputs;
  *                            Python EOS owns auth/recovery business truth and
  *                            server contracts; external HTTP is transport only.
- * CERTIFICATION / UPDATE DATE: 2026-11-25
- * CHANGELOG: v74.28.0-HR20-HIRING-STRICT-BODIES preserves strict Python EOS hiring mutations, including protected profiles, without adding forbidden body.timestamp while retaining signed forensic headers.
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v74.29.0-HR23-AGREEMENT-STRICT-BODIES keeps tenant-scoped agreement preparation revisions exact and sends forensic timestamp/nonce only in headers to prevent strict Pydantic 422.
+ * HISTORICAL CHANGELOG: v74.28.0-HR20-HIRING-STRICT-BODIES preserves strict Python EOS hiring mutations, including protected profiles, without adding forbidden body.timestamp while retaining signed forensic headers.
  * HISTORICAL CHANGELOG: v74.27.0-HR16-FOUNDER-DECLARATION-STRICT-BODY preserves the exact Owner CIPC Founder declaration POST JSON while forensic time, nonce and request seal remain in headers to avoid body.timestamp 422.\n * HISTORICAL CHANGELOG: v74.26.0-HR17-LIFECYCLE-STRICT-BODIES preserves the exact HR17 agreement-instruction POST JSON; `timestamp` remains a forensic transport header, preventing strict EOS body.timestamp 422 without weakening Pydantic or IAM.
  * HISTORICAL CHANGELOG: v74.24.0-FOUNDER-APPOINTMENT-STRICT-BODY keeps the Founder staffing-link POST body byte-field canonical; forensic timestamp remains in headers, never strict EOS request JSON.
  * CHANGELOG: v74.23.0-HR-HEADCOUNT-STRICT-COMMAND-BODIES preserves exact Python EOS headcount requisition create, submit and decision JSON bodies. Forensic timestamp, nonce, trace and SHA3 request seal remain in dedicated headers, without changing session, IAM or tenant authority.
@@ -557,6 +558,10 @@ api.interceptors.request.use(
         // trace and request seal stay in headers; never append body.timestamp.
         || (/^\/hr\/hiring(?:\/|$)/i.test(config.url)
           && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
+        // Tenant agreement preparation is a strict revision-only Pydantic body.
+        // Keep forensic clock and nonce in headers, not as JSON timestamp.
+        || (/^\/hr\/employment-agreements\/offers\/[A-Za-z0-9._:-]+\/preparations\/?$/i.test(config.url)
+          && (config.method || '').toUpperCase()==='POST')
         // Canonical HR headcount commands reject unknown Pydantic fields (including body.timestamp).
         // Preserve POST create, /submit and /decision caller bodies; forensic metadata remains headers.
         || (/^\/hr\/headcount-requisitions(?:\/(?:REQ-[A-F0-9]{24})\/(?:submit|decision))?\/?$/i.test(config.url)
@@ -925,7 +930,7 @@ export {
 
 /**
  * ARTIFACT: client/src/services/api.js
- * VERSION: v74.28.0-HR20-HIRING-STRICT-BODIES
+ * VERSION: v74.29.0-HR23-AGREEMENT-STRICT-BODIES
  * AUTHORITY BOUNDARY: browser HTTP transport and transport evidence only
  * TENANT POSTURE: client tenant values remain selectors/projections; server truth is sovereign
  * FAIL-CLOSED POSTURE: strict public recovery/reset bodies are never mutated by forensic metadata

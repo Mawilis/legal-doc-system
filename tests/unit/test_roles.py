@@ -5,15 +5,19 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Role Definition Policy Unit Contract.
-VERSION: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION
+VERSION: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT
 AUTHORITY: Deterministic unit verification of canonical Python role-definition policy only.
 EPITOME: Proves the exact closed role vocabulary, tenant/subscription/plan and
 WILSY AI usage-capacity and billing-intelligence evidence read permission grants, deterministic expansion,
 reverse lookup, and fail-closed non-bypass behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_roles.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-11-29.
-CHANGELOG: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION certifies canonical Founder headcount possession and distinct CIPC custody/reviewer role grants while preserving nonpossessory permission checks.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
+CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT reconcile role snapshots with separate Customer Success grants; tests preserve deny-by-default semantics and require exact current source contracts.
+HISTORICAL CHANGELOG: v1.21.0-P0-CANONICAL-DELEGATION-ROLE-VERSION established the previous certified static/transport baseline.
+HISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT certifies CRM reassignment is static possession only for the existing TENANT_OWNER and ENTERPRISE_ADMIN role definitions, with no permission for auditors or specialist roles.
+HISTORICAL CHANGELOG: v1.18.0-HR19-ROLE-PROVENANCE-CERT certifies exact current HR19 selection-checker role provenance while preserving all possession and separation assertions.
+HISTORICAL CHANGELOG: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION certifies canonical Founder headcount possession and distinct CIPC custody/reviewer role grants while preserving nonpossessory permission checks.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT checks the exact, non-inherited organization read role grant for HR Director and Manager, including WILSY employer variants.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT pins exactly eligible HR Manager maker and HR Director maker/checker roles for tenant and WILSY employer organization commands, without treating static grants as live possession or bypassing independent checker.
 CHANGELOG: v1.16.1-ORGANIZATION-READ-ROLE-CERT proves separately assigned viewer and
@@ -191,7 +195,7 @@ def test_project_participant_roles_never_inherit_owner_privileges() -> None:
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.61.0-CANONICAL-FOUNDER-HEADCOUNT-ROLE-POSSESSION"
+    assert POLICY_VERSION == "v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES"
 
 def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     """Verify exact HR, owner-signing, and dedicated admission-role grants."""
@@ -345,7 +349,7 @@ def test_projects_platform_owner_is_separately_assignable_and_exact() -> None:
 
 def test_exact_role_vocabulary_and_grant_matrix() -> None:
     """The closed role map grants only the explicitly approved capabilities."""
-    assert ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"] == EXPECTED_ROLE_PERMISSIONS["ENTERPRISE_ADMIN"] + ["subscription:read", "subscription:manage", "plan:read", "plan:manage", "wilsy_ai:usage_capacity:read", "billing_intelligence:evidence:read", "billing_dunning:projection:read", "billing_dunning:projection:evaluate", "platform_billing:release", "tenant:business_role:read", "tenant:business_role:write", "telemetry:event:write", "tenant_branding:read", "tenant_branding:profile:manage", "tenant_branding:asset:manage", "legal_operations:operating_model:manage", "crm:lead:create", "crm:lead:read", "crm:email_template:create", "crm:email_template:read", "crm:email_template:revise", "crm:email_template:archive", "crm:email_template:copy", "crm:email_template:share", "legal_operations:workflow_activation:manage", "operations:work_item:read", "operations:work_item:create", "operations:work_item:complete", "intelligence:work_item:read", "intelligence:work_item:create", "intelligence:work_item:complete", "wilsy_ai:reasoning:execute", "tenant_product_entitlement:issue", "wilsy_ai:legal_services:execute", "crm:work_item:read", "crm:work_item:create", "crm:work_item:update", "crm:work_item:complete", "tenant:commercial_agreement:read", "tenant:commercial_agreement:draft:create", "tenant:commercial_agreement:execute", "tenant:commercial_agreement:activate", "company_operating_document:read"]
+    assert ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"] == EXPECTED_ROLE_PERMISSIONS["ENTERPRISE_ADMIN"] + ["subscription:read", "subscription:manage", "plan:read", "plan:manage", "wilsy_ai:usage_capacity:read", "billing_intelligence:evidence:read", "billing_dunning:projection:read", "billing_dunning:projection:evaluate", "platform_billing:release", "tenant:business_role:read", "tenant:business_role:write", "telemetry:event:write", "tenant_branding:read", "tenant_branding:profile:manage", "tenant_branding:asset:manage", "legal_operations:operating_model:manage", "crm:lead:create", "crm:lead:read", "crm:email_template:create", "crm:email_template:read", "crm:email_template:revise", "crm:email_template:archive", "crm:email_template:copy", "crm:email_template:share", "legal_operations:workflow_activation:manage", "operations:work_item:read", "operations:work_item:create", "operations:work_item:complete", "intelligence:work_item:read", "intelligence:work_item:create", "intelligence:work_item:complete", "wilsy_ai:reasoning:execute", "tenant_product_entitlement:issue", "wilsy_ai:legal_services:execute", "crm:work_item:read", "crm:work_item:create", "crm:work_item:update", "crm:work_item:complete", "operations:work_item:assign", "operations:work_item:reassign", "operations:work_item:revoke", "intelligence:work_item:assign", "intelligence:work_item:reassign", "intelligence:work_item:revoke", "crm:work_item:reassign", "tenant:commercial_agreement:read", "tenant:commercial_agreement:draft:create", "tenant:commercial_agreement:execute", "tenant:commercial_agreement:activate", "company_operating_document:read", "customer_success:case:read", "customer_success:case:create", "customer_success:case:transition", "customer_success:case:assign"]
     assert ROLE_PERMISSIONS_MAP["AUDITOR"] == EXPECTED_ROLE_PERMISSIONS["AUDITOR"] + ["subscription:read", "plan:read", "wilsy_ai:usage_capacity:read", "billing_intelligence:evidence:read", "billing_dunning:projection:read", "tenant:business_role:read", "tenant_branding:read", "crm:lead:read", "crm:email_template:read", "operations:work_item:read", "intelligence:work_item:read", "crm:work_item:read", "tenant:commercial_agreement:read"]
 
 
@@ -994,7 +998,7 @@ def test_legal_evidence_write_is_granted_only_to_partner() -> None:
 
 
 # ARTIFACT: test_roles.py
-# VERSION: v1.17.0-HR16-ROLE-MATRIX-RECONCILIATION
+# VERSION: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT
 # AUTHORITY BOUNDARY: deterministic verification of static role definitions only; no assignment or current authorization is created
 # TENANT POSTURE: platform-employer use is restricted by the separate exact WILSY tenant authorization gate; customer HR authority remains separate
 # FAIL-CLOSED POSTURE: offer acceptance stays ungranted; admission has one unassigned role and no operation binding; unknown permissions deny
