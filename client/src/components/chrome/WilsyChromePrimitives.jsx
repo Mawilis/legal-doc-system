@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Cross-Module Chrome and Source-Truth Cockpit Primitives
- * VERSION: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES
+ * VERSION: v1.1.1-IDENTITY-AND-METRIC-TRUTH
  * AUTHORITY: Client presentation only; EOS owns tenant, IAM, audit and work outcomes.
  * EPITOME: Reusable responsive shell and fail-closed operational cockpit across all tenants.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/chrome/WilsyChromePrimitives.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, People, CRM, Legal, Finance, Security and My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES removes invented metrics, hardcoded Founder identity and false readiness, gates buttons to caller actions, clarifies UI intent is not EOS audit and improves responsive layout.
+ * CHANGELOG: v1.1.1-IDENTITY-AND-METRIC-TRUTH removes remaining fake identity defaults, CID and false positive verification colours; empty routes and metrics now state their source absence.
+ * HISTORICAL CHANGELOG: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES removes invented counts, hardcoded Founder identity and false readiness.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No synthetic identity, counts or authorized readiness.
  * TENANT BOUNDARY: Tenant identity is supplied by authenticated source only.
@@ -267,15 +268,16 @@ export function WilsyCommandTopRail({
  * @collaboration Replaces per-dashboard identity-card duplication with one sovereign identity component across Wilsy OS.
  */
 export function WilsyIdentityPlate({
-  initials = 'WK',
-  name = 'Wilson Khanyezi',
+  initials = '—',
+  name = 'Identity not verified',
   accountLabel = '',
   commandLabel = 'Command Identity',
-  statusLabel = 'Tenant Verified',
+  statusLabel = 'Verification unavailable',
+  statusVerified = false,
   complianceLabel = 'POPIA S19',
   authorityLabel = 'Tenant Authority',
-  correlationId = 'CID-28FC37',
-  tenantName = 'Wilsy OS Root',
+  correlationId = null,
+  tenantName = 'Tenant not verified',
   tenantId,
   tenantOptions = [],
   density = 'standard',
@@ -286,7 +288,9 @@ export function WilsyIdentityPlate({
 }) {
   const isAccountDensity = density === 'account';
   const isCompact = density === 'compact' || isAccountDensity;
-  const safeCid = String(correlationId || 'CID-WILSYROOT').replace(/^REF\s+/i, 'CID-').toUpperCase();
+  const safeCid = typeof correlationId === 'string' && correlationId.trim()
+    ? correlationId.trim().replace(/^REF\s+/i, 'CID-').toUpperCase()
+    : null;
 
   const plateSettings = isAccountDensity
     ? {
@@ -402,7 +406,7 @@ export function WilsyIdentityPlate({
             {commandLabel}
           </span>
           <span style={{
-            color: chromeTokens.green,
+            color: statusVerified ? chromeTokens.green : chromeTokens.muted,
             fontSize: plateSettings.labelFont,
             lineHeight: 1,
             fontWeight: 950,
@@ -464,7 +468,7 @@ export function WilsyIdentityPlate({
           <span>{complianceLabel}</span>
           <span>•</span>
           <span>{authorityLabel}</span>
-          <span style={{ color: chromeTokens.gold }}>{safeCid}</span>
+          {safeCid && <span style={{ color: chromeTokens.muted }}>{safeCid}</span>}
         </div>
 
         <WilsyTenantScopeControl
@@ -849,6 +853,8 @@ export function WilsyCommandIdentityCockpit({
   style
 }) {
   const identitySeal = identity.correlationId || identity.cid || null;
+  const liveRoutes = Array.isArray(routes) ? routes : [];
+  const liveTelemetry = Array.isArray(telemetry) ? telemetry : [];
 
   /**
    * @function emitReceipt
@@ -897,6 +903,7 @@ export function WilsyCommandIdentityCockpit({
         accountLabel={identity.accountLabel || ''}
         commandLabel={identity.commandLabel || 'Command Identity'}
         statusLabel={identity.statusLabel || 'Verification unavailable'}
+        statusVerified={identity.statusVerified === true}
         complianceLabel={identity.complianceLabel || 'POPIA S19'}
         authorityLabel={identity.authorityLabel || 'Tenant Authority'}
         correlationId={identitySeal || ''}
@@ -929,7 +936,8 @@ export function WilsyCommandIdentityCockpit({
             gap: 12
           }}
         >
-          {routes.map(route => {
+          {liveRoutes.length === 0 && <p role="status" style={{color:chromeTokens.muted,fontSize:13}}>No authorized application routes verified for this session.</p>}
+          {liveRoutes.map(route => {
             const active = activeRouteId === route.id;
 
             return (
@@ -1004,7 +1012,8 @@ export function WilsyCommandIdentityCockpit({
             gap: 10
           }}
         >
-          {telemetry.map(item => (
+          {liveTelemetry.length === 0 && <p role="status" style={{color:chromeTokens.muted,fontSize:13}}>Operational metrics not verified by a source.</p>}
+          {liveTelemetry.map(item => (
             <div
               key={item.id}
               data-wilsy-command-cockpit-telemetry-item={item.id}
@@ -1135,7 +1144,7 @@ export const WILSY_COMMAND_IDENTITY_COCKPIT_DEFAULTS = {
 };
 
 /* ARTIFACT: client/src/components/chrome/WilsyChromePrimitives.jsx
- * VERSION: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES
+ * VERSION: v1.1.1-IDENTITY-AND-METRIC-TRUTH
  * AUTHORITY BOUNDARY: Client projection only; no EOS command decisions or custody.
  * TENANT POSTURE: Identity and metrics never inferred without trusted source.
  * FAIL-CLOSED POSTURE: Unbound navigation/actions are disabled, source-unverified metrics explicitly marked.
