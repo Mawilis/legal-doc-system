@@ -1,6 +1,6 @@
 """
 CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES adds separately assignable Customer Success agent/supervisor roles and limited Owner/Admin static case permission vocabulary; current IAM and source owner remain mandatory.
-HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-DELEGATION-INDEPENDENT-ROLE-GRANTS added CRM work reassignment static possession to Owner/Admin without assigning principals.
+CHANGELOG: v1.78.0-FOUNDER-INTERVIEW-REVIEWER-SEPARATE-GRANT defines an independent single-permission role for canonical Founder interview compensation; no automatic TENANT_OWNER grant or principal role assignment.\nHISTORICAL CHANGELOG: v1.76.0-P0-MODULE-DELEGATION-INDEPENDENT-ROLE-GRANTS added CRM work reassignment static possession to Owner/Admin without assigning principals.
 HISTORICAL CHANGELOG: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION grants only separately assigned HR_DIRECTOR static selection permission, not HR Manager, interviewer or Owner; no IAM assignment is created.\nHISTORICAL CHANGELOG: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE adds separate employer budget maker and independently assignable Finance review/authorization role, without any assignment or payment grant.
 HISTORICAL CHANGELOG: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE adds separately assignable corporate verification-review possession to a non-Founder reviewer; no principal, employee or permission assignment is created.
 CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-POSSESSION adds separately assignable corporate-evidence read/upload vocabulary for canonical WILSY Owner only; immutable Founder designation and actual assignment remain mandatory.
@@ -271,7 +271,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES"
+VERSION = "v1.78.0-FOUNDER-INTERVIEW-REVIEWER-SEPARATE-GRANT"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
@@ -605,6 +605,15 @@ ROLE_PERMISSIONS_MAP["TENANT_OWNER"].extend((
     "platform_employer:corporate_evidence:read",
     "platform_employer:corporate_evidence:upload",
 ))
+
+# An interview compensating review must be assigned independently of the
+# ordinary TENANT_OWNER role. The dedicated static role carries exactly one
+# platform-employer permission; it creates NO tenant/principal assignment.
+# The router additionally proves current canonical Founder designation and
+# explicit exceptional decision reason in the authoritative transaction.
+ROLE_PERMISSIONS_MAP["PLATFORM_FOUNDER_INTERVIEW_REVIEWER"] = [
+    "platform_employer:interview_selection:decide",
+]
 
 # Independent corporate-evidence reviewer is not the Founder and does not own
 # upload or employee admission. This role only defines possible permission
