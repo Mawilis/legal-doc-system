@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Employment Agreement Dossier Authority
-VERSION: v1.6.1-HR23-INITIAL-DRAFT-EVENT-CUSTODY
+VERSION: v1.14.1-LEGACY-FEI-CREATION-CUSTODY
 AUTHORITY: Python EOS exact Founder Owner Organization and Headcount decisions.
 EPITOME: Persist and revalidate a versioned South African employment agreement
 draft dossier against an existing FEI instruction; never claim an executed contract.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: Founder HR17 instruction, HR18 Finance, HR Document
 custody, legal template authority and independent signing/employee admission.
 CERTIFICATION / UPDATE DATE: 2026-12-02
+CHANGELOG: v1.14.1-LEGACY-FEI-CREATION-CUSTODY reconciles exact legacy Founder FEI creation receipts with omitted revision while retaining full tenant, maker, execution, fingerprint and revision-2+ custody verification. No contract issuance or employment admission.
 CHANGELOG: v1.6.1-HR23-INITIAL-DRAFT-EVENT-CUSTODY preserves the initial draft content digest
 through Finance-only review and refuses tampered prior agreement events.
 HISTORICAL CHANGELOG: v1.6.1-HR23-INITIAL-DRAFT-EVENT-CUSTODY binds the Founder dossier to a separately Legal-approved template by exact ID, digest and immutable reviewer audit; unreadiness remains explicit.\nHISTORICAL CHANGELOG: v1.5.0-HR23-ATTESTED-FUNDING-CASE-PARITY reads independently committed funding ledger events under the same snapshot to give Headquarters truthful reserved/released status, and blocks draft changes after a held commitment.\nHISTORICAL CHANGELOG: v1.4.2-HR23-CANCELLED-FEI-FINANCE-QUEUE-ISOLATION omits only explicitly cancelled Founder instructions from Finance actionable queue while preserving fail-closed denial for tamper and unknown source drift.\nHISTORICAL CHANGELOG: v1.4.1-HR23-COMPENSATION-PRIVACY-POSTURE aligns the protected data classification with the internal salary and annual-cost values retained for future contract authority; public responses remain redacted.\nHISTORICAL CHANGELOG: v1.4.0-HR23-SOURCE-OWNED-FINANCE-WORK projects exact tenant, audit and FEI-certified unreviewed agreement dossiers to independently admitted Finance My Work with no fabricated principal assignment or financial settlement.\nHISTORICAL CHANGELOG: v1.3.3-HR23-DOSSIER-IDEMPOTENCY-UNIQUENESS guarantees a single tenant-principal command key across Founder dossiers, including concurrent distinct-instruction replay conflicts.\nHISTORICAL CHANGELOG: v1.3.2-HR23-FINANCE-REVIEW-FINGERPRINT-CUSTODY reconciles the current Finance-reviewed salary and cost to its exact immutable event fingerprint before readback.\nHISTORICAL CHANGELOG: v1.3.1-HR23-EXPLICIT-AUDIT-CONDITION-GROUPING groups the revision-conditional event allowlist explicitly so all revisions enforce every audit invariant.\nHISTORICAL CHANGELOG: v1.3.0-HR23-INDEPENDENT-COMPENSATION-REVIEW binds an independent Finance Controller's source-approved policy, exact allocation and salary band to a revisioned draft; no FTE/budget reservation, document execution or employee state is inferred.\nHISTORICAL CHANGELOG: v1.2.1-HR23-COMPLETE-IMMUTABLE-DOSSIER-AUDIT validates every immutable dossier revision and previous-revision link before projecting draft or Finance truth.\nHISTORICAL CHANGELOG: v1.2.0-HR23-FOUNDER-INSTRUCTION-DOSSIER-PARITY exposes one source-owned exact FEI-to-dossier readback for Headquarters with current instruction and audit verification; no duplicate case or fabricated execution.\nHISTORICAL CHANGELOG: v1.1.2-HR23-FINANCE-STALE-FEI-DENIAL rechecks the originating Founder instruction, designation and staffing inside Finance's independent read transaction before stating an allocation is current.\nHISTORICAL CHANGELOG: v1.1.1-HR23-DOSSIER-CAS-ROW-SNAPSHOT snapshots the original dossier before CAS so database/mock mutation cannot double-increment revision; Finance readback remains independent.\nHISTORICAL CHANGELOG: v1.1.0-HR23-INDEPENDENT-FINANCE-READBACK introduces independently IAM-admitted Finance Controller readback of the exact approved requisition allocation and policy digest without granting contract approval.\nHISTORICAL CHANGELOG: v1.0.0-HR23-SOURCE-BOUND-AGREEMENT-DOSSIER introduces immutable
@@ -162,14 +163,23 @@ def _instruction(actor, instruction_id, expected_revision, session):
         raise HTTPException(409, "FOUNDER_AGREEMENT_INSTRUCTION_NOT_ACTIVE")
     if type(row.get("revision", 1)) is not int or row.get("revision", 1) != expected_revision:
         raise HTTPException(409, "FOUNDER_AGREEMENT_INSTRUCTION_REVISION_CHANGED")
-    first = events.find_one({
-        "tenant_id": TENANT, "instruction_id": instruction_id, "revision": 1,
+    # Original FEI creation events predate the explicit revision=1 field.
+    # Accept only the exact immutable original identity/fingerprint match and
+    # an absent revision (legacy) or integer 1. Do not infer missing events,
+    # change custody, or relax checks on revisions 2+.
+    creation_identity = {
+        "tenant_id": TENANT, "instruction_id": instruction_id,
         "link_id": row["link_id"], "execution_id": row.get("execution_id"),
         "command_fingerprint": row["command_fingerprint"],
         "actor_principal_id": actor,
         "event_type": "FOUNDER_EMPLOYMENT_AGREEMENT_PREPARATION_REQUESTED",
+    }
+    first = events.find_one({
+        **creation_identity, "revision": {"$in": [None, 1]},
     }, session=session)
-    if first is None:
+    if (first is None or
+        ("revision" in first and
+         (type(first["revision"]) is not int or first["revision"] != 1))):
         raise HTTPException(409, "FOUNDER_AGREEMENT_INSTRUCTION_AUDIT_UNVERIFIED")
     for index in range(2, expected_revision + 1):
         event = events.find_one({
