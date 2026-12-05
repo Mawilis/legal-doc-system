@@ -55,7 +55,7 @@ describe('People action-first interview overview contract', () => {
 });
 /*
  * ARTIFACT: WILSY OS People Interview Overview Action Contract
- * VERSION: v1.0.0-INTERVIEW-ACTION-OVERVIEW-CERT
+ * VERSION: v1.0.2-INTERVIEW-CAPACITY-WORK-OWNERSHIP-CERT
  * AUTHORITY BOUNDARY: Test only, no approval or employment admission.
  * TENANT POSTURE: No cross-tenant actor or candidate fixtures.
  * FAIL-CLOSED POSTURE: Interview stage is not approval, attendance or selection.
