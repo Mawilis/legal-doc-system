@@ -207,7 +207,7 @@ def test_founder_queue_and_readback_reject_non_owner_before_source():
 
 
 # ARTIFACT: tests/unit/test_hr23_founder_interview_compensating_http.py
-# VERSION: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT
+# VERSION: v1.1.2-SOVEREIGN-FOUNDER-TEST-SEAL
 # AUTHORITY BOUNDARY: Synthetic direct handler checks; IAM dependency enforced by API mounting.
 # TENANT POSTURE: Canonical single-tenant exception only.
 # FAIL-CLOSED POSTURE: No self approval absent signed-off explicit override.
