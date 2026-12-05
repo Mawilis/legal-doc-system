@@ -1,3 +1,18 @@
+/**
+ * TITLE: WILSY OS Cross-Module Chrome and Source-Truth Cockpit Primitives
+ * VERSION: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES
+ * AUTHORITY: Client presentation only; EOS owns tenant, IAM, audit and work outcomes.
+ * EPITOME: Reusable responsive shell and fail-closed operational cockpit across all tenants.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/chrome/WilsyChromePrimitives.jsx
+ * COLLABORATION / OWNERSHIP: Headquarters, People, CRM, Legal, Finance, Security and My Work.
+ * CERTIFICATION / UPDATE DATE: 2026-12-05
+ * CHANGELOG: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES removes invented metrics, hardcoded Founder identity and false readiness, gates buttons to caller actions, clarifies UI intent is not EOS audit and improves responsive layout.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No synthetic identity, counts or authorized readiness.
+ * TENANT BOUNDARY: Tenant identity is supplied by authenticated source only.
+ * AUTHORITY BOUNDARY: UI controls cannot issue rights or claim business completion.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial execution or settlement; Kennel EOS exclusively.
+ */
 /* eslint-disable */
 import React from 'react';
 import {
@@ -11,7 +26,7 @@ import {
   Sparkles
 } from 'lucide-react';
 
-const WILSY_CHROME_VERSION = 'R10-CHROME-PRIMITIVES-ONE-FILE';
+const WILSY_CHROME_VERSION = 'v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES';
 const WILSY_CHROME_DATA_SEAL = 'WILSY_OS_REUSABLE_DASHBOARD_CHROME';
 
 const chromeTokens = {
@@ -806,18 +821,8 @@ export const WilsyChromeIcons = {
 
 const WILSY_R11_COMMAND_IDENTITY_COCKPIT_PRIMITIVE = 'WILSY_R11_COMMAND_IDENTITY_COCKPIT_PRIMITIVE_ACTIVE';
 
-const WILSY_DEFAULT_COCKPIT_ROUTES = [
-  { id: 'crm', label: 'CRM', description: 'Pipeline, receipts and source posture', status: 'ready' },
-  { id: 'finance', label: 'Finance', description: 'Revenue ledger and audit-backed flows', status: 'ready' },
-  { id: 'hr', label: 'HR', description: 'People command and workforce compliance', status: 'ready' },
-  { id: 'security', label: 'Security', description: 'Sessions, MFA, posture and access signals', status: 'ready' }
-];
-
-const WILSY_DEFAULT_COCKPIT_TELEMETRY = [
-  { id: 'contracts', label: 'Contracts verified', value: '7' },
-  { id: 'sessions', label: 'Active sessions', value: '15' },
-  { id: 'receipts', label: 'Receipts logged', value: '42' }
-];
+const WILSY_DEFAULT_COCKPIT_ROUTES = Object.freeze([]);
+const WILSY_DEFAULT_COCKPIT_TELEMETRY = Object.freeze([]);
 
 const WILSY_DEFAULT_COMPLIANCE_ANCHORS = [
   { id: 'popia-s19', label: 'POPIA S19', description: 'Security safeguards and lawful processing evidence' },
@@ -843,7 +848,7 @@ export function WilsyCommandIdentityCockpit({
   onReceiptLog,
   style
 }) {
-  const identitySeal = identity.correlationId || identity.cid || 'CID-WILSYROOT';
+  const identitySeal = identity.correlationId || identity.cid || null;
 
   /**
    * @function emitReceipt
@@ -851,12 +856,17 @@ export function WilsyCommandIdentityCockpit({
    * @collaboration Allows route launch, compliance drill-down, and authentication events to share one auditable receipt bridge.
    */
   const emitReceipt = (payload) => {
-    onReceiptLog?.({
-      seal: identitySeal,
-      tenantId: identity.tenantId,
-      timestamp: new Date().toISOString(),
-      ...payload
-    });
+    // Browser interaction telemetry is not an EOS command receipt or audit.
+    // The backend must verify identity, tenant, authorization, and custody.
+    if (typeof onReceiptLog === 'function' && identitySeal && identity.tenantId) {
+      onReceiptLog({
+        kind: 'UI_INTENT_ONLY',
+        seal: identitySeal,
+        tenantId: identity.tenantId,
+        timestamp: new Date().toISOString(),
+        ...payload
+      });
+    }
   };
 
   return (
@@ -865,7 +875,7 @@ export function WilsyCommandIdentityCockpit({
       data-wilsy-command-identity-cockpit-version={WILSY_R11_COMMAND_IDENTITY_COCKPIT_PRIMITIVE}
       style={mergeSx({
         display: 'grid',
-        gridTemplateColumns: 'minmax(460px, 0.42fr) minmax(620px, 1fr)',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
         gap: 22,
         alignItems: 'stretch',
         width: '100%',
@@ -882,15 +892,15 @@ export function WilsyCommandIdentityCockpit({
       }, style)}
     >
       <WilsyIdentityPlate
-        initials={identity.initials || 'WK'}
-        name={identity.name || identity.displayName || 'Wilson Khanyezi'}
+        initials={identity.initials || '—'}
+        name={identity.name || identity.displayName || 'Identity not verified'}
         accountLabel={identity.accountLabel || ''}
         commandLabel={identity.commandLabel || 'Command Identity'}
-        statusLabel={identity.statusLabel || 'Tenant Verified'}
+        statusLabel={identity.statusLabel || 'Verification unavailable'}
         complianceLabel={identity.complianceLabel || 'POPIA S19'}
         authorityLabel={identity.authorityLabel || 'Tenant Authority'}
-        correlationId={identitySeal}
-        tenantName={identity.tenantName || 'Wilsy OS Root'}
+        correlationId={identitySeal || ''}
+        tenantName={identity.tenantName || 'Tenant not verified'}
         tenantId={identity.tenantId}
         tenantOptions={identity.tenantOptions || []}
         density={identity.density || 'account'}
@@ -915,7 +925,7 @@ export function WilsyCommandIdentityCockpit({
           data-wilsy-command-cockpit-route-grid="true"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))',
             gap: 12
           }}
         >
@@ -928,9 +938,12 @@ export function WilsyCommandIdentityCockpit({
                 type="button"
                 data-wilsy-command-cockpit-route={route.id}
                 data-wilsy-command-cockpit-route-active={active ? 'true' : 'false'}
+                disabled={typeof onRouteLaunch !== 'function' || route.status !== 'ready'}
+                aria-disabled={typeof onRouteLaunch !== 'function' || route.status !== 'ready'}
                 onClick={() => {
-                  onRouteLaunch?.(route);
-                  emitReceipt({ type: 'route_launch', routeId: route.id });
+                  if (typeof onRouteLaunch !== 'function' || route.status !== 'ready') return;
+                  onRouteLaunch(route);
+                  emitReceipt({ type: 'route_launch_intent', routeId: route.id });
                 }}
                 style={{
                   display: 'grid',
@@ -944,7 +957,7 @@ export function WilsyCommandIdentityCockpit({
                     ? 'linear-gradient(135deg, rgba(50,245,158,0.18), rgba(25,214,255,0.08))'
                     : 'linear-gradient(135deg, rgba(8,13,26,0.90), rgba(4,8,17,0.76))',
                   boxShadow: active ? '0 0 38px rgba(50,245,158,0.22)' : '0 14px 40px rgba(0,0,0,0.22)',
-                  cursor: 'pointer',
+                  cursor: route.status === 'ready' && typeof onRouteLaunch === 'function' ? 'pointer' : 'not-allowed',
                   textAlign: 'left'
                 }}
               >
@@ -959,7 +972,7 @@ export function WilsyCommandIdentityCockpit({
                   textTransform: 'uppercase'
                 }}>
                   <ShieldCheck size={14} />
-                  {route.status || 'ready'}
+                  {route.status || 'Not verified'}
                 </span>
                 <strong style={{
                   color: chromeTokens.text,
@@ -987,7 +1000,7 @@ export function WilsyCommandIdentityCockpit({
           data-wilsy-command-cockpit-telemetry="true"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))',
             gap: 10
           }}
         >
@@ -1015,12 +1028,12 @@ export function WilsyCommandIdentityCockpit({
                 {item.label}
               </span>
               <strong style={{
-                color: chromeTokens.green,
+                color: chromeTokens.text,
                 fontSize: 24,
                 lineHeight: 1,
                 fontWeight: 950
               }}>
-                {item.value}
+                {item.verified === true && (typeof item.value === 'number' || typeof item.value === 'string') ? item.value : 'Not verified'}
               </strong>
             </div>
           ))}
@@ -1045,9 +1058,11 @@ export function WilsyCommandIdentityCockpit({
                 key={anchor.id}
                 type="button"
                 data-wilsy-command-cockpit-compliance-anchor={anchor.id}
+                disabled={typeof onComplianceOpen !== 'function'}
                 onClick={() => {
-                  onComplianceOpen?.(anchor);
-                  emitReceipt({ type: 'compliance_anchor_open', anchorId: anchor.id });
+                  if (typeof onComplianceOpen !== 'function') return;
+                  onComplianceOpen(anchor);
+                  emitReceipt({ type: 'compliance_anchor_open_intent', anchorId: anchor.id });
                 }}
                 style={{
                   display: 'grid',
@@ -1086,9 +1101,11 @@ export function WilsyCommandIdentityCockpit({
           <button
             type="button"
             data-wilsy-command-cockpit-authenticate="true"
+            disabled={typeof onAuthenticate !== 'function'}
             onClick={() => {
-              onAuthenticate?.({ seal: identitySeal, tenantId: identity.tenantId });
-              emitReceipt({ type: 'authentication_requested' });
+              if (typeof onAuthenticate !== 'function') return;
+              onAuthenticate({ seal: identitySeal, tenantId: identity.tenantId });
+              emitReceipt({ type: 'authentication_requested_intent' });
             }}
             style={{
               minWidth: 190,
@@ -1117,3 +1134,11 @@ export const WILSY_COMMAND_IDENTITY_COCKPIT_DEFAULTS = {
   complianceAnchors: WILSY_DEFAULT_COMPLIANCE_ANCHORS
 };
 
+/* ARTIFACT: client/src/components/chrome/WilsyChromePrimitives.jsx
+ * VERSION: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES
+ * AUTHORITY BOUNDARY: Client projection only; no EOS command decisions or custody.
+ * TENANT POSTURE: Identity and metrics never inferred without trusted source.
+ * FAIL-CLOSED POSTURE: Unbound navigation/actions are disabled, source-unverified metrics explicitly marked.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
