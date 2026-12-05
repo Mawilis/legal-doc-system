@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authority Policy Certification.
-VERSION: v1.22.0-CUSTOMER-SUCCESS-ELIGIBILITY-CONTRACT
+VERSION: v1.23.0-FOUNDER-INTERVIEW-ELIGIBILITY-CERT
 AUTHORITY: Pure policy-canon certification only.
 EPITOME: Proves immutable tenant eligibility, WILSY AI usage-capacity and
 billing-intelligence evidence-read eligibility, WILSY platform-employer
@@ -13,7 +13,7 @@ role separation, and non-authority boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-ELIGIBILITY-CONTRACT pin current source-role operation policy version; tests preserve deny-by-default semantics and require exact current source contracts.
+CHANGELOG: v1.23.0-FOUNDER-INTERVIEW-ELIGIBILITY-CERT proves canonical Owner eligibility for the separately assigned interview decision without opening ordinary HR self-approval or other roles.\nHISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-ELIGIBILITY-CONTRACT pin current source-role operation policy version; tests preserve deny-by-default semantics and require exact current source contracts.
 HISTORICAL CHANGELOG: v1.21.0-P0-CANONICAL-MODULE-ELIGIBILITY-VERSION established the previous certified static/transport baseline.
 HISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-ELIGIBILITY-CONTRACT certifies separate CRM reassignment operation eligibility only for owner/admin/manager capacities, with auditor and unrelated workforce roles denied; this does not confer role assignment or actual permission.
 HISTORICAL CHANGELOG: v1.19.1-FULL-TENANT-ROLE-COUNT-CERT aligns total with the exact closed role set, 102 HR roles, explicit POS operator and non-HR roles; preserve exact-set equality and all privilege denials.
@@ -152,7 +152,7 @@ from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 import pytest
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert VERSION == "v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY"
+    assert VERSION == "v1.78.0-CANONICAL-FOUNDER-INTERVIEW-ELIGIBILITY"
 
 
 def test_crm_reassignment_has_separate_nonpossessory_manager_eligibility() -> None:
@@ -1171,6 +1171,32 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
             tenant_role_operation_eligibility(role, disabled_operation) == DENY
             for role in TENANT_ROLES
         )
+
+
+def test_canonical_founder_interview_operation_is_eligible_but_not_a_grant():
+    """Owner may be eligible for canonical-company interview decision only.
+
+    Authorization still demands a separately assigned active role, canonical
+    WILSY tenant and the live Founder designation in the special command.
+    The ordinary own-tenant checker remains a distinct HR Director operation.
+    """
+    assert tenant_role_operation_eligibility(
+        "tenant_owner", "platform_employer_interview_selection_decide",
+    ) == ELIGIBLE
+    assert tenant_role_operation_eligibility(
+        "tenant_owner", "hr_interview_selection_decide",
+    ) == DENY
+    assert tenant_role_operation_eligibility(
+        "tenant_hr_director", "hr_interview_selection_decide",
+    ) == ELIGIBLE
+    assert tenant_role_operation_eligibility(
+        "tenant_hr_director", "platform_employer_interview_selection_decide",
+    ) == ELIGIBLE
+    for role in TENANT_ROLES - {"tenant_owner", "tenant_hr_director"}:
+        assert tenant_role_operation_eligibility(
+            role, "platform_employer_interview_selection_decide",
+        ) == DENY
+
 
 
 # ARTIFACT: tests/unit/test_tenant_authority_policy.py
