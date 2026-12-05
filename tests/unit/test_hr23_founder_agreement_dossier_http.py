@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder Agreement Dossier HTTP Certification
-VERSION: v1.6.0-HR23-LEGAL-TEMPLATE-CASE-CERT
+VERSION: v1.6.1-MONGO-LEGACY-CUSTODY-FIXTURE-CERT
 AUTHORITY: Synthetic exact Founder admission and transactional registry tests.
 EPITOME: Verify BCEA particulars draft, immutable hash evidence, CAS and denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_agreement_dossier_http.py
 COLLABORATION / OWNERSHIP: Founder employment agreement router and HR17 source.
 CERTIFICATION / UPDATE DATE: 2026-12-02
-CHANGELOG: v1.6.0-HR23-LEGAL-TEMPLATE-CASE-CERT verifies independent approved Legal template status in source-bound Founder readback without signature assumptions.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FUNDING-CASE-PARITY-CERT verifies Founder funding source readback, protected draft amendment lock and reference truth without granting Finance writes.\nHISTORICAL CHANGELOG: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT verifies cancelled Founder instruction removes only its own Finance review task without suppressing other source work.\nHISTORICAL CHANGELOG: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT proves audit-backed Finance My Work task appears before review, disappears after source-certified review and is rejected for tampering.\nHISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
+CHANGELOG: v1.6.1-MONGO-LEGACY-CUSTODY-FIXTURE-CERT teaches the synthetic Rows source to evaluate Mongo $in without relaxing immutable instruction identity checks.\nHISTORICAL CHANGELOG: v1.6.0-HR23-LEGAL-TEMPLATE-CASE-CERT verifies independent approved Legal template status in source-bound Founder readback without signature assumptions.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FUNDING-CASE-PARITY-CERT verifies Founder funding source readback, protected draft amendment lock and reference truth without granting Finance writes.\nHISTORICAL CHANGELOG: v1.4.1-HR23-CANCELLED-FEI-TASK-ISOLATION-CERT verifies cancelled Founder instruction removes only its own Finance review task without suppressing other source work.\nHISTORICAL CHANGELOG: v1.4.0-HR23-FINANCE-WORK-TASK-LIFECYCLE-CERT proves audit-backed Finance My Work task appears before review, disappears after source-certified review and is rejected for tampering.\nHISTORICAL CHANGELOG: v1.3.0-HR23-FINANCE-COMPENSATION-REVIEW-CERT certifies the independent Controller's source-cost review and its exact ledger revision, explicit unreserved result, replay denial and draft amendment invalidation.\nHISTORICAL CHANGELOG: v1.2.1-HR23-IMMUTABLE-REVISION-CHAIN-CERT verifies intermediate dossier audit loss denies rather than validating only its terminal event.\nHISTORICAL CHANGELOG: v1.2.0-HR23-INSTRUCTION-DOSSIER-CASE-CERT asserts one exact FEI case status, authentic draft readback and tamper/stale denial across Headquarters.\nHISTORICAL CHANGELOG: v1.1.0-HR23-DOSSIER-FINANCE-READBACK-CERT binds the requisition into the draft dossier and independently tests Finance Controller source approval, mismatch and forbidden capacity.\nHISTORICAL CHANGELOG: v1.0.0-HR23-DOSSIER-MONGO-BOUNDARY-CERT establishes test-only
 source-linked drafting, replay, revision drift, evidence tamper and IAM denials.
 COMPLIANCE: AGENTS.md; POPIA section 19; BCEA section 29.
 SECURITY / PRIVACY POSTURE: Synthetic references only, no real compensation.
@@ -39,8 +39,20 @@ class Rows:
         self.rows = [dict(v) for v in initial]
 
     def find_one(self, query, *, session):
-        return next((v for v in self.rows
-                     if all(v.get(k) == x for k, x in query.items())), None)
+        """Match exact values and Mongo's $in operator for legacy creation custody.
+
+        A missing stored revision is treated as null only for the explicit
+        $in predicate; all other immutable identity fields still match exactly.
+        """
+        def matches(row):
+            for field, expected in query.items():
+                if isinstance(expected, dict) and set(expected) == {"$in"}:
+                    if row.get(field) not in expected["$in"]:
+                        return False
+                elif row.get(field) != expected:
+                    return False
+            return True
+        return next((row for row in self.rows if matches(row)), None)
 
     def insert_one(self, value, *, session):
         self.rows.append(dict(value))
@@ -494,7 +506,7 @@ def test_approved_legal_template_readback_does_not_claim_signature(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr23_founder_agreement_dossier_http.py
-# VERSION: v1.6.0-HR23-LEGAL-TEMPLATE-CASE-CERT
+# VERSION: v1.6.1-MONGO-LEGACY-CUSTODY-FIXTURE-CERT
 # AUTHORITY BOUNDARY: Synthetic drafting only; no signature or admission.
 # TENANT POSTURE: Explicit exact test-only canonical Founder.
 # FAIL-CLOSED POSTURE: Tampered audit and stale sources are rejected.
