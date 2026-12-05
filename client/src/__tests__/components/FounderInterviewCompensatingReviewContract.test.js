@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Founder Interview Decision Browser Contract
- * VERSION: v1.2.0-GLOBAL-LIGHT-FORM-CONTRAST-CERT
+ * VERSION: v1.3.0-FOUNDER-VERIFIED-RUBRIC-REVIEW-CERT
  * AUTHORITY: Python EOS canonical Founder-only exceptional decision readback.
  * EPITOME: Source verified Owner interview review cannot silently create approvals.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderInterviewCompensatingReviewContract.test.js
  * COLLABORATION / OWNERSHIP: Owner People governance and interview assessment plan registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.2.0-GLOBAL-LIGHT-FORM-CONTRAST-CERT guards the global light workspace label override and forbids pale gold Founder review forms, preserving independently authorized EOS decision logic.
+ * CHANGELOG: v1.3.0-FOUNDER-VERIFIED-RUBRIC-REVIEW-CERT requires four exact source-bound interview questions and scoring anchors visible before exceptional Founder approval.
+ * HISTORICAL CHANGELOG: v1.2.0-GLOBAL-LIGHT-FORM-CONTRAST-CERT guards the global light workspace label override and forbids pale gold Founder review forms, preserving independently authorized EOS decision logic.
  * HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-ROUTE-CERT protects exact capacity,
  * submitted source, consent, reason, idempotency and readback without fallback.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -58,12 +59,17 @@ describe('Founder exceptional interview authority handoff',()=>{
     expect(desk).toContain('!row.can_request_decision');
     expect(desk).toContain('!plan.can_request_decision?');
     expect(desk).toContain('reason.trim().length<20');
+    expect(desk).toContain("reviewEvidence.status!=='VERIFIED'");
+    expect(desk).toContain('Review all four competencies before deciding');
+    expect(desk).toContain("criteria.length!==4");
+    expect(desk).toContain('source?.created_by_principal_id!==principalId');
+    expect(desk).toContain('current?.rubric_fingerprint!==reviewEvidence.plan?.rubric_fingerprint');
     expect(desk).toContain('EOS denied Founder interview-decision IAM');
   });
 });
 /*
  * ARTIFACT: Founder Interview Decision Browser Contract
- * VERSION: v1.2.0-GLOBAL-LIGHT-FORM-CONTRAST-CERT
+ * VERSION: v1.3.0-FOUNDER-VERIFIED-RUBRIC-REVIEW-CERT
  * AUTHORITY BOUNDARY: Browser presentation is not EOS decision power.
  * TENANT POSTURE: Canonical Wilsy company only.
  * FAIL-CLOSED POSTURE: Unverified source never yields success.
