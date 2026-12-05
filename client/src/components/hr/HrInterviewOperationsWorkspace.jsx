@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT
+ * VERSION: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
  * HISTORICAL CHANGELOG: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY replaces the six-column booking form with three guided responsive sections, audited scoped anti-gold contrast rules, accessible duration controls and advanced reviewer identity disclosure. No booking/candidate/invitation truth is inferred.\n * HISTORICAL CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
@@ -166,8 +167,17 @@ export default function HrInterviewOperationsWorkspace({
         if (generation !== fence.current) return;
         setRecords(page.items);
         setExpanded(page.items.length===0);
-        setPlans(plans.filter(plan => plan.status==='APPROVED'
-          && plan.requisition_id===candidate.requisition_id));
+        const approved=plans.filter(plan => plan.status==='APPROVED'
+          && plan.requisition_id===candidate.requisition_id);
+        setPlans(approved);
+        // When EOS has exactly one approved plan, bind it to this same
+        // verified candidate automatically, without requiring manual reentry.
+        // Multiple versions retain explicit operator choice.
+        if(approved.length===1) {
+          setForm(current=>({...current,
+            assessment_plan_id:approved[0].plan_id,
+            competency_codes:approved[0].criteria.map(c=>c.code).join(',')}));
+        }
         setStatus('VERIFIED');
       })
       .catch(error => {
@@ -191,7 +201,7 @@ export default function HrInterviewOperationsWorkspace({
   const booking = () => {
     const currentPlan=plans.find(row=>row.plan_id===form.assessment_plan_id);
     if(!currentPlan || currentPlan.status!=='APPROVED'){
-      throw new Error('Choose an independently approved job assessment plan before booking.');
+      throw new Error('Choose an EOS-approved job assessment plan before booking.');
     }
     const codes = Array.isArray(currentPlan.criteria)
       ? currentPlan.criteria.map(row => row.code) : [];
@@ -329,7 +339,7 @@ export default function HrInterviewOperationsWorkspace({
             <p>Use the approved scoring standard for this role.</p>
           </div>
         </div>
-        <label className="wilsyInterviewField">Approved interview assessment plan *
+        <label className="wilsyInterviewField">EOS-approved interview assessment plan *
           <select required style={field} value={form.assessment_plan_id}
             onChange={e=>{
               const approved=plans.find(plan=>plan.plan_id===e.target.value);
@@ -337,13 +347,13 @@ export default function HrInterviewOperationsWorkspace({
                 competency_codes:approved?.criteria?.map(c=>c.code).join(',')||''}));
               commandKey.current=null;
             }}>
-            <option value="">Choose independently approved role standard</option>
+            <option value="">Choose EOS-approved role standard</option>
             {plans.map(plan=><option key={plan.plan_id} value={plan.plan_id}>
               Approved standard · Version {plan.plan_version}
             </option>)}
           </select>
           {plans.length===0&&<small className="wilsyInterviewAlertText">
-            Prepare and independently approve the role's interview standards before booking.
+            The role needs a verified approved interview standard before booking. An authorized HR Director or the canonical WILSY Founder compensating reviewer must record that decision.
           </small>}
         </label>
         {activePlan && <div className="wilsyInterviewCompetencies" role="status">
@@ -564,8 +574,8 @@ export default function HrInterviewOperationsWorkspace({
           WebkitTextFillColor:commandError?'#991b1b':'#193653'}}>{message}</p>}
       {expanded && status === 'VERIFIED' && plans.length===0 &&
         <div role="region" aria-label="Interview booking prerequisite" style={{maxWidth:780,width:'100%',margin:'0 auto',display:'grid',gap:12,padding:'20px',background:'#f5f3ff',border:'1px solid #c4b5fd',borderRadius:12}}>
-          <strong style={{color:'#4c1d95',fontSize:16}}>Complete the approved interview standard first</strong>
-          <p style={{color:'#334155',fontSize:13,margin:0}}>This role has no approved scoring plan yet. Prepare the role-specific criteria, obtain independent approval, then return to book the candidate. No interview has been created.</p>
+          <strong style={{color:'#4c1d95',fontSize:16}}>Approve the interview standard before scheduling</strong>
+          <p style={{color:'#334155',fontSize:13,margin:0}}>This role has no approved scoring plan yet. Prepare the role-specific criteria and obtain an authorized EOS approval, then return to book the candidate. No interview has been created.</p>
           {typeof onOpenStandards==='function' && <button type="button" onClick={onOpenStandards}
             style={{...button,background:'#ede9fe',color:'#4c1d95',WebkitTextFillColor:'#4c1d95',border:'1px solid #8b5cf6',justifySelf:'start',minHeight:44}}>Prepare interview standards</button>}
         </div>}
