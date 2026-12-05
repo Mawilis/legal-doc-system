@@ -1,13 +1,14 @@
 # WILSY OS — Global Workforce Operating System: Evidence Ledger
 
 **TITLE:** WILSY OS Global Workforce Operating System — Source, CI, and Acceptance Evidence  
-**VERSION:** v1.0.0-GLOBAL-WORKFORCE-FORENSIC-20261205  
+**VERSION:** v1.0.1-GLOBAL-WORKFORCE-CI-FAILURE-TRIAGE  
 **AUTHORITY:** Repository forensic review; not a production readiness attestation  
 **EPITOME:** Separate code present from verified EOS daily execution across tenants, authority models, sectors, and modules.  
 **ABSOLUTE CANONICAL PATH:** `/Users/wilsonkhanyezi/legal-doc-system/docs/architecture/wilsy-global-workforce-evidence-2026-12-05.md`  
 **COLLABORATION / OWNERSHIP:** WILSY EOS, IAM, My Work, Headquarters, HR, CRM, Legal, Finance, Billing, POS, Security, AI and Analytics  
 **CERTIFICATION / UPDATE DATE:** 2026-12-05  
-**CHANGELOG:** v1.0.0-GLOBAL-WORKFORCE-FORENSIC-20261205 records source-backed gap matrix, bounded CI evidence and verifiable release gates without inflating product claims.  
+**CHANGELOG:** v1.0.1-GLOBAL-WORKFORCE-CI-FAILURE-TRIAGE adds exact-SHA CI log failure signatures and separates governance violations, contract drift and source custody blockers without claiming successful repair.
+**HISTORICAL CHANGELOG:** v1.0.0-GLOBAL-WORKFORCE-FORENSIC-20261205 recorded first source-backed global evidence matrix.  
 **COMPLIANCE:** AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.  
 **SECURITY / PRIVACY POSTURE:** No user secrets or cross-tenant data disclosed; absence of evidence is not a pass.  
 **TENANT BOUNDARY:** A canonical Wilsy Founder exception is not evidence of general tenant-wide or global authorization coverage.  
@@ -19,6 +20,21 @@
 Review performed on the repository `Mawilis/legal-doc-system`, branch `eos/hr23-founder-agreement-next-action-20261202`, and the user-supplied **WILSY-OS-Workforce-Coverage-FORENSIC(3).md** dated 2026-12-03. The forensic report sets a seven-part acceptance rule: authenticated principal; effective-dated position/authority; real EOS graph work; executable owner actions/evidence; governed approve/return/reassign; persisted audit readback; and effective revocation.
 
 GitHub Actions result for identified commit **`737b72cacb046f47023fdb32f6fbc7bd932c1107`**: 37 workflows completed, 31 successes, 6 failures. Failures: **WILSY Repository Integrity; WILSY HR17 Founder Employment Instruction Certification; EOS Commercial Agreement Authority Certification; WILSY HR19 Interview Operations Certification; WILSY Daily Execution Client Certification; WILSY Headquarters Workforce Directory Certification**. Two successes: **WILSY Thirteen-Surface Workforce Emission Contract** and **Authenticated Six-Module Workspace Journey**. This is an exact-SHA CI snapshot, not a statement about unexamined later commits. Green unit/contract tests alone do not prove a live, multi-tenant production journey.
+
+### Failure triage from the exact-SHA GitHub job logs
+
+These are observed failure signatures, not a blanket claim that fixing an assertion makes the product correct:
+
+| Workflow | Job-level evidence | Classification / boundary |
+|---|---|---|
+| Repository Integrity | Sovereign header validation rejects `tests/unit/test_hr23_founder_interview_compensating_http.py` for missing `FINANCIAL AUTHORITY BOUNDARY` | **Source governance violation**, not a runtime feature pass |
+| HR17 Founder Employment | Source job: **18 failed, 195 passed** in Founder dossier/preflight tests, repeated `FOUNDER_AGREEMENT_INSTRUCTION_AUDIT_UNVERIFIED`. Client job: assertions still expect superseded agreement-next-action wording | **Real custody/contract boundary plus possibly stale UI test assumptions**. Fixes need separate proof; do not loosen custody to satisfy tests |
+| HR19 Interview Operations | Client job: **2 failed, 107 passed**; frozen booking tests cannot find previously worded assessment-plan label/gating copy | **Contract drift suspected**; requires validating current booking semantics before adapting assertions |
+| Daily Execution Client | **1 failed, 228 passed**; stale exact-string assertion expects `Nothing needs review in these pages` | **UI test/source semantics mismatch**; prove new empty state is truthful |
+| Headquarters Workforce Directory | **1 failed, 183 passed**; same stale Overview empty-state string | **Shared UI contract issue**, not proof directory admission works |
+| Commercial Agreement Authority | Job includes a repository-integrity failure on another added client test with incomplete sovereign metadata | **Build governance failure**; commercial authority itself still requires complete tests |
+
+Because several failures arise from historical contracts after changed copy, a repaired CI check must still verify behavior rather than weakening source checks. The unresolved HR17 audit failures are particularly material because they can block actual agreement readiness.
 
 **Verdict:** global, any-role, any-industry production-ready is **NOT CERTIFIED**. Code foundations exist; absence of a complete seven-part per-role/per-module acceptance dossier prevents claiming coverage.
 
@@ -123,7 +139,7 @@ Do not launch broad “all roles / any sector” claims before corresponding pac
 **NO-GO for a global, all-module, production-ready WILSY OS claim.** Some certified source slices are promising, but the repository, forensic report and CI snapshot do not provide the requisite end-to-end evidence. The current branch should remain draft until at least the P0 release gates are proven. This document is a **forensic evidence ledger**, not an implementation completion certificate.
 
 **ARTIFACT:** `docs/architecture/wilsy-global-workforce-evidence-2026-12-05.md`  
-**VERSION:** v1.0.0-GLOBAL-WORKFORCE-FORENSIC-20261205  
+**VERSION:** v1.0.1-GLOBAL-WORKFORCE-CI-FAILURE-TRIAGE  
 **AUTHORITY BOUNDARY:** Read-only evidence assessment; no permissions or business commands.  
 **TENANT POSTURE:** No global-read claim from one company-specific experience.  
 **FAIL-CLOSED POSTURE:** Unproven capabilities remain unverified.  
