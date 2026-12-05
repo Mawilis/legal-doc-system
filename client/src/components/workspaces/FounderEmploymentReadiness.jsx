@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.21.2-STAFFING-INTERVIEW-SEPARATION
+ * VERSION: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
+ * CHANGELOG: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF prevents premature contract next-action messaging for the uncompleted Senior Architect interview; offers authorized HR workflow handoff before later signing/admission stages.
+ * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
  * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
  * HISTORICAL CHANGELOG: v1.21.0-VERIFIED-AGREEMENT-DEEP-LINK-FOCUS introduced one-time focus on the verified Founder instruction.
  * HISTORICAL CHANGELOG: v1.20.0-EXACT-DOCUMENT-EXECUTION-PREFLIGHT introduced document preflight and independent legal/funding/identity signing gates.
@@ -1548,11 +1549,15 @@ export default function FounderEmploymentReadiness({
               {lifecycleResult.message}
             </p>}
           </div>}
-          {existingInstruction.status!=='CANCELLED'&&<p className="founderEmployment__receiptNext">
-            <strong className="founderEmployment__statusAttention">Next · Action required:</strong>
-            <span className="founderEmployment__statusAttention"> Signed agreement and identity-bound acceptance</span>
-            <span className="founderEmployment__statusNeutral"> before employee admission.</span>
-          </p>}
+          {existingInstruction.status!=='CANCELLED'&&<div className="founderEmployment__receiptNext" role="status">
+            <strong className="founderEmployment__statusInfo">Staffing preparation only · Agreement not yet executable</strong>
+            <p className="founderEmployment__statusNeutral">The Senior Architect candidate's interview standard must be approved, the real interview conducted and a selection recorded independently. This staffing-origin preparation does not prove those steps. A signed agreement and verified acceptance come later, before employee admission.</p>
+            <button type="button" className="founderEmployment__button"
+              onClick={()=>{if(typeof onEnterHrCapacity==='function')onEnterHrCapacity();}}
+              disabled={typeof onEnterHrCapacity!=='function'}>
+              Open authorized HR interview workflow
+            </button>
+          </div>}
           {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&
             <FounderAgreementExecutionDesk key={existingInstruction.instruction_id+':'+existingInstruction.revision}
               instruction={existingInstruction} scopeKey={scope}
@@ -1778,7 +1783,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.21.2-STAFFING-INTERVIEW-SEPARATION
+// VERSION: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
