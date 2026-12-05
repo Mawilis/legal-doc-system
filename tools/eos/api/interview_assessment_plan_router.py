@@ -381,7 +381,7 @@ async def founder_decide_interview_plan(
 
 
 # ARTIFACT: tools/eos/api/interview_assessment_plan_router.py
-# VERSION: v1.2.0-HR-DIRECTOR-PENDING-INTERVIEW-DECISIONS
+# VERSION: v1.3.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW
 # AUTHORITY BOUNDARY: Maker and checker distinct authenticated capabilities.
 # TENANT POSTURE: Exact authenticated source, approved requisition check.
 # FAIL-CLOSED POSTURE: No free approval, no mocked questions or weight policy.
