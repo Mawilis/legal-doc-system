@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Cross-Module Chrome and Source-Truth Cockpit Primitives
- * VERSION: v1.2.1-EXPLICIT-SOURCE-VERIFIED-ROUTES
+ * VERSION: v1.2.2-SOURCE-BOUND-METRIC-TRUTH
  * AUTHORITY: Client presentation only; EOS owns tenant, IAM, audit and work outcomes.
  * EPITOME: Reusable responsive shell and fail-closed operational cockpit across all tenants.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/chrome/WilsyChromePrimitives.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, People, CRM, Legal, Finance, Security and My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.2.1-EXPLICIT-SOURCE-VERIFIED-ROUTES requires caller-supplied sourceVerified status before rendering or launching a ready route; UI label alone is not authority.
+ * CHANGELOG: v1.2.2-SOURCE-BOUND-METRIC-TRUTH removes the final reusable KPI primitive's synthetic verified/ACTIVE defaults and requires explicit finite source verification for numeric or textual metrics.
+ * HISTORICAL CHANGELOG: v1.2.1-EXPLICIT-SOURCE-VERIFIED-ROUTES required source-verified module route readiness.
  * HISTORICAL CHANGELOG: v1.2.0-CONNECTED-COMMAND-RAIL made command rail tenant-neutral, source-bound and accessible.
  * HISTORICAL CHANGELOG: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL makes tenant scope interactive only when a real callback exists.
  * HISTORICAL CHANGELOG: v1.1.1-IDENTITY-AND-METRIC-TRUTH removes fake identity defaults, CID and false verification colours.
@@ -699,15 +700,25 @@ export function WilsyTenantScopeControl({
  * @collaboration Replaces repeated KPI cards across vertical dashboards with one shared Wilsy OS primitive.
  */
 export function WilsyMetricTile({
-  label = 'Sovereign Command',
-  value = 'Verified',
-  evidence = 'Tenant-bound command layer',
+  label = 'Metric unavailable',
+  value,
+  evidence,
+  sourceVerified = false,
   icon,
   tone = 'cyan',
-  status = 'ACTIVE',
+  status,
   style
 }) {
-  const accent = tone === 'green'
+  const verified = sourceVerified === true && (
+    typeof value === 'number' && Number.isFinite(value)
+    || typeof value === 'string' && value.trim().length > 0
+  );
+  const resolvedValue = verified ? value : 'Not verified';
+  const resolvedStatus = verified && typeof status === 'string' && status.trim()
+    ? status : 'UNVERIFIED';
+  const resolvedEvidence = verified && typeof evidence === 'string' && evidence.trim()
+    ? evidence : 'No verified EOS source';
+  const accent = !verified ? chromeTokens.muted : tone === 'green'
     ? chromeTokens.green
     : tone === 'gold'
       ? chromeTokens.gold
@@ -762,7 +773,7 @@ export function WilsyMetricTile({
           letterSpacing: '0.26em',
           textTransform: 'uppercase'
         }}>
-          {status}
+          {resolvedStatus}
         </span>
         <strong style={{
           color: chromeTokens.text,
@@ -771,7 +782,7 @@ export function WilsyMetricTile({
           fontWeight: 950,
           letterSpacing: '-0.04em'
         }}>
-          {value}
+          {resolvedValue}
         </strong>
         <span style={{
           color: chromeTokens.muted,
@@ -779,7 +790,7 @@ export function WilsyMetricTile({
           lineHeight: 1.3,
           fontWeight: 700
         }}>
-          {label} · {evidence}
+          {label} · {resolvedEvidence}
         </span>
       </span>
     </article>
@@ -1162,7 +1173,7 @@ export const WILSY_COMMAND_IDENTITY_COCKPIT_DEFAULTS = {
 };
 
 /* ARTIFACT: client/src/components/chrome/WilsyChromePrimitives.jsx
- * VERSION: v1.2.1-EXPLICIT-SOURCE-VERIFIED-ROUTES
+ * VERSION: v1.2.2-SOURCE-BOUND-METRIC-TRUTH
  * AUTHORITY BOUNDARY: Client projection only; no EOS command decisions or custody.
  * TENANT POSTURE: Identity and metrics never inferred without trusted source.
  * FAIL-CLOSED POSTURE: Unbound navigation/actions are disabled, source-unverified metrics explicitly marked.
