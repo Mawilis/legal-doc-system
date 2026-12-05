@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Cross-Module Chrome and Source-Truth Cockpit Primitives
- * VERSION: v1.2.0-CONNECTED-COMMAND-RAIL
+ * VERSION: v1.2.1-EXPLICIT-SOURCE-VERIFIED-ROUTES
  * AUTHORITY: Client presentation only; EOS owns tenant, IAM, audit and work outcomes.
  * EPITOME: Reusable responsive shell and fail-closed operational cockpit across all tenants.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/chrome/WilsyChromePrimitives.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, People, CRM, Legal, Finance, Security and My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.2.0-CONNECTED-COMMAND-RAIL makes reusable command rail tenant-neutral, turns fake search decoration into an optional controlled accessible input and prevents unverified Live sync / inactive primary-action claims.
+ * CHANGELOG: v1.2.1-EXPLICIT-SOURCE-VERIFIED-ROUTES requires caller-supplied sourceVerified status before rendering or launching a ready route; UI label alone is not authority.
+ * HISTORICAL CHANGELOG: v1.2.0-CONNECTED-COMMAND-RAIL made command rail tenant-neutral, source-bound and accessible.
  * HISTORICAL CHANGELOG: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL makes tenant scope interactive only when a real callback exists.
  * HISTORICAL CHANGELOG: v1.1.1-IDENTITY-AND-METRIC-TRUTH removes fake identity defaults, CID and false verification colours.
  * HISTORICAL CHANGELOG: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES removes invented counts, hardcoded Founder identity and false readiness.
@@ -954,6 +955,8 @@ export function WilsyCommandIdentityCockpit({
           {liveRoutes.length === 0 && <p role="status" style={{color:chromeTokens.muted,fontSize:13}}>No authorized application routes verified for this session.</p>}
           {liveRoutes.map(route => {
             const active = activeRouteId === route.id;
+            const authorizedRoute = route.status === 'ready' && route.sourceVerified === true
+              && typeof onRouteLaunch === 'function';
 
             return (
               <button
@@ -961,10 +964,10 @@ export function WilsyCommandIdentityCockpit({
                 type="button"
                 data-wilsy-command-cockpit-route={route.id}
                 data-wilsy-command-cockpit-route-active={active ? 'true' : 'false'}
-                disabled={typeof onRouteLaunch !== 'function' || route.status !== 'ready'}
-                aria-disabled={typeof onRouteLaunch !== 'function' || route.status !== 'ready'}
+                disabled={!authorizedRoute}
+                aria-disabled={!authorizedRoute}
                 onClick={() => {
-                  if (typeof onRouteLaunch !== 'function' || route.status !== 'ready') return;
+                  if (!authorizedRoute) return;
                   onRouteLaunch(route);
                   emitReceipt({ type: 'route_launch_intent', routeId: route.id });
                 }}
@@ -980,7 +983,7 @@ export function WilsyCommandIdentityCockpit({
                     ? 'linear-gradient(135deg, rgba(50,245,158,0.18), rgba(25,214,255,0.08))'
                     : 'linear-gradient(135deg, rgba(8,13,26,0.90), rgba(4,8,17,0.76))',
                   boxShadow: active ? '0 0 38px rgba(50,245,158,0.22)' : '0 14px 40px rgba(0,0,0,0.22)',
-                  cursor: route.status === 'ready' && typeof onRouteLaunch === 'function' ? 'pointer' : 'not-allowed',
+                  cursor: authorizedRoute ? 'pointer' : 'not-allowed',
                   textAlign: 'left'
                 }}
               >
@@ -995,7 +998,7 @@ export function WilsyCommandIdentityCockpit({
                   textTransform: 'uppercase'
                 }}>
                   <ShieldCheck size={14} />
-                  {route.status || 'Not verified'}
+                  {route.sourceVerified === true ? (route.status || 'Not verified') : 'Not verified'}
                 </span>
                 <strong style={{
                   color: chromeTokens.text,
@@ -1159,7 +1162,7 @@ export const WILSY_COMMAND_IDENTITY_COCKPIT_DEFAULTS = {
 };
 
 /* ARTIFACT: client/src/components/chrome/WilsyChromePrimitives.jsx
- * VERSION: v1.2.0-CONNECTED-COMMAND-RAIL
+ * VERSION: v1.2.1-EXPLICIT-SOURCE-VERIFIED-ROUTES
  * AUTHORITY BOUNDARY: Client projection only; no EOS command decisions or custody.
  * TENANT POSTURE: Identity and metrics never inferred without trusted source.
  * FAIL-CLOSED POSTURE: Unbound navigation/actions are disabled, source-unverified metrics explicitly marked.
