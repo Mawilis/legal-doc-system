@@ -412,7 +412,7 @@ class InterviewAssessmentPlanRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_assessment_plan_registry.py
-# VERSION: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE
+# VERSION: v1.2.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW
 # AUTHORITY BOUNDARY: Maker/checker commands separated by independently authenticated API.
 # TENANT POSTURE: Exact tenant, approved requisition checked by caller, immutable rubric.
 # FAIL-CLOSED POSTURE: No approved policy inferred from draft or client.
