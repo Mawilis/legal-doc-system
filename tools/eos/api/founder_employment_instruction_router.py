@@ -668,7 +668,7 @@ def list_instructions(
 
 
 # ARTIFACT: tools/eos/api/founder_employment_instruction_router.py
-# VERSION: v1.5.1-LEGACY-CREATION-AUDIT-READBACK
+# VERSION: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH
 # AUTHORITY BOUNDARY: Dual exact Owner authorizations; no employee authority.
 # TENANT POSTURE: Canonical Founder employer only.
 # FAIL-CLOSED POSTURE: Source revision drift, replay conflicts deny.
