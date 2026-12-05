@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Cross-Module Chrome and Source-Truth Cockpit Primitives
- * VERSION: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL
+ * VERSION: v1.2.0-CONNECTED-COMMAND-RAIL
  * AUTHORITY: Client presentation only; EOS owns tenant, IAM, audit and work outcomes.
  * EPITOME: Reusable responsive shell and fail-closed operational cockpit across all tenants.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/chrome/WilsyChromePrimitives.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, People, CRM, Legal, Finance, Security and My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL makes tenant scope switch interactive only when real callback exists, prevents fake clickable scope UI and provides Enter/Space keyboard behavior.
+ * CHANGELOG: v1.2.0-CONNECTED-COMMAND-RAIL makes reusable command rail tenant-neutral, turns fake search decoration into an optional controlled accessible input and prevents unverified Live sync / inactive primary-action claims.
+ * HISTORICAL CHANGELOG: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL makes tenant scope interactive only when a real callback exists.
  * HISTORICAL CHANGELOG: v1.1.1-IDENTITY-AND-METRIC-TRUTH removes fake identity defaults, CID and false verification colours.
  * HISTORICAL CHANGELOG: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES removes invented counts, hardcoded Founder identity and false readiness.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -116,12 +117,16 @@ export function WilsyWorkspaceShell({
  * @collaboration Gives all Wilsy OS dashboards one consistent command surface instead of rebuilding rail logic per vertical.
  */
 export function WilsyCommandTopRail({
-  commandLabel = 'Founder Command',
-  title = 'Command authority and operating posture.',
-  subtitle = 'Root authority across identity, tenant posture, route visibility and operating preferences.',
-  story = 'Known for • Forensic command intelligence',
-  searchPlaceholder = 'Search Wilsy OS command layer',
-  syncLabel = 'Live sync',
+  commandLabel = 'Operating workspace',
+  title = 'Your work',
+  subtitle = 'Authorized work from connected institutional sources.',
+  story = 'Verified source operations',
+  searchPlaceholder = 'Search authorized work',
+  searchValue = '',
+  onSearchChange,
+  onSearchSubmit,
+  syncLabel,
+  syncVerified = false,
   primaryAction,
   onPrimaryAction,
   rightSlot,
@@ -132,7 +137,7 @@ export function WilsyCommandTopRail({
       data-wilsy-command-top-rail="true"
       style={mergeSx({
         display: 'grid',
-        gridTemplateColumns: 'minmax(160px, 0.20fr) minmax(360px, 1fr) minmax(220px, 0.34fr)',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
         alignItems: 'center',
         gap: 18,
         width: '100%',
@@ -197,33 +202,32 @@ export function WilsyCommandTopRail({
         gap: 10,
         alignItems: 'center'
       }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          minHeight: 46,
-          padding: '0 14px',
-          border: `1px solid ${chromeTokens.line}`,
-          borderRadius: 16,
-          color: chromeTokens.muted,
-          background: 'rgba(255, 255, 255, 0.035)'
+        <form role="search" onSubmit={event=>{
+          event.preventDefault();
+          if (typeof onSearchChange === 'function' && typeof onSearchSubmit === 'function')
+            onSearchSubmit(searchValue);
+        }} style={{
+          display:'flex',alignItems:'center',gap:10,minHeight:46,padding:'0 14px',
+          border:`1px solid ${chromeTokens.line}`,borderRadius:16,
+          color:chromeTokens.muted,background:'rgba(255, 255, 255, 0.035)'
         }}>
-          <Search size={16} />
-          <span style={{
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            fontSize: 13,
-            fontWeight: 750
-          }}>
-            {searchPlaceholder}
-          </span>
-        </div>
+          <Search size={16} aria-hidden="true"/>
+          <input aria-label="Search authorized workspace" type="search"
+            value={typeof onSearchChange === 'function' ? searchValue : ''}
+            placeholder={typeof onSearchChange === 'function' ? searchPlaceholder : 'Search source not connected'}
+            disabled={typeof onSearchChange !== 'function'}
+            onChange={event=>onSearchChange?.(event.target.value)}
+            style={{flex:1,minWidth:0,color:chromeTokens.text,background:'transparent',
+              border:0,fontSize:13,fontWeight:650,outlineOffset:3}} />
+        </form>
 
         {primaryAction ? (
           <button
             type="button"
             onClick={onPrimaryAction}
+            disabled={typeof onPrimaryAction !== 'function'}
+            aria-disabled={typeof onPrimaryAction !== 'function'}
+            title={typeof onPrimaryAction !== 'function' ? 'Action not connected to an authorized source' : undefined}
             data-wilsy-primary-action="true"
             style={{
               minHeight: 46,
@@ -255,7 +259,7 @@ export function WilsyCommandTopRail({
           letterSpacing: '0.18em',
           textTransform: 'uppercase'
         }}>
-          <span>{syncLabel}</span>
+          <span role="status" aria-label="Source synchronization status">{syncVerified === true && syncLabel ? syncLabel : 'Source not verified'}</span>
           {rightSlot}
         </div>
       </div>
@@ -1155,7 +1159,7 @@ export const WILSY_COMMAND_IDENTITY_COCKPIT_DEFAULTS = {
 };
 
 /* ARTIFACT: client/src/components/chrome/WilsyChromePrimitives.jsx
- * VERSION: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL
+ * VERSION: v1.2.0-CONNECTED-COMMAND-RAIL
  * AUTHORITY BOUNDARY: Client projection only; no EOS command decisions or custody.
  * TENANT POSTURE: Identity and metrics never inferred without trusted source.
  * FAIL-CLOSED POSTURE: Unbound navigation/actions are disabled, source-unverified metrics explicitly marked.
