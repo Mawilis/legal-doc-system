@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK
+ * VERSION: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK provides a guarded, reasoned,
+ * CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
+ * HISTORICAL CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK provides a guarded, reasoned,
  * idempotent, revision-checked Owner-only review of submitted interview standards
  * with exact EOS readback and no invented decision on failed source verification.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -78,7 +79,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   };
   const record=async()=>{
     if(!admitted||pending.current||!selected||!ack||reason.trim().length<20||reason.trim().length>120)return;
-    if(!state.items.some(row=>row.plan_id===selected.plan_id&&row.revision===selected.revision))return;
+    if(!state.items.some(row=>row.plan_id===selected.plan_id&&row.revision===selected.revision&&!row.can_request_decision))return;
     const capturedScope=scope;
     pending.current=true;
     const key=mutationKey.current||crypto.randomUUID();
@@ -87,6 +88,15 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
     try{
       const endpoint='/hr/hiring/requisitions/'+encodeURIComponent(selected.requisition_id)+
         '/interview-plans/'+encodeURIComponent(selected.plan_id);
+      // Require read permission and exact maker/revision source evidence BEFORE
+      // writing. A post-success readback failure must never be mistaken for an
+      // authenticated completed workflow.
+      const before=await api.get(endpoint,{headers:{'X-Tenant-ID':TENANT}});
+      const current=before?.data;
+      if(current?.plan_id!==selected.plan_id||current?.requisition_id!==selected.requisition_id
+        ||current?.revision!==selected.revision||current?.status!=='SUBMITTED'
+        ||current?.created_by_principal_id!==principalId)
+        throw new Error('FOUNDER_PREFLIGHT_NOT_VERIFIED');
       const response=await api.post(endpoint+'/founder-decision',{
         expected_revision:selected.revision,action:decision,
         reason_code:reason.trim(),founder_override_acknowledged:true,
@@ -133,7 +143,8 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
           <strong style={{fontSize:13,color:'#183451'}}>{plan.position_title}</strong>
           <span style={{fontSize:12,color:'#854d0e'}}>SUBMITTED · Revision {plan.revision} · {plan.can_request_decision?'Ordinary independent review available':'Original principal conflict — Founder exception requires explicit separate authorization'}</span>
         </div>
-        <button style={button} type="button" onClick={()=>choose(plan)}>Review as Founder</button>
+        {!plan.can_request_decision?<button style={button} type="button" onClick={()=>choose(plan)}>Review as Founder</button>
+          :<span style={{fontSize:12,color:'#405975'}}>Use ordinary independent reviewer process</span>}
       </div>)}
     {candidate&&<form onSubmit={event=>{event.preventDefault();void record();}} style={{display:'grid',gap:10,border:'1px solid #d8b77a',padding:12,borderRadius:8,background:'#fffaf2'}}>
       <strong style={{fontSize:14,color:'#183451'}}>Compensating decision · {candidate.position_title}</strong>
@@ -161,7 +172,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   </section>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK
+ * VERSION: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
