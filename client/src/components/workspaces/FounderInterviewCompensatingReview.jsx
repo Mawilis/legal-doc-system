@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES
+ * VERSION: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES uses Founder-specific EOS queue and exact-case readback under current executive-governance IAM, without HR Director cross-role dependency.
+ * CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
+ * HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES uses Founder-specific EOS queue and exact-case readback under current executive-governance IAM, without HR Director cross-role dependency.
  * HISTORICAL CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
  * HISTORICAL CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
  * HISTORICAL CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK provides a guarded, reasoned,
@@ -34,10 +35,15 @@ const messageFor=error=>{
     if(code==='INTERVIEW_PLAN_FOUNDER_DECISION_NOT_AUTHORIZED')return 'The authenticated capacity is not the canonical WILSY Owner. Return through the verified Owner sign-in.';
     return 'Founder executive review source denied (HTTP 403). Verify current canonical Owner headcount-decision IAM and active Founder designation; the review is not an HR Director task.';
   }
+  if(status===404)return 'Founder interview endpoint not mounted in the running EOS API (HTTP 404). Restart the Python EOS service on the synchronized revision; refreshing Vite alone cannot register backend routes.';
   if(status===409)return 'The plan or role changed, or the exceptional decision is not applicable. Refresh the authoritative plan.';
   if(status===422)return 'EOS rejected the decision contract. Confirm the reason, revision and acknowledgment.';
-  if(status===503)return 'The EOS decision or custody source is unavailable. No approval or rejection is confirmed by this screen.';
-  return 'EOS did not verify the final decision state. Inspect the source before retrying; no approval or rejection is confirmed by this screen.';
+  if(status===503)return 'The EOS decision or custody source is unavailable (HTTP 503). No approval or rejection is confirmed by this screen.';
+  if(error?.message==='SOURCE_CONTRACT_UNVERIFIED')return 'Founder decision queue response failed its source contract. Check the running EOS revision, returned status/fields and current tenant; no pending plans are assumed empty.';
+  if(error?.message==='FOUNDER_PREFLIGHT_NOT_VERIFIED')return 'The exact submitted plan could not be verified for this Founder principal; no decision was sent.';
+  if(error?.message==='FOUNDER_READBACK_NOT_VERIFIED')return 'EOS returned a decision but its final source readback did not match. Inspect the source before retrying; the write outcome is uncertain.';
+  if(error?.message==='FOUNDER_RECEIPT_CONTRACT_UNVERIFIED')return 'EOS returned an unexpected decision receipt. Inspect exact readback before retrying; the write outcome is uncertain.';
+  return status ? 'Founder source request failed (HTTP '+status+'). Inspect the EOS response and running route; no approval or rejection is confirmed.' : 'Founder source request did not complete. Check Python EOS availability, client authorization and API proxy; no approval or rejection is confirmed.';
 };
 export default function FounderInterviewCompensatingReview({tenantId,principalId,operatingCapacity,sessionScope}) {
   const admitted=tenantId===TENANT&&operatingCapacity==='tenant_owner'&&Boolean(principalId&&sessionScope);
@@ -183,7 +189,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   </section>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES
+ * VERSION: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
