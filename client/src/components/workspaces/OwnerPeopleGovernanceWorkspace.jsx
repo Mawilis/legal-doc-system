@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Owner People Governance Workspace
- * VERSION: v1.10.0-FOUNDER-INTERVIEW-DECISION-WIRING
+ * VERSION: v1.10.1-GLOBAL-LIGHT-FORM-CONTRAST
  * AUTHORITY: Python EOS Organization read / approval source; no HR capacity inference.
  * EPITOME: The canonical company Owner can operate on admitted Organization
  *   records without being directed to employee/hiring HR screens that require
@@ -8,7 +8,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, Global Principal and EOS Organization registry.
  * CERTIFICATION / UPDATE DATE: 2026-11-28
- * CHANGELOG: v1.10.0-FOUNDER-INTERVIEW-DECISION-WIRING adds an explicitly authorized, fail-closed Founder interview decision desk to Owner People governance, separate from HR Director and candidate/admission paths.
+ * CHANGELOG: v1.10.1-GLOBAL-LIGHT-FORM-CONTRAST opts the entire authenticated Owner People workspace into global light-surface form typography and contrast without changing authority, source truth or action routing.
+ * HISTORICAL CHANGELOG: v1.10.0-FOUNDER-INTERVIEW-DECISION-WIRING adds an explicitly authorized, fail-closed Founder interview decision desk to Owner People governance, separate from HR Director and candidate/admission paths.
  * HISTORICAL CHANGELOG: v1.9.0-SEMANTIC-OPERATING-STATUS introduces source-driven green verification, amber actionable states and red denial, replacing boxed approval and structure summaries with compact operating rows.\n * HISTORICAL CHANGELOG: v1.8.0-COMPACT-STRUCTURE-ON-DEMAND makes verified organization records searchable on demand in a compact expansion and removes redundant Owner/HR permission prose from the UI; enforcement remains in EOS.\n * HISTORICAL CHANGELOG: v1.7.0-FOUNDER-EMPLOYMENT-READINESS integrates source-verified Founder identity/headcount and existing approved Organization position readiness without conflating corporate office, candidate intake or employment admission.
  * CHANGELOG: v1.6.0-FOUNDER-HEADCOUNT-HQ-HANDOFF exposes the governed Founder headcount decision workflow from Owner People governance through Headquarters' canonical section route without combining HR capacities or broadening tenant IAM.
  * CHANGELOG: v1.5.0-OWNER-SCOPE-CURRENTNESS-FAIL-CLOSED prevents last-session Organization/approval rows from crossing an in-place tenant, principal or selected-capacity change; each read is tagged with its exact authenticated scope and stale responses are rejected.
@@ -174,7 +175,7 @@ export default function OwnerPeopleGovernanceWorkspace({
   const rows=currentSource.status==='VERIFIED'?currentSource.items:[];
   const visibleRows=rows.filter(row=>[row.name,row.kind,row.record_id,row.status]
     .some(value=>typeof value==='string'&&value.toLocaleLowerCase().includes(structureQuery.trim().toLocaleLowerCase())));
-  return <section className="ownerPeople" aria-label="Owner People governance" data-testid="owner-people-governance">
+  return <section className="ownerPeople" data-wilsy-surface="light" aria-label="Owner People governance" data-testid="owner-people-governance">
     <style>{css}</style>
     <div className="ownerPeople__inner">
       <header className="ownerPeople__head">
@@ -266,7 +267,7 @@ export default function OwnerPeopleGovernanceWorkspace({
 
 /*
  * ARTIFACT: client/src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx
- * VERSION: v1.10.0-FOUNDER-INTERVIEW-DECISION-WIRING
+ * VERSION: v1.10.1-GLOBAL-LIGHT-FORM-CONTRAST
  * AUTHORITY BOUNDARY: Reads are admitted by EOS, no implied employee access.
  * TENANT POSTURE: Exact current canonical company only.
  * FAIL-CLOSED POSTURE: Denied or unavailable does not become verified zero.
