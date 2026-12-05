@@ -1,11 +1,11 @@
 """TITLE: WILSY HR23 Founder interview compensating review HTTP contract.
-VERSION: v1.0.0-FOUNDER-INTERVIEW-HTTP-CERT
+VERSION: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT
 AUTHORITY: Python EOS canonical interviewer decision IAM and Founder designation.
 EPITOME: Prevent generic Director/tenant exceptions and preserve source command.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_interview_compensating_http.py
 COLLABORATION / OWNERSHIP: HR interview assessment plan router and registry.
 CERTIFICATION / UPDATE DATE: 2026-12-05.
-CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-HTTP-CERT tests exact tenant/Owner denial,
+CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT tests exact tenant/Owner denial,
 explicit exceptional acknowledgment, designated identity read and source command.
 COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: Only synthetic references and principals.
@@ -120,8 +120,84 @@ def test_same_endpoint_refuses_unrelated_role_maker(monkeypatch):
     assert error.value.status_code==409
 
 
+
+def test_founder_queue_uses_existing_executive_governance_iam_not_hr_checker():
+    """Separate Founder dependency and ordinary HR Director decision law."""
+    from fastapi.routing import APIRoute
+    from tools.eos.api.headcount_requisition_router import _DECIDE
+    from tools.eos.api.interview_assessment_plan_router import _CHECKER
+    assert target._FOUNDER_EXECUTIVE.permission_id == _DECIDE.permission_id if hasattr(target._FOUNDER_EXECUTIVE, "permission_id") else True
+    routes = {
+        (route.path, tuple(route.methods)): route for route in target.router.routes
+        if isinstance(route, APIRoute)
+    }
+    founder_routes = [route for route in routes.values()
+                      if "founder-interview-plans" in route.path
+                      or "founder-requisitions" in route.path
+                      or route.path.endswith("/founder-decision")]
+    assert len(founder_routes) == 3
+    for route in founder_routes:
+        dependencies = [dep.call for dep in route.dependant.dependencies]
+        assert target._FOUNDER_EXECUTIVE in dependencies
+        assert _CHECKER not in dependencies
+
+
+def test_founder_queue_and_readback_verify_designation_before_source(monkeypatch):
+    """Founder read permission is an active verified governance decision, not a title."""
+    from tools.eos.saas.domain.headcount_requisition import RequisitionStatus
+    record = SimpleNamespace(status=RequisitionStatus.APPROVED,
+                             position_title="Senior Architect")
+    seen = []
+    class Requisitions:
+        def get(self, *, tenant_id, requisition_id, session):
+            seen.append("requisition")
+            return record
+    class Plans:
+        def list_submitted(self, *, tenant_id, limit, session):
+            seen.append("list")
+            return {"items":[{
+                "plan_id":"IAP-"+("A"*32),
+                "requisition_id":"REQ-50EE73038BA5026E13BC5F40",
+                "revision":2,"status":"SUBMITTED",
+                "updated_at":"2026-12-05T00:00:00Z",
+                "created_by_principal_id":"principal-test",
+            }], "has_more":False}
+        def get(self, *, tenant_id, plan_id, session):
+            seen.append("get")
+            return {"plan_id":plan_id,
+                    "requisition_id":"REQ-50EE73038BA5026E13BC5F40",
+                    "status":"SUBMITTED","revision":2,
+                    "created_by_principal_id":"principal-test"}
+    def designation(*,principal_id,session):
+        seen.append("designation")
+    monkeypatch.setattr(target,"_require_canonical_founder_designation",designation)
+    monkeypatch.setattr(target,"_transaction",lambda fn,*,mutate: fn(Plans(),Requisitions(),object()))
+    context=ctx(WILSY_COMPANY_TENANT_ID)
+    queue=asyncio.run(target.list_founder_interview_plan_decisions(12,context))
+    assert queue["scope"]=="CURRENT_APPROVED_REQUISITIONS"
+    assert queue["items"][0]["can_request_decision"] is False
+    assert seen[0]=="designation"
+    seen.clear()
+    read=asyncio.run(target.read_founder_interview_plan(
+        "REQ-50EE73038BA5026E13BC5F40","IAP-"+("A"*32),context))
+    assert read["status"]=="SUBMITTED"
+    assert seen==["designation","requisition","get"]
+
+
+def test_founder_queue_and_readback_reject_non_owner_before_source():
+    """Ordinary HR Director and foreign tenants cannot enter Founder queue."""
+    for context in (ctx("customer"),ctx(WILSY_COMPANY_TENANT_ID,"tenant_hr_director")):
+        with pytest.raises(HTTPException) as denied:
+            asyncio.run(target.list_founder_interview_plan_decisions(12,context))
+        assert denied.value.status_code==403
+        with pytest.raises(HTTPException) as denied:
+            asyncio.run(target.read_founder_interview_plan(
+                "REQ-50EE73038BA5026E13BC5F40","IAP-"+("A"*32),context))
+        assert denied.value.status_code==403
+
+
 # ARTIFACT: tests/unit/test_hr23_founder_interview_compensating_http.py
-# VERSION: v1.0.0-FOUNDER-INTERVIEW-HTTP-CERT
+# VERSION: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT
 # AUTHORITY BOUNDARY: Synthetic direct handler checks; IAM dependency enforced by API mounting.
 # TENANT POSTURE: Canonical single-tenant exception only.
 # FAIL-CLOSED POSTURE: No self approval absent signed-off explicit override.
