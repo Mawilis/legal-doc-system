@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Approval Handoff and Candidate Context Regression
- * VERSION: v1.0.0-INTERVIEW-HANDOFF-CERT
+ * VERSION: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT
  * AUTHORITY: WILSY OS source-owned interview workflows
  * EPITOME: Guard a short authorized path from candidate work to the exact
  * requisition interview plan and distinct-principal approval message.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleInterviewHandoffContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard and HrInterviewPlanWorkbench.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.0.0-INTERVIEW-HANDOFF-CERT ensures no manual role reentry,
+ * CHANGELOG: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT ensures no manual role reentry,
  * amber blocked reviewer handoff, and no fabricated approval.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Static source inspection; no candidate data.
@@ -35,6 +35,8 @@ describe('interview work context and owner handoff',()=>{
     expect(standards).toContain('Manager submission complete. Scheduling is blocked');
     expect(standards).toContain("background:'#fff7ed'");
     expect(standards).toContain('canIndependentlyDecide=plan=>isChecker&&plan.created_by_principal_id!==principalId');
+    expect(standards).toContain('Blocked · This Director principal submitted the plan');
+    expect(standards).toContain('No decision permitted for this principal.');
   });
   it('does not advance candidate or approve assessment from navigation',()=>{
     expect(standards).toContain("plan.status==='SUBMITTED'");
@@ -44,7 +46,7 @@ describe('interview work context and owner handoff',()=>{
 });
 /*
  * ARTIFACT: People Interview Handoff Contract
- * VERSION: v1.0.0-INTERVIEW-HANDOFF-CERT
+ * VERSION: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT
  * AUTHORITY BOUNDARY: Test only.
  * TENANT POSTURE: No fixture identity or capacity grants.
  * FAIL-CLOSED POSTURE: No inferred interview completion.
