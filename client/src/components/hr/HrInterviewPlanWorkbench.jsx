@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.14.1-FOCUSED-INTERVIEW-APPROVAL-HANDOFF
+ * VERSION: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.14.1-FOCUSED-INTERVIEW-APPROVAL-HANDOFF binds the verified candidate requisition to interview standards and distinguishes amber blocked reviewer handoff from Manager action; no authorization changes.
+ * CHANGELOG: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH binds the verified candidate requisition to interview standards and distinguishes amber blocked reviewer handoff from Manager action; no authorization changes.
+ * CHANGELOG: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH explicitly reports same-principal Director ineligibility in the handoff and opened plan without enabling a decision, and preserves independent EOS authority.
  * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-REASON-LENGTH-BOUND bounds the role-aware reason strings within the existing 120-character EOS decision reason contract without changing the API.
@@ -401,12 +402,14 @@ export default function HrInterviewPlanWorkbench({
         <div style={{display:'grid',gap:3,flex:'1 1 360px'}}>
           <strong style={{fontSize:14,color:'#854d0e',WebkitTextFillColor:'#854d0e'}}>
             {submittedPlans.some(canIndependentlyDecide)?'Your next action · Review submitted interview standard':
-              'Waiting for independent HR Director decision'}
+              isChecker?'Blocked · This Director principal submitted the plan':'Waiting for an independent HR Director decision'}
           </strong>
           <span style={{fontSize:13,color:'#334155',WebkitTextFillColor:'#334155'}}>
             {submittedPlans.some(canIndependentlyDecide)
               ? 'Review the submitted assessment and record an independent decision before booking.'
-              : 'Manager submission complete. Scheduling is blocked until a distinct authorized reviewer approves or rejects the plan. Switching capacity does not bypass the same-principal rule.'}
+              : isChecker
+                ? 'This signed-in Director principal is also the assessment maker. EOS prohibits self-approval; another independently authorized principal must decide. This capacity switch does not resolve the blocker.'
+                : 'Manager submission complete. Scheduling is blocked until a distinct authorized reviewer approves or rejects the plan. Switching capacity does not bypass the same-principal rule.'}
           </span>
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
@@ -558,6 +561,10 @@ export default function HrInterviewPlanWorkbench({
             </button>
           </div>
           {selected===row.plan_id&&<>
+            {row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id===principalId&&
+              <div role="status" style={{padding:'10px 12px',background:'#fff7ed',border:'1px solid #f3bf80',borderRadius:8,color:'#854d0e',fontSize:13,fontWeight:650}}>
+                No decision permitted for this principal. The plan is submitted, but the current Director identity is its original maker. Review the evidence below; an independently authorized reviewer must record approval or rejection before scheduling.
+              </div>}
             {((row.status==='DRAFT'&&isMaker&&row.created_by_principal_id===principalId)
               ||(row.status==='SUBMITTED'&&isChecker&&row.created_by_principal_id!==principalId))&&
               <div className="wilsyPlanNextAction" role="region" aria-label="Assessment plan next action"
@@ -678,7 +685,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.14.1-FOCUSED-INTERVIEW-APPROVAL-HANDOFF
+ * VERSION: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
