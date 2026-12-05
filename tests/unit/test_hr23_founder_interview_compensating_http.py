@@ -1,17 +1,19 @@
 """TITLE: WILSY HR23 Founder interview compensating review HTTP contract.
-VERSION: v1.1.1-FOUNDER-IAM-DEPENDENCY-CERT
+VERSION: v1.1.2-SOVEREIGN-FOUNDER-TEST-SEAL
 AUTHORITY: Python EOS canonical interviewer decision IAM and Founder designation.
 EPITOME: Prevent generic Director/tenant exceptions and preserve source command.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_interview_compensating_http.py
 COLLABORATION / OWNERSHIP: HR interview assessment plan router and registry.
 CERTIFICATION / UPDATE DATE: 2026-12-05.
-CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT tests exact tenant/Owner denial,
+CHANGELOG: v1.1.2-SOVEREIGN-FOUNDER-TEST-SEAL aligns test header and end seal and adds the required finance boundary.
+HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT tests exact tenant/Owner denial,
 explicit exceptional acknowledgment, designated identity read and source command.
 COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: Only synthetic references and principals.
 TENANT BOUNDARY: No generic tenant Founder override.
 AUTHORITY BOUNDARY: Independent authorization guard is a FastAPI dependency,
 and durable designation is transaction-verified before registry mutation.
+FINANCIAL AUTHORITY BOUNDARY: Test has no financial decision, execution, or settlement authority.
 FINANCIAL EXECUTION AUTHORITY: None.
 """
 from __future__ import annotations
