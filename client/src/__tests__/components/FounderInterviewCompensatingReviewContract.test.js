@@ -1,0 +1,56 @@
+/**
+ * TITLE: WILSY OS Founder Interview Decision Browser Contract
+ * VERSION: v1.0.0-FOUNDER-INTERVIEW-BROWSER-CERT
+ * AUTHORITY: Python EOS canonical Founder-only exceptional decision readback.
+ * EPITOME: Source verified Owner interview review cannot silently create approvals.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderInterviewCompensatingReviewContract.test.js
+ * COLLABORATION / OWNERSHIP: Owner People governance and interview assessment plan registry.
+ * CERTIFICATION / UPDATE DATE: 2026-12-05
+ * CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-BROWSER-CERT protects exact capacity,
+ * submitted source, consent, reason, idempotency and readback without fallback.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: Static contract; no personal data.
+ * TENANT BOUNDARY: Canonical Founder company only.
+ * AUTHORITY BOUNDARY: A client consent is not a permission grant.
+ * FINANCIAL AUTHORITY BOUNDARY: None.
+ */
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const read=p=>readFileSync(resolve(process.cwd(),p),'utf8');
+const desk=read('src/components/workspaces/FounderInterviewCompensatingReview.jsx');
+const owner=read('src/components/workspaces/OwnerPeopleGovernanceWorkspace.jsx');
+
+describe('Founder exceptional interview authority handoff',()=>{
+  it('is mounted only in exact Owner People governance',()=>{
+    expect(owner).toContain("operatingCapacity==='tenant_owner'");
+    expect(owner).toContain('<FounderInterviewCompensatingReview');
+    expect(desk).toContain("operatingCapacity==='tenant_owner'");
+    expect(desk).toContain("tenantId===TENANT");
+  });
+  it('requires source evidence before a write and validates exact post-write custody',()=>{
+    expect(desk).toContain("endpoint+'/founder-decision'");
+    expect(desk).toContain('const before=await api.get(endpoint');
+    expect(desk).toContain("current?.status!=='SUBMITTED'");
+    expect(desk).toContain('current?.created_by_principal_id!==principalId');
+    expect(desk).toContain('founder_override_acknowledged:true');
+    expect(desk).toContain('source?.decision_basis!==BASIS');
+    expect(desk).toContain('result?.revision!==selected.revision+1');
+    expect(desk).toContain('Idempotency-Key');
+  });
+  it('cannot use Founder exception for independently reviewable plans',()=>{
+    expect(desk).toContain('!row.can_request_decision');
+    expect(desk).toContain('!plan.can_request_decision?');
+    expect(desk).toContain('reason.trim().length<20');
+    expect(desk).toContain('EOS denied Founder interview-decision IAM');
+  });
+});
+/*
+ * ARTIFACT: Founder Interview Decision Browser Contract
+ * VERSION: v1.0.0-FOUNDER-INTERVIEW-BROWSER-CERT
+ * AUTHORITY BOUNDARY: Browser presentation is not EOS decision power.
+ * TENANT POSTURE: Canonical Wilsy company only.
+ * FAIL-CLOSED POSTURE: Unverified source never yields success.
+ * FINANCIAL EXECUTION AUTHORITY: None.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
