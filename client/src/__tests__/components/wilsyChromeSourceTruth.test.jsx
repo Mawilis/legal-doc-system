@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Global Chrome Source Truth and Multi-Tenant Cockpit Certificate
- * VERSION: v1.0.0-NO-FABRICATED-ENTERPRISE-STATUS
+ * VERSION: v1.0.1-TENANT-SCOPE-KEYBOARD-CERT
  * AUTHORITY: Client-only presentation; Python EOS owns authorization and evidence.
  * EPITOME: Every tenant receives no invented user, verified status, metric or audit.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/wilsyChromeSourceTruth.test.jsx
  * COLLABORATION / OWNERSHIP: Shared Chrome, Headquarters, CRM, Legal, HR, Finance and Security.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.0.0-NO-FABRICATED-ENTERPRISE-STATUS verifies no hardcoded Founder, fabricated statistics or browser-authored audit; caller-bound actions only.
+ * CHANGELOG: v1.0.1-TENANT-SCOPE-KEYBOARD-CERT verifies tenant switching is disabled when unbound and accessible by keyboard when callback-authorized.
+ * HISTORICAL CHANGELOG: v1.0.0-NO-FABRICATED-ENTERPRISE-STATUS verifies no invented identities, statistics or browser audit.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Synthetic tenant data; no provider credentials.
  * TENANT BOUNDARY: Tests two distinct tenants and verifies identity labels are source-bound.
@@ -16,7 +17,7 @@
 import React from 'react';
 import {fireEvent,render,screen,within} from '@testing-library/react';
 import {describe,it,expect,vi} from 'vitest';
-import {WilsyIdentityPlate,WilsyCommandIdentityCockpit} from '../../components/chrome/WilsyChromePrimitives.jsx';
+import {WilsyIdentityPlate,WilsyTenantScopeControl,WilsyCommandIdentityCockpit} from '../../components/chrome/WilsyChromePrimitives.jsx';
 
 describe('source-owned WILSY enterprise cockpit',()=>{
   it('does not invent identity, verification, count or module readiness when sources are absent',()=>{
@@ -62,6 +63,32 @@ describe('source-owned WILSY enterprise cockpit',()=>{
     expect(onReceiptLog).not.toHaveBeenCalled();
   });
 
+  it('does not pretend a tenant scope can switch without a verified action and is keyboard operable when bound',()=>{
+    const inert=render(<WilsyTenantScopeControl tenantName="Acme" tenantId="tenant-a"
+      tenantOptions={[{tenantId:'tenant-a',label:'Acme'},{tenantId:'tenant-b',label:'Boreal'}]}/>);
+    expect(within(inert.container).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(inert.container).queryByRole('button')).not.toBeInTheDocument();
+    inert.unmount();
+
+    const open=vi.fn();
+    const bound=render(<WilsyTenantScopeControl tenantName="Acme" tenantId="tenant-a"
+      onClick={open}/>);
+    const control=within(bound.container).getByRole('button',{name:'Tenant Scope'});
+    fireEvent.keyDown(control,{key:'Enter'});
+    fireEvent.keyDown(control,{key:' '});
+    expect(open).toHaveBeenCalledTimes(2);
+    bound.unmount();
+
+    const changed=vi.fn();
+    const switching=render(<WilsyTenantScopeControl tenantName="Acme" tenantId="tenant-a"
+      tenantOptions={[{tenantId:'tenant-a',label:'Acme'},{tenantId:'tenant-b',label:'Boreal'}]}
+      onTenantChange={changed}/>);
+    fireEvent.change(within(switching.container).getByRole('combobox',{name:'Tenant Scope'}),
+      {target:{value:'tenant-b'}});
+    expect(changed).toHaveBeenCalledTimes(1);
+    switching.unmount();
+  });
+
   it('requires exact source verification for a metric and emits only UI intent with an actual correlation ID',()=>{
     const onReceiptLog=vi.fn();
     render(<WilsyCommandIdentityCockpit identity={{tenantId:'tenant-b',correlationId:'CID-X'}}
@@ -77,7 +104,7 @@ describe('source-owned WILSY enterprise cockpit',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/wilsyChromeSourceTruth.test.jsx
- * VERSION: v1.0.0-NO-FABRICATED-ENTERPRISE-STATUS
+ * VERSION: v1.0.1-TENANT-SCOPE-KEYBOARD-CERT
  * AUTHORITY BOUNDARY: Assertions only; no IAM role or EOS event mutations.
  * TENANT POSTURE: Synthetic independent tenants; no WILSY owner fallbacks.
  * FAIL-CLOSED POSTURE: Missing identity, readiness and metrics are explicitly unverified.
