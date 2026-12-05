@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Founder Interview Decision Browser Contract
- * VERSION: v1.3.0-FOUNDER-VERIFIED-RUBRIC-REVIEW-CERT
+ * VERSION: v1.3.1-APPROVED-ONLY-WORK-HANDOFF-CERT
  * AUTHORITY: Python EOS canonical Founder-only exceptional decision readback.
  * EPITOME: Source verified Owner interview review cannot silently create approvals.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderInterviewCompensatingReviewContract.test.js
  * COLLABORATION / OWNERSHIP: Owner People governance and interview assessment plan registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.3.0-FOUNDER-VERIFIED-RUBRIC-REVIEW-CERT requires four exact source-bound interview questions and scoring anchors visible before exceptional Founder approval.
+ * CHANGELOG: v1.3.1-APPROVED-ONLY-WORK-HANDOFF-CERT guards Founder interview handoff so only a source-readback APPROVED outcome opens scheduling; REJECTED is never promoted to booking.
+ * HISTORICAL CHANGELOG: v1.3.0-FOUNDER-VERIFIED-RUBRIC-REVIEW-CERT requires four exact source-bound interview questions and scoring anchors visible before exceptional Founder approval.
  * HISTORICAL CHANGELOG: v1.2.0-GLOBAL-LIGHT-FORM-CONTRAST-CERT guards the global light workspace label override and forbids pale gold Founder review forms, preserving independently authorized EOS decision logic.
  * HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-ROUTE-CERT protects exact capacity,
  * submitted source, consent, reason, idempotency and readback without fallback.
@@ -61,6 +62,9 @@ describe('Founder exceptional interview authority handoff',()=>{
     expect(desk).toContain('reason.trim().length<20');
     expect(desk).toContain("reviewEvidence.status!=='VERIFIED'");
     expect(desk).toContain('Review all four competencies before deciding');
+    expect(desk).toContain("receipt?.outcome==='APPROVED'");
+    expect(desk).toContain('outcome:source.status');
+    expect(desk).toContain('Continue to HR interview scheduling');
     expect(desk).toContain("criteria.length!==4");
     expect(desk).toContain('source?.created_by_principal_id!==principalId');
     expect(desk).toContain('current?.rubric_fingerprint!==reviewEvidence.plan?.rubric_fingerprint');
@@ -69,7 +73,7 @@ describe('Founder exceptional interview authority handoff',()=>{
 });
 /*
  * ARTIFACT: Founder Interview Decision Browser Contract
- * VERSION: v1.3.0-FOUNDER-VERIFIED-RUBRIC-REVIEW-CERT
+ * VERSION: v1.3.1-APPROVED-ONLY-WORK-HANDOFF-CERT
  * AUTHORITY BOUNDARY: Browser presentation is not EOS decision power.
  * TENANT POSTURE: Canonical Wilsy company only.
  * FAIL-CLOSED POSTURE: Unverified source never yields success.
