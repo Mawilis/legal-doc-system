@@ -1,7 +1,7 @@
 """Authenticated deterministic read projections for Legal Operations.
 
 TITLE: WILSY OS Legal Operations Read Projection Router
-VERSION: v1.20.0-LEGAL-EXACT-COMPLETION-READBACK
+VERSION: v1.20.1-LEGAL-READBACK-SOVEREIGN-METADATA
 AUTHORITY: Authenticated, tenant-scoped projection of canonical Legal Operations evidence only.
 EPITOME: Preserve exact authorized internal/sheriff/deputy/client reads while
          exposing one snapshot-consistent legal-practice workspace projection and
@@ -20,7 +20,13 @@ COLLABORATION / OWNERSHIP: Python EOS API composition. P1 owns lifecycle truth,
                             L8-7D5 owns sanitized client matter projection, and
                             L8-8E owns immutable conflict-screening persistence;
                             tenant authorization owns access authority.
-CERTIFICATION / UPDATE DATE: 2026-11-02
+CERTIFICATION / UPDATE DATE: 2026-12-05
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Authenticated, data-minimized Legal read projections; no invented audit or provider outcome.
+TENANT BOUNDARY: Every read derives tenant only from authenticated current context and preserves tenant-scoped Mongo snapshot evidence.
+AUTHORITY BOUNDARY: Existing Legal IAM permissions govern read operations; this module does not grant access or execute commands.
+FINANCIAL AUTHORITY BOUNDARY: Read-only Legal projections; Kennel EOS exclusively owns financial execution and settlement.
+CHANGELOG: v1.20.1-LEGAL-READBACK-SOVEREIGN-METADATA adds required governance fields without changing API logic.
 CHANGELOG: v1.20.0-LEGAL-EXACT-COMPLETION-READBACK introduces actor- and tenant-scoped immutable Legal completion readback under existing productive-work IAM and the same Mongo snapshot; ambiguous or divergent evidence fails closed.
 CHANGELOG: 2026-10-30 v1.18.0-L8-6E-DEPUTY-CURRENT-SERVING-ASSIGNMENT joins each active Deputy attempt to the exact current P4B pointer and fingerprint-verified receipt inside one snapshot; exposes Deputy, Sheriff office, allocation time and current attempt state. Missing or mismatched evidence fails closed. G68 confidentiality containment remains unchanged.
 CHANGELOG: 2026-11-02 v1.20.0-LEGAL-EXACT-COMPLETION-READBACK closes the D22B5 workspace consumer gap by requiring canonical ACTIVE Legal subscription currentness together with product availability in the same read-only snapshot. Existing four operation-specific IAM dependencies, Deputy receipt verification, location-evidence routes, confidentiality denial and transaction ownership remain intact.
@@ -2536,7 +2542,7 @@ __all__ = [
 
 
 # ARTIFACT: legal_operations_router.py
-# VERSION: v1.20.0-LEGAL-EXACT-COMPLETION-READBACK
+# VERSION: v1.20.1-LEGAL-READBACK-SOVEREIGN-METADATA
 # AUTHORITY BOUNDARY: authenticated Legal reads and bounded post-authorization temporal observation only; temporal and specialist workflow projections remain bounded by productive-work visibility and grant no command, IAM assignment, plan/subscription mutation, payment execution or settlement authority
 # TENANT POSTURE: every projection uses exact authenticated/current-authorized tenant context; foreign lifecycle, deadline, workflow, screening, subscription and entitlement evidence is never disclosed
 # COMPLETION PROVENANCE: Canonical immutable completion history
