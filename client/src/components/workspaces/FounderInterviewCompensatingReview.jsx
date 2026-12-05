@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS
+ * VERSION: v1.1.2-FOUNDER-DECISION-READABLE-HEADING
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
+ * CHANGELOG: v1.1.2-FOUNDER-DECISION-READABLE-HEADING makes the Founder interview decision heading readable against the light Headquarters canvas while preserving precise 404/contract error messages.
+ * HISTORICAL CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.1.2-FOUNDER-DECISION-READABLE-HEADING distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
  * HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES uses Founder-specific EOS queue and exact-case readback under current executive-governance IAM, without HR Director cross-role dependency.
  * HISTORICAL CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
  * HISTORICAL CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
@@ -141,10 +142,19 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   };
   if(!admitted)return null;
   const candidate=selected&&state.items.find(p=>p.plan_id===selected.plan_id&&p.revision===selected.revision);
-  return <section aria-label="Founder interview review" style={{background:'#fff',border:'1px solid #c9d8e9',borderLeft:'4px solid #173c70',borderRadius:10,padding:14,display:'grid',gap:10,color:'#183451'}}>
+  return <><style>{`
+    .wilsyFounderInterviewDecisionDesk h3 {
+      color:#183451 !important;
+      -webkit-text-fill-color:#183451 !important;
+      text-shadow:none !important;
+      font-size:16px !important;
+      text-transform:none !important;
+      letter-spacing:normal !important;
+    }
+  `}</style><section aria-label="Founder interview review" className="wilsyFounderInterviewDecisionDesk" style={{background:'#fff',border:'1px solid #c9d8e9',borderLeft:'4px solid #173c70',borderRadius:10,padding:14,display:'grid',gap:10,color:'#183451'}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
       <div>
-        <h3 style={{fontSize:16,fontWeight:800,color:'#183451',margin:0}}>Founder interview-standard decisions</h3>
+        <h3 style={{fontSize:16,fontWeight:800,color:'#183451',WebkitTextFillColor:'#183451',margin:0}}>Founder interview-standard decisions</h3>
         <p style={{fontSize:12,color:'#405975',margin:'4px 0 0'}}>Canonical Founder compensating review · no HR Director capacity switch</p>
       </div>
       <button type="button" style={button} disabled={pending.current} onClick={()=>void load()}>Refresh source</button>
@@ -186,10 +196,10 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
       </div>
     </form>}
     {receipt&&<p role={receipt.status==='FAILED'?'alert':'status'} style={{fontSize:13,color:receipt.status==='VERIFIED'?'#126346':receipt.status==='FAILED'?'#991b1b':'#405975',fontWeight:650}}>{receipt.message}</p>}
-  </section>;
+  </section></>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS
+ * VERSION: v1.1.2-FOUNDER-DECISION-READABLE-HEADING
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
