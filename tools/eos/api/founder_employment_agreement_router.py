@@ -779,7 +779,7 @@ def read_finance_readiness(
 __all__ = ["VERSION", "router"]
 
 # ARTIFACT: tools/eos/api/founder_employment_agreement_router.py
-# VERSION: v1.6.1-HR23-INITIAL-DRAFT-EVENT-CUSTODY
+# VERSION: v1.14.1-LEGACY-FEI-CREATION-CUSTODY
 # AUTHORITY BOUNDARY: Preparation only; no legal signature or employment.
 # TENANT POSTURE: Exact canonical Owner and persistent Founder designation.
 # FAIL-CLOSED POSTURE: Deny revision drift, missing audit, unverified sources.
