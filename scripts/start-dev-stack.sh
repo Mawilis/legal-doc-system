@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT
+# VERSION: v1.3.1-NONRELOADING-PYTHON-RESTART
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
 # EPITOME: Starts the Python EOS API and Vite presentation client while loading local non-committed environment configuration through python-dotenv.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-11-24.
-# CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
-# CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT allows up to 90 seconds
+# CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
+# HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
+# CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
 # for the Python EOS startup's independently governed index and service readiness,
 # reports the 30-second mark as a slow-start observation, and still rejects an
 # exited process or unhealthy listener; no HTTP client deadline is changed.
@@ -116,16 +117,19 @@ if [[ -n "$EOS_LISTENER" ]]; then
     echo "[WILSY] Existing EOS is unhealthy. Stop the old server before starting the stack." >&2
     exit 1
   fi
-  if founder_route_registered; then
-    echo "[WILSY] Existing Python EOS confirms the current Founder review route."
+  EOS_COMMAND="$(ps -p "$EOS_LISTENER" -o command= 2>/dev/null || true)"
+  if founder_route_registered && [[ "$EOS_COMMAND" == *"--reload"* ]]; then
+    echo "[WILSY] Existing Python EOS has the current Founder route and live source reload."
   else
-    EOS_COMMAND="$(ps -p "$EOS_LISTENER" -o command= 2>/dev/null || true)"
+    # An old non-reloading server can expose yesterday's routes while silently
+    # serving yesterday's Python policy. Always replace it, even if healthy.
+    # This is why Git pull + Vite hot reload alone was insufficient.
     if [[ "$EOS_COMMAND" != *"uvicorn tools.eos.api.server:app"* ]]; then
       echo "[WILSY] EOS API route missing, but listener is not a verified local Uvicorn command; refusing to kill PID $EOS_LISTENER." >&2
       echo "[WILSY] Stop the old backend manually and run npm run dev again." >&2
       exit 1
     fi
-    echo "[WILSY] Existing local EOS lacks the current Founder review route; stopping that exact Uvicorn listener for a safe re-launch."
+    echo "[WILSY] Existing local EOS is stale (missing route or no source reload); stopping only this checkout's verified Uvicorn listener."
     kill -TERM "$EOS_LISTENER"
     for ((attempt=0; attempt<50; attempt++)); do
       if [[ -z "$(listener_pid 9095)" ]]; then break; fi
@@ -165,7 +169,7 @@ else
   wait "$VITE_PID"
 fi
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT
+# VERSION: v1.3.1-NONRELOADING-PYTHON-RESTART
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
 # FAIL-CLOSED POSTURE: No cryptographic fallback is created.
