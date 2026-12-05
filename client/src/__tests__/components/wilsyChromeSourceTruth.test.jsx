@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Global Chrome Source Truth and Multi-Tenant Cockpit Certificate
- * VERSION: v1.1.0-SOURCE-BOUND-COMMAND-RAIL-CERT
+ * VERSION: v1.1.1-EXPLICIT-MODULE-ROUTE-VERIFY-CERT
  * AUTHORITY: Client-only presentation; Python EOS owns authorization and evidence.
  * EPITOME: Every tenant receives no invented user, verified status, metric or audit.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/wilsyChromeSourceTruth.test.jsx
  * COLLABORATION / OWNERSHIP: Shared Chrome, Headquarters, CRM, Legal, HR, Finance and Security.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.1.0-SOURCE-BOUND-COMMAND-RAIL-CERT adds tenant-neutral command rail, source sync, accessible search and real primary-action callback tests.
+ * CHANGELOG: v1.1.1-EXPLICIT-MODULE-ROUTE-VERIFY-CERT refuses decorative ready module labels without independently signaled sourceVerified state; includes negative launch tests.
+ * HISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-COMMAND-RAIL-CERT added source sync, controlled search and actual action callback tests.
  * HISTORICAL CHANGELOG: v1.0.1-TENANT-SCOPE-KEYBOARD-CERT verified no fake tenant switching and accessible keyboard action.
  * HISTORICAL CHANGELOG: v1.0.0-NO-FABRICATED-ENTERPRISE-STATUS verifies no invented identities, statistics or browser audit.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
@@ -53,10 +54,10 @@ describe('source-owned WILSY enterprise cockpit',()=>{
     const onReceiptLog=vi.fn();
     render(<WilsyCommandIdentityCockpit identity={{tenantId:'tenant-a',name:'Tenant A'}}
       routes={[{id:'hr',label:'People',description:'EOS HR',status:'unverified'},
-               {id:'crm',label:'CRM',description:'EOS CRM',status:'ready'}]}
+               {id:'crm',label:'CRM',description:'EOS CRM',status:'ready',sourceVerified:true}]}
       telemetry={[{id:'revenue',label:'Verified revenue',value:3500}]}
       onRouteLaunch={onRouteLaunch} onReceiptLog={onReceiptLog}/>);
-    expect(screen.getByRole('button',{name:/unverified People/})).toBeDisabled();
+    expect(screen.getByRole('button',{name:/Not verified People/})).toBeDisabled();
     const crm=screen.getByRole('button',{name:/ready CRM/});
     fireEvent.click(crm);
     expect(onRouteLaunch).toHaveBeenCalledTimes(1);
@@ -112,10 +113,20 @@ describe('source-owned WILSY enterprise cockpit',()=>{
     switching.unmount();
   });
 
+  it('refuses a cosmetically ready module without its source verification flag',()=>{
+    const onRouteLaunch=vi.fn();
+    render(<WilsyCommandIdentityCockpit
+      routes={[{id:'finance',label:'Finance',description:'Payment operations',status:'ready'}]}
+      onRouteLaunch={onRouteLaunch}/>);
+    const finance=screen.getByRole('button',{name:/Not verified Finance/});
+    expect(finance).toBeDisabled();
+    fireEvent.click(finance);
+    expect(onRouteLaunch).not.toHaveBeenCalled();
+  });
   it('requires exact source verification for a metric and emits only UI intent with an actual correlation ID',()=>{
     const onReceiptLog=vi.fn();
     render(<WilsyCommandIdentityCockpit identity={{tenantId:'tenant-b',correlationId:'CID-X'}}
-      routes={[{id:'work',label:'Work',description:'Authorized tasks',status:'ready'}]}
+      routes={[{id:'work',label:'Work',description:'Authorized tasks',status:'ready',sourceVerified:true}]}
       telemetry={[{id:'tasks',label:'Completed tasks',value:8,verified:true}]}
       onRouteLaunch={()=>{}} onReceiptLog={onReceiptLog}/>);
     expect(screen.getByText('8')).toBeInTheDocument();
@@ -127,7 +138,7 @@ describe('source-owned WILSY enterprise cockpit',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/wilsyChromeSourceTruth.test.jsx
- * VERSION: v1.1.0-SOURCE-BOUND-COMMAND-RAIL-CERT
+ * VERSION: v1.1.1-EXPLICIT-MODULE-ROUTE-VERIFY-CERT
  * AUTHORITY BOUNDARY: Assertions only; no IAM role or EOS event mutations.
  * TENANT POSTURE: Synthetic independent tenants; no WILSY owner fallbacks.
  * FAIL-CLOSED POSTURE: Missing identity, readiness and metrics are explicitly unverified.
