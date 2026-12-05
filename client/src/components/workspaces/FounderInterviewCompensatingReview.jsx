@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING
+ * VERSION: v1.0.3-FOUNDER-IAM-DENIAL-DIAGNOSTICS
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
+ * CHANGELOG: v1.0.3-FOUNDER-IAM-DENIAL-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * HISTORICAL CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
  * HISTORICAL CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
  * HISTORICAL CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK provides a guarded, reasoned,
  * idempotent, revision-checked Owner-only review of submitted interview standards
@@ -27,7 +27,12 @@ const REQ=/^REQ-[A-Z0-9-]{8,90}$/;
 const button={minHeight:40,padding:'8px 13px',border:'1px solid #9db3cb',borderRadius:8,background:'#fff',color:'#173c70',fontSize:13,fontWeight:700,cursor:'pointer'};
 const messageFor=error=>{
   const status=error?.response?.status;
-  if(status===403)return 'EOS denied Founder interview-decision IAM or durable Founder designation. This review cannot proceed until separately authorized.';
+  if(status===403){
+    const code=error?.response?.data?.detail;
+    if(code==='HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED')return 'The canonical Founder designation was not verified. Review the active designation source; the decision remains blocked.';
+    if(code==='INTERVIEW_PLAN_FOUNDER_DECISION_NOT_AUTHORIZED')return 'The authenticated capacity is not the canonical WILSY Owner. Return through the verified Owner sign-in.';
+    return 'Interview-decision source authorization denied (HTTP 403). The authenticated Owner may lack the separately assigned platform-employer interview-decision permission; verify its active IAM role assignment. No Founder designation failure is inferred from this denial.';
+  }
   if(status===409)return 'The plan or role changed, or the exceptional decision is not applicable. Refresh the authoritative plan.';
   if(status===422)return 'EOS rejected the decision contract. Confirm the reason, revision and acknowledgment.';
   if(status===503)return 'The EOS decision or custody source is unavailable. No approval or rejection is confirmed by this screen.';
@@ -65,7 +70,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
       }
       if(generation===fence.current)setState({status:'VERIFIED',items:data.items,message:''});
     }catch(error){
-      if(generation===fence.current)setState({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[],message:messageFor(error)});
+      if(generation===fence.current)setState({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[],message:'Submitted interview decision queue: '+messageFor(error)});
     }
   };
   useEffect(()=>{
@@ -175,7 +180,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   </section>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING
+ * VERSION: v1.0.3-FOUNDER-IAM-DENIAL-DIAGNOSTICS
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
