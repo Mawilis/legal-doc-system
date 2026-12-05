@@ -1,14 +1,20 @@
 /**
  * TITLE: WILSY OS Interview After Founder Review Work Contract
- * VERSION: v1.0.0-APPROVED-ROLE-INTERVIEW-HANDOFF
+ * VERSION: v1.0.1-INTERVIEW-HANDOFF-SOVEREIGN-CERT
  * EPITOME: Manager can reach actual booking without reselecting the only
  * approved role standard, while EOS remains the sole source of booked sessions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/InterviewAfterFounderApprovalContract.test.js
  * AUTHORITY: EOS HR interview and Founder compensating governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.0.0-APPROVED-ROLE-INTERVIEW-HANDOFF preserves authorized
+ * CHANGELOG: v1.0.1-INTERVIEW-HANDOFF-SOVEREIGN-CERT adds sovereign metadata and explicit domain boundaries to a read-only after-approval handoff certification.
+ * HISTORICAL CHANGELOG: v1.0.0-APPROVED-ROLE-INTERVIEW-HANDOFF preserves authorized
  * approval, explicit choice when multiple plans exist, and no invented booking.
- * SECURITY: No bypass of maker-checker, consent or session custody.
+ * COLLABORATION / OWNERSHIP: EOS interview operations, Founder review and employment readiness.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No bypass of maker-checker, consent or session custody; static fixture-free assertions.
+ * TENANT BOUNDARY: No hardcoded user authority is issued by the test.
+ * AUTHORITY BOUNDARY: No test grants interview decision or booking permissions.
+ * FINANCIAL AUTHORITY BOUNDARY: No funds committed, executed or settled.
  */
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
@@ -38,7 +44,10 @@ describe('interview execution after Founder approval',()=>{
 });
 /*
  * ARTIFACT: InterviewAfterFounderApprovalContract.test.js
- * VERSION: v1.0.0-APPROVED-ROLE-INTERVIEW-HANDOFF
- * FAIL-CLOSED: No early contract or interview completion.
+ * VERSION: v1.0.1-INTERVIEW-HANDOFF-SOVEREIGN-CERT
+ * AUTHORITY BOUNDARY: No early contract or interview completion.
+ * TENANT POSTURE: No tenant mutation.
+ * FAIL-CLOSED POSTURE: No early contract or interview completion.
+ * FINANCIAL EXECUTION AUTHORITY: None.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
