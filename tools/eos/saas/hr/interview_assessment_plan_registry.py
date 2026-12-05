@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed role-specific interview assessment plan registry.
-VERSION: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE
+VERSION: v1.2.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Versioned, independently approved requisition-specific structured
     interview questions, behaviour anchors and weighting policy.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: HR Manager prepares plan; independent HR Director
     approves only against a current approved requisition in EOS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE adds bounded exact-tenant SUBMITTED assessment source read for Director decision queue without treating it as independent checker admission.\nHISTORICAL CHANGELOG: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION — Requires exact tenant/requisition/version unique index so concurrent plans cannot reuse an approved revision.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY — Creates
+CHANGELOG: v1.2.0-FOUNDER-INTERVIEW-COMPENSATING-REVIEW records an explicit Founder-only compensating decision basis after separate HTTP IAM and designation verification, never enabling default maker self-approval.\nHISTORICAL CHANGELOG: v1.1.0-HR-DIRECTOR-SUBMITTED-QUEUE adds bounded exact-tenant SUBMITTED assessment source read for Director decision queue without treating it as independent checker admission.\nHISTORICAL CHANGELOG: v1.0.1-HR19-UNIQUE-ROLE-PLAN-VERSION — Requires exact tenant/requisition/version unique index so concurrent plans cannot reuse an approved revision.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-ASSESSMENT-PLAN-REGISTRY — Creates
     source-issued plan, frozen rubric fingerprint, strict four-competency
     job-linked questions and anchors, maker-checker revisioned decision events.
 COMPLIANCE: AGENTS.md; POPIA sections 14/19; Employment Equity Act.
@@ -41,6 +41,7 @@ COMPETENCIES = (
 )
 PLAN_ID = re.compile(r"^IAP-[A-F0-9]{32}$")
 STATUSES = frozenset({"DRAFT", "SUBMITTED", "APPROVED", "REJECTED"})
+FOUNDER_INTERVIEW_DECISION_BASIS = "WILSY_CANONICAL_FOUNDER_INTERVIEW_COMPENSATING_REVIEW_V1"
 
 
 class InterviewPlanError(RuntimeError):
@@ -148,6 +149,10 @@ def _public(row: Mapping[str, object]) -> dict[str, object]:
     ):
         raise InterviewPlanError("INTERVIEW_PLAN_FINGERPRINT_MISMATCH")
     public = {k: row[k] for k in fields}
+    if "decision_basis" in row:
+        if row["decision_basis"] != FOUNDER_INTERVIEW_DECISION_BASIS:
+            raise InterviewPlanError("INTERVIEW_PLAN_DECISION_BASIS_CORRUPT")
+        public["decision_basis"] = row["decision_basis"]
     for key in ("created_at", "updated_at"):
         stamp = public[key]
         if not isinstance(stamp, datetime):
@@ -274,8 +279,9 @@ class InterviewAssessmentPlanRegistry:
 
     def transition(self, *, tenant_id: str, plan_id: str, expected_revision: int,
                    action: str, actor_principal_id: str, reason_code: str,
-                   idempotency_key: str, session: object) -> dict[str, object]:
-        """Submit or independently approve/reject, preserving immutable rubric."""
+                   idempotency_key: str, session: object,
+                   founder_compensating_review: bool = False) -> dict[str, object]:
+        """Submit or decide, with a separately admitted, audited Founder exception."""
         if session is None:
             raise InterviewPlanError("INTERVIEW_PLAN_TRANSACTION_REQUIRED")
         tenant = _text(tenant_id, "INTERVIEW_PLAN_TENANT_REQUIRED")
@@ -287,9 +293,13 @@ class InterviewAssessmentPlanRegistry:
             raise InterviewPlanError("INTERVIEW_PLAN_REVISION_INVALID")
         if action not in ("SUBMIT", "APPROVE", "REJECT"):
             raise InterviewPlanError("INTERVIEW_PLAN_ACTION_INVALID")
+        if founder_compensating_review and (action not in ("APPROVE", "REJECT")
+            or len(reason) < 20):
+            raise InterviewPlanError("INTERVIEW_PLAN_FOUNDER_REASON_REQUIRED")
         digest = _digest({
             "action": action, "tenant": tenant, "plan_id": plan,
             "expected_revision": expected_revision, "actor": actor, "reason": reason,
+            **({"founder_compensating_review": True} if founder_compensating_review else {}),
         })
         try:
             replay = self._replay(tenant, key, digest, session)
@@ -308,8 +318,11 @@ class InterviewAssessmentPlanRegistry:
                     raise InterviewPlanConflict("INTERVIEW_PLAN_SUBMIT_AUTHORITY_DENIED")
                 status = "SUBMITTED"
             else:
-                if current["status"] != "SUBMITTED" or actor == current["created_by_principal_id"]:
+                maker_is_reviewer = actor == current["created_by_principal_id"]
+                if current["status"] != "SUBMITTED" or (maker_is_reviewer and not founder_compensating_review):
                     raise InterviewPlanConflict("INTERVIEW_PLAN_INDEPENDENT_CHECKER_REQUIRED")
+                if founder_compensating_review and not maker_is_reviewer:
+                    raise InterviewPlanConflict("INTERVIEW_PLAN_FOUNDER_EXCEPTION_NOT_APPLICABLE")
                 status = "APPROVED" if action == "APPROVE" else "REJECTED"
             changes: dict[str, object] = {
                 "revision": expected_revision + 1, "status": status,
@@ -318,6 +331,8 @@ class InterviewAssessmentPlanRegistry:
             if action != "SUBMIT":
                 changes["decided_by_principal_id"] = actor
                 changes["decision_reason"] = reason
+                if founder_compensating_review:
+                    changes["decision_basis"] = FOUNDER_INTERVIEW_DECISION_BASIS
             updated = dict(current)
             updated.update(changes)
             matched = self.records.update_one(
