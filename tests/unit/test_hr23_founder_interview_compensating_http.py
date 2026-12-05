@@ -1,5 +1,5 @@
 """TITLE: WILSY HR23 Founder interview compensating review HTTP contract.
-VERSION: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT
+VERSION: v1.1.1-FOUNDER-IAM-DEPENDENCY-CERT
 AUTHORITY: Python EOS canonical interviewer decision IAM and Founder designation.
 EPITOME: Prevent generic Director/tenant exceptions and preserve source command.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_interview_compensating_http.py
@@ -126,7 +126,15 @@ def test_founder_queue_uses_existing_executive_governance_iam_not_hr_checker():
     from fastapi.routing import APIRoute
     from tools.eos.api.headcount_requisition_router import _DECIDE
     from tools.eos.api.interview_assessment_plan_router import _CHECKER
-    assert target._FOUNDER_EXECUTIVE.permission_id == _DECIDE.permission_id if hasattr(target._FOUNDER_EXECUTIVE, "permission_id") else True
+    assert target._FOUNDER_EXECUTIVE.platform_employer_permission_id == (
+        "platform_employer:headcount_requisition:decide"
+    )
+    assert target._FOUNDER_EXECUTIVE.platform_employer_permission_id == (
+        _DECIDE.platform_employer_permission_id
+    )
+    assert target._FOUNDER_EXECUTIVE.platform_employer_permission_id != (
+        _CHECKER.platform_employer_permission_id
+    )
     routes = {
         (route.path, tuple(route.methods)): route for route in target.router.routes
         if isinstance(route, APIRoute)
