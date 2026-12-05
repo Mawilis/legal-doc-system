@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK
+ * VERSION: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
+ * CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
+ * HISTORICAL CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
  * HISTORICAL CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK provides a guarded, reasoned,
  * idempotent, revision-checked Owner-only review of submitted interview standards
  * with exact EOS readback and no invented decision on failed source verification.
@@ -29,8 +30,8 @@ const messageFor=error=>{
   if(status===403)return 'EOS denied Founder interview-decision IAM or durable Founder designation. This review cannot proceed until separately authorized.';
   if(status===409)return 'The plan or role changed, or the exceptional decision is not applicable. Refresh the authoritative plan.';
   if(status===422)return 'EOS rejected the decision contract. Confirm the reason, revision and acknowledgment.';
-  if(status===503)return 'The EOS decision or custody source is unavailable. No approval was recorded by this screen.';
-  return 'EOS did not verify this decision. Inspect the authenticated source and retry; no approval is claimed.';
+  if(status===503)return 'The EOS decision or custody source is unavailable. No approval or rejection is confirmed by this screen.';
+  return 'EOS did not verify the final decision state. Inspect the source before retrying; no approval or rejection is confirmed by this screen.';
 };
 export default function FounderInterviewCompensatingReview({tenantId,principalId,operatingCapacity,sessionScope}) {
   const admitted=tenantId===TENANT&&operatingCapacity==='tenant_owner'&&Boolean(principalId&&sessionScope);
@@ -43,6 +44,8 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   const [receipt,setReceipt]=useState(null);
   const pending=useRef(false);
   const fence=useRef(0);
+  const currentScope=useRef(scope);
+  currentScope.current=scope;
   const mutationKey=useRef(null);
   const load=async()=>{
     if(!admitted)return;
@@ -108,7 +111,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
         throw new Error('FOUNDER_RECEIPT_CONTRACT_UNVERIFIED');
       const verification=await api.get(endpoint,{headers:{'X-Tenant-ID':TENANT}});
       const source=verification?.data;
-      if(capturedScope!==scope)return;
+      if(capturedScope!==currentScope.current)return;
       if(source?.plan_id!==result.plan_id||source?.revision!==result.revision
         ||source?.status!==result.status||source?.rubric_fingerprint!==result.rubric_fingerprint
         ||source?.decision_basis!==BASIS)
@@ -119,7 +122,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
       setSelected(null);setReason('');setAck(false);
       await load();
     }catch(error){
-      if(capturedScope===scope)setReceipt({status:'FAILED',message:messageFor(error)});
+      if(capturedScope===currentScope.current)setReceipt({status:'FAILED',message:messageFor(error)});
     }finally{pending.current=false;}
   };
   if(!admitted)return null;
@@ -172,7 +175,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   </section>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK
+ * VERSION: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
