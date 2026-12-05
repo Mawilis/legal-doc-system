@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Founder Interview Decision Browser Contract
- * VERSION: v1.0.0-FOUNDER-INTERVIEW-BROWSER-CERT
+ * VERSION: v1.1.0-FOUNDER-EXECUTIVE-ROUTE-CERT
  * AUTHORITY: Python EOS canonical Founder-only exceptional decision readback.
  * EPITOME: Source verified Owner interview review cannot silently create approvals.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderInterviewCompensatingReviewContract.test.js
  * COLLABORATION / OWNERSHIP: Owner People governance and interview assessment plan registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-BROWSER-CERT protects exact capacity,
+ * CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-ROUTE-CERT protects exact capacity,
  * submitted source, consent, reason, idempotency and readback without fallback.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Static contract; no personal data.
@@ -30,7 +30,9 @@ describe('Founder exceptional interview authority handoff',()=>{
   });
   it('requires source evidence before a write and validates exact post-write custody',()=>{
     expect(desk).toContain("endpoint+'/founder-decision'");
-    expect(desk).toContain('const before=await api.get(endpoint');
+    expect(desk).toContain('const before=await api.get(founderRead');
+    expect(desk).toContain('const verification=await api.get(founderRead');
+    expect(desk).toContain("api.get('/hr/hiring/founder-interview-plans/pending-decisions'");
     expect(desk).toContain("current?.status!=='SUBMITTED'");
     expect(desk).toContain('current?.created_by_principal_id!==principalId');
     expect(desk).toContain('founder_override_acknowledged:true');
@@ -47,7 +49,7 @@ describe('Founder exceptional interview authority handoff',()=>{
 });
 /*
  * ARTIFACT: Founder Interview Decision Browser Contract
- * VERSION: v1.0.0-FOUNDER-INTERVIEW-BROWSER-CERT
+ * VERSION: v1.1.0-FOUNDER-EXECUTIVE-ROUTE-CERT
  * AUTHORITY BOUNDARY: Browser presentation is not EOS decision power.
  * TENANT POSTURE: Canonical Wilsy company only.
  * FAIL-CLOSED POSTURE: Unverified source never yields success.
