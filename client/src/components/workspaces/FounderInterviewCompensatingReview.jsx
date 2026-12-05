@@ -1,16 +1,17 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.2.1-FOUNDER-DECISION-ACTION-COPY
+ * VERSION: v1.2.2-VERIFIED-FOUNDER-TO-INTERVIEW-HANDOFF
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.2.1-FOUNDER-DECISION-ACTION-COPY presents the actionable Founder review instead of misleading unrelated IAM instructions, retaining verified four-criterion evidence and consent.
+ * CHANGELOG: v1.2.2-VERIFIED-FOUNDER-TO-INTERVIEW-HANDOFF provides the next secure HR interview step only after a verified EOS Founder decision; no automatic capacity transfer, booking or employee progression.
+ * HISTORICAL CHANGELOG: v1.2.1-FOUNDER-DECISION-ACTION-COPY presents the actionable Founder review instead of misleading unrelated IAM instructions, retaining verified four-criterion evidence and consent.
  * HISTORICAL CHANGELOG: v1.2.0-SOURCE-VERIFIED-FOUR-CRITERION-REVIEW requires EOS readback of exact submitted rubric and all four questions and scoring anchors before Founder approval is enabled; no fabricated review or candidate progression.
  * HISTORICAL CHANGELOG: v1.1.3-FOUNDER-ACCESSIBLE-FORM-CONTRAST removes gold/cream from Founder decision status and form, enforces dark legible labels in inherited night chrome, normal-case typography and visible control focus; global light-surface contract applies to full desk.
  * HISTORICAL CHANGELOG: v1.1.2-FOUNDER-DECISION-READABLE-HEADING makes the Founder interview decision heading readable against the light Headquarters canvas while preserving precise 404/contract error messages.
- * HISTORICAL CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.2.1-FOUNDER-DECISION-ACTION-COPY distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
+ * HISTORICAL CHANGELOG: v1.1.1-FOUNDER-ROUTE-READBACK-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.2.2-VERIFIED-FOUNDER-TO-INTERVIEW-HANDOFF distinguishes stale EOS mount 404, response contract mismatch and uncertain post-write readback without another permission workaround.
  * HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES uses Founder-specific EOS queue and exact-case readback under current executive-governance IAM, without HR Director cross-role dependency.
  * HISTORICAL CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
  * HISTORICAL CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
@@ -50,7 +51,7 @@ const messageFor=error=>{
   if(error?.message==='FOUNDER_RECEIPT_CONTRACT_UNVERIFIED')return 'EOS returned an unexpected decision receipt. Inspect exact readback before retrying; the write outcome is uncertain.';
   return status ? 'Founder source request failed (HTTP '+status+'). Inspect the EOS response and running route; no approval or rejection is confirmed.' : 'Founder source request did not complete. Check Python EOS availability, client authorization and API proxy; no approval or rejection is confirmed.';
 };
-export default function FounderInterviewCompensatingReview({tenantId,principalId,operatingCapacity,sessionScope}) {
+export default function FounderInterviewCompensatingReview({tenantId,principalId,operatingCapacity,sessionScope,onEnterHrCapacity}) {
   const admitted=tenantId===TENANT&&operatingCapacity==='tenant_owner'&&Boolean(principalId&&sessionScope);
   const scope=JSON.stringify([tenantId,principalId,operatingCapacity,sessionScope]);
   const [state,setState]=useState({status:'PENDING',items:[],message:''});
@@ -265,10 +266,16 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
       </div>
     </form>}
     {receipt&&<p role={receipt.status==='FAILED'?'alert':'status'} style={{fontSize:13,color:receipt.status==='VERIFIED'?'#126346':receipt.status==='FAILED'?'#991b1b':'#405975',fontWeight:650}}>{receipt.message}</p>}
+    {receipt?.status==='VERIFIED'&&typeof onEnterHrCapacity==='function'&&
+      <div style={{display:'flex',gap:9,alignItems:'center',flexWrap:'wrap'}}>
+        <button type="button" style={{...button,background:'#173c70',color:'#fff'}}
+          onClick={onEnterHrCapacity}>Continue to HR interview scheduling</button>
+        <span style={{fontSize:12,color:'#405975'}}>Complete secure HR sign-in, open Senior Architect in Hiring → Interviews, then create a real interview draft. No booking was created by approval.</span>
+      </div>}
   </section></>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.2.1-FOUNDER-DECISION-ACTION-COPY
+ * VERSION: v1.2.2-VERIFIED-FOUNDER-TO-INTERVIEW-HANDOFF
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
