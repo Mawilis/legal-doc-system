@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Authorization-Role Delegation Certificate.
-VERSION: v1.8.0-FOUNDER-INTERVIEW-REVIEWER-GRANT-CERT
+VERSION: v1.7.0-FOUNDER-HR-DIRECTOR-DELEGATION-CERT
 AUTHORITY: Direct certificate of explicit GD1 grant law.
 EPITOME: Certifies the explicit authorization-role delegation graph, exact WILSY-only admission-officer issuance, and fail-closed boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_authorization_role_delegation_policy.py
@@ -11,7 +11,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains exclusive.
 TRANSACTION BOUNDARY: No transaction ownership.
 CERTIFICATION / UPDATE DATE: 2026-11-27
 CHANGELOG:
-    2026-11-27 v1.8.0-FOUNDER-INTERVIEW-REVIEWER-GRANT-CERT certifies the separately governed canonical HR_DIRECTOR invitation edge, ordinary tenant and alternate inviter denial; no employee admission authority.
+    2026-11-27 v1.7.0-FOUNDER-HR-DIRECTOR-DELEGATION-CERT certifies the separately governed canonical HR_DIRECTOR invitation edge, ordinary tenant and alternate inviter denial; no employee admission authority.
     2026-11-27 v1.6.0-CANONICAL-FOUNDER-HR-MANAGER-GRANT-CERT proves exact canonical Enterprise Admin -> HR Manager invitation eligibility and cross-tenant, inactive, and HR Director denial.
     2026-11-22 v1.5.0-WILSY-PROJECT-CONTRIBUTOR-DELEGATION-CERT certifies exact WILSY-only Enterprise Admin invite of a narrow PROJECTS_PARTICIPANT_CONTRIBUTOR role and denies cross-tenant, revoked, other inviter or grant-free paths.
     2026-11-16 v1.4.0-PROJECTS-PLATFORM-OWNER-DELEGATION-CERT verifies the dedicated Projects role invitation edge is Enterprise-Admin-only and WILSY-tenant-only, with acceptance required before assignment.
@@ -50,7 +50,6 @@ EXPECTED = {
     ("ENTERPRISE_ADMIN", "PROJECTS_PARTICIPANT_CONTRIBUTOR"),
     ("ENTERPRISE_ADMIN", "HR_MANAGER"),
     ("ENTERPRISE_ADMIN", "HR_DIRECTOR"),
-    ("ENTERPRISE_ADMIN", FOUNDER_INTERVIEW_REVIEWER_ROLE),
 }
 
 def assignment(role="ENTERPRISE_ADMIN", tenant="t1", status=RoleAssignmentStatus.ACTIVE):
@@ -217,31 +216,8 @@ def test_company_reader_edge_is_explicit_tenant_local_and_non_possessory():
     assert "company_operating_document:author" not in ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"]
     assert "company_operating_document:publish" not in ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"]
 
-
-def test_founder_interview_reviewer_delegation_cannot_be_self_assigned():
-    """Only a verified enterprise administrator may issue the single-purpose role."""
-    role=FOUNDER_INTERVIEW_REVIEWER_ROLE
-    assert role in ROLE_PERMISSIONS_MAP
-    granted=evaluate_authorization_role_grant(
-        assignment(tenant=WILSY_COMPANY_TENANT_ID),
-        WILSY_COMPANY_TENANT_ID,role)
-    assert granted.allowed
-    for tenant in ("t1","another-tenant"):
-        denied=evaluate_authorization_role_grant(
-            assignment(tenant=tenant),tenant,role)
-        assert denied.denial_code is AuthorizationRoleGrantDenialCode.GRANT_NOT_PERMITTED
-    for inviter in ("TENANT_OWNER","HR_DIRECTOR","HR_MANAGER","AUDITOR"):
-        assert not evaluate_authorization_role_grant(
-            assignment(role=inviter,tenant=WILSY_COMPANY_TENANT_ID),
-            WILSY_COMPANY_TENANT_ID,role).allowed
-    assert not evaluate_authorization_role_grant(
-        assignment(tenant=WILSY_COMPANY_TENANT_ID,status=RoleAssignmentStatus.REVOKED),
-        WILSY_COMPANY_TENANT_ID,role).allowed
-
-
-
 # ARTIFACT: test_authorization_role_delegation_policy.py
-# VERSION: v1.8.0-FOUNDER-INTERVIEW-REVIEWER-GRANT-CERT
+# VERSION: v1.7.0-FOUNDER-HR-DIRECTOR-DELEGATION-CERT
 # AUTHORITY BOUNDARY: certificate only; no authority grant or assignment is created
 # TENANT POSTURE: platform-only Projects delegation is confined to the canonical WILSY company tenant
 # FAIL-CLOSED POSTURE: non-WILSY and unlisted delegation edges deny
