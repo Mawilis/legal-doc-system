@@ -1,16 +1,17 @@
 /**
  * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
- * VERSION: v1.11.3-INTERVIEW-PRIORITY-FULL-SYNTAX-CERT
+ * VERSION: v1.11.4-HR17-RECEIPT-ASSERTION-SYNTAX-CERT
  * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
  * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.11.3-INTERVIEW-PRIORITY-FULL-SYNTAX-CERT repairs both repeated invalid literals without weakening the existing interview-source assertions.
+ * CHANGELOG: v1.11.4-HR17-RECEIPT-ASSERTION-SYNTAX-CERT escapes literal JSX attribute quotes so the receipt assertion parses without weakening the check.
+ * HISTORICAL CHANGELOG: v1.11.3-INTERVIEW-PRIORITY-FULL-SYNTAX-CERT repairs both repeated invalid literals without weakening the existing interview-source assertions.
  * HISTORICAL CHANGELOG: v1.11.2-INTERVIEW-PRIORITY-SYNTAX-CERT escapes the apostrophe in the existing interview-priority string assertion so Vitest can parse and execute it; expected source text is unchanged.
  * HISTORICAL CHANGELOG: v1.11.1-INTERVIEW-PRIORITY-CONTRACT verifies the uncompleted interview is prioritized over premature contract signing and that authentic receipt/identity gates remain separate.
  * HISTORICAL CHANGELOG: v1.11.0-HR23-VERIFIED-LEGAL-EVIDENCE-CERT verifies actual source template bytes/hash and the dossier's boolean Legal approval rather than assuming independent review always remains false.
- * CHANGELOG: v1.11.3-INTERVIEW-PRIORITY-FULL-SYNTAX-CERT certifies same-FEI document execution preflight, separate legal/Finance truth and fail-closed identity/signing blockers.
+ * CHANGELOG: v1.11.4-HR17-RECEIPT-ASSERTION-SYNTAX-CERT certifies same-FEI document execution preflight, separate legal/Finance truth and fail-closed identity/signing blockers.
  * HISTORICAL CHANGELOG: v1.9.0-HR23-LEGAL-COUNSEL-DECISION-UX-CERT verifies actual Legal review text source, independent approve/reject command and task readback without signing.\n * HISTORICAL CHANGELOG: v1.8.0-HR23-FUNDING-RESERVE-RELEASE-UX-CERT verifies source-bound Finance funding reserve/release interaction, cancellation evidence and exact persisted readback without employee claims.\n * HISTORICAL CHANGELOG: v1.7.0-HR23-FINANCE-WORKFLOW-CLIENT-CERT certifies exact My Work Finance agreement task handling, no manual allocation reference, source readback and independent review without reservation.\n * HISTORICAL CHANGELOG: v1.6.0-HR23-AGREEMENT-DOSSIER-CASE-CLIENT-CERT verifies source-bound case readback and accessible dossier blocking states without grant or false executed status.\n * HISTORICAL CHANGELOG: v1.5.0-AGREEMENT-MY-WORK-READBACK-CERT certifies exact FEI/revision My Work handoff, EOS prerequisite readback, stale-source attention, and no invented signing/admission.\n * HISTORICAL CHANGELOG: v1.4.0-AGREEMENT-EXECUTION-BOUNDARY-CERT verifies the Founder execution handoff and verifies no signing, acceptance or employee admission is asserted.\n * HISTORICAL CHANGELOG: v1.3.2-ACTION-COLOR-SPECIFICITY-CERT ensures scoped semantic colors override the global navy selector and admission remains a distinct pending action.\n * HISTORICAL CHANGELOG: v1.3.1-SEMANTIC-DATE-NEXT-ACTION-CERT verifies future, overdue and cancelled instruction dates plus action-required coloring without increasing typography or card size.\n * HISTORICAL CHANGELOG: v1.3.0-GOVERNED-LIFECYCLE-CLIENT-CERT verifies revision-checked rescheduling, cancellation, compact date chooser, persisted audit and no automatic duplicate commands.\n * HISTORICAL CHANGELOG: v1.2.3-COMPACT-AUDIT-RECEIPT-CERT verifies source-backed completion tone, expandable FEI/EXEC audit details and removal of duplicated technical banners.\n * HISTORICAL CHANGELOG: v1.2.2-TASK-FIRST-COLLAPSE-CERT verifies collapsed idle task, accessible disclosure and inline status without changing submit semantics.\n * HISTORICAL CHANGELOG: v1.2.1-VALID-DATE-SUBMISSION-CERT executes the real submit regex against YYYY-MM-DD and proves invalid-date feedback instead of silent return.\n * HISTORICAL CHANGELOG: v1.2.0-DECISION-AUDIT-CERT verifies matching decision preflight, 201 receipt, readback, and immutable event correlation before success.\n * HISTORICAL CHANGELOG: v1.1.1-SUBMISSION-ERROR-READBACK-CERT verifies precise EOS error surfacing and read-only reconciliation of ambiguous POST outcomes.\n * HISTORICAL CHANGELOG: v1.1.0-REASON-PROPOSAL-CERT verifies on-demand EOS suggestion, review and optional edit, with no auto-submit.\n * HISTORICAL CHANGELOG: v1.0.1-HR17-EMPLOYMENT-LAYOUT-CERT adds responsive layout, visible reason, checkbox dimensions and submit affordance regression.\n * HISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION-CLIENT-CERT enforces direct receipt/readback loop.
  * COMPLIANCE: AGENTS.md, POPIA section 19.
  * SECURITY / PRIVACY POSTURE: No real employment terms, PII, or secrets.
@@ -128,7 +129,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain("{instructionExpanded&&<div id=\"founderEmploymentInstructionDetails\"");
     expect(source).toContain("instructionSubmit.status==='FAILED'&&!instructionExpanded");
     expect(source).toContain("instructionSubmit.status==='PENDING'&&<p role=\"status\"");
-    expect(source).toContain("existingInstruction.status!=='CANCELLED'&&<div className="founderEmployment__receiptNext"");
+    expect(source).toContain("existingInstruction.status!=='CANCELLED'&&<div className=\"founderEmployment__receiptNext\"");
     expect(source).toContain('Agreement execution is still blocked — preparation is not a signed contract.');
     expect(source).toContain('existingInstruction.instruction_id');
     expect(source).toContain('existingInstruction.revision??1');
@@ -307,7 +308,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
-// VERSION: v1.11.3-INTERVIEW-PRIORITY-FULL-SYNTAX-CERT
+// VERSION: v1.11.4-HR17-RECEIPT-ASSERTION-SYNTAX-CERT
 // AUTHORITY BOUNDARY: No client approval or employment creation.
 // TENANT POSTURE: Canonical EOS source only.
 // FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.
