@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Cross-Module Chrome and Source-Truth Cockpit Primitives
- * VERSION: v1.1.1-IDENTITY-AND-METRIC-TRUTH
+ * VERSION: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL
  * AUTHORITY: Client presentation only; EOS owns tenant, IAM, audit and work outcomes.
  * EPITOME: Reusable responsive shell and fail-closed operational cockpit across all tenants.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/chrome/WilsyChromePrimitives.jsx
  * COLLABORATION / OWNERSHIP: Headquarters, People, CRM, Legal, Finance, Security and My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.1.1-IDENTITY-AND-METRIC-TRUTH removes remaining fake identity defaults, CID and false positive verification colours; empty routes and metrics now state their source absence.
+ * CHANGELOG: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL makes tenant scope switch interactive only when real callback exists, prevents fake clickable scope UI and provides Enter/Space keyboard behavior.
+ * HISTORICAL CHANGELOG: v1.1.1-IDENTITY-AND-METRIC-TRUTH removes fake identity defaults, CID and false verification colours.
  * HISTORICAL CHANGELOG: v1.1.0-SOURCE-TRUTH-COCKPIT-PRIMITIVES removes invented counts, hardcoded Founder identity and false readiness.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No synthetic identity, counts or authorized readiness.
@@ -491,7 +492,7 @@ export function WilsyIdentityPlate({
  * @collaboration Standardizes tenant posture controls across all Wilsy OS dashboards while preserving real tenant switching semantics.
  */
 export function WilsyTenantScopeControl({
-  tenantName = 'Wilsy OS Root',
+  tenantName = 'Tenant not verified',
   tenantId,
   tenantOptions = [],
   label = 'Tenant Scope',
@@ -502,6 +503,8 @@ export function WilsyTenantScopeControl({
   style
 }) {
   const hasTenantOptions = Array.isArray(tenantOptions) && tenantOptions.length > 0;
+  const hasInteractiveTenantOptions = hasTenantOptions && typeof onTenantChange === 'function';
+  const canOpenTenantScope = !hasInteractiveTenantOptions && typeof onClick === 'function';
   const isAccountDensity = density === 'account';
 
   if (isAccountDensity) {
@@ -563,7 +566,7 @@ export function WilsyTenantScopeControl({
 
         <ChevronDown size={14} color={chromeTokens.muted} />
 
-        {hasTenantOptions ? (
+        {hasInteractiveTenantOptions ? (
           <select
             aria-label={label}
             data-wilsy-tenant-select-control="R10-CHROME-PRIMITIVE-SELECT"
@@ -594,9 +597,16 @@ export function WilsyTenantScopeControl({
     <div
       data-wilsy-tenant-scope-control="true"
       data-wilsy-tenant-scope-select="R10-CHROME-PRIMITIVE-TENANT-SCOPE"
-      role={hasTenantOptions ? undefined : 'button'}
-      tabIndex={hasTenantOptions ? undefined : 0}
-      onClick={hasTenantOptions ? undefined : onClick}
+      role={canOpenTenantScope ? 'button' : undefined}
+      tabIndex={canOpenTenantScope ? 0 : undefined}
+      aria-label={canOpenTenantScope ? label : undefined}
+      onClick={canOpenTenantScope ? onClick : undefined}
+      onKeyDown={canOpenTenantScope ? event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick(event);
+        }
+      } : undefined}
       style={mergeSx({
         display: 'grid',
         gridTemplateColumns: '36px minmax(0, 1fr) 20px',
@@ -609,7 +619,7 @@ export function WilsyTenantScopeControl({
         borderRadius: compact ? 18 : 22,
         color: chromeTokens.text,
         background: 'rgba(3, 7, 15, 0.78)',
-        cursor: hasTenantOptions ? 'default' : 'pointer',
+        cursor: hasInteractiveTenantOptions || canOpenTenantScope ? 'pointer' : 'default',
         boxSizing: 'border-box',
         textAlign: 'left'
       }, style)}
@@ -627,8 +637,9 @@ export function WilsyTenantScopeControl({
           {label}
         </span>
 
-        {hasTenantOptions ? (
+        {hasInteractiveTenantOptions ? (
           <select
+            aria-label={label}
             data-wilsy-tenant-select-control="R10-CHROME-PRIMITIVE-SELECT"
             value={tenantId}
             onChange={onTenantChange}
@@ -1144,7 +1155,7 @@ export const WILSY_COMMAND_IDENTITY_COCKPIT_DEFAULTS = {
 };
 
 /* ARTIFACT: client/src/components/chrome/WilsyChromePrimitives.jsx
- * VERSION: v1.1.1-IDENTITY-AND-METRIC-TRUTH
+ * VERSION: v1.1.2-TENANT-CAPACITY-ACCESSIBLE-CONTROL
  * AUTHORITY BOUNDARY: Client projection only; no EOS command decisions or custody.
  * TENANT POSTURE: Identity and metrics never inferred without trusted source.
  * FAIL-CLOSED POSTURE: Unbound navigation/actions are disabled, source-unverified metrics explicitly marked.
