@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Founder Interview Compensating Review
- * VERSION: v1.0.3-FOUNDER-IAM-DENIAL-DIAGNOSTICS
+ * VERSION: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES
  * AUTHORITY: EOS interview-plan decision IAM + canonical Founder designation.
  * EPITOME: Source-verified exceptional maker-review, never an HR Director role switch.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderInterviewCompensatingReview.jsx
  * COLLABORATION / OWNERSHIP: Owner People governance and HR19 registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.0.3-FOUNDER-IAM-DENIAL-DIAGNOSTICS distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * HISTORICAL CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
+ * CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES distinguishes pre-decision queue IAM 403 from verified Founder designation failure and preserves fail-closed denial.\n * CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES uses Founder-specific EOS queue and exact-case readback under current executive-governance IAM, without HR Director cross-role dependency.
+ * HISTORICAL CHANGELOG: v1.0.2-FOUNDER-DECISION-SCOPE-FENCING fences asynchronous decision receipts to the current authenticated scope and never asserts failure to write when readback is unavailable.
  * HISTORICAL CHANGELOG: v1.0.1-FOUNDER-INTERVIEW-PREFLIGHT-READBACK verifies maker identity, read permission and submitted source revision before any exceptional write, and excludes ordinary independent decisions from Founder override.
  * HISTORICAL CHANGELOG: v1.0.0-FOUNDER-INTERVIEW-REVIEW-DESK provides a guarded, reasoned,
  * idempotent, revision-checked Owner-only review of submitted interview standards
@@ -31,7 +32,7 @@ const messageFor=error=>{
     const code=error?.response?.data?.detail;
     if(code==='HEADCOUNT_FOUNDER_DESIGNATION_REQUIRED')return 'The canonical Founder designation was not verified. Review the active designation source; the decision remains blocked.';
     if(code==='INTERVIEW_PLAN_FOUNDER_DECISION_NOT_AUTHORIZED')return 'The authenticated capacity is not the canonical WILSY Owner. Return through the verified Owner sign-in.';
-    return 'Interview-decision source authorization denied (HTTP 403). The authenticated Owner may lack the separately assigned platform-employer interview-decision permission; verify its active IAM role assignment. No Founder designation failure is inferred from this denial.';
+    return 'Founder executive review source denied (HTTP 403). Verify current canonical Owner headcount-decision IAM and active Founder designation; the review is not an HR Director task.';
   }
   if(status===409)return 'The plan or role changed, or the exceptional decision is not applicable. Refresh the authoritative plan.';
   if(status===422)return 'EOS rejected the decision contract. Confirm the reason, revision and acknowledgment.';
@@ -57,7 +58,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
     const generation=++fence.current;
     setState({status:'PENDING',items:[],message:''});
     try {
-      const result=await api.get('/hr/hiring/interview-plans/pending-decisions',{
+      const result=await api.get('/hr/hiring/founder-interview-plans/pending-decisions',{
         headers:{'X-Tenant-ID':TENANT},params:{limit:12},
       });
       const data=result?.data;
@@ -99,7 +100,9 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
       // Require read permission and exact maker/revision source evidence BEFORE
       // writing. A post-success readback failure must never be mistaken for an
       // authenticated completed workflow.
-      const before=await api.get(endpoint,{headers:{'X-Tenant-ID':TENANT}});
+      const founderRead='/hr/hiring/founder-requisitions/'+encodeURIComponent(selected.requisition_id)+
+        '/interview-plans/'+encodeURIComponent(selected.plan_id);
+      const before=await api.get(founderRead,{headers:{'X-Tenant-ID':TENANT}});
       const current=before?.data;
       if(current?.plan_id!==selected.plan_id||current?.requisition_id!==selected.requisition_id
         ||current?.revision!==selected.revision||current?.status!=='SUBMITTED'
@@ -114,7 +117,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
         ||result?.decision_basis!==BASIS||result?.revision!==selected.revision+1
         ||result?.status!==(decision==='APPROVE'?'APPROVED':'REJECTED'))
         throw new Error('FOUNDER_RECEIPT_CONTRACT_UNVERIFIED');
-      const verification=await api.get(endpoint,{headers:{'X-Tenant-ID':TENANT}});
+      const verification=await api.get(founderRead,{headers:{'X-Tenant-ID':TENANT}});
       const source=verification?.data;
       if(capturedScope!==currentScope.current)return;
       if(source?.plan_id!==result.plan_id||source?.revision!==result.revision
@@ -136,7 +139,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
     <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
       <div>
         <h3 style={{fontSize:16,fontWeight:800,color:'#183451',margin:0}}>Founder interview-standard decisions</h3>
-        <p style={{fontSize:12,color:'#405975',margin:'4px 0 0'}}>Exceptional compensating review · not an HR Director capacity switch</p>
+        <p style={{fontSize:12,color:'#405975',margin:'4px 0 0'}}>Canonical Founder compensating review · no HR Director capacity switch</p>
       </div>
       <button type="button" style={button} disabled={pending.current} onClick={()=>void load()}>Refresh source</button>
     </div>
@@ -168,7 +171,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
       </label>
       <label style={{display:'flex',alignItems:'flex-start',gap:9,color:'#183451',fontSize:12,lineHeight:1.5}}>
         <input type="checkbox" checked={ack} onChange={event=>setAck(event.target.checked)} style={{width:18,height:18,flexShrink:0}}/>
-        I acknowledge this is an exceptional canonical Founder compensating review, not independent maker-checker approval. EOS must verify my assigned decision IAM, designation and the source revision.
+        I acknowledge this is an exceptional canonical Founder compensating review, not independent maker-checker approval. EOS must verify my active Founder executive IAM, durable designation and exact source revision.
       </label>
       <div style={{display:'flex',gap:9,flexWrap:'wrap'}}>
         <button style={{...button,background:'#173c70',color:'#fff'}} type="submit"
@@ -180,7 +183,7 @@ export default function FounderInterviewCompensatingReview({tenantId,principalId
   </section>;
 }
 /* ARTIFACT: FounderInterviewCompensatingReview.jsx
- * VERSION: v1.0.3-FOUNDER-IAM-DENIAL-DIAGNOSTICS
+ * VERSION: v1.1.0-FOUNDER-EXECUTIVE-SOURCE-ROUTES
  * AUTHORITY BOUNDARY: Explicit Founder EOS permission & designation required.
  * TENANT POSTURE: Canonical tenant and authenticated session.
  * FAIL-CLOSED POSTURE: No UI success without GET source readback.
