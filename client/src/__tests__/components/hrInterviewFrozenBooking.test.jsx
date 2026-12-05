@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT
+ * VERSION: v1.7.0-APPROVED-PLAN-AUTOSELECTION-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.7.0-APPROVED-PLAN-AUTOSELECTION-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -103,10 +103,8 @@ describe('HR19 frozen source-assessment booking',()=>{
     mount();
     await screen.findByText(/No interview is booked yet/);
     expect(screen.getByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Approved interview assessment plan/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/^Approved interview assessment plan/),{
-      target:{value:plan.plan_id},
-    });
+    expect(screen.getByLabelText(/^EOS-approved interview assessment plan/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^EOS-approved interview assessment plan/)).toHaveValue(plan.plan_id);
     fireEvent.change(screen.getByLabelText(/^Start ·/),{
       target:{value:'2027-01-10T09:00'},
     });
@@ -176,10 +174,10 @@ describe('HR19 frozen source-assessment booking',()=>{
     render(<HrInterviewOperationsWorkspace tenantId={tenant}
       principalId="manager-A" scopeKey="TENANT-A:manager-A"
       candidate={candidate} onOpenStandards={onOpenStandards}/>);
-    await screen.findByText('Complete the approved interview standard first');
+    await screen.findByText('Approve the interview standard before scheduling');
     expect(screen.getByRole('region',{name:'Interview booking prerequisite'})).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Save interview draft'})).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/^Approved interview assessment plan/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^EOS-approved interview assessment plan/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Prepare interview standards'}));
     expect(onOpenStandards).toHaveBeenCalledTimes(1);
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
@@ -187,7 +185,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT
+ * VERSION: v1.7.0-APPROVED-PLAN-AUTOSELECTION-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
