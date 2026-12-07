@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW
+VERSION: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/interview_session_router.py
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
+CERTIFICATION / UPDATE DATE: 2026-12-07.
+CHANGELOG: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER exposes bounded exact-tenant named reviewer choices through current panel authority and user-profile readback without inferring employment, invitation or grant.
 CHANGELOG: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW exposes bounded candidate+interview authorized calendar event custody with EOS source checks, no token or RSVP claims.
 HISTORICAL CHANGELOG: v1.13.0-HR21-GOVERNED-CALENDAR-EVENT-QUEUE exposes EOS-authenticated source-checked calendar event intent and receipt endpoints, binds active interviewer connection and approved plan, and keeps external provider writes worker-only.\nHISTORICAL CHANGELOG: v1.12.1-HR21-EXPLICIT-PANEL-SLOT-INJECTION exposes the exact panel slot collection binding as a testable function without weakening production reservations or source IAM.\nHISTORICAL CHANGELOG: v1.12.0-HR21-TRANSACTIONAL-PANEL-CONFLICT-GATE serializes per-tenant interviewer reservations with Mongo write locks on schedule/reschedule and releases on terminal cancellation, preserving replay and maker authority.\nHISTORICAL CHANGELOG: v1.11.1-HR20-LEGACY-CLOSURE-PROOF inspects the exact recommendation scorecard ID for legacy versus round schema, preserving verified exact-lookup and fingerprint checks without requiring an absent legacy field.
 HISTORICAL CHANGELOG: v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION requires an independently approved frozen job plan at new booking, preserves plan on reschedule, and rejects round scoring against any substituted plan version.\nHISTORICAL CHANGELOG: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS rejects new reviewer recommendations from historic ISC scorecards; only approved-plan exact-round IRS evidence can authorize new decision.\nHISTORICAL CHANGELOG: v1.10.1-HR19-STRICT-ROUND-RATINGS rejects float, string, bool and out-of-band round ratings at Pydantic HTTP admission.\nHISTORICAL CHANGELOG: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF validates exact-session V2 scorecard proof for reviewer recommendations and all-panel completion while retaining historical V1 receipts.\nHISTORICAL CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.\nHISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.\nHISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.\nHISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
@@ -117,7 +118,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION"
+VERSION = "v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -721,6 +722,95 @@ async def read_interview_calendar_event(
             raise HTTPException(status_code=404,detail="CALENDAR_JOB_NOT_FOUND")
         return row
     return _source_transaction(query,mutate=False)
+
+
+@router.get("/candidates/{candidate_id}/interview-panel-options")
+async def list_interview_panel_options(
+    candidate_id: str,
+    limit: int = Query(default=50, ge=1, le=50),
+    offset: int = Query(default=0, ge=0, le=100000),
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Find current, individually authorized interviewers with verified names.
+
+    An exact-candidate HR scheduling authority is required before disclosure.
+    Tenant membership is only the pagination source: each candidate must pass
+    the same independently current principal/capacity/IAM verification as the
+    booking command, and has to have a matching tenant user display profile.
+    This read never grants a role, sends an invite or makes a booking.
+    """
+    from bson import ObjectId
+    from pymongo.errors import PyMongoError
+
+    def query(sessions, hiring, requisitions, tx):
+        hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_DIRECTORY_UNAVAILABLE")
+        try:
+            members = list(db["tenant_memberships"].find(
+                {"tenant_id": context.tenant_id, "status": "ACTIVE"},
+                {"_id": 0, "principal_id": 1}, session=tx,
+            ).sort("principal_id", 1).skip(offset).limit(limit + 1))
+        except PyMongoError as error:
+            raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_DIRECTORY_UNAVAILABLE") from error
+        results = []
+        for entry in members[:limit]:
+            principal = entry.get("principal_id")
+            if not isinstance(principal, str) or not principal or principal != principal.strip():
+                raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_DIRECTORY_INVALID")
+            try:
+                verify_interview_panel(
+                    database=db, tenant_id=context.tenant_id,
+                    principal_ids=[principal], session=tx,
+                    platform_employer=context.tenant_id == "WILSYTENANT-4CD2FZ4O",
+                )
+            except InterviewPanelDenied:
+                continue
+            except InterviewPanelUnavailable as error:
+                raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_DIRECTORY_UNAVAILABLE") from error
+            clauses = [{"user_id": principal}]
+            if len(principal) == 24 and all(c in "0123456789abcdefABCDEF" for c in principal):
+                clauses.append({"_id": ObjectId(principal)})
+            try:
+                profiles = list(db["users"].find({
+                    "tenantId": context.tenant_id, "$or": clauses,
+                }, {"_id": 1, "user_id": 1, "tenantId": 1,
+                    "firstName": 1, "lastName": 1}, session=tx).limit(3))
+            except PyMongoError as error:
+                raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_NAMES_UNAVAILABLE") from error
+            if len(profiles) > 1:
+                raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_NAME_COLLISION")
+            if not profiles:
+                continue  # Never substitute an opaque principal ID for a human name.
+            row = profiles[0]
+            if row.get("tenantId") != context.tenant_id:
+                raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_NAMES_INVALID")
+            identity = row.get("user_id")
+            legacy = str(row.get("_id")) if isinstance(row.get("_id"), ObjectId) else None
+            if identity != principal and (legacy != principal or identity not in (None, legacy)):
+                raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_NAMES_INVALID")
+            first, last = row.get("firstName"), row.get("lastName")
+            if (not isinstance(first, str) or not first.strip() or first != first.strip()
+                or len(first) > 100 or not isinstance(last, str)
+                or not last.strip() or last != last.strip() or len(last) > 100):
+                continue
+            results.append({
+                "principal_id": principal, "first_name": first, "last_name": last,
+            })
+        return {
+            "schema": "WILSY-HR-INTERVIEW-PANEL-OPTIONS/V1",
+            "tenant_id": context.tenant_id,
+            "candidate_id": candidate_id,
+            "principal_id": context.identity.identity_id,
+            "items": results, "limit": limit, "offset": offset,
+            "has_more": len(members) > limit,
+            "next_offset": offset + limit if len(members) > limit else None,
+        }
+
+    return _source_transaction(query, mutate=False)
 
 
 @router.get("/candidates/{candidate_id}/interviews")
