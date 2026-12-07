@@ -7,8 +7,9 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT
-CHANGELOG: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT registers independently IAM-gated exact-tenant Customer Success case router once under /api without CRM task authority or generated customer verification.
+VERSION: v1.73.0-PRODUCTION-DEPENDENCY-STARTUP-FAIL-CLOSED
+CHANGELOG: v1.73.0-PRODUCTION-DEPENDENCY-STARTUP-FAIL-CLOSED fails production-mode startup if the governed System Services decision authority or separately provisioned Legal reconciliation audit runtime is absent; nonproduction behavior and source IAM remain unchanged.
+HISTORICAL CHANGELOG: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT registers independently IAM-gated exact-tenant Customer Success case router once under /api without CRM task authority.
 HISTORICAL CHANGELOG: v1.71.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE-MOUNT preserved independent issuer trust lifecycle routing.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Mount sovereign Python API authorities, including the authenticated
@@ -19,8 +20,8 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
          authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
-CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT mounts HR protected accredited external identity issuer key proposal, approval, revocation and audit without creating external accreditation.
+CERTIFICATION / UPDATE DATE: 2026-12-07
+CHANGELOG: v1.73.0-PRODUCTION-DEPENDENCY-STARTUP-FAIL-CLOSED mounts HR protected accredited external identity issuer key proposal, approval, revocation and audit without creating external accreditation.
 HISTORICAL CHANGELOG: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT mounts governed employee-principal binding proposal, independent checker and readback endpoints without admitting any employee.
 HISTORICAL CHANGELOG: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT mounts tenant HR agreement preparation under independent hiring permissions without granting Founder authority to customers.
 HISTORICAL CHANGELOG: v1.68.0-HR23-INDEPENDENT-EMPLOYEE-IDENTITY-RECEIPT mounts read-only verified Founder agreement document-gate preflight without issuing unverified documents or admission.\nHISTORICAL CHANGELOG: v1.66.0-HR23-INDEPENDENT-EMPLOYMENT-LEGAL-TEMPLATES mounts distinct Legal-authorized employment template proposal and maker-checker approval, without converting template approval into a signed contract.\nHISTORICAL CHANGELOG: v1.65.0-HR23-ATOMIC-FINANCE-RESERVATION-MOUNT mounts the separately Finance-authorized HR23 allocation reservation/release source with CAS and audit; no payment, signing or employee admission.\nHISTORICAL CHANGELOG: v1.64.0-HR23-FOUNDER-AGREEMENT-DOSSIER-MOUNT mounts the separately authenticated Founder agreement dossier, Finance readback and revision-audited case routes without granting signature, compensation approval, employee admission or payroll authority.
@@ -1178,6 +1179,21 @@ class WilsyAPIServer:
                         "[LEGAL_EVIDENCE_RECONCILIATION] Runtime composition unavailable: %s",
                         str(code) if isinstance(code, str) else "RECONCILIATION_RUNTIME_COMPOSITION_UNAVAILABLE",
                     )
+            # Production must not report a successful startup while its
+            # independently governed System Services and Legal audit authorities
+            # are unavailable. The nonproduction smoke fixture retains its
+            # existing fail-closed per-route diagnostics without a fake scope.
+            if os.getenv("WILSY_ENV", "").strip().lower() == "production":
+                if (
+                    app.state.system_services_authority_ready is not True
+                    or app.state.system_services_response_indexes_ready is not True
+                ):
+                    raise RuntimeError("PRODUCTION_SYSTEM_SERVICES_AUTHORITY_NOT_READY")
+                if (
+                    app.state.legal_evidence_provider_readonly_reconciliation_composition is None
+                    or app.state.legal_evidence_provider_readonly_reconciliation_audit_client is None
+                ):
+                    raise RuntimeError("PRODUCTION_LEGAL_RECONCILIATION_NOT_READY")
             # Only completed startup establishes binding readiness.
             app.state.p12c_binding_indexes_ready = client is not None
 
@@ -1403,7 +1419,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT
+# VERSION: v1.73.0-PRODUCTION-DEPENDENCY-STARTUP-FAIL-CLOSED
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
