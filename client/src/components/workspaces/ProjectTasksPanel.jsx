@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.81.0-CRITERION-EVIDENCE-WORK
+ * VERSION: v1.82.0-EXECUTION-FIRST-RECENT-WORK
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -1802,21 +1802,19 @@ export default function ProjectTasksPanel({
           onClick={() => setWorkAttention(value => value === 'RISK' ? 'ALL' : 'RISK')}>
           {atRiskWork.length} blocked or overdue
         </button>
-        {frequentWork.length > 0 && <span className="text-slate-600">
-          Often opened this session: {frequentWork.map(item => item.title).join(' · ')}
-        </span>}
+
       </div>}
       {state === 'READY' && visibleRecentWork.length > 0
         && !['DONE', 'CANCELLED'].includes(visibleRecentWork[0].status)
         && <section aria-label="Continue recently opened source work"
-          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-wide text-blue-900">Continue recently opened work · EOS verified</p>
-            <h4 className="mt-1 break-words text-base font-bold text-slate-950">{visibleRecentWork[0].title}</h4>
+            <p className="text-xs font-bold text-blue-900">Continue recent work · EOS verified</p>
+            <h4 className="break-words text-sm font-bold text-slate-950">{visibleRecentWork[0].title}</h4>
             <p className="mt-1 text-xs text-slate-700">
               {label(visibleRecentWork[0].status)}
               {visibleRecentWork[0].due_date ? ' · Due ' + visibleRecentWork[0].due_date : ' · No due date recorded'}
-              {' · Open source task, not a completion certificate'}
+              {' · Source task'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -1832,7 +1830,7 @@ export default function ProjectTasksPanel({
               onClick={() => setDiscussionTaskId(visibleRecentWork[0].task_id)}>Record work update</button>
           </div>
         </section>}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2" aria-label="Project work lifecycle views">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2" aria-label="Project work lifecycle views">
         <div role="group" aria-label="Work lifecycle view" className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
           {[
             ['ACTIVE', 'Active work'],
@@ -2762,7 +2760,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.81.0-CRITERION-EVIDENCE-WORK
+// VERSION: v1.82.0-EXECUTION-FIRST-RECENT-WORK
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
