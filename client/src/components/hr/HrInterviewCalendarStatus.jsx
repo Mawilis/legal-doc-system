@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.1.0-HR-EVENT-STATUS-SEMANTIC-TONES
+ * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
  * CERTIFICATION OR UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.1.0-HR-EVENT-STATUS-SEMANTIC-TONES differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
- * CHANGELOG: v1.1.0-HR-EVENT-STATUS-SEMANTIC-TONES refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
+ * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
+ * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
+ * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
  * HISTORICAL CHANGELOG: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST creates bounded, accessible exact-source calendar event readback and retry.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No credentials, event URLs, emails, candidate PII or invitation claims.
@@ -55,21 +56,21 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     && state.items.some(item=>item.status==='PROVIDER_VERIFIED');
   const calendarException=['DENIED','UNAVAILABLE','STALE'].includes(state.status)
     || state.items.some(item=>item.status==='UNCERTAIN');
-  const calendarTone=providerVerified
-    ? {bg:'#ecfdf3',border:'#15803d',ink:'#14532d'}
-    : calendarException
-      ? {bg:'#fef2f2',border:'#b91c1c',ink:'#991b1b'}
+  const calendarTone=calendarException
+    ? {bg:'#fef2f2',border:'#b91c1c',ink:'#991b1b'}
+    : providerVerified
+      ? {bg:'#ecfdf3',border:'#15803d',ink:'#14532d'}
       : {bg:'#fffbeb',border:'#a16207',ink:'#713f12'};
   return <section aria-label="Calendar provider verification"
-    data-wilsy-calendar-tone={providerVerified?'verified':calendarException?'exception':'pending'}
+    data-wilsy-calendar-tone={calendarException?'exception':providerVerified?'verified':'pending'}
     style={{marginTop:10,border:'1px solid '+calendarTone.border,
       background:calendarTone.bg,color:calendarTone.ink,
       WebkitTextFillColor:calendarTone.ink,borderRadius:9,padding:12,
       display:'grid',gap:8}}>
     <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}>
       <strong style={{fontSize:14,color:calendarTone.ink,WebkitTextFillColor:calendarTone.ink}}>
-        {providerVerified?'Calendar provider event verified'
-          :calendarException?'Calendar synchronization needs attention'
+        {calendarException?'Calendar synchronization needs attention'
+          :providerVerified?'Calendar provider event verified'
           :'Calendar event not yet verified'}
       </strong>
       <button type="button" onClick={read} disabled={state.status==='PENDING'}
@@ -107,7 +108,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.1.0-HR-EVENT-STATUS-SEMANTIC-TONES
+ * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.
