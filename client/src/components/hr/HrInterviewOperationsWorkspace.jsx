@@ -7,7 +7,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action above the system footer, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
+ * CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
@@ -558,8 +558,8 @@ export default function HrInterviewOperationsWorkspace({
           padding:13px 15px;border-radius:10px;border:1px solid #ddd6fe;}
         .wilsyInterviewSubmit{max-width:1240px;width:100%;margin:0 auto;
           display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
-          position:sticky;bottom:58px;z-index:6;background:#fff;border:1px solid #bacce0;
-          border-radius:10px;padding:12px;box-shadow:0 -4px 18px rgba(16,39,68,.12);}
+          position:sticky;top:104px;z-index:6;background:#fff;border:1px solid #bacce0;
+          border-radius:10px;padding:12px;box-shadow:0 4px 18px rgba(16,39,68,.12);}
         .wilsyInterviewSubmit button{min-height:44px !important;}
         @media(max-width:940px){
           .wilsyInterviewSections{grid-template-columns:minmax(0,1fr);}
@@ -603,7 +603,6 @@ export default function HrInterviewOperationsWorkspace({
             style={{...button,background:'#ede9fe',color:'#4c1d95',WebkitTextFillColor:'#4c1d95',border:'1px solid #8b5cf6',justifySelf:'start',minHeight:44}}>Prepare interview standards</button>}
         </div>}
       {expanded && status === 'VERIFIED' && plans.length>0 && <form onSubmit={create} style={{display:'grid',gap:12}}>
-        {formFields}
         <div className="wilsyInterviewSubmit">
           <p style={{fontSize:13,color:'#173451',margin:0,maxWidth:530,fontWeight:650}}>
             {busy ? 'EOS is verifying the draft…' : 'Save the interview draft first. Invitation delivery and candidate confirmation are separate verified actions.'}
@@ -613,6 +612,7 @@ export default function HrInterviewOperationsWorkspace({
             {busy ? 'Saving…' : 'Save interview draft'}
           </button>
         </div>
+        {formFields}
       </form>}
        {status === 'VERIFIED' && records.length === 0 && plans.length > 0 &&
         <p role="status" style={{fontSize:13,color:'#5b21b6',fontWeight:700}}>No interview is booked yet. Save the first governed draft using the scheduler.</p>}
