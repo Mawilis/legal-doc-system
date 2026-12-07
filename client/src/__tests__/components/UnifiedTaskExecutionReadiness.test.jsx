@@ -11,7 +11,7 @@
  * SECURITY / PRIVACY POSTURE: Synthetic fixtures; no real credentials.
  * TENANT BOUNDARY: No tenant inference or cross-principal actions.
  * AUTHORITY BOUNDARY: Display never grants Start/Complete/Approve rights.
- * FINANCIAL EXECUTION AUTHORITY: None.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial execution or approval authority.
  */
 import React from 'react';
 import {describe,it,expect,vi} from 'vitest';
