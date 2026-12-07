@@ -1,13 +1,14 @@
 # TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
-# VERSION: v2.9.0-P0-EXECUTED-SALES-MONGO-AND-UNIT-CERT
+# VERSION: v2.10.0-PRODUCTION-AUTHORITY-STARTUP-NEGATIVE-CERT
 # AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
 # EPITOME: Certifies owner-scoped actionable module work before bounded reads,
 #          foreign-principal isolation, typed source and My Work projection.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-p0-module-personal-work-certification.yml
 # COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
 #                            unit and isolated replica-set integration tests.
-# CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v2.9.0-P0-EXECUTED-SALES-MONGO-AND-UNIT-CERT runs Sales emitter, authenticated HTTP, queue registry and real Mongo integration suites in pytest rather than only compiling them.
+# CERTIFICATION / UPDATE DATE: 2026-12-07
+# CHANGELOG: v2.10.0-PRODUCTION-AUTHORITY-STARTUP-NEGATIVE-CERT executes mandatory production dependency startup negative tests in exact-head CI, rejecting partially configured System Services and Legal audit runtime.
+# HISTORICAL CHANGELOG: v2.9.0-P0-EXECUTED-SALES-MONGO-AND-UNIT-CERT runs Sales emitter, authenticated HTTP, queue registry and real Mongo integration suites in pytest.
 # HISTORICAL CHANGELOG: v2.8.0-P0-SELLER-DAILY-EXECUTION-CLIENT-CERT includes Sales task-first client test, strict principal-indexed lead/work readbacks, source emission and completion Mongo certification.
 # HISTORICAL CHANGELOG: v2.7.0-P0-SALES-SOURCE-ACTION-READBACK-CERT includes source Sales work emission HTTP principal/IAM readback, independent completion verification and former-worker privacy tests.
 # HISTORICAL CHANGELOG: v2.6.0-P0-SALES-LEAD-EOS-WORK-CERT adds real Sales/CRM lead-source emission to personal My Work, idempotent replay, completion and Mongo audit regression tests.
@@ -70,6 +71,7 @@ on:
       - 'tests/unit/test_hr_employee_principal_binding_issuer.py'
       - 'tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py'
       - 'tools/eos/api/server.py'
+      - 'tests/unit/test_eos_production_operating_authority_startup.py'
       - 'tests/unit/test_employee_position_currentness_gate.py'
       - 'tests/integration/test_employee_position_currentness_real_mongo.py'
       - 'tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py'
@@ -147,6 +149,7 @@ jobs:
             tools/eos/workspaces/service/tenant_module_workspace_service.py \
             tools/eos/api/unified_my_work_router.py \
             tools/eos/api/tenant_module_workspace_router.py \
+            tests/unit/test_eos_production_operating_authority_startup.py \
             tests/unit/test_tenant_module_work_registry.py \
             tests/unit/test_tenant_module_assignment_registry.py \
             tests/unit/test_tenant_module_completion_audit_registry.py \
@@ -289,7 +292,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
-# VERSION: v2.9.0-P0-EXECUTED-SALES-MONGO-AND-UNIT-CERT
+# VERSION: v2.10.0-PRODUCTION-AUTHORITY-STARTUP-NEGATIVE-CERT
 # AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
 # TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
 # FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
