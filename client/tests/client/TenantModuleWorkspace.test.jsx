@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Tenant Module Source Client Interaction Certification
- * VERSION: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION
+ * VERSION: v1.1.2-P0-MULTIWORK-COMPLETE-SELECTOR
  * AUTHORITY: Existing authenticated Operations/Intelligence workspace and EOS client contracts.
  * EPITOME: Verify source-owned tasks, current assignment, completion and entitlement denial in rendered interactions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/tests/client/TenantModuleWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspace JSX, EOS module clients, source readback and authenticated My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION aligns the revoked-assignment expectation with exact tenant argument, retaining all source and UI assertions.
+ * CHANGELOG: v1.1.2-P0-MULTIWORK-COMPLETE-SELECTOR selects the existing task's Complete control after independently verified creation adds another task, retaining the expected completion API and tenant assertions.
+ * HISTORICAL CHANGELOG: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION aligns revoked-assignment expectation with exact tenant argument.
  * HISTORICAL CHANGELOG: v1.1.0-P0-VERIFIED-CREATION-UI-CERT ensures authenticated tenant reaches all commands and verifies source-created task identity before clearing the draft.
- * CHANGELOG: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION records metadata for existing source IAM, action and UX assertions without removing or weakening tests.
+ * CHANGELOG: v1.1.2-P0-MULTIWORK-COMPLETE-SELECTOR records metadata for existing source IAM, action and UX assertions without removing or weakening tests.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic tenant and work fixtures; no live worker data or permissions.
  * TENANT BOUNDARY: Exact synthetic tenant; EOS owns admission and source mutation.
@@ -124,7 +125,7 @@ describe('independent tenant module daily-use workspace', () => {
       title: 'Review operating procedure',
       kind: 'TASK',
     }), expect.any(String), 'TENANT-OPS-1'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Complete' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Complete' }))[0]);
     await waitFor(() => expect(completeTenantModuleWorkItem).toHaveBeenCalledWith(
       'OPERATIONS', 'tmw-ops-1', expect.any(String), 'TENANT-OPS-1',
     ));
@@ -264,7 +265,7 @@ describe('independent tenant module daily-use workspace', () => {
       title: 'Review decision evidence',
       kind: 'TASK',
     }), expect.any(String), 'TENANT-OPS-1'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Complete' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Complete' }))[0]);
     await waitFor(() => expect(completeTenantModuleWorkItem).toHaveBeenCalledWith(
       'INTELLIGENCE', 'tmw-intel-1', expect.any(String), 'TENANT-OPS-1',
     ));
@@ -333,7 +334,7 @@ describe('independent tenant module daily-use workspace', () => {
 
 /*
  * ARTIFACT: client/tests/client/TenantModuleWorkspace.test.jsx
- * VERSION: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION
+ * VERSION: v1.1.2-P0-MULTIWORK-COMPLETE-SELECTOR
  * AUTHORITY BOUNDARY: Synthetic UI test only; EOS retains authorization and source writes.
  * TENANT POSTURE: Exact tenant, no fallback or cross-principal leakage.
  * FAIL-CLOSED POSTURE: Denied/unavailable modules show no cached source actions.
