@@ -1,33 +1,34 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.31.0-SCHEDULING-CTA-CONTRAST
+ * VERSION: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST gives the enabled scheduling CTA explicitly white text via scoped important CSS overriding inherited dark brand text; disabled state remains clearly readable slate-on-pale. No lifecycle behavior changes.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST distinguishes cancellation of a Draft from cancelling a scheduled or active interview; retains the visible blocked-schedule reason and accessible action.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST visibly identifies empty meeting reference, action reason or panel eligibility at the disabled scheduling action, focuses the missing location field, shows an explicit saved-draft/no-invitation boundary and renames ambiguous CANCELLED to Cancel interview draft.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST removes the surplus closing parenthesis in JSX message branch so the mounted interview tests can compile; keeps contextual reasons and verified status distinction.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST makes governed interview action reasons self-explanatory with persistent hints, verified-stage-specific examples, accessible help and contextual placeholders; records remain free text and never infer proof.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST uses a prominently bordered accessible green verification status only after exact persisted draft readback, while explicitly distinguishing unscheduled state and unsent invitations; neutral informational messages remain visually distinct and errors remain red.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST parses structured EOS validation details without exposing rejected values, identifies obsolete backend InterviewBooking location schema and directs recovery to server restart and schema verification.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST surfaces only whitelisted EOS error-code strings and HTTP status for server failures alongside Save, preserving form and preventing unsafe raw exception disclosure.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.31.0-SCHEDULING-CTA-CONTRAST brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY clearly distinguishes the source-verified scheduled state from separately outstanding candidate invitation; puts the operational next action ahead of secondary provider details and collapses technical source identifiers.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY gives the enabled scheduling CTA explicitly white text via scoped important CSS overriding inherited dark brand text; disabled state remains clearly readable slate-on-pale. No lifecycle behavior changes.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY distinguishes cancellation of a Draft from cancelling a scheduled or active interview; retains the visible blocked-schedule reason and accessible action.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY visibly identifies empty meeting reference, action reason or panel eligibility at the disabled scheduling action, focuses the missing location field, shows an explicit saved-draft/no-invitation boundary and renames ambiguous CANCELLED to Cancel interview draft.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY removes the surplus closing parenthesis in JSX message branch so the mounted interview tests can compile; keeps contextual reasons and verified status distinction.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY makes governed interview action reasons self-explanatory with persistent hints, verified-stage-specific examples, accessible help and contextual placeholders; records remain free text and never infer proof.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY uses a prominently bordered accessible green verification status only after exact persisted draft readback, while explicitly distinguishing unscheduled state and unsent invitations; neutral informational messages remain visually distinct and errors remain red.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY parses structured EOS validation details without exposing rejected values, identifies obsolete backend InterviewBooking location schema and directs recovery to server restart and schema verification.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY surfaces only whitelisted EOS error-code strings and HTTP status for server failures alongside Save, preserving form and preventing unsafe raw exception disclosure.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -974,13 +975,34 @@ export default function HrInterviewOperationsWorkspace({
               <span style={{fontSize:12,color:'#526780'}}>
                 {new Date(record.booking.starts_at).toLocaleString()} · {record.booking.channel}
               </span>
-              <small style={{color:'#526780'}}>Ref {record.interview_id} · Revision {record.revision}</small>
+              <details style={{fontSize:12,color:'#526780'}}>
+                <summary style={{cursor:'pointer',fontWeight:650}}>EOS source reference and revision</summary>
+                <small style={{color:'#526780'}}>Ref {record.interview_id} · Revision {record.revision}</small>
+              </details>
             </div>
             <span style={{background:pair[0],color:pair[1],padding:'5px 9px',
               borderRadius:7,fontWeight:750,fontSize:12,height:'fit-content'}}>
-              {record.status === 'CONFIRMED' ? 'Internally confirmed' : record.status.replaceAll('_',' ')}
+              {record.status === 'SCHEDULED' ? 'Scheduled · Invitation pending'
+                : record.status === 'CONFIRMED' ? 'Internally confirmed'
+                : record.status.replaceAll('_',' ')}
             </span>
           </div>
+          {record.status==='SCHEDULED' &&
+            <div role="status" aria-label="Interview next action"
+              data-testid="interview-next-action"
+              style={{marginTop:12,padding:'14px 16px',display:'grid',gap:8,
+                border:'2px solid #a16207',borderRadius:10,
+                background:'#fffbeb',color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+              <strong style={{fontSize:16,color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+                Action required · Send and verify the candidate invitation
+              </strong>
+              <span style={{fontSize:13,lineHeight:1.55,color:'#713f12',
+                WebkitTextFillColor:'#713f12'}}>
+                Interview scheduled in EOS. Calendar event synchronization and invitation
+                delivery are separate. Review the invitation action below; do not assume
+                the candidate has received or accepted an invitation.
+              </span>
+            </div>}
           {choices.length > 0 && <div style={{marginTop:10,display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" style={button} disabled={busy}
               onClick={() => {setActiveId(v=>v===record.interview_id?'':record.interview_id);
@@ -1123,7 +1145,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.31.0-SCHEDULING-CTA-CONTRAST
+ * VERSION: v1.32.0-INTERVIEW-NEXT-ACTION-HIERARCHY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
