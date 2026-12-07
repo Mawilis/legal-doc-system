@@ -1,5 +1,5 @@
 # TITLE: WILSY OS Governed Tenant Projects Assignment Certification
-# VERSION: v1.22.0-EXECUTION-FIRST-SOURCE-UX-CERT
+# VERSION: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT
 # AUTHORITY: WILSY OS Python EOS and authenticated client certification.
 # EPITOME: Verify exact-tenant assignment directory, department provisioning
 #          source currentness, revision CAS, immutable audit and client build.
@@ -7,7 +7,8 @@
 # COLLABORATION / OWNERSHIP: Projects router, ProjectRegistry, ProjectsWorkspace,
 #                           sovereign repository integrity and certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-07
-# CHANGELOG: v1.22.0-EXECUTION-FIRST-SOURCE-UX-CERT certifies the shared compact EOS task-readiness surface, next authorized action and accessibility alongside existing Projects real Mongo and browser-like tests.
+# CHANGELOG: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT runs exact-head milestone acceptance source tests beside real Mongo child-parent lifecycle, source-workspace tests and production client build. No tenant data or provider secrets used.
+# HISTORICAL CHANGELOG: v1.22.0-EXECUTION-FIRST-SOURCE-UX-CERT certifies the shared compact EOS task-readiness surface, next authorized action and accessibility alongside existing Projects real Mongo and browser-like tests.
 # HISTORICAL CHANGELOG: v1.21.0-MW-T11-DOCK-ROUTE-CERT runs the exact
 #            Dock task source/revision and SPA Projects handoff tests
 #            in existing governed Projects CI without a second workflow.
@@ -145,6 +146,8 @@ on:
       - client/src/components/workspaces/ProjectsWorkspace.jsx
       - client/src/components/workspaces/ProjectNotesPanel.jsx
       - client/src/components/workspaces/ProjectTasksPanel.jsx
+      - client/src/components/workspaces/ProjectMilestoneAcceptanceWork.jsx
+      - client/src/__tests__/components/ProjectMilestoneAcceptanceWork.test.jsx
       - client/src/components/workspaces/UnifiedTaskReadiness.jsx
       - client/src/__tests__/components/UnifiedTaskExecutionReadiness.test.jsx
       - client/src/components/workspaces/ProjectTaskCommentsPanel.jsx
@@ -230,7 +233,7 @@ jobs:
         run: node --test scripts/certify-projects-workspace-css.mjs
       - name: Certify project source-backed interaction
         working-directory: client
-        run: npx vitest run --config vitest.config.js --maxWorkers=1 --testTimeout=15000 src/__tests__/components/ProjectsWorkspace.test.jsx src/__tests__/components/UnifiedTaskExecutionReadiness.test.jsx src/__tests__/components/ProjectParticipantsPanel.test.jsx src/__tests__/components/ProjectTaskCommentsPanel.test.jsx src/__tests__/components/ProjectTaskApprovalsPanel.test.jsx src/__tests__/components/ProjectApprovalInbox.test.jsx src/__tests__/components/ProjectTaskAttachmentsPanel.test.jsx src/__tests__/components/AssignedProjectsWorkspace.test.jsx src/__tests__/services/unifiedMyWorkProjection.test.js tests/components/intelligence/WilsyDockOperatingWork.test.jsx
+        run: npx vitest run --config vitest.config.js --maxWorkers=1 --testTimeout=15000 src/__tests__/components/ProjectsWorkspace.test.jsx src/__tests__/components/UnifiedTaskExecutionReadiness.test.jsx src/__tests__/components/ProjectMilestoneAcceptanceWork.test.jsx src/__tests__/components/ProjectParticipantsPanel.test.jsx src/__tests__/components/ProjectTaskCommentsPanel.test.jsx src/__tests__/components/ProjectTaskApprovalsPanel.test.jsx src/__tests__/components/ProjectApprovalInbox.test.jsx src/__tests__/components/ProjectTaskAttachmentsPanel.test.jsx src/__tests__/components/AssignedProjectsWorkspace.test.jsx src/__tests__/services/unifiedMyWorkProjection.test.js tests/components/intelligence/WilsyDockOperatingWork.test.jsx
       - name: Build certified frontend
         working-directory: client
         run: npm run build
@@ -256,7 +259,7 @@ jobs:
 
 
 # ARTIFACT: eos-project-accountability-certification.yml
-# VERSION: v1.22.0-EXECUTION-FIRST-SOURCE-UX-CERT
+# VERSION: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT
 # AUTHORITY BOUNDARY: Exact-head CI only; no IAM grant or business mutation.
 # TENANT POSTURE: Synthetic tenant-scoped verification only.
 # FAIL-CLOSED POSTURE: Python, client and build failures block success.
