@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Source Contract Tests
- * VERSION: v1.2.0-INDEPENDENT-CRITERION-EVIDENCE-HANDOFF
+ * VERSION: v1.3.0-EXACT-PARENT-PAGING-CERT
  * AUTHORITY: Exact-project EOS child task readback, not local acceptance state.
  * EPITOME: Assert source coverage, empty/denied states, and actionable authorized creation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/ProjectMilestoneAcceptanceWork.test.jsx
  * COLLABORATION / OWNERSHIP: Projects router, ProjectMilestoneAcceptanceWork.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.2.0-INDEPENDENT-CRITERION-EVIDENCE-HANDOFF certifies usable progress/evidence actions for source-read children outside the current project table page, with no invented open-task command.
+ * CHANGELOG: v1.3.0-EXACT-PARENT-PAGING-CERT covers an actual 26-criterion two-page source read without local total or completion inference.
+ * HISTORICAL CHANGELOG: v1.2.0-INDEPENDENT-CRITERION-EVIDENCE-HANDOFF certifies usable progress/evidence actions for source-read children outside the current project table page, with no invented open-task command.
  * HISTORICAL CHANGELOG: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT adds exact participant route and contradictory source-status/page coverage denial tests.
  * HISTORICAL CHANGELOG: v1.0.0-PRODUCTION-MILESTONE-SOURCE-CERT tests bounded verified pagination, cross-tenant denial, source errors, real child lifecycle and creation callbacks.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -95,6 +96,25 @@ describe('Canonical EOS milestone acceptance work',()=>{
     expect(onEvidence).toHaveBeenCalledTimes(1);
     expect(onActivity).toHaveBeenCalledTimes(1);
   });
+  it('reads the second EOS page instead of claiming 25 tasks are the whole milestone',async()=>{
+    const rows=Array.from({length:25},(_,i)=>({
+      ...child('a','TODO'),task_id:'ptk-'+(i+1).toString(16).padStart(48,'0'),
+      title:'Criterion '+(i+1),
+    }));
+    const final={...child('b','DONE'),task_id:'ptk-'+(26).toString(16).padStart(48,'0'),title:'Criterion 26'};
+    const status_counts={todo:25,in_progress:0,blocked:0,done:1,cancelled:0};
+    api.get.mockImplementation(url=>Promise.resolve({data: url.includes('offset=25')
+      ? {...empty(),items:[final],status_counts,offset:25,has_more:false,next_offset:null}
+      : {...empty(),items:rows,status_counts,has_more:true,next_offset:25}}));
+    render(<ProjectMilestoneAcceptanceWork {...props}/>);
+    expect(await screen.findByText('Criterion 1')).toBeVisible();
+    expect(screen.getByText(/26 recorded · 25 active · 1 Done/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Next'}));
+    expect(await screen.findByText('Criterion 26')).toBeVisible();
+    expect(screen.queryByText('Criterion 1')).not.toBeInTheDocument();
+    expect(screen.getByText(/26–26 of 26 source tasks/)).toBeVisible();
+    expect(screen.getByRole('button',{name:'Next'})).toBeDisabled();
+  });
   it('uses the participant route only with explicit participant view',async()=>{
     api.get.mockResolvedValue({data:empty()});
     render(<ProjectMilestoneAcceptanceWork {...props} participantView/>);
@@ -113,7 +133,7 @@ describe('Canonical EOS milestone acceptance work',()=>{
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.test.jsx
- * VERSION: v1.2.0-INDEPENDENT-CRITERION-EVIDENCE-HANDOFF
+ * VERSION: v1.3.0-EXACT-PARENT-PAGING-CERT
  * AUTHORITY BOUNDARY: No synthetic acceptance/tenant authority.
  * TENANT POSTURE: Fail closed on cross-source data.
  * FAIL-CLOSED POSTURE: Source absence, errors and contradictions deny completion.
