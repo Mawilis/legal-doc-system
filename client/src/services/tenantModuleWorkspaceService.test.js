@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Tenant Module Workspace API Client Certification
- * VERSION: v1.0.0-P0-MODULE-SOURCE-CLIENT-GOVERNANCE
+ * VERSION: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT
  * AUTHORITY: Existing authenticated EOS module client contract; synthetic Vitest evidence only.
  * EPITOME: Verifies exact tenant module source, assignment and independently audited completion receipts.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.test.js
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, Operations and Intelligence EOS source, My Work projection.
- * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.0.0-P0-MODULE-SOURCE-CLIENT-GOVERNANCE adds complete institutional metadata and sovereign seal to existing synthetic API contract, without changing or skipping assertions.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT covers missing active tenant, foreign assignment/completion receipts, and empty completion actor evidence; existing source and idempotency tests remain intact.
+ * CHANGELOG: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT adds complete institutional metadata and sovereign seal to existing synthetic API contract, without changing or skipping assertions.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic-only, no real principals, tokens or financial execution.
  * TENANT BOUNDARY: Client test checks exact tenant identity; EOS remains the admission authority.
@@ -149,7 +150,7 @@ describe('tenant module workspace API contract', () => {
         after_updated_at: '2026-12-03T14:00:00+00:00',
         fingerprint: 'c'.repeat(128) },
     } });
-    const completion = await completeTenantModuleWorkItem('INTELLIGENCE', 'tmw-2', 'Insight reviewed');
+    const completion = await completeTenantModuleWorkItem('INTELLIGENCE', 'tmw-2', 'Insight reviewed', 'TENANT-OPS-1');
     expect(completion.evidence_verified).toBe(true);
     expect(get).toHaveBeenCalledWith(
       '/tenant-modules/intelligence/workspace/work-items/tmw-2/completion-evidence',
@@ -189,7 +190,7 @@ describe('tenant module workspace API contract', () => {
       recipient_principal_id: 'worker-3', reason: 'Recover revoked operational task',
     };
     const receipt = await transitionTenantModuleWorkAssignment(
-      'OPERATIONS', 'tmw-1', 'reassign', command, 'stable-recovery-command',
+      'OPERATIONS', 'tmw-1', 'reassign', command, 'stable-recovery-command', 'TENANT-OPS-1',
     );
     expect(receipt.revision).toBe(3);
     expect(post).toHaveBeenCalledWith(
@@ -200,8 +201,65 @@ describe('tenant module workspace API contract', () => {
     );
     post.mockResolvedValue({ data: { ...receipt, revision: 2 } });
     await expect(transitionTenantModuleWorkAssignment(
-      'OPERATIONS', 'tmw-1', 'reassign', command, 'stable-recovery-command',
+      'OPERATIONS', 'tmw-1', 'reassign', command, 'stable-recovery-command', 'TENANT-OPS-1',
     )).rejects.toThrow('MODULE_ASSIGNMENT_RECEIPT_INVALID');
+  });
+
+  it('fails closed before issuing a command without an exact active tenant', async () => {
+    const command = { expected_revision: 0, recipient_principal_id: 'worker-2', reason: 'Delegated work' };
+    await expect(transitionTenantModuleWorkAssignment(
+      'OPERATIONS', 'tmw-1', 'assign', command, 'stable-key', '',
+    )).rejects.toThrow('MODULE_ASSIGNMENT_TENANT_REQUIRED');
+    await expect(completeTenantModuleWorkItem(
+      'OPERATIONS', 'tmw-1', 'Work completed', '',
+    )).rejects.toThrow('MODULE_COMPLETION_TENANT_REQUIRED');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('rejects a foreign-tenant assignment receipt without accepting a transferred owner', async () => {
+    post.mockResolvedValue({ data: {
+      tenant_id: 'OTHER-TENANT', module: 'operations', work_item_id: 'tmw-1',
+      revision: 1, status: 'ACTIVE', assignee_principal_id: 'worker-2',
+    } });
+    await expect(transitionTenantModuleWorkAssignment(
+      'OPERATIONS', 'tmw-1', 'assign',
+      { expected_revision: 0, recipient_principal_id: 'worker-2', reason: 'Governed assignment' },
+      'stable-key', 'TENANT-OPS-1',
+    )).rejects.toThrow('MODULE_ASSIGNMENT_RECEIPT_SCOPE_INVALID');
+  });
+
+  it('rejects a foreign-tenant completion receipt before trusting the audit readback', async () => {
+    post.mockResolvedValue({ data: {
+      tenant_id: 'OTHER-TENANT', work_item_id: 'tmw-1',
+      status: 'COMPLETED', completed_at: '2026-12-07T05:00:00Z',
+    } });
+    await expect(completeTenantModuleWorkItem(
+      'OPERATIONS', 'tmw-1', 'Evidence complete', 'TENANT-OPS-1',
+    )).rejects.toThrow('MODULE_COMPLETION_RECEIPT_INVALID');
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing identity in completion audit despite a matching receipt', async () => {
+    post.mockResolvedValue({ data: {
+      tenant_id: 'TENANT-OPS-1', work_item_id: 'tmw-1',
+      status: 'COMPLETED', completed_at: '2026-12-07T05:00:00Z',
+    } });
+    get.mockResolvedValue({ data: {
+      schema: 'WILSY-MODULE-COMPLETION-READBACK/V1', verified: true,
+      module: 'operations', work_item_id: 'tmw-1', tenant_id: 'TENANT-OPS-1',
+      owner_principal_id: '', assignment_revision: 1,
+      task: { tenant_id: 'TENANT-OPS-1', work_item_id: 'tmw-1', status: 'COMPLETED',
+        completed_at: '2026-12-07T05:00:00Z', completion_note: 'Evidence complete',
+        updated_at: '2026-12-07T05:00:00Z' },
+      event: { tenant_id: 'TENANT-OPS-1', work_item_id: 'tmw-1',
+        module: 'operations', operation: 'COMPLETE',
+        owner_principal_id: '', actor_principal_id: '', assignment_revision: 1,
+        completed_at: '2026-12-07T05:00:00Z', after_updated_at: '2026-12-07T05:00:00Z',
+        completion_note: 'Evidence complete', fingerprint: 'c'.repeat(128) },
+    } });
+    await expect(completeTenantModuleWorkItem(
+      'OPERATIONS', 'tmw-1', 'Evidence complete', 'TENANT-OPS-1',
+    )).rejects.toThrow('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
   });
 
   it('never claims completion when independently persisted audit is unavailable', async () => {
@@ -210,7 +268,7 @@ describe('tenant module workspace API contract', () => {
       completed_at: '2026-12-03T14:00:00+00:00',
     } });
     get.mockResolvedValueOnce({ data: { verified: false } });
-    await expect(completeTenantModuleWorkItem('OPERATIONS', 'tmw-1', 'Done with evidence'))
+    await expect(completeTenantModuleWorkItem('OPERATIONS', 'tmw-1', 'Done with evidence', 'TENANT-OPS-1'))
       .rejects.toThrow('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
   });
 
@@ -218,7 +276,7 @@ describe('tenant module workspace API contract', () => {
 
 /*
  * ARTIFACT: client/src/services/tenantModuleWorkspaceService.test.js
- * VERSION: v1.0.0-P0-MODULE-SOURCE-CLIENT-GOVERNANCE
+ * VERSION: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT
  * AUTHORITY BOUNDARY: Only synthetic assertions; EOS retains all module mutations and IAM.
  * TENANT POSTURE: No cross-tenant fallback or source grants.
  * FAIL-CLOSED POSTURE: Incorrect source receipt/audit rejects completion.
