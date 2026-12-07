@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.76.0-CANONICAL-WORK-COLOUR-CHART
+ * VERSION: v1.77.0-SOURCE-ADMITTED-WORK-FIRST
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectTasksPanel.jsx
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted Start, Record work and Resume evidence in compact task details, moving administrative metadata below execution without changing EOS command authority, CAS or idempotency.
+ * HISTORICAL CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
  * CHANGELOG: v1.75.1-IMMUTABLE-COMPLETION-ORDER preserves server-derived chronological sorting across the displayed verified completed batch instead of accidentally re-sorting by due date.
  * CHANGELOG: v1.75.0-GOVERNED-COMPLETED-HISTORY-SEARCH loads a separate IAM-gated EOS completed query with source-side title and contributor filtering, immutable completion chronology, safe paging and exact reply envelope verification. Active/All keep their canonical existing source list and task mutation boundaries.
  * CHANGELOG: v1.74.0-EOS-COMPLETED-WORK-LIFECYCLE-VIEWS adds accessible Active/Completed/All view controls over the current source-verified task page; terminal Done and Cancelled leave the default action list without deletion, selection resets across views, and existing EOS pagination and details remain authoritative.
@@ -2555,7 +2556,26 @@ export default function ProjectTasksPanel({
             </section> : <>
             {!['DONE', 'CANCELLED'].includes(drawerTask.status) &&
               <UnifiedTaskReadiness revision={drawerTask.revision}
-                description="Current EOS task facts. Evidence, approvals and production release remain independently governed."
+                description="Record real work, inspect governed evidence and continue through EOS. Task status alone never certifies delivery."
+                nextAction={<div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-slate-600">NEXT ACTION · SOURCE-OWNED</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-950">
+                      {drawerTask.status === 'TODO' ? 'Begin this work through the authorized Projects lifecycle'
+                        : drawerTask.status === 'BLOCKED' ? 'Record what is blocking execution and review source evidence'
+                        : 'Continue work and record verifiable delivery progress'}
+                    </p>
+                  </div>
+                  {drawerTask.status === 'TODO' && actionCapabilities?.canStart
+                    ? <button type="button" disabled={busy || state !== 'READY'}
+                        className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                        onClick={() => { const item = drawerTask; closeDrawer(); transition(item, 'IN_PROGRESS'); }}>Start authorized work</button>
+                    : <button type="button"
+                        className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                        onClick={() => { const id = drawerTask.task_id; closeDrawer(); setDiscussionTaskId(id); }}>
+                        {drawerTask.status === 'BLOCKED' ? 'Record blocker update' : 'Record work update'}
+                      </button>}
+                </div>}
                 facts={[
                   { label: 'Accountable contributor', value: drawerTask.assignee_principal_id
                     ? contributorName(drawerTask.assignee_principal_id) : 'Assignment required' },
@@ -2574,10 +2594,10 @@ export default function ProjectTasksPanel({
                 ]}
                 actions={<>
                 {(actionCapabilities?.canEdit || actionCapabilities?.canAssign) && <button type="button"
-                  className="min-h-11 rounded-lg border border-blue-700 bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                   onClick={() => { const item = drawerTask; closeDrawer(); openTaskEditor(item, !actionCapabilities?.canEdit); }}>
                   {drawerTask.assignee_principal_id && drawerTask.due_date
-                    ? 'Revise assignment or deadline'
+                    ? 'Manage assignment and deadline'
                     : 'Assign contributor and schedule'}
                 </button>}
                 <button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
@@ -2593,7 +2613,7 @@ export default function ProjectTasksPanel({
                   Record activity
                 </button>
               </>}
-                footnote="Task status does not certify deployment readiness, rollback capability, evidence clearance or strategic outcome attainment. Review independently authorized source records before completion."
+                footnote="EOS records the authoritative task state. Evidence, approvals, off-page dependencies and deployment readiness remain separate independently verified sources; use governed completion controls only after checking them."
               />}
             {drawerTask.kind === 'TASK'
               && /(?:^|—\\s*)certify production readiness and rollback$/i.test(drawerTask.title.trim())
@@ -2691,7 +2711,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.76.0-CANONICAL-WORK-COLOUR-CHART
+// VERSION: v1.77.0-SOURCE-ADMITTED-WORK-FIRST
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
