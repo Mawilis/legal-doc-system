@@ -628,7 +628,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     const item = { task_id: 'ptk-' + 'c'.repeat(48),
       title: 'Validate deliverable', status: 'TODO' };
     const handlers = { item, busy: false, onTransition, onComplete,
-      onAssign: vi.fn(), onEdit, onAttachments, onApprovals, onActivity,
+      onOpen: vi.fn(), onAssign: vi.fn(), onEdit, onAttachments, onApprovals, onActivity,
       canStart: true, canComplete: true, canBlock: true, canCancel: true,
       canAssign: true, canEdit: true, canAttachments: true,
       canApprovals: true, canActivity: true };
