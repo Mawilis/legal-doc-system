@@ -1,23 +1,24 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT
+ * VERSION: v1.25.0-INLINE-FUTURE-SLOT-READINESS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -437,8 +438,12 @@ export default function HrInterviewOperationsWorkspace({
     && new Date(form.ends_at) > new Date(form.starts_at));
   const durationMinutes = timeRangeValid
     ? Math.round((new Date(form.ends_at) - new Date(form.starts_at)) / 60000) : 0;
+  const interviewTimeReady = timeRangeValid && new Date(form.starts_at).getTime() > Date.now()
+    && durationMinutes >= 1 && durationMinutes <= 480;
 
   const panelCount = form.panel_principals.split(',').map(value => value.trim()).filter(Boolean).length;
+  const draftReady = currentlyConfigured && interviewTimeReady
+    && Boolean(form.assessment_plan_id) && panelCount >= 1 && panelCount <= 12;
   const selectedPanelIds = form.panel_principals.split(',').map(id=>id.trim()).filter(Boolean);
   const panelReady = form.interview_type !== 'PANEL' || (
     panelOptionsStatus==='VERIFIED' && panelCount>=2 && panelCount<=12
@@ -826,10 +831,11 @@ export default function HrInterviewOperationsWorkspace({
         <div className="wilsyInterviewSubmit">
           <p style={{fontSize:13,color:'#173451',margin:0,maxWidth:530,fontWeight:650}}>
             {busy ? 'EOS is verifying the draft…'
-              : !panelReady ? 'Save a panel draft now; scheduling still requires two verified reviewers and a real meeting reference.'
-              : 'Save an EOS draft without inventing a meeting reference. Calendar invitations and candidate confirmation remain separate verified actions.'}
+              : !interviewTimeReady ? 'Select a future interview start and a valid end time (maximum 8 hours). The draft will not be saved until the slot is valid.'
+              : !panelReady ? 'Save the panel draft now. Scheduling still requires two authorized interviewers and a real meeting reference.'
+              : 'Save an EOS draft now. Meeting-provider details, invitations and candidate confirmation are separate verified actions.'}
           </p>
-          <button type="submit" className="wilsyInterviewSave" disabled={busy || status !== 'VERIFIED' || !currentlyConfigured}
+          <button type="submit" className="wilsyInterviewSave" disabled={busy || status !== 'VERIFIED' || !draftReady}
             style={{...button,background:'#173c70',color:'#fff',justifySelf:'start'}}>
             {busy ? 'Saving…' : 'Save interview draft'}
           </button>
@@ -941,7 +947,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.24.2-PANEL-REVISION-CAS-REPLACEMENT
+ * VERSION: v1.25.0-INLINE-FUTURE-SLOT-READINESS
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
