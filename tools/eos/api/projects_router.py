@@ -381,7 +381,7 @@ from tools.eos.saas.projects.project_registry import (
 )
 
 
-VERSION: Final[str] = "v1.49.0-READ-ONLY-TASK-COMMAND-RECEIPTS"
+VERSION: Final[str] = "v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ"
 logger = logging.getLogger("WilsyOS.API.Projects")
 
 def _safe_projects_read_trace() -> str:
