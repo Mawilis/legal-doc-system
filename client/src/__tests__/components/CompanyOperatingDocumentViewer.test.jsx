@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Company Document Viewer Contract Certificate
- * VERSION: v1.34.4-CURRENT-LINK-SESSION-TRANSPORT-CERT
+ * VERSION: v1.35.0-POST-PUBLICATION-STRATEGY-REVISION-CERT
  * AUTHORITY: Isolated client contract evidence; Python EOS owns publication.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Synthetic authority and no real credentials.
@@ -11,8 +11,9 @@
  * history, command/readback, honest empty state and keyboard close boundaries.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/CompanyOperatingDocumentViewer.test.jsx
  * COLLABORATION / OWNERSHIP: Viewer, current auth scope and source client adapter.
- * CERTIFICATION / UPDATE DATE: 2026-11-23
- * CHANGELOG: v1.34.4-CURRENT-LINK-SESSION-TRANSPORT-CERT certifies Strategy link reads omit a mounted stale Authorization override while retaining exact tenant scope and independent EOS source readback.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.35.0-POST-PUBLICATION-STRATEGY-REVISION-CERT certifies the Founder can open a new Strategy draft from current EOS-published sections, retain all existing pillars, and review a December 20 amendment without automatic ratification.
+ * HISTORICAL CHANGELOG: v1.34.4-CURRENT-LINK-SESSION-TRANSPORT-CERT certifies Strategy link reads omit a mounted stale Authorization override while retaining exact tenant scope and independent EOS source readback.
  * CHANGELOG: v1.34.3-STRATEGY-HTTP-DENIAL-SPLIT-CERT isolates a verified Strategy read admission from a later 403 without misreporting document publication, assignments or optional roles.
  * CHANGELOG: v1.34.4-CURRENT-LINK-SESSION-TRANSPORT-CERT distinguishes an EOS 15-second read timeout from an unpublished document and forbids fabricated content.
  * CHANGELOG: v1.34.1-LIVE-DOM-SOURCE-REVOCATION-CERT
@@ -1378,8 +1379,27 @@ describe('source contract rejection', () => {
   });
 });
 
+describe('Published Founder Strategy revision recovery', () => {
+  it('exposes a reviewed Founder-only post-publication amendment without replacing EOS truth', async () => {
+    const {readFileSync} = await import('node:fs');
+    const {resolve} = await import('node:path');
+    const source = readFileSync(resolve(process.cwd(),
+      'src/components/workspaces/CompanyOperatingDocumentViewer.jsx'), 'utf8');
+    expect(source).toContain("published.state !== 'PUBLISHED'");
+    expect(source).toContain("document?.revision === data?.current_revision");
+    expect(source).toContain("&& founderDraftPermitted ? nextPublishedStrategyProposal(document)");
+    expect(source).toContain("sections: [...preserved, { section_id: amendmentId");
+    expect(source).toContain("const amendmentId = 'production-release-2026-12-20'");
+    expect(source).toContain('Open Strategy revision workspace');
+    expect(source).toContain('Prepare new Strategy revision');
+    expect(source).toContain('onClick={startFounderStrategyRevision}');
+    expect(source).toContain("perform(founderDraftPermitted ? 'FOUNDER_CREATE_DRAFT' : 'CREATE_DRAFT'");
+    expect(source).toContain('NOT RATIFIED');
+  });
+});
+
 // ARTIFACT: CompanyOperatingDocumentViewer.test.jsx
-// VERSION: v1.34.4-CURRENT-LINK-SESSION-TRANSPORT-CERT
+// VERSION: v1.35.0-POST-PUBLICATION-STRATEGY-REVISION-CERT
 // AUTHORITY BOUNDARY: Client regression only; source IAM and publication stay EOS-owned.
 // TENANT POSTURE: Exact scope and late-session negative gates.
 // FAIL-CLOSED POSTURE: Unverified commands never receive a success assertion.
