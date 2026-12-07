@@ -5,9 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.44.2-DARK-SURFACE-CONTRAST
+ * VERSION: v4.44.3-HR-EXECUTION-NOT-REVIEW
+ * CHANGELOG: v4.44.3-HR-EXECUTION-NOT-REVIEW identifies source-owned Founder agreement execution as an unfinished action, not a repeated Founder decision or previously completed review. No change to EOS work ordering, authority or status.
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
- * CHANGELOG: v4.44.2-DARK-SURFACE-CONTRAST preserves readable dark-surface headings, emphasized operational counts and tabular KPI digits under the global light-canvas typography override without changing source authority.
+ * HISTORICAL CHANGELOG: v4.44.2-DARK-SURFACE-CONTRAST preserves readable dark-surface headings, emphasized operational counts and tabular KPI digits under the global light-canvas typography override without changing source authority.
  * HISTORICAL CHANGELOG: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK admits already actor-scoped legacy Operations and Intelligence tasks lacking owner fields for verified department action links; all other sources require exact owner matching.
  * HISTORICAL CHANGELOG: v4.44.0-PII-FREE-WORKFORCE-OVERVIEW isolated authorized no-PII workforce aggregate from the full employee directory.
  * HISTORICAL CHANGELOG: v4.43.0-PERSISTENT-DELEGATION-ENTRY exposed governed task creation/delegation with persistent navigation.
@@ -1357,7 +1358,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <p className="hq-command-eyebrow">{platformOwnerWorkspace
                       ? 'Founder operating desk' : operatingCapacity === 'tenant_owner'
                         ? 'Company owner operating desk' : 'Team operating desk'} · authenticated source work</p>
-                    <h1 id="hq-title">{platformOwnerWorkspace ? 'Your next decision' : 'Your next action'}</h1>
+                    <h1 id="hq-title">{platformOwnerWorkspace && ownerPriorityWork?.kind !== 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Your next decision' : 'Your next action'}</h1>
                     {ownerPriorityWork ? (
                       <>
                         <h2>{ownerPriorityWork.title}</h2>
@@ -2279,7 +2280,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.44.2-DARK-SURFACE-CONTRAST
+ * VERSION: v4.44.3-HR-EXECUTION-NOT-REVIEW
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
