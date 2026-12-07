@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Enterprise Project Task Transaction Registry
-VERSION: v1.5.0-MILESTONE-CHILD-EXECUTION
+VERSION: v1.6.0-MILESTONE-ACCEPTANCE-READ
 AUTHORITY: Python EOS canonical tenant/project task and milestone source truth.
 EPITOME: Source-backed tasks, nested subtasks, milestones, dependencies, due
          dates, assignees and audited lifecycle CAS with idempotent command replay.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/p
 COLLABORATION / OWNERSHIP: Projects router admits IAM, participant assignment,
          currentness, project existence and entitlement. EOS owns transactions.
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.5.0-MILESTONE-CHILD-EXECUTION permits source-owned child work under active milestones through existing tenant/project transaction, audit, CAS, replay and parent completion gates. Child Done remains lifecycle evidence, not proof of independent external acceptance.
+CHANGELOG: v1.6.0-MILESTONE-ACCEPTANCE-READ adds exact-tenant/project/milestone paginated child work and full lifecycle state counts in one caller-owned snapshot; no synthetic certification, authority, second registry or mutable checklist state.
+HISTORICAL CHANGELOG: v1.5.0-MILESTONE-CHILD-EXECUTION permits source-owned child work under active milestones through existing tenant/project transaction, audit, CAS, replay and parent completion gates. Child Done remains lifecycle evidence, not proof of independent external acceptance.
 HISTORICAL CHANGELOG: v1.4.2-BATCHED-COMPLETION-EVIDENCE verifies up to 100 exact-revision terminal events in one snapshot-scoped indexed query rather than N+1 remote reads, fail-closed on missing, duplicate, mismatched fingerprint/actor/time.
 CHANGELOG: v1.4.1-BSON-COMPLETION-PRECISION validates BSON millisecond-rounded event timestamps against exact task source instants without allowing a full-millisecond divergence; source task provides the unrounded timestamp after evidence confirmation.
 CHANGELOG: v1.4.0-VERIFIED-COMPLETED-PAGINATION filters DONE tasks before bounded pagination, supports title/contributor search and completion-time sorting, and validates each completion timestamp/actor against the immutable exact-revision transition event in the same read transaction.
@@ -404,6 +405,52 @@ class ProjectTaskRegistry:
         if row is None:
             raise ProjectTaskNotFound("PROJECT_TASK_NOT_FOUND")
         return ProjectTask.hydrate({k: v for k, v in row.items() if k != "_id"})
+
+    def list_acceptance_work(
+        self, *, tenant_id: str, project_id: str, milestone_id: str,
+        session: Any, limit: int = 50, offset: int = 0,
+    ) -> tuple[tuple[ProjectTask, ...], bool, dict[str, int], int]:
+        """Read exact milestone children and full source-owned lifecycle counts.
+
+        Never infer checklist coverage from one general project-task page.
+        DONE is task lifecycle, not independently verified legal or production
+        acceptance. No authority is granted; the router independently admits IAM.
+        """
+        if session is None:
+            raise ProjectTaskError("PROJECT_TASK_SESSION_REQUIRED")
+        if type(limit) is not int or not 1 <= limit <= 100 or type(offset) is not int or offset < 0:
+            raise ProjectTaskError("PROJECT_TASK_PAGE_INVALID")
+        parent = self.get(tenant_id=tenant_id, project_id=project_id,
+                          task_id=milestone_id, session=session)
+        if parent.kind != "MILESTONE":
+            raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_MILESTONE_REQUIRED")
+        query = {
+            "tenant_id": _id(tenant_id, "TENANT"),
+            "project_id": _id(project_id, "PROJECT"),
+            "parent_task_id": _id(milestone_id, "TASK"),
+        }
+        try:
+            records = list(self._tasks.find(query, session=session)
+                .sort([("created_at", ASCENDING), ("task_id", ASCENDING)])
+                .skip(offset).limit(limit + 1))
+            counts = {
+                "todo": self._tasks.count_documents({**query, "status": "TODO"}, session=session),
+                "in_progress": self._tasks.count_documents({**query, "status": "IN_PROGRESS"}, session=session),
+                "blocked": self._tasks.count_documents({**query, "status": "BLOCKED"}, session=session),
+                "done": self._tasks.count_documents({**query, "status": "DONE"}, session=session),
+                "cancelled": self._tasks.count_documents({**query, "status": "CANCELLED"}, session=session),
+            }
+        except PyMongoError as error:
+            raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_READ_UNAVAILABLE") from error
+        rows = tuple(ProjectTask.hydrate({k: v for k, v in record.items() if k != "_id"})
+                     for record in records[:limit])
+        if any(row.parent_task_id != milestone_id or row.kind != "TASK"
+               or row.tenant_id != tenant_id or row.project_id != project_id
+               for row in rows):
+            raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_SOURCE_INVALID")
+        if any(type(value) is not int or value < 0 for value in counts.values()):
+            raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_SOURCE_INVALID")
+        return rows, len(records) > limit, counts, parent.revision
 
     def list_event_page(
         self, *, tenant_id: str, project_id: str, task_id: str,
@@ -871,7 +918,7 @@ __all__ = [
 ]
 
 # ARTIFACT: project_task_registry.py
-# VERSION: v1.5.0-MILESTONE-CHILD-EXECUTION
+# VERSION: v1.6.0-MILESTONE-ACCEPTANCE-READ
 # AUTHORITY BOUNDARY: source lifecycle/CAS only; router owns independent IAM
 # TENANT POSTURE: exact tenant/project/assignee; no privileged fallback
 # FAIL-CLOSED POSTURE: invalid graph, dependency, replay or revision denies
