@@ -1,9 +1,10 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
- * VERSION: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE
+ * VERSION: v1.1.0-FULL-WIDTH-ACTIVITY-REGRESSION
  * CERTIFICATION / UPDATE DATE: 2026-12-07
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
+ * CHANGELOG: v1.1.0-FULL-WIDTH-ACTIVITY-REGRESSION guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
  * TENANT BOUNDARY: No tenant data, candidate identity or approval is invented.
@@ -43,6 +44,16 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('scrollIntoView?.(');
     expect(operations).toContain('<details className="wilsyInterviewCompetencies">');
   });
+  it('makes one full-width scheduling activity without an empty assessment sidebar', () => {
+    expect(operations).toContain('.wilsyInterviewSections{display:grid;grid-template-columns:minmax(0,1fr);');
+    expect(operations).toContain('<h4>Choose the interview time</h4>');
+    expect(operations).toContain('<h4>Confirm meeting and interviewers</h4>');
+    expect(operations).toContain('wilsyInterviewSupport');
+    expect(operations).toContain('plans.length===1');
+    expect(operations).toContain('wilsyInterviewApprovedPlan');
+    expect(operations).toContain('<h4>Approved assessment</h4>');
+    expect(operations).toContain('Set an available future slot.');
+  });
   it('preserves source-owned draft command and exact EOS readback', () => {
     expect(operations).toContain('hrService.createHiringInterviewSession(');
     expect(operations).toContain('hrService.getHiringInterviewSession(');
@@ -66,7 +77,8 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('-webkit-text-fill-color:#334155 !important;');
     expect(operations).toContain('.wilsyInterviewSave:not(:disabled)');
     expect(operations).toContain('-webkit-text-fill-color:#ffffff !important;');
-    expect(operations).toContain('position:sticky;top:104px;');
-    expect(operations.indexOf('className="wilsyInterviewSubmit"')).toBeLessThan(operations.indexOf('{formFields}', operations.indexOf('onSubmit={create}')));
+    expect(operations).toContain('position:sticky;bottom:61px;');
+    expect(operations.indexOf('{formFields}', operations.indexOf('onSubmit={create}')))
+      .toBeLessThan(operations.indexOf('className="wilsyInterviewSubmit"', operations.indexOf('onSubmit={create}')));
   });
 });
