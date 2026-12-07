@@ -5,7 +5,7 @@ EPITOME: Prevent generic Director/tenant exceptions and preserve source command.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_interview_compensating_http.py
 COLLABORATION / OWNERSHIP: HR interview assessment plan router and registry.
 CERTIFICATION / UPDATE DATE: 2026-12-07.
-CHANGELOG: v1.1.3-SYNC-INTERVIEW-ROUTER-TEST-CERT updates five direct-call assertions for worker-thread-dispatched synchronous Mongo HTTP handlers, retaining principal, designation, and transaction denial evidence.
+CHANGELOG: v1.1.3-SYNC-INTERVIEW-ROUTER-TEST-CERT updates five direct-call assertions and certifies ten worker-thread-dispatched synchronous Mongo HTTP handlers, retaining principal, designation, and transaction denial evidence.
 HISTORICAL CHANGELOG: v1.1.2-SOVEREIGN-FOUNDER-TEST-SEAL aligns test header and end seal and adds the required finance boundary.
 HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT tests exact tenant/Owner denial,
 explicit exceptional acknowledgment, designated identity read and source command.
@@ -19,6 +19,7 @@ FINANCIAL EXECUTION AUTHORITY: None.
 """
 from __future__ import annotations
 
+import inspect
 from types import SimpleNamespace
 
 import pytest
@@ -27,6 +28,27 @@ from pydantic import ValidationError
 
 from tools.eos.api import interview_assessment_plan_router as target
 from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
+
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        target.read_interview_plan_basis,
+        target.prepare_interview_plan,
+        target.list_pending_interview_plan_decisions,
+        target.list_interview_plans,
+        target.read_interview_plan,
+        target.submit_interview_plan,
+        target.decide_interview_plan,
+        target.list_founder_interview_plan_decisions,
+        target.read_founder_interview_plan,
+        target.founder_decide_interview_plan,
+    ],
+)
+def test_sync_mongo_plan_endpoint_is_not_event_loop_blocking(endpoint) -> None:
+    """FastAPI must dispatch blocking PyMongo plan routes in its worker pool."""
+    assert not inspect.iscoroutinefunction(endpoint)
 
 
 def ctx(tenant: str, role: str = "tenant_owner"):
