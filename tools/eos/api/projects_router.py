@@ -3,7 +3,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 Authenticated tenant Projects lifecycle HTTP authority.
 
 TITLE: WILSY OS Projects HTTP Router
-VERSION: v1.51.0-COMPLETED-SOURCE-PAGING
+VERSION: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ
 AUTHORITY: Python EOS canonical tenant IAM, entitlement and Projects registry.
 EPITOME: Exposes one tenant-scoped Projects lifecycle through the existing
          validated domain and caller-transaction-owned registry. Role/entitlement activation is limited to the explicitly authorized Founder
@@ -29,7 +29,8 @@ TRANSACTION BOUNDARY: Router owns each Mongo transaction and passes its exact
                       response follows commit. The registry never opens one.
 FINANCIAL AUTHORITY BOUNDARY: Projects cannot authorize spend, approval,
                               payment, execution or settlement; Kennel EOS only.
-CHANGELOG: v1.51.0-COMPLETED-SOURCE-PAGING adds independently IAM-gated, exact-project completed-task paging with bounded search, assignee filtering, newest/oldest completion sort and immutable source-event completion metadata; no task mutation or access expansion.
+CHANGELOG: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ adds separately IAM-gated Owner and active-project participant read of source-owned, paginated milestone acceptance children and complete lifecycle counts; independent EOS task source, no checkbox verification or release authority.
+HISTORICAL CHANGELOG: v1.51.0-COMPLETED-SOURCE-PAGING adds independently IAM-gated, exact-project completed-task paging with bounded search, assignee filtering, newest/oldest completion sort and immutable source-event completion metadata; no task mutation or access expansion.
 CHANGELOG: v1.50.0-BOUNDED-AUDITED-COMMENT-CORRECTIONS\n  Original-author task comment corrections are append-only and admitted only
   within 30 minutes of the original source timestamp; EOS checks author,
   comment fingerprint, reason and time in the write transaction.
@@ -3460,6 +3461,67 @@ def list_project_tasks(
     ))
 
 
+def _milestone_acceptance_page(
+    context: TenantAuthorizationContext, registry: ProjectRegistry,
+    project_id: str, milestone_id: str, session: Any, limit: int, offset: int,
+) -> dict[str, object]:
+    """Exact source-owned acceptance work; DONE is only lifecycle evidence."""
+    store = _project_task_store(registry, context.tenant_id, project_id, session)
+    rows, more, counts, revision = store.list_acceptance_work(
+        tenant_id=context.tenant_id, project_id=project_id,
+        milestone_id=milestone_id, session=session,
+        limit=limit, offset=offset,
+    )
+    return {
+        "schema": "WILSY-PROJECT-MILESTONE-ACCEPTANCE/V1",
+        "tenant_id": context.tenant_id,
+        "principal_id": context.identity.identity_id,
+        "project_id": project_id, "milestone_id": milestone_id,
+        "milestone_revision": revision,
+        "items": [item.to_dict() for item in rows],
+        "status_counts": counts,
+        "limit": limit, "offset": offset, "has_more": more,
+        "next_offset": offset + len(rows) if more else None,
+        "completion_caveat": "Task DONE is not independent evidence or production certification.",
+    }
+
+
+@router.get("/{project_id}/tasks/{task_id}/acceptance-work")
+def read_owner_milestone_acceptance(
+    response: Response,
+    project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    task_id: str = Path(pattern=r"^ptk-[0-9a-f]{48}$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Owner read of all milestone children, not the visible task-table page."""
+    response.headers["Cache-Control"] = "no-store"
+    return _profiled_projects_get(context, "TASK_LIST",
+        lambda registry, session: _milestone_acceptance_page(
+            context, registry, project_id, task_id, session, limit, offset))
+
+
+@router.get("/{project_id}/my-project/tasks/{task_id}/acceptance-work")
+def read_participant_milestone_acceptance(
+    response: Response,
+    project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    task_id: str = Path(pattern=r"^ptk-[0-9a-f]{48}$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    context: TenantAuthorizationContext = Depends(_PARTICIPANT_DETAIL),
+) -> dict[str, object]:
+    """Participant read with exact current project participation, no grant."""
+    response.headers["Cache-Control"] = "no-store"
+
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        _require_current_project_participation(context, registry, project_id, session)
+        return _milestone_acceptance_page(
+            context, registry, project_id, task_id, session, limit, offset)
+
+    return _transaction(context, read)
+
+
 @router.get("/{project_id}/tasks/completed")
 def list_completed_project_tasks(
     response: Response,
@@ -4463,7 +4525,7 @@ __all__ = [
 ]
 
 # ARTIFACT: projects_router.py
-# VERSION: v1.51.0-COMPLETED-SOURCE-PAGING
+# VERSION: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ
 # AUTHORITY BOUNDARY: existing canonical tenant IAM and active product entitlement plus source-owned project persistence
 # TENANT POSTURE: request tenant must equal authenticated session tenant; persistence and entitlement queries are exact-tenant scoped
 # FAIL-CLOSED POSTURE: unverified owner/department, missing entitlement, malformed source, stale revision, replay conflict or transaction failure rejects without IAM expansion
