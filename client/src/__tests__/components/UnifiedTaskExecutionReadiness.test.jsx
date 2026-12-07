@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Authorized Execution-First Task Readiness
- * VERSION: v1.2.1-COMPACT-WORK-DETAILS-CERT
+ * VERSION: v1.2.2-NO-DUPLICATE-ACTION-BARS-CERT
  * AUTHORITY: EOS task source; this suite is presentation-only.
  * EPITOME: Certify compact task focus, explicit authority-denial, accessible facts and actual action callback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/UnifiedTaskExecutionReadiness.test.jsx
  * COLLABORATION / OWNERSHIP: UnifiedTaskReadiness and Projects task execution.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.2.1-COMPACT-WORK-DETAILS-CERT checks compact task description behavior, collapsed relationships, real child-task routing and retained source-only readiness.
+ * CHANGELOG: v1.2.2-NO-DUPLICATE-ACTION-BARS-CERT asserts active work does not repeat the header activity/evidence action row while completed source work retains it.
+ * HISTORICAL CHANGELOG: v1.2.1-COMPACT-WORK-DETAILS-CERT checks compact task description behavior, collapsed relationships, real child-task routing and retained source-only readiness.
  * HISTORICAL CHANGELOG: v1.2.0-COMPACT-EXECUTION-DETAIL-CERT verifies compact source-dependent task panels, accessibility of collapsed facts, preserved work commands and no empty milestone deliverable panel.
  * HISTORICAL CHANGELOG: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT verifies source-backed Continue task and work-update rail, preserving authorized callbacks and fail-closed readiness.
  * HISTORICAL CHANGELOG: v1.0.0-EXECUTION-PRIORITY-CLIENT-CERT tests next-action placement, progressive disclosure and absent source authority.
@@ -41,6 +42,8 @@ describe('EOS-backed execution-first readiness', () => {
     expect(projectsPanelSource).toContain('aria-label="Source work dependencies"');
     expect(projectsPanelSource).toContain('<details className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2" aria-label="Source work dependencies">');
     expect(projectsPanelSource).toContain('<UnifiedTaskHeader compact');
+    expect(projectsPanelSource).toContain("actions={['DONE', 'CANCELLED'].includes(drawerTask.status) ? <>");
+
     expect(projectsPanelSource).toContain("drawerTask.description?.length > 220");
     expect(projectsPanelSource).toContain('Full task description');
     expect(projectsPanelSource).toContain('Description · ');
@@ -100,7 +103,7 @@ describe('EOS-backed execution-first readiness', () => {
 
 /*
  * ARTIFACT: UnifiedTaskExecutionReadiness.test.jsx
- * VERSION: v1.2.1-COMPACT-WORK-DETAILS-CERT
+ * VERSION: v1.2.2-NO-DUPLICATE-ACTION-BARS-CERT
  * AUTHORITY BOUNDARY: No synthetic UI action becomes EOS authority.
  * TENANT POSTURE: Exact source fields only.
  * FAIL-CLOSED POSTURE: Missing authority does not enable commands.
