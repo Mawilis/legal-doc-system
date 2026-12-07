@@ -43,7 +43,7 @@ from typing import Any, Final, Literal
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION: Final[str] = "v1.6.0-MILESTONE-ACCEPTANCE-READ"
+VERSION: Final[str] = "v1.7.0-BOUNDED-ACCEPTANCE-INDEX"
 SCHEMA: Final[str] = "wilsy.project.task.v1"
 COLLECTION: Final[str] = "wilsy_project_tasks"
 EVENT_COLLECTION: Final[str] = "wilsy_project_task_events"
