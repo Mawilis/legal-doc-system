@@ -107,7 +107,13 @@ def _booking(data: Mapping[str, object]) -> dict[str, object]:
     channel = data.get("channel")
     if channel not in {"VIDEO", "PHONE", "ONSITE"}:
         raise InterviewSessionError("INTERVIEW_CHANNEL_INVALID")
-    # Drafts may be saved without a provider-issued meeting reference. A real\n    # SCHEDULED transition is separately gated against an empty reference.\n    raw_location = data.get("location_reference", "")\n    location = (_scope(raw_location, "INTERVIEW_LOCATION_REQUIRED", 180)\n                if raw_location else "")
+    # Drafts can be saved without an invented provider meeting reference.
+    # A scheduled transition is independently gated against an empty reference.
+    raw_location = data.get("location_reference", "")
+    if not isinstance(raw_location, str):
+        raise InterviewSessionError("INTERVIEW_LOCATION_INVALID")
+    location = (_scope(raw_location, "INTERVIEW_LOCATION_REQUIRED", 180)
+                if raw_location else "")
     start = data.get("starts_at")
     end = data.get("ends_at")
     if not isinstance(start, datetime) or not isinstance(end, datetime):
