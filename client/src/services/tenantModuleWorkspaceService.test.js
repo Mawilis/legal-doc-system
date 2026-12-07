@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Tenant Module Workspace API Client Certification
- * VERSION: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT
+ * VERSION: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT
  * AUTHORITY: Existing authenticated EOS module client contract; synthetic Vitest evidence only.
  * EPITOME: Verifies exact tenant module source, assignment and independently audited completion receipts.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.test.js
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, Operations and Intelligence EOS source, My Work projection.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT covers missing active tenant, foreign assignment/completion receipts, and empty completion actor evidence; existing source and idempotency tests remain intact.
- * CHANGELOG: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT adds complete institutional metadata and sovereign seal to existing synthetic API contract, without changing or skipping assertions.
+ * CHANGELOG: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT rejects missing tenant on workspace reads before network and requires the positive fixture to supply its authenticated tenant.
+ * HISTORICAL CHANGELOG: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT covers missing active tenant, foreign assignment/completion receipts, and empty completion actor evidence.
+ * CHANGELOG: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT adds complete institutional metadata and sovereign seal to existing synthetic API contract, without changing or skipping assertions.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic-only, no real principals, tokens or financial execution.
  * TENANT BOUNDARY: Client test checks exact tenant identity; EOS remains the admission authority.
@@ -70,7 +71,7 @@ describe('tenant module workspace API contract', () => {
 
   it('accepts only the exact product, workspace, active entitlement and tenant-bound items', async () => {
     get.mockResolvedValue({ data: workspace });
-    const result = await readTenantModuleWorkspace('OPERATIONS');
+    const result = await readTenantModuleWorkspace('OPERATIONS', 'TENANT-OPS-1');
     expect(get).toHaveBeenCalledWith('/tenant-modules/operations/workspace', expect.any(Object));
     expect(result.productId).toBe('OPERATIONS');
     expect(result.entitlement).toEqual({
@@ -80,6 +81,16 @@ describe('tenant module workspace API contract', () => {
       state: 'ACTIVE',
     });
     expect(result.items[0].tenant_id).toBe('TENANT-OPS-1');
+  });
+
+  it('refuses an unbound tenant before issuing an authenticated workspace read', async () => {
+    await expect(readTenantModuleWorkspace('OPERATIONS')).rejects.toThrow(
+      'TENANT_MODULE_WORKSPACE_TENANT_REQUIRED',
+    );
+    await expect(readTenantModuleWorkspace('OPERATIONS', ' ')).rejects.toThrow(
+      'TENANT_MODULE_WORKSPACE_TENANT_REQUIRED',
+    );
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('rejects a valid server response for a different active tenant', async () => {
@@ -276,7 +287,7 @@ describe('tenant module workspace API contract', () => {
 
 /*
  * ARTIFACT: client/src/services/tenantModuleWorkspaceService.test.js
- * VERSION: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT
+ * VERSION: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT
  * AUTHORITY BOUNDARY: Only synthetic assertions; EOS retains all module mutations and IAM.
  * TENANT POSTURE: No cross-tenant fallback or source grants.
  * FAIL-CLOSED POSTURE: Incorrect source receipt/audit rejects completion.
