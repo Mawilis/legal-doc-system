@@ -6,8 +6,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectMilestoneAcceptanceWork.jsx
  * COLLABORATION / OWNERSHIP: ProjectTasksPanel, Projects router and project_task_registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.0.0-EOS-CHILD-TASK-READBACK adds bounded authenticated source paging,
- *   independently verified task status counts, fail-closed error states, and source-owned creation/open.
+ * CHANGELOG: v1.3.0-CANONICAL-EVIDENCE-AND-ACTIVITY-HANDOFF provides canonical per-child evidence and activity navigation without manufacturing acceptance status.
+ * HISTORICAL CHANGELOG: v1.2.0-STRICT-SOURCE-CONSISTENCY denies contradictory source status counts and page coverage.
+ * HISTORICAL CHANGELOG: v1.1.0-CURRENT-PARTICIPANT-SCOPE keeps participant reads within the independently authorized project scope.
+ * HISTORICAL CHANGELOG: v1.0.0-EOS-CHILD-TASK-READBACK adds bounded source paging and fail-closed source validation.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No local acceptance state or stored credentials.
  * TENANT BOUNDARY: Exact supplied tenant, principal, project and milestone on every read.
