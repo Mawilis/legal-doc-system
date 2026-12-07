@@ -1,12 +1,12 @@
 """TITLE: WILSY HR19 transactional interview session registry unit contracts.
-VERSION: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT
+VERSION: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise exact-tenant scheduling, lifecycle, CAS, replay, and bad input.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_session_registry.py
 COLLABORATION / OWNERSHIP: Canonical interview session registry, no HTTP/IAM doubles.
-CERTIFICATION / UPDATE DATE: 2026-12-07.\nCHANGELOG: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT proves a real unscheduled draft persists without a fictitious meeting link; schedule refusal is side-effect-free until an independently entered reference is saved under CAS.
-CHANGELOG: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT tests invalid interview types and one-reviewer PANEL denial at the durable registry boundary.
-CHANGELOG: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT — Adds deterministic synthetic
+CERTIFICATION / UPDATE DATE: 2026-12-07.\nCHANGELOG: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT certifies incomplete panel intent can be saved while durable EOS scheduling refuses fewer than two authorized reviewer IDs.\nCHANGELOG: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT proves a real unscheduled draft persists without a fictitious meeting link; schedule refusal is side-effect-free until an independently entered reference is saved under CAS.
+CHANGELOG: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT tests invalid interview types and one-reviewer PANEL denial at the durable registry boundary.
+CHANGELOG: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT — Adds deterministic synthetic
     registry behavior tests without pretending to exercise live replica sets.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque IDs, no personal information.
@@ -137,20 +137,33 @@ def create(registry, tx, **changes):
 
 
 def test_interview_type_is_real_source_contract_and_panel_requires_multiple_reviewers():
-    """EOS refuses unknown interview types and one-member panel forgery."""
+    """Unknown types fail; incomplete panel draft persists but cannot schedule."""
     registry, rows, events, tx = fixture()
     for invalid in ("AD_HOC", "OTHER", "ONE_TO_ONE"):
         with pytest.raises(InterviewSessionError, match="INTERVIEW_TYPE_UNSUPPORTED"):
             create(registry, tx, booking=booking(interview_type=invalid))
-    with pytest.raises(InterviewSessionError, match="INTERVIEW_PANEL_MINIMUM_REVIEWERS_REQUIRED"):
-        create(registry, tx, booking=booking(interview_type="PANEL"))
     assert not rows.rows and not events.rows
-    panel = create(registry, tx, booking=booking(
-        interview_type="PANEL",
-        panel_principal_ids=["reviewer-A", "reviewer-B"],
-    ))
-    assert panel["booking"]["interview_type"] == "PANEL"
-    assert panel["booking"]["panel_principal_ids"] == ["reviewer-A", "reviewer-B"]
+    draft = create(registry, tx, booking=booking(interview_type="PANEL"))
+    assert draft["booking"]["interview_type"] == "PANEL"
+    assert draft["booking"]["panel_principal_ids"] == ["reviewer-A"]
+    with pytest.raises(InterviewSessionConflict, match="INTERVIEW_PANEL_MINIMUM_REVIEWERS_REQUIRED"):
+        registry.transition(
+            tenant_id="tenant-A", interview_id=draft["interview_id"],
+            expected_revision=1, target_status="SCHEDULED",
+            actor_principal_id="reviewer-A", reason_code="panel-not-ready",
+            idempotency_key="panel-not-ready", session=tx,
+        )
+    assert rows.rows[0]["status"] == "DRAFT" and len(events.rows) == 1
+    scheduled = registry.transition(
+        tenant_id="tenant-A", interview_id=draft["interview_id"],
+        expected_revision=1, target_status="SCHEDULED",
+        actor_principal_id="reviewer-A", reason_code="panel-verified",
+        idempotency_key="panel-verified", session=tx,
+        replacement_booking=booking(interview_type="PANEL",
+            panel_principal_ids=["reviewer-A", "reviewer-B"]),
+    )
+    assert scheduled["booking"]["panel_principal_ids"] == ["reviewer-A", "reviewer-B"]
+    assert scheduled["status"] == "SCHEDULED"
 
 
 def test_draft_can_be_saved_without_fake_meeting_but_cannot_be_scheduled_without_real_reference():
@@ -298,7 +311,7 @@ def test_invalid_booking_fails_closed(bad):
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_session_registry.py
-# VERSION: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT
+# VERSION: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT
 # AUTHORITY BOUNDARY: Synthetic registry behavior only; HTTP IAM separate.
 # TENANT POSTURE: Cross-tenant absence and exact idempotency.
 # FAIL-CLOSED POSTURE: No claimed live Mongo, calendar or browser test.
