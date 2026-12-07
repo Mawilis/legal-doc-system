@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.7.0-APPROVED-PLAN-AUTOSELECTION-CERT
+ * VERSION: v1.8.0-TYPE-AWARE-PANEL-GATE-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.7.0-APPROVED-PLAN-AUTOSELECTION-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.8.0-TYPE-AWARE-PANEL-GATE-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.8.0-TYPE-AWARE-PANEL-GATE-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -101,10 +102,9 @@ describe('HR19 frozen source-assessment booking',()=>{
 
   it('sends the exact approved plan ID and immutable digest in a real booking command',async()=>{
     mount();
-    await screen.findByText(/No interview is booked yet/);
-    expect(screen.getByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
-    expect(screen.getByLabelText(/^EOS-approved interview assessment plan/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^EOS-approved interview assessment plan/)).toHaveValue(plan.plan_id);
+    expect(await screen.findByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
+    expect(screen.getByText(/Approved standard · Version 1 · Source verified/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^EOS-approved interview assessment plan/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^Start ·/),{
       target:{value:'2027-01-10T09:00'},
     });
@@ -126,7 +126,38 @@ describe('HR19 frozen source-assessment booking',()=>{
         }),
       }),tenant,expect.any(String),
     ));
-    await screen.findByText(/Interview draft created and verified in EOS/);
+    await screen.findByText(/Interview draft verified in EOS/);
+    expect(screen.getByLabelText('Action reason')).toBeInTheDocument();
+  });
+
+  it('connects the interview type selection to the persisted EOS draft payload',async()=>{
+    mount();
+    await screen.findByRole('button',{name:'Close scheduler'});
+    fireEvent.change(screen.getByLabelText('Interview type'),{target:{value:'TECHNICAL'}});
+    expect(screen.getByText(/Technical assessment · use the approved role criteria/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Start ·/),{target:{value:'2027-01-10T09:00'}});
+    fireEvent.change(screen.getByLabelText(/^End ·/),{target:{value:'2027-01-10T10:00'}});
+    fireEvent.change(screen.getByLabelText(/Location or meeting reference/),{
+      target:{value:'approved-location-ref'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    await waitFor(()=>expect(service.createHiringInterviewSession).toHaveBeenCalledWith(
+      'CND-A',expect.objectContaining({
+        booking:expect.objectContaining({
+          interview_type:'TECHNICAL',panel_principal_ids:['manager-A'],
+        }),
+      }),tenant,expect.any(String),
+    ));
+  });
+
+  it('does not allow panel booking by guessing additional raw principal identifiers',async()=>{
+    mount();
+    await screen.findByRole('button',{name:'Close scheduler'});
+    fireEvent.change(screen.getByLabelText('Interview type'),{target:{value:'PANEL'}});
+    expect(screen.getByText(/Panel booking blocked: this workspace has no authorized named-interviewer picker/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Authorized interviewer principal IDs/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Save interview draft'})).toBeDisabled();
+    expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
 
   it('shows provider status only from verified EOS calendar event jobs',async()=>{
@@ -185,7 +216,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.7.0-APPROVED-PLAN-AUTOSELECTION-CERT
+ * VERSION: v1.8.0-TYPE-AWARE-PANEL-GATE-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
