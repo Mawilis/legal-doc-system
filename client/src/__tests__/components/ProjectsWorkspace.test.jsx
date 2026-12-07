@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT
- * CHANGELOG: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT proves both HR capacities return to People after denied Projects read without opening a fake Owner-switch action or leaking project records.
+ * VERSION: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT
+ * CHANGELOG: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT certifies visible Continue work instead of premature Complete, completion review through the authorized action menu and collapsed source facts on denied authority.
+ * HISTORICAL CHANGELOG: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT proves both HR capacities return to People after denied Projects read without opening a fake Owner-switch action or leaking project records.
  * CHANGELOG: v2.82.0-HR-DENIED-OWNER-RECOVERY-CERT certifies the HR Projects 403 offers an explicit governed Owner switch without rendering projects or granting permissions.
  * CHANGELOG: v2.81.3-VISIBLE-SOURCE-REVISION-EVIDENCE-CERT asserts source revision in the visible event summary rather than colliding with a screen-reader-only revision label.
  * CHANGELOG: v2.81.2-SOURCE-EVENT-REVISION-CASE-CERT preserves exact source revision evidence while matching the new displayed 'Revision' presentation.
@@ -3035,7 +3036,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
 
 /*
  * ARTIFACT: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT
+ * VERSION: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT
  * AUTHORITY BOUNDARY: Synthetic client transport only; EOS remains authoritative.
  * TENANT POSTURE: Tests validate synthetic exact tenant/principal scope; live isolation is not claimed.
  * FAIL-CLOSED POSTURE: Uncertainty and denial cannot create client-side business truth.
