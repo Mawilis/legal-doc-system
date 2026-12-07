@@ -1,5 +1,12 @@
 /**
- * WILSY OS HR21 schedule-first UX regression certificate.
+ * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
+ * VERSION: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
+ * CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
+ *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
+ * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
+ * TENANT BOUNDARY: No tenant data, candidate identity or approval is invented.
  * These source-contract assertions complement (do not replace) authenticated
  * browser, EOS approval, calendar and Mongo readback integration tests.
  */
