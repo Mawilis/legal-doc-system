@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Mission and Strategy Document Experience
  * VERSION: v2.34.0-POST-PUBLICATION-FOUNDER-REVISION
- * CHANGELOG: v2.34.0-POST-PUBLICATION-FOUNDER-REVISION enables source-authorized post-publication Founder Strategy revisions using the verified current published document sections and a new nonconflicting semantic version; does not modify published content, bypass EOS revision authorization, or infer ratification.
+ * CHANGELOG: v2.34.0-POST-PUBLICATION-FOUNDER-REVISION enables source-authorized post-publication Founder Strategy revision retaining all current EOS-published sections and adding a reviewable December 20 release amendment and new version; no publication, automatic project completion or authority change.
  * HISTORICAL CHANGELOG: v2.33.5-CURRENT-STRATEGY-LINK-SESSION removes a stale mounted-bearer override from Strategy project-link reads, delegating the current verified session token to shared api.js without changing tenant or server permission checks.
  * CHANGELOG: v2.33.4-OWNER-STRATEGY-READ-REASON displays only the bounded server-authoritative Strategy denial reason for eligible Owner check and keeps permission and document states unchanged.
  * CHANGELOG: v2.33.5-CURRENT-STRATEGY-LINK-SESSION uses the current authenticated HTTP authority check after a Strategy 403 to distinguish denied read from a later document-stage denial; source failures remain failures and IAM remains unchanged.
@@ -554,8 +554,15 @@ const nextPublishedStrategyProposal = published => {
       || typeof section.body !== 'string')) return null;
   const [major, minor] = published.document_version.split('.').map(Number);
   if (!Number.isSafeInteger(major) || !Number.isSafeInteger(minor) || !Number.isSafeInteger(minor + 1)) return null;
+  const preserved = published.sections.map(({section_id,title,body}) => ({section_id,title,body}));
+  const amendmentId = 'production-release-2026-12-20';
+  // An authoring template is not publication or a source-observed completed task.
+  // Never overwrite an existing section or exceed EOS's 24-section boundary.
+  if (preserved.some(section => section.section_id === amendmentId) || preserved.length >= 24) return null;
   return { title: published.title, document_version: major + '.' + (minor + 1) + '.0',
-    sections: published.sections.map(({section_id,title,body}) => ({section_id,title,body})) };
+    sections: [...preserved, { section_id: amendmentId,
+      title: 'Production execution and daily-work release — 20 December 2026',
+      body: "Strategic release target: 20 December 2026. This date is not authorization to deploy without independent acceptance.\n\nOperating objective: WILSY OS is a daily productivity operating system. Owners, executives, managers and employees must complete source-owned, permissioned, assignable and auditable work across Headquarters, My Work, HR, Finance, Legal, CRM, Sales, Billing, POS, Security, Customer Success, Projects, AI and Analytics. Never infer completion from a dashboard or fabricate financial and workforce statistics.\n\nSenior Architect hiring milestone: Headquarters EOS has reported the Founder compensating interview-standard decision APPROVED at revision 3, on 7 December 2026. That approval covers only the four scoring criteria; real HR interviews, candidate selection, finance commitments, signature/custody, employee admission and first work remain separate independently authorized stages.\n\n7–11 December: HR Manager and HR Director conduct their separately authorized interview operations; validate actual session, evidence and decision readback. Certify Founder and tenant daily work parity and current source actions.\n\n9–16 December: Complete governed hire-to-work, independently authorized Finance/Legal and enterprise module work, cross-tenant isolation, delegation and revoked-role execution denial.\n\n14–18 December: Complete exact-head CI, replica-set Mongo client/session transaction evidence, protected AWS/KMS/S3 and Legal audit authority, authenticated provider readback, observability, backup and rollback.\n\n18–19 December: Live authenticated Owner, HR Manager, HR Director, employee/candidate and cross-tenant acceptance, source completion, accessibility and recovery rehearsal.\n\n20 December: Controlled go/no-go decision; deploy only if source-backed security, workplace productivity and release gates are certified. Report remaining blockers without presenting partial capability as completed.\n\nKeep the current six strategic pillars, five-project Projects & Delivery portfolio, existing Foundation execution records, and source-owned MW-T12 production readiness and rollback milestone intact. This Strategy proposal does not complete projects or automatically create a relationship between Strategy and Projects." }] };
 };
 const emptyProposal = () => ({ title: '', document_version: '', sections: [{ section_id: 'section-1', title: '', body: '' }] });
 // The API has both FastAPI detail envelopes and institutional exception
@@ -1966,7 +1973,7 @@ export default function CompanyOperatingDocumentViewer({ classification, onClose
                     </div>
                   </>}
                   <div className={styles.editorFooter}>
-                    <span>{proposal.sections.length} sections · {proposalCharacters.toLocaleString()} / 100,000 characters · Founder PDF SHA3-512: {FOUNDER_APPROVED_SOURCE[classification].pdf_sha3_512.slice(0, 16)}…</span>
+                    <span>{proposal.sections.length} sections · {proposalCharacters.toLocaleString()} / 100,000 characters · {latestPublishedStrategyDraft ? 'Proposed amendment to EOS publication revision '+document.revision+' · NOT RATIFIED' : 'Founder source PDF SHA3-512: '+FOUNDER_APPROVED_SOURCE[classification].pdf_sha3_512.slice(0,16)+'…'}</span>
                     <div className={styles.actions}>
                       <button type="button" disabled={busy || proposal.sections.length >= 24 || previewOpen}
                         onClick={addSection}>Add section</button>
