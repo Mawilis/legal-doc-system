@@ -6,7 +6,9 @@ EPITOME: Transactional interview booking state, panel references and immutable
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_session_registry.py
 COLLABORATION / OWNERSHIP: The separately authenticated interview API must verify
     candidate/requisition currentness and panel IAM before invoking this registry.
-CERTIFICATION / UPDATE DATE: 2026-12-07.\nCHANGELOG: v1.7.0-PANEL-DRAFT-NOT-SCHEDULE allows incomplete one-reviewer panel DRAFT evidence while durable CAS rejects SCHEDULED until two distinct reviewers are authorized; later states retain source invariants.\nCHANGELOG: v1.7.0-PANEL-DRAFT-NOT-SCHEDULE allows real draft persistence before provider/room enrollment, but refuses transition into scheduled or later state without a verified nonempty reference.
+CERTIFICATION / UPDATE DATE: 2026-12-07.
+CHANGELOG: v1.7.0-PANEL-DRAFT-NOT-SCHEDULE allows incomplete one-reviewer panel DRAFT evidence while durable CAS rejects SCHEDULED until two distinct reviewers are authorized; later states retain source invariants.
+CHANGELOG: v1.7.0-PANEL-DRAFT-NOT-SCHEDULE allows real draft persistence before provider/room enrollment, but refuses transition into scheduled or later state without a verified nonempty reference.
 CHANGELOG: v1.7.0-PANEL-DRAFT-NOT-SCHEDULE restricts booking types to the three implemented client choices and enforces at least two distinct reviewers for PANEL at the durable source write, independently of UI.
 CHANGELOG: v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS — Persists optional exact approved-plan identity and digest in versioned session booking; actual new HTTP admission requires a nonempty independently approved basis.\nHISTORICAL CHANGELOG: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH — Aligns command timestamps to MongoDB millisecond precision before persisted event receipts and replay.\nHISTORICAL CHANGELOG: v1.2.0-HR19-BSON-UTC-PROJECTION — Normalizes trusted BSON UTC timestamps to consistent ISO-8601 source readback and replay.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
     tenant-first identities, revision-controlled scheduling, cancellation,
@@ -463,7 +465,7 @@ class InterviewSessionRegistry:
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: tools/eos/saas/hr/interview_session_registry.py
-# VERSION: v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS
+# VERSION: v1.7.0-PANEL-DRAFT-NOT-SCHEDULE
 # AUTHORITY BOUNDARY: Caller-owned authenticated panel and candidate currentness.
 # TENANT POSTURE: Exact-tenant transaction reads, CAS, events and replay.
 # FAIL-CLOSED POSTURE: No invented confirmation, delivery, hiring or test success.
