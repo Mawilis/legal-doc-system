@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.82.0-EXECUTION-FIRST-RECENT-WORK
+ * VERSION: v1.83.0-GUIDED-MILESTONE-ACCEPTANCE-EDITOR
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.83.0-GUIDED-MILESTONE-ACCEPTANCE-EDITOR provides source-bound milestone criteria a task-first editor with locked parent, proof guidance and optional advanced dependencies; preserves canonical EOS creation, IAM, CAS, idempotency and independent evidence approval.
  * CHANGELOG: v1.79.1-NO-DUPLICATE-TASK-ACTIONS removes duplicate header activity/evidence buttons for active work, retaining existing EOS controls in readiness; completed/cancelled tasks preserve read-only source navigation.
  * HISTORICAL CHANGELOG: v1.79.0-COMPACT-SOURCE-DETAILS removes oversized static empty milestone child panel, keeps actual linked child work accessible and folds full source dependencies behind a keyboard-accessible disclosure; preserving EOS source ownership and off-page uncertainty.
  * HISTORICAL CHANGELOG: v1.78.0-LIVE-PROJECT-WORK-FOCUS exposes a visible, source-backed Continue task and Record work update rail from recently opened verified EOS work, replacing a small resume chip without creating independent work state or completion authority.
@@ -672,6 +673,7 @@ export default function ProjectTasksPanel({
   const completedSource = useRef({ view: 'ACTIVE', search: '', order: 'NEWEST', assignee: '' });
   const [draft, setDraft] = useState({ ...EMPTY });
   const [creating, setCreating] = useState(false);
+  const [acceptanceParentId, setAcceptanceParentId] = useState(null);
   const [workType, setWorkType] = useState('TASK');
   const [workQuery, setWorkQuery] = useState('');
   const [workMineOnly, setWorkMineOnly] = useState(false);
@@ -973,6 +975,7 @@ export default function ProjectTasksPanel({
     setCompletedOrder('NEWEST');
     setCompletedAssignee('');
     setCreating(false);
+    setAcceptanceParentId(null);
     setWorkType('TASK');
     setWorkQuery('');
     setWorkMineOnly(false);
@@ -1059,6 +1062,7 @@ export default function ProjectTasksPanel({
       command.current = { fingerprint: '', key: '' };
       setDraft({ ...EMPTY });
       setCreating(false);
+      setAcceptanceParentId(null);
       setDependencyOriginId(null);
       setEditor(null);
       if (showEvidenceAfterCreate && selfIsContributor) {
@@ -1101,6 +1105,11 @@ export default function ProjectTasksPanel({
     if (!title || !actionCapabilities?.canEdit || title.length > 180
       || (participantHasMore && draft.assignee_principal_id)) return;
     const isSubtask = workType === 'SUBTASK';
+    // The acceptance path is fixed to the exact source milestone that opened it.
+    if (acceptanceParentId && (!isSubtask || draft.parent_task_id !== acceptanceParentId)) {
+      setError('Acceptance work must remain under its original EOS milestone. Reopen the milestone.');
+      return;
+    }
     const activeParent = items.some(item => item.task_id === draft.parent_task_id
       && ['TASK', 'MILESTONE'].includes(item.kind) && !['DONE', 'CANCELLED'].includes(item.status));
     if (isSubtask && !activeParent) {
@@ -1701,6 +1710,7 @@ export default function ProjectTasksPanel({
         {state === 'READY' && actionCapabilities?.canEdit && <button type="button" className="wp-button wp-button-primary"
           disabled={busy} onClick={() => {
             setDependencyOriginId(null);
+            setAcceptanceParentId(null);
             setCreating(value => !value);
           }}>
           <Plus size={14}/> {creating ? 'Close editor' : 'Create task'}
@@ -2650,6 +2660,7 @@ export default function ProjectTasksPanel({
                     || ['DONE','CANCELLED'].includes(drawerTask.status)) return;
                 const sourceParent = drawerTask;
                 setEditor(null); setDependencyOriginId(null);
+                setAcceptanceParentId(sourceParent.task_id);
                 setWorkType('SUBTASK');
                 setDraft({...EMPTY,kind:'TASK',parent_task_id:sourceParent.task_id,
                   due_date:sourceParent.due_date || ''});
