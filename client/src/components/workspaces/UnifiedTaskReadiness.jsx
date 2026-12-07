@@ -32,7 +32,7 @@ export default function UnifiedTaskReadiness({
         EOS revision {revision}
       </span>}
     </header>
-    {nextAction && <div className="mt-3 rounded-lg border border-blue-200 bg-white p-3"
+    {nextAction && <div role="region" className="mt-3 rounded-lg border border-blue-200 bg-white p-3"
       aria-label="Next authorized work action">{nextAction}</div>}
     {actions && <div className="mt-3 flex flex-wrap gap-2" aria-label="Task execution evidence actions">{actions}</div>}
     {facts.length > 0 && <details className="mt-3 rounded-lg border border-blue-200 bg-white p-3">
