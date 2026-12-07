@@ -256,7 +256,7 @@ jobs:
 
 
 # ARTIFACT: eos-project-accountability-certification.yml
-# VERSION: v1.21.0-MW-T11-DOCK-ROUTE-CERT
+# VERSION: v1.22.0-EXECUTION-FIRST-SOURCE-UX-CERT
 # AUTHORITY BOUNDARY: Exact-head CI only; no IAM grant or business mutation.
 # TENANT POSTURE: Synthetic tenant-scoped verification only.
 # FAIL-CLOSED POSTURE: Python, client and build failures block success.
