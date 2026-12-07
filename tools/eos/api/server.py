@@ -7,8 +7,9 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE
-CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE refuses production startup when canonical MongoDB connection fails or yields no database, preventing a healthy HTTP surface without persistence.
+VERSION: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS
+CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
+HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
 HISTORICAL CHANGELOG: v1.74.0-TESTABLE-PRODUCTION-AUTHORITY-GATE requires source-backed System Services and separately provisioned Legal reconciliation runtime on production startup.
 HISTORICAL CHANGELOG: v1.73.1-PRODUCTION-MODE-GATE-CONSISTENCY uses the canonical WILSY_ENV/ENV production-mode decision for mandatory authority gates.
 HISTORICAL CHANGELOG: v1.73.0-PRODUCTION-DEPENDENCY-STARTUP-FAIL-CLOSED fails production-mode startup if System Services or Legal reconciliation authority is unavailable.
@@ -24,7 +25,7 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE mounts HR protected accredited external identity issuer key proposal, approval, revocation and audit without creating external accreditation.
+CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS mounts HR protected accredited external identity issuer key proposal, approval, revocation and audit without creating external accreditation.
 HISTORICAL CHANGELOG: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT mounts governed employee-principal binding proposal, independent checker and readback endpoints without admitting any employee.
 HISTORICAL CHANGELOG: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT mounts tenant HR agreement preparation under independent hiring permissions without granting Founder authority to customers.
 HISTORICAL CHANGELOG: v1.68.0-HR23-INDEPENDENT-EMPLOYEE-IDENTITY-RECEIPT mounts read-only verified Founder agreement document-gate preflight without issuing unverified documents or admission.\nHISTORICAL CHANGELOG: v1.66.0-HR23-INDEPENDENT-EMPLOYMENT-LEGAL-TEMPLATES mounts distinct Legal-authorized employment template proposal and maker-checker approval, without converting template approval into a signed contract.\nHISTORICAL CHANGELOG: v1.65.0-HR23-ATOMIC-FINANCE-RESERVATION-MOUNT mounts the separately Finance-authorized HR23 allocation reservation/release source with CAS and audit; no payment, signing or employee admission.\nHISTORICAL CHANGELOG: v1.64.0-HR23-FOUNDER-AGREEMENT-DOSSIER-MOUNT mounts the separately authenticated Founder agreement dossier, Finance readback and revision-audited case routes without granting signature, compensation approval, employee admission or payroll authority.
@@ -425,14 +426,16 @@ logger = logging.getLogger("WilsyOS.API.Server")
 
 
 def require_production_canonical_database(
-    *, production_mode: bool, connected: bool, database: Any
+    *, production_mode: bool, connected: bool, database: Any, client: Any
 ) -> None:
     """Deny production startup without the actual canonical database binding.
 
     Local/nonproduction diagnostics may continue without a database, but a
     production process must never become healthy without source persistence.
     """
-    if production_mode and (connected is not True or database is None):
+    if production_mode and (
+        connected is not True or database is None or client is None
+    ):
         raise RuntimeError("PRODUCTION_CANONICAL_DATABASE_NOT_READY")
 
 
@@ -771,7 +774,7 @@ class WilsyAPIServer:
             connected, detail = connect_db()
             if not connected:
                 require_production_canonical_database(
-                    production_mode=self.production_mode, connected=False, database=None,
+                    production_mode=self.production_mode, connected=False, database=None, client=None,
                 )
                 logger.error("[KENNEL_DB] Explicit startup bootstrap unavailable: %s", detail)
                 return
@@ -780,7 +783,8 @@ class WilsyAPIServer:
             provider = self.reasoning_provider_binding
             database, client = get_database(), get_client()
             require_production_canonical_database(
-                production_mode=self.production_mode, connected=connected, database=database,
+                production_mode=self.production_mode, connected=connected,
+                database=database, client=client,
             )
             if database is None:
                 return
@@ -1454,7 +1458,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE
+# VERSION: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
