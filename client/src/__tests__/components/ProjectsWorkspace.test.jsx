@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
+ * CHANGELOG: v2.87.1-TENANT-NEUTRAL-ACCEPTANCE-PROMPT-CERT verifies tenant-neutral wording in the source-owned milestone acceptance editor.
  * CHANGELOG: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT verifies milestone acceptance creates a real EOS child with locked parent, required evidence conditions, compact first-step UX and immutable command readback.
- * VERSION: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT
+ * VERSION: v2.87.1-TENANT-NEUTRAL-ACCEPTANCE-PROMPT-CERT
  * CHANGELOG: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT checks the normal unselected Projects H1 explicitly has WebKit dark text fill and nonzero opacity, plus original selection contrast.
  * HISTORICAL CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
  * HISTORICAL CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
@@ -2244,7 +2245,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     expect(within(form).getByText(/Parent milestone:/)).toBeVisible();
     expect(within(form).getByText(/Advanced dependencies · optional/)).toBeVisible();
     expect(within(form).getByRole('button',{name:'Create acceptance task in EOS'})).toBeDisabled();
-    fireEvent.change(within(form).getByPlaceholderText(/Verify ranked Founder work/),{
+    fireEvent.change(within(form).getByPlaceholderText(/Verify the agreed outcome/),{
       target:{value:'Verify ranked work against EOS'},
     });
     expect(within(form).getByRole('button',{name:'Create acceptance task in EOS'})).toBeDisabled();
@@ -3145,7 +3146,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
 
 /*
  * ARTIFACT: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT
+ * VERSION: v2.87.1-TENANT-NEUTRAL-ACCEPTANCE-PROMPT-CERT
  * AUTHORITY BOUNDARY: Synthetic client transport only; EOS remains authoritative.
  * TENANT POSTURE: Tests validate synthetic exact tenant/principal scope; live isolation is not claimed.
  * FAIL-CLOSED POSTURE: Uncertainty and denial cannot create client-side business truth.
