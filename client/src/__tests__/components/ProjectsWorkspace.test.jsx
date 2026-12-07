@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT
- * CHANGELOG: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT verifies accessible navy Projects heading, white surface and readable selected-text palette without EOS behavior changes.
+ * VERSION: v2.85.1-PROJECTS-HEADING-READABILITY-CERT
+ * CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
+ * HISTORICAL CHANGELOG: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT verifies accessible navy Projects heading, white surface and readable selected-text palette without EOS behavior changes.
  * HISTORICAL CHANGELOG: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT verifies initial focus on Open work, ArrowDown to Mark blocked and Assign, and Home restoring the first admitted menu action.
  * HISTORICAL CHANGELOG: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT certifies visible Continue work instead of premature Complete, completion review through the authorized action menu and collapsed source facts on denied authority.
  * HISTORICAL CHANGELOG: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT proves both HR capacities return to People after denied Projects read without opening a fake Owner-switch action or leaking project records.
@@ -2595,6 +2596,10 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     });
     const { container } = render(<ProjectsWorkspace tenantId={TENANT} principalId={PRINCIPAL} sessionScope="layout-cert"/>);
     await screen.findByText('1 shown · 1 verified');
+    const pageTitle = screen.getByRole('heading', { name: 'Projects', level: 1 });
+    expect(pageTitle).toBeVisible();
+    expect(pageTitle).toHaveClass('text-2xl', 'sm:text-3xl', 'font-extrabold', 'text-slate-950');
+    expect(pageTitle).toHaveStyle({ color: '#102a43', fontWeight: '800' });
     expect(container.querySelector('.wp-body')).toHaveAttribute('data-layout', 'list');
     fireEvent.click(screen.getByRole('button', { name: /Persisted roadmap/ }));
     expect(await screen.findByRole('heading', { name: 'Persisted roadmap' })).toBeVisible();
