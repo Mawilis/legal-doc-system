@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Mission and Strategy Document Experience
- * VERSION: v2.33.5-CURRENT-STRATEGY-LINK-SESSION
- * CHANGELOG: v2.33.5-CURRENT-STRATEGY-LINK-SESSION removes a stale mounted-bearer override from Strategy project-link reads, delegating the current verified session token to shared api.js without changing tenant or server permission checks.
+ * VERSION: v2.34.0-POST-PUBLICATION-FOUNDER-REVISION
+ * CHANGELOG: v2.34.0-POST-PUBLICATION-FOUNDER-REVISION enables source-authorized post-publication Founder Strategy revisions using the verified current published document sections and a new nonconflicting semantic version; does not modify published content, bypass EOS revision authorization, or infer ratification.
+ * HISTORICAL CHANGELOG: v2.33.5-CURRENT-STRATEGY-LINK-SESSION removes a stale mounted-bearer override from Strategy project-link reads, delegating the current verified session token to shared api.js without changing tenant or server permission checks.
  * CHANGELOG: v2.33.4-OWNER-STRATEGY-READ-REASON displays only the bounded server-authoritative Strategy denial reason for eligible Owner check and keeps permission and document states unchanged.
  * CHANGELOG: v2.33.5-CURRENT-STRATEGY-LINK-SESSION uses the current authenticated HTTP authority check after a Strategy 403 to distinguish denied read from a later document-stage denial; source failures remain failures and IAM remains unchanged.
  * CHANGELOG: v2.33.5-CURRENT-STRATEGY-LINK-SESSION identifies the 15-second EOS read timeout distinctly from an absent endpoint, without altering document state or authority.
@@ -12,7 +13,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/CompanyOperatingDocumentViewer.jsx
  * COLLABORATION / OWNERSHIP: Headquarters opens the drawer; AuthContext supplies
  * current scope; companyOperatingDocumentsClient validates source contracts.
- * CERTIFICATION / UPDATE DATE: 2026-11-25
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
  * CHANGELOG: v2.33.0-RETURN-TO-GOVERNED-M04 resumes the existing M04 workspace after Strategy-originated Projects navigation once its authenticated task graph verifies; no source write.
  * CHANGELOG: v2.32.9-SINGLE-OVERVIEW-RETURN reuses the M04 task navigation control
  *            as the sole return from execution overview. Removes the
@@ -542,6 +543,20 @@ const founderApprovedProposal = classification => {
     sections: source.sections.map(section => ({ ...section })) };
 };
 
+const nextPublishedStrategyProposal = published => {
+  // This is only client-side authoring material from the current, verified
+  // published EOS revision. Neither published bytes nor historical evidence change.
+  if (!published || published.state !== 'PUBLISHED'
+    || !/^\d+\.\d+\.\d+$/.test(published.document_version)
+    || !Array.isArray(published.sections) || published.sections.length === 0
+    || published.sections.some(section =>
+      typeof section.section_id !== 'string' || typeof section.title !== 'string'
+      || typeof section.body !== 'string')) return null;
+  const [major, minor] = published.document_version.split('.').map(Number);
+  if (!Number.isSafeInteger(major) || !Number.isSafeInteger(minor) || !Number.isSafeInteger(minor + 1)) return null;
+  return { title: published.title, document_version: major + '.' + (minor + 1) + '.0',
+    sections: published.sections.map(({section_id,title,body}) => ({section_id,title,body})) };
+};
 const emptyProposal = () => ({ title: '', document_version: '', sections: [{ section_id: 'section-1', title: '', body: '' }] });
 // The API has both FastAPI detail envelopes and institutional exception
 // envelopes. Only bounded machine codes enter the UI; never server messages,
@@ -1697,6 +1712,16 @@ export default function CompanyOperatingDocumentViewer({ classification, onClose
   // A grant may allow new revisions, not repetition of completed v1.1.0.
   const approvedSourceAlreadyPublished = classification === 'STRATEGY'
     && data?.state === 'PUBLISHED';
+  const latestPublishedStrategyDraft = classification === 'STRATEGY' && query.revision === null
+    && document?.state === 'PUBLISHED' && document?.revision === data?.current_revision
+    && founderDraftPermitted ? nextPublishedStrategyProposal(document) : null;
+  const startFounderStrategyRevision = () => {
+    if (!latestPublishedStrategyDraft || busy) return;
+    setProposal(latestPublishedStrategyDraft);
+    setCommandIssue(null); setMessage('');
+    setPreviewOpen(false); setEditorOpen(true); setRatificationOpen(false);
+    setStrategyMode('DOCUMENT');
+  };
   const executionFirst = approvedSourceAlreadyPublished && !query.review && query.revision === null;
   const focusedM04Inspector = Boolean(m04Execution && m04FocusMode === 'INSPECT');
   const showPublicationBody = !executionFirst || strategyMode === 'DOCUMENT';
@@ -1857,6 +1882,10 @@ export default function CompanyOperatingDocumentViewer({ classification, onClose
                     {ratificationOpen && <button type="button" disabled={busy}
                       onClick={() => setRatificationOpen(false)}>
                       <ArrowLeft size={16}/> Back to submitted Strategy
+                    </button>}
+                    {!ratificationOpen && latestPublishedStrategyDraft && !editorOpen && <button type="button" disabled={busy}
+                      onClick={startFounderStrategyRevision}>
+                      <FileText size={16}/> Prepare new Strategy revision
                     </button>}
                     {!ratificationOpen && draftPermitted && !editorOpen && !approvedSourceAlreadyPublished && <button type="button" disabled={busy}
                       onClick={() => { setProposal(founderApprovedProposal(classification)); setPreviewOpen(false); setEditorOpen(true); }}>
@@ -2113,6 +2142,9 @@ export default function CompanyOperatingDocumentViewer({ classification, onClose
                   {reviewPermitted && <button type="button" disabled={busy}
                     className="min-h-10 rounded-lg border border-slate-500 px-3 py-2 text-sm"
                     onClick={() => changeQuery({ review: true, revision: null })}>Review private source</button>}
+                  {latestPublishedStrategyDraft && <button type="button" disabled={busy}
+                    className="min-h-10 rounded-lg border border-sky-400 bg-sky-900 px-3 py-2 text-sm font-semibold text-white"
+                    onClick={startFounderStrategyRevision}>Prepare new Strategy revision</button>}
                   <span className="text-xs text-slate-300">Published Strategy · revision {document?.revision}
                     {' · '}Effective {displayDate(document?.effective_from)}
                     {' · '}{strategyCurrentLink ? 'Pillar 1 link verified' : 'Pillar 1 link awaits independent readback'}
