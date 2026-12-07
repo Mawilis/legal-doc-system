@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Work
- * VERSION: v1.0.1-PAGE-AWARE-SOURCE-OPEN
+ * VERSION: v1.1.0-CURRENT-PARTICIPANT-SCOPE
  * AUTHORITY: Exact-project task registry and current tenant IAM.
  * EPITOME: Real child tasks as a source-owned delivery checklist, never local checkmarks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectMilestoneAcceptanceWork.jsx
@@ -54,7 +54,7 @@ const label = state => ({
 })[state] || 'Unverified';
 
 export default function ProjectMilestoneAcceptanceWork({
-  milestone, tenantId, principalId, projectId, headers, canCreate = false,
+  milestone, tenantId, principalId, projectId, headers, participantView = false, canCreate = false,
   onCreate, onOpen, canOpen = () => false,
 }) {
   const [offset, setOffset] = useState(0);
@@ -66,7 +66,7 @@ export default function ProjectMilestoneAcceptanceWork({
     const controller = new AbortController();
     setResult({state:'LOADING',page:null});
     const url = '/projects/' + encodeURIComponent(projectId)
-      + '/tasks/' + encodeURIComponent(milestoneId)
+      + (participantView ? '/my-project/tasks/' : '/tasks/') + encodeURIComponent(milestoneId)
       + '/acceptance-work?limit=' + pageSize + '&offset=' + offset;
     api.get(url, {headers, signal:controller.signal})
       .then(reply => {
@@ -78,7 +78,7 @@ export default function ProjectMilestoneAcceptanceWork({
       })
       .catch(() => { if (!controller.signal.aborted) setResult({state:'UNAVAILABLE',page:null}); });
     return () => controller.abort();
-  }, [tenantId, principalId, projectId, milestoneId, revision, headers, offset, attempt]);
+  }, [tenantId, principalId, projectId, milestoneId, revision, headers, participantView, offset, attempt]);
   const page = result.page;
   const counts = page?.status_counts;
   const total = counts ? Object.values(counts).reduce((a,b)=>a+b,0) : 0;
@@ -144,7 +144,7 @@ export default function ProjectMilestoneAcceptanceWork({
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.jsx
- * VERSION: v1.0.1-PAGE-AWARE-SOURCE-OPEN
+ * VERSION: v1.1.0-CURRENT-PARTICIPANT-SCOPE
  * AUTHORITY BOUNDARY: No local proof of acceptance; source-owned lifecycle only.
  * TENANT POSTURE: Exact authenticated scope.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source never yields completed status.
