@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.77.0-SOURCE-ADMITTED-WORK-FIRST
+ * VERSION: v1.78.0-LIVE-PROJECT-WORK-FOCUS
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted execution and milestone child-task navigation, collapses metadata, removes duplicate header assignment, and preserves EOS CAS, idempotency, authority and page-scoped source truth.
+ * CHANGELOG: v1.78.0-LIVE-PROJECT-WORK-FOCUS exposes a visible, source-backed Continue task and Record work update rail from recently opened verified EOS work, replacing a small resume chip without creating independent work state or completion authority.
+ * HISTORICAL CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted execution and milestone child-task navigation, collapses metadata, removes duplicate header assignment, and preserves EOS CAS, idempotency, authority and page-scoped source truth.
  * HISTORICAL CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
  * CHANGELOG: v1.75.1-IMMUTABLE-COMPLETION-ORDER preserves server-derived chronological sorting across the displayed verified completed batch instead of accidentally re-sorting by due date.
  * CHANGELOG: v1.75.0-GOVERNED-COMPLETED-HISTORY-SEARCH loads a separate IAM-gated EOS completed query with source-side title and contributor filtering, immutable completion chronology, safe paging and exact reply envelope verification. Active/All keep their canonical existing source list and task mutation boundaries.
@@ -1798,17 +1799,36 @@ export default function ProjectTasksPanel({
           onClick={() => setWorkAttention(value => value === 'RISK' ? 'ALL' : 'RISK')}>
           {atRiskWork.length} blocked or overdue
         </button>
-        {visibleRecentWork.length > 0 && <button type="button"
-          className="min-h-9 rounded-md border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-100"
-          onClick={event => {
-            drawerReturnFocus.current = event.currentTarget;
-            recordWorkVisit(visibleRecentWork[0]);
-            setDrawerTaskId(visibleRecentWork[0].task_id);
-          }}>Resume: {visibleRecentWork[0].title}</button>}
         {frequentWork.length > 0 && <span className="text-slate-600">
           Often opened this session: {frequentWork.map(item => item.title).join(' · ')}
         </span>}
       </div>}
+      {state === 'READY' && visibleRecentWork.length > 0
+        && !['DONE', 'CANCELLED'].includes(visibleRecentWork[0].status)
+        && <section aria-label="Continue recently opened source work"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-wide text-blue-900">Continue recently opened work · EOS verified</p>
+            <h4 className="mt-1 break-words text-base font-bold text-slate-950">{visibleRecentWork[0].title}</h4>
+            <p className="mt-1 text-xs text-slate-700">
+              {label(visibleRecentWork[0].status)}
+              {visibleRecentWork[0].due_date ? ' · Due ' + visibleRecentWork[0].due_date : ' · No due date recorded'}
+              {' · Open source task, not a completion certificate'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button"
+              className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+              onClick={event => {
+                drawerReturnFocus.current = event.currentTarget;
+                recordWorkVisit(visibleRecentWork[0]);
+                setDrawerTaskId(visibleRecentWork[0].task_id);
+              }}>Continue task</button>
+            <button type="button"
+              className="min-h-11 rounded-lg border border-blue-300 bg-white px-4 py-2 text-sm font-semibold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+              onClick={() => setDiscussionTaskId(visibleRecentWork[0].task_id)}>Record work update</button>
+          </div>
+        </section>}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2" aria-label="Project work lifecycle views">
         <div role="group" aria-label="Work lifecycle view" className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
           {[
@@ -2729,7 +2749,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.77.0-SOURCE-ADMITTED-WORK-FIRST
+// VERSION: v1.78.0-LIVE-PROJECT-WORK-FOCUS
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
