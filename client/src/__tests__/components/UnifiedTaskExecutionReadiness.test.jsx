@@ -17,8 +17,20 @@ import React from 'react';
 import {describe,it,expect,vi} from 'vitest';
 import {render,screen,fireEvent} from '@testing-library/react';
 import UnifiedTaskReadiness from '../../components/workspaces/UnifiedTaskReadiness.jsx';
+import projectsPanelSource from '../../components/workspaces/ProjectTasksPanel.jsx?raw';
 
 describe('EOS-backed execution-first readiness', () => {
+  it('retains source-owned Projects actions and keeps assignment out of the primary header', () => {
+    expect(projectsPanelSource).toContain("nextAction={<div");
+    expect(projectsPanelSource).toContain("actionCapabilities?.canStart");
+    expect(projectsPanelSource).toContain("transition(item, 'IN_PROGRESS')");
+    expect(projectsPanelSource).toContain("setDiscussionTaskId(id)");
+    expect(projectsPanelSource).toContain("setAttachmentTaskId(item.task_id)");
+    expect(projectsPanelSource).toContain("openTaskEditor(item, !actionCapabilities?.canEdit)");
+    expect(projectsPanelSource).not.toContain(" ? 'Assign & schedule' : 'Assign contributor'");
+    expect(projectsPanelSource).toContain("EOS records the authoritative task state");
+  });
+
   it('puts the admitted work action before collapsed source metadata and routes the actual callback', () => {
     const perform = vi.fn();
     const {container} = render(<UnifiedTaskReadiness revision={2}
