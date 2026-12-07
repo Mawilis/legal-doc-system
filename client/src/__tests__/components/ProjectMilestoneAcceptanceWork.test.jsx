@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Source Contract Tests
- * VERSION: v1.0.0-PRODUCTION-MILESTONE-SOURCE-CERT
+ * VERSION: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT
  * AUTHORITY: Exact-project EOS child task readback, not local acceptance state.
  * EPITOME: Assert source coverage, empty/denied states, and actionable authorized creation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/ProjectMilestoneAcceptanceWork.test.jsx
  * COLLABORATION / OWNERSHIP: Projects router, ProjectMilestoneAcceptanceWork.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.0.0-PRODUCTION-MILESTONE-SOURCE-CERT tests bounded verified pagination, cross-tenant denial, source errors, real child lifecycle and creation callbacks.
+ * CHANGELOG: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT adds exact participant route and contradictory source-status/page coverage denial tests.
+ * HISTORICAL CHANGELOG: v1.0.0-PRODUCTION-MILESTONE-SOURCE-CERT tests bounded verified pagination, cross-tenant denial, source errors, real child lifecycle and creation callbacks.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Only synthetic fixtures, no real principals or credentials.
  * TENANT BOUNDARY: Strict source binding to exact tenant/project/milestone/principal.
@@ -57,6 +58,11 @@ describe('Canonical EOS milestone acceptance work',()=>{
     expect(validMilestoneAcceptance(bad,context)).toBe(false);
     expect(validMilestoneAcceptance({...empty(),milestone_revision:2},context)).toBe(false);
     expect(validMilestoneAcceptance({...empty(),status_counts:{...empty().status_counts,done:-1}},context)).toBe(false);
+    expect(validMilestoneAcceptance({...empty(),items:[child('e','IN_PROGRESS')],
+      status_counts:{todo:1,in_progress:0,blocked:0,done:0,cancelled:0}},context)).toBe(false);
+    expect(validMilestoneAcceptance({...empty(),items:[],
+      status_counts:{todo:1,in_progress:0,blocked:0,done:0,cancelled:0}},context)).toBe(false);
+
     api.get.mockResolvedValue({data:bad});
     render(<ProjectMilestoneAcceptanceWork {...props} canCreate onCreate={vi.fn()}/>);
     expect(await screen.findByText(/Acceptance work source unverified/)).toBeVisible();
@@ -83,6 +89,14 @@ describe('Canonical EOS milestone acceptance work',()=>{
     expect(screen.queryByRole('button',{name:'Open source work'})).not.toBeInTheDocument();
     expect(screen.getByText(/Done · lifecycle only/)).toBeVisible();
   });
+  it('uses the participant route only with explicit participant view',async()=>{
+    api.get.mockResolvedValue({data:empty()});
+    render(<ProjectMilestoneAcceptanceWork {...props} participantView/>);
+    await screen.findByText(/No delivery criteria have been recorded/);
+    expect(api.get).toHaveBeenCalledWith(
+      expect.stringContaining('/my-project/tasks/'+milestoneId+'/acceptance-work'),
+      expect.anything());
+  });
   it('fails closed when source transport is unavailable',async()=>{
     api.get.mockRejectedValue(new Error('unavailable'));
     render(<ProjectMilestoneAcceptanceWork {...props} canCreate onCreate={vi.fn()}/>);
@@ -93,7 +107,7 @@ describe('Canonical EOS milestone acceptance work',()=>{
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.test.jsx
- * VERSION: v1.0.0-PRODUCTION-MILESTONE-SOURCE-CERT
+ * VERSION: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT
  * AUTHORITY BOUNDARY: No synthetic acceptance/tenant authority.
  * TENANT POSTURE: Fail closed on cross-source data.
  * FAIL-CLOSED POSTURE: Source absence, errors and contradictions deny completion.
