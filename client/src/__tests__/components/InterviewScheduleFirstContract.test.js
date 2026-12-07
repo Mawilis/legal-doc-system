@@ -1,9 +1,10 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
- * VERSION: v1.1.0-FULL-WIDTH-ACTIVITY-REGRESSION
+ * VERSION: v1.2.0-TYPE-PANEL-ID-PROTECTION
  * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.2.0-TYPE-PANEL-ID-PROTECTION checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.1.0-FULL-WIDTH-ACTIVITY-REGRESSION guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * CHANGELOG: v1.2.0-TYPE-PANEL-ID-PROTECTION guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
  * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
@@ -58,7 +59,23 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('hrService.createHiringInterviewSession(');
     expect(operations).toContain('hrService.getHiringInterviewSession(');
     expect(operations).toContain("proven.status !== 'DRAFT'");
-    expect(operations).toContain('Invitation delivery and candidate confirmation are separate verified actions.');
+    expect(operations).toContain('Calendar invitations and candidate confirmation remain separate verified actions.');
+  });
+  it('connects interview type to an exact EOS booking payload and type-specific guidance', () => {
+    expect(operations).toContain('interview_type: form.interview_type');
+    expect(operations).toContain('value={form.interview_type}');
+    expect(operations).toContain('setForm(v=>({...v,interview_type:e.target.value}))');
+    expect(operations).toContain('interviewTypeDescriptions[form.interview_type]');
+    expect(operations).toContain("form.interview_type === 'PANEL'");
+    expect(operations).toContain('panel.length < 2');
+  });
+  it('does not expose principal IDs to HR schedulers and fails closed without verified named panel membership', () => {
+    expect(dashboard).toContain('reviewerName={resolveOperatorName(authUser)}');
+    expect(operations).toContain('readableReviewer');
+    expect(operations).not.toContain('Authorized interviewer principal IDs');
+    expect(operations).toContain('!panelReady');
+    expect(operations).toContain('source-verified named interviewer directory');
+    expect(operations).toContain('panel_principal_ids: panel');
   });
   it('opens the source-owned scheduling transition after a verified draft', () => {
     const readback = operations.indexOf("proven.status !== 'DRAFT'");
@@ -71,7 +88,7 @@ describe('HR interview scheduling is task-first and readable', () => {
   });
   it('does not fade the save text and retains explicit disabled semantics', () => {
     expect(operations).toContain('className="wilsyInterviewSave"');
-    expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !currentlyConfigured}');
+    expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !currentlyConfigured || !panelReady}');
     expect(operations).toContain('button:disabled {opacity:1 !important;');
     expect(operations).toContain('.wilsyInterviewSave:disabled');
     expect(operations).toContain('-webkit-text-fill-color:#334155 !important;');
