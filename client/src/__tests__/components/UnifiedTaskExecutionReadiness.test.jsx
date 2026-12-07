@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Authorized Execution-First Task Readiness
- * VERSION: v1.3.0-SOURCE-ACCEPTANCE-CHILD-HANDOFF
+ * VERSION: v1.4.0-COMPACT-WORKLIST-ENTRY-CERT
  * AUTHORITY: EOS task source; this suite is presentation-only.
  * EPITOME: Certify compact task focus, explicit authority-denial, accessible facts and actual action callback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/UnifiedTaskExecutionReadiness.test.jsx
  * COLLABORATION / OWNERSHIP: UnifiedTaskReadiness and Projects task execution.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.3.0-SOURCE-ACCEPTANCE-CHILD-HANDOFF guards milestone source acceptance readback and creation via existing CAS task commands, with no local checkbox or duplicate activity button.
+ * CHANGELOG: v1.4.0-COMPACT-WORKLIST-ENTRY-CERT verifies the worklist is preceded by a compact genuine EOS recent-work entry without duplicate history prose, preserving source activity and task callback controls.
+ * HISTORICAL CHANGELOG: v1.3.0-SOURCE-ACCEPTANCE-CHILD-HANDOFF guards milestone source acceptance readback and creation via existing CAS task commands, with no local checkbox or duplicate activity button.
  * HISTORICAL CHANGELOG: v1.2.2-NO-DUPLICATE-ACTION-BARS-CERT asserts active work does not repeat the header activity/evidence action row while completed source work retains it.
  * HISTORICAL CHANGELOG: v1.2.1-COMPACT-WORK-DETAILS-CERT checks compact task description behavior, collapsed relationships, real child-task routing and retained source-only readiness.
  * HISTORICAL CHANGELOG: v1.2.0-COMPACT-EXECUTION-DETAIL-CERT verifies compact source-dependent task panels, accessibility of collapsed facts, preserved work commands and no empty milestone deliverable panel.
@@ -37,6 +38,10 @@ describe('EOS-backed execution-first readiness', () => {
     expect(projectsPanelSource).not.toContain(" ? 'Assign & schedule' : 'Assign contributor'");
     expect(projectsPanelSource).toContain("EOS records the authoritative task state");
     expect(projectsPanelSource).toContain('Continue recently opened source work');
+    expect(projectsPanelSource).toContain('Continue recent work · EOS verified');
+    expect(projectsPanelSource).toContain('bg-blue-50 px-3 py-2');
+    expect(projectsPanelSource).not.toContain('Often opened this session:');
+
     expect(projectsPanelSource).toContain('Continue task');
     expect(projectsPanelSource).toContain("setDiscussionTaskId(visibleRecentWork[0].task_id)");
     expect(projectsPanelSource).toContain('aria-label="Source work dependencies"');
@@ -103,7 +108,7 @@ describe('EOS-backed execution-first readiness', () => {
 
 /*
  * ARTIFACT: UnifiedTaskExecutionReadiness.test.jsx
- * VERSION: v1.3.0-SOURCE-ACCEPTANCE-CHILD-HANDOFF
+ * VERSION: v1.4.0-COMPACT-WORKLIST-ENTRY-CERT
  * AUTHORITY BOUNDARY: No synthetic UI action becomes EOS authority.
  * TENANT POSTURE: Exact source fields only.
  * FAIL-CLOSED POSTURE: Missing authority does not enable commands.
