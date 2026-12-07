@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.85.0-EVIDENCE-READY-CRITERION-CREATION
+ * VERSION: v1.86.0-TENANT-NEUTRAL-ACCEPTANCE-PROMPT
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.86.0-TENANT-NEUTRAL-ACCEPTANCE-PROMPT removes Founder-specific wording from a reusable multi-tenant acceptance creation prompt, preserving source-only tenant context.
  * CHANGELOG: v1.85.0-EVIDENCE-READY-CRITERION-CREATION leads acceptance tasks with deliverable and required evidence conditions before scheduling, prevents empty evidence requirements for acceptance, and keeps standard EOS task input rules unchanged.
  * CHANGELOG: v1.84.1-EXECUTION-ONLY-FORM-PLACEMENT mounts the guided acceptance editor only in full project execution, not the separate discussion-only renderer.
  * CHANGELOG: v1.84.0-ACCEPTANCE-TASK-FIRST-EDITOR displays the acceptance creation form before the worklist, prompts for deliverable/evidence and hides redundant parent/type controls; optional dependencies are collapsed. Governed EOS task commands unchanged.
@@ -1738,7 +1739,7 @@ export default function ProjectTasksPanel({
         <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Acceptance deliverable *' : workType === 'MILESTONE' ? 'Milestone title' : workType === 'SUBTASK' ? 'Subtask title' : 'Task title'}
           <input required maxLength={180} value={draft.title} onChange={event => setDraft(value => ({
             ...value, title: event.target.value,
-          }))} placeholder={acceptanceParentId ? 'e.g. Verify ranked Founder work against EOS source and record evidence' : 'Deliverable and action'} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
+          }))} placeholder={acceptanceParentId ? 'e.g. Verify the agreed outcome against authoritative sources' : 'Deliverable and action'} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
         </label>
         <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Evidence and completion conditions' : 'Description'}
           <textarea required={Boolean(acceptanceParentId)} rows={acceptanceParentId ? 4 : 3} maxLength={5000} value={draft.description}
@@ -2782,7 +2783,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.85.0-EVIDENCE-READY-CRITERION-CREATION
+// VERSION: v1.86.0-TENANT-NEUTRAL-ACCEPTANCE-PROMPT
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
