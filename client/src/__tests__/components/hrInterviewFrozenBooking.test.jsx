@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.9.0-NAMED-PANEL-SELECTOR-CERT
+ * VERSION: v1.9.1-DRAFT-LIST-READBACK-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.9.0-NAMED-PANEL-SELECTOR-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
- * CHANGELOG: v1.9.0-NAMED-PANEL-SELECTOR-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.9.0-NAMED-PANEL-SELECTOR-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.9.1-DRAFT-LIST-READBACK-CERT fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
+ * CHANGELOG: v1.9.1-DRAFT-LIST-READBACK-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.9.1-DRAFT-LIST-READBACK-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.9.1-DRAFT-LIST-READBACK-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -121,6 +122,20 @@ describe('HR19 frozen source-assessment booking',()=>{
     fireEvent.change(screen.getByLabelText(/Location or meeting reference/),{
       target:{value:'approved-location-ref'},
     });
+    // The EOS list is a separate authoritative read: after a verified create,
+    // it must include the new child for the next-action editor to mount.
+    // Keeping the original empty-list mock here concealed a stale projection.
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[{...sourceRecord,booking:{
+        interview_type:'STRUCTURED', channel:'VIDEO',
+        starts_at:'2027-01-10T09:00:00Z',ends_at:'2027-01-10T10:00:00Z',
+        location_reference:'approved-location-ref',
+        panel_principal_ids:['manager-A'],
+        competency_codes:plan.criteria.map(row=>row.code),
+        assessment_plan_id:plan.plan_id,
+        assessment_plan_fingerprint:plan.rubric_fingerprint,
+      }}],total:1,limit:20,offset:0,hasMore:false,
+    });
     fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
     await waitFor(()=>expect(service.createHiringInterviewSession).toHaveBeenCalledWith(
       'CND-A',expect.objectContaining({
@@ -134,7 +149,8 @@ describe('HR19 frozen source-assessment booking',()=>{
       }),tenant,expect.any(String),
     ));
     await screen.findByText(/Interview draft verified in EOS/);
-    expect(screen.getByLabelText('Action reason')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Action reason')).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Confirm interview schedule'})).toBeDisabled();
   });
 
   it('connects the interview type selection to the persisted EOS draft payload',async()=>{
@@ -250,7 +266,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.9.0-NAMED-PANEL-SELECTOR-CERT
+ * VERSION: v1.9.1-DRAFT-LIST-READBACK-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
