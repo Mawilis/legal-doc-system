@@ -1,19 +1,20 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING
+ * VERSION: v1.23.0-PANEL-RECOVERY-STATE-DESK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
- * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
- * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
- * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
- * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
- * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CHANGELOG: v1.23.0-PANEL-RECOVERY-STATE-DESK distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
+ * CHANGELOG: v1.23.0-PANEL-RECOVERY-STATE-DESK separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
+ * CHANGELOG: v1.23.0-PANEL-RECOVERY-STATE-DESK explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
+ * CHANGELOG: v1.23.0-PANEL-RECOVERY-STATE-DESK keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
+ * CHANGELOG: v1.23.0-PANEL-RECOVERY-STATE-DESK loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
+ * CHANGELOG: v1.23.0-PANEL-RECOVERY-STATE-DESK explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.23.0-PANEL-RECOVERY-STATE-DESK makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.23.0-PANEL-RECOVERY-STATE-DESK brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -136,7 +137,7 @@ const validReceipt = (record, tenantId, candidateId, interviewId) =>
  */
 export default function HrInterviewOperationsWorkspace({
   tenantId, principalId, scopeKey, candidate, onRecordScorecard, onOpenStandards,
-  reviewerName,
+  reviewerName, onOpenWorkforce,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [records, setRecords] = useState([]);
@@ -145,6 +146,7 @@ export default function HrInterviewOperationsWorkspace({
   const [panelOptionsStatus,setPanelOptionsStatus] = useState('IDLE');
   const [panelHasMore,setPanelHasMore] = useState(false);
   const [panelNextOffset,setPanelNextOffset] = useState(null);
+  const [panelReloadEpoch,setPanelReloadEpoch] = useState(0);
   const panelFence = useRef(0);
   const [status, setStatus] = useState('PENDING');
   const [message, setMessage] = useState('');
@@ -222,10 +224,14 @@ export default function HrInterviewOperationsWorkspace({
       })
       .catch(error=>{
         if (generation!==panelFence.current) return;
-        setPanelOptionsStatus(error?.response?.status===403?'DENIED':'UNAVAILABLE');
+        const code=error?.response?.status;
+        setPanelOptionsStatus(code===403?'DENIED'
+          :code===404?'BACKEND_UPDATE_REQUIRED'
+          :code===503?'SOURCE_UNAVAILABLE'
+          :code===422?'SOURCE_MISMATCH':'UNAVAILABLE');
       });
     return ()=>{panelFence.current+=1;};
-  },[allowed,candidateId,tenantId,principalId,scopeKey,form.interview_type]);
+  },[allowed,candidateId,tenantId,principalId,scopeKey,form.interview_type,panelReloadEpoch]);
 
   const loadAdditionalReviewers=async()=>{
     if(panelOptionsStatus!=='VERIFIED' || !panelHasMore || panelNextOffset===null)return;
@@ -545,11 +551,30 @@ export default function HrInterviewOperationsWorkspace({
               <strong>Choose interview panel members</strong>
               {panelOptionsStatus==='PENDING' && <p role="status">Verifying eligible reviewers…</p>}
               {panelOptionsStatus==='DENIED' && <p role="alert">
-                EOS denied reviewer directory access for this HR capacity.
+                This HR capacity cannot read eligible interviewers. Ask an authorized administrator
+                to verify your role; the existing permissions have not been changed.
+              </p>}
+              {panelOptionsStatus==='BACKEND_UPDATE_REQUIRED' && <p role="alert">
+                The running Python EOS server does not expose the current named-reviewer endpoint.
+                Restart EOS on the synced revision; no interview was created.
+              </p>}
+              {panelOptionsStatus==='SOURCE_UNAVAILABLE' && <p role="alert">
+                EOS cannot currently verify interviewer membership, HR authority or names.
+                Review the People directory and IAM service health; booking remains disabled.
+              </p>}
+              {panelOptionsStatus==='SOURCE_MISMATCH' && <p role="alert">
+                Interviewer source verification failed. Refresh the current candidate record.
               </p>}
               {panelOptionsStatus==='UNAVAILABLE' && <p role="alert">
-                Reviewer names or current IAM could not be verified. Booking is disabled.
+                Interviewer lookup failed. Check your connection and retry; booking remains disabled.
               </p>}
+              {['DENIED','BACKEND_UPDATE_REQUIRED','SOURCE_UNAVAILABLE','SOURCE_MISMATCH','UNAVAILABLE'].includes(panelOptionsStatus)
+                && <button type="button" style={button}
+                  onClick={()=>setPanelReloadEpoch(value=>value+1)}>
+                  Retry interviewer verification
+                </button>}
+              {typeof onOpenWorkforce==='function' && <button type="button" style={button}
+                onClick={onOpenWorkforce}>Open People workforce directory</button>}
               {['VERIFIED','PENDING_MORE'].includes(panelOptionsStatus) &&
                 <>
                   {panelOptions.filter(option=>option.principal_id!==principalId)
@@ -572,7 +597,10 @@ export default function HrInterviewOperationsWorkspace({
                       </label>;
                     })}
                   {panelOptions.filter(option=>option.principal_id!==principalId).length===0 &&
-                    <p role="status">No additional named, eligible interviewers on this verified page.</p>}
+                    <p role="status">No additional authorized, named reviewers on this verified page.
+                      The current HR Manager cannot book a panel alone. Admit and authorize a second
+                      contributor through the independent People and IAM workflows before retrying.
+                    </p>}
                   {panelHasMore && <button type="button" disabled={panelOptionsStatus!=='VERIFIED'}
                     onClick={loadAdditionalReviewers} style={button}>Load more eligible reviewers</button>}
                   <p role="status">{panelCount} selected · Minimum 2, maximum 12</p>
@@ -901,7 +929,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING
+ * VERSION: v1.23.0-PANEL-RECOVERY-STATE-DESK
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
