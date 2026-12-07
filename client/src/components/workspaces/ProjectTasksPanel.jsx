@@ -2564,11 +2564,15 @@ export default function ProjectTasksPanel({
                     ? <button type="button" disabled={busy || state !== 'READY'}
                         className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                         onClick={() => { const item = drawerTask; closeDrawer(); transition(item, 'IN_PROGRESS'); }}>Start authorized work</button>
-                    : <button type="button"
-                        className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
-                        onClick={() => { const id = drawerTask.task_id; closeDrawer(); setDiscussionTaskId(id); }}>
-                        {drawerTask.status === 'BLOCKED' ? 'Record blocker update' : 'Record work update'}
-                      </button>}
+                    : drawerTask.status === 'TODO'
+                      ? <p role="status" className="max-w-sm text-sm font-semibold text-rose-800">
+                          Start unavailable: current EOS task-start authority is not verified for this capacity. You can inspect evidence, but this view cannot grant execution permission.
+                        </p>
+                      : <button type="button"
+                          className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                          onClick={() => { const id = drawerTask.task_id; closeDrawer(); setDiscussionTaskId(id); }}>
+                          {drawerTask.status === 'BLOCKED' ? 'Record blocker update' : 'Record work update'}
+                        </button>}
                 </div>}
                 facts={[
                   { label: 'Accountable contributor', value: drawerTask.assignee_principal_id
