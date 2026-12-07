@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
- * VERSION: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION
+ * VERSION: v1.5.0-FUTURE-SLOT-ACTION-READINESS
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
- * CHANGELOG: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
- * CHANGELOG: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
+ * CHANGELOG: v1.5.0-FUTURE-SLOT-ACTION-READINESS locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
+ * CHANGELOG: v1.5.0-FUTURE-SLOT-ACTION-READINESS guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
+ * CHANGELOG: v1.5.0-FUTURE-SLOT-ACTION-READINESS asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
+ * CHANGELOG: v1.5.0-FUTURE-SLOT-ACTION-READINESS checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * CHANGELOG: v1.5.0-FUTURE-SLOT-ACTION-READINESS guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
  * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
@@ -91,7 +92,10 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('booking(true)');
     expect(operations).toContain('record.status===\'DRAFT\' && !record.booking?.location_reference');
     expect(operations).toContain('A verified meeting reference or physical location is required before confirming');
-    expect(operations).toContain('Save a panel draft now');
+    expect(operations).toContain('Save the panel draft now');
+    expect(operations).toContain('interviewTimeReady');
+    expect(operations).toContain('durationMinutes <= 480');
+    expect(operations).toContain('new Date(form.starts_at).getTime() > Date.now()');
   });
   it('opens the source-owned scheduling transition after a verified draft', () => {
     const readback = operations.indexOf("proven.status !== 'DRAFT'");
@@ -104,7 +108,7 @@ describe('HR interview scheduling is task-first and readable', () => {
   });
   it('does not fade the save text and retains explicit disabled semantics', () => {
     expect(operations).toContain('className="wilsyInterviewSave"');
-    expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !currentlyConfigured}');
+    expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !draftReady}');
     expect(operations).toContain('button:disabled {opacity:1 !important;');
     expect(operations).toContain('.wilsyInterviewSave:disabled');
     expect(operations).toContain('-webkit-text-fill-color:#334155 !important;');
