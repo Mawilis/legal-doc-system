@@ -1,22 +1,23 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION
+ * VERSION: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -251,6 +252,22 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(service.getHiringInterviewSession).not.toHaveBeenCalled();
   });
 
+  it('gives exact-EOS-verified draft a prominent accessible success status without claiming scheduling',async()=>{
+    mount();
+    await screen.findByRole('button',{name:'Close scheduler'});
+    fireEvent.change(screen.getByLabelText(/^Start ·/),{target:{value:'2027-01-10T09:00'}});
+    fireEvent.change(screen.getByLabelText(/^End ·/),{target:{value:'2027-01-10T10:00'}});
+    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    const success=await screen.findByRole('status',{name:'Interview draft saved successfully'});
+    expect(success).toHaveTextContent('Draft saved and verified in EOS');
+    expect(success).toHaveTextContent('Not yet scheduled');
+    expect(success).toHaveTextContent('No calendar invitation sent');
+    expect(success).toHaveTextContent('Confirm interview schedule');
+    expect(success).toHaveStyle({border:'2px solid #15803d',background:'#ecfdf3'});
+    expect(screen.getByText('DRAFT')).toBeInTheDocument();
+    expect(service.transitionHiringInterviewSession).not.toHaveBeenCalled();
+  });
+
   it('does not turn a verified exact-child save into an error because the list is stale',async()=>{
     mount();
     await screen.findByRole('button',{name:'Close scheduler'});
@@ -416,7 +433,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.15.0-REAL-EOS-ENVELOPE-422-REGRESSION
+ * VERSION: v1.16.0-EOS-DRAFT-STATUS-CONTRAST-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
