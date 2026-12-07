@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Authenticated Projects Workspace
- * VERSION: v2.52.0-READABLE-PROJECTS-HEADING
- * CHANGELOG: v2.52.0-READABLE-PROJECTS-HEADING enlarges the Projects page title to a real 24–30px high-contrast heading, stabilizes its weight/line height and selection contrast across workspace CSS overrides; no EOS or IAM changes.
+ * VERSION: v2.53.0-PROJECTS-WEBKIT-INK-RESTORATION
+ * CHANGELOG: v2.53.0-PROJECTS-WEBKIT-INK-RESTORATION restores explicit WebKit text fill and canonical wp-title selector for a visible Projects heading when NOT selected; preserves selection contrast and source behavior.
+ * HISTORICAL CHANGELOG: v2.52.0-READABLE-PROJECTS-HEADING enlarges the Projects page title to a real 24–30px high-contrast heading, stabilizes its weight/line height and selection contrast across workspace CSS overrides; no EOS or IAM changes.
  * HISTORICAL CHANGELOG: v2.51.0-PROJECTS-HEADING-CONTRAST fixes Projects heading contrast with explicit navy-on-white text and a readable pale selection highlight; no change to EOS records, permissions or page behavior.
  * HISTORICAL CHANGELOG: v2.50.0-HR-PROJECTS-RETURN-WITHOUT-SIGNOUT replaces the misleading Owner-capacity switch in denied HR Projects with a genuine return to the currently authorized People workspace; no logout, session change or fabricated access.
  * CHANGELOG: v2.49.0-EXPLICIT-AUTHORISED-OWNER-RECOVERY offers a governed Owner capacity switch on HR-specific EOS Projects 403; no project data, role, session or entitlement bypass.
@@ -1561,7 +1562,7 @@ export default function ProjectsWorkspace({ tenantId = null, principalId = null,
         </nav>
       )}
       {!(selectedId && mode !== 'CREATE') && <header className="wp-toolbar mb-2 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-2 py-2">
-        <h1 data-testid="projects-page-heading" className="min-w-[8rem] select-text text-2xl font-extrabold leading-tight tracking-tight text-slate-950 selection:!bg-blue-100 selection:!text-slate-950 sm:text-3xl" style={{ color: '#102a43', fontSize: 'clamp(1.5rem, 2vw, 1.875rem)', fontWeight: 800, lineHeight: 1.2 }}>Projects</h1>
+        <h1 data-testid="projects-page-heading" className="wp-title min-w-[8rem] select-text text-2xl font-extrabold leading-tight tracking-tight text-slate-950 selection:!bg-blue-100 selection:!text-slate-950 sm:text-3xl" style={{ color: '#102a43', WebkitTextFillColor: '#102a43', opacity: 1, fontSize: 'clamp(1.5rem, 2vw, 1.875rem)', fontWeight: 800, lineHeight: 1.2 }}>Projects</h1>
         <div className="flex flex-wrap items-center gap-2"><div aria-live="polite" className="wp-kpi rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">{countLabel}</div><button type="button" onClick={() => {
           const next = !ownerOnlyRef.current;
           ownerOnlyRef.current = next;
