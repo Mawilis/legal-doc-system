@@ -62,7 +62,7 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('hrService.createHiringInterviewSession(');
     expect(operations).toContain('hrService.getHiringInterviewSession(');
     expect(operations).toContain("proven.status !== 'DRAFT'");
-    expect(operations).toContain('Calendar invitations and candidate confirmation remain separate verified actions.');
+    expect(operations).toContain('Meeting-provider details, invitations and candidate confirmation are separate verified actions.');
   });
   it('connects interview type to an exact EOS booking payload and type-specific guidance', () => {
     expect(operations).toContain('interview_type: form.interview_type');
