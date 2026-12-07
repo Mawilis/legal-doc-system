@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.80.1-MILESTONE-PARTICIPANT-READ
+ * VERSION: v1.81.0-CRITERION-EVIDENCE-WORK
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -2657,6 +2657,8 @@ export default function ProjectTasksPanel({
                   due_date:sourceParent.due_date || ''});
                 closeDrawer(); setCreating(true);
               }}
+              onEvidence={item => { closeDrawer(); setAttachmentTaskId(item.task_id); }}
+              onActivity={item => { closeDrawer(); setDiscussionTaskId(item.task_id); }}
               canOpen={item => items.some(source => source.task_id === item.task_id
                 && source.revision === item.revision && source.fingerprint === item.fingerprint)}
               onOpen={item => {
@@ -2760,7 +2762,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.80.1-MILESTONE-PARTICIPANT-READ
+// VERSION: v1.81.0-CRITERION-EVIDENCE-WORK
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
