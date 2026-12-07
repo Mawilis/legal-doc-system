@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT
- * CHANGELOG: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT verifies initial focus on Open work, ArrowDown to Mark blocked and Assign, and Home restoring the first admitted menu action.
+ * VERSION: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT
+ * CHANGELOG: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT verifies accessible navy Projects heading, white surface and readable selected-text palette without EOS behavior changes.
+ * HISTORICAL CHANGELOG: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT verifies initial focus on Open work, ArrowDown to Mark blocked and Assign, and Home restoring the first admitted menu action.
  * HISTORICAL CHANGELOG: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT certifies visible Continue work instead of premature Complete, completion review through the authorized action menu and collapsed source facts on denied authority.
  * HISTORICAL CHANGELOG: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT proves both HR capacities return to People after denied Projects read without opening a fake Owner-switch action or leaking project records.
  * CHANGELOG: v2.82.0-HR-DENIED-OWNER-RECOVERY-CERT certifies the HR Projects 403 offers an explicit governed Owner switch without rendering projects or granting permissions.
@@ -619,6 +620,22 @@ describe('Project task attachment source and contributor authority boundary', ()
 });
 
 describe('ProjectsWorkspace source-backed lifecycle', () => {
+
+  it('keeps the Projects heading dark and readable even when its text is selected', () => {
+    mockProjectGet(async path => {
+      if (path === '/projects') return { data: list([]) };
+      if (path === '/projects/summary') return { data: summary([]) };
+      throw new Error('Unexpected project source: ' + path);
+    });
+    render(<ProjectsWorkspace tenantId={TENANT} principalId={PRINCIPAL}
+      sessionScope="heading-contrast-cert"/>);
+    const heading = screen.getByRole('heading', { level: 1, name: 'Projects' });
+    expect(heading).toBeVisible();
+    expect(heading).toHaveStyle({color: '#102a43'});
+    expect(heading).toHaveClass('selection:bg-[#dbeafe]');
+    expect(heading).toHaveClass('selection:text-[#102a43]');
+    expect(heading.closest('header')).toHaveClass('bg-white');
+  });
 
   it('renders one primary work action and a keyboard-dismissable contextual action sheet', () => {
     const onTransition = vi.fn();
@@ -3039,7 +3056,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
 
 /*
  * ARTIFACT: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT
+ * VERSION: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT
  * AUTHORITY BOUNDARY: Synthetic client transport only; EOS remains authoritative.
  * TENANT POSTURE: Tests validate synthetic exact tenant/principal scope; live isolation is not claimed.
  * FAIL-CLOSED POSTURE: Uncertainty and denial cannot create client-side business truth.
