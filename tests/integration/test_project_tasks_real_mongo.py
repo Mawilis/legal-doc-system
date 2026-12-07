@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Project Work Execution Real-Mongo Certificate
-VERSION: v1.6.1-MILESTONE-TYPE-NEGATIVE-CERT
+VERSION: v1.7.0-DISPOSABLE-REPLICA-PREFLIGHT
 AUTHORITY: Synthetic disposable replica-set source certification only.
 EPITOME: Test nested work, milestone/dependency index, idempotent task CRUD,
          verified predecessor/child completion gates and exact tenant absence.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Existing Projects disposable Mongo CI and
          ProjectTaskRegistry; no operator account or active tenant is touched.
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.6.1-MILESTONE-TYPE-NEGATIVE-CERT proves acceptance read on a non-milestone fails as a governed source conflict without mutation.
+CHANGELOG: v1.7.0-DISPOSABLE-REPLICA-PREFLIGHT refuses destructive real-Mongo tests unless a loopback-bound dedicated Projects certification replica name is verified before dropDatabase; reports missing credentials clearly and prevents repeat cleanup drops after setup failure.
+HISTORICAL CHANGELOG: v1.6.1-MILESTONE-TYPE-NEGATIVE-CERT proves acceptance read on a non-milestone fails as a governed source conflict without mutation.
 HISTORICAL CHANGELOG: v1.6.0-ACCEPTANCE-INDEX-AND-READBACK-CERT certifies index-backed exact milestone child page and full status counts with unchanged immutable parent completion boundaries.
 HISTORICAL CHANGELOG: v1.5.0-MILESTONE-ACCEPTANCE-SOURCE-PAGE-CERT adds exact-parent acceptance page counts, lifecycle readback and cross-tenant missing-source denials alongside transaction-backed milestone completion gates.
 HISTORICAL CHANGELOG: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT proves real replica-set milestone child creation, idempotent replay, failed parent completion without state/audit mutation, terminal child readback, successful parent completion and late-child denial.
@@ -35,6 +36,7 @@ from typing import Any
 
 import pytest
 from pymongo import MongoClient
+from pymongo.errors import OperationFailure, PyMongoError
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
@@ -45,16 +47,63 @@ from tools.eos.saas.projects.project_task_registry import (
 )
 
 
-def test_disposable_source_project_task_milestone_dependency_lifecycle() -> None:
-    """Complete source-backed work requires predecessors and all active children."""
+# Never operate on the developer's runtime rs0 or on Atlas/prod.  These
+# tests issue dropDatabase; the CI-owned isolated replica has a distinct name.
+_DISPOSABLE_REPLICA = "wilsyProjectAccountabilityCertRS"
+_DISPOSABLE_DB_PREFIX = "wilsy_projects_"
+
+
+def _disposable_project_client() -> MongoClient[Any]:
+    """Fail closed before a test can drop a database on an unrelated server."""
     uri = os.environ.get("TEST_PROJECTS_ACCOUNTABILITY_MONGO_URI")
     if not uri:
-        pytest.skip("Disposable MongoDB replica-set URI not configured")
+        pytest.skip("Dedicated disposable Projects MongoDB replica-set URI is not configured")
     client: MongoClient[Any] = MongoClient(uri, serverSelectionTimeoutMS=4000)
-    database = client.get_database("wilsy_projects_task_lifecycle_cert")
     try:
-        client.admin.command("ping")
-        client.drop_database(database.name)
+        address = client.address
+        if not address or address[0] not in {"127.0.0.1", "localhost", "::1"}:
+            pytest.fail("PROJECT_TEST_DATABASE_NOT_LOCAL: use the isolated local Projects replica only")
+        hello = client.admin.command("hello")
+        if hello.get("setName") != _DISPOSABLE_REPLICA:
+            pytest.fail(
+                "PROJECT_TEST_DATABASE_NOT_DISPOSABLE: expected isolated "
+                + _DISPOSABLE_REPLICA + "; do not run destructive tests against rs0 or Atlas"
+            )
+    except (PyMongoError, OSError) as error:
+        pytest.fail(
+            "PROJECT_TEST_DATABASE_PREFLIGHT_FAILED: cannot verify the dedicated "
+            "Projects replica or authenticated connection (" + type(error).__name__ + ")"
+        )
+    except BaseException:
+        client.close()
+        raise
+    return client
+
+
+def _drop_disposable_project_database(client: MongoClient[Any], name: str) -> None:
+    """Only fixed test namespaces on the preflighted replica may be dropped."""
+    if not name.startswith(_DISPOSABLE_DB_PREFIX) or not name.endswith("_cert"):
+        pytest.fail("PROJECT_TEST_DATABASE_NAME_NOT_DISPOSABLE")
+    try:
+        client.drop_database(name)
+    except OperationFailure as error:
+        if error.code == 13:
+            pytest.fail(
+                "PROJECT_TEST_DATABASE_AUTH_REQUIRED: MongoDB refused dropDatabase. "
+                "Use a dedicated authenticated disposable test user or the isolated "
+                "Projects CI replica; never disable authentication on the runtime database."
+            )
+        raise
+
+
+def test_disposable_source_project_task_milestone_dependency_lifecycle() -> None:
+    """Complete source-backed work requires predecessors and all active children."""
+    client = _disposable_project_client()
+    database = client.get_database("wilsy_projects_task_lifecycle_cert")
+    initialized = False
+    try:
+        _drop_disposable_project_database(client, database.name)
+        initialized = True
         source = database["wilsy_project_tasks"]
         events = database["wilsy_project_task_events"]
         ProjectTaskRegistry.ensure_indexes(source, events)
@@ -184,20 +233,21 @@ def test_disposable_source_project_task_milestone_dependency_lifecycle() -> None
         assert source.count_documents({"tenant_id": tenant}) == 3
         assert source.count_documents({"tenant_id": "foreign-tenant"}) == 0
     finally:
-        client.drop_database(database.name)
-        client.close()
+        try:
+            if initialized:
+                _drop_disposable_project_database(client, database.name)
+        finally:
+            client.close()
 
 
 def test_disposable_task_edit_and_reassignment_replay() -> None:
     """Audited task revisions retain original project graph and exact CAS."""
-    uri = os.environ.get("TEST_PROJECTS_ACCOUNTABILITY_MONGO_URI")
-    if not uri:
-        pytest.skip("Disposable MongoDB replica-set URI not configured")
-    client: MongoClient[Any] = MongoClient(uri, serverSelectionTimeoutMS=4000)
+    client = _disposable_project_client()
     database = client.get_database("wilsy_projects_task_revision_cert")
+    initialized = False
     try:
-        client.admin.command("ping")
-        client.drop_database(database.name)
+        _drop_disposable_project_database(client, database.name)
+        initialized = True
         tasks = database["wilsy_project_tasks"]
         events = database["wilsy_project_task_events"]
         ProjectTaskRegistry.ensure_indexes(tasks, events)
@@ -266,21 +316,22 @@ def test_disposable_task_edit_and_reassignment_replay() -> None:
                     task_id=task_id, session=session,
                 )
     finally:
-        client.drop_database(database.name)
-        client.close()
+        try:
+            if initialized:
+                _drop_disposable_project_database(client, database.name)
+        finally:
+            client.close()
 
 
 
 def test_disposable_completed_history_filters_before_pagination_and_binds_event_provenance() -> None:
     """Current DONE history is queried and verified independently in real Mongo."""
-    uri = os.environ.get("TEST_PROJECTS_ACCOUNTABILITY_MONGO_URI")
-    if not uri:
-        pytest.skip("Disposable MongoDB replica-set URI not configured")
-    client: MongoClient[Any] = MongoClient(uri, serverSelectionTimeoutMS=4000)
+    client = _disposable_project_client()
     database = client.get_database("wilsy_projects_completed_history_cert")
+    initialized = False
     try:
-        client.admin.command("ping")
-        client.drop_database(database.name)
+        _drop_disposable_project_database(client, database.name)
+        initialized = True
         tasks, events = database["wilsy_project_tasks"], database["wilsy_project_task_events"]
         ProjectTaskRegistry.ensure_indexes(tasks, events)
         assert "wilsy_project_task_completed_recent" in tasks.index_information()
@@ -348,20 +399,21 @@ def test_disposable_completed_history_filters_before_pagination_and_binds_event_
         assert foreign == () and not more
         assert events.count_documents({"tenant_id": tenant, "event_type": "PROJECT_TASK_TRANSITIONED"}) == 4
     finally:
-        client.drop_database(database.name)
-        client.close()
+        try:
+            if initialized:
+                _drop_disposable_project_database(client, database.name)
+        finally:
+            client.close()
 
 
 def test_disposable_milestone_acceptance_children_block_completion() -> None:
     """A source-owned milestone checklist is real child work, never a UI flag."""
-    uri = os.environ.get("TEST_PROJECTS_ACCOUNTABILITY_MONGO_URI")
-    if not uri:
-        pytest.skip("Disposable MongoDB replica-set URI not configured")
-    client: MongoClient[Any] = MongoClient(uri, serverSelectionTimeoutMS=4000)
+    client = _disposable_project_client()
     database = client.get_database("wilsy_projects_milestone_acceptance_cert")
+    initialized = False
     try:
-        client.admin.command("ping")
-        client.drop_database(database.name)
+        _drop_disposable_project_database(client, database.name)
+        initialized = True
         tasks = database["wilsy_project_tasks"]
         events = database["wilsy_project_task_events"]
         ProjectTaskRegistry.ensure_indexes(tasks, events)
@@ -440,12 +492,15 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
         assert tasks.count_documents({"tenant_id": "foreign-tenant"}) == 0
         assert events.count_documents({"tenant_id": tenant}) == 6
     finally:
-        client.drop_database(database.name)
-        client.close()
+        try:
+            if initialized:
+                _drop_disposable_project_database(client, database.name)
+        finally:
+            client.close()
 
 
 # ARTIFACT: test_project_tasks_real_mongo.py
-# VERSION: v1.6.1-MILESTONE-TYPE-NEGATIVE-CERT
+# VERSION: v1.7.0-DISPOSABLE-REPLICA-PREFLIGHT
 # AUTHORITY BOUNDARY: synthetic registry proof, not an IAM/employee grant
 # TENANT POSTURE: exact tenant/project with cross-scope absence
 # FAIL-CLOSED POSTURE: stale state, divergence, child/precedence blockers reject
