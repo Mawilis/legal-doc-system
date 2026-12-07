@@ -2151,7 +2151,7 @@ export default function CompanyOperatingDocumentViewer({ classification, onClose
                     onClick={() => changeQuery({ review: true, revision: null })}>Review private source</button>}
                   {latestPublishedStrategyDraft && <button type="button" disabled={busy}
                     className="min-h-10 rounded-lg border border-sky-400 bg-sky-900 px-3 py-2 text-sm font-semibold text-white"
-                    onClick={() => changeQuery({ review: true, revision: null })}>Open Strategy revision workspace</button>
+                    onClick={() => changeQuery({ review: true, revision: null })}>Open Strategy revision workspace</button>}
                   <span className="text-xs text-slate-300">Published Strategy · revision {document?.revision}
                     {' · '}Effective {displayDate(document?.effective_from)}
                     {' · '}{strategyCurrentLink ? 'Pillar 1 link verified' : 'Pillar 1 link awaits independent readback'}
