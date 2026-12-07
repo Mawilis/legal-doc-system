@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Tenant Module Workspace API Client Certification
- * VERSION: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT
+ * VERSION: v1.2.0-P0-CREATION-SOURCE-CERT
  * AUTHORITY: Existing authenticated EOS module client contract; synthetic Vitest evidence only.
  * EPITOME: Verifies exact tenant module source, assignment and independently audited completion receipts.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.test.js
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspaceService, Operations and Intelligence EOS source, My Work projection.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT rejects missing tenant on workspace reads before network and requires the positive fixture to supply its authenticated tenant.
+ * CHANGELOG: v1.2.0-P0-CREATION-SOURCE-CERT certifies source-backed task creation identity, tenant, secure idempotency and rejects foreign-tenant or invalid work receipts.
+ * HISTORICAL CHANGELOG: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT rejects missing tenant on workspace reads before network and requires the positive fixture to supply its authenticated tenant.
  * HISTORICAL CHANGELOG: v1.1.0-P0-EXACT-TENANT-COMMAND-NEGATIVE-CERT covers missing active tenant, foreign assignment/completion receipts, and empty completion actor evidence.
- * CHANGELOG: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT adds complete institutional metadata and sovereign seal to existing synthetic API contract, without changing or skipping assertions.
+ * CHANGELOG: v1.2.0-P0-CREATION-SOURCE-CERT adds complete institutional metadata and sovereign seal to existing synthetic API contract, without changing or skipping assertions.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic-only, no real principals, tokens or financial execution.
  * TENANT BOUNDARY: Client test checks exact tenant identity; EOS remains the admission authority.
@@ -134,8 +135,13 @@ describe('tenant module workspace API contract', () => {
   });
 
   it('sends stable command identity and fixed module routes', async () => {
-    post.mockResolvedValue({ data: { work_item_id: 'tmw-2' } });
-    await createTenantModuleWorkItem('INTELLIGENCE', { title: 'Review insight' }, 'stable-intel-key');
+    post.mockResolvedValue({ data: {
+      tenant_id: 'TENANT-OPS-1', work_item_id: 'tmw_' + 'a'.repeat(32),
+      status: 'OPEN', created_by_principal_id: 'worker-1',
+    } });
+    await createTenantModuleWorkItem(
+      'INTELLIGENCE', { title: 'Review insight' }, 'stable-intel-key', 'TENANT-OPS-1',
+    );
     expect(post).toHaveBeenCalledWith(
       '/tenant-modules/intelligence/workspace/work-items',
       { title: 'Review insight' },
@@ -173,6 +179,33 @@ describe('tenant module workspace API contract', () => {
       expect.any(Object),
     );
   });
+  it('rejects missing creation tenant and insecure idempotency before POST', async () => {
+    await expect(createTenantModuleWorkItem(
+      'OPERATIONS', { title: 'Review' }, 'stable-key', '',
+    )).rejects.toThrow('MODULE_CREATE_TENANT_REQUIRED');
+    await expect(createTenantModuleWorkItem(
+      'OPERATIONS', { title: 'Review' }, '', 'TENANT-OPS-1',
+    )).rejects.toThrow('MODULE_CREATE_IDEMPOTENCY_REQUIRED');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('rejects a foreign-tenant or missing-source-identity creation receipt', async () => {
+    post.mockResolvedValueOnce({ data: {
+      tenant_id: 'OTHER-TENANT', work_item_id: 'tmw_' + 'a'.repeat(32),
+      status: 'OPEN', created_by_principal_id: 'worker-1',
+    } });
+    await expect(createTenantModuleWorkItem(
+      'OPERATIONS', { title: 'Review' }, 'stable-key', 'TENANT-OPS-1',
+    )).rejects.toThrow('MODULE_CREATE_RECEIPT_INVALID');
+    post.mockResolvedValueOnce({ data: {
+      tenant_id: 'TENANT-OPS-1', work_item_id: 'tmw-unsafe',
+      status: 'OPEN', created_by_principal_id: 'worker-1',
+    } });
+    await expect(createTenantModuleWorkItem(
+      'OPERATIONS', { title: 'Review' }, 'stable-key', 'TENANT-OPS-1',
+    )).rejects.toThrow('MODULE_CREATE_RECEIPT_INVALID');
+  });
+
   it('limits recipient choices to source-admitted workers for exact tenant and module', async () => {
     get.mockResolvedValue({ data: {
       schema: 'WILSY-MODULE-ELIGIBLE-RECIPIENTS/V1',
@@ -287,7 +320,7 @@ describe('tenant module workspace API contract', () => {
 
 /*
  * ARTIFACT: client/src/services/tenantModuleWorkspaceService.test.js
- * VERSION: v1.1.1-P0-BOUND-WORKSPACE-READ-CERT
+ * VERSION: v1.2.0-P0-CREATION-SOURCE-CERT
  * AUTHORITY BOUNDARY: Only synthetic assertions; EOS retains all module mutations and IAM.
  * TENANT POSTURE: No cross-tenant fallback or source grants.
  * FAIL-CLOSED POSTURE: Incorrect source receipt/audit rejects completion.
