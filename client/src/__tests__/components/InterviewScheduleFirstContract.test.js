@@ -1,0 +1,52 @@
+/**
+ * WILSY OS HR21 schedule-first UX regression certificate.
+ * These source-contract assertions complement (do not replace) authenticated
+ * browser, EOS approval, calendar and Mongo readback integration tests.
+ */
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+const source = filename => readFileSync(new URL('../../components/hr/' + filename, import.meta.url), 'utf8');
+const operations = source('HrInterviewOperationsWorkspace.jsx');
+const standards = source('HrInterviewPlanWorkbench.jsx');
+const dashboard = source('HrDashboard.jsx');
+
+describe('HR interview scheduling is task-first and readable', () => {
+  it('does not offer assessment preparation when the role has an approved plan', () => {
+    expect(standards).toContain("submittedPlans.length===0&&approvedPlans.length===0");
+    expect(standards).toContain("Prepare assessment plan");
+  });
+  it('keeps standards administration secondary to actual candidate scheduling', () => {
+    expect(dashboard).toContain('data-testid="interview-standards-disclosure"');
+    expect(dashboard).toContain('<summary');
+    expect(dashboard).toContain('<HrInterviewPlanWorkbench');
+    expect(dashboard).not.toContain('<details open data-testid="interview-standards-disclosure"');
+  });
+  it('presents date/time and meeting work before frozen scoring context', () => {
+    const timing = operations.indexOf('aria-label="Interview format and timing"');
+    const meeting = operations.indexOf('aria-label="Location and panel"');
+    const assessment = operations.indexOf('aria-label="Assessment standard"');
+    expect(timing).toBeGreaterThan(-1);
+    expect(meeting).toBeGreaterThan(timing);
+    expect(assessment).toBeGreaterThan(meeting);
+    expect(operations).toContain('ref={startTimeRef}');
+    expect(operations).toContain('scrollIntoView?.(');
+    expect(operations).toContain('<details className="wilsyInterviewCompetencies">');
+  });
+  it('preserves source-owned draft command and exact EOS readback', () => {
+    expect(operations).toContain('hrService.createHiringInterviewSession(');
+    expect(operations).toContain('hrService.getHiringInterviewSession(');
+    expect(operations).toContain("proven.status !== 'DRAFT'");
+    expect(operations).toContain('Invitation delivery and candidate confirmation are separate verified actions.');
+  });
+  it('does not fade the save text and retains explicit disabled semantics', () => {
+    expect(operations).toContain('className="wilsyInterviewSave"');
+    expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !currentlyConfigured}');
+    expect(operations).toContain('button:disabled {opacity:1 !important;');
+    expect(operations).toContain('.wilsyInterviewSave:disabled');
+    expect(operations).toContain('-webkit-text-fill-color:#334155 !important;');
+    expect(operations).toContain('.wilsyInterviewSave:not(:disabled)');
+    expect(operations).toContain('-webkit-text-fill-color:#ffffff !important;');
+    expect(operations).toContain('position:sticky;bottom:58px;');
+  });
+});
