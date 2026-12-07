@@ -1,20 +1,21 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT
+ * VERSION: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -57,7 +58,15 @@ const plan={tenant_id:tenant,requisition_id:'REQ-A',status:'APPROVED',
 };
 const id='IVS-'+'A'.repeat(32);
 const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',
-  interview_id:id,revision:1,status:'DRAFT'};
+  interview_id:id,revision:1,status:'DRAFT',booking:{
+    interview_type:'STRUCTURED',channel:'VIDEO',
+    location_reference:'',starts_at:'2027-01-10T09:00:00+00:00',
+    ends_at:'2027-01-10T10:00:00+00:00',
+    panel_principal_ids:['manager-A'],
+    competency_codes:plan.criteria.map(row=>row.code),
+    assessment_plan_id:plan.plan_id,
+    assessment_plan_fingerprint:plan.rubric_fingerprint,
+  }};
 const mount=()=>render(<HrInterviewOperationsWorkspace tenantId={tenant}
   principalId="manager-A" scopeKey="TENANT-A:manager-A" candidate={candidate}/>);
 
@@ -378,7 +387,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.14.0-LOCAL-UTC-SAVE-ERROR-CERT
+ * VERSION: v1.14.1-AUTHORITATIVE-BOOKING-FIXTURE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
