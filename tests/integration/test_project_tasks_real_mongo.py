@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Existing Projects disposable Mongo CI and
          ProjectTaskRegistry; no operator account or active tenant is touched.
 CERTIFICATION / UPDATE DATE: 2026-12-07
+CHANGELOG: v1.8.0-MILESTONE-CRITERIA-REJECTION-CERT Real replica-set negative test rejects an empty milestone child criterion before task/audit persistence, preserving replay and existing source lifecycle checks.
 CHANGELOG: v1.7.0-DISPOSABLE-REPLICA-PREFLIGHT refuses destructive real-Mongo tests unless a loopback-bound dedicated Projects certification replica name is verified before dropDatabase; reports missing credentials clearly and prevents repeat cleanup drops after setup failure.
 HISTORICAL CHANGELOG: v1.6.1-MILESTONE-TYPE-NEGATIVE-CERT proves acceptance read on a non-milestone fails as a governed source conflict without mutation.
 HISTORICAL CHANGELOG: v1.6.0-ACCEPTANCE-INDEX-AND-READBACK-CERT certifies index-backed exact milestone child page and full status counts with unchanged immutable parent completion boundaries.
