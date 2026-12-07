@@ -1,13 +1,14 @@
 """TITLE: WILSY OS Project Work Execution Real-Mongo Certificate
-VERSION: v1.3.0-COMPLETED-HISTORY-MONGO-CERT
+VERSION: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT
 AUTHORITY: Synthetic disposable replica-set source certification only.
 EPITOME: Test nested work, milestone/dependency index, idempotent task CRUD,
          verified predecessor/child completion gates and exact tenant absence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_project_tasks_real_mongo.py
 COLLABORATION / OWNERSHIP: Existing Projects disposable Mongo CI and
          ProjectTaskRegistry; no operator account or active tenant is touched.
-CERTIFICATION / UPDATE DATE: 2026-11-18
-CHANGELOG: v1.3.0-COMPLETED-HISTORY-MONGO-CERT confirms server-side completed pagination, newest/oldest ordering, source-backed event actor, cross-tenant empty read and filtered title search against disposable majority Mongo transactions.
+CERTIFICATION / UPDATE DATE: 2026-12-07
+CHANGELOG: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT proves real replica-set milestone child creation, idempotent replay, failed parent completion without state/audit mutation, terminal child readback, successful parent completion and late-child denial.
+HISTORICAL CHANGELOG: v1.3.0-COMPLETED-HISTORY-MONGO-CERT confirms server-side completed pagination, newest/oldest ordering, source-backed event actor, cross-tenant empty read and filtered title search against disposable majority Mongo transactions.
 CHANGELOG: v1.2.0-PREDECESSOR-READBACK-GATE-CERT proves
          blocked completion leaves persisted task, revision and audit
          unchanged; fresh majority readback verifies the predecessor
@@ -346,8 +347,78 @@ def test_disposable_completed_history_filters_before_pagination_and_binds_event_
         client.drop_database(database.name)
         client.close()
 
+
+def test_disposable_milestone_acceptance_children_block_completion() -> None:
+    """A source-owned milestone checklist is real child work, never a UI flag."""
+    uri = os.environ.get("TEST_PROJECTS_ACCOUNTABILITY_MONGO_URI")
+    if not uri:
+        pytest.skip("Disposable MongoDB replica-set URI not configured")
+    client: MongoClient[Any] = MongoClient(uri, serverSelectionTimeoutMS=4000)
+    database = client.get_database("wilsy_projects_milestone_acceptance_cert")
+    try:
+        client.admin.command("ping")
+        client.drop_database(database.name)
+        tasks = database["wilsy_project_tasks"]
+        events = database["wilsy_project_task_events"]
+        ProjectTaskRegistry.ensure_indexes(tasks, events)
+        store = ProjectTaskRegistry(tasks, events)
+        tenant, project, actor = "milestone-tenant", "prj-" + "f" * 48, "actor-acceptance"
+        instant = datetime.now(timezone.utc).replace(microsecond=0)
+
+        def tx(work):
+            with client.start_session() as session:
+                return session.with_transaction(work,
+                    read_concern=ReadConcern("snapshot"),
+                    write_concern=WriteConcern("majority", j=True),
+                    read_preference=ReadPreference.PRIMARY)
+
+        def create(key: str, title: str, kind: str, parent_id: str | None = None):
+            item = ProjectTask(
+                tenant_id=tenant, project_id=project,
+                task_id=task_id_for_command(tenant, project, actor, key),
+                kind=kind, parent_task_id=parent_id, title=title,
+                description="Evidence must be reviewed independently",
+                status="TODO", assignee_principal_id=actor, due_date="2026-12-14",
+                depends_on=(), created_by_principal_id=actor,
+                updated_by_principal_id=actor, created_at=instant, updated_at=instant)
+            return tx(lambda session: store.create_or_replay(
+                task=item, idempotency_key=key, session=session))
+
+        def move(item, target: str, key: str, seconds: int):
+            return tx(lambda session: store.transition_or_replay(
+                tenant_id=tenant, project_id=project, task_id=item.task_id,
+                actor_principal_id=actor, status=target,
+                expected_revision=item.revision, idempotency_key=key,
+                occurred_at=instant + timedelta(seconds=seconds), session=session))
+
+        milestone = create("acceptance-parent", "Acceptance milestone", "MILESTONE")
+        criterion = create("criterion-one", "Prove role isolation", "TASK", milestone.task_id)
+        assert create("criterion-one", "Prove role isolation", "TASK", milestone.task_id) == criterion
+        working = move(milestone, "IN_PROGRESS", "start-milestone", 1)
+        count_before = events.count_documents({"tenant_id": tenant})
+        with pytest.raises(ProjectTaskConflict, match="CHILDREN_INCOMPLETE"):
+            move(working, "DONE", "attempt-early", 2)
+        assert events.count_documents({"tenant_id": tenant}) == count_before
+        assert tx(lambda session: store.get(
+            tenant_id=tenant, project_id=project, task_id=milestone.task_id,
+            session=session)).revision == working.revision
+        child_working = move(criterion, "IN_PROGRESS", "start-criterion", 3)
+        child_done = move(child_working, "DONE", "finish-criterion", 4)
+        assert child_done.status == "DONE"
+        completed = move(working, "DONE", "finish-milestone", 5)
+        assert completed.status == "DONE"
+        with pytest.raises(ProjectTaskConflict, match="PARENT_NOT_ELIGIBLE"):
+            create("late-criterion", "Late evidence", "TASK", milestone.task_id)
+        assert tasks.count_documents({"tenant_id": tenant, "parent_task_id": milestone.task_id}) == 1
+        assert tasks.count_documents({"tenant_id": "foreign-tenant"}) == 0
+        assert events.count_documents({"tenant_id": tenant}) == 6
+    finally:
+        client.drop_database(database.name)
+        client.close()
+
+
 # ARTIFACT: test_project_tasks_real_mongo.py
-# VERSION: v1.3.0-COMPLETED-HISTORY-MONGO-CERT
+# VERSION: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT
 # AUTHORITY BOUNDARY: synthetic registry proof, not an IAM/employee grant
 # TENANT POSTURE: exact tenant/project with cross-scope absence
 # FAIL-CLOSED POSTURE: stale state, divergence, child/precedence blockers reject
