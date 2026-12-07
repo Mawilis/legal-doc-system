@@ -1,12 +1,12 @@
 """TITLE: WILSY HR19 transactional interview session registry unit contracts.
-VERSION: v1.1.0-TYPE-ENUM-PANEL-MINIMUM-CERT
+VERSION: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise exact-tenant scheduling, lifecycle, CAS, replay, and bad input.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_session_registry.py
 COLLABORATION / OWNERSHIP: Canonical interview session registry, no HTTP/IAM doubles.
-CERTIFICATION / UPDATE DATE: 2026-12-07.
-CHANGELOG: v1.1.0-TYPE-ENUM-PANEL-MINIMUM-CERT tests invalid interview types and one-reviewer PANEL denial at the durable registry boundary.
-CHANGELOG: v1.1.0-TYPE-ENUM-PANEL-MINIMUM-CERT — Adds deterministic synthetic
+CERTIFICATION / UPDATE DATE: 2026-12-07.\nCHANGELOG: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT proves a real unscheduled draft persists without a fictitious meeting link; schedule refusal is side-effect-free until an independently entered reference is saved under CAS.
+CHANGELOG: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT tests invalid interview types and one-reviewer PANEL denial at the durable registry boundary.
+CHANGELOG: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT — Adds deterministic synthetic
     registry behavior tests without pretending to exercise live replica sets.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque IDs, no personal information.
@@ -153,6 +153,38 @@ def test_interview_type_is_real_source_contract_and_panel_requires_multiple_revi
     assert panel["booking"]["panel_principal_ids"] == ["reviewer-A", "reviewer-B"]
 
 
+def test_draft_can_be_saved_without_fake_meeting_but_cannot_be_scheduled_without_real_reference():
+    """A useful draft can persist without a provider link; schedule remains governed."""
+    registry, rows, events, tx = fixture()
+    created = create(registry, tx, booking=booking(location_reference=""))
+    assert created["status"] == "DRAFT"
+    assert created["booking"]["location_reference"] == ""
+    assert len(rows.rows) == len(events.rows) == 1
+    with pytest.raises(
+        InterviewSessionConflict, match="INTERVIEW_SCHEDULING_MEETING_REFERENCE_REQUIRED"
+    ):
+        registry.transition(
+            tenant_id="tenant-A", interview_id=created["interview_id"],
+            expected_revision=1, target_status="SCHEDULED",
+            actor_principal_id="reviewer-A", reason_code="no-meeting-yet",
+            idempotency_key="schedule-without-reference", session=tx,
+        )
+    assert rows.rows[0]["status"] == "DRAFT"
+    assert rows.rows[0]["revision"] == 1
+    assert len(events.rows) == 1
+    scheduled = registry.transition(
+        tenant_id="tenant-A", interview_id=created["interview_id"],
+        expected_revision=1, target_status="SCHEDULED",
+        actor_principal_id="reviewer-A", reason_code="approved-meeting-arranged",
+        idempotency_key="schedule-with-verified-reference", session=tx,
+        replacement_booking=booking(location_reference="approved-room-reference"),
+    )
+    assert scheduled["status"] == "SCHEDULED"
+    assert scheduled["booking"]["location_reference"] == "approved-room-reference"
+    assert scheduled["revision"] == 2
+    assert len(events.rows) == 2
+
+
 def test_create_replay_and_exact_tenant_isolation():
     """Same command replays exact receipt; cross-tenant read stays absent."""
     registry, rows, events, tx = fixture()
@@ -266,7 +298,7 @@ def test_invalid_booking_fails_closed(bad):
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_session_registry.py
-# VERSION: v1.1.0-TYPE-ENUM-PANEL-MINIMUM-CERT
+# VERSION: v1.2.0-REAL-DRAFT-SCHEDULE-GATE-CERT
 # AUTHORITY BOUNDARY: Synthetic registry behavior only; HTTP IAM separate.
 # TENANT POSTURE: Cross-tenant absence and exact idempotency.
 # FAIL-CLOSED POSTURE: No claimed live Mongo, calendar or browser test.
