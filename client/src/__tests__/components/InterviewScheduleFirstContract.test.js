@@ -68,7 +68,7 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('interview_type:kind');
     expect(operations).toContain('interviewTypeDescriptions[form.interview_type]');
     expect(operations).toContain("form.interview_type === 'PANEL'");
-    expect(operations).toContain('panel.length < 2');
+    expect(operations).toContain('panelCount>=2');
   });
   it('does not expose principal IDs to HR schedulers and fails closed without verified named panel membership', () => {
     expect(dashboard).toContain('reviewerName={resolveOperatorName(authUser)}');
