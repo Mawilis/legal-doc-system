@@ -2144,7 +2144,7 @@ export default function CompanyOperatingDocumentViewer({ classification, onClose
                     onClick={() => changeQuery({ review: true, revision: null })}>Review private source</button>}
                   {latestPublishedStrategyDraft && <button type="button" disabled={busy}
                     className="min-h-10 rounded-lg border border-sky-400 bg-sky-900 px-3 py-2 text-sm font-semibold text-white"
-                    onClick={startFounderStrategyRevision}>Prepare new Strategy revision</button>}
+                    onClick={() => changeQuery({ review: true, revision: null })}>Open Strategy revision workspace</button>
                   <span className="text-xs text-slate-300">Published Strategy · revision {document?.revision}
                     {' · '}Effective {displayDate(document?.effective_from)}
                     {' · '}{strategyCurrentLink ? 'Pillar 1 link verified' : 'Pillar 1 link awaits independent readback'}
@@ -2717,7 +2717,7 @@ export default function CompanyOperatingDocumentViewer({ classification, onClose
 }
 
 // ARTIFACT: CompanyOperatingDocumentViewer.jsx
-// VERSION: v2.33.5-CURRENT-STRATEGY-LINK-SESSION
+// VERSION: v2.34.0-POST-PUBLICATION-FOUNDER-REVISION
 // AUTHORITY BOUNDARY: Source-backed content and command presentation only.
 // TENANT POSTURE: Exact session/credential scope; transient state discarded on change.
 // FAIL-CLOSED POSTURE: No official content or success without source/readback proof.
