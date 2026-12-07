@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted Start, Record work and Resume evidence in compact task details; removes duplicate header-level administrative assignment, retaining assignment in readiness; EOS command authority, CAS and idempotency are unchanged.
+ * CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted execution and milestone child-task navigation, collapses metadata, removes duplicate header assignment, and preserves EOS CAS, idempotency, authority and page-scoped source truth.
  * HISTORICAL CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
  * CHANGELOG: v1.75.1-IMMUTABLE-COMPLETION-ORDER preserves server-derived chronological sorting across the displayed verified completed batch instead of accidentally re-sorting by due date.
  * CHANGELOG: v1.75.0-GOVERNED-COMPLETED-HISTORY-SEARCH loads a separate IAM-gated EOS completed query with source-side title and contributor filtering, immutable completion chronology, safe paging and exact reply envelope verification. Active/All keep their canonical existing source list and task mutation boundaries.
@@ -2617,6 +2617,26 @@ export default function ProjectTasksPanel({
                 projectId={projectId} headers={headers}
                 onOpenEvidence={() => { const item = drawerTask; closeDrawer(); setAttachmentTaskId(item.task_id); }}
                 onOpenApprovals={() => { const item = drawerTask; closeDrawer(); setApprovalTaskId(item.task_id); }}/>}
+            {drawerTask.kind === 'MILESTONE' && <section className="mt-4 rounded-lg border border-slate-200 bg-white p-3"
+              aria-label="Milestone source-linked work">
+              <h4 className="text-sm font-bold text-slate-950">Deliverable work on this verified page</h4>
+              <p className="mt-1 text-xs text-slate-700">Open a source-owned child task to continue execution. This page is not a complete acceptance certificate or an assertion that off-page work is absent.</p>
+              {items.filter(item => item.parent_task_id === drawerTask.task_id).length > 0
+                ? <ul className="mt-3 divide-y divide-slate-200">
+                    {items.filter(item => item.parent_task_id === drawerTask.task_id).map(item =>
+                      <li key={item.task_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <div className="min-w-0">
+                          <p className="break-words text-sm font-semibold text-slate-950">{item.title}</p>
+                          <p className="text-xs text-slate-700">{label(item.status)}</p>
+                        </div>
+                        <button type="button" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                          onClick={() => { setTaskIntelligenceOpen(false); setDrawerTaskId(item.task_id); }}>
+                          Open verified work
+                        </button>
+                      </li>)}
+                  </ul>
+                : <p className="mt-2 text-sm text-slate-700">No directly linked child tasks appear on this verified page. Inspect the complete source graph before concluding there are none.</p>}
+            </section>}
             <section className="pt-5" aria-label="Task description">
               <h4 className="text-sm font-bold text-slate-950">Description</h4>
               <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
