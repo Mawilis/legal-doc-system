@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.79.1-NO-DUPLICATE-TASK-ACTIONS
+ * VERSION: v1.80.0-EOS-MILESTONE-ACCEPTANCE-WORK
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -362,6 +362,7 @@
  *          dependency and assignment selectors and revisioned transitions.
  */
 import UnifiedTaskReadiness from './UnifiedTaskReadiness.jsx';
+import ProjectMilestoneAcceptanceWork from './ProjectMilestoneAcceptanceWork.jsx';
 import UnifiedTaskHeader from './UnifiedTaskHeader.jsx';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, CirclePause, ClipboardList, LoaderCircle, Plus, RefreshCw, Waypoints } from 'lucide-react';
@@ -1101,9 +1102,9 @@ export default function ProjectTasksPanel({
       || (participantHasMore && draft.assignee_principal_id)) return;
     const isSubtask = workType === 'SUBTASK';
     const activeParent = items.some(item => item.task_id === draft.parent_task_id
-      && item.kind === 'TASK' && !['DONE', 'CANCELLED'].includes(item.status));
+      && ['TASK', 'MILESTONE'].includes(item.kind) && !['DONE', 'CANCELLED'].includes(item.status));
     if (isSubtask && !activeParent) {
-      setError('Choose an active, EOS-verified parent task from the current page.');
+      setError('Choose an active, EOS-verified parent task or milestone from the current page.');
       return;
     }
     const body = {
@@ -1212,7 +1213,7 @@ export default function ProjectTasksPanel({
   const selfIsContributor = participants.some(person =>
     person.principal_id === principalId && person.role === 'CONTRIBUTOR'
     && person.status !== 'REVOKED' && person.state !== 'REVOKED');
-  const availableParents = items.filter(item => item.kind === 'TASK'
+  const availableParents = items.filter(item => ['TASK', 'MILESTONE'].includes(item.kind)
     && !['DONE', 'CANCELLED'].includes(item.status));
   const todoRows = items.filter(item => item.kind === 'TASK'
     && item.status !== 'CANCELLED');
@@ -1972,7 +1973,7 @@ export default function ProjectTasksPanel({
         <p className="text-xs text-slate-600">{workType === 'MILESTONE'
           ? 'Milestone — a delivery checkpoint with a target date and accountable owner.'
           : workType === 'SUBTASK'
-            ? 'Subtask — work linked to an active parent task; choose that parent below.'
+            ? 'Acceptance/subtask — work linked to an active parent task or milestone; choose the source parent below.'
             : 'Task — top-level accountable work, its due date and dependencies.'}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-slate-800">Work type
@@ -2621,10 +2622,6 @@ export default function ProjectTasksPanel({
                   onClick={() => { const item = drawerTask; closeDrawer(); setApprovalTaskId(item.task_id); }}>
                   Review approvals
                 </button>
-                <button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
-                  onClick={() => { const item = drawerTask; closeDrawer(); setDiscussionTaskId(item.task_id); }}>
-                  Record activity
-                </button>
                 {(actionCapabilities?.canEdit || actionCapabilities?.canAssign) && <button type="button"
                   className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                   onClick={() => { const item = drawerTask; closeDrawer(); openTaskEditor(item, !actionCapabilities?.canEdit); }}>
@@ -2643,27 +2640,29 @@ export default function ProjectTasksPanel({
                 projectId={projectId} headers={headers}
                 onOpenEvidence={() => { const item = drawerTask; closeDrawer(); setAttachmentTaskId(item.task_id); }}
                 onOpenApprovals={() => { const item = drawerTask; closeDrawer(); setApprovalTaskId(item.task_id); }}/>}
-            {drawerTask.kind === 'MILESTONE' && items.some(item => item.parent_task_id === drawerTask.task_id)
-              && <section className="mt-3 rounded-lg border border-slate-200 bg-white p-3"
-              aria-label="Milestone source-linked work">
-              <h4 className="text-sm font-bold text-slate-950">Linked delivery tasks · verified page</h4>
-              <p className="sr-only">This page is not a complete acceptance certificate; other EOS pages are not inferred.</p>
-              {items.filter(item => item.parent_task_id === drawerTask.task_id).length > 0
-                ? <ul className="mt-3 divide-y divide-slate-200">
-                    {items.filter(item => item.parent_task_id === drawerTask.task_id).map(item =>
-                      <li key={item.task_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                        <div className="min-w-0">
-                          <p className="break-words text-sm font-semibold text-slate-950">{item.title}</p>
-                          <p className="text-xs text-slate-700">{label(item.status)}</p>
-                        </div>
-                        <button type="button" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
-                          onClick={() => { setTaskIntelligenceOpen(false); setDrawerTaskId(item.task_id); }}>
-                          Open verified work
-                        </button>
-                      </li>)}
-                  </ul>
-                : null}
-            </section>}
+            {drawerTask.kind === 'MILESTONE' && <ProjectMilestoneAcceptanceWork
+              key={[scope, drawerTask.task_id, drawerTask.revision].join(':')}
+              milestone={drawerTask}
+              tenantId={tenantId} principalId={principalId}
+              projectId={projectId} headers={headers}
+              canCreate={actionCapabilities?.canEdit === true && state === 'READY' && !busy}
+              onCreate={() => {
+                if (busy || state !== 'READY' || actionCapabilities?.canEdit !== true
+                    || ['DONE','CANCELLED'].includes(drawerTask.status)) return;
+                const sourceParent = drawerTask;
+                setEditor(null); setDependencyOriginId(null);
+                setWorkType('SUBTASK');
+                setDraft({...EMPTY,kind:'TASK',parent_task_id:sourceParent.task_id,
+                  due_date:sourceParent.due_date || ''});
+                closeDrawer(); setCreating(true);
+              }}
+              canOpen={item => items.some(source => source.task_id === item.task_id
+                && source.revision === item.revision && source.fingerprint === item.fingerprint)}
+              onOpen={item => {
+                if (!items.some(source => source.task_id === item.task_id
+                    && source.revision === item.revision && source.fingerprint === item.fingerprint)) return;
+                setDrawerTaskId(item.task_id);
+              }}/>}
             <section className="mt-3" aria-label="Task description">
               {drawerTask.description?.length > 220
                 ? <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
@@ -2760,7 +2759,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.79.1-NO-DUPLICATE-TASK-ACTIONS
+// VERSION: v1.80.0-EOS-MILESTONE-ACCEPTANCE-WORK
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
