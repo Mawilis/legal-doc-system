@@ -1,11 +1,12 @@
 """TITLE: WILSY HR19 transactional interview session registry unit contracts.
-VERSION: v1.0.0-HR19-SESSION-REGRESSION
+VERSION: v1.1.0-TYPE-ENUM-PANEL-MINIMUM-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise exact-tenant scheduling, lifecycle, CAS, replay, and bad input.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_session_registry.py
 COLLABORATION / OWNERSHIP: Canonical interview session registry, no HTTP/IAM doubles.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR19-SESSION-REGRESSION — Adds deterministic synthetic
+CERTIFICATION / UPDATE DATE: 2026-12-07.
+CHANGELOG: v1.1.0-TYPE-ENUM-PANEL-MINIMUM-CERT tests invalid interview types and one-reviewer PANEL denial at the durable registry boundary.
+CHANGELOG: v1.1.0-TYPE-ENUM-PANEL-MINIMUM-CERT — Adds deterministic synthetic
     registry behavior tests without pretending to exercise live replica sets.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic opaque IDs, no personal information.
@@ -135,6 +136,23 @@ def create(registry, tx, **changes):
     return registry.create(**data)
 
 
+def test_interview_type_is_real_source_contract_and_panel_requires_multiple_reviewers():
+    """EOS refuses unknown interview types and one-member panel forgery."""
+    registry, rows, events, tx = fixture()
+    for invalid in ("AD_HOC", "OTHER", "ONE_TO_ONE"):
+        with pytest.raises(InterviewSessionError, match="INTERVIEW_TYPE_UNSUPPORTED"):
+            create(registry, tx, booking=booking(interview_type=invalid))
+    with pytest.raises(InterviewSessionError, match="INTERVIEW_PANEL_MINIMUM_REVIEWERS_REQUIRED"):
+        create(registry, tx, booking=booking(interview_type="PANEL"))
+    assert not rows.rows and not events.rows
+    panel = create(registry, tx, booking=booking(
+        interview_type="PANEL",
+        panel_principal_ids=["reviewer-A", "reviewer-B"],
+    ))
+    assert panel["booking"]["interview_type"] == "PANEL"
+    assert panel["booking"]["panel_principal_ids"] == ["reviewer-A", "reviewer-B"]
+
+
 def test_create_replay_and_exact_tenant_isolation():
     """Same command replays exact receipt; cross-tenant read stays absent."""
     registry, rows, events, tx = fixture()
@@ -248,7 +266,7 @@ def test_invalid_booking_fails_closed(bad):
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_session_registry.py
-# VERSION: v1.0.0-HR19-SESSION-REGRESSION
+# VERSION: v1.1.0-TYPE-ENUM-PANEL-MINIMUM-CERT
 # AUTHORITY BOUNDARY: Synthetic registry behavior only; HTTP IAM separate.
 # TENANT POSTURE: Cross-tenant absence and exact idempotency.
 # FAIL-CLOSED POSTURE: No claimed live Mongo, calendar or browser test.
