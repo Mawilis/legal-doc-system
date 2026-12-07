@@ -1,10 +1,11 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
- * VERSION: v1.2.0-TYPE-PANEL-ID-PROTECTION
+ * VERSION: v1.3.0-NAMED-PANEL-AUTHORITY-REGRESSION
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.2.0-TYPE-PANEL-ID-PROTECTION checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
+ * CHANGELOG: v1.3.0-NAMED-PANEL-AUTHORITY-REGRESSION asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
+ * CHANGELOG: v1.3.0-NAMED-PANEL-AUTHORITY-REGRESSION checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.2.0-TYPE-PANEL-ID-PROTECTION guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * CHANGELOG: v1.3.0-NAMED-PANEL-AUTHORITY-REGRESSION guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
  * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
@@ -64,7 +65,7 @@ describe('HR interview scheduling is task-first and readable', () => {
   it('connects interview type to an exact EOS booking payload and type-specific guidance', () => {
     expect(operations).toContain('interview_type: form.interview_type');
     expect(operations).toContain('value={form.interview_type}');
-    expect(operations).toContain('setForm(v=>({...v,interview_type:e.target.value}))');
+    expect(operations).toContain('interview_type:kind');
     expect(operations).toContain('interviewTypeDescriptions[form.interview_type]');
     expect(operations).toContain("form.interview_type === 'PANEL'");
     expect(operations).toContain('panel.length < 2');
@@ -74,6 +75,9 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('readableReviewer');
     expect(operations).not.toContain('Authorized interviewer principal IDs');
     expect(operations).toContain('!panelReady');
+    expect(operations).toContain('listHiringInterviewPanelOptions');
+    expect(operations).toContain('option.first_name} {option.last_name');
+    expect(operations).toContain('type="checkbox"');
     expect(operations).toContain('source-verified named interviewer directory');
     expect(operations).toContain('panel_principal_ids: panel');
   });
