@@ -655,7 +655,10 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     expect(screen.queryByRole('menu', { name: 'Actions for Validate deliverable' })).not.toBeInTheDocument();
     view.rerender(<ProjectWorkRowActions {...handlers}
       item={{ ...item, status: 'IN_PROGRESS' }}/>);
-    fireEvent.click(screen.getByRole('button', { name: 'Complete: Validate deliverable' }));
+    expect(screen.getByRole('button', { name: 'Continue work: Validate deliverable' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Complete: Validate deliverable' })).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Review completion evidence' }));
     expect(onComplete).toHaveBeenCalledWith({ ...item, status: 'IN_PROGRESS' });
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel work' }));
