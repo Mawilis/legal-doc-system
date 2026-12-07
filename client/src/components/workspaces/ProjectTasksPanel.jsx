@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.78.0-LIVE-PROJECT-WORK-FOCUS
+ * VERSION: v1.79.0-COMPACT-SOURCE-DETAILS
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.78.0-LIVE-PROJECT-WORK-FOCUS exposes a visible, source-backed Continue task and Record work update rail from recently opened verified EOS work, replacing a small resume chip without creating independent work state or completion authority.
+ * CHANGELOG: v1.79.0-COMPACT-SOURCE-DETAILS removes oversized static empty milestone child panel, keeps actual linked child work accessible and folds full source dependencies behind a keyboard-accessible disclosure; preserving EOS source ownership and off-page uncertainty.
+ * HISTORICAL CHANGELOG: v1.78.0-LIVE-PROJECT-WORK-FOCUS exposes a visible, source-backed Continue task and Record work update rail from recently opened verified EOS work, replacing a small resume chip without creating independent work state or completion authority.
  * HISTORICAL CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted execution and milestone child-task navigation, collapses metadata, removes duplicate header assignment, and preserves EOS CAS, idempotency, authority and page-scoped source truth.
  * HISTORICAL CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
  * CHANGELOG: v1.75.1-IMMUTABLE-COMPLETION-ORDER preserves server-derived chronological sorting across the displayed verified completed batch instead of accidentally re-sorting by due date.
@@ -2641,10 +2642,11 @@ export default function ProjectTasksPanel({
                 projectId={projectId} headers={headers}
                 onOpenEvidence={() => { const item = drawerTask; closeDrawer(); setAttachmentTaskId(item.task_id); }}
                 onOpenApprovals={() => { const item = drawerTask; closeDrawer(); setApprovalTaskId(item.task_id); }}/>}
-            {drawerTask.kind === 'MILESTONE' && <section className="mt-4 rounded-lg border border-slate-200 bg-white p-3"
+            {drawerTask.kind === 'MILESTONE' && items.some(item => item.parent_task_id === drawerTask.task_id)
+              && <section className="mt-3 rounded-lg border border-slate-200 bg-white p-3"
               aria-label="Milestone source-linked work">
-              <h4 className="text-sm font-bold text-slate-950">Deliverable work on this verified page</h4>
-              <p className="mt-1 text-xs text-slate-700">Open a source-owned child task to continue execution. This page is not a complete acceptance certificate or an assertion that off-page work is absent.</p>
+              <h4 className="text-sm font-bold text-slate-950">Linked delivery tasks · verified page</h4>
+              <p className="sr-only">This page is not a complete acceptance certificate; other EOS pages are not inferred.</p>
               {items.filter(item => item.parent_task_id === drawerTask.task_id).length > 0
                 ? <ul className="mt-3 divide-y divide-slate-200">
                     {items.filter(item => item.parent_task_id === drawerTask.task_id).map(item =>
@@ -2659,7 +2661,7 @@ export default function ProjectTasksPanel({
                         </button>
                       </li>)}
                   </ul>
-                : <p className="mt-2 text-sm text-slate-700">No directly linked child tasks appear on this verified page. Inspect the complete source graph before concluding there are none.</p>}
+                : null}
             </section>}
             <section className="pt-5" aria-label="Task description">
               <h4 className="text-sm font-bold text-slate-950">Description</h4>
@@ -2676,9 +2678,13 @@ export default function ProjectTasksPanel({
                 tenantId={tenantId} principalId={principalId}
                 tenantHeaders={tenantHeaders} canClassify={Boolean(actionCapabilities?.canEdit)}/>
             </details>
-            <section className="mt-5 border-t border-slate-200 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-sm font-bold text-slate-950">Dependencies</h4>
+            <details className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2" aria-label="Source work dependencies">
+              <summary className="cursor-pointer text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+                Dependencies · source-linked work
+                {drawerTask.depends_on.length > 0 ? ' · ' + drawerTask.depends_on.length + ' predecessor(s)' : ''}
+              </summary>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-700">EOS owns these relationships; other verified batches are not inferred.</p>
                 {actionCapabilities?.canEdit && drawerTask.status !== 'CANCELLED' &&
                   <button type="button" disabled={busy || state !== 'READY'}
                     className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
@@ -2725,7 +2731,7 @@ export default function ProjectTasksPanel({
                       {item.title} · {label(item.status)}
                     </li>)}
                 </ul>}
-            </section>
+            </details>
             </>}
           </div>
         </aside>
@@ -2749,7 +2755,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.78.0-LIVE-PROJECT-WORK-FOCUS
+// VERSION: v1.79.0-COMPACT-SOURCE-DETAILS
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
