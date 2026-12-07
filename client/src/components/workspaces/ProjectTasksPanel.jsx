@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.83.0-GUIDED-MILESTONE-ACCEPTANCE-EDITOR
+ * VERSION: v1.84.0-ACCEPTANCE-TASK-FIRST-EDITOR
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.84.0-ACCEPTANCE-TASK-FIRST-EDITOR displays the acceptance creation form before the worklist, prompts for deliverable/evidence and hides redundant parent/type controls; optional dependencies are collapsed. Governed EOS task commands unchanged.
  * CHANGELOG: v1.83.0-GUIDED-MILESTONE-ACCEPTANCE-EDITOR provides source-bound milestone criteria a task-first editor with locked parent, proof guidance and optional advanced dependencies; preserves canonical EOS creation, IAM, CAS, idempotency and independent evidence approval.
  * CHANGELOG: v1.79.1-NO-DUPLICATE-TASK-ACTIONS removes duplicate header activity/evidence buttons for active work, retaining existing EOS controls in readiness; completed/cancelled tasks preserve read-only source navigation.
  * HISTORICAL CHANGELOG: v1.79.0-COMPACT-SOURCE-DETAILS removes oversized static empty milestone child panel, keeps actual linked child work accessible and folds full source dependencies behind a keyboard-accessible disclosure; preserving EOS source ownership and off-page uncertainty.
@@ -1646,7 +1647,145 @@ export default function ProjectTasksPanel({
               disabled={state === 'LOADING'}>Refresh discussions</button>
           </div>
         </div>
-        {(state === 'LOADING' || state === 'REFRESHING') &&
+          {creating && <form ref={createFormRef} onSubmit={create} className="mt-3 space-y-3 rounded-lg border border-blue-200 bg-blue-50/50 p-4" aria-label={acceptanceParentId ? 'Create milestone acceptance task' : 'Create EOS work item'}>
+        <h4 className="text-base font-bold text-slate-950">{acceptanceParentId ? 'Create an acceptance task' : 'Create EOS work item'}</h4>
+        {acceptanceParentId && <p className="text-sm text-slate-800">Define one deliverable and the evidence needed to prove it. The parent milestone is already selected. Once EOS saves it, open the new task to record progress and attach governed evidence.</p>}
+        {dependencyOriginId && <p role="status" className="rounded-md border border-blue-200 bg-white p-3 text-sm text-slate-900">
+          New dependent task: <strong>{items.find(item => item.task_id === dependencyOriginId)?.title || 'Verified predecessor'}</strong> must reach Done before the new task can be completed. This creates a new EOS task; it does not modify existing predecessors.
+        </p>}
+        {workType === 'SUBTASK' && draft.parent_task_id && <p role="status" className="text-xs font-semibold text-blue-900">
+          Adding an EOS subtask under {availableParents.find(item => item.task_id === draft.parent_task_id)?.title || 'selected source task'}.
+        </p>}
+        {!acceptanceParentId && <p className="text-xs text-slate-600">{workType === 'MILESTONE'
+          ? 'Milestone — a delivery checkpoint with a target date and accountable owner.'
+          : workType === 'SUBTASK'
+            ? 'Acceptance/subtask — work linked to an active parent task or milestone; choose the source parent below.'
+            : 'Task — top-level accountable work, its due date and dependencies.'}</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {!acceptanceParentId && <label className="block text-sm font-semibold text-slate-800">Work type
+            <select className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"
+              value={workType} onChange={event => {
+                setWorkType(event.target.value);
+                setDraft(value => ({ ...value,
+                  kind: event.target.value === 'MILESTONE' ? 'MILESTONE' : 'TASK',
+                  parent_task_id: '',
+                }));
+              }}>
+              <option value="TASK">Task</option>
+              <option value="SUBTASK">Subtask — requires parent</option>
+              <option value="MILESTONE">Milestone</option>
+            </select>
+          </label>}
+          <ProjectWorkDateField label={workType === 'MILESTONE' ? 'Milestone target date' : 'Task due date'} value={draft.due_date}
+            onChange={date => setDraft(previous => ({ ...previous, due_date: date }))}/>
+        </div>
+        <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Acceptance deliverable *' : workType === 'MILESTONE' ? 'Milestone title' : workType === 'SUBTASK' ? 'Subtask title' : 'Task title'}
+          <input required maxLength={180} value={draft.title} onChange={event => setDraft(value => ({
+            ...value, title: event.target.value,
+          }))} placeholder={acceptanceParentId ? 'e.g. Verify ranked Founder work against EOS source and record evidence' : 'Deliverable and action'} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
+        </label>
+        <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Evidence and completion conditions' : 'Description'}
+          <textarea rows={acceptanceParentId ? 4 : 3} maxLength={5000} value={draft.description}
+            onChange={event => setDraft(value => ({ ...value, description: event.target.value }))}
+            placeholder={acceptanceParentId ? 'Specify expected outcome, test steps and independently verifiable proof. A task status alone cannot certify acceptance.' : undefined}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-semibold text-slate-800">Assign to
+            <select aria-label="Task assignee" disabled={projectContributorStatus !== 'VERIFIED'} value={draft.assignee_principal_id}
+              onChange={event => {
+                const selected = event.target.value;
+                if (selected.startsWith('member:')) {
+                  const candidateId = selected.slice(7);
+                  if (!tenantMemberCandidates.some(member => member.principal_id === candidateId)) return;
+                  setPendingMemberChoice(candidateId);
+                  setShowContributorManagement(true);
+                  return;
+                }
+                setDraft(value => ({ ...value, assignee_principal_id: selected }));
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900">
+              <option value="">Unassigned</option>
+              {participants.map(person => <option key={person.principal_id} value={person.principal_id}>
+                {contributorName(person.principal_id)}
+              </option>)}
+              {tenantMemberCandidates.some(member => !participants.some(
+                person => person.principal_id === member.principal_id,
+              )) && <optgroup label="Eligible tenant members — authorize contributor first">
+                {tenantMemberCandidates.filter(member => !participants.some(
+                  person => person.principal_id === member.principal_id,
+                )).map(member => <option key={member.principal_id} value={'member:' + member.principal_id}>
+                  {optionName(member) || 'Verified member — name unavailable'} · Authorize contributor
+                </option>)}
+              </optgroup>}
+            </select>
+            {memberDirectoryStatus === 'UNAVAILABLE' && <span role="status" className="mt-2 block text-xs font-normal text-amber-900">
+              The tenant member directory is not currently verified. Existing active project contributors remain selectable; refresh when EOS restores the directory.
+            </span>}
+            {participants.length === 0 && !participantHasMore && <span role="status" className="mt-2 block text-xs font-normal text-slate-700">
+              No verified current project contributors are eligible for task assignment yet. Create this task unassigned, or select an eligible tenant member using the nearby contributor-management action.
+            </span>}
+            {participantHasMore && <span role="status" className="mt-2 block text-xs font-normal text-slate-700">
+              More than 100 participants exist. Assignment remains restricted to the verified current participant page.
+            </span>}
+            <button type="button" disabled={projectContributorStatus !== 'VERIFIED'} className="wp-button mt-2 !min-h-9 !text-xs"
+              aria-expanded={showContributorManagement}
+              onClick={() => { setPendingMemberChoice(''); setShowContributorManagement(value => !value); }}>
+              {showContributorManagement ? 'Close contributor management' : 'Manage eligible contributors'}
+            </button>
+          </label>
+          {!acceptanceParentId && <label className="block text-sm font-semibold text-slate-800">Parent task {workType === 'SUBTASK' ? '(required)' : '(not applicable)'}
+            <select aria-label="Parent task" required={workType === 'SUBTASK'} disabled={workType !== 'SUBTASK'}
+              value={workType === 'SUBTASK' ? draft.parent_task_id : ''}
+              onChange={event => setDraft(value => ({ ...value, parent_task_id: event.target.value }))}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900">
+              <option value="">Top-level work</option>
+              {availableParents.map(item =>
+                <option key={item.task_id} value={item.task_id}>{item.title}</option>)}
+            </select>
+          </label>}
+        </div>
+        {acceptanceParentId && <p className="text-sm text-slate-800"><strong>Parent milestone:</strong> {availableParents.find(item => item.task_id === acceptanceParentId)?.title || 'Selected source milestone'} (locked)</p>}
+        <details className="rounded-lg border border-slate-200 p-3" open={!acceptanceParentId}>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-900">Advanced dependencies · optional</summary>
+          <fieldset className="mt-2 rounded-lg border border-slate-200 p-2">
+          <legend className="px-1 text-sm font-semibold text-slate-800">Depends on (verified current page)</legend>
+          <p className="mb-2 text-xs text-slate-600">Choose predecessor tasks that must reach Done before this item can be completed.</p>
+          {items.length === 0 && <p className="text-xs text-slate-600">No available predecessors on this page.</p>}
+          <div className="grid max-h-36 gap-2 overflow-auto sm:grid-cols-2">
+            {items.filter(item => item.status !== 'CANCELLED').map(item =>
+              <label key={item.task_id} className="flex items-center gap-2 text-xs text-slate-800">
+                <input type="checkbox" checked={draft.depends_on.includes(item.task_id)}
+                  disabled={!draft.depends_on.includes(item.task_id) && draft.depends_on.length >= 25}
+                  onChange={event => setDraft(value => ({
+                    ...value, depends_on: event.target.checked
+                      ? [...value.depends_on, item.task_id]
+                      : value.depends_on.filter(id => id !== item.task_id),
+                  }))}/>
+                <span className="break-words">{item.title}</span>
+              </label>)}
+          </div>
+          </fieldset>
+        </details>
+        {workType === 'SUBTASK' && availableParents.length === 0 && <p role="status" className="text-xs text-amber-800">No eligible parent task is verified on this page. Create a top-level task or navigate to a page with an eligible parent.</p>}
+        {selfIsContributor ? <label className="flex items-start gap-2 text-xs text-slate-800">
+          <input type="checkbox" className="mt-0.5 size-4"
+            checked={openEvidenceAfterCreate}
+            onChange={event => setOpenEvidenceAfterCreate(event.target.checked)}/>
+          Open the task evidence uploader after EOS verifies the new task.
+        </label> : <p className="text-xs text-slate-700">
+          Only a currently authorized project contributor may upload task evidence.
+        </p>}
+        <p className="text-xs text-slate-700">PDF or image evidence is uploaded only after task creation.
+          EOS quarantines files pending independent scan clearance.</p>
+        {participantHasMore && <p className="text-xs text-amber-800">Only the first verified participant page is selectable. Further assignments require a complete directory read.</p>}
+        <button type="submit" disabled={busy || !actionCapabilities?.canEdit || !draft.title.trim()
+          || (workType === 'SUBTASK' && !availableParents.some(item => item.task_id === draft.parent_task_id))}
+          className="wp-button wp-button-primary">
+          <Plus size={14}/> {acceptanceParentId ? 'Create acceptance task in EOS' : 'Save work to EOS'}
+        </button>
+      </form>}
+    {(state === 'LOADING' || state === 'REFRESHING') &&
           <p role="status" className="mt-3 text-sm text-slate-600">Verifying project discussion sources…</p>}
         {(state === 'UNAVAILABLE' || state === 'DENIED') &&
           <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
@@ -1970,138 +2109,6 @@ export default function ProjectTasksPanel({
         <span role="status" className="w-full text-xs text-slate-600">{workRows.length} matching / {items.length} verified in EOS batch {Math.floor(offset / 50) + 1}. Search and sorting apply only to this batch.</span>
         </div>
       </details>
-      {creating && <form ref={createFormRef} onSubmit={create} className="mt-4 space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
-        <h4 className="text-sm font-bold text-slate-900">Create EOS work item</h4>
-        {dependencyOriginId && <p role="status" className="rounded-md border border-blue-200 bg-white p-3 text-sm text-slate-900">
-          New dependent task: <strong>{items.find(item => item.task_id === dependencyOriginId)?.title || 'Verified predecessor'}</strong> must reach Done before the new task can be completed. This creates a new EOS task; it does not modify existing predecessors.
-        </p>}
-        {workType === 'SUBTASK' && draft.parent_task_id && <p role="status" className="text-xs font-semibold text-blue-900">
-          Adding an EOS subtask under {availableParents.find(item => item.task_id === draft.parent_task_id)?.title || 'selected source task'}.
-        </p>}
-        <p className="text-xs text-slate-600">{workType === 'MILESTONE'
-          ? 'Milestone — a delivery checkpoint with a target date and accountable owner.'
-          : workType === 'SUBTASK'
-            ? 'Acceptance/subtask — work linked to an active parent task or milestone; choose the source parent below.'
-            : 'Task — top-level accountable work, its due date and dependencies.'}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-semibold text-slate-800">Work type
-            <select className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"
-              value={workType} onChange={event => {
-                setWorkType(event.target.value);
-                setDraft(value => ({ ...value,
-                  kind: event.target.value === 'MILESTONE' ? 'MILESTONE' : 'TASK',
-                  parent_task_id: '',
-                }));
-              }}>
-              <option value="TASK">Task</option>
-              <option value="SUBTASK">Subtask — requires parent</option>
-              <option value="MILESTONE">Milestone</option>
-            </select>
-          </label>
-          <ProjectWorkDateField label={workType === 'MILESTONE' ? 'Milestone target date' : 'Task due date'} value={draft.due_date}
-            onChange={date => setDraft(previous => ({ ...previous, due_date: date }))}/>
-        </div>
-        <label className="block text-sm font-semibold text-slate-800">{workType === 'MILESTONE' ? 'Milestone title' : workType === 'SUBTASK' ? 'Subtask title' : 'Task title'}
-          <input required maxLength={180} value={draft.title} onChange={event => setDraft(value => ({
-            ...value, title: event.target.value,
-          }))} placeholder="Deliverable and action" className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
-        </label>
-        <label className="block text-sm font-semibold text-slate-800">Description
-          <textarea rows={3} maxLength={5000} value={draft.description}
-            onChange={event => setDraft(value => ({ ...value, description: event.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-semibold text-slate-800">Assign to
-            <select aria-label="Task assignee" disabled={projectContributorStatus !== 'VERIFIED'} value={draft.assignee_principal_id}
-              onChange={event => {
-                const selected = event.target.value;
-                if (selected.startsWith('member:')) {
-                  const candidateId = selected.slice(7);
-                  if (!tenantMemberCandidates.some(member => member.principal_id === candidateId)) return;
-                  setPendingMemberChoice(candidateId);
-                  setShowContributorManagement(true);
-                  return;
-                }
-                setDraft(value => ({ ...value, assignee_principal_id: selected }));
-              }}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900">
-              <option value="">Unassigned</option>
-              {participants.map(person => <option key={person.principal_id} value={person.principal_id}>
-                {contributorName(person.principal_id)}
-              </option>)}
-              {tenantMemberCandidates.some(member => !participants.some(
-                person => person.principal_id === member.principal_id,
-              )) && <optgroup label="Eligible tenant members — authorize contributor first">
-                {tenantMemberCandidates.filter(member => !participants.some(
-                  person => person.principal_id === member.principal_id,
-                )).map(member => <option key={member.principal_id} value={'member:' + member.principal_id}>
-                  {optionName(member) || 'Verified member — name unavailable'} · Authorize contributor
-                </option>)}
-              </optgroup>}
-            </select>
-            {memberDirectoryStatus === 'UNAVAILABLE' && <span role="status" className="mt-2 block text-xs font-normal text-amber-900">
-              The tenant member directory is not currently verified. Existing active project contributors remain selectable; refresh when EOS restores the directory.
-            </span>}
-            {participants.length === 0 && !participantHasMore && <span role="status" className="mt-2 block text-xs font-normal text-slate-700">
-              No verified current project contributors are eligible for task assignment yet. Create this task unassigned, or select an eligible tenant member using the nearby contributor-management action.
-            </span>}
-            {participantHasMore && <span role="status" className="mt-2 block text-xs font-normal text-slate-700">
-              More than 100 participants exist. Assignment remains restricted to the verified current participant page.
-            </span>}
-            <button type="button" disabled={projectContributorStatus !== 'VERIFIED'} className="wp-button mt-2 !min-h-9 !text-xs"
-              aria-expanded={showContributorManagement}
-              onClick={() => { setPendingMemberChoice(''); setShowContributorManagement(value => !value); }}>
-              {showContributorManagement ? 'Close contributor management' : 'Manage eligible contributors'}
-            </button>
-          </label>
-          <label className="block text-sm font-semibold text-slate-800">Parent task {workType === 'SUBTASK' ? '(required)' : '(not applicable)'}
-            <select aria-label="Parent task" required={workType === 'SUBTASK'} disabled={workType !== 'SUBTASK'}
-              value={workType === 'SUBTASK' ? draft.parent_task_id : ''}
-              onChange={event => setDraft(value => ({ ...value, parent_task_id: event.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900">
-              <option value="">Top-level work</option>
-              {availableParents.map(item =>
-                <option key={item.task_id} value={item.task_id}>{item.title}</option>)}
-            </select>
-          </label>
-        </div>
-        <fieldset className="rounded-lg border border-slate-200 p-3">
-          <legend className="px-1 text-sm font-semibold text-slate-800">Depends on (verified current page)</legend>
-          <p className="mb-2 text-xs text-slate-600">Choose predecessor tasks that must reach Done before this item can be completed.</p>
-          {items.length === 0 && <p className="text-xs text-slate-600">No available predecessors on this page.</p>}
-          <div className="grid max-h-36 gap-2 overflow-auto sm:grid-cols-2">
-            {items.filter(item => item.status !== 'CANCELLED').map(item =>
-              <label key={item.task_id} className="flex items-center gap-2 text-xs text-slate-800">
-                <input type="checkbox" checked={draft.depends_on.includes(item.task_id)}
-                  disabled={!draft.depends_on.includes(item.task_id) && draft.depends_on.length >= 25}
-                  onChange={event => setDraft(value => ({
-                    ...value, depends_on: event.target.checked
-                      ? [...value.depends_on, item.task_id]
-                      : value.depends_on.filter(id => id !== item.task_id),
-                  }))}/>
-                <span className="break-words">{item.title}</span>
-              </label>)}
-          </div>
-        </fieldset>
-        {workType === 'SUBTASK' && availableParents.length === 0 && <p role="status" className="text-xs text-amber-800">No eligible parent task is verified on this page. Create a top-level task or navigate to a page with an eligible parent.</p>}
-        {selfIsContributor ? <label className="flex items-start gap-2 text-xs text-slate-800">
-          <input type="checkbox" className="mt-0.5 size-4"
-            checked={openEvidenceAfterCreate}
-            onChange={event => setOpenEvidenceAfterCreate(event.target.checked)}/>
-          Open the task evidence uploader after EOS verifies the new task.
-        </label> : <p className="text-xs text-slate-700">
-          Only a currently authorized project contributor may upload task evidence.
-        </p>}
-        <p className="text-xs text-slate-700">PDF or image evidence is uploaded only after task creation.
-          EOS quarantines files pending independent scan clearance.</p>
-        {participantHasMore && <p className="text-xs text-amber-800">Only the first verified participant page is selectable. Further assignments require a complete directory read.</p>}
-        <button type="submit" disabled={busy || !actionCapabilities?.canEdit || !draft.title.trim()
-          || (workType === 'SUBTASK' && !availableParents.some(item => item.task_id === draft.parent_task_id))}
-          className="wp-button wp-button-primary">
-          <Plus size={14}/> Save work to EOS
-        </button>
-      </form>}
       {showContributorManagement && <div
         className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/55 p-3 sm:p-6"
         onMouseDown={event => {
