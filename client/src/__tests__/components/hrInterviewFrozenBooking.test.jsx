@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.8.0-TYPE-AWARE-PANEL-GATE-CERT
+ * VERSION: v1.9.0-NAMED-PANEL-SELECTOR-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.8.0-TYPE-AWARE-PANEL-GATE-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.8.0-TYPE-AWARE-PANEL-GATE-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.9.0-NAMED-PANEL-SELECTOR-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.9.0-NAMED-PANEL-SELECTOR-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.9.0-NAMED-PANEL-SELECTOR-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -33,6 +34,7 @@ vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewSessions:vi.fn(),
   getHiringInterviewCalendarEvents:vi.fn(),
   getHiringInterviewPlans:vi.fn(),
+  listHiringInterviewPanelOptions:vi.fn(),
   createHiringInterviewSession:vi.fn(),
   getHiringInterviewSession:vi.fn(),
   transitionHiringInterviewSession:vi.fn(),
@@ -95,6 +97,11 @@ describe('HR19 frozen source-assessment booking',()=>{
       items:[],total:0,limit:20,offset:0,hasMore:false,
     });
     service.getHiringInterviewPlans.mockResolvedValue([plan]);
+    service.listHiringInterviewPanelOptions.mockResolvedValue({
+      schema:'WILSY-HR-INTERVIEW-PANEL-OPTIONS/V1', tenant_id:tenant,
+      candidate_id:'CND-A',principal_id:'manager-A',items:[],limit:50,
+      offset:0,has_more:false,next_offset:null,
+    });
     service.getHiringInterviewCalendarEvents.mockResolvedValue({scope:'CURRENT_INTERVIEW_EVENT_JOBS',limit:20,has_more:false,items:[]});
     service.createHiringInterviewSession.mockResolvedValue(sourceRecord);
     service.getHiringInterviewSession.mockResolvedValue(sourceRecord);
@@ -154,10 +161,37 @@ describe('HR19 frozen source-assessment booking',()=>{
     mount();
     await screen.findByRole('button',{name:'Close scheduler'});
     fireEvent.change(screen.getByLabelText('Interview type'),{target:{value:'PANEL'}});
-    expect(screen.getByText(/Panel booking blocked: this workspace has no authorized named-interviewer picker/)).toBeInTheDocument();
+    expect(await screen.findByText(/No additional named, eligible interviewers/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Authorized interviewer principal IDs/)).not.toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Save interview draft'})).toBeDisabled();
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
+  });
+
+  it('selects a named, individually verified second reviewer without exposing principal IDs',async()=>{
+    service.listHiringInterviewPanelOptions.mockResolvedValue({
+      schema:'WILSY-HR-INTERVIEW-PANEL-OPTIONS/V1',
+      tenant_id:tenant,candidate_id:'CND-A',principal_id:'manager-A',
+      items:[{principal_id:'manager-B',first_name:'Alex',last_name:'Taylor'}],
+      limit:50,offset:0,has_more:false,next_offset:null,
+    });
+    mount();
+    await screen.findByRole('button',{name:'Close scheduler'});
+    fireEvent.change(screen.getByLabelText('Interview type'),{target:{value:'PANEL'}});
+    const reviewer = await screen.findByRole('checkbox',{name:'Alex Taylor'});
+    fireEvent.click(reviewer);
+    expect(reviewer).toBeChecked();
+    expect(screen.queryByLabelText('Authorized interviewer principal IDs')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Start ·/),{target:{value:'2027-01-10T09:00'}});
+    fireEvent.change(screen.getByLabelText(/^End ·/),{target:{value:'2027-01-10T10:00'}});
+    fireEvent.change(screen.getByLabelText(/Location or meeting reference/),{
+      target:{value:'approved-location-ref'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    await waitFor(()=>expect(service.createHiringInterviewSession).toHaveBeenCalledWith(
+      'CND-A',expect.objectContaining({booking:expect.objectContaining({
+        interview_type:'PANEL',panel_principal_ids:['manager-A','manager-B'],
+      })}),tenant,expect.any(String),
+    ));
   });
 
   it('shows provider status only from verified EOS calendar event jobs',async()=>{
@@ -216,7 +250,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.8.0-TYPE-AWARE-PANEL-GATE-CERT
+ * VERSION: v1.9.0-NAMED-PANEL-SELECTOR-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
