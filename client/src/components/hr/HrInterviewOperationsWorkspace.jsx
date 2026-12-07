@@ -1,24 +1,25 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.25.0-INLINE-FUTURE-SLOT-READINESS
+ * VERSION: v1.26.0-SAVE-FAILURE-IN-CONTEXT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
- * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.25.0-INLINE-FUTURE-SLOT-READINESS brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -76,7 +77,32 @@ const calendarConflictErrors = new Set([
  * @returns {string} A safe, useful user next action.
  */
 export const describeInterviewSchedulingFailure = error => {
-  const code = error?.response?.data?.detail;
+  const rawDetail = error?.response?.data?.detail;
+  const fields = Array.isArray(rawDetail)
+    ? rawDetail.flatMap(item => Array.isArray(item?.loc)
+      ? [item.loc.map(value=>String(value)).join('.')] : []) : [];
+  const code = typeof rawDetail === 'string' ? rawDetail
+    : error?.response?.data?.error_code || error?.code || error?.message;
+  const status = error?.response?.status ?? error?.status;
+  if (fields.some(value => /(?:starts_at|ends_at|timestamp|datetime)/i.test(value))) {
+    return 'EOS rejected the interview date/time values (HTTP '+(status || 'unknown')+
+      '). Check the start and end in the displayed local timezone, then retry. Your entries are preserved.';
+  }
+  if (fields.some(value => /(?:location_reference|meeting)/i.test(value))) {
+    return 'EOS rejected the meeting reference field (HTTP '+(status || 'unknown')+
+      '). A real unscheduled draft should allow an empty meeting reference; verify the Python EOS version.';
+  }
+  if (code === 'HR_INTERVIEW_SESSION_READBACK_INVALID'
+      || code === 'INTERVIEW_SOURCE_READBACK_UNVERIFIED') {
+    return 'The EOS write response was received but the interview readback did not verify. Check the interview list before attempting another create.';
+  }
+  if (code === 'INTERVIEW_TIME_INVALID' || code === 'INTERVIEW_TIMEZONE_REQUIRED'
+      || code === 'INTERVIEW_DURATION_INVALID') {
+    return 'EOS rejected the appointment time ('+code+'). Choose a future slot in your local timezone and retry.';
+  }
+  if (code === 'INTERVIEW_LOCATION_INVALID' || code === 'INTERVIEW_LOCATION_REQUIRED') {
+    return 'EOS rejected the meeting reference ('+code+'). An unscheduled draft may omit it; confirm the running EOS revision.';
+  }
   if (calendarConflictErrors.has(code)) {
     return 'The selected interviewer already has an overlapping WILSY interview. Choose another time or authorized panel member and try again. No appointment was changed.';
   }
@@ -92,9 +118,15 @@ export const describeInterviewSchedulingFailure = error => {
   if (error?.response?.status >= 500) {
     return 'Interview service unavailable. Refresh the exact interview before trying again; do not assume the command succeeded.';
   }
-  return typeof code === 'string' && /^INTERVIEW_[A-Z0-9_]+$/.test(code)
-    ? 'EOS could not admit the interview action ('+code+'). Review the current booking and try again.'
-    : 'Interview action could not be verified. Refresh the source record before trying again.';
+  if (typeof code === 'string' && /^(?:INTERVIEW_|HR_INTERVIEW_|HTTP_)[A-Z0-9_]+$/.test(code)) {
+    return 'Interview save was not verified ('+code+
+      (status ? ', HTTP '+status : '')+'). Your entries remain available; check the verified interview list before retrying.';
+  }
+  if (Number.isInteger(status)) {
+    return 'Interview save could not be verified (HTTP '+status+
+      '). Your entries were retained. Check the EOS response and current interview list before retrying.';
+  }
+  return 'Interview save could not be verified (network or client response missing). Your entries were retained. Refresh the interview list before repeating the command.';
 };
 
 const initialForm = {
@@ -155,6 +187,7 @@ export default function HrInterviewOperationsWorkspace({
   const [status, setStatus] = useState('PENDING');
   const [message, setMessage] = useState('');
   const [commandError,setCommandError] = useState(false);
+  const saveActionRef = useRef(null);
   const [form, setForm] = useState(initialForm);
   const [busy, setBusy] = useState(false);
   const [activeId, setActiveId] = useState('');
@@ -343,8 +376,14 @@ export default function HrInterviewOperationsWorkspace({
           || proven.revision !== saved.revision || proven.status !== 'DRAFT') {
         throw new Error('Interview source readback did not verify the draft.');
       }
-      await reload();
-      if (generation !== fence.current) return;
+      // The exact candidate-bound GET above is the durable verification.
+      // An eventually stale/temporarily unavailable list must not turn a
+      // verified creation into a false "Save failed" result or invite replay.
+      setRecords(previous => {
+        const next = previous.filter(item => item.interview_id!==proven.interview_id);
+        return [proven,...next];
+      });
+      setStatus('VERIFIED');
       setExpanded(false);
       // Put the next authorized transition directly in front of the worker
       // after independent exact-revision draft readback, never before it.
@@ -357,6 +396,7 @@ export default function HrInterviewOperationsWorkspace({
       if (generation === fence.current) {
         setCommandError(true);
         setMessage(describeInterviewSchedulingFailure(error));
+        saveActionRef.current?.scrollIntoView?.({block:'nearest',behavior:'instant'});
       }
     } finally {
       if (generation === fence.current) setBusy(false);
@@ -812,7 +852,8 @@ export default function HrInterviewOperationsWorkspace({
       {status === 'PENDING' && <p role="status">Checking interview register…</p>}
       {status === 'DENIED' && <p role="alert" style={{color:'#991b1b'}}>Interview access denied.</p>}
       {status === 'UNAVAILABLE' && <p role="alert" style={{color:'#991b1b'}}>Interview source unavailable.</p>}
-      {message && <p role={commandError?'alert':'status'}
+      {message && !(commandError && expanded && status==='VERIFIED' && plans.length>0) &&
+        <p role={commandError?'alert':'status'}
         style={{padding:'9px 12px',borderRadius:7,fontSize:13,letterSpacing:'normal',
           textTransform:'none',lineHeight:1.45,
           background:commandError?'#fef2f2':'#e8eff8',
@@ -828,7 +869,14 @@ export default function HrInterviewOperationsWorkspace({
         </div>}
       {expanded && status === 'VERIFIED' && plans.length>0 && <form onSubmit={create} style={{display:'grid',gap:12}}>
         {formFields}
-        <div className="wilsyInterviewSubmit">
+        <div ref={saveActionRef} className="wilsyInterviewSubmit" role="group" aria-label="Interview draft save and feedback">
+          {commandError && <div role="alert" aria-live="assertive" data-testid="interview-save-error"
+            style={{width:'100%',border:'2px solid #b91c1c',background:'#fff1f2',
+              color:'#7f1d1d',WebkitTextFillColor:'#7f1d1d',padding:'12px 14px',
+              fontWeight:700,borderRadius:8}}>
+            <strong>Interview not verified</strong>
+            <p style={{margin:'5px 0 0',fontWeight:550}}>{message}</p>
+          </div>}
           <p style={{fontSize:13,color:'#173451',margin:0,maxWidth:530,fontWeight:650}}>
             {busy ? 'EOS is verifying the draft…'
               : !interviewTimeReady ? 'Select a future interview start and a valid end time (maximum 8 hours). The draft will not be saved until the slot is valid.'
@@ -947,7 +995,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.25.0-INLINE-FUTURE-SLOT-READINESS
+ * VERSION: v1.26.0-SAVE-FAILURE-IN-CONTEXT
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
