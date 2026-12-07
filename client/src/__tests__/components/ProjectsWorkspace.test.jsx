@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT
- * CHANGELOG: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT certifies visible Continue work instead of premature Complete, completion review through the authorized action menu and collapsed source facts on denied authority.
+ * VERSION: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT
+ * CHANGELOG: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT verifies initial focus on Open work, ArrowDown to Mark blocked and Assign, and Home restoring the first admitted menu action.
+ * HISTORICAL CHANGELOG: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT certifies visible Continue work instead of premature Complete, completion review through the authorized action menu and collapsed source facts on denied authority.
  * HISTORICAL CHANGELOG: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT proves both HR capacities return to People after denied Projects read without opening a fake Owner-switch action or leaking project records.
  * CHANGELOG: v2.82.0-HR-DENIED-OWNER-RECOVERY-CERT certifies the HR Projects 403 offers an explicit governed Owner switch without rendering projects or granting permissions.
  * CHANGELOG: v2.81.3-VISIBLE-SOURCE-REVISION-EVIDENCE-CERT asserts source revision in the visible event summary rather than colliding with a screen-reader-only revision label.
@@ -640,13 +641,15 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     fireEvent.click(trigger);
     const actionDialog = screen.getByRole('menu', { name: 'Actions for Validate deliverable' });
     expect(actionDialog).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: 'Open work' })).toHaveFocus();
+    fireEvent.keyDown(actionDialog, { key: 'ArrowDown' });
     expect(screen.getByRole('menuitem', { name: 'Mark blocked' })).toHaveFocus();
     fireEvent.keyDown(actionDialog, { key: 'ArrowDown' });
     expect(screen.getByRole('menuitem', { name: 'Assign' })).toHaveFocus();
     fireEvent.keyDown(actionDialog, { key: 'End' });
     expect(screen.getByRole('button', { name: 'Close actions' })).toHaveFocus();
     fireEvent.keyDown(actionDialog, { key: 'Home' });
-    expect(screen.getByRole('menuitem', { name: 'Mark blocked' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'Open work' })).toHaveFocus();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('menu', { name: 'Actions for Validate deliverable' })).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
@@ -3036,7 +3039,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
 
 /*
  * ARTIFACT: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT
+ * VERSION: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT
  * AUTHORITY BOUNDARY: Synthetic client transport only; EOS remains authoritative.
  * TENANT POSTURE: Tests validate synthetic exact tenant/principal scope; live isolation is not claimed.
  * FAIL-CLOSED POSTURE: Uncertainty and denial cannot create client-side business truth.
