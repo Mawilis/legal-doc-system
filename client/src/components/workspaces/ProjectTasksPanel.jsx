@@ -2501,7 +2501,7 @@ export default function ProjectTasksPanel({
         <aside role="dialog" aria-modal="true"
           aria-label={'Work details: ' + drawerTask.title} ref={drawerRef}
           className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
-          <UnifiedTaskHeader
+          <UnifiedTaskHeader compact
             kind={drawerTask.kind === 'MILESTONE' ? 'Milestone' : drawerTask.parent_task_id ? 'Subtask' : 'Task'}
             source="Project" title={drawerTask.title} status={label(drawerTask.status)}
             due={drawerTask.due_date ? (drawerTask.due_date < todayISO && !['DONE', 'CANCELLED'].includes(drawerTask.status)
