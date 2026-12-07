@@ -2591,13 +2591,6 @@ export default function ProjectTasksPanel({
                         : 'No unfinished predecessors visible on this page' },
                 ]}
                 actions={<>
-                {(actionCapabilities?.canEdit || actionCapabilities?.canAssign) && <button type="button"
-                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
-                  onClick={() => { const item = drawerTask; closeDrawer(); openTaskEditor(item, !actionCapabilities?.canEdit); }}>
-                  {drawerTask.assignee_principal_id && drawerTask.due_date
-                    ? 'Manage assignment and deadline'
-                    : 'Assign contributor and schedule'}
-                </button>}
                 <button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                   onClick={() => { const item = drawerTask; closeDrawer(); setAttachmentTaskId(item.task_id); }}>
                   Review supporting evidence
@@ -2610,6 +2603,13 @@ export default function ProjectTasksPanel({
                   onClick={() => { const item = drawerTask; closeDrawer(); setDiscussionTaskId(item.task_id); }}>
                   Record activity
                 </button>
+                {(actionCapabilities?.canEdit || actionCapabilities?.canAssign) && <button type="button"
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                  onClick={() => { const item = drawerTask; closeDrawer(); openTaskEditor(item, !actionCapabilities?.canEdit); }}>
+                  {drawerTask.assignee_principal_id && drawerTask.due_date
+                    ? 'Manage assignment and deadline'
+                    : 'Assign contributor and schedule'}
+                </button>}
               </>}
                 footnote="EOS records the authoritative task state. Evidence, approvals, off-page dependencies and deployment readiness remain separate independently verified sources; use governed completion controls only after checking them."
               />}
