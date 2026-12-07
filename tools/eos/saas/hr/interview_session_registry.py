@@ -1,13 +1,13 @@
 """TITLE: WILSY EOS canonical interview session registry.
-VERSION: v1.5.0-INTERVIEW-TYPE-PANEL-MINIMUM
+VERSION: v1.6.0-DRAFT-WITHOUT-MEETING-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Transactional interview booking state, panel references and immutable
     exact-tenant command events without representing invitation delivery or selection.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_session_registry.py
 COLLABORATION / OWNERSHIP: The separately authenticated interview API must verify
     candidate/requisition currentness and panel IAM before invoking this registry.
-CERTIFICATION / UPDATE DATE: 2026-12-07.
-CHANGELOG: v1.5.0-INTERVIEW-TYPE-PANEL-MINIMUM restricts booking types to the three implemented client choices and enforces at least two distinct reviewers for PANEL at the durable source write, independently of UI.
+CERTIFICATION / UPDATE DATE: 2026-12-07.\nCHANGELOG: v1.6.0-DRAFT-WITHOUT-MEETING-CONTRACT allows real draft persistence before provider/room enrollment, but refuses transition into scheduled or later state without a verified nonempty reference.
+CHANGELOG: v1.6.0-DRAFT-WITHOUT-MEETING-CONTRACT restricts booking types to the three implemented client choices and enforces at least two distinct reviewers for PANEL at the durable source write, independently of UI.
 CHANGELOG: v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS — Persists optional exact approved-plan identity and digest in versioned session booking; actual new HTTP admission requires a nonempty independently approved basis.\nHISTORICAL CHANGELOG: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH — Aligns command timestamps to MongoDB millisecond precision before persisted event receipts and replay.\nHISTORICAL CHANGELOG: v1.2.0-HR19-BSON-UTC-PROJECTION — Normalizes trusted BSON UTC timestamps to consistent ISO-8601 source readback and replay.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
     tenant-first identities, revision-controlled scheduling, cancellation,
     attendance and completion, deterministic command fingerprints, atomic
@@ -107,7 +107,7 @@ def _booking(data: Mapping[str, object]) -> dict[str, object]:
     channel = data.get("channel")
     if channel not in {"VIDEO", "PHONE", "ONSITE"}:
         raise InterviewSessionError("INTERVIEW_CHANNEL_INVALID")
-    location = _scope(data.get("location_reference"), "INTERVIEW_LOCATION_REQUIRED", 180)
+    # Drafts may be saved without a provider-issued meeting reference. A real\n    # SCHEDULED transition is separately gated against an empty reference.\n    raw_location = data.get("location_reference", "")\n    location = (_scope(raw_location, "INTERVIEW_LOCATION_REQUIRED", 180)\n                if raw_location else "")
     start = data.get("starts_at")
     end = data.get("ends_at")
     if not isinstance(start, datetime) or not isinstance(end, datetime):
@@ -341,6 +341,12 @@ class InterviewSessionRegistry:
                 raise InterviewSessionConflict("INTERVIEW_SESSION_TRANSITION_FORBIDDEN")
             if booking is not None and not (rebooking or (status == "DRAFT" and target_status == "SCHEDULED")):
                 raise InterviewSessionConflict("INTERVIEW_SESSION_BOOKING_CHANGE_FORBIDDEN")
+            # A draft without a provider/room reference is legitimate progress,
+            # but it must NEVER become an internally scheduled interview.
+            if target_status in {"SCHEDULED", "CONFIRMED", "IN_PROGRESS", "COMPLETED"}:
+                selected = booking if booking is not None else current.get("booking")
+                if not isinstance(selected, Mapping) or not selected.get("location_reference"):
+                    raise InterviewSessionConflict("INTERVIEW_SCHEDULING_MEETING_REFERENCE_REQUIRED")
             if rebooking and booking == current.get("booking"):
                 raise InterviewSessionConflict("INTERVIEW_SESSION_BOOKING_UNCHANGED")
             source_now = datetime.now(timezone.utc)
