@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Owned Tenant Module Work Client
- * VERSION: v1.3.1-P0-BOUND-WORKSPACE-READ
+ * VERSION: v1.4.0-P0-SOURCE-VERIFIED-MODULE-CREATION
  * AUTHORITY: EOS tenant module endpoints exclusively.
  * EPITOME: Fail-closed source owner readback and manager-assigned workforce execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.js
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspace and module EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.3.1-P0-BOUND-WORKSPACE-READ requires exact authenticated tenant before reading a module workspace; unbound responses never become UI state.
+ * CHANGELOG: v1.4.0-P0-SOURCE-VERIFIED-MODULE-CREATION requires exact tenant, secure bounded command key and a source-owned work identity for creation; never invents a browser fallback idempotency key or accepts a foreign-tenant receipt.
+ * HISTORICAL CHANGELOG: v1.3.1-P0-BOUND-WORKSPACE-READ requires exact authenticated tenant before reading a module workspace; unbound responses never become UI state.
  * HISTORICAL CHANGELOG: v1.3.0-P0-EXACT-TENANT-COMMAND-READBACK requires caller-bound tenant scope for module assignment and completion, rejects foreign or empty-tenant receipts and evidence, and never upgrades ambiguous completion to success.
  * CHANGELOG: v1.2.0-P0-CANONICAL-MODULE-OWNER-CONTRACT rejects missing or corrupt owner and assignment-revision readback, and requires nonempty receipt tenant.
  * HISTORICAL CHANGELOG: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT requires independently persisted completion audit before returning a successful completion receipt.
@@ -107,18 +108,30 @@ export async function readTenantModuleWorkspace(moduleId, expectedTenantId) {
   });
 }
 
-export async function createTenantModuleWorkItem(moduleId, input, idempotencyKey = '') {
+export async function createTenantModuleWorkItem(moduleId, input, idempotencyKey, expectedTenantId) {
   const descriptor = moduleDescriptor(moduleId);
-  const key = typeof idempotencyKey === 'string' && idempotencyKey.trim()
-    ? idempotencyKey.trim()
-    : (globalThis.crypto?.randomUUID?.()
-      || `module-work-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  if (typeof expectedTenantId !== 'string' || !expectedTenantId.trim()
+    || expectedTenantId !== expectedTenantId.trim()) {
+    throw new Error('MODULE_CREATE_TENANT_REQUIRED');
+  }
+  if (typeof idempotencyKey !== 'string' || !idempotencyKey.trim()
+    || idempotencyKey !== idempotencyKey.trim() || idempotencyKey.length > 160) {
+    throw new Error('MODULE_CREATE_IDEMPOTENCY_REQUIRED');
+  }
+  const key = idempotencyKey;
   const response = await api.post(
     `/tenant-modules/${descriptor.path}/workspace/work-items`,
     input,
     { headers: { 'Idempotency-Key': key }, timeout: 12000 },
   );
-  return response?.data;
+  const item = response?.data;
+  if (item?.tenant_id !== expectedTenantId
+    || typeof item?.work_item_id !== 'string' || !/^tmw_[0-9a-f]{32}$/.test(item.work_item_id)
+    || item.status !== 'OPEN' || item.created_by_principal_id == null
+    || typeof item.created_by_principal_id !== 'string' || !item.created_by_principal_id.trim()) {
+    throw new Error('MODULE_CREATE_RECEIPT_INVALID');
+  }
+  return item;
 }
 
 export async function readTenantModuleEligibleRecipients(
@@ -230,7 +243,7 @@ export async function completeTenantModuleWorkItem(moduleId, workItemId, complet
 }
 
 // ARTIFACT: client/src/services/tenantModuleWorkspaceService.js
-// VERSION: v1.3.1-P0-BOUND-WORKSPACE-READ
+// VERSION: v1.4.0-P0-SOURCE-VERIFIED-MODULE-CREATION
 // AUTHORITY BOUNDARY: Client validates EOS receipts; no client-issued authority.
 // TENANT POSTURE: Exact tenant recipient catalogue and source owner.
 // FAIL-CLOSED POSTURE: Malformed assignment receipts rejected.
