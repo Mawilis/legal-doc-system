@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Source Contract Tests
- * VERSION: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT
+ * VERSION: v1.2.0-INDEPENDENT-CRITERION-EVIDENCE-HANDOFF
  * AUTHORITY: Exact-project EOS child task readback, not local acceptance state.
  * EPITOME: Assert source coverage, empty/denied states, and actionable authorized creation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/ProjectMilestoneAcceptanceWork.test.jsx
  * COLLABORATION / OWNERSHIP: Projects router, ProjectMilestoneAcceptanceWork.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT adds exact participant route and contradictory source-status/page coverage denial tests.
+ * CHANGELOG: v1.2.0-INDEPENDENT-CRITERION-EVIDENCE-HANDOFF certifies usable progress/evidence actions for source-read children outside the current project table page, with no invented open-task command.
+ * HISTORICAL CHANGELOG: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT adds exact participant route and contradictory source-status/page coverage denial tests.
  * HISTORICAL CHANGELOG: v1.0.0-PRODUCTION-MILESTONE-SOURCE-CERT tests bounded verified pagination, cross-tenant denial, source errors, real child lifecycle and creation callbacks.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Only synthetic fixtures, no real principals or credentials.
@@ -77,17 +78,22 @@ describe('Canonical EOS milestone acceptance work',()=>{
       canOpen={task=>task.task_id===item.task_id}/>);
     expect(await screen.findByText('Verify independent criterion')).toBeVisible();
     expect(screen.getByText(/1 recorded · 1 active · 0 Done/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button',{name:'Open source work'}));
+    fireEvent.click(screen.getByRole('button',{name:'Open work'}));
     expect(onOpen).toHaveBeenCalledWith(item);
     expect(screen.getByText(/not independent acceptance of its evidence/)).toBeVisible();
   });
   it('does not offer impossible off-page task navigation',async()=>{
     api.get.mockResolvedValue({data:{...empty(),items:[child('d','DONE')],
       status_counts:{todo:0,in_progress:0,blocked:0,done:1,cancelled:0}}});
-    render(<ProjectMilestoneAcceptanceWork {...props} onOpen={vi.fn()} canOpen={()=>false}/>);
-    expect(await screen.findByText(/Recorded outside the current task page/)).toBeVisible();
-    expect(screen.queryByRole('button',{name:'Open source work'})).not.toBeInTheDocument();
-    expect(screen.getByText(/Done · lifecycle only/)).toBeVisible();
+    const onEvidence=vi.fn(), onActivity=vi.fn();
+    render(<ProjectMilestoneAcceptanceWork {...props} onOpen={vi.fn()}
+      canOpen={()=>false} onEvidence={onEvidence} onActivity={onActivity}/>);
+    expect(await screen.findByText(/Done · lifecycle only/)).toBeVisible();
+    expect(screen.queryByRole('button',{name:'Open work'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Inspect evidence'}));
+    fireEvent.click(screen.getByRole('button',{name:'Record progress'}));
+    expect(onEvidence).toHaveBeenCalledTimes(1);
+    expect(onActivity).toHaveBeenCalledTimes(1);
   });
   it('uses the participant route only with explicit participant view',async()=>{
     api.get.mockResolvedValue({data:empty()});
@@ -107,7 +113,7 @@ describe('Canonical EOS milestone acceptance work',()=>{
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.test.jsx
- * VERSION: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT
+ * VERSION: v1.2.0-INDEPENDENT-CRITERION-EVIDENCE-HANDOFF
  * AUTHORITY BOUNDARY: No synthetic acceptance/tenant authority.
  * TENANT POSTURE: Fail closed on cross-source data.
  * FAIL-CLOSED POSTURE: Source absence, errors and contradictions deny completion.
