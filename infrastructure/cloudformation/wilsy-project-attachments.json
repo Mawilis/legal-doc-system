@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "WILSY OS governed Projects task evidence quarantine: dedicated versioned private SSE-KMS S3, narrowly scoped ECS task and GuardDuty scanning roles; malware plan opt-in is OFF by default to respect the AWS warning budget. Do not treat deployment as EOS runtime acceptance.",
+  "Description": "WILSY OS Projects task quarantine, guarded and opt-in deployment. Dedicated private versioned SSE-KMS storage and ECS task role, optional independently validated GuardDuty malware scanning. Deployment requires budget gate; no live acceptance inferred.",
   "Parameters": {
     "EnableMalwareScanning": {
       "Type": "String",
@@ -154,8 +154,11 @@
                 "Fn::Sub": "arn:${AWS::Partition}:s3:::${ProjectEvidenceBucket}/*"
               },
               "Condition": {
-                "StringNotEqualsIfExists": {
+                "StringNotEquals": {
                   "s3:x-amz-server-side-encryption": "aws:kms"
+                },
+                "Null": {
+                  "s3:x-amz-server-side-encryption": "false"
                 }
               }
             }
@@ -417,6 +420,13 @@
       "Value": {
         "Ref": "EnableMalwareScanning"
       }
+    }
+  },
+  "Metadata": {
+    "WilsyCertification": {
+      "BudgetGate": "The established $5/month AWS warning budget forecasts $5.596 as of 2026-12-07, BEFORE this stack. Creating a customer-managed KMS key and enabling malware scanning can add cost. Obtain explicit revised budget approval before stack deployment.",
+      "ApplicationGate": "Local EOS runtime must receive the dedicated bucket/key/region and authorized AWS credentials. A valid stack does not establish this.",
+      "ScanGate": "Malware protection is OFF by default; source-owned evidence remains quarantined until independent clean-scan/tag-policy certification."
     }
   }
 }
