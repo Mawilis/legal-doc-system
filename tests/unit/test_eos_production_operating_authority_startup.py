@@ -1,15 +1,15 @@
 """WILSY OS production authority startup fail-closed certification.
 
 TITLE: EOS Production Operating Authority Readiness Tests
-VERSION: v1.0.0-EXACT-SOURCE-AUTHORITY-STARTUP-CERT
+VERSION: v1.1.0-DEPLOYMENT-SCOPE-SECRET-NEGATIVE-CERT
 AUTHORITY: Python EOS composition only; no IAM grants or external provider claims.
 EPITOME: Certify that production refuses absent System Services and Legal audit
          runtime authorities while nonproduction remains diagnostically available.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_eos_production_operating_authority_startup.py
 COLLABORATION / OWNERSHIP: EOS server, System Services, Legal reconciliation.
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.0.0-EXACT-SOURCE-AUTHORITY-STARTUP-CERT denies missing, false or
-           partially bound source authorities without substituting tenant defaults.
+CHANGELOG: v1.1.0-DEPLOYMENT-SCOPE-SECRET-NEGATIVE-CERT requires production deployment to bind platform workforce authority to an explicit deployment-owned Secret and preserve blank example values.
+HISTORICAL CHANGELOG: v1.0.0-EXACT-SOURCE-AUTHORITY-STARTUP-CERT denies missing, false or partially bound source authorities without substituting tenant defaults.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic state only, no URI/secret or live user data.
 TENANT BOUNDARY: Gate cannot issue principal or tenant membership authority.
@@ -19,6 +19,8 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 
 from __future__ import annotations
 
+from pathlib import Path
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -91,13 +93,30 @@ def test_production_denies_unconfigured_runtime_without_credential_details() -> 
         )
 
 
+def test_production_manifest_requires_explicit_workforce_scope_secret() -> None:
+    """The production workload must bind scope from an approved Secret."""
+    manifest = Path("k8s/eos-api-production.yaml").read_text(encoding="utf-8")
+    binding = re.compile(
+        r"- name: WILSY_PLATFORM_WORKFORCE_SCOPE_ID\\s+"
+        r"valueFrom:\\s+secretKeyRef:\\s+"
+        r"name: wilsy-eos-runtime-secrets\\s+"
+        r"key: platform-workforce-scope-id(?:\\s|$)"
+    )
+    assert binding.search(manifest), "Missing mandatory platform scope Secret binding"
+    example = Path("k8s/eos-api-runtime-authority.example.yaml").read_text(encoding="utf-8")
+    assert 'platform-workforce-scope-id: ""' in example
+    assert "WILSY_PLATFORM_WORKFORCE_SCOPE_ID" not in example, (
+        "Example must contain only the blank Secret key, not a guessed environment value"
+    )
+
+
 def test_production_accepts_only_fully_bound_components_without_granting_iam() -> None:
     """Composition readiness is permitted, while tenant execution stays in EOS."""
     require_production_operating_authorities(production_mode=True, state=_state())
 
 
 # ARTIFACT: tests/unit/test_eos_production_operating_authority_startup.py
-# VERSION: v1.0.0-EXACT-SOURCE-AUTHORITY-STARTUP-CERT
+# VERSION: v1.1.0-DEPLOYMENT-SCOPE-SECRET-NEGATIVE-CERT
 # AUTHORITY BOUNDARY: Source composition readiness only, never grants IAM.
 # TENANT POSTURE: Synthetic state, no cross-tenant execution or data.
 # FAIL-CLOSED POSTURE: Absent or partial production authorities deny startup.
