@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.84.1-EXECUTION-ONLY-FORM-PLACEMENT
+ * VERSION: v1.85.0-EVIDENCE-READY-CRITERION-CREATION
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.85.0-EVIDENCE-READY-CRITERION-CREATION leads acceptance tasks with deliverable and required evidence conditions before scheduling, prevents empty evidence requirements for acceptance, and keeps standard EOS task input rules unchanged.
  * CHANGELOG: v1.84.1-EXECUTION-ONLY-FORM-PLACEMENT mounts the guided acceptance editor only in full project execution, not the separate discussion-only renderer.
  * CHANGELOG: v1.84.0-ACCEPTANCE-TASK-FIRST-EDITOR displays the acceptance creation form before the worklist, prompts for deliverable/evidence and hides redundant parent/type controls; optional dependencies are collapsed. Governed EOS task commands unchanged.
  * CHANGELOG: v1.83.0-GUIDED-MILESTONE-ACCEPTANCE-EDITOR provides source-bound milestone criteria a task-first editor with locked parent, proof guidance and optional advanced dependencies; preserves canonical EOS creation, IAM, CAS, idempotency and independent evidence approval.
@@ -1105,6 +1106,7 @@ export default function ProjectTasksPanel({
     event.preventDefault();
     const title = draft.title.trim();
     if (!title || !actionCapabilities?.canEdit || title.length > 180
+      || (acceptanceParentId && !draft.description.trim())
       || (participantHasMore && draft.assignee_principal_id)) return;
     const isSubtask = workType === 'SUBTASK';
     // The acceptance path is fixed to the exact source milestone that opened it.
@@ -1733,6 +1735,17 @@ export default function ProjectTasksPanel({
           : workType === 'SUBTASK'
             ? 'Acceptance/subtask — work linked to an active parent task or milestone; choose the source parent below.'
             : 'Task — top-level accountable work, its due date and dependencies.'}</p>}
+        <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Acceptance deliverable *' : workType === 'MILESTONE' ? 'Milestone title' : workType === 'SUBTASK' ? 'Subtask title' : 'Task title'}
+          <input required maxLength={180} value={draft.title} onChange={event => setDraft(value => ({
+            ...value, title: event.target.value,
+          }))} placeholder={acceptanceParentId ? 'e.g. Verify ranked Founder work against EOS source and record evidence' : 'Deliverable and action'} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
+        </label>
+        <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Evidence and completion conditions' : 'Description'}
+          <textarea required={Boolean(acceptanceParentId)} rows={acceptanceParentId ? 4 : 3} maxLength={5000} value={draft.description}
+            onChange={event => setDraft(value => ({ ...value, description: event.target.value }))}
+            placeholder={acceptanceParentId ? 'Specify expected outcome, test steps and independently verifiable proof. A task status alone cannot certify acceptance.' : undefined}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
+        </label>
         <div className="grid gap-3 sm:grid-cols-2">
           {!acceptanceParentId && <label className="block text-sm font-semibold text-slate-800">Work type
             <select className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"
@@ -1751,17 +1764,6 @@ export default function ProjectTasksPanel({
           <ProjectWorkDateField label={workType === 'MILESTONE' ? 'Milestone target date' : 'Task due date'} value={draft.due_date}
             onChange={date => setDraft(previous => ({ ...previous, due_date: date }))}/>
         </div>
-        <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Acceptance deliverable *' : workType === 'MILESTONE' ? 'Milestone title' : workType === 'SUBTASK' ? 'Subtask title' : 'Task title'}
-          <input required maxLength={180} value={draft.title} onChange={event => setDraft(value => ({
-            ...value, title: event.target.value,
-          }))} placeholder={acceptanceParentId ? 'e.g. Verify ranked Founder work against EOS source and record evidence' : 'Deliverable and action'} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
-        </label>
-        <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Evidence and completion conditions' : 'Description'}
-          <textarea rows={acceptanceParentId ? 4 : 3} maxLength={5000} value={draft.description}
-            onChange={event => setDraft(value => ({ ...value, description: event.target.value }))}
-            placeholder={acceptanceParentId ? 'Specify expected outcome, test steps and independently verifiable proof. A task status alone cannot certify acceptance.' : undefined}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
-        </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-slate-800">Assign to
             <select aria-label="Task assignee" disabled={projectContributorStatus !== 'VERIFIED'} value={draft.assignee_principal_id}
@@ -1852,6 +1854,7 @@ export default function ProjectTasksPanel({
           EOS quarantines files pending independent scan clearance.</p>
         {participantHasMore && <p className="text-xs text-amber-800">Only the first verified participant page is selectable. Further assignments require a complete directory read.</p>}
         <button type="submit" disabled={busy || !actionCapabilities?.canEdit || !draft.title.trim()
+          || (acceptanceParentId && !draft.description.trim())
           || (workType === 'SUBTASK' && !availableParents.some(item => item.task_id === draft.parent_task_id))}
           className="wp-button wp-button-primary">
           <Plus size={14}/> {acceptanceParentId ? 'Create acceptance task in EOS' : 'Save work to EOS'}
