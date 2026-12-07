@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Project Work Row Actions
- * VERSION: v1.8.3-DISTINCT-COMMAND-STATUS-PALETTE
+ * VERSION: v1.9.0-WORK-OVER-PREMATURE-COMPLETION
  * AUTHORITY: UI-only projection of existing exact-project task commands.
  * EPITOME: One next lifecycle action, a keyboard-complete desktop overflow
  *          menu, and a mobile action sheet with guarded destructive cancel.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectWorkRowActions.jsx
  * COLLABORATION / OWNERSHIP: ProjectTasksPanel owns EOS commands, permissions,
  *          selection, immutable readback and completion attestation.
- * CERTIFICATION / UPDATE DATE: 2026-11-19
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
  * CHANGELOG: v1.8.0-COMPLETE-SOURCE-OWNED-MENU adds
  *          Open work, inspect existing dependencies and authorized Add
  *          subtask to the established menu. Uses caller-owned, existing
@@ -15,7 +15,8 @@
  *          copy-link, graph mutations or independent backend grants.
  * CHANGELOG: v1.8.1-COMPACT-ROW-COMMAND-AFFORDANCES separates action buttons from status indicators with restrained blue-on-light task controls, preserving mobile touch targets and existing EOS capability-gated commands.
  * CHANGELOG: v1.8.2-STATE-ALIGNED-ACTION-PALETTE maps Start/Resume to the active blue target and Complete to the green completed target with theme-resistant, accessible white text; commands remain governed until EOS readback.
- * CHANGELOG: v1.8.3-DISTINCT-COMMAND-STATUS-PALETTE restores compact gold Start/Resume commands with dark text, keeps green Complete, and reserves blue for the IN_PROGRESS status indicator without changing EOS authorization or readback.
+ * CHANGELOG: v1.9.0-WORK-OVER-PREMATURE-COMPLETION makes in-progress primary action Continue work (source detail) rather than Complete, leaving completion in the admitted contextual menu with existing evidence attestation and EOS authority. No permission expansion.
+ * HISTORICAL CHANGELOG: v1.8.3-DISTINCT-COMMAND-STATUS-PALETTE restores compact gold Start/Resume commands with dark text, keeps green Complete, and reserves blue for the IN_PROGRESS status indicator without changing EOS authorization or readback.
  * CHANGELOG: v1.7.0-COMPACT-ACTION-HIT-TARGETS keeps
  *          primary/overflow controls within a compact 44px row without
  *          reducing the comfortable-mode or mobile-sheet hit targets.
@@ -60,7 +61,7 @@ import { MoreHorizontal } from 'lucide-react';
 
 const nextAction = {
   TODO: ['Start', 'IN_PROGRESS'],
-  IN_PROGRESS: ['Complete', 'DONE'],
+  IN_PROGRESS: ['Continue work', 'OPEN'],
   BLOCKED: ['Resume', 'IN_PROGRESS'],
 };
 
@@ -80,20 +81,20 @@ export default function ProjectWorkRowActions({
   const cancelDialog = useRef(null);
   const dragStartY = useRef(null);
   const suggested = nextAction[item.status];
-  const primary = suggested && (suggested[1] === 'DONE'
-    ? canComplete && typeof onComplete === 'function'
-    : canStart && typeof onTransition === 'function') ? suggested : null;
+  const primary = suggested && (suggested[1] === 'OPEN'
+    ? typeof onOpen === 'function'
+    : canStart === true && typeof onTransition === 'function') ? suggested : null;
   const canChange = ['TODO', 'IN_PROGRESS', 'BLOCKED'].includes(item.status);
   // Commands are intentionally distinct from source-verified lifecycle badges.
   // Blue identifies IN_PROGRESS status only; amber/gold identifies Start/Resume
   // commands and green identifies the Complete command's intended transition.
   // These colors never imply that EOS has accepted a mutation.
-  const completionCommand = primary?.[1] === 'DONE';
-  const primaryBackground = completionCommand ? '#047857' : '#e9b949';
+  const completionCommand = false;
+  const primaryBackground = primary?.[1] === 'OPEN' ? '#173c70' : '#e9b949';
   const primaryStyle = {
     backgroundColor: primaryBackground,
-    borderColor: completionCommand ? '#047857' : '#a47713',
-    color: completionCommand ? '#ffffff' : '#14243d',
+    borderColor: primary?.[1] === 'OPEN' ? '#173c70' : '#a47713',
+    color: primary?.[1] === 'OPEN' ? '#ffffff' : '#14243d',
   };
   const close = () => {
     setOpen(false);
@@ -142,6 +143,8 @@ export default function ProjectWorkRowActions({
   }, [open]);
 
   const actions = [
+    ...(item.status === 'IN_PROGRESS' && canComplete === true && typeof onComplete === 'function'
+      ? [{ id: 'complete', name: 'Review completion evidence', onClick: () => onComplete(item) }] : []),
     ...(typeof onOpen === 'function'
       ? [{ id: 'open', name: 'Open work', onClick: () => onOpen(item, trigger.current) }] : []),
     ...(typeof onOpen === 'function' && item.depends_on?.length > 0
@@ -171,7 +174,7 @@ export default function ProjectWorkRowActions({
         data-project-next-action={primary[1]}
         style={primaryStyle}
         className={'inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border text-xs font-semibold shadow-none transition-[filter] hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-wait disabled:opacity-60 md:min-h-9 ' + (dense ? 'px-2.5' : 'px-3')}
-        onClick={() => primary[1] === 'DONE' ? onComplete(item) : onTransition(item, primary[1])}>
+        onClick={() => primary[1] === 'OPEN' ? onOpen(item, trigger.current) : onTransition(item, primary[1])}>
         {primary[0]}
       </button>}
       <button type="button" ref={trigger} disabled={busy || actions.length === 0}
@@ -283,7 +286,7 @@ export default function ProjectWorkRowActions({
 }
 
 // ARTIFACT: ProjectWorkRowActions.jsx
-// VERSION: v1.8.3-DISTINCT-COMMAND-STATUS-PALETTE
+// VERSION: v1.9.0-WORK-OVER-PREMATURE-COMPLETION
 // AUTHORITY BOUNDARY: all commands delegated to already-authorized EOS owner panel
 // TENANT POSTURE: no project or principal authority inferred by this surface
 // FAIL-CLOSED POSTURE: status gates and source callbacks preserve EOS readback
