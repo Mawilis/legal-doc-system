@@ -1391,6 +1391,7 @@ describe('Published Founder Strategy revision recovery', () => {
     expect(source).toContain("sections: [...preserved, { section_id: amendmentId");
     expect(source).toContain("const amendmentId = 'production-release-2026-12-20'");
     expect(source).toContain('Open Strategy revision workspace');
+    expect(source).toContain('Open Strategy revision workspace</button>}');
     expect(source).toContain('Prepare new Strategy revision');
     expect(source).toContain('onClick={startFounderStrategyRevision}');
     expect(source).toContain("perform(founderDraftPermitted ? 'FOUNDER_CREATE_DRAFT' : 'CREATE_DRAFT'");
