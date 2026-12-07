@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Work
- * VERSION: v1.0.0-EOS-CHILD-TASK-READBACK
+ * VERSION: v1.0.1-PAGE-AWARE-SOURCE-OPEN
  * AUTHORITY: Exact-project task registry and current tenant IAM.
  * EPITOME: Real child tasks as a source-owned delivery checklist, never local checkmarks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectMilestoneAcceptanceWork.jsx
@@ -55,7 +55,7 @@ const label = state => ({
 
 export default function ProjectMilestoneAcceptanceWork({
   milestone, tenantId, principalId, projectId, headers, canCreate = false,
-  onCreate, onOpen,
+  onCreate, onOpen, canOpen = () => false,
 }) {
   const [offset, setOffset] = useState(0);
   const [attempt, refresh] = useState(0);
@@ -121,10 +121,10 @@ export default function ProjectMilestoneAcceptanceWork({
                   {task.due_date ? ' · Due ' + task.due_date : ''}
                 </p>
               </div>
-              {onOpen && <button type="button" onClick={() => onOpen(task)}
+              {onOpen && canOpen(task) ? <button type="button" onClick={() => onOpen(task)}
                 className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-50">
                 Open source work
-              </button>}
+              </button> : <span className="text-xs text-slate-600">Recorded outside the current task page; use Projects source pagination</span>}
             </li>)}
           </ul>}
       {total > pageSize && <nav className="mt-2 flex items-center justify-between gap-2" aria-label="Acceptance task pages">
@@ -144,7 +144,7 @@ export default function ProjectMilestoneAcceptanceWork({
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.jsx
- * VERSION: v1.0.0-EOS-CHILD-TASK-READBACK
+ * VERSION: v1.0.1-PAGE-AWARE-SOURCE-OPEN
  * AUTHORITY BOUNDARY: No local proof of acceptance; source-owned lifecycle only.
  * TENANT POSTURE: Exact authenticated scope.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source never yields completed status.
