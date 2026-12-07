@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.19.0-BOOKING-SINGLE-COLUMN
+ * VERSION: v1.20.0-TYPE-AWARE-NAMED-PANEL-BOUNDARY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.19.0-BOOKING-SINGLE-COLUMN makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.19.0-BOOKING-SINGLE-COLUMN brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CHANGELOG: v1.20.0-TYPE-AWARE-NAMED-PANEL-BOUNDARY explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.20.0-TYPE-AWARE-NAMED-PANEL-BOUNDARY makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.20.0-TYPE-AWARE-NAMED-PANEL-BOUNDARY brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -131,6 +132,7 @@ const validReceipt = (record, tenantId, candidateId, interviewId) =>
  */
 export default function HrInterviewOperationsWorkspace({
   tenantId, principalId, scopeKey, candidate, onRecordScorecard, onOpenStandards,
+  reviewerName,
 }) {
   const [expanded, setExpanded] = useState(false);
   const [records, setRecords] = useState([]);
@@ -214,7 +216,10 @@ export default function HrInterviewOperationsWorkspace({
     }
     const panel = form.panel_principals.split(',').map(value => value.trim()).filter(Boolean);
     if (!panel.length || panel.length > 12 || panel.length !== new Set(panel).size) {
-      throw new Error('Choose 1–12 distinct authorized interviewer principal IDs.');
+      throw new Error('The assigned interview panel must contain 1–12 distinct authorized members.');
+    }
+    if (form.interview_type === 'PANEL' && panel.length < 2) {
+      throw new Error('Panel interviews require at least two independently authorized interviewers. A named eligible-interviewer source must be connected before booking.');
     }
     if (!form.starts_at || !form.ends_at || !form.location_reference.trim()) {
       throw new Error('Complete the interview date, location and competencies.');
@@ -352,6 +357,17 @@ export default function HrInterviewOperationsWorkspace({
   const durationMinutes = timeRangeValid
     ? Math.round((new Date(form.ends_at) - new Date(form.starts_at)) / 60000) : 0;
 
+  const panelCount = form.panel_principals.split(',').map(value => value.trim()).filter(Boolean).length;
+  const panelReady = form.interview_type !== 'PANEL' || panelCount >= 2;
+  const readableReviewer = typeof reviewerName === 'string'
+    && reviewerName.trim() && reviewerName !== 'HR Operator'
+    ? reviewerName.trim() : 'Current authenticated reviewer';
+  const interviewTypeDescriptions = {
+    STRUCTURED: 'Structured interview · the verified role assessment guides the questions and scoring.',
+    TECHNICAL: 'Technical assessment · use the approved role criteria; a work sample and its evidence remain separately governed.',
+    PANEL: 'Panel interview · at least two independently authorized reviewers are required. Invitations and calendar acceptance require a connected provider.',
+  };
+
   const formFields = (
     <div className="wilsyInterviewSections">
       <section className="wilsyInterviewStep" aria-label="Interview format and timing">
@@ -399,12 +415,15 @@ export default function HrInterviewOperationsWorkspace({
         </div>
         <div className="wilsyInterviewTwoColumns">
           <label className="wilsyInterviewField">Interview type
-            <select style={field} value={form.interview_type}
+            <select aria-describedby="wilsy-interview-type-guidance" style={field} value={form.interview_type}
               onChange={e => {setForm(v=>({...v,interview_type:e.target.value}));commandKey.current=null;}}>
               <option value="STRUCTURED">Structured interview</option>
               <option value="TECHNICAL">Technical assessment</option>
               <option value="PANEL">Panel interview</option>
             </select>
+            <small id="wilsy-interview-type-guidance" role="status" style={{fontWeight:600,color:'#334155'}}>
+              {interviewTypeDescriptions[form.interview_type]}
+            </small>
           </label>
           <label className="wilsyInterviewField">Format
             <select style={field} value={form.channel}
@@ -431,19 +450,19 @@ export default function HrInterviewOperationsWorkspace({
         </label>
         <div className="wilsyInterviewReviewer">
           <div>
-            <strong>Interview panel</strong>
-            <p>Current reviewer is preselected from your authenticated session. EOS verifies every assignment.</p>
+            <strong>Assigned interviewer</strong>
+            <p>EOS verifies interview authority independently of the displayed name.</p>
           </div>
-          <span className="wilsyInterviewReviewerChip">Current reviewer selected</span>
-          <details className="wilsyInterviewAdvanced">
-            <summary>Manage additional authorized reviewers</summary>
-            <label className="wilsyInterviewField">Authorized interviewer principal IDs
-              <input required style={field} value={form.panel_principals}
-                onChange={e => {setForm(v=>({...v,panel_principals:e.target.value}));commandKey.current=null;}}
-                placeholder="Authorized principal IDs separated by commas"/>
-            </label>
-            <small>Only assigned tenant principals with existing HR capacity and IAM authority can participate. This control never grants access.</small>
-          </details>
+          <span className="wilsyInterviewReviewerChip">{readableReviewer} · Current reviewer</span>
+          {form.interview_type === 'PANEL' && <div role="status" className="wilsyInterviewPanelPrerequisite">
+            {panelReady
+              ? 'Multiple existing reviewers are bound to this verified interview. Check meeting and invitation status before confirmation.'
+              : 'Panel booking blocked: this workspace has no authorized named-interviewer picker. Two or more approved members are required. Raw identity IDs cannot be entered here.'}
+          </div>
+          }
+          {form.interview_type !== 'PANEL' && <small>
+            Single-interviewer draft. For a multi-person panel, change Interview type to Panel interview.
+          </small>}
         </div>
       </section>
       <section className="wilsyInterviewStep wilsyInterviewSupport" aria-label="Assessment standard">
@@ -572,6 +591,9 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewReviewer{border:1px solid #e0e6f2;border-radius:10px;
           background:#f8faff;padding:12px;display:grid;gap:10px;}
         .wilsyInterviewReviewer>div>p{font-size:13px !important;margin:4px 0 0;}
+        .wilsyInterviewPanelPrerequisite{padding:10px 12px;background:#fff4e5;
+          border:1px solid #c78b35;border-radius:8px;color:#673b0c !important;
+          -webkit-text-fill-color:#673b0c !important;font-size:13px;font-weight:650;}
         .wilsyInterviewReviewerChip{justify-self:start;border-radius:999px;padding:5px 10px;
           background:#ede9fe;color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;
           font-size:12px;font-weight:750;}
@@ -637,9 +659,11 @@ export default function HrInterviewOperationsWorkspace({
         {formFields}
         <div className="wilsyInterviewSubmit">
           <p style={{fontSize:13,color:'#173451',margin:0,maxWidth:530,fontWeight:650}}>
-            {busy ? 'EOS is verifying the draft…' : 'Save the interview draft first. Invitation delivery and candidate confirmation are separate verified actions.'}
+            {busy ? 'EOS is verifying the draft…'
+              : !panelReady ? 'Panel booking requires a source-verified named interviewer directory and two authorized reviewers.'
+              : 'Save an EOS draft. Calendar invitations and candidate confirmation remain separate verified actions.'}
           </p>
-          <button type="submit" className="wilsyInterviewSave" disabled={busy || status !== 'VERIFIED' || !currentlyConfigured}
+          <button type="submit" className="wilsyInterviewSave" disabled={busy || status !== 'VERIFIED' || !currentlyConfigured || !panelReady}
             style={{...button,background:'#173c70',color:'#fff',justifySelf:'start'}}>
             {busy ? 'Saving…' : 'Save interview draft'}
           </button>
@@ -738,7 +762,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.19.0-BOOKING-SINGLE-COLUMN
+ * VERSION: v1.20.0-TYPE-AWARE-NAMED-PANEL-BOUNDARY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
