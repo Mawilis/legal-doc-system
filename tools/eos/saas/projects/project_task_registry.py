@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Enterprise Project Task Transaction Registry
-VERSION: v1.6.0-MILESTONE-ACCEPTANCE-READ
+VERSION: v1.6.1-ACCEPTANCE-COUNT-CONSISTENCY
 AUTHORITY: Python EOS canonical tenant/project task and milestone source truth.
 EPITOME: Source-backed tasks, nested subtasks, milestones, dependencies, due
          dates, assignees and audited lifecycle CAS with idempotent command replay.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/p
 COLLABORATION / OWNERSHIP: Projects router admits IAM, participant assignment,
          currentness, project existence and entitlement. EOS owns transactions.
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.6.0-MILESTONE-ACCEPTANCE-READ adds exact-tenant/project/milestone paginated child work and full lifecycle state counts in one caller-owned snapshot; no synthetic certification, authority, second registry or mutable checklist state.
+CHANGELOG: v1.6.1-ACCEPTANCE-COUNT-CONSISTENCY fails closed if full exact-parent count disagrees with enumerated lifecycle states, preventing unknown/corrupt work rows from masquerading as accepted criteria.
+HISTORICAL CHANGELOG: v1.6.0-MILESTONE-ACCEPTANCE-READ adds exact-tenant/project/milestone paginated child work and full lifecycle state counts in one caller-owned snapshot; no synthetic certification, authority, second registry or mutable checklist state.
 HISTORICAL CHANGELOG: v1.5.0-MILESTONE-CHILD-EXECUTION permits source-owned child work under active milestones through existing tenant/project transaction, audit, CAS, replay and parent completion gates. Child Done remains lifecycle evidence, not proof of independent external acceptance.
 HISTORICAL CHANGELOG: v1.4.2-BATCHED-COMPLETION-EVIDENCE verifies up to 100 exact-revision terminal events in one snapshot-scoped indexed query rather than N+1 remote reads, fail-closed on missing, duplicate, mismatched fingerprint/actor/time.
 CHANGELOG: v1.4.1-BSON-COMPLETION-PRECISION validates BSON millisecond-rounded event timestamps against exact task source instants without allowing a full-millisecond divergence; source task provides the unrounded timestamp after evidence confirmation.
@@ -433,6 +434,7 @@ class ProjectTaskRegistry:
             records = list(self._tasks.find(query, session=session)
                 .sort([("created_at", ASCENDING), ("task_id", ASCENDING)])
                 .skip(offset).limit(limit + 1))
+            total = self._tasks.count_documents(query, session=session)
             counts = {
                 "todo": self._tasks.count_documents({**query, "status": "TODO"}, session=session),
                 "in_progress": self._tasks.count_documents({**query, "status": "IN_PROGRESS"}, session=session),
@@ -448,7 +450,7 @@ class ProjectTaskRegistry:
                or row.tenant_id != tenant_id or row.project_id != project_id
                for row in rows):
             raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_SOURCE_INVALID")
-        if any(type(value) is not int or value < 0 for value in counts.values()):
+        if any(type(value) is not int or value < 0 for value in counts.values()) or sum(counts.values()) != total:
             raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_SOURCE_INVALID")
         return rows, len(records) > limit, counts, parent.revision
 
@@ -918,7 +920,7 @@ __all__ = [
 ]
 
 # ARTIFACT: project_task_registry.py
-# VERSION: v1.6.0-MILESTONE-ACCEPTANCE-READ
+# VERSION: v1.6.1-ACCEPTANCE-COUNT-CONSISTENCY
 # AUTHORITY BOUNDARY: source lifecycle/CAS only; router owns independent IAM
 # TENANT POSTURE: exact tenant/project/assignee; no privileged fallback
 # FAIL-CLOSED POSTURE: invalid graph, dependency, replay or revision denies
