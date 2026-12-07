@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
- * VERSION: v1.6.0-STATUS-TRUTH-CONTRACT
- * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.6.0-STATUS-TRUTH-CONTRACT locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
- * CHANGELOG: v1.6.0-STATUS-TRUTH-CONTRACT guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
- * CHANGELOG: v1.6.0-STATUS-TRUTH-CONTRACT asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
- * CHANGELOG: v1.6.0-STATUS-TRUTH-CONTRACT checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
+ * VERSION: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT prevents false-green undelivered invitations, checks exception priority, pending action colors and scoped contrast overrides while retaining exact EOS authority.
+ * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
+ * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
+ * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
+ * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.6.0-STATUS-TRUTH-CONTRACT guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
  * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
@@ -22,6 +23,46 @@ const source = filename => readFileSync(new URL('../../components/hr/' + filenam
 const operations = source('HrInterviewOperationsWorkspace.jsx');
 const standards = source('HrInterviewPlanWorkbench.jsx');
 const dashboard = source('HrDashboard.jsx');
+const invitation = source('HrInterviewInvitationStatus.jsx');
+const calendar = source('HrInterviewCalendarStatus.jsx');
+const attendance = source('HrInterviewPanelAttendance.jsx');
+
+describe('HR interview source-driven status priority and readable colors', () => {
+  it('makes the scheduled interview a next-action surface without implying delivery', () => {
+    expect(operations).toContain('data-testid="interview-next-action"');
+    expect(operations).toContain('Review candidate invitation and consent');
+    expect(operations).toContain('Scheduled · Invitation pending');
+    expect(operations).toContain('EOS source reference and revision');
+    expect(operations).not.toContain('Action required · Send and verify the candidate invitation');
+  });
+  it('only turns candidate invitation green after genuine recipient delivery', () => {
+    expect(invitation).toContain("['RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED']");
+    expect(invitation).toContain("['DELIVERY_FAILED','RECONCILIATION_REQUIRED','CANDIDATE_DECLINED']");
+    expect(invitation).toContain("data-wilsy-interview-invitation-tone=");
+    expect(invitation).toContain("border:'2px solid '+invitationTone.border");
+    expect(invitation).toContain("onClick={()=>void queue()}");
+  });
+  it('shows calendar absence as pending and errors ahead of earlier verified jobs', () => {
+    expect(calendar).toContain('const calendarTone=calendarException');
+    expect(calendar).toContain("data-wilsy-calendar-tone=");
+    expect(calendar).toContain("Calendar event not yet verified");
+    expect(calendar).toContain("provider calendar invitation");
+  });
+  it('distinguishes own panel response, verification and exceptions', () => {
+    expect(attendance).toContain("data-wilsy-panel-attendance-tone=");
+    expect(attendance).toContain("['CONFIRMED','ATTENDED']");
+    expect(attendance).toContain("['DECLINED','ABSENT']");
+    expect(attendance).toContain("onClick={()=>void act(status)}");
+  });
+  it('overrides legacy global important text styles only in verified status regions', () => {
+    expect(operations).toContain('[data-wilsy-interview-invitation-tone="action-required"] strong');
+    expect(operations).toContain('[data-wilsy-interview-invitation-tone="exception"] strong');
+    expect(operations).toContain('[data-wilsy-interview-invitation-tone="verified"] strong');
+    expect(operations).toContain('-webkit-text-fill-color:#713f12 !important');
+    expect(operations).toContain('-webkit-text-fill-color:#991b1b !important');
+    expect(operations).toContain('-webkit-text-fill-color:#14532d !important');
+  });
+});
 
 describe('HR interview scheduling is task-first and readable', () => {
   it('does not offer assessment preparation when the role has an approved plan', () => {
