@@ -1,18 +1,19 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT
+ * VERSION: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
- * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
- * CHANGELOG: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
- * CHANGELOG: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
- * CHANGELOG: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
- * CHANGELOG: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
- * CHANGELOG: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
+ * CHANGELOG: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
+ * CHANGELOG: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
+ * CHANGELOG: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
+ * CHANGELOG: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
+ * CHANGELOG: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -154,6 +155,46 @@ describe('HR19 frozen source-assessment booking',()=>{
     await screen.findByText(/Interview draft verified in EOS/);
     expect(await screen.findByLabelText('Action reason')).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Confirm interview schedule'})).toBeDisabled();
+  });
+
+  it('shows HTTP and field-validation failures directly beside Save without losing interview dates',async()=>{
+    service.createHiringInterviewSession.mockRejectedValueOnce({
+      response:{status:422,data:{detail:[{
+        loc:['body','booking','starts_at'],type:'datetime_parsing',
+      }]}}
+    });
+    mount();
+    await screen.findByRole('button',{name:'Close scheduler'});
+    fireEvent.change(screen.getByLabelText(/^Start ·/),{
+      target:{value:'2027-01-10T09:00'},
+    });
+    fireEvent.change(screen.getByLabelText(/^End ·/),{
+      target:{value:'2027-01-10T10:00'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    const inline=await screen.findByTestId('interview-save-error');
+    expect(inline).toHaveTextContent(/rejected the interview date\/time values/);
+    expect(inline).toHaveTextContent(/HTTP 422/);
+    expect(screen.getByLabelText(/^Start ·/)).toHaveValue('2027-01-10T09:00');
+    expect(screen.getByLabelText(/^End ·/)).toHaveValue('2027-01-10T10:00');
+    expect(screen.getByRole('button',{name:'Save interview draft'})).toBeEnabled();
+    expect(service.getHiringInterviewSession).not.toHaveBeenCalled();
+  });
+
+  it('does not turn a verified exact-child save into an error because the list is stale',async()=>{
+    mount();
+    await screen.findByRole('button',{name:'Close scheduler'});
+    fireEvent.change(screen.getByLabelText(/^Start ·/),{
+      target:{value:'2027-01-10T09:00'},
+    });
+    fireEvent.change(screen.getByLabelText(/^End ·/),{
+      target:{value:'2027-01-10T10:00'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
+    expect(await screen.findByText(/Interview draft verified in EOS/)).toBeInTheDocument();
+    expect(screen.queryByTestId('interview-save-error')).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Action reason')).toBeInTheDocument();
+    expect(service.getHiringInterviewSessions).toHaveBeenCalledTimes(1);
   });
 
   it('saves a source-backed draft without demanding a fabricated video meeting link',async()=>{
@@ -305,7 +346,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.12.0-REVIEWER-SOURCE-RECOVERY-CERT
+ * VERSION: v1.13.0-INLINE-SAVE-ERROR-READBACK-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
