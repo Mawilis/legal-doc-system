@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Project Work Execution Real-Mongo Certificate
-VERSION: v1.6.0-ACCEPTANCE-INDEX-AND-READBACK-CERT
+VERSION: v1.6.1-MILESTONE-TYPE-NEGATIVE-CERT
 AUTHORITY: Synthetic disposable replica-set source certification only.
 EPITOME: Test nested work, milestone/dependency index, idempotent task CRUD,
          verified predecessor/child completion gates and exact tenant absence.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Existing Projects disposable Mongo CI and
          ProjectTaskRegistry; no operator account or active tenant is touched.
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.6.0-ACCEPTANCE-INDEX-AND-READBACK-CERT certifies index-backed exact milestone child page and full status counts with unchanged immutable parent completion boundaries.
+CHANGELOG: v1.6.1-MILESTONE-TYPE-NEGATIVE-CERT proves acceptance read on a non-milestone fails as a governed source conflict without mutation.
+HISTORICAL CHANGELOG: v1.6.0-ACCEPTANCE-INDEX-AND-READBACK-CERT certifies index-backed exact milestone child page and full status counts with unchanged immutable parent completion boundaries.
 HISTORICAL CHANGELOG: v1.5.0-MILESTONE-ACCEPTANCE-SOURCE-PAGE-CERT adds exact-parent acceptance page counts, lifecycle readback and cross-tenant missing-source denials alongside transaction-backed milestone completion gates.
 HISTORICAL CHANGELOG: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT proves real replica-set milestone child creation, idempotent replay, failed parent completion without state/audit mutation, terminal child readback, successful parent completion and late-child denial.
 HISTORICAL CHANGELOG: v1.3.0-COMPLETED-HISTORY-MONGO-CERT confirms server-side completed pagination, newest/oldest ordering, source-backed event actor, cross-tenant empty read and filtered title search against disposable majority Mongo transactions.
@@ -405,6 +406,10 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
         assert before_counts == {"todo": 1, "in_progress": 0, "blocked": 0,
                                  "done": 0, "cancelled": 0}
         assert source_revision == milestone.revision
+        with pytest.raises(ProjectTaskConflict, match="ACCEPTANCE_MILESTONE_REQUIRED"):
+            tx(lambda session: store.list_acceptance_work(
+                tenant_id=tenant, project_id=project,
+                milestone_id=criterion.task_id, session=session))
         working = move(milestone, "IN_PROGRESS", "start-milestone", 1)
         count_before = events.count_documents({"tenant_id": tenant})
         with pytest.raises(ProjectTaskConflict, match="CHILDREN_INCOMPLETE"):
@@ -440,7 +445,7 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
 
 
 # ARTIFACT: test_project_tasks_real_mongo.py
-# VERSION: v1.6.0-ACCEPTANCE-INDEX-AND-READBACK-CERT
+# VERSION: v1.6.1-MILESTONE-TYPE-NEGATIVE-CERT
 # AUTHORITY BOUNDARY: synthetic registry proof, not an IAM/employee grant
 # TENANT POSTURE: exact tenant/project with cross-scope absence
 # FAIL-CLOSED POSTURE: stale state, divergence, child/precedence blockers reject
