@@ -1,13 +1,14 @@
 """TITLE: WILSY OS — Founder Senior Architect Employment Instruction
-VERSION: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH
+VERSION: v1.5.3-FOUNDER-PENDING-AGREEMENT-ACTION-TRUTH
 AUTHORITY: Existing exact Owner Organization + Headcount EOS decisions.
 EPITOME: Persist a source-bound instruction to prepare an employment agreement,
 without claiming contract execution, employee admission, or additional IAM.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/founder_employment_instruction_router.py
 COLLABORATION / OWNERSHIP: Founder appointment links, future independent
 employment agreement acceptance and HR employee-admission authorities.
-CERTIFICATION / UPDATE DATE: 2026-12-04
-CHANGELOG: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH labels staffing-origin preparation without implying interview approval, selection or executed contract; preserves source authority.
+CERTIFICATION / UPDATE DATE: 2026-12-07
+CHANGELOG: v1.5.3-FOUNDER-PENDING-AGREEMENT-ACTION-TRUTH distinguishes the already-recorded Founder staffing preparation review from still-pending agreement terms, legal execution and employee admission in the source-owned My Work title; no stage completion is inferred.
+HISTORICAL CHANGELOG: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH labels staffing-origin preparation without implying interview approval, selection or executed contract; preserves source authority.
 HISTORICAL CHANGELOG: v1.5.1-LEGACY-CREATION-AUDIT-READBACK verifies historical creation-event custody and revision chains.
 HISTORICAL CHANGELOG: v1.5.0-FOUNDER-AGREEMENT-MY-WORK-SOURCE projects exact-principal unfinished FEI agreement execution work to the separately authorized My Work aggregator with source revision, immutable instruction evidence and no inferred completion.\nHISTORICAL CHANGELOG: v1.4.0-AGREEMENT-READINESS-RECONCILIATION adds exact-instruction agreement readiness with immutable audit verification and explicit unverified legal/compensation/signature boundaries; never grants execution or employment.\nHISTORICAL CHANGELOG: v1.3.0-GOVERNED-INSTRUCTION-LIFECYCLE introduces authenticated start-date amendments and soft cancellation with compare-and-swap revisions, deterministic rationale and immutable event history.\nHISTORICAL CHANGELOG: v1.2.0-POST-PREFLIGHT-EXECUTION-AUDIT introduces exact dual-decision POST preflight and immutable transaction execution/audit readback; no user-visible success without source, record and event.\nHISTORICAL CHANGELOG: v1.1.0-SOURCE-BOUND-REASON-PROPOSAL offers reviewable deterministic reason grounded in approved EOS source link and revisions; generation is not authorization.\nHISTORICAL CHANGELOG: v1.0.0-HR17-EMPLOYMENT-INSTRUCTION establishes transactional
 instruction and audit, exact-source checks, idempotency and safe readback.
@@ -38,7 +39,7 @@ from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
 
-VERSION = "v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH"
+VERSION = "v1.5.3-FOUNDER-PENDING-AGREEMENT-ACTION-TRUTH"
 TENANT = link_source.TENANT
 INSTRUCTIONS = "founder_senior_architect_employment_instructions"
 EVENTS = "founder_senior_architect_employment_instruction_events"
@@ -508,10 +509,12 @@ def _project_my_work(*, tenant_id: str, principal_id: str) -> dict[str, object]:
                 _current_link(actor=principal_id, link_id=row["link_id"],
                               positions=positions, requisitions=requisitions,
                               links=links, session=session)
-                title = "Review Senior Architect employment preparation"
-                description = ("Founder staffing instruction only. Interview approval, "
-                               "candidate selection, executed agreement and employee "
-                               "admission are not verified by this task.")
+                title = "Complete outstanding Senior Architect agreement preparation"
+                description = ("Founder staffing instruction and preparation request already recorded. "
+                               "The next obligation is governed agreement terms, legal "
+                               "execution and independent employee acceptance. Interview "
+                               "approval, candidate selection, a signed agreement and "
+                               "employee admission are not verified by this source.")
             except HTTPException as exc:
                 if exc.status_code not in (404, 409):
                     raise
@@ -668,7 +671,7 @@ def list_instructions(
 
 
 # ARTIFACT: tools/eos/api/founder_employment_instruction_router.py
-# VERSION: v1.5.2-EMPLOYMENT-WORK-STATUS-TRUTH
+# VERSION: v1.5.3-FOUNDER-PENDING-AGREEMENT-ACTION-TRUTH
 # AUTHORITY BOUNDARY: Dual exact Owner authorizations; no employee authority.
 # TENANT POSTURE: Canonical Founder employer only.
 # FAIL-CLOSED POSTURE: Source revision drift, replay conflicts deny.
