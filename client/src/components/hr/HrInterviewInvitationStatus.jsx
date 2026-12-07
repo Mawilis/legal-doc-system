@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.1.0-HR21-SEMANTIC-INVITATION-HANDOFF
+ * VERSION: v1.2.0-HR-ACTIONABLE-INVITATION-TONES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.1.0-HR21-SEMANTIC-INVITATION-HANDOFF replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.2.0-HR-ACTIONABLE-INVITATION-TONES reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
+ * CHANGELOG: v1.2.0-HR-ACTIONABLE-INVITATION-TONES replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
  *            invitation intent, exact readback, distinct unproven/pending statuses.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No applicant email, token, meeting secret or identity.
@@ -127,18 +128,36 @@ export default function HrInterviewInvitationStatus({
   };
 
   const detail=source?stateText[source.status]:null;
+  const invitationComplete=state==='VERIFIED' &&
+    ['RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED'].includes(source?.status);
+  const invitationFailed=state==='DENIED'||state==='UNAVAILABLE' ||
+    ['DELIVERY_FAILED','RECONCILIATION_REQUIRED','CANDIDATE_DECLINED'].includes(source?.status);
+  const invitationTone=invitationComplete
+    ? {bg:'#ecfdf3',border:'#15803d',ink:'#14532d'}
+    : invitationFailed
+      ? {bg:'#fef2f2',border:'#b91c1c',ink:'#991b1b'}
+      : {bg:'#fffbeb',border:'#a16207',ink:'#713f12'};
   return <section aria-label="Candidate interview invitation status"
-    style={{gridColumn:'1 / -1',display:'grid',gap:8,padding:10,
-      border:'1px solid #d3deeb',borderRadius:8,background:'#f8fbff',marginTop:8}}>
+    data-wilsy-interview-invitation-tone={invitationComplete?'verified':invitationFailed?'exception':'action-required'}
+    style={{gridColumn:'1 / -1',display:'grid',gap:9,padding:14,
+      border:'2px solid '+invitationTone.border,borderRadius:9,
+      background:invitationTone.bg,marginTop:10,
+      color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink}}>
     <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
-      <strong style={{color:'#173654',fontSize:12}}>Candidate invitation</strong>
-      <span style={{fontSize:12,color:detail?.[1]||(state==='DENIED'||state==='UNAVAILABLE'?'#991b1b':'#405975')}}>
+      <strong style={{color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink,
+        fontSize:15}}>Candidate invitation · {invitationComplete?'Delivery verified'
+          :invitationFailed?'Attention required':'Action required'}</strong>
+      <span style={{fontSize:12,fontWeight:750,padding:'5px 9px',
+        background:'#ffffff',border:'1px solid '+invitationTone.border,
+        borderRadius:7,color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink}}>
         {detail?.[0]||(state==='PENDING'?'Checking invitation source…':
           state==='DENIED'?'Source access denied':'Source unavailable')}
       </span>
     </div>
     {state==='VERIFIED'&&source?.status==='NOT_QUEUED'&&canQueue&&
-      <button type="button" style={{...action,justifySelf:'start'}} disabled={busy}
+      <button type="button" style={{...action,justifySelf:'start',
+          background:'#174078',color:'#ffffff',WebkitTextFillColor:'#ffffff',
+          border:'2px solid #174078',fontSize:13,minHeight:44}} disabled={busy}
         onClick={()=>void queue()}>
         {busy?'Queuing…':'Queue candidate invitation'}
       </button>}
@@ -167,7 +186,7 @@ export default function HrInterviewInvitationStatus({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.1.0-HR21-SEMANTIC-INVITATION-HANDOFF
+ * VERSION: v1.2.0-HR-ACTIONABLE-INVITATION-TONES
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.
