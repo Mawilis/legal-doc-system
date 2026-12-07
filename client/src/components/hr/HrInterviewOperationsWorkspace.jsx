@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE
+ * VERSION: v1.18.0-SCHEDULE-DRAFT-NEXT-ACTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
+ * CHANGELOG: v1.18.0-SCHEDULE-DRAFT-NEXT-ACTION brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
@@ -266,8 +267,13 @@ export default function HrInterviewOperationsWorkspace({
       await reload();
       if (generation !== fence.current) return;
       setExpanded(false);
+      // Put the next authorized transition directly in front of the worker
+      // after independent exact-revision draft readback, never before it.
+      setActiveId(saved.interview_id);
+      setEditMode(false);
+      setReason('');
       commandKey.current = null;
-      setMessage('Interview draft created and verified in EOS. It is not yet scheduled or sent.');
+      setMessage('Interview draft verified in EOS. Enter a scheduling reason and confirm the schedule; no invitation has been sent.');
     } catch (error) {
       if (generation === fence.current) {
         setCommandError(true);
@@ -321,6 +327,13 @@ export default function HrInterviewOperationsWorkspace({
       if (generation === fence.current) setBusy(false);
     }
   };
+
+  const nextActionRef = useRef(null);
+  useEffect(() => {
+    if (!activeId || status !== 'VERIFIED') return;
+    nextActionRef.current?.focus({preventScroll:true});
+    nextActionRef.current?.scrollIntoView?.({block:'nearest',behavior:'instant'});
+  }, [activeId, status]);
 
   const startTimeRef = useRef(null);
   useEffect(() => {
@@ -500,7 +513,9 @@ export default function HrInterviewOperationsWorkspace({
           text-transform:none !important; opacity:1;
         }
         /* Keep disabled actions legible; explain prerequisites instead of washing away text. */
-        [data-wilsy-interview-scheduler] button:disabled {opacity:1 !important;cursor:not-allowed;}
+        [data-wilsy-interview-scheduler] button:disabled {opacity:1 !important;cursor:not-allowed;
+          background:#e2e8f0 !important;color:#334155 !important;
+          -webkit-text-fill-color:#334155 !important;border-color:#94a3b8 !important;}
         [data-wilsy-interview-scheduler] .wilsyInterviewSave:disabled {
           background:#e2e8f0 !important;color:#334155 !important;
           -webkit-text-fill-color:#334155 !important;border:2px solid #94a3b8 !important;
@@ -655,7 +670,7 @@ export default function HrInterviewOperationsWorkspace({
                     ? record.booking.competency_codes.join(',') : '',
                 });
                 setEditMode(false);setReason('');commandKey.current=null;}}>
-              Manage interview
+              {record.status==='DRAFT'?'Schedule interview':'Manage interview'}
             </button>
           </div>}
           {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
@@ -678,7 +693,7 @@ export default function HrInterviewOperationsWorkspace({
               scopeKey={scopeKey} interview={record}/>}
           {activeId === record.interview_id && <div style={{marginTop:12,display:'grid',gap:10}}>
             <label style={{fontSize:12,color:ink}}>Action reason
-              <input required maxLength={120} style={field} value={reason}
+              <input ref={nextActionRef} required maxLength={120} style={field} value={reason}
                 onChange={e => {setReason(e.target.value);commandKey.current=null;}}/>
             </label>
             {(record.status==='SCHEDULED'||record.status==='CONFIRMED') &&
@@ -692,7 +707,7 @@ export default function HrInterviewOperationsWorkspace({
               {(editMode ? [record.status] : choices).map(next =>
                 <button key={next} type="button" style={button}
                   disabled={busy || !reason.trim()} onClick={()=>transition(record,next)}>
-                  {editMode ? 'Save reschedule' : next === 'CONFIRMED' ? 'Record internal confirmation' : next.replaceAll('_',' ')}
+                  {editMode ? 'Save reschedule' : next === 'SCHEDULED' ? 'Confirm interview schedule' : next === 'CONFIRMED' ? 'Record internal confirmation' : next.replaceAll('_',' ')}
                 </button>)}
             </div>
           </div>}
@@ -707,7 +722,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE
+ * VERSION: v1.18.0-SCHEDULE-DRAFT-NEXT-ACTION
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
