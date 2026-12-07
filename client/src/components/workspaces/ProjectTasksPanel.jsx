@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted Start, Record work and Resume evidence in compact task details, moving administrative metadata below execution without changing EOS command authority, CAS or idempotency.
+ * CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted Start, Record work and Resume evidence in compact task details; removes duplicate header-level administrative assignment, retaining assignment in readiness; EOS command authority, CAS and idempotency are unchanged.
  * HISTORICAL CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
  * CHANGELOG: v1.75.1-IMMUTABLE-COMPLETION-ORDER preserves server-derived chronological sorting across the displayed verified completed batch instead of accidentally re-sorting by due date.
  * CHANGELOG: v1.75.0-GOVERNED-COMPLETED-HISTORY-SEARCH loads a separate IAM-gated EOS completed query with source-side title and contributor filtering, immutable completion chronology, safe paging and exact reply envelope verification. Active/All keep their canonical existing source list and task mutation boundaries.
@@ -2512,12 +2512,6 @@ export default function ProjectTasksPanel({
               </button>
             </nav>}
             actions={<>
-              {!['DONE', 'CANCELLED'].includes(drawerTask.status) &&
-                <button type="button" disabled={!actionCapabilities?.canEdit && !actionCapabilities?.canAssign}
-                  className="min-h-11 rounded-lg border border-blue-700 bg-blue-800 px-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                  onClick={() => { const item = drawerTask; closeDrawer(); openTaskEditor(item, !actionCapabilities?.canEdit); }}>
-                  {!actionCapabilities || actionCapabilities.canEdit ? 'Assign & schedule' : 'Assign contributor'}
-                </button>}
               <button type="button" className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                 onClick={() => { const item = drawerTask; closeDrawer(); setDiscussionTaskId(item.task_id); }}>
                 Activity
