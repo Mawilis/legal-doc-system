@@ -2546,6 +2546,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     expect(screen.queryByRole('button', { name: 'Assign & schedule' })).not.toBeInTheDocument();
     expect(screen.getByText(/Start unavailable: current EOS task-start authority/)).toBeVisible();
     const readiness = screen.getByRole('region', { name: 'Source-verified task execution readiness' });
+    fireEvent.click(within(readiness).getByText('Source facts and dependencies (4)'));
     expect(within(readiness).getByText('Assignment required')).toBeVisible();
     expect(within(readiness).getByText('Due date required')).toBeVisible();
     expect(screen.getByText('Work classification and history').closest('details').open).toBe(false);
