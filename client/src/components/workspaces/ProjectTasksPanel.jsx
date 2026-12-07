@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.79.0-COMPACT-SOURCE-DETAILS
+ * VERSION: v1.79.1-NO-DUPLICATE-TASK-ACTIONS
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.79.0-COMPACT-SOURCE-DETAILS removes oversized static empty milestone child panel, keeps actual linked child work accessible and folds full source dependencies behind a keyboard-accessible disclosure; preserving EOS source ownership and off-page uncertainty.
+ * CHANGELOG: v1.79.1-NO-DUPLICATE-TASK-ACTIONS removes duplicate header activity/evidence buttons for active work, retaining existing EOS controls in readiness; completed/cancelled tasks preserve read-only source navigation.
+ * HISTORICAL CHANGELOG: v1.79.0-COMPACT-SOURCE-DETAILS removes oversized static empty milestone child panel, keeps actual linked child work accessible and folds full source dependencies behind a keyboard-accessible disclosure; preserving EOS source ownership and off-page uncertainty.
  * HISTORICAL CHANGELOG: v1.78.0-LIVE-PROJECT-WORK-FOCUS exposes a visible, source-backed Continue task and Record work update rail from recently opened verified EOS work, replacing a small resume chip without creating independent work state or completion authority.
  * HISTORICAL CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted execution and milestone child-task navigation, collapses metadata, removes duplicate header assignment, and preserves EOS CAS, idempotency, authority and page-scoped source truth.
  * HISTORICAL CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
@@ -2532,7 +2533,7 @@ export default function ProjectTasksPanel({
                 Next task
               </button>
             </nav>}
-            actions={<>
+            actions={['DONE', 'CANCELLED'].includes(drawerTask.status) ? <>
               <button type="button" className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                 onClick={() => { const item = drawerTask; closeDrawer(); setDiscussionTaskId(item.task_id); }}>
                 Activity
@@ -2545,7 +2546,7 @@ export default function ProjectTasksPanel({
                 onClick={() => { const item = drawerTask; closeDrawer(); setApprovalTaskId(item.task_id); }}>
                 Approvals
               </button>
-            </>}
+            </> : null}
           />
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 sm:px-7">
             {taskIntelligenceOpen ? <section aria-label="WILSY AI task intelligence"
@@ -2759,7 +2760,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.79.0-COMPACT-SOURCE-DETAILS
+// VERSION: v1.79.1-NO-DUPLICATE-TASK-ACTIONS
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
