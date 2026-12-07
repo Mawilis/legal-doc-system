@@ -1,14 +1,15 @@
 """WILSY OS production authority startup fail-closed certification.
 
 TITLE: EOS Production Operating Authority Readiness Tests
-VERSION: v1.2.0-PRODUCTION-MONGO-BOOTSTRAP-NEGATIVE-CERT
+VERSION: v1.2.1-PRODUCTION-MONGO-CLIENT-NEGATIVE-CERT
 AUTHORITY: Python EOS composition only; no IAM grants or external provider claims.
 EPITOME: Certify that production refuses absent System Services and Legal audit
          runtime authorities while nonproduction remains diagnostically available.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_eos_production_operating_authority_startup.py
 COLLABORATION / OWNERSHIP: EOS server, System Services, Legal reconciliation.
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.2.0-PRODUCTION-MONGO-BOOTSTRAP-NEGATIVE-CERT rejects production bootstrap on failed canonical MongoDB connection or absent database; nonproduction diagnostics remain independent.
+CHANGELOG: v1.2.1-PRODUCTION-MONGO-CLIENT-NEGATIVE-CERT adds missing canonical Mongo client/session negative test, covering independent database and client absence.
+HISTORICAL CHANGELOG: v1.2.0-PRODUCTION-MONGO-BOOTSTRAP-NEGATIVE-CERT rejects failed production MongoDB bootstrap and preserves nonproduction diagnostics.
 HISTORICAL CHANGELOG: v1.1.1-DEPLOYMENT-REGEX-MATCH-CERT validates the required platform workforce scope Secret binding.
 HISTORICAL CHANGELOG: v1.1.0-DEPLOYMENT-SCOPE-SECRET-NEGATIVE-CERT requires production deployment to bind platform workforce authority to an explicit deployment-owned Secret.
 HISTORICAL CHANGELOG: v1.0.0-EXACT-SOURCE-AUTHORITY-STARTUP-CERT denies missing, false or partially bound source authorities without substituting tenant defaults.
@@ -99,30 +100,35 @@ def test_production_denies_unconfigured_runtime_without_credential_details() -> 
 
 
 @pytest.mark.parametrize(
-    "connected,database",
-    [(False, None), (False, object()), (True, None), (None, object())],
+    "connected,database,client",
+    [
+        (False, None, None), (False, object(), object()),
+        (True, None, object()), (None, object(), object()),
+        (True, object(), None),
+    ],
 )
 def test_production_rejects_missing_canonical_database(
-    connected: object, database: object
+    connected: object, database: object, client: object
 ) -> None:
     """A production API cannot start with a false connection or absent source DB."""
     with pytest.raises(RuntimeError, match="^PRODUCTION_CANONICAL_DATABASE_NOT_READY$"):
         require_production_canonical_database(
             production_mode=True, connected=connected, database=database,
+            client=client,
         )
 
 
 def test_nonproduction_can_report_database_unavailable_without_claiming_ready() -> None:
     """Preserve synthetic smoke diagnostics, not production readiness."""
     require_production_canonical_database(
-        production_mode=False, connected=False, database=None,
+        production_mode=False, connected=False, database=None, client=None,
     )
 
 
 def test_production_accepts_exact_successful_canonical_database_binding() -> None:
     """Successful binding is necessary, not a tenant admission or work grant."""
     require_production_canonical_database(
-        production_mode=True, connected=True, database=object(),
+        production_mode=True, connected=True, database=object(), client=object(),
     )
 
 
@@ -149,7 +155,7 @@ def test_production_accepts_only_fully_bound_components_without_granting_iam() -
 
 
 # ARTIFACT: tests/unit/test_eos_production_operating_authority_startup.py
-# VERSION: v1.2.0-PRODUCTION-MONGO-BOOTSTRAP-NEGATIVE-CERT
+# VERSION: v1.2.1-PRODUCTION-MONGO-CLIENT-NEGATIVE-CERT
 # AUTHORITY BOUNDARY: Source composition readiness only, never grants IAM.
 # TENANT POSTURE: Synthetic state, no cross-tenant execution or data.
 # FAIL-CLOSED POSTURE: Absent or partial production authorities deny startup.
