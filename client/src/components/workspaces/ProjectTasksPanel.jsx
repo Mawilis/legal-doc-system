@@ -2663,11 +2663,15 @@ export default function ProjectTasksPanel({
                   </ul>
                 : null}
             </section>}
-            <section className="pt-5" aria-label="Task description">
-              <h4 className="text-sm font-bold text-slate-950">Description</h4>
-              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
-                {drawerTask.description || 'No description recorded'}
-              </p>
+            <section className="mt-3" aria-label="Task description">
+              {drawerTask.description?.length > 220
+                ? <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                    <summary className="cursor-pointer text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Full task description</summary>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{drawerTask.description}</p>
+                  </details>
+                : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
+                    <span className="font-semibold">Description · </span>{drawerTask.description || 'No description recorded'}
+                  </p>}
             </section>
             <details className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <summary className="cursor-pointer text-sm font-bold text-slate-900">Work classification and history</summary>
