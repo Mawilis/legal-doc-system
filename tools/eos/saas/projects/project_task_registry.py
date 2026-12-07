@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/p
 COLLABORATION / OWNERSHIP: Projects router admits IAM, participant assignment,
          currentness, project existence and entitlement. EOS owns transactions.
 CERTIFICATION / UPDATE DATE: 2026-12-07
+CHANGELOG: v1.8.0-SOURCE-ACCEPTANCE-CRITERIA-REQUIRED Source-owned milestone children now require explicit nonempty evidence and completion conditions before a transaction writes task or audit; no claim of independent approval.
 CHANGELOG: v1.7.1-MILESTONE-TYPE-CONFLICT returns an explicit source conflict for a non-milestone acceptance read rather than misreporting valid caller input as a service outage.
 HISTORICAL CHANGELOG: v1.7.0-BOUNDED-ACCEPTANCE-INDEX indexes exact milestone-parent pagination by tenant/project/parent/created/task to avoid blocking in-memory sorts on large paying-tenant task portfolios.
 HISTORICAL CHANGELOG: v1.6.1-ACCEPTANCE-COUNT-CONSISTENCY fails closed if full exact-parent count disagrees with enumerated lifecycle states, preventing unknown/corrupt work rows from masquerading as accepted criteria.
