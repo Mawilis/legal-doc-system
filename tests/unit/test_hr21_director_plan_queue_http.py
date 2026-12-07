@@ -6,7 +6,8 @@ EPITOME: Verify current approved requisition and maker-checker risk on
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_director_plan_queue_http.py
 COLLABORATION / OWNERSHIP: Interview assessment plan HTTP router and HR Overview.
 CERTIFICATION / UPDATE DATE: 2026-12-07.
-CHANGELOG: v1.1.0-SYNC-QUEUE-THREADPOOL-CONTRACT updates direct HTTP handler calls to match FastAPI sync-threadpool transaction handlers while keeping original assertions.\nHISTORICAL CHANGELOG: v1.0.0-HR-DIRECTOR-PENDING-PLANS-EXACT-SOURCE tests bounded
+CHANGELOG: v1.1.0-SYNC-QUEUE-THREADPOOL-CONTRACT updates direct HTTP handler calls to match FastAPI sync-threadpool transaction handlers while keeping original assertions.
+HISTORICAL CHANGELOG: v1.0.0-HR-DIRECTOR-PENDING-PLANS-EXACT-SOURCE tests bounded
     submitted queue, stale requisition exclusion and own-maker no-action.
 COMPLIANCE: AGENTS.md; POPIA section 19; Employment Equity Act.
 SECURITY / PRIVACY POSTURE: No candidate identity, scores or contact data.
