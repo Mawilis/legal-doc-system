@@ -6458,12 +6458,20 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </nav>
             </div>
             {hiringView==='interviews' && hiringRequisitionsVerified &&
-              <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
-                principalId={principalId} capacity={currentCapacity}
-                approvedRoles={hiringApprovedRoles}
-                focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey
-                  ? hiringLoadedCandidates.find(row=>row.candidate_id===hiringSchedulerCandidate.candidateId
-                    &&row.stage==='INTERVIEW')?.requisition_id||null : null}/>
+              <details data-testid="interview-standards-disclosure"
+                style={{margin:'10px 14px',border:'1px solid #ccd9e8',
+                  borderRadius:9,background:'#f8fbff',padding:'10px 14px'}}>
+                <summary style={{cursor:'pointer',color:'#173451',fontSize:13,
+                  fontWeight:750,WebkitTextFillColor:'#173451'}}>
+                  Interview standards and approvals · Open when a scoring plan needs attention
+                </summary>
+                <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
+                  principalId={principalId} capacity={currentCapacity}
+                  approvedRoles={hiringApprovedRoles}
+                  focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey
+                    ? hiringLoadedCandidates.find(row=>row.candidate_id===hiringSchedulerCandidate.candidateId
+                      &&row.stage==='INTERVIEW')?.requisition_id||null : null}/>
+              </details>
             }
             {shownState?.status === HR_READ_STATE.PENDING && <p role="status" style={{padding:22,color:'#455e79'}}>Checking the current hiring pipeline…</p>}
             {shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE && <p role="status" style={{padding:22,color:'#455e79'}}>The hiring pipeline is temporarily unavailable. Refresh to try again.</p>}
