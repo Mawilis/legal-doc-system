@@ -47,6 +47,7 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('-webkit-text-fill-color:#334155 !important;');
     expect(operations).toContain('.wilsyInterviewSave:not(:disabled)');
     expect(operations).toContain('-webkit-text-fill-color:#ffffff !important;');
-    expect(operations).toContain('position:sticky;bottom:58px;');
+    expect(operations).toContain('position:sticky;top:104px;');
+    expect(operations.indexOf('className="wilsyInterviewSubmit"')).toBeLessThan(operations.indexOf('{formFields}', operations.indexOf('onSubmit={create}')));
   });
 });
