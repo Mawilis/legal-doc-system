@@ -6459,7 +6459,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </nav>
             </div>
             {hiringView==='interviews' && hiringRequisitionsVerified &&
-              <details data-testid="interview-standards-disclosure"
+              <details key={'interview-standards:'+location.search}
+                open={new URLSearchParams(location.search).get('standards')==='1'
+                  || Boolean(new URLSearchParams(location.search).get('planId'))}
+                data-testid="interview-standards-disclosure"
                 style={{margin:'10px 14px',border:'1px solid #ccd9e8',
                   borderRadius:9,background:'#f8fbff',padding:'10px 14px'}}>
                 <summary style={{cursor:'pointer',color:'#173451',fontSize:13,
@@ -6537,7 +6540,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}
                     onOpenStandards={()=>{
                       setHiringSchedulerCandidate(null);
-                      navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(candidate.requisition_id));
+                      navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(candidate.requisition_id)+'&standards=1');
                     }}
                   />
                 </section>;
