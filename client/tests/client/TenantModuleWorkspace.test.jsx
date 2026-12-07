@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Tenant Module Source Client Interaction Certification
- * VERSION: v1.1.0-P0-VERIFIED-CREATION-UI-CERT
+ * VERSION: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION
  * AUTHORITY: Existing authenticated Operations/Intelligence workspace and EOS client contracts.
  * EPITOME: Verify source-owned tasks, current assignment, completion and entitlement denial in rendered interactions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/tests/client/TenantModuleWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspace JSX, EOS module clients, source readback and authenticated My Work.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.1.0-P0-VERIFIED-CREATION-UI-CERT ensures authenticated tenant reaches all commands and verifies source-created task identity before clearing the draft; ambiguous readback remains actionable.
- * CHANGELOG: v1.1.0-P0-VERIFIED-CREATION-UI-CERT records metadata for existing source IAM, action and UX assertions without removing or weakening tests.
+ * CHANGELOG: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION aligns the revoked-assignment expectation with exact tenant argument, retaining all source and UI assertions.
+ * HISTORICAL CHANGELOG: v1.1.0-P0-VERIFIED-CREATION-UI-CERT ensures authenticated tenant reaches all commands and verifies source-created task identity before clearing the draft.
+ * CHANGELOG: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION records metadata for existing source IAM, action and UX assertions without removing or weakening tests.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic tenant and work fixtures; no live worker data or permissions.
  * TENANT BOUNDARY: Exact synthetic tenant; EOS owns admission and source mutation.
@@ -201,7 +202,7 @@ describe('independent tenant module daily-use workspace', () => {
       expect.objectContaining({
         expected_revision: 1, expected_assignee_principal_id: 'worker-two',
         recipient_principal_id: null,
-      }), expect.any(String),
+      }), expect.any(String), 'TENANT-OPS-1',
     ));
     expect(await screen.findByText(/task remains open for governed reassignment/)).toBeInTheDocument();
     expect(screen.getByText(/Unassigned · needs reassignment/)).toBeInTheDocument();
@@ -332,7 +333,7 @@ describe('independent tenant module daily-use workspace', () => {
 
 /*
  * ARTIFACT: client/tests/client/TenantModuleWorkspace.test.jsx
- * VERSION: v1.1.0-P0-VERIFIED-CREATION-UI-CERT
+ * VERSION: v1.1.1-P0-EXACT-ASSIGNMENT-ASSERTION
  * AUTHORITY BOUNDARY: Synthetic UI test only; EOS retains authorization and source writes.
  * TENANT POSTURE: Exact tenant, no fallback or cross-principal leakage.
  * FAIL-CLOSED POSTURE: Denied/unavailable modules show no cached source actions.
