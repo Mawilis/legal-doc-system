@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Enterprise Project Task Transaction Registry
-VERSION: v1.7.1-MILESTONE-TYPE-CONFLICT
+VERSION: v1.8.0-SOURCE-ACCEPTANCE-CRITERIA-REQUIRED
 AUTHORITY: Python EOS canonical tenant/project task and milestone source truth.
 EPITOME: Source-backed tasks, nested subtasks, milestones, dependencies, due
          dates, assignees and audited lifecycle CAS with idempotent command replay.
@@ -725,6 +725,11 @@ class ProjectTaskRegistry:
             # active TASK or MILESTONE. Child lifecycle/audit are unchanged.
             if parent.kind not in {"TASK", "MILESTONE"} or parent.status in {"DONE", "CANCELLED"}:
                 raise ProjectTaskConflict("PROJECT_TASK_PARENT_NOT_ELIGIBLE")
+            # A milestone acceptance item must say what can be verified.
+            # This is a source-side authoring requirement, NOT certification:
+            # uploads, approvals and acceptance remain independently governed.
+            if parent.kind == "MILESTONE" and not task.description.strip():
+                raise ProjectTaskConflict("PROJECT_TASK_ACCEPTANCE_CRITERIA_REQUIRED")
         for identity in task.depends_on:
             dependency = self.get(
                 tenant_id=task.tenant_id, project_id=task.project_id,
@@ -928,7 +933,7 @@ __all__ = [
 ]
 
 # ARTIFACT: project_task_registry.py
-# VERSION: v1.7.1-MILESTONE-TYPE-CONFLICT
+# VERSION: v1.8.0-SOURCE-ACCEPTANCE-CRITERIA-REQUIRED
 # AUTHORITY BOUNDARY: source lifecycle/CAS only; router owns independent IAM
 # TENANT POSTURE: exact tenant/project/assignee; no privileged fallback
 # FAIL-CLOSED POSTURE: invalid graph, dependency, replay or revision denies
