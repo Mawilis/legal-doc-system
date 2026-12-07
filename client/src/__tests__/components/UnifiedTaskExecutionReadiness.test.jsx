@@ -31,6 +31,9 @@ describe('EOS-backed execution-first readiness', () => {
     expect(projectsPanelSource).toContain("openTaskEditor(item, !actionCapabilities?.canEdit)");
     expect(projectsPanelSource).not.toContain(" ? 'Assign & schedule' : 'Assign contributor'");
     expect(projectsPanelSource).toContain("EOS records the authoritative task state");
+    expect(projectsPanelSource).toContain('Continue recently opened source work');
+    expect(projectsPanelSource).toContain('Continue task');
+    expect(projectsPanelSource).toContain("setDiscussionTaskId(visibleRecentWork[0].task_id)");
     expect(projectsPanelSource).toContain('Milestone source-linked work');
     expect(projectsPanelSource).toContain('item.parent_task_id === drawerTask.task_id');
     expect(projectsPanelSource).toContain('Open verified work');
