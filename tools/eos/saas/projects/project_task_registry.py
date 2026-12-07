@@ -1,13 +1,14 @@
 """TITLE: WILSY OS Enterprise Project Task Transaction Registry
-VERSION: v1.4.2-BATCHED-COMPLETION-EVIDENCE
+VERSION: v1.5.0-MILESTONE-CHILD-EXECUTION
 AUTHORITY: Python EOS canonical tenant/project task and milestone source truth.
 EPITOME: Source-backed tasks, nested subtasks, milestones, dependencies, due
          dates, assignees and audited lifecycle CAS with idempotent command replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/projects/project_task_registry.py
 COLLABORATION / OWNERSHIP: Projects router admits IAM, participant assignment,
          currentness, project existence and entitlement. EOS owns transactions.
-CERTIFICATION / UPDATE DATE: 2026-11-25
-CHANGELOG: v1.4.2-BATCHED-COMPLETION-EVIDENCE verifies up to 100 exact-revision terminal events in one snapshot-scoped indexed query rather than N+1 remote reads, fail-closed on missing, duplicate, mismatched fingerprint/actor/time.
+CERTIFICATION / UPDATE DATE: 2026-12-07
+CHANGELOG: v1.5.0-MILESTONE-CHILD-EXECUTION permits source-owned child work under active milestones through existing tenant/project transaction, audit, CAS, replay and parent completion gates. Child Done remains lifecycle evidence, not proof of independent external acceptance.
+HISTORICAL CHANGELOG: v1.4.2-BATCHED-COMPLETION-EVIDENCE verifies up to 100 exact-revision terminal events in one snapshot-scoped indexed query rather than N+1 remote reads, fail-closed on missing, duplicate, mismatched fingerprint/actor/time.
 CHANGELOG: v1.4.1-BSON-COMPLETION-PRECISION validates BSON millisecond-rounded event timestamps against exact task source instants without allowing a full-millisecond divergence; source task provides the unrounded timestamp after evidence confirmation.
 CHANGELOG: v1.4.0-VERIFIED-COMPLETED-PAGINATION filters DONE tasks before bounded pagination, supports title/contributor search and completion-time sorting, and validates each completion timestamp/actor against the immutable exact-revision transition event in the same read transaction.
 CHANGELOG: v1.3.0-READ-ONLY-TRANSITION-ELIGIBILITY shares canonical completion gates with read-only Dock eligibility.
@@ -663,7 +664,9 @@ class ProjectTaskRegistry:
                 tenant_id=task.tenant_id, project_id=task.project_id,
                 task_id=task.parent_task_id, session=session,
             )
-            if parent.kind != "TASK" or parent.status in {"DONE", "CANCELLED"}:
+            # Exact-project source-owned acceptance tasks can belong to an
+            # active TASK or MILESTONE. Child lifecycle/audit are unchanged.
+            if parent.kind not in {"TASK", "MILESTONE"} or parent.status in {"DONE", "CANCELLED"}:
                 raise ProjectTaskConflict("PROJECT_TASK_PARENT_NOT_ELIGIBLE")
         for identity in task.depends_on:
             dependency = self.get(
@@ -868,7 +871,7 @@ __all__ = [
 ]
 
 # ARTIFACT: project_task_registry.py
-# VERSION: v1.4.2-BATCHED-COMPLETION-EVIDENCE
+# VERSION: v1.5.0-MILESTONE-CHILD-EXECUTION
 # AUTHORITY BOUNDARY: source lifecycle/CAS only; router owns independent IAM
 # TENANT POSTURE: exact tenant/project/assignee; no privileged fallback
 # FAIL-CLOSED POSTURE: invalid graph, dependency, replay or revision denies
