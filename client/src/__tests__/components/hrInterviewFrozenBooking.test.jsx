@@ -1,26 +1,27 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST
+ * VERSION: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST mounts an existing EOS Draft, confirms missing meeting and reason are visible beside disabled schedule, focuses missing location, then enables confirmation only when truthful requirements are supplied.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST aligns assertions with the accessible verified-DRAFT status and unchanged no-invitation boundary without treating a draft as scheduled.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST mounts the verified draft action and asserts accessible reason explanation, contextual example and no premature scheduling action.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION asserts current actual scheduling CTA receives scoped high-contrast white enabled / slate disabled CSS despite the global shell text override.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION mounts an existing EOS Draft, confirms missing meeting and reason are visible beside disabled schedule, focuses missing location, then enables confirmation only when truthful requirements are supplied.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION aligns assertions with the accessible verified-DRAFT status and unchanged no-invitation boundary without treating a draft as scheduled.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION mounts the verified draft action and asserts accessible reason explanation, contextual example and no premature scheduling action.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -255,6 +256,29 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(service.getHiringInterviewSession).not.toHaveBeenCalled();
   });
 
+  it('uses accessible white-on-blue schedule text when enabled and dark-on-pale when disabled',async()=>{
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[sourceRecord],total:1,limit:20,offset:0,hasMore:false,
+    });
+    mount();
+    fireEvent.click(await screen.findByRole('button',{name:'Schedule interview'}));
+    const schedule=screen.getByRole('button',{name:'Confirm interview schedule'});
+    expect(schedule).toHaveClass('wilsyInterviewScheduleAction');
+    expect(schedule).toBeDisabled();
+    fireEvent.change(screen.getByRole('textbox',{name:'Meeting location or provider reference'}),{
+      target:{value:'Approved private meeting room'},
+    });
+    fireEvent.change(screen.getByRole('textbox',{name:'Action reason'}),{
+      target:{value:'Meeting and approved assessment independently confirmed.'},
+    });
+    expect(schedule).toBeEnabled();
+    expect(schedule).toHaveClass('wilsyInterviewScheduleAction');
+    const css=[...document.querySelectorAll('style')].map(node=>node.textContent||'').join('\n');
+    expect(css).toContain('button.wilsyInterviewScheduleAction:not(:disabled)');
+    expect(css).toMatch(/button\.wilsyInterviewScheduleAction:not\(:disabled\)[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
+    expect(css).toMatch(/button\.wilsyInterviewScheduleAction:disabled[\s\S]*?-webkit-text-fill-color:#334155 !important/);
+  });
+
   it('explains exactly why the existing Draft cannot be scheduled and enables confirmation only after required inputs',async()=>{
     service.getHiringInterviewSessions.mockResolvedValue({
       items:[sourceRecord],total:1,limit:20,offset:0,hasMore:false,
@@ -478,7 +502,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.19.0-ACTIONABLE-DRAFT-SCHEDULING-TEST
+ * VERSION: v1.20.0-SCHEDULING-CTA-CONTRAST-REGRESSION
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
