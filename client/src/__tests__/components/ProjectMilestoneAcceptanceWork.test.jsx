@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Source Contract Tests
- * VERSION: v1.3.0-EXACT-PARENT-PAGING-CERT
+ * VERSION: v1.4.0-ACCEPTANCE-SOURCE-ERROR-UX-CERT
  * AUTHORITY: Exact-project EOS child task readback, not local acceptance state.
  * EPITOME: Assert source coverage, empty/denied states, and actionable authorized creation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/ProjectMilestoneAcceptanceWork.test.jsx
  * COLLABORATION / OWNERSHIP: Projects router, ProjectMilestoneAcceptanceWork.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.3.0-EXACT-PARENT-PAGING-CERT covers an actual 26-criterion two-page source read without local total or completion inference.
+ * CHANGELOG: v1.4.0-ACCEPTANCE-SOURCE-ERROR-UX-CERT certifies visible, safe diagnosis for absent running EOS route, permission denial and stale source revisions without leaking provider details or granting checkbox authority.
+ * HISTORICAL CHANGELOG: v1.3.0-EXACT-PARENT-PAGING-CERT covers an actual 26-criterion two-page source read without local total or completion inference.
  * HISTORICAL CHANGELOG: v1.2.0-INDEPENDENT-CRITERION-EVIDENCE-HANDOFF certifies usable progress/evidence actions for source-read children outside the current project table page, with no invented open-task command.
  * HISTORICAL CHANGELOG: v1.1.0-STRICT-ACCEPTANCE-EVIDENCE-CERT adds exact participant route and contradictory source-status/page coverage denial tests.
  * HISTORICAL CHANGELOG: v1.0.0-PRODUCTION-MILESTONE-SOURCE-CERT tests bounded verified pagination, cross-tenant denial, source errors, real child lifecycle and creation callbacks.
@@ -123,6 +124,26 @@ describe('Canonical EOS milestone acceptance work',()=>{
       expect.stringContaining('/my-project/tasks/'+milestoneId+'/acceptance-work'),
       expect.anything());
   });
+  it('identifies a missing EOS route without displaying or accepting unverified work',async()=>{
+    api.get.mockRejectedValue({response:{status:404,data:{detail:'private'}}});
+    render(<ProjectMilestoneAcceptanceWork {...props} canCreate onCreate={vi.fn()}/>);
+    expect(await screen.findByText(/acceptance-work route is missing from the running EOS server/)).toBeVisible();
+    expect(screen.queryByText(/private/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Add acceptance task'})).not.toBeInTheDocument();
+  });
+  it('identifies a live capacity denial without leaking source response data',async()=>{
+    api.get.mockRejectedValue({response:{status:403,data:{detail:'principal secret'}}});
+    render(<ProjectMilestoneAcceptanceWork {...props} canCreate onCreate={vi.fn()}/>);
+    expect(await screen.findByText(/EOS denied acceptance-work read permission/)).toBeVisible();
+    expect(screen.queryByText(/principal secret/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Add acceptance task'})).not.toBeInTheDocument();
+  });
+  it('requires refreshed source revision before exposing acceptance work',async()=>{
+    api.get.mockResolvedValue({data:{...empty(),milestone_revision:4}});
+    render(<ProjectMilestoneAcceptanceWork {...props} canCreate onCreate={vi.fn()}/>);
+    expect(await screen.findByText(/milestone revision changed/)).toBeVisible();
+    expect(screen.queryByRole('button',{name:'Add acceptance task'})).not.toBeInTheDocument();
+  });
   it('fails closed when source transport is unavailable',async()=>{
     api.get.mockRejectedValue(new Error('unavailable'));
     render(<ProjectMilestoneAcceptanceWork {...props} canCreate onCreate={vi.fn()}/>);
@@ -133,7 +154,7 @@ describe('Canonical EOS milestone acceptance work',()=>{
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.test.jsx
- * VERSION: v1.3.0-EXACT-PARENT-PAGING-CERT
+ * VERSION: v1.4.0-ACCEPTANCE-SOURCE-ERROR-UX-CERT
  * AUTHORITY BOUNDARY: No synthetic acceptance/tenant authority.
  * TENANT POSTURE: Fail closed on cross-source data.
  * FAIL-CLOSED POSTURE: Source absence, errors and contradictions deny completion.
