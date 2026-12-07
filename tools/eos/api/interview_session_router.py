@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.16.0-HR-DRAFT-MEETING-SEPARATION
+VERSION: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/interview_session_router.py
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
-CERTIFICATION / UPDATE DATE: 2026-12-07.\nCHANGELOG: v1.16.0-HR-DRAFT-MEETING-SEPARATION permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
+CERTIFICATION / UPDATE DATE: 2026-12-07.
+CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES requires exact candidate INTERVIEW stage and approved source requisition even for named reviewer discovery; no loose HR directory enumeration.\nCHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
 CHANGELOG: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER exposes bounded exact-tenant named reviewer choices through current panel authority and user-profile readback without inferring employment, invitation or grant.
 CHANGELOG: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW exposes bounded candidate+interview authorized calendar event custody with EOS source checks, no token or RSVP claims.
 HISTORICAL CHANGELOG: v1.13.0-HR21-GOVERNED-CALENDAR-EVENT-QUEUE exposes EOS-authenticated source-checked calendar event intent and receipt endpoints, binds active interviewer connection and approved plan, and keeps external provider writes worker-only.\nHISTORICAL CHANGELOG: v1.12.1-HR21-EXPLICIT-PANEL-SLOT-INJECTION exposes the exact panel slot collection binding as a testable function without weakening production reservations or source IAM.\nHISTORICAL CHANGELOG: v1.12.0-HR21-TRANSACTIONAL-PANEL-CONFLICT-GATE serializes per-tenant interviewer reservations with Mongo write locks on schedule/reschedule and releases on terminal cancellation, preserving replay and maker authority.\nHISTORICAL CHANGELOG: v1.11.1-HR20-LEGACY-CLOSURE-PROOF inspects the exact recommendation scorecard ID for legacy versus round schema, preserving verified exact-lookup and fingerprint checks without requiring an absent legacy field.
@@ -743,9 +744,16 @@ async def list_interview_panel_options(
     from pymongo.errors import PyMongoError
 
     def query(sessions, hiring, requisitions, tx):
-        hiring.get_candidate(
+        candidate = hiring.get_candidate(
             tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
         )
+        if candidate.stage is not CandidateStage.INTERVIEW:
+            raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_SOURCE_NOT_CURRENT")
+        requisition = requisitions.get(
+            tenant_id=context.tenant_id, requisition_id=candidate.requisition_id, session=tx,
+        )
+        if requisition.status is not RequisitionStatus.APPROVED:
+            raise HTTPException(status_code=409, detail="INTERVIEW_APPROVED_REQUISITION_REQUIRED")
         db = get_database()
         if db is None:
             raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_DIRECTORY_UNAVAILABLE")
