@@ -1,14 +1,15 @@
 """WILSY OS production authority startup fail-closed certification.
 
 TITLE: EOS Production Operating Authority Readiness Tests
-VERSION: v1.1.1-DEPLOYMENT-REGEX-MATCH-CERT
+VERSION: v1.2.0-PRODUCTION-MONGO-BOOTSTRAP-NEGATIVE-CERT
 AUTHORITY: Python EOS composition only; no IAM grants or external provider claims.
 EPITOME: Certify that production refuses absent System Services and Legal audit
          runtime authorities while nonproduction remains diagnostically available.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_eos_production_operating_authority_startup.py
 COLLABORATION / OWNERSHIP: EOS server, System Services, Legal reconciliation.
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.1.1-DEPLOYMENT-REGEX-MATCH-CERT matches YAML whitespace using the proper Python regex escape, retaining the exact Secret key and blank-example assertions.
+CHANGELOG: v1.2.0-PRODUCTION-MONGO-BOOTSTRAP-NEGATIVE-CERT rejects production bootstrap on failed canonical MongoDB connection or absent database; nonproduction diagnostics remain independent.
+HISTORICAL CHANGELOG: v1.1.1-DEPLOYMENT-REGEX-MATCH-CERT validates the required platform workforce scope Secret binding.
 HISTORICAL CHANGELOG: v1.1.0-DEPLOYMENT-SCOPE-SECRET-NEGATIVE-CERT requires production deployment to bind platform workforce authority to an explicit deployment-owned Secret.
 HISTORICAL CHANGELOG: v1.0.0-EXACT-SOURCE-AUTHORITY-STARTUP-CERT denies missing, false or partially bound source authorities without substituting tenant defaults.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -26,7 +27,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools.eos.api.server import require_production_operating_authorities
+from tools.eos.api.server import (
+    require_production_canonical_database,
+    require_production_operating_authorities,
+)
 
 
 def _state(
@@ -94,6 +98,34 @@ def test_production_denies_unconfigured_runtime_without_credential_details() -> 
         )
 
 
+@pytest.mark.parametrize(
+    "connected,database",
+    [(False, None), (False, object()), (True, None), (None, object())],
+)
+def test_production_rejects_missing_canonical_database(
+    connected: object, database: object
+) -> None:
+    """A production API cannot start with a false connection or absent source DB."""
+    with pytest.raises(RuntimeError, match="^PRODUCTION_CANONICAL_DATABASE_NOT_READY$"):
+        require_production_canonical_database(
+            production_mode=True, connected=connected, database=database,
+        )
+
+
+def test_nonproduction_can_report_database_unavailable_without_claiming_ready() -> None:
+    """Preserve synthetic smoke diagnostics, not production readiness."""
+    require_production_canonical_database(
+        production_mode=False, connected=False, database=None,
+    )
+
+
+def test_production_accepts_exact_successful_canonical_database_binding() -> None:
+    """Successful binding is necessary, not a tenant admission or work grant."""
+    require_production_canonical_database(
+        production_mode=True, connected=True, database=object(),
+    )
+
+
 def test_production_manifest_requires_explicit_workforce_scope_secret() -> None:
     """The production workload must bind scope from an approved Secret."""
     manifest = Path("k8s/eos-api-production.yaml").read_text(encoding="utf-8")
@@ -117,7 +149,7 @@ def test_production_accepts_only_fully_bound_components_without_granting_iam() -
 
 
 # ARTIFACT: tests/unit/test_eos_production_operating_authority_startup.py
-# VERSION: v1.1.1-DEPLOYMENT-REGEX-MATCH-CERT
+# VERSION: v1.2.0-PRODUCTION-MONGO-BOOTSTRAP-NEGATIVE-CERT
 # AUTHORITY BOUNDARY: Source composition readiness only, never grants IAM.
 # TENANT POSTURE: Synthetic state, no cross-tenant execution or data.
 # FAIL-CLOSED POSTURE: Absent or partial production authorities deny startup.
