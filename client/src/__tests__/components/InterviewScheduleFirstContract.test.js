@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
- * VERSION: v1.3.0-NAMED-PANEL-AUTHORITY-REGRESSION
+ * VERSION: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.3.0-NAMED-PANEL-AUTHORITY-REGRESSION asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
- * CHANGELOG: v1.3.0-NAMED-PANEL-AUTHORITY-REGRESSION checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
+ * CHANGELOG: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
+ * CHANGELOG: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
+ * CHANGELOG: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.3.0-NAMED-PANEL-AUTHORITY-REGRESSION guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * CHANGELOG: v1.4.0-DRAFT-REAL-SCHEDULE-GATE-REGRESSION guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
  * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
@@ -78,8 +79,19 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('listHiringInterviewPanelOptions');
     expect(operations).toContain('option.first_name} {option.last_name');
     expect(operations).toContain('type="checkbox"');
-    expect(operations).toContain('source-verified named interviewer directory');
+    expect(operations).toContain('Open People workforce directory');
     expect(operations).toContain('panel_principal_ids: panel');
+  });
+  it('allows unscheduled draft preservation while enforcing meeting and panel scheduling gates', () => {
+    expect(operations).toContain('const booking = (requireMeeting = false)');
+    expect(operations).toContain('if (requireMeeting && !form.location_reference.trim())');
+    expect(operations).toContain('location_reference: form.location_reference.trim()');
+    expect(operations).toContain('panelOptionsStatus');
+    expect(operations).toContain("form.interview_type === 'PANEL' && requireMeeting");
+    expect(operations).toContain('booking(true)');
+    expect(operations).toContain('record.status===\'DRAFT\' && !record.booking?.location_reference');
+    expect(operations).toContain('A verified meeting reference or physical location is required before confirming');
+    expect(operations).toContain('Save a panel draft now');
   });
   it('opens the source-owned scheduling transition after a verified draft', () => {
     const readback = operations.indexOf("proven.status !== 'DRAFT'");
@@ -92,7 +104,7 @@ describe('HR interview scheduling is task-first and readable', () => {
   });
   it('does not fade the save text and retains explicit disabled semantics', () => {
     expect(operations).toContain('className="wilsyInterviewSave"');
-    expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !currentlyConfigured || !panelReady}');
+    expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !currentlyConfigured}');
     expect(operations).toContain('button:disabled {opacity:1 !important;');
     expect(operations).toContain('.wilsyInterviewSave:disabled');
     expect(operations).toContain('-webkit-text-fill-color:#334155 !important;');
