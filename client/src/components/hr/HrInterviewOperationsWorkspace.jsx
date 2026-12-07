@@ -1,18 +1,19 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.21.2-PANEL-INVITATION-TRUTH
+ * VERSION: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.21.2-PANEL-INVITATION-TRUTH explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
- * CHANGELOG: v1.21.2-PANEL-INVITATION-TRUTH keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
- * CHANGELOG: v1.21.2-PANEL-INVITATION-TRUTH loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
- * CHANGELOG: v1.21.2-PANEL-INVITATION-TRUTH explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
- * CHANGELOG: v1.21.2-PANEL-INVITATION-TRUTH makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.21.2-PANEL-INVITATION-TRUTH brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
+ * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
+ * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
+ * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
+ * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -259,7 +260,7 @@ export default function HrInterviewOperationsWorkspace({
     setStatus('VERIFIED');
   };
 
-  const booking = () => {
+  const booking = (requireMeeting = false) => {
     const currentPlan=plans.find(row=>row.plan_id===form.assessment_plan_id);
     if(!currentPlan || currentPlan.status!=='APPROVED'){
       throw new Error('Choose an EOS-approved job assessment plan before booking.');
@@ -280,8 +281,11 @@ export default function HrInterviewOperationsWorkspace({
             && !panelOptions.some(option=>option.principal_id===id)))) {
       throw new Error('Select at least two current source-verified named interviewers. This panel cannot be booked from unverified identities.');
     }
-    if (!form.starts_at || !form.ends_at || !form.location_reference.trim()) {
-      throw new Error('Complete the interview date, location and competencies.');
+    if (!form.starts_at || !form.ends_at) {
+      throw new Error('Choose the interview start and end date before saving.');
+    }
+    if (requireMeeting && !form.location_reference.trim()) {
+      throw new Error('A verified meeting reference or physical location is required before confirming the schedule.');
     }
     const start = new Date(form.starts_at);
     const end = new Date(form.ends_at);
@@ -354,6 +358,10 @@ export default function HrInterviewOperationsWorkspace({
       setMessage('Choose a current interview and enter an action reason.');
       return;
     }
+    if (target==='SCHEDULED' && !(form.location_reference.trim() || record.booking?.location_reference)) {
+      setMessage('Add an approved location or verified meeting reference before confirming a schedule. The unscheduled draft remains saved.');
+      return;
+    }
     const generation = fence.current;
     setBusy(true);
     setMessage('');setCommandError(false);
@@ -362,7 +370,9 @@ export default function HrInterviewOperationsWorkspace({
       const payload = {
         expected_revision: record.revision, target_status: target,
         reason_code: reason.trim(),
-        ...(editMode ? {replacement_booking: booking()} : {}),
+        ...((editMode || (record.status==='DRAFT' && target==='SCHEDULED'
+          && record.booking?.location_reference!==form.location_reference.trim()))
+          ? {replacement_booking: booking(true)} : {}),
       };
       const saved = await hrService.transitionHiringInterviewSession(
         candidateId, record.interview_id, payload, tenantId, commandKey.current,
@@ -512,10 +522,17 @@ export default function HrInterviewOperationsWorkspace({
             <p>Record an approved meeting reference and the reviewers responsible.</p>
           </div>
         </div>
-        <label className="wilsyInterviewField">Location or meeting reference (not a secret URL)
-          <input required maxLength={180} style={field} value={form.location_reference}
+        <label className="wilsyInterviewField">
+          {form.channel==='ONSITE' ? 'Interview location' :
+            form.channel==='PHONE' ? 'Dial-in details' : 'Video meeting reference'}
+          <span style={{fontSize:12,color:'#465a75',fontWeight:550,display:'block'}}>
+            Optional while saving an unscheduled draft. Required before confirming the appointment.
+            WILSY does not invent meeting links or send invitations.
+          </span>
+          <input maxLength={180} style={field} value={form.location_reference}
             onChange={e => {setForm(v=>({...v,location_reference:e.target.value}));commandKey.current=null;}}
-            placeholder={form.channel==='ONSITE'?'Office, room or branch':'Approved meeting or dial-in reference'}/>
+            placeholder={form.channel==='ONSITE'?'Verified office or room'
+              :form.channel==='PHONE'?'Approved dial-in reference':'Approved provider meeting reference (add before scheduling)'}/>
         </label>
         <div className="wilsyInterviewReviewer">
           <div>
@@ -772,7 +789,7 @@ export default function HrInterviewOperationsWorkspace({
           <p style={{fontSize:13,color:'#173451',margin:0,maxWidth:530,fontWeight:650}}>
             {busy ? 'EOS is verifying the draft…'
               : !panelReady ? 'Panel booking requires a source-verified named interviewer directory and two authorized reviewers.'
-              : 'Save an EOS draft. Calendar invitations and candidate confirmation remain separate verified actions.'}
+              : 'Save an EOS draft without inventing a meeting reference. Calendar invitations and candidate confirmation remain separate verified actions.'}
           </p>
           <button type="submit" className="wilsyInterviewSave" disabled={busy || status !== 'VERIFIED' || !currentlyConfigured || !panelReady}
             style={{...button,background:'#173c70',color:'#fff',justifySelf:'start'}}>
@@ -843,6 +860,15 @@ export default function HrInterviewOperationsWorkspace({
               tenantId={tenantId} candidateId={candidateId} principalId={principalId}
               scopeKey={scopeKey} interview={record}/>}
           {activeId === record.interview_id && <div style={{marginTop:12,display:'grid',gap:10}}>
+            {record.status==='DRAFT' && !record.booking?.location_reference &&
+              <label className="wilsyInterviewField">Add meeting location or provider reference to schedule
+                <span style={{display:'block',fontSize:12,color:'#405975'}}>
+                  Your draft is safely stored. An actual meeting location is required before it becomes scheduled.
+                </span>
+                <input maxLength={180} style={field} value={form.location_reference}
+                  onChange={e=>{setForm(v=>({...v,location_reference:e.target.value}));commandKey.current=null;}}
+                  placeholder="Approved location or provider meeting reference"/>
+              </label>}
             <label style={{fontSize:12,color:ink}}>Action reason
               <input ref={nextActionRef} required maxLength={120} style={field} value={reason}
                 onChange={e => {setReason(e.target.value);commandKey.current=null;}}/>
@@ -857,7 +883,9 @@ export default function HrInterviewOperationsWorkspace({
             <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
               {(editMode ? [record.status] : choices).map(next =>
                 <button key={next} type="button" style={button}
-                  disabled={busy || !reason.trim()} onClick={()=>transition(record,next)}>
+                  disabled={busy || !reason.trim() || (next==='SCHEDULED'
+                    && !(form.location_reference.trim() || record.booking?.location_reference))}
+                  onClick={()=>transition(record,next)}>
                   {editMode ? 'Save reschedule' : next === 'SCHEDULED' ? 'Confirm interview schedule' : next === 'CONFIRMED' ? 'Record internal confirmation' : next.replaceAll('_',' ')}
                 </button>)}
             </div>
@@ -873,7 +901,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.21.2-PANEL-INVITATION-TRUTH
+ * VERSION: v1.22.0-SAVE-REAL-DRAFT-NO-FAKE-MEETING
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
