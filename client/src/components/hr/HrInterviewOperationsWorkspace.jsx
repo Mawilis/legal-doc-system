@@ -596,8 +596,14 @@ export default function HrInterviewOperationsWorkspace({
       `}</style>
       <div className="wilsyInterviewHeader" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
         <div>
-          <h3 style={{fontSize:17,fontWeight:800,color:ink}}>Book candidate interview</h3>
-          <p style={{fontSize:13,color:'#4a6078'}}>Select a date and meeting details. EOS saves a draft before a separate scheduling confirmation.</p>
+          <h3 style={{fontSize:17,fontWeight:800,color:ink}}>
+            {expanded && records.length===0 ? 'Create interview draft' : 'Interview sessions'}
+          </h3>
+          <p style={{fontSize:13,color:'#4a6078'}}>
+            {expanded && records.length===0
+              ? 'Enter the interview slot and meeting reference. The approved role assessment is already linked.'
+              : 'Inspect existing bookings and take the next authorized action.'}
+          </p>
         </div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
           <button type="button" style={button} disabled={busy}
@@ -639,7 +645,7 @@ export default function HrInterviewOperationsWorkspace({
           </button>
         </div>
       </form>}
-       {status === 'VERIFIED' && records.length === 0 && plans.length > 0 &&
+       {status === 'VERIFIED' && records.length === 0 && plans.length > 0 && !expanded &&
         <p role="status" style={{fontSize:13,color:'#5b21b6',fontWeight:700}}>No interview is booked yet. Save the first governed draft using the scheduler.</p>}
       {status === 'VERIFIED' && records.map(record => {
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
