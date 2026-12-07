@@ -23,6 +23,8 @@ describe('EOS-backed execution-first readiness', () => {
   it('retains source-owned Projects actions and keeps assignment out of the primary header', () => {
     expect(projectsPanelSource).toContain("nextAction={<div");
     expect(projectsPanelSource).toContain("actionCapabilities?.canStart");
+    expect(projectsPanelSource).toContain('Start unavailable: current EOS task-start authority is not verified');
+
     expect(projectsPanelSource).toContain("transition(item, 'IN_PROGRESS')");
     expect(projectsPanelSource).toContain("setDiscussionTaskId(id)");
     expect(projectsPanelSource).toContain("setAttachmentTaskId(item.task_id)");
