@@ -1,14 +1,15 @@
 /*
  * TITLE: WILSY OS Projects Workspace Accessible Execution Surface
- * VERSION: v1.12.0-AI-CONTRAST-AND-CHECKBOX-VISIBILITY
+ * VERSION: v1.13.0-PROJECTS-HEADING-INK-RESTORATION
  * AUTHORITY: Presentation only; Python EOS owns all project business state.
  * EPITOME: Scoped, responsive list/detail composition with readable contrast,
  *          controlled scroll, clear source state and accessible action focus.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectsWorkspace.css
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace.jsx supplies verified state;
  *                            Headquarters owns navigation, EOS owns commands.
- * CERTIFICATION / UPDATE DATE: 2026-11-17
- * CHANGELOG: v1.12.0-AI-CONTRAST-AND-CHECKBOX-VISIBILITY restores dark ink on the
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.13.0-PROJECTS-HEADING-INK-RESTORATION forces visible dark normal-state WebKit text fill and selected-state contrast on the exact Projects heading without recolouring unrelated workspace headings.
+ * HISTORICAL CHANGELOG: v1.12.0-AI-CONTRAST-AND-CHECKBOX-VISIBILITY restores dark ink on the
  *          AI brief and paid-usage consent fields outside template forms,
  *          blue-accent checkboxes and visible keyboard focus; also removes
  *          the obsolete interior artifact seal without touching EOS truth.
@@ -106,6 +107,20 @@
   letter-spacing:-.035em; line-height:1.16; font-weight:800 !important;
   margin:0;
 }
+/* The Projects page title previously inherited an invisible WebKit text fill
+   from outer workspace chrome. Fix normal rendering; selection alone is not proof. */
+.wilsy-projects .wp-toolbar h1.wp-title[data-testid="projects-page-heading"] {
+  color: #102a43 !important;
+  -webkit-text-fill-color: #102a43 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.wilsy-projects .wp-toolbar h1.wp-title[data-testid="projects-page-heading"]::selection {
+  background-color: #dbeafe !important;
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+
 .wilsy-projects .wp-subtitle {
   color:#344e6e !important; font-size:14px; line-height:1.5;
   margin:8px 0 0;
