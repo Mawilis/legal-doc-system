@@ -1,10 +1,10 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT
+VERSION: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
-CERTIFICATION / UPDATE DATE: 2026-12-07.
+CERTIFICATION / UPDATE DATE: 2026-12-08.\nCHANGELOG: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT guarantees meeting references are a registered strict Pydantic field, accepts existing values and omitted draft values, and rejects unknown inputs.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT certifies successful authenticated completion releases the exact tenant's panel reservation within the same source transaction; rejects premature slot claim.\nHISTORICAL CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
     and current reviewer scorecard conditions without pretending to test IAM.
@@ -232,6 +232,26 @@ def test_panel_member_cannot_mutate_another_panel(monkeypatch):
         ))
     assert error.value.status_code == 403
     assert not sessions.transitions
+
+
+def test_interview_booking_accepts_existing_meeting_reference_and_optional_draft_reference():
+    """Pydantic must register location_reference, not swallow it in a comment."""
+    start = datetime(2027, 1, 2, 10, tzinfo=timezone.utc)
+    base = {
+        "interview_type": "STRUCTURED", "channel": "VIDEO",
+        "starts_at": start, "ends_at": start + timedelta(minutes=60),
+        "panel_principal_ids": ["reviewer-A"],
+        "competency_codes": ["role_competence"],
+    }
+    assert "location_reference" in route.InterviewBooking.model_fields
+    approved = route.InterviewBooking(
+        **base, location_reference="approved-reference"
+    )
+    assert approved.location_reference == "approved-reference"
+    draft = route.InterviewBooking(**base)
+    assert draft.location_reference == ""
+    with pytest.raises(Exception, match="extra_forbidden"):
+        route.InterviewBooking(**base, unrecognized_provider_token="not-authorized")
 
 
 def test_reject_unverified_panel_source_before_any_create(monkeypatch):
