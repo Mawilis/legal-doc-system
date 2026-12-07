@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Work
- * VERSION: v1.2.0-STRICT-SOURCE-CONSISTENCY
+ * VERSION: v1.3.0-CANONICAL-EVIDENCE-AND-ACTIVITY-HANDOFF
  * AUTHORITY: Exact-project task registry and current tenant IAM.
  * EPITOME: Real child tasks as a source-owned delivery checklist, never local checkmarks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectMilestoneAcceptanceWork.jsx
@@ -59,7 +59,7 @@ const label = state => ({
 
 export default function ProjectMilestoneAcceptanceWork({
   milestone, tenantId, principalId, projectId, headers, participantView = false, canCreate = false,
-  onCreate, onOpen, canOpen = () => false,
+  onCreate, onOpen, canOpen = () => false, onEvidence = null, onActivity = null,
 }) {
   const [offset, setOffset] = useState(0);
   const [attempt, refresh] = useState(0);
@@ -125,10 +125,14 @@ export default function ProjectMilestoneAcceptanceWork({
                   {task.due_date ? ' · Due ' + task.due_date : ''}
                 </p>
               </div>
-              {onOpen && canOpen(task) ? <button type="button" onClick={() => onOpen(task)}
-                className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-50">
-                Open source work
-              </button> : <span className="text-xs text-slate-600">Recorded outside the current task page; use Projects source pagination</span>}
+              <div className="flex flex-wrap gap-2">
+                {onActivity && <button type="button" onClick={() => onActivity(task)}
+                  className="min-h-10 rounded-lg border border-blue-700 bg-blue-800 px-3 text-xs font-semibold text-white hover:bg-blue-900">Record progress</button>}
+                {onEvidence && <button type="button" onClick={() => onEvidence(task)}
+                  className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-50">Inspect evidence</button>}
+                {onOpen && canOpen(task) && <button type="button" onClick={() => onOpen(task)}
+                  className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-blue-900 hover:bg-blue-50">Open work</button>}
+              </div>
             </li>)}
           </ul>}
       {total > pageSize && <nav className="mt-2 flex items-center justify-between gap-2" aria-label="Acceptance task pages">
@@ -148,7 +152,7 @@ export default function ProjectMilestoneAcceptanceWork({
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.jsx
- * VERSION: v1.2.0-STRICT-SOURCE-CONSISTENCY
+ * VERSION: v1.3.0-CANONICAL-EVIDENCE-AND-ACTIVITY-HANDOFF
  * AUTHORITY BOUNDARY: No local proof of acceptance; source-owned lifecycle only.
  * TENANT POSTURE: Exact authenticated scope.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source never yields completed status.
