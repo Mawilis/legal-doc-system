@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS canonical interview session registry.
-VERSION: v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS
+VERSION: v1.5.0-INTERVIEW-TYPE-PANEL-MINIMUM
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Transactional interview booking state, panel references and immutable
     exact-tenant command events without representing invitation delivery or selection.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_session_registry.py
 COLLABORATION / OWNERSHIP: The separately authenticated interview API must verify
     candidate/requisition currentness and panel IAM before invoking this registry.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
+CERTIFICATION / UPDATE DATE: 2026-12-07.
+CHANGELOG: v1.5.0-INTERVIEW-TYPE-PANEL-MINIMUM restricts booking types to the three implemented client choices and enforces at least two distinct reviewers for PANEL at the durable source write, independently of UI.
 CHANGELOG: v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS — Persists optional exact approved-plan identity and digest in versioned session booking; actual new HTTP admission requires a nonempty independently approved basis.\nHISTORICAL CHANGELOG: v1.3.0-HR19-MILLISECOND-COMMAND-TRUTH — Aligns command timestamps to MongoDB millisecond precision before persisted event receipts and replay.\nHISTORICAL CHANGELOG: v1.2.0-HR19-BSON-UTC-PROJECTION — Normalizes trusted BSON UTC timestamps to consistent ISO-8601 source readback and replay.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-REASON-EVIDENCE — Retains normalized operator action reason on immutable transition events; no personal notes or invented delivery.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SESSION-STATE — Introduces source-issued session IDs,
     tenant-first identities, revision-controlled scheduling, cancellation,
     attendance and completion, deterministic command fingerprints, atomic
@@ -101,6 +102,8 @@ def _booking(data: Mapping[str, object]) -> dict[str, object]:
     if not isinstance(data, Mapping):
         raise InterviewSessionError("INTERVIEW_BOOKING_INVALID")
     kind = _scope(data.get("interview_type"), "INTERVIEW_TYPE_REQUIRED", 80)
+    if kind not in {"STRUCTURED", "TECHNICAL", "PANEL"}:
+        raise InterviewSessionError("INTERVIEW_TYPE_UNSUPPORTED")
     channel = data.get("channel")
     if channel not in {"VIDEO", "PHONE", "ONSITE"}:
         raise InterviewSessionError("INTERVIEW_CHANNEL_INVALID")
@@ -119,6 +122,8 @@ def _booking(data: Mapping[str, object]) -> dict[str, object]:
     if not isinstance(panel, (tuple, list)) or not 1 <= len(panel) <= _MAX_PANEL:
         raise InterviewSessionError("INTERVIEW_PANEL_INVALID")
     principals = [_scope(p, "INTERVIEW_PANEL_PRINCIPAL_INVALID") for p in panel]
+    if kind == "PANEL" and len(principals) < 2:
+        raise InterviewSessionError("INTERVIEW_PANEL_MINIMUM_REVIEWERS_REQUIRED")
     if len(set(principals)) != len(principals):
         raise InterviewSessionError("INTERVIEW_PANEL_DUPLICATE")
     competencies = data.get("competency_codes")
