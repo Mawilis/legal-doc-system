@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Authorized Execution-First Task Readiness
- * VERSION: v1.0.0-EXECUTION-PRIORITY-CLIENT-CERT
+ * VERSION: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT
  * AUTHORITY: EOS task source; this suite is presentation-only.
  * EPITOME: Certify compact task focus, explicit authority-denial, accessible facts and actual action callback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/UnifiedTaskExecutionReadiness.test.jsx
  * COLLABORATION / OWNERSHIP: UnifiedTaskReadiness and Projects task execution.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.0.0-EXECUTION-PRIORITY-CLIENT-CERT tests next-action placement, progressive disclosure and absent source authority.
+ * CHANGELOG: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT verifies source-backed Continue task and work-update rail, preserving authorized callbacks and fail-closed readiness.
+ * HISTORICAL CHANGELOG: v1.0.0-EXECUTION-PRIORITY-CLIENT-CERT tests next-action placement, progressive disclosure and absent source authority.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic fixtures; no real credentials.
  * TENANT BOUNDARY: No tenant inference or cross-principal actions.
@@ -73,7 +74,7 @@ describe('EOS-backed execution-first readiness', () => {
 
 /*
  * ARTIFACT: UnifiedTaskExecutionReadiness.test.jsx
- * VERSION: v1.0.0-EXECUTION-PRIORITY-CLIENT-CERT
+ * VERSION: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT
  * AUTHORITY BOUNDARY: No synthetic UI action becomes EOS authority.
  * TENANT POSTURE: Exact source fields only.
  * FAIL-CLOSED POSTURE: Missing authority does not enable commands.
