@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Tenant Module Productive Workspace
- * VERSION: v1.3.1-P0-SOVEREIGN-HEADER-CERT
+ * VERSION: v1.3.2-P0-EXACT-TENANT-COMMAND-SCOPE
  * AUTHORITY: Exact EOS work source and separately authorized assignment commands.
  * EPITOME: Compact task-level assign, reassign, revoke and restoration using source-verified workers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/TenantModuleWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Tenant module worker picker and My Work readback.
- * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.3.1-P0-SOVEREIGN-HEADER-CERT restores explicit required TITLE metadata for the already source-bound embedded and standalone workspace; EOS commands and authorization unchanged.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.3.2-P0-EXACT-TENANT-COMMAND-SCOPE forwards the active authenticated tenant to the source-owned assignment and completion validators, preventing a foreign tenant receipt from driving source success.
+ * CHANGELOG: v1.3.2-P0-EXACT-TENANT-COMMAND-SCOPE restores explicit required TITLE metadata for the already source-bound embedded and standalone workspace; EOS commands and authorization unchanged.
  * HISTORICAL CHANGELOG: v1.3.0-P0-EMBEDDED-HEADQUARTERS-CANVAS supports trusted parent-chrome composition, avoiding duplicate WILSY chrome when mounted in Headquarters while retaining exact module source/IAM lifecycle.
  * HISTORICAL CHANGELOG: v1.2.2-P0-NO-FABRICATED-WORKER-READBACK distinguishes source-verified assignment from independent worker-session My Work acceptance.
  * HISTORICAL CHANGELOG: v1.2.1-P0-EXACT-MODULE-CREATION-SCOPE binds module creation acknowledgement to exact tenant and module before changing UI state.
@@ -201,7 +202,7 @@ export default function TenantModuleWorkspace({ moduleId, embedded = false }) {
     try {
       await transitionTenantModuleWorkAssignment(
         moduleId, item.work_item_id, action, command,
-        pendingAssignmentRef.current.key,
+        pendingAssignmentRef.current.key, tenant,
       );
       const current = await readTenantModuleWorkspace(moduleId, tenant);
       if (activeScopeRef.current !== scope) return;
@@ -283,7 +284,7 @@ export default function TenantModuleWorkspace({ moduleId, embedded = false }) {
     setActionMessage('');
     try {
       const receipt = await completeTenantModuleWorkItem(
-        moduleId, item.work_item_id, config.completionNote,
+        moduleId, item.work_item_id, config.completionNote, tenant,
       );
       if (activeScopeRef.current !== scope) return;
       if (receipt?.evidence_verified !== true) {
@@ -483,7 +484,7 @@ export default function TenantModuleWorkspace({ moduleId, embedded = false }) {
 }
 
 // ARTIFACT: client/src/components/os/TenantModuleWorkspace.jsx
-// VERSION: v1.3.1-P0-SOVEREIGN-HEADER-CERT
+// VERSION: v1.3.2-P0-EXACT-TENANT-COMMAND-SCOPE
 // AUTHORITY BOUNDARY: EOS admission and CAS remain independently required.
 // TENANT POSTURE: Exact authenticated tenant and task owner.
 // FAIL-CLOSED POSTURE: Missing receipt/current readback never claims successful change.
