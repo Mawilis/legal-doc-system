@@ -1,11 +1,12 @@
 """TITLE: WILSY HR23 Founder interview compensating review HTTP contract.
-VERSION: v1.1.2-SOVEREIGN-FOUNDER-TEST-SEAL
+VERSION: v1.1.3-SYNC-INTERVIEW-ROUTER-TEST-CERT
 AUTHORITY: Python EOS canonical interviewer decision IAM and Founder designation.
 EPITOME: Prevent generic Director/tenant exceptions and preserve source command.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr23_founder_interview_compensating_http.py
 COLLABORATION / OWNERSHIP: HR interview assessment plan router and registry.
-CERTIFICATION / UPDATE DATE: 2026-12-05.
-CHANGELOG: v1.1.2-SOVEREIGN-FOUNDER-TEST-SEAL aligns test header and end seal and adds the required finance boundary.
+CERTIFICATION / UPDATE DATE: 2026-12-07.
+CHANGELOG: v1.1.3-SYNC-INTERVIEW-ROUTER-TEST-CERT updates five direct-call assertions for worker-thread-dispatched synchronous Mongo HTTP handlers, retaining principal, designation, and transaction denial evidence.
+HISTORICAL CHANGELOG: v1.1.2-SOVEREIGN-FOUNDER-TEST-SEAL aligns test header and end seal and adds the required finance boundary.
 HISTORICAL CHANGELOG: v1.1.0-FOUNDER-EXECUTIVE-HTTP-CERT tests exact tenant/Owner denial,
 explicit exceptional acknowledgment, designated identity read and source command.
 COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -18,7 +19,6 @@ FINANCIAL EXECUTION AUTHORITY: None.
 """
 from __future__ import annotations
 
-import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -50,10 +50,10 @@ def payload(**overrides):
 
 def invoke(body, context):
     """Call the endpoint directly; the separate FastAPI IAM dependency is tested structurally."""
-    return asyncio.run(target.founder_decide_interview_plan(
+    return target.founder_decide_interview_plan(
         "REQ-50EE73038BA5026E13BC5F40",
         "IAP-" + ("A" * 32), body, "test-idempotency", context,
-    ))
+    )
 
 
 def test_exception_body_cannot_omit_ack_or_decision_reason():
@@ -183,13 +183,13 @@ def test_founder_queue_and_readback_verify_designation_before_source(monkeypatch
     monkeypatch.setattr(target,"_require_canonical_founder_designation",designation)
     monkeypatch.setattr(target,"_transaction",lambda fn,*,mutate: fn(Plans(),Requisitions(),object()))
     context=ctx(WILSY_COMPANY_TENANT_ID)
-    queue=asyncio.run(target.list_founder_interview_plan_decisions(12,context))
+    queue=target.list_founder_interview_plan_decisions(12,context)
     assert queue["scope"]=="CURRENT_APPROVED_REQUISITIONS"
     assert queue["items"][0]["can_request_decision"] is False
     assert seen[0]=="designation"
     seen.clear()
-    read=asyncio.run(target.read_founder_interview_plan(
-        "REQ-50EE73038BA5026E13BC5F40","IAP-"+("A"*32),context))
+    read=target.read_founder_interview_plan(
+        "REQ-50EE73038BA5026E13BC5F40","IAP-"+("A"*32),context)
     assert read["status"]=="SUBMITTED"
     assert seen==["designation","requisition","get"]
 
@@ -198,16 +198,16 @@ def test_founder_queue_and_readback_reject_non_owner_before_source():
     """Ordinary HR Director and foreign tenants cannot enter Founder queue."""
     for context in (ctx("customer"),ctx(WILSY_COMPANY_TENANT_ID,"tenant_hr_director")):
         with pytest.raises(HTTPException) as denied:
-            asyncio.run(target.list_founder_interview_plan_decisions(12,context))
+            target.list_founder_interview_plan_decisions(12,context)
         assert denied.value.status_code==403
         with pytest.raises(HTTPException) as denied:
-            asyncio.run(target.read_founder_interview_plan(
-                "REQ-50EE73038BA5026E13BC5F40","IAP-"+("A"*32),context))
+            target.read_founder_interview_plan(
+                "REQ-50EE73038BA5026E13BC5F40","IAP-"+("A"*32),context)
         assert denied.value.status_code==403
 
 
 # ARTIFACT: tests/unit/test_hr23_founder_interview_compensating_http.py
-# VERSION: v1.1.2-SOVEREIGN-FOUNDER-TEST-SEAL
+# VERSION: v1.1.3-SYNC-INTERVIEW-ROUTER-TEST-CERT
 # AUTHORITY BOUNDARY: Synthetic direct handler checks; IAM dependency enforced by API mounting.
 # TENANT POSTURE: Canonical single-tenant exception only.
 # FAIL-CLOSED POSTURE: No self approval absent signed-off explicit override.
