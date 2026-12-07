@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.85.1-PROJECTS-HEADING-READABILITY-CERT
- * CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
+ * VERSION: v2.85.2-PROJECTS-SELECTED-TEXT-CERT
+ * CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
+ * HISTORICAL CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
  * HISTORICAL CHANGELOG: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT verifies accessible navy Projects heading, white surface and readable selected-text palette without EOS behavior changes.
  * HISTORICAL CHANGELOG: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT verifies initial focus on Open work, ArrowDown to Mark blocked and Assign, and Home restoring the first admitted menu action.
  * HISTORICAL CHANGELOG: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT certifies visible Continue work instead of premature Complete, completion review through the authorized action menu and collapsed source facts on denied authority.
@@ -633,8 +634,8 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     const heading = screen.getByRole('heading', { level: 1, name: 'Projects' });
     expect(heading).toBeVisible();
     expect(heading).toHaveStyle({color: '#102a43'});
-    expect(heading).toHaveClass('selection:bg-[#dbeafe]');
-    expect(heading).toHaveClass('selection:text-[#102a43]');
+    expect(heading).toHaveClass('selection:!bg-blue-100');
+    expect(heading).toHaveClass('selection:!text-slate-950');
     expect(heading.closest('header')).toHaveClass('bg-white');
   });
 
