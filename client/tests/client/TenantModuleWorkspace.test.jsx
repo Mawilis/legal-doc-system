@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Tenant Module Source Client Interaction Certification
- * VERSION: v1.0.0-P0-MODULE-WORKSPACE-UI-TEST-SEAL
+ * VERSION: v1.1.0-P0-VERIFIED-CREATION-UI-CERT
  * AUTHORITY: Existing authenticated Operations/Intelligence workspace and EOS client contracts.
  * EPITOME: Verify source-owned tasks, current assignment, completion and entitlement denial in rendered interactions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/tests/client/TenantModuleWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspace JSX, EOS module clients, source readback and authenticated My Work.
- * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.0.0-P0-MODULE-WORKSPACE-UI-TEST-SEAL records metadata for existing source IAM, action and UX assertions without removing or weakening tests.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.1.0-P0-VERIFIED-CREATION-UI-CERT ensures authenticated tenant reaches all commands and verifies source-created task identity before clearing the draft; ambiguous readback remains actionable.
+ * CHANGELOG: v1.1.0-P0-VERIFIED-CREATION-UI-CERT records metadata for existing source IAM, action and UX assertions without removing or weakening tests.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic tenant and work fixtures; no live worker data or permissions.
  * TENANT BOUNDARY: Exact synthetic tenant; EOS owns admission and source mutation.
@@ -92,7 +93,7 @@ describe('independent tenant module daily-use workspace', () => {
     });
     vi.stubGlobal('crypto', { randomUUID: () => 'certified-assignment-command' });
     readTenantModuleWorkspace.mockResolvedValue(operationsSnapshot);
-    createTenantModuleWorkItem.mockResolvedValue({ work_item_id: 'tmw-ops-2' });
+    createTenantModuleWorkItem.mockResolvedValue({ work_item_id: 'tmw-ops-2', tenant_id: 'TENANT-OPS-1', status: 'OPEN', created_by_principal_id: 'principal-module-test' });
     completeTenantModuleWorkItem.mockResolvedValue({ status: 'COMPLETED' });
   });
 
@@ -109,6 +110,11 @@ describe('independent tenant module daily-use workspace', () => {
   });
 
   it('creates and completes work only through the Operations EOS commands', async () => {
+    readTenantModuleWorkspace.mockResolvedValueOnce(operationsSnapshot).mockResolvedValueOnce({
+      ...operationsSnapshot, items: [...operationsSnapshot.items, {
+        ...operationsSnapshot.items[0], work_item_id: 'tmw-ops-2',
+      }],
+    });
     render(<TenantModuleWorkspace moduleId="OPERATIONS" />);
     await screen.findByText('Publish operations runbook');
     fireEvent.change(screen.getByLabelText('Action title'), { target: { value: 'Review operating procedure' } });
@@ -116,11 +122,23 @@ describe('independent tenant module daily-use workspace', () => {
     await waitFor(() => expect(createTenantModuleWorkItem).toHaveBeenCalledWith('OPERATIONS', expect.objectContaining({
       title: 'Review operating procedure',
       kind: 'TASK',
-    }), expect.any(String)));
+    }), expect.any(String), 'TENANT-OPS-1'));
     fireEvent.click(await screen.findByRole('button', { name: 'Complete' }));
     await waitFor(() => expect(completeTenantModuleWorkItem).toHaveBeenCalledWith(
-      'OPERATIONS', 'tmw-ops-1', expect.any(String),
+      'OPERATIONS', 'tmw-ops-1', expect.any(String), 'TENANT-OPS-1',
     ));
+  });
+
+  it('keeps the work draft and reports an unverified creation if the new source ID is absent from the queue', async () => {
+    render(<TenantModuleWorkspace moduleId="OPERATIONS" />);
+    await screen.findByText('Publish operations runbook');
+    fireEvent.change(screen.getByLabelText('Action title'), {
+      target: { value: 'Review an actual operational exception' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create action' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('MODULE_CREATE_SOURCE_READBACK_PENDING');
+    expect(screen.getByLabelText('Action title')).toHaveValue('Review an actual operational exception');
+    expect(screen.queryByText('EOS verified the new source task')).not.toBeInTheDocument();
   });
 
   it('assigns from source-admitted worker selector and verifies actual revision readback', async () => {
@@ -149,7 +167,7 @@ describe('independent tenant module daily-use workspace', () => {
         expected_assignee_principal_id: null,
         recipient_principal_id: 'worker-two',
       }),
-      expect.any(String),
+      expect.any(String), 'TENANT-OPS-1',
     ));
     expect(await screen.findByText(/EOS verifies the new task owner and assignment revision/))
       .toBeInTheDocument();
@@ -231,7 +249,12 @@ describe('independent tenant module daily-use workspace', () => {
         title: 'Validate quarterly insight',
       }],
     };
-    readTenantModuleWorkspace.mockResolvedValue(intelligenceSnapshot);
+    readTenantModuleWorkspace.mockResolvedValueOnce(intelligenceSnapshot).mockResolvedValueOnce({
+      ...intelligenceSnapshot, items: [...intelligenceSnapshot.items, {
+        ...intelligenceSnapshot.items[0], work_item_id: 'tmw-ops-2',
+        title: 'Review decision evidence',
+      }],
+    });
     render(<TenantModuleWorkspace moduleId="INTELLIGENCE" />);
     expect(await screen.findByText('Validate quarterly insight')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Action title'), { target: { value: 'Review decision evidence' } });
@@ -239,10 +262,10 @@ describe('independent tenant module daily-use workspace', () => {
     await waitFor(() => expect(createTenantModuleWorkItem).toHaveBeenCalledWith('INTELLIGENCE', expect.objectContaining({
       title: 'Review decision evidence',
       kind: 'TASK',
-    }), expect.any(String)));
+    }), expect.any(String), 'TENANT-OPS-1'));
     fireEvent.click(await screen.findByRole('button', { name: 'Complete' }));
     await waitFor(() => expect(completeTenantModuleWorkItem).toHaveBeenCalledWith(
-      'INTELLIGENCE', 'tmw-intel-1', expect.any(String),
+      'INTELLIGENCE', 'tmw-intel-1', expect.any(String), 'TENANT-OPS-1',
     ));
   });
 
@@ -309,7 +332,7 @@ describe('independent tenant module daily-use workspace', () => {
 
 /*
  * ARTIFACT: client/tests/client/TenantModuleWorkspace.test.jsx
- * VERSION: v1.0.0-P0-MODULE-WORKSPACE-UI-TEST-SEAL
+ * VERSION: v1.1.0-P0-VERIFIED-CREATION-UI-CERT
  * AUTHORITY BOUNDARY: Synthetic UI test only; EOS retains authorization and source writes.
  * TENANT POSTURE: Exact tenant, no fallback or cross-principal leakage.
  * FAIL-CLOSED POSTURE: Denied/unavailable modules show no cached source actions.
