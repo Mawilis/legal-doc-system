@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Project Work Execution Real-Mongo Certificate
-VERSION: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT
+VERSION: v1.5.0-MILESTONE-ACCEPTANCE-SOURCE-PAGE-CERT
 AUTHORITY: Synthetic disposable replica-set source certification only.
 EPITOME: Test nested work, milestone/dependency index, idempotent task CRUD,
          verified predecessor/child completion gates and exact tenant absence.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Existing Projects disposable Mongo CI and
          ProjectTaskRegistry; no operator account or active tenant is touched.
 CERTIFICATION / UPDATE DATE: 2026-12-07
-CHANGELOG: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT proves real replica-set milestone child creation, idempotent replay, failed parent completion without state/audit mutation, terminal child readback, successful parent completion and late-child denial.
+CHANGELOG: v1.5.0-MILESTONE-ACCEPTANCE-SOURCE-PAGE-CERT adds exact-parent acceptance page counts, lifecycle readback and cross-tenant missing-source denials alongside transaction-backed milestone completion gates.
+HISTORICAL CHANGELOG: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT proves real replica-set milestone child creation, idempotent replay, failed parent completion without state/audit mutation, terminal child readback, successful parent completion and late-child denial.
 HISTORICAL CHANGELOG: v1.3.0-COMPLETED-HISTORY-MONGO-CERT confirms server-side completed pagination, newest/oldest ordering, source-backed event actor, cross-tenant empty read and filtered title search against disposable majority Mongo transactions.
 CHANGELOG: v1.2.0-PREDECESSOR-READBACK-GATE-CERT proves
          blocked completion leaves persisted task, revision and audit
@@ -394,6 +395,14 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
         milestone = create("acceptance-parent", "Acceptance milestone", "MILESTONE")
         criterion = create("criterion-one", "Prove role isolation", "TASK", milestone.task_id)
         assert create("criterion-one", "Prove role isolation", "TASK", milestone.task_id) == criterion
+        before_rows, before_more, before_counts, source_revision = tx(
+            lambda session: store.list_acceptance_work(
+                tenant_id=tenant, project_id=project, milestone_id=milestone.task_id,
+                session=session, limit=1))
+        assert not before_more and before_rows == (criterion,)
+        assert before_counts == {"todo": 1, "in_progress": 0, "blocked": 0,
+                                 "done": 0, "cancelled": 0}
+        assert source_revision == milestone.revision
         working = move(milestone, "IN_PROGRESS", "start-milestone", 1)
         count_before = events.count_documents({"tenant_id": tenant})
         with pytest.raises(ProjectTaskConflict, match="CHILDREN_INCOMPLETE"):
@@ -405,6 +414,17 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
         child_working = move(criterion, "IN_PROGRESS", "start-criterion", 3)
         child_done = move(child_working, "DONE", "finish-criterion", 4)
         assert child_done.status == "DONE"
+        after_rows, more, after_counts, revision = tx(
+            lambda session: store.list_acceptance_work(
+                tenant_id=tenant, project_id=project, milestone_id=milestone.task_id,
+                session=session))
+        assert not more and after_rows[0].status == "DONE"
+        assert after_counts["done"] == 1 and sum(after_counts.values()) == 1
+        assert revision == working.revision
+        with pytest.raises(ProjectTaskNotFound):
+            tx(lambda session: store.list_acceptance_work(
+                tenant_id="foreign-tenant", project_id=project,
+                milestone_id=milestone.task_id, session=session))
         completed = move(working, "DONE", "finish-milestone", 5)
         assert completed.status == "DONE"
         with pytest.raises(ProjectTaskConflict, match="PARENT_NOT_ELIGIBLE"):
@@ -418,7 +438,7 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
 
 
 # ARTIFACT: test_project_tasks_real_mongo.py
-# VERSION: v1.4.0-MILESTONE-CHILD-COMPLETION-CERT
+# VERSION: v1.5.0-MILESTONE-ACCEPTANCE-SOURCE-PAGE-CERT
 # AUTHORITY BOUNDARY: synthetic registry proof, not an IAM/employee grant
 # TENANT POSTURE: exact tenant/project with cross-scope absence
 # FAIL-CLOSED POSTURE: stale state, divergence, child/precedence blockers reject
