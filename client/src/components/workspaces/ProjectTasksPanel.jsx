@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.84.0-ACCEPTANCE-TASK-FIRST-EDITOR
+ * VERSION: v1.84.1-EXECUTION-ONLY-FORM-PLACEMENT
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.84.1-EXECUTION-ONLY-FORM-PLACEMENT mounts the guided acceptance editor only in full project execution, not the separate discussion-only renderer.
  * CHANGELOG: v1.84.0-ACCEPTANCE-TASK-FIRST-EDITOR displays the acceptance creation form before the worklist, prompts for deliverable/evidence and hides redundant parent/type controls; optional dependencies are collapsed. Governed EOS task commands unchanged.
  * CHANGELOG: v1.83.0-GUIDED-MILESTONE-ACCEPTANCE-EDITOR provides source-bound milestone criteria a task-first editor with locked parent, proof guidance and optional advanced dependencies; preserves canonical EOS creation, IAM, CAS, idempotency and independent evidence approval.
  * CHANGELOG: v1.79.1-NO-DUPLICATE-TASK-ACTIONS removes duplicate header activity/evidence buttons for active work, retaining existing EOS controls in readiness; completed/cancelled tasks preserve read-only source navigation.
@@ -1647,7 +1648,78 @@ export default function ProjectTasksPanel({
               disabled={state === 'LOADING'}>Refresh discussions</button>
           </div>
         </div>
-          {creating && <form ref={createFormRef} onSubmit={create} className="mt-3 space-y-3 rounded-lg border border-blue-200 bg-blue-50/50 p-4" aria-label={acceptanceParentId ? 'Create milestone acceptance task' : 'Create EOS work item'}>
+        {(state === 'LOADING' || state === 'REFRESHING') &&
+          <p role="status" className="mt-3 text-sm text-slate-600">Verifying project discussion sources…</p>}
+        {(state === 'UNAVAILABLE' || state === 'DENIED') &&
+          <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
+        {state === 'READY' && <>
+          {showProjectNotesInline && <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3"
+            aria-label="Inline project notes board">
+            <ProjectNotesPanel key={'inline-notes:' + scope} tenantId={tenantId}
+              principalId={principalId} projectId={projectId} tenantHeaders={tenantHeaders}/>
+          </div>}
+          <ul aria-label="Verified discussion work items"
+            className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {items.map(item => <li key={item.task_id}>
+              <button type="button" aria-expanded={inlineDiscussionTaskId === item.task_id}
+                className="flex w-full items-center justify-between gap-4 p-4 text-left hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                onClick={() => setInlineDiscussionTaskId(current => current === item.task_id ? null : item.task_id)}>
+                <span className="min-w-0">
+                  <span className="block break-words text-sm font-semibold text-slate-950">{item.title}</span>
+                  <span className="mt-1 block text-xs text-slate-600">{item.kind === 'MILESTONE' ? 'Milestone' : item.parent_task_id ? 'Subtask' : 'Task'} · {label(item.status)}</span>
+                </span>
+                <span className="shrink-0 text-xs font-semibold text-blue-800">
+                  {inlineDiscussionTaskId === item.task_id ? 'Close discussion' : 'Discuss / view activity'}
+                </span>
+              </button>
+              {inlineDiscussionTaskId === item.task_id && <div className="border-t border-slate-200 bg-slate-50 p-4"
+                aria-label={'Inline activity for ' + item.title}>
+                <ProjectTaskCommentsPanel key={'inline:' + scope + ':' + item.task_id}
+                  tenantId={tenantId} projectId={projectId} principalId={principalId}
+                  taskId={item.task_id} participants={participants} tenantHeaders={tenantHeaders}
+                  onClose={() => setInlineDiscussionTaskId(null)}
+                  onViewApprovals={() => { setInlineDiscussionTaskId(null); setApprovalTaskId(item.task_id); }}
+                  onViewAttachments={() => { setInlineDiscussionTaskId(null); setAttachmentTaskId(item.task_id); }}/>
+              </div>}
+            </li>)}
+            {items.length === 0 && <li className="p-4 text-sm text-slate-600">
+              EOS verified no work items on this page.
+            </li>}
+          </ul>
+          {(offset > 0 || hasMore) && <nav aria-label="Discussion work item pages"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" className="wp-button" disabled={offset === 0}
+              onClick={() => void load(Math.max(0, offset - 50))}>Previous work items</button>
+            <span className="text-sm text-slate-600">Page {Math.floor(offset / 50) + 1}</span>
+            <button type="button" className="wp-button" disabled={!hasMore}
+              onClick={() => void load(offset + 50)}>Next work items</button>
+          </nav>}
+        </>}
+      </>}
+    </section>;
+  }
+
+  return <section className="wp-project-tasks mt-5 border-t border-slate-200 pt-4" aria-label="Project work execution">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 className="text-base font-semibold text-slate-900">Project work</h3>
+        <p className="mt-1 text-xs text-slate-600">Tasks, milestones, subtask dependencies and accountable assignments from EOS.</p>
+      </div>
+      {!(focusedAction && selectedActionTask) && <div className="flex flex-wrap gap-2">
+        <button type="button" className="wp-button" disabled={busy} onClick={() => void load(offset)}>
+          <RefreshCw size={14}/> Refresh work
+        </button>
+        {state === 'READY' && actionCapabilities?.canEdit && <button type="button" className="wp-button wp-button-primary"
+          disabled={busy} onClick={() => {
+            setDependencyOriginId(null);
+            setAcceptanceParentId(null);
+            setCreating(value => !value);
+          }}>
+          <Plus size={14}/> {creating ? 'Close editor' : 'Create task'}
+        </button>}
+      </div>}
+    </div>
+      {creating && <form ref={createFormRef} onSubmit={create} className="mt-3 space-y-3 rounded-lg border border-blue-200 bg-blue-50/50 p-4" aria-label={acceptanceParentId ? 'Create milestone acceptance task' : 'Create EOS work item'}>
         <h4 className="text-base font-bold text-slate-950">{acceptanceParentId ? 'Create an acceptance task' : 'Create EOS work item'}</h4>
         {acceptanceParentId && <p className="text-sm text-slate-800">Define one deliverable and the evidence needed to prove it. The parent milestone is already selected. Once EOS saves it, open the new task to record progress and attach governed evidence.</p>}
         {dependencyOriginId && <p role="status" className="rounded-md border border-blue-200 bg-white p-3 text-sm text-slate-900">
@@ -1785,77 +1857,6 @@ export default function ProjectTasksPanel({
           <Plus size={14}/> {acceptanceParentId ? 'Create acceptance task in EOS' : 'Save work to EOS'}
         </button>
       </form>}
-    {(state === 'LOADING' || state === 'REFRESHING') &&
-          <p role="status" className="mt-3 text-sm text-slate-600">Verifying project discussion sources…</p>}
-        {(state === 'UNAVAILABLE' || state === 'DENIED') &&
-          <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
-        {state === 'READY' && <>
-          {showProjectNotesInline && <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3"
-            aria-label="Inline project notes board">
-            <ProjectNotesPanel key={'inline-notes:' + scope} tenantId={tenantId}
-              principalId={principalId} projectId={projectId} tenantHeaders={tenantHeaders}/>
-          </div>}
-          <ul aria-label="Verified discussion work items"
-            className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            {items.map(item => <li key={item.task_id}>
-              <button type="button" aria-expanded={inlineDiscussionTaskId === item.task_id}
-                className="flex w-full items-center justify-between gap-4 p-4 text-left hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
-                onClick={() => setInlineDiscussionTaskId(current => current === item.task_id ? null : item.task_id)}>
-                <span className="min-w-0">
-                  <span className="block break-words text-sm font-semibold text-slate-950">{item.title}</span>
-                  <span className="mt-1 block text-xs text-slate-600">{item.kind === 'MILESTONE' ? 'Milestone' : item.parent_task_id ? 'Subtask' : 'Task'} · {label(item.status)}</span>
-                </span>
-                <span className="shrink-0 text-xs font-semibold text-blue-800">
-                  {inlineDiscussionTaskId === item.task_id ? 'Close discussion' : 'Discuss / view activity'}
-                </span>
-              </button>
-              {inlineDiscussionTaskId === item.task_id && <div className="border-t border-slate-200 bg-slate-50 p-4"
-                aria-label={'Inline activity for ' + item.title}>
-                <ProjectTaskCommentsPanel key={'inline:' + scope + ':' + item.task_id}
-                  tenantId={tenantId} projectId={projectId} principalId={principalId}
-                  taskId={item.task_id} participants={participants} tenantHeaders={tenantHeaders}
-                  onClose={() => setInlineDiscussionTaskId(null)}
-                  onViewApprovals={() => { setInlineDiscussionTaskId(null); setApprovalTaskId(item.task_id); }}
-                  onViewAttachments={() => { setInlineDiscussionTaskId(null); setAttachmentTaskId(item.task_id); }}/>
-              </div>}
-            </li>)}
-            {items.length === 0 && <li className="p-4 text-sm text-slate-600">
-              EOS verified no work items on this page.
-            </li>}
-          </ul>
-          {(offset > 0 || hasMore) && <nav aria-label="Discussion work item pages"
-            className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" className="wp-button" disabled={offset === 0}
-              onClick={() => void load(Math.max(0, offset - 50))}>Previous work items</button>
-            <span className="text-sm text-slate-600">Page {Math.floor(offset / 50) + 1}</span>
-            <button type="button" className="wp-button" disabled={!hasMore}
-              onClick={() => void load(offset + 50)}>Next work items</button>
-          </nav>}
-        </>}
-      </>}
-    </section>;
-  }
-
-  return <section className="wp-project-tasks mt-5 border-t border-slate-200 pt-4" aria-label="Project work execution">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h3 className="text-base font-semibold text-slate-900">Project work</h3>
-        <p className="mt-1 text-xs text-slate-600">Tasks, milestones, subtask dependencies and accountable assignments from EOS.</p>
-      </div>
-      {!(focusedAction && selectedActionTask) && <div className="flex flex-wrap gap-2">
-        <button type="button" className="wp-button" disabled={busy} onClick={() => void load(offset)}>
-          <RefreshCw size={14}/> Refresh work
-        </button>
-        {state === 'READY' && actionCapabilities?.canEdit && <button type="button" className="wp-button wp-button-primary"
-          disabled={busy} onClick={() => {
-            setDependencyOriginId(null);
-            setAcceptanceParentId(null);
-            setCreating(value => !value);
-          }}>
-          <Plus size={14}/> {creating ? 'Close editor' : 'Create task'}
-        </button>}
-      </div>}
-    </div>
     {(state === 'LOADING' || state === 'REFRESHING') &&
       <p role="status" className="mt-3 flex items-center gap-2 text-sm text-slate-600">
         <LoaderCircle size={15} className="animate-spin"/> Verifying project tasks…
