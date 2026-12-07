@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Authorized Execution-First Task Readiness
- * VERSION: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT
+ * VERSION: v1.2.0-COMPACT-EXECUTION-DETAIL-CERT
  * AUTHORITY: EOS task source; this suite is presentation-only.
  * EPITOME: Certify compact task focus, explicit authority-denial, accessible facts and actual action callback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/UnifiedTaskExecutionReadiness.test.jsx
  * COLLABORATION / OWNERSHIP: UnifiedTaskReadiness and Projects task execution.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT verifies source-backed Continue task and work-update rail, preserving authorized callbacks and fail-closed readiness.
+ * CHANGELOG: v1.2.0-COMPACT-EXECUTION-DETAIL-CERT verifies compact source-dependent task panels, accessibility of collapsed facts, preserved work commands and no empty milestone deliverable panel.
+ * HISTORICAL CHANGELOG: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT verifies source-backed Continue task and work-update rail, preserving authorized callbacks and fail-closed readiness.
  * HISTORICAL CHANGELOG: v1.0.0-EXECUTION-PRIORITY-CLIENT-CERT tests next-action placement, progressive disclosure and absent source authority.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic fixtures; no real credentials.
@@ -35,6 +36,11 @@ describe('EOS-backed execution-first readiness', () => {
     expect(projectsPanelSource).toContain('Continue recently opened source work');
     expect(projectsPanelSource).toContain('Continue task');
     expect(projectsPanelSource).toContain("setDiscussionTaskId(visibleRecentWork[0].task_id)");
+    expect(projectsPanelSource).toContain("items.some(item => item.parent_task_id === drawerTask.task_id)");
+    expect(projectsPanelSource).toContain('aria-label="Source work dependencies"');
+    expect(projectsPanelSource).toContain('<details className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2" aria-label="Source work dependencies">');
+    expect(projectsPanelSource).toContain('<UnifiedTaskHeader compact');
+    expect(projectsPanelSource).not.toContain('No directly linked child tasks appear on this verified page.');
     expect(projectsPanelSource).toContain('Milestone source-linked work');
     expect(projectsPanelSource).toContain('item.parent_task_id === drawerTask.task_id');
     expect(projectsPanelSource).toContain('Open verified work');
@@ -62,6 +68,21 @@ describe('EOS-backed execution-first readiness', () => {
     expect(container.textContent).not.toContain('Certified production ready');
   });
 
+  it('hides repetitive readiness description and caveat while keeping verified action visible', () => {
+    render(<UnifiedTaskReadiness revision={3} description="Repeated static explanation"
+      facts={[{label:'Source lifecycle',value:'In progress'}]}
+      nextAction={<button type="button">Record work update</button>}
+      footnote="This is not a production completion certificate."/>);
+    expect(screen.getByRole('button',{name:'Record work update'})).toBeVisible();
+    expect(screen.queryByText('Repeated static explanation')).not.toBeInTheDocument();
+    expect(screen.queryByText('This is not a production completion certificate.')).not.toBeVisible();
+    const facts = screen.getByText('Source facts and dependencies (1)').closest('details');
+    expect(facts).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Source facts and dependencies (1)'));
+    expect(screen.getByText('Source lifecycle')).toBeVisible();
+    expect(screen.getByText('This is not a production completion certificate.')).toBeVisible();
+  });
+
   it('does not render an action or invent readiness when EOS supplies none', () => {
     render(<UnifiedTaskReadiness revision={4}
       facts={[{label:'Authority',value:null}]} />);
@@ -74,7 +95,7 @@ describe('EOS-backed execution-first readiness', () => {
 
 /*
  * ARTIFACT: UnifiedTaskExecutionReadiness.test.jsx
- * VERSION: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT
+ * VERSION: v1.2.0-COMPACT-EXECUTION-DETAIL-CERT
  * AUTHORITY BOUNDARY: No synthetic UI action becomes EOS authority.
  * TENANT POSTURE: Exact source fields only.
  * FAIL-CLOSED POSTURE: Missing authority does not enable commands.
