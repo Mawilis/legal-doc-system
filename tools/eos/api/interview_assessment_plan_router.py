@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS role-specific interview plan HTTP authority.
-VERSION: v1.4.0-FOUNDER-EXECUTIVE-REVIEW-ADMISSION
+VERSION: v1.4.1-NONBLOCKING-SYNC-MONGO-ROUTES
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prepare, submit and independently approve job-specific interview
     questions, behavioural anchors, weights and their immutable source version.
@@ -48,7 +48,7 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     InterviewPlanConflict, InterviewPlanNotFound,
 )
 
-VERSION = "v1.4.0-FOUNDER-EXECUTIVE-REVIEW-ADMISSION"
+VERSION = "v1.4.1-NONBLOCKING-SYNC-MONGO-ROUTES"
 router = APIRouter(tags=["Hiring Assessment Plans"])
 
 _READ = RequireTenantAuthorization(
@@ -191,7 +191,7 @@ def _approved_role_basis(record) -> str:
 
 
 @router.get("/requisitions/{requisition_id}/interview-plan-basis")
-async def read_interview_plan_basis(
+def read_interview_plan_basis(
     requisition_id: str,
     context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
@@ -211,7 +211,7 @@ async def read_interview_plan_basis(
 
 
 @router.post("/requisitions/{requisition_id}/interview-plans", status_code=201)
-async def prepare_interview_plan(
+def prepare_interview_plan(
     requisition_id: str, body: PlanProposal,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
     context: TenantAuthorizationContext = Depends(_MAKER),
@@ -235,7 +235,7 @@ async def prepare_interview_plan(
 
 
 @router.get("/interview-plans/pending-decisions")
-async def list_pending_interview_plan_decisions(
+def list_pending_interview_plan_decisions(
     limit: int = Query(default=12,ge=1,le=20),
     context: TenantAuthorizationContext = Depends(_CHECKER),
 ) -> dict[str,object]:
@@ -275,7 +275,7 @@ async def list_pending_interview_plan_decisions(
 
 
 @router.get("/requisitions/{requisition_id}/interview-plans")
-async def list_interview_plans(
+def list_interview_plans(
     requisition_id: str, limit: int = Query(default=25, ge=1, le=100),
     context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
@@ -293,7 +293,7 @@ async def list_interview_plans(
 
 
 @router.get("/requisitions/{requisition_id}/interview-plans/{plan_id}")
-async def read_interview_plan(
+def read_interview_plan(
     requisition_id: str, plan_id: str,
     context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
@@ -310,7 +310,7 @@ async def read_interview_plan(
 
 
 @router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/submit")
-async def submit_interview_plan(
+def submit_interview_plan(
     requisition_id: str, plan_id: str, body: PlanAction,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
     context: TenantAuthorizationContext = Depends(_MAKER),
@@ -336,7 +336,7 @@ async def submit_interview_plan(
 
 
 @router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/decision")
-async def decide_interview_plan(
+def decide_interview_plan(
     requisition_id: str, plan_id: str, body: PlanAction,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
     context: TenantAuthorizationContext = Depends(_CHECKER),
@@ -363,7 +363,7 @@ async def decide_interview_plan(
 
 
 @router.get("/founder-interview-plans/pending-decisions")
-async def list_founder_interview_plan_decisions(
+def list_founder_interview_plan_decisions(
     limit: int = Query(default=12, ge=1, le=20),
     context: TenantAuthorizationContext = Depends(_FOUNDER_EXECUTIVE),
 ) -> dict[str, object]:
@@ -408,7 +408,7 @@ async def list_founder_interview_plan_decisions(
 
 
 @router.get("/founder-requisitions/{requisition_id}/interview-plans/{plan_id}")
-async def read_founder_interview_plan(
+def read_founder_interview_plan(
     requisition_id: str, plan_id: str,
     context: TenantAuthorizationContext = Depends(_FOUNDER_EXECUTIVE),
 ) -> dict[str, object]:
@@ -433,7 +433,7 @@ async def read_founder_interview_plan(
 
 
 @router.post("/requisitions/{requisition_id}/interview-plans/{plan_id}/founder-decision")
-async def founder_decide_interview_plan(
+def founder_decide_interview_plan(
     requisition_id: str, plan_id: str, body: FounderPlanDecision,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
     context: TenantAuthorizationContext = Depends(_FOUNDER_EXECUTIVE),
@@ -469,7 +469,7 @@ async def founder_decide_interview_plan(
 
 
 # ARTIFACT: tools/eos/api/interview_assessment_plan_router.py
-# VERSION: v1.4.0-FOUNDER-EXECUTIVE-REVIEW-ADMISSION
+# VERSION: v1.4.1-NONBLOCKING-SYNC-MONGO-ROUTES
 # AUTHORITY BOUNDARY: Maker and checker distinct authenticated capabilities.
 # TENANT POSTURE: Exact authenticated source, approved requisition check.
 # FAIL-CLOSED POSTURE: No free approval, no mocked questions or weight policy.
