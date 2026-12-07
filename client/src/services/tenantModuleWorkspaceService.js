@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Owned Tenant Module Work Client
- * VERSION: v1.3.0-P0-EXACT-TENANT-COMMAND-READBACK
+ * VERSION: v1.3.1-P0-BOUND-WORKSPACE-READ
  * AUTHORITY: EOS tenant module endpoints exclusively.
  * EPITOME: Fail-closed source owner readback and manager-assigned workforce execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/tenantModuleWorkspaceService.js
  * COLLABORATION / OWNERSHIP: TenantModuleWorkspace and module EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.3.0-P0-EXACT-TENANT-COMMAND-READBACK requires caller-bound tenant scope for module assignment and completion, rejects foreign or empty-tenant receipts and evidence, and never upgrades ambiguous completion to success.
+ * CHANGELOG: v1.3.1-P0-BOUND-WORKSPACE-READ requires exact authenticated tenant before reading a module workspace; unbound responses never become UI state.
+ * HISTORICAL CHANGELOG: v1.3.0-P0-EXACT-TENANT-COMMAND-READBACK requires caller-bound tenant scope for module assignment and completion, rejects foreign or empty-tenant receipts and evidence, and never upgrades ambiguous completion to success.
  * CHANGELOG: v1.2.0-P0-CANONICAL-MODULE-OWNER-CONTRACT rejects missing or corrupt owner and assignment-revision readback, and requires nonempty receipt tenant.
  * HISTORICAL CHANGELOG: v1.1.0-P0-INDEPENDENT-COMPLETION-RECEIPT requires independently persisted completion audit before returning a successful completion receipt.
  * HISTORICAL CHANGELOG: v1.0.0-P0-MODULE-WORKER-SELECTION-AND-CAS adds authenticated module recipient picker and revision-bound command receipt validation.
@@ -39,8 +40,12 @@ function moduleDescriptor(moduleId) {
   return descriptor;
 }
 
-export async function readTenantModuleWorkspace(moduleId, expectedTenantId = '') {
+export async function readTenantModuleWorkspace(moduleId, expectedTenantId) {
   const descriptor = moduleDescriptor(moduleId);
+  if (typeof expectedTenantId !== 'string' || !expectedTenantId.trim()
+    || expectedTenantId !== expectedTenantId.trim()) {
+    throw new Error('TENANT_MODULE_WORKSPACE_TENANT_REQUIRED');
+  }
   const response = await api.get(`/tenant-modules/${descriptor.path}/workspace`, {
     timeout: 12000,
     forceNetworkRetry: true,
@@ -77,7 +82,7 @@ export async function readTenantModuleWorkspace(moduleId, expectedTenantId = '')
     value.product_id !== descriptor.productId ||
     value.workspace_key !== descriptor.workspaceKey ||
     typeof value.tenant_id !== 'string' ||
-    (expectedTenantId && value.tenant_id !== expectedTenantId) ||
+    value.tenant_id !== expectedTenantId ||
     typeof value.entitlement_id !== 'string' ||
     !Number.isInteger(value.entitlement_revision) ||
     typeof value.entitlement_fingerprint !== 'string' ||
@@ -225,7 +230,7 @@ export async function completeTenantModuleWorkItem(moduleId, workItemId, complet
 }
 
 // ARTIFACT: client/src/services/tenantModuleWorkspaceService.js
-// VERSION: v1.3.0-P0-EXACT-TENANT-COMMAND-READBACK
+// VERSION: v1.3.1-P0-BOUND-WORKSPACE-READ
 // AUTHORITY BOUNDARY: Client validates EOS receipts; no client-issued authority.
 // TENANT POSTURE: Exact tenant recipient catalogue and source owner.
 // FAIL-CLOSED POSTURE: Malformed assignment receipts rejected.
