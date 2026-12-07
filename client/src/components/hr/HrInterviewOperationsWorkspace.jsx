@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION
+ * VERSION: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action above the system footer, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
+ * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-COMPACT-ACTION-FIRST-BOOKING makes approved-standard absence a direct prerequisite action rather than an unsaveable form, and arranges booking inputs in a compact responsive two-column task workspace.
  * HISTORICAL CHANGELOG: v1.12.0-HR20-ENTERPRISE-SCHEDULER-READABILITY replaces the six-column booking form with three guided responsive sections, audited scoped anti-gold contrast rules, accessible duration controls and advanced reviewer identity disclosure. No booking/candidate/invitation truth is inferred.\n * HISTORICAL CHANGELOG: v1.11.0-HR20-ACTIONABLE-STANDARDS-READINESS links absent approved interview standards to the governed standards workspace instead of leaving a dead-end scheduler.
@@ -321,6 +322,14 @@ export default function HrInterviewOperationsWorkspace({
     }
   };
 
+  const startTimeRef = useRef(null);
+  useEffect(() => {
+    if (!expanded || status !== 'VERIFIED' || plans.length === 0) return;
+    // Focus a real scheduling input, not a prerequisite card or static dossier.
+    startTimeRef.current?.focus({preventScroll:true});
+    startTimeRef.current?.scrollIntoView?.({block:'center',behavior:'instant'});
+  }, [expanded, status, plans.length]);
+
   const activePlan = plans.find(plan => plan.plan_id === form.assessment_plan_id);
   const currentlyConfigured = status === 'VERIFIED' && plans.length > 0;
   const timeRangeValid = Boolean(form.starts_at && form.ends_at
@@ -331,41 +340,6 @@ export default function HrInterviewOperationsWorkspace({
 
   const formFields = (
     <div className="wilsyInterviewSections">
-      <section className="wilsyInterviewStep" aria-label="Assessment standard">
-        <div className="wilsyInterviewStepHead">
-          <span className="wilsyInterviewStepNumber">1</span>
-          <div>
-            <h4>Interview assessment</h4>
-            <p>Use the approved scoring standard for this role.</p>
-          </div>
-        </div>
-        <label className="wilsyInterviewField">EOS-approved interview assessment plan *
-          <select required style={field} value={form.assessment_plan_id}
-            onChange={e=>{
-              const approved=plans.find(plan=>plan.plan_id===e.target.value);
-              setForm(v=>({...v,assessment_plan_id:approved?.plan_id||'',
-                competency_codes:approved?.criteria?.map(c=>c.code).join(',')||''}));
-              commandKey.current=null;
-            }}>
-            <option value="">Choose EOS-approved role standard</option>
-            {plans.map(plan=><option key={plan.plan_id} value={plan.plan_id}>
-              Approved standard · Version {plan.plan_version}
-            </option>)}
-          </select>
-          {plans.length===0&&<small className="wilsyInterviewAlertText">
-            The role needs a verified approved interview standard before booking. An authorized HR Director or the canonical WILSY Founder compensating reviewer must record that decision.
-          </small>}
-        </label>
-        {activePlan && <div className="wilsyInterviewCompetencies" role="status">
-          <strong>Assessment competencies</strong>
-          <div className="wilsyInterviewTags">
-            {activePlan.criteria?.map(item=><span key={item.code}>
-              {item.code.replaceAll('_',' ').replace(/\b\w/g,character=>character.toUpperCase())}
-            </span>)}
-          </div>
-          <small>These competencies come from the approved assessment and cannot be changed by this booking.</small>
-        </div>}
-      </section>
       <section className="wilsyInterviewStep" aria-label="Interview format and timing">
         <div className="wilsyInterviewStepHead">
           <span className="wilsyInterviewStepNumber">2</span>
@@ -395,7 +369,7 @@ export default function HrInterviewOperationsWorkspace({
         <div className="wilsyInterviewTwoColumns">
           <div className="wilsyInterviewField">
             <label htmlFor="wilsy-interview-start">Start · {browserTimeZone}</label>
-            <input id="wilsy-interview-start" required type="datetime-local" style={field}
+            <input id="wilsy-interview-start" ref={startTimeRef} required type="datetime-local" style={field}
               value={form.starts_at}
               onChange={e => {
                 const start=e.target.value;
@@ -458,6 +432,44 @@ export default function HrInterviewOperationsWorkspace({
           </details>
         </div>
       </section>
+      <section className="wilsyInterviewStep" aria-label="Assessment standard">
+        <div className="wilsyInterviewStepHead">
+          <span className="wilsyInterviewStepNumber">1</span>
+          <div>
+            <h4>Interview assessment</h4>
+            <p>Use the approved scoring standard for this role.</p>
+          </div>
+        </div>
+        <label className="wilsyInterviewField">EOS-approved interview assessment plan *
+          <select required style={field} value={form.assessment_plan_id}
+            onChange={e=>{
+              const approved=plans.find(plan=>plan.plan_id===e.target.value);
+              setForm(v=>({...v,assessment_plan_id:approved?.plan_id||'',
+                competency_codes:approved?.criteria?.map(c=>c.code).join(',')||''}));
+              commandKey.current=null;
+            }}>
+            <option value="">Choose EOS-approved role standard</option>
+            {plans.map(plan=><option key={plan.plan_id} value={plan.plan_id}>
+              Approved standard · Version {plan.plan_version}
+            </option>)}
+          </select>
+          {plans.length===0&&<small className="wilsyInterviewAlertText">
+            The role needs a verified approved interview standard before booking. An authorized HR Director or the canonical WILSY Founder compensating reviewer must record that decision.
+          </small>}
+        </label>
+        {activePlan && <details className="wilsyInterviewCompetencies">
+          <summary>View approved assessment competencies</summary>
+          <div role="status">
+          <strong>Assessment competencies</strong>
+          <div className="wilsyInterviewTags">
+            {activePlan.criteria?.map(item=><span key={item.code}>
+              {item.code.replaceAll('_',' ').replace(/\b\w/g,character=>character.toUpperCase())}
+            </span>)}
+          </div>
+          <small>These competencies come from the approved assessment and cannot be changed by this booking.</small>
+          </div>
+        </details>}
+      </section>
     </div>
   );
 
@@ -487,15 +499,24 @@ export default function HrInterviewOperationsWorkspace({
           -webkit-text-fill-color:inherit !important; letter-spacing:normal !important;
           text-transform:none !important; opacity:1;
         }
-        [data-wilsy-interview-scheduler] button:disabled {opacity:.48 !important;cursor:not-allowed;}
+        /* Keep disabled actions legible; explain prerequisites instead of washing away text. */
+        [data-wilsy-interview-scheduler] button:disabled {opacity:1 !important;cursor:not-allowed;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewSave:disabled {
+          background:#e2e8f0 !important;color:#334155 !important;
+          -webkit-text-fill-color:#334155 !important;border:2px solid #94a3b8 !important;
+        }
+        [data-wilsy-interview-scheduler] .wilsyInterviewSave:not(:disabled) {
+          background:#173c70 !important;color:#ffffff !important;
+          -webkit-text-fill-color:#ffffff !important;border:2px solid #173c70 !important;
+        }
         [data-wilsy-interview-scheduler] :is(button,input,select,summary):focus-visible {
           outline:3px solid #2563eb !important;outline-offset:2px !important;
         }
         .wilsyInterviewSections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
           gap:10px;max-width:1240px;width:100%;margin:0 auto;align-items:start;}
         .wilsyInterviewStep:nth-child(1){grid-column:1;grid-row:1;}
-        .wilsyInterviewStep:nth-child(2){grid-column:2;grid-row:1 / span 2;}
-        .wilsyInterviewStep:nth-child(3){grid-column:1;grid-row:2;}
+        .wilsyInterviewStep:nth-child(2){grid-column:1;grid-row:2;}
+        .wilsyInterviewStep:nth-child(3){grid-column:2;grid-row:1 / span 2;}
         .wilsyInterviewStep{border:1px solid #cfdaea;border-radius:10px;padding:13px;
           background:#fff;min-width:0;display:grid;gap:10px;}
         .wilsyInterviewStepHead{display:flex;align-items:center;gap:11px;}
@@ -536,7 +557,9 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewHeader{background:linear-gradient(90deg,#f5f3ff,#f8fbff 68%);
           padding:13px 15px;border-radius:10px;border:1px solid #ddd6fe;}
         .wilsyInterviewSubmit{max-width:1240px;width:100%;margin:0 auto;
-          display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;}
+          display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
+          position:sticky;bottom:58px;z-index:6;background:#fff;border:1px solid #bacce0;
+          border-radius:10px;padding:12px;box-shadow:0 -4px 18px rgba(16,39,68,.12);}
         .wilsyInterviewSubmit button{min-height:44px !important;}
         @media(max-width:940px){
           .wilsyInterviewSections{grid-template-columns:minmax(0,1fr);}
@@ -582,10 +605,10 @@ export default function HrInterviewOperationsWorkspace({
       {expanded && status === 'VERIFIED' && plans.length>0 && <form onSubmit={create} style={{display:'grid',gap:12}}>
         {formFields}
         <div className="wilsyInterviewSubmit">
-          <p style={{fontSize:12,color:'#405975',margin:0,maxWidth:530}}>
-            Saving creates a draft only. Interview invitations, attendance and candidate confirmation are separate steps.
+          <p style={{fontSize:13,color:'#173451',margin:0,maxWidth:530,fontWeight:650}}>
+            {busy ? 'EOS is verifying the draft…' : 'Save the interview draft first. Invitation delivery and candidate confirmation are separate verified actions.'}
           </p>
-          <button type="submit" disabled={busy || status !== 'VERIFIED' || !currentlyConfigured}
+          <button type="submit" className="wilsyInterviewSave" disabled={busy || status !== 'VERIFIED' || !currentlyConfigured}
             style={{...button,background:'#173c70',color:'#fff',justifySelf:'start'}}>
             {busy ? 'Saving…' : 'Save interview draft'}
           </button>
@@ -684,7 +707,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION
+ * VERSION: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
