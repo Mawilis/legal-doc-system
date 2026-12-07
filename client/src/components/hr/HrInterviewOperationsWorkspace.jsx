@@ -1,25 +1,26 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.26.0-SAVE-FAILURE-IN-CONTEXT
+ * VERSION: v1.26.1-SAFE-SERVICE-DIAGNOSTIC
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.26.0-SAVE-FAILURE-IN-CONTEXT brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC surfaces only whitelisted EOS error-code strings and HTTP status for server failures alongside Save, preserving form and preventing unsafe raw exception disclosure.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.26.1-SAFE-SERVICE-DIAGNOSTIC brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -116,7 +117,10 @@ export const describeInterviewSchedulingFailure = error => {
     return 'The interview or its approved source changed. Refresh this candidate and retry the action from the current record.';
   }
   if (error?.response?.status >= 500) {
-    return 'Interview service unavailable. Refresh the exact interview before trying again; do not assume the command succeeded.';
+    const verifiedCode = typeof code === 'string' && /^INTERVIEW_[A-Z0-9_]{1,90}$/.test(code)
+      ? ' ('+code+')' : '';
+    return 'Interview service unavailable (HTTP '+error.response.status+')'+verifiedCode+
+      '. Your entered values remain unchanged. Check current EOS interview records before retrying the command.';
   }
   if (typeof error?.message === 'string'
       && /^(?:Interview creation receipt did not match|Interview source readback did not verify|Interview state readback did not verify)/.test(error.message)) {
@@ -1002,7 +1006,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.26.0-SAVE-FAILURE-IN-CONTEXT
+ * VERSION: v1.26.1-SAFE-SERVICE-DIAGNOSTIC
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
