@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.85.2-PROJECTS-SELECTED-TEXT-CERT
- * CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
+ * VERSION: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT
+ * CHANGELOG: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT checks the normal unselected Projects H1 explicitly has WebKit dark text fill and nonzero opacity, plus original selection contrast.
+ * HISTORICAL CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
  * HISTORICAL CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
  * HISTORICAL CHANGELOG: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT verifies accessible navy Projects heading, white surface and readable selected-text palette without EOS behavior changes.
  * HISTORICAL CHANGELOG: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT verifies initial focus on Open work, ArrowDown to Mark blocked and Assign, and Home restoring the first admitted menu action.
@@ -633,7 +634,8 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
       sessionScope="heading-contrast-cert"/>);
     const heading = screen.getByRole('heading', { level: 1, name: 'Projects' });
     expect(heading).toBeVisible();
-    expect(heading).toHaveStyle({color: '#102a43'});
+    expect(heading).toHaveClass('wp-title');
+    expect(heading).toHaveStyle({color: '#102a43', WebkitTextFillColor: '#102a43', opacity: '1'});
     expect(heading).toHaveClass('selection:!bg-blue-100');
     expect(heading).toHaveClass('selection:!text-slate-950');
     expect(heading.closest('header')).toHaveClass('bg-white');
