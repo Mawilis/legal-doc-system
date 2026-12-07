@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Work
- * VERSION: v1.1.0-CURRENT-PARTICIPANT-SCOPE
+ * VERSION: v1.2.0-STRICT-SOURCE-CONSISTENCY
  * AUTHORITY: Exact-project task registry and current tenant IAM.
  * EPITOME: Real child tasks as a source-owned delivery checklist, never local checkmarks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectMilestoneAcceptanceWork.jsx
@@ -35,8 +35,10 @@ export function validMilestoneAcceptance(payload, {tenantId, principalId, projec
   const values = Object.values(c);
   if (values.some(v => !Number.isSafeInteger(v) || v < 0)) return false;
   const total = values.reduce((sum, value) => sum + value, 0);
-  if (total < offset + payload.items.length || (payload.has_more && total <= offset + payload.items.length)) return false;
+  if (total < offset + payload.items.length || payload.has_more !== (total > offset + payload.items.length)) return false;
   const ids = new Set();
+  const shownCounts = {todo:0,in_progress:0,blocked:0,done:0,cancelled:0};
+  const statusField = {TODO:'todo',IN_PROGRESS:'in_progress',BLOCKED:'blocked',DONE:'done',CANCELLED:'cancelled'};
   for (const task of payload.items) {
     if (!task || task.schema !== 'wilsy.project.task.v1'
       || task.tenant_id !== tenantId || task.project_id !== projectId
@@ -44,7 +46,9 @@ export function validMilestoneAcceptance(payload, {tenantId, principalId, projec
       || !taskIdPattern.test(task.task_id || '') || !states.has(task.status)
       || !Number.isSafeInteger(task.revision) || task.revision < 1 || ids.has(task.task_id)) return false;
     ids.add(task.task_id);
+    shownCounts[statusField[task.status]] += 1;
   }
+  if (Object.keys(shownCounts).some(key => shownCounts[key] > c[key])) return false;
   return true;
 }
 
@@ -144,7 +148,7 @@ export default function ProjectMilestoneAcceptanceWork({
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.jsx
- * VERSION: v1.1.0-CURRENT-PARTICIPANT-SCOPE
+ * VERSION: v1.2.0-STRICT-SOURCE-CONSISTENCY
  * AUTHORITY BOUNDARY: No local proof of acceptance; source-owned lifecycle only.
  * TENANT POSTURE: Exact authenticated scope.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source never yields completed status.
