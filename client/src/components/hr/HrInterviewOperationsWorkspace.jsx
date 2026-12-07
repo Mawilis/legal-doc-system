@@ -118,6 +118,10 @@ export const describeInterviewSchedulingFailure = error => {
   if (error?.response?.status >= 500) {
     return 'Interview service unavailable. Refresh the exact interview before trying again; do not assume the command succeeded.';
   }
+  if (typeof error?.message === 'string'
+      && /^(?:Interview creation receipt did not match|Interview source readback did not verify|Interview state readback did not verify)/.test(error.message)) {
+    return error.message+' Check the current interview list and EOS audit before replaying a create; the original result is uncertain.';
+  }
   if (typeof code === 'string' && /^(?:INTERVIEW_|HR_INTERVIEW_|HTTP_)[A-Z0-9_]+$/.test(code)) {
     return 'Interview save was not verified ('+code+
       (status ? ', HTTP '+status : '')+'). Your entries remain available; check the verified interview list before retrying.';
@@ -341,6 +345,9 @@ export default function HrInterviewOperationsWorkspace({
     return {
       interview_type: form.interview_type, channel: form.channel,
       location_reference: form.location_reference.trim(),
+      // HTML datetime-local is wall-clock time without an offset. Date
+      // interprets it in the current browser timezone; ISO serializes the
+      // corresponding absolute instant to UTC for Pydantic and Mongo.
       starts_at: start.toISOString(), ends_at: end.toISOString(),
       panel_principal_ids: panel, competency_codes: codes,
       assessment_plan_id: currentPlan.plan_id,
