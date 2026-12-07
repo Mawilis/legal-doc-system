@@ -151,7 +151,8 @@ class InterviewBooking(StrictBody):
 
     interview_type: str = Field(min_length=1, max_length=80)
     channel: Literal["VIDEO", "PHONE", "ONSITE"]
-    # Draft-only omission. EOS forbids SCHEDULED without a real location/reference.\n    location_reference: str = Field(default="", max_length=180)
+    # Drafts may omit a location; the EOS schedule transition requires one.
+    location_reference: str = Field(default="", max_length=180)
     starts_at: datetime
     ends_at: datetime
     panel_principal_ids: list[str] = Field(min_length=1, max_length=12)
