@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Milestone Acceptance Work
- * VERSION: v1.3.0-CANONICAL-EVIDENCE-AND-ACTIVITY-HANDOFF
+ * VERSION: v1.4.0-EXPLICIT-SOURCE-FAILURE-READBACK
  * AUTHORITY: Exact-project task registry and current tenant IAM.
  * EPITOME: Real child tasks as a source-owned delivery checklist, never local checkmarks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectMilestoneAcceptanceWork.jsx
  * COLLABORATION / OWNERSHIP: ProjectTasksPanel, Projects router and project_task_registry.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.3.0-CANONICAL-EVIDENCE-AND-ACTIVITY-HANDOFF provides canonical per-child evidence and activity navigation without manufacturing acceptance status.
+ * CHANGELOG: v1.4.0-EXPLICIT-SOURCE-FAILURE-READBACK distinguishes missing EOS routes, IAM denial, stale milestone revision, source scope mismatch and transport failure while keeping all unverified acceptance data fail-closed and private.
+ * HISTORICAL CHANGELOG: v1.3.0-CANONICAL-EVIDENCE-AND-ACTIVITY-HANDOFF provides canonical per-child evidence and activity navigation without manufacturing acceptance status.
  * HISTORICAL CHANGELOG: v1.2.0-STRICT-SOURCE-CONSISTENCY denies contradictory source status counts and page coverage.
  * HISTORICAL CHANGELOG: v1.1.0-CURRENT-PARTICIPANT-SCOPE keeps participant reads within the independently authorized project scope.
  * HISTORICAL CHANGELOG: v1.0.0-EOS-CHILD-TASK-READBACK adds bounded source paging and fail-closed source validation.
@@ -54,6 +55,38 @@ export function validMilestoneAcceptance(payload, {tenantId, principalId, projec
   return true;
 }
 
+// Diagnose source failures without exposing tenant IDs, credentials or response bodies.
+// No diagnostic category grants authority or substitutes for canonical readback.
+export function acceptanceSourceIssue(payload, expected) {
+  if (!payload || typeof payload !== 'object' || payload.schema !== schema) return 'CONTRACT';
+  if (payload.tenant_id !== expected.tenantId || payload.principal_id !== expected.principalId
+      || payload.project_id !== expected.projectId || payload.milestone_id !== expected.milestoneId) return 'SCOPE';
+  if (payload.milestone_revision !== expected.revision) return 'REVISION';
+  return 'CONTRACT';
+}
+
+export function acceptanceTransportIssue(error) {
+  const code = Number(error?.response?.status);
+  if (code === 401) return 'AUTHENTICATION';
+  if (code === 403) return 'AUTHORIZATION';
+  if (code === 404 || code === 405) return 'ROUTE';
+  if (code === 409) return 'CONFLICT';
+  if (code >= 500) return 'SERVICE';
+  return 'NETWORK';
+}
+
+const sourceMessage = {
+  CONTRACT: 'EOS returned an unexpected acceptance-work response. No completion is inferred.',
+  SCOPE: 'EOS acceptance response did not match this authorised identity or project. No data is shown.',
+  REVISION: 'The milestone revision changed. Refresh project work and reopen this task.',
+  AUTHENTICATION: 'Your authentication is no longer accepted by the EOS acceptance source. Sign in again.',
+  AUTHORIZATION: 'EOS denied acceptance-work read permission in this capacity.',
+  ROUTE: 'The acceptance-work route is missing from the running EOS server. Restart the updated Python API.',
+  CONFLICT: 'EOS could not read acceptance work in the current milestone state. Refresh project work.',
+  SERVICE: 'The acceptance-work service failed. Check the Python EOS server and MongoDB connectivity.',
+  NETWORK: 'The acceptance-work request did not complete. Check the Vite API proxy and Python EOS server.',
+};
+
 const label = state => ({
   TODO: 'To do', IN_PROGRESS: 'In progress', BLOCKED: 'Blocked',
   DONE: 'Done · lifecycle only', CANCELLED: 'Cancelled · not accepted',
@@ -78,11 +111,16 @@ export default function ProjectMilestoneAcceptanceWork({
       .then(reply => {
         if (controller.signal.aborted) return;
         const page = reply?.data;
-        setResult(validMilestoneAcceptance(page,
-          {tenantId,principalId,projectId,milestoneId,revision,offset})
-          ? {state:'VERIFIED',page} : {state:'UNVERIFIED',page:null});
+        const expected = {tenantId,principalId,projectId,milestoneId,revision,offset};
+        setResult(validMilestoneAcceptance(page, expected)
+          ? {state:'VERIFIED',page,issue:null}
+          : {state:'UNVERIFIED',page:null,issue:acceptanceSourceIssue(page, expected)});
       })
-      .catch(() => { if (!controller.signal.aborted) setResult({state:'UNAVAILABLE',page:null}); });
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          setResult({state:'UNAVAILABLE',page:null,issue:acceptanceTransportIssue(error)});
+        }
+      });
     return () => controller.abort();
   }, [tenantId, principalId, projectId, milestoneId, revision, headers, participantView, offset, attempt]);
   const page = result.page;
@@ -101,7 +139,7 @@ export default function ProjectMilestoneAcceptanceWork({
             </p>
           : <p role="status" className="mt-0.5 text-xs text-amber-900">
               {result.state === 'LOADING' ? 'Checking milestone source…'
-                : 'Acceptance work source unverified. No completion is inferred.'}
+                : 'Acceptance work source unverified. ' + (sourceMessage[result.issue] || sourceMessage.CONTRACT)}
             </p>}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -154,7 +192,7 @@ export default function ProjectMilestoneAcceptanceWork({
 
 /*
  * ARTIFACT: ProjectMilestoneAcceptanceWork.jsx
- * VERSION: v1.3.0-CANONICAL-EVIDENCE-AND-ACTIVITY-HANDOFF
+ * VERSION: v1.4.0-EXPLICIT-SOURCE-FAILURE-READBACK
  * AUTHORITY BOUNDARY: No local proof of acceptance; source-owned lifecycle only.
  * TENANT POSTURE: Exact authenticated scope.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source never yields completed status.
