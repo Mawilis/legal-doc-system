@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT
+ * CHANGELOG: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT verifies milestone acceptance creates a real EOS child with locked parent, required evidence conditions, compact first-step UX and immutable command readback.
+ * VERSION: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT
  * CHANGELOG: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT checks the normal unselected Projects H1 explicitly has WebKit dark text fill and nonzero opacity, plus original selection contrast.
  * HISTORICAL CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
  * HISTORICAL CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
@@ -2173,6 +2174,86 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     })).toBeVisible());
     expect(api.post).toHaveBeenCalledTimes(2);
     expect(persisted.status).toBe('planned');
+  });
+
+  it('opens a task-first EOS acceptance editor from a verified milestone and persists a real child', async () => {
+    const persisted = project();
+    const milestoneId = 'ptk-' + 'd'.repeat(48);
+    const childId = 'ptk-' + 'c'.repeat(48);
+    const base = {
+      schema: 'wilsy.project.task.v1', tenant_id: TENANT, project_id: PROJECT_ID,
+      kind: 'MILESTONE', parent_task_id: null, title: 'MW-M04 — Ranked Founder operating workspace',
+      description: 'Priorities, source diversity and cross-role checks', status: 'IN_PROGRESS',
+      assignee_principal_id: PRINCIPAL, due_date: '2026-12-14', depends_on: [],
+      created_by_principal_id: PRINCIPAL, updated_by_principal_id: PRINCIPAL,
+      created_at: '2026-12-07T08:00:00+00:00', updated_at: '2026-12-07T08:00:00+00:00',
+      revision: 3, fingerprint: 'a'.repeat(128),
+    };
+    const milestone = { ...base, task_id: milestoneId };
+    let rows = [milestone];
+    mockProjectGet(async path => {
+      if (path === '/projects') return {data:list([persisted])};
+      if (path === '/projects/summary') return {data:summary([persisted])};
+      if (path === `/projects/${PROJECT_ID}`) return {data:result(persisted)};
+      if (path === `/projects/${PROJECT_ID}/tasks?limit=50&offset=0`) return {data:{
+        schema:'WILSY-PROJECT-TASK-LIST/V1',tenant_id:TENANT,principal_id:PRINCIPAL,
+        project_id:PROJECT_ID,limit:50,offset:0,items:rows,has_more:false,next_offset:null,
+      }};
+      if (path === `/projects/${PROJECT_ID}/participants?limit=100&offset=0`) return {data:{
+        schema:'WILSY-PROJECT-PARTICIPANT-LIST/V1',tenant_id:TENANT,principal_id:PRINCIPAL,
+        project_id:PROJECT_ID,limit:100,offset:0,items:[],has_more:false,next_offset:null,
+      }};
+      if (path === `/projects/${PROJECT_ID}/tasks/${milestoneId}/acceptance-work?limit=25&offset=0`) {
+        return {data:{
+          schema:'WILSY-PROJECT-MILESTONE-ACCEPTANCE/V1',tenant_id:TENANT,
+          principal_id:PRINCIPAL,project_id:PROJECT_ID,milestone_id:milestoneId,
+          milestone_revision:3,limit:25,offset:0,has_more:false,next_offset:null,
+          items:[],status_counts:{todo:0,in_progress:0,blocked:0,done:0,cancelled:0},
+        }};
+      }
+      throw new Error('Unexpected acceptance GET '+path);
+    });
+    api.post.mockImplementation(async (path,body,options)=>{
+      expect(path).toBe(`/projects/${PROJECT_ID}/tasks`);
+      expect(options.headers['Idempotency-Key']).toBeTruthy();
+      expect(body).toMatchObject({
+        kind:'TASK',parent_task_id:milestoneId,
+        title:'Verify ranked work against EOS',
+        description:'Compare authorized Founder tasks with source work, record screen reader and keyboard evidence.',
+        due_date:'2026-12-14',
+      });
+      const child={...base,...body,task_id:childId,kind:'TASK',status:'TODO',
+        revision:1,created_at:'2026-12-07T08:01:00+00:00'};
+      rows=[milestone,child];
+      return {data:{
+        schema:'WILSY-PROJECT-TASK-RESULT/V1',tenant_id:TENANT,
+        principal_id:PRINCIPAL,project_id:PROJECT_ID,task:child,
+      }};
+    });
+    render(<ProjectsWorkspace tenantId={TENANT} principalId={PRINCIPAL}
+      sessionScope="milestone-acceptance-task-first-cert"/>);
+    fireEvent.click(await screen.findByRole('button',{name:/View project Persisted roadmap/}));
+    const milestoneRow=await screen.findByRole('row',{name:/MW-M04 — Ranked Founder operating workspace/});
+    fireEvent.click(within(milestoneRow).getByRole('button',{name:'Continue work'}));
+    expect(await screen.findByText(/No delivery criteria have been recorded/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Add acceptance task'}));
+    const form=await screen.findByRole('form',{name:'Create milestone acceptance task'});
+    expect(within(form).getByRole('heading',{name:'Create an acceptance task'})).toBeVisible();
+    expect(within(form).queryByRole('combobox',{name:'Parent task'})).not.toBeInTheDocument();
+    expect(within(form).queryByRole('combobox',{name:'Work type'})).not.toBeInTheDocument();
+    expect(within(form).getByText(/Parent milestone:/)).toBeVisible();
+    expect(within(form).getByText(/Advanced dependencies · optional/)).toBeVisible();
+    expect(within(form).getByRole('button',{name:'Create acceptance task in EOS'})).toBeDisabled();
+    fireEvent.change(within(form).getByPlaceholderText(/Verify ranked Founder work/),{
+      target:{value:'Verify ranked work against EOS'},
+    });
+    expect(within(form).getByRole('button',{name:'Create acceptance task in EOS'})).toBeDisabled();
+    fireEvent.change(within(form).getByRole('textbox',{name:'Evidence and completion conditions'}),{
+      target:{value:'Compare authorized Founder tasks with source work, record screen reader and keyboard evidence.'},
+    });
+    fireEvent.click(within(form).getByRole('button',{name:'Create acceptance task in EOS'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('row',{name:/Verify ranked work against EOS/})).toBeVisible();
   });
 
   it('keeps automatic hexadecimal IDs out of the operating project list and header', async () => {
