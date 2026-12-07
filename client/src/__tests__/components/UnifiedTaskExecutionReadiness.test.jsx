@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Source-Authorized Execution-First Task Readiness
- * VERSION: v1.2.2-NO-DUPLICATE-ACTION-BARS-CERT
+ * VERSION: v1.3.0-SOURCE-ACCEPTANCE-CHILD-HANDOFF
  * AUTHORITY: EOS task source; this suite is presentation-only.
  * EPITOME: Certify compact task focus, explicit authority-denial, accessible facts and actual action callback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/UnifiedTaskExecutionReadiness.test.jsx
  * COLLABORATION / OWNERSHIP: UnifiedTaskReadiness and Projects task execution.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.2.2-NO-DUPLICATE-ACTION-BARS-CERT asserts active work does not repeat the header activity/evidence action row while completed source work retains it.
+ * CHANGELOG: v1.3.0-SOURCE-ACCEPTANCE-CHILD-HANDOFF guards milestone source acceptance readback and creation via existing CAS task commands, with no local checkbox or duplicate activity button.
+ * HISTORICAL CHANGELOG: v1.2.2-NO-DUPLICATE-ACTION-BARS-CERT asserts active work does not repeat the header activity/evidence action row while completed source work retains it.
  * HISTORICAL CHANGELOG: v1.2.1-COMPACT-WORK-DETAILS-CERT checks compact task description behavior, collapsed relationships, real child-task routing and retained source-only readiness.
  * HISTORICAL CHANGELOG: v1.2.0-COMPACT-EXECUTION-DETAIL-CERT verifies compact source-dependent task panels, accessibility of collapsed facts, preserved work commands and no empty milestone deliverable panel.
  * HISTORICAL CHANGELOG: v1.1.0-PROJECT-WORKLIST-VISIBILITY-CERT verifies source-backed Continue task and work-update rail, preserving authorized callbacks and fail-closed readiness.
@@ -38,7 +39,6 @@ describe('EOS-backed execution-first readiness', () => {
     expect(projectsPanelSource).toContain('Continue recently opened source work');
     expect(projectsPanelSource).toContain('Continue task');
     expect(projectsPanelSource).toContain("setDiscussionTaskId(visibleRecentWork[0].task_id)");
-    expect(projectsPanelSource).toContain("items.some(item => item.parent_task_id === drawerTask.task_id)");
     expect(projectsPanelSource).toContain('aria-label="Source work dependencies"');
     expect(projectsPanelSource).toContain('<details className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2" aria-label="Source work dependencies">');
     expect(projectsPanelSource).toContain('<UnifiedTaskHeader compact');
@@ -49,11 +49,11 @@ describe('EOS-backed execution-first readiness', () => {
     expect(projectsPanelSource).toContain('Description · ');
 
     expect(projectsPanelSource).not.toContain('No directly linked child tasks appear on this verified page.');
-    expect(projectsPanelSource).toContain('Milestone source-linked work');
-    expect(projectsPanelSource).toContain('item.parent_task_id === drawerTask.task_id');
-    expect(projectsPanelSource).toContain('Open verified work');
+    expect(projectsPanelSource).toContain('<ProjectMilestoneAcceptanceWork');
+    expect(projectsPanelSource).toContain("setWorkType('SUBTASK')");
+    expect(projectsPanelSource).toContain("parent_task_id:sourceParent.task_id");
+    expect(projectsPanelSource).not.toContain("Record activity\n                </button>");
     expect(projectsPanelSource).toContain('setDrawerTaskId(item.task_id)');
-    expect(projectsPanelSource).toContain('This page is not a complete acceptance certificate');
 
   });
 
@@ -103,7 +103,7 @@ describe('EOS-backed execution-first readiness', () => {
 
 /*
  * ARTIFACT: UnifiedTaskExecutionReadiness.test.jsx
- * VERSION: v1.2.2-NO-DUPLICATE-ACTION-BARS-CERT
+ * VERSION: v1.3.0-SOURCE-ACCEPTANCE-CHILD-HANDOFF
  * AUTHORITY BOUNDARY: No synthetic UI action becomes EOS authority.
  * TENANT POSTURE: Exact source fields only.
  * FAIL-CLOSED POSTURE: Missing authority does not enable commands.
