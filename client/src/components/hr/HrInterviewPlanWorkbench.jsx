@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH
+ * VERSION: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH binds the verified candidate requisition to interview standards and distinguishes amber blocked reviewer handoff from Manager action; no authorization changes.
- * CHANGELOG: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH explicitly reports same-principal Director ineligibility in the handoff and opened plan without enabling a decision, and preserves independent EOS authority.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION hides the primary assessment preparation command when an approved plan already exists for the exact selected role; retains independent maker-checker authority and approved source evidence.
+ * HISTORICAL CHANGELOG: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH binds the verified candidate requisition to interview standards and distinguishes amber blocked reviewer handoff from Manager action; no authorization changes.
+ * CHANGELOG: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION explicitly reports same-principal Director ineligibility in the handoff and opened plan without enabling a decision, and preserves independent EOS authority.
  * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
  * HISTORICAL CHANGELOG: v1.11.0-HR20-NO-GOLD-TYPOGRAPHY-GUARD removes redundant instructional microcopy, forbids amber/gold UI palette in interview standards, and scopes normal-case readable small-copy typography against inherited uppercase/large styles.
  * HISTORICAL CHANGELOG: v1.10.1-HR20-REASON-LENGTH-BOUND bounds the role-aware reason strings within the existing 120-character EOS decision reason contract without changing the API.
@@ -376,7 +377,7 @@ export default function HrInterviewPlanWorkbench({
           </option>)}
         </select>
       </label>
-      {isMaker&&role&&status==='VERIFIED'&&submittedPlans.length===0&&<button type="button"
+      {isMaker&&role&&status==='VERIFIED'&&submittedPlans.length===0&&approvedPlans.length===0&&<button type="button"
         style={{...action,background:'#173c70',color:'#fff',minHeight:38}}
         onClick={()=>{
           if(!expanded)applyStarter(recommendedTemplateId);
@@ -685,7 +686,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH
+ * VERSION: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
