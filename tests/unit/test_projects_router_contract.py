@@ -1,13 +1,13 @@
 """Certification for the authenticated Python EOS Projects HTTP boundary.
 
 TITLE: WILSY OS Projects Router Contract Certificate
-VERSION: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT
+VERSION: v1.40.0-MILESTONE-ACCEPTANCE-IAM-CONTRACT
 AUTHORITY: Test-only certification of existing EOS Projects route composition.
 EPITOME: Pins the HTTP contract, exact IAM operation pairs, session-owned tenant
          binding, internal-role tenant fence, strict payloads and server mount.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_projects_router_contract.py
 COLLABORATION / OWNERSHIP: Consumes projects_router.py and server.py; no runtime authority.
-CERTIFICATION / UPDATE DATE: 2026-11-24.
+CERTIFICATION / UPDATE DATE: 2026-12-07.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Pure in-process checks; no credentials, Mongo
                             connection, tenant records or mutation.
@@ -16,7 +16,8 @@ TENANT BOUNDARY: Test identities use non-production values and assert exact
 AUTHORITY BOUNDARY: Certificate asserts transport composition only; it does not
                     claim a live role assignment, entitlement or database write.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
-CHANGELOG: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT adds the two source-owned read-only receipt routes to the closed inventory.
+CHANGELOG: v1.40.0-MILESTONE-ACCEPTANCE-IAM-CONTRACT pins Owner and independently verified active-participant milestone acceptance reads in the closed route inventory with exact IAM permissions.
+HISTORICAL CHANGELOG: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT adds the two source-owned read-only receipt routes to the closed inventory.
 CHANGELOG:
   v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT asserts
   that the authorized Projects GET transaction is wrapped exactly once
@@ -516,6 +517,8 @@ def test_projects_router_exposes_only_the_accepted_lifecycle_contract() -> None:
         ("/projects/{project_id}/my-project/tasks/{task_id}/comments", ("POST",)),
         ("/projects/{project_id}/task-action-capabilities", ("GET",)),
         ("/projects/{project_id}/tasks", ("GET",)),
+        ("/projects/{project_id}/tasks/{task_id}/acceptance-work", ("GET",)),
+        ("/projects/{project_id}/my-project/tasks/{task_id}/acceptance-work", ("GET",)),
         ("/projects/{project_id}/tasks/completed", ("GET",)),
         ("/projects/{project_id}/tasks", ("POST",)),
         ("/projects/{project_id}/tasks/{task_id}", ("PATCH",)),
@@ -575,6 +578,8 @@ def test_projects_router_exposes_only_the_accepted_lifecycle_contract() -> None:
         ("/projects/{project_id}/my-project/tasks/{task_id}/comments", "POST"): ("project:participant:contribute", "project_participant_contribute"),
         ("/projects/{project_id}/task-action-capabilities", "GET"): ("project:update", "project_update"),
         ("/projects/{project_id}/tasks", "GET"): ("project:read", "project_detail"),
+        ("/projects/{project_id}/tasks/{task_id}/acceptance-work", "GET"): ("project:read", "project_detail"),
+        ("/projects/{project_id}/my-project/tasks/{task_id}/acceptance-work", "GET"): ("project:participant:read", "project_participant_detail"),
         ("/projects/{project_id}/tasks/completed", "GET"): ("project:read", "project_detail"),
         ("/projects/{project_id}/tasks", "POST"): ("project:update", "project_update"),
         ("/projects/{project_id}/tasks/{task_id}", "PATCH"): ("project:update", "project_update"),
@@ -1714,7 +1719,7 @@ def test_profiled_projects_get_preserves_entitlement_denial(
 
 
 # ARTIFACT: test_projects_router_contract.py
-# VERSION: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT
+# VERSION: v1.40.0-MILESTONE-ACCEPTANCE-IAM-CONTRACT
 # AUTHORITY BOUNDARY: in-process route contract assertions only; no live role, entitlement, or persistence claim
 # TENANT POSTURE: selected session tenant equality is tested with synthetic identities; no tenant records are touched
 # FAIL-CLOSED POSTURE: mismatched tenant and foreign internal-role scope must deny
