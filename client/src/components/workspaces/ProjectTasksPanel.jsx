@@ -2782,7 +2782,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.82.0-EXECUTION-FIRST-RECENT-WORK
+// VERSION: v1.85.0-EVIDENCE-READY-CRITERION-CREATION
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible
