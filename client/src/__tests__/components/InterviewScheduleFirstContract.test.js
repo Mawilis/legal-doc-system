@@ -49,6 +49,15 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain("proven.status !== 'DRAFT'");
     expect(operations).toContain('Invitation delivery and candidate confirmation are separate verified actions.');
   });
+  it('opens the source-owned scheduling transition after a verified draft', () => {
+    const readback = operations.indexOf("proven.status !== 'DRAFT'");
+    const nextAction = operations.indexOf('setActiveId(saved.interview_id);');
+    expect(nextAction).toBeGreaterThan(readback);
+    expect(operations).toContain("record.status==='DRAFT'?'Schedule interview':'Manage interview'");
+    expect(operations).toContain("next === 'SCHEDULED' ? 'Confirm interview schedule'");
+    expect(operations).toContain('ref={nextActionRef}');
+    expect(operations).toContain('no invitation has been sent');
+  });
   it('does not fade the save text and retains explicit disabled semantics', () => {
     expect(operations).toContain('className="wilsyInterviewSave"');
     expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !currentlyConfigured}');
