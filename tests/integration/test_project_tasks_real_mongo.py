@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Project Work Execution Real-Mongo Certificate
-VERSION: v1.7.0-DISPOSABLE-REPLICA-PREFLIGHT
+VERSION: v1.8.0-MILESTONE-CRITERIA-REJECTION-CERT
 AUTHORITY: Synthetic disposable replica-set source certification only.
 EPITOME: Test nested work, milestone/dependency index, idempotent task CRUD,
          verified predecessor/child completion gates and exact tenant absence.
@@ -428,12 +428,12 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
                     write_concern=WriteConcern("majority", j=True),
                     read_preference=ReadPreference.PRIMARY)
 
-        def create(key: str, title: str, kind: str, parent_id: str | None = None):
+        def create(key: str, title: str, kind: str, parent_id: str | None = None, description: str = "Evidence must be reviewed independently"):
             item = ProjectTask(
                 tenant_id=tenant, project_id=project,
                 task_id=task_id_for_command(tenant, project, actor, key),
                 kind=kind, parent_task_id=parent_id, title=title,
-                description="Evidence must be reviewed independently",
+                description=description,
                 status="TODO", assignee_principal_id=actor, due_date="2026-12-14",
                 depends_on=(), created_by_principal_id=actor,
                 updated_by_principal_id=actor, created_at=instant, updated_at=instant)
@@ -450,6 +450,10 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
         milestone = create("acceptance-parent", "Acceptance milestone", "MILESTONE")
         criterion = create("criterion-one", "Prove role isolation", "TASK", milestone.task_id)
         assert create("criterion-one", "Prove role isolation", "TASK", milestone.task_id) == criterion
+        with pytest.raises(ProjectTaskConflict, match="PROJECT_TASK_ACCEPTANCE_CRITERIA_REQUIRED"):
+            create("criterion-blank", "No verifiable conditions", "TASK", milestone.task_id, "")
+        assert tasks.count_documents({"tenant_id": tenant}) == 2
+        assert events.count_documents({"tenant_id": tenant}) == 2
         before_rows, before_more, before_counts, source_revision = tx(
             lambda session: store.list_acceptance_work(
                 tenant_id=tenant, project_id=project, milestone_id=milestone.task_id,
@@ -500,7 +504,7 @@ def test_disposable_milestone_acceptance_children_block_completion() -> None:
 
 
 # ARTIFACT: test_project_tasks_real_mongo.py
-# VERSION: v1.7.0-DISPOSABLE-REPLICA-PREFLIGHT
+# VERSION: v1.8.0-MILESTONE-CRITERIA-REJECTION-CERT
 # AUTHORITY BOUNDARY: synthetic registry proof, not an IAM/employee grant
 # TENANT POSTURE: exact tenant/project with cross-scope absence
 # FAIL-CLOSED POSTURE: stale state, divergence, child/precedence blockers reject
