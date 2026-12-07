@@ -27,6 +27,9 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(dashboard).toContain('data-testid="interview-standards-disclosure"');
     expect(dashboard).toContain('<summary');
     expect(dashboard).toContain('<HrInterviewPlanWorkbench');
+    expect(dashboard).toContain("get('standards')==='1'");
+    expect(dashboard).toContain("get('planId')");
+    expect(dashboard).toContain("'&standards=1'");
     expect(dashboard).not.toContain('<details open data-testid="interview-standards-disclosure"');
   });
   it('presents date/time and meeting work before frozen scoring context', () => {
