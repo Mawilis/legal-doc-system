@@ -4,19 +4,20 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
+ * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY
- * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
- * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
- * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
+ * VERSION: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT
+ * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
+ * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
+ * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
+ * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT retires obsolete Projects-only Engineering expectation, asserting paying tenant source-owned task work and separation from platform-only laboratory.
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
+ * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
@@ -1110,13 +1111,15 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByText(/does not imply that a listed business is already a customer/)).toBeTruthy();
   });
 
-  it('routes Engineering to governed Projects without claiming release certification', () => {
+  it('routes paying tenant Engineering to actual owned source tasks without displaying internal release claims', () => {
     renderHeadquarters();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     fireEvent.click(within(navigation).getByRole('button', { name: /Departments/ }));
     fireEvent.click(within(navigation).getByRole('button', { name: /Engineering/ }));
-    expect(screen.getByText('Engineering delivery · governed Projects source')).toBeTruthy();
-    expect(screen.getByText(/Repository CI, deployment approvals, incidents and release evidence require separate verified integrations/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Engineering delivery', exact: true })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeTruthy();
+    expect(screen.getByText(/Project tasks, attachments and approvals are evidence of development work, not proof of CI/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Local isolated verification runner' })).toBeNull();
   });
 
   it('renders an exact-tenant EOS headcount requisition page', async () => {
@@ -1353,7 +1356,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY
+ * VERSION: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
