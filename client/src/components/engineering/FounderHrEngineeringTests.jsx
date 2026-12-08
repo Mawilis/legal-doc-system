@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.0.1-COMPACT-BUTTON-STATE
+ * VERSION: v1.0.2-HQ-SEMANTIC-RESULT-COLOURS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -74,15 +74,15 @@ export default function FounderHrEngineeringTests() {
     <section aria-label="Founder HR engineering test execution" data-engineering-hr-native="true"
       style={{border:'1px solid #bbc9db',borderRadius:8,background:'#fff',padding:11,
         display:'grid',gap:8}}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',
+      <style>{`\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}\n      `}</style>\n      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',
         flexWrap:'wrap',gap:8}}>
         <div>
           <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR · Synthetic verification</h2>
           <p style={neutral}>Run and inspect HR test results here. No live HR data or extra browser tabs.</p>
         </div>
         <div style={{display:'flex',gap:7}}>
-          <button type="button" style={button} onClick={refresh}>Refresh</button>
-          <button type="button" style={{...button,background:'#173f75',color:'#fff',
+          <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh</button>
+          <button type="button" data-engineering-hr-action="true" style={{...button,background:'#173f75',color:'#fff',
             opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
             onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
             {job.status==='RUNNING'?'Tests running…':'Run HR tests'}
@@ -100,7 +100,7 @@ export default function FounderHrEngineeringTests() {
         {job.results.map(item=><div key={item.suite} style={{display:'flex',
           justifyContent:'space-between',fontSize:12,gap:10}}>
           <span>{catalog.find(x=>x.id===item.suite)?.label||item.suite}</span>
-          <strong style={{color:item.result==='PASSED'?'#166534':'#991b1b'}}>
+          <strong data-engineering-result-state={item.result} style={{color:item.result==='PASSED'?'#166534':'#991b1b'}}>
             {item.result}
           </strong>
         </div>)}
@@ -112,7 +112,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.0.1-COMPACT-BUTTON-STATE
+ * VERSION: v1.0.2-HQ-SEMANTIC-RESULT-COLOURS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
