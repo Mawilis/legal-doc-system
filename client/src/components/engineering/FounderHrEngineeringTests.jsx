@@ -1,19 +1,21 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.1.0-HR-PRACTICE-COMPANY-JOURNEY
+ * VERSION: v1.2.0-INLINE-REAL-HR-PRACTICE-COMPANY
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
  * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.1.0-HR-PRACTICE-COMPANY-JOURNEY makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
+ * CHANGELOG: v1.2.0-INLINE-REAL-HR-PRACTICE-COMPANY embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
+ * CHANGELOG: v1.2.0-INLINE-REAL-HR-PRACTICE-COMPANY makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
  * SECURITY: Frontend is not authority; EOS rejects production, remote, nonowner.
  * TENANT: Does not create or alter any real HR, applicant or employee record.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import api from '../../services/api.js';
 
 const ROOT = '/api/engineering/local-tests/hr';
+const COMPANY = '/api/engineering/local-tests/hr-company';
 const neutral = { fontSize:12, color:'#344563', margin:0 };
 const button = { fontSize:13, minHeight:34, padding:'6px 11px', borderRadius:7,
   border:'1px solid #8295af', background:'#fff', color:'#173c70', fontWeight:700 };
@@ -36,6 +38,12 @@ export default function FounderHrEngineeringTests() {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [available,setAvailable] = useState(false);
+  const [practice,setPractice] = useState({status:'STOPPED'});
+  const [practiceRole,setPracticeRole] = useState('hr_manager');
+  const [practiceSession,setPracticeSession] = useState(null);
+  const [practiceBusy,setPracticeBusy] = useState(false);
+  const [practiceError,setPracticeError] = useState('');
+  const frameRef = useRef(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -57,12 +65,87 @@ export default function FounderHrEngineeringTests() {
     }
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  const refreshPractice = useCallback(async () => {
+    try {
+      const {data} = await api.get(COMPANY);
+      if (data?.production_certified !== false || typeof data.status !== 'string') {
+        throw Error('ENGINEERING_HR_COMPANY_UNVERIFIED');
+      }
+      setPractice(data);
+      if (data.status !== 'READY') setPracticeSession(null);
+      if (data.status === 'FAILED') setPracticeError('Isolated HR company failed to start or exited. No test-business admission is confirmed.');
+    } catch(failure) {
+      setPractice({status:'UNAVAILABLE'});
+      setPracticeSession(null);
+      setPracticeError(failure?.response?.status === 403
+        ? 'Current EOS Founder authorization denied for HR practice.'
+        : 'The isolated HR practice company service is unavailable.');
+    }
+  }, []);
+  useEffect(() => { refresh(); refreshPractice(); }, [refresh, refreshPractice]);
   useEffect(() => {
     if (job.status !== 'RUNNING' || !available) return undefined;
     const handle = setInterval(refresh, 1800);
     return () => clearInterval(handle);
   }, [job.status, available, refresh]);
+  useEffect(() => {
+    if (!['STARTING','STOPPING','EXPIRING'].includes(practice.status)) return undefined;
+    const id = setInterval(refreshPractice, 1600);
+    return () => clearInterval(id);
+  }, [practice.status, refreshPractice]);
+  useEffect(() => {
+    if (practice.status !== 'READY' || !practice.origin) return undefined;
+    let cancelled = false;
+    setPracticeSession(null);
+    api.get(COMPANY+'/session/'+practiceRole).then(({data})=>{
+      if(!cancelled && data?.origin===practice.origin &&
+         data?.role===practiceRole && data?.production_certified===false &&
+         typeof data?.token==='string'){
+        setPracticeSession(data);
+      }
+    }).catch(()=>{if(!cancelled)setPracticeError('The test HR role could not be authenticated.');});
+    return ()=>{cancelled=true;};
+  }, [practice.status,practice.origin,practiceRole]);
+  useEffect(() => {
+    if (!practiceSession || !practice.origin) return undefined;
+    const onMessage = event => {
+      if (event.source !== frameRef.current?.contentWindow
+          || event.origin !== practice.origin
+          || event.data?.type !== 'WILSY_HR_PRACTICE_READY') return;
+      frameRef.current.contentWindow.postMessage({
+        type:'WILSY_HR_PRACTICE_SESSION',
+        token:practiceSession.token,
+      },practice.origin);
+    };
+    window.addEventListener('message',onMessage);
+    return ()=>window.removeEventListener('message',onMessage);
+  }, [practiceSession,practice.origin]);
+
+  const startPractice = async () => {
+    if(practiceBusy || ['STARTING','READY','STOPPING'].includes(practice.status)) return;
+    setPracticeBusy(true);setPracticeError('');
+    try {
+      const {data}=await api.post(COMPANY,{});
+      if(data?.status!=='STARTING'||data?.production_certified!==false)
+        throw Error('ENGINEERING_HR_COMPANY_START_UNVERIFIED');
+      setPractice(data);
+    } catch(failure){
+      setPracticeError(failure?.response?.status===409
+        ?'An HR practice session already exists. Refresh its status.'
+        :'EOS did not confirm an isolated HR practice company start.');
+    } finally {setPracticeBusy(false);}
+  };
+  const stopPractice = async () => {
+    if(practiceBusy||practice.status!=='READY')return;
+    setPracticeBusy(true);setPracticeError('');
+    try {
+      const {data}=await api.post(COMPANY+'/stop',{});
+      if(data?.status!=='STOPPING'||data?.production_certified!==false)
+        throw Error('ENGINEERING_HR_COMPANY_STOP_UNVERIFIED');
+      setPractice(data);setPracticeSession(null);
+    } catch {setPracticeError('EOS did not confirm the isolated practice company stop.');}
+    finally{setPracticeBusy(false);}
+  };
 
   const run = async () => {
     if (!available || busy || job.status === 'RUNNING') return;
@@ -86,37 +169,83 @@ export default function FounderHrEngineeringTests() {
     <section aria-label="Founder HR engineering test execution" data-engineering-hr-native="true"
       style={{border:'1px solid #bbc9db',borderRadius:8,background:'#fff',padding:11,
         display:'grid',gap:8}}>
-      <style>{`\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}\n      `}</style>\n      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',
-        flexWrap:'wrap',gap:8}}>
+      <style>{`\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}\n      `}</style>\n      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
         <div>
-          <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR practice company · Hire to Exit</h2>
-          <p style={neutral}>Test the actual business journey with separately authorized test workers and disposable records. Live company data stays untouched.</p>
+          <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
+          <p style={neutral}>Operate the real People application as an isolated HR Manager or Director. No real employees, tenants or providers.</p>
         </div>
-        <div style={{display:'flex',gap:7}}>
-          <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh</button>
-          <button type="button" data-engineering-hr-action="true" style={{...button,background:'#173f75',color:'#fff',
-            opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
-            onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
-            {job.status==='RUNNING'?'Practice checks running…':'Run HR practice checks'}
-          </button>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+          <button type="button" data-engineering-hr-action="true" style={button}
+            onClick={refreshPractice}>Refresh company</button>
+          {practice.status==='READY'?
+            <button type="button" data-engineering-hr-action="true" style={button}
+              onClick={stopPractice} disabled={practiceBusy}>End test business</button>:
+            <button type="button" data-engineering-hr-action="true"
+              style={{...button,background:'#173f75',color:'#fff'}}
+              onClick={startPractice}
+              disabled={practiceBusy||['STARTING','STOPPING','EXPIRING','UNAVAILABLE'].includes(practice.status)}>
+              {practice.status==='STARTING'?'Preparing test company…':'Start HR test business'}
+            </button>}
         </div>
       </div>
-      {error && <p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
-      <p style={neutral}>
-        {catalog.length ? catalog.length+' controlled source and browser checks · ' : ''}
-        <strong>State: {job.status}</strong>
-        {job.source_revision ? ' · Source '+job.source_revision.slice(0,12) : ''}
-      </p>
+      <p style={neutral}><strong>Test company: {practice.status}</strong>
+        {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}</p>
+      {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
+      {practice.status==='READY'&&practice.origin&&
+        <div aria-label="Isolated real HR practice application" style={{display:'grid',gap:7}}>
+          <label style={{fontSize:12,fontWeight:700,color:'#172b46'}}>
+            Work capacity
+            <select value={practiceRole} onChange={e=>setPracticeRole(e.target.value)}
+              style={{marginLeft:8,padding:'7px 9px',border:'1px solid #94a3b8',
+                borderRadius:6,fontSize:13,color:'#172b46',background:'#fff'}}>
+              <option value="hr_manager">HR Manager</option>
+              <option value="hr_director">HR Director</option>
+            </select>
+          </label>
+          {practiceSession?
+            <iframe ref={frameRef} key={practiceRole+'-'+practice.origin}
+              title="Isolated HR practice company - real WILSY People application"
+              src={practice.origin+'/__wilsy_hr_practice'}
+              style={{border:'1px solid #b7c4d5',borderRadius:8,width:'100%',height:680,
+                background:'#fff'}}
+              referrerPolicy="no-referrer"/>:
+            <p role="status" style={neutral}>Verifying the selected test worker's EOS authority…</p>}
+          <p style={{...neutral,fontSize:11}}>
+            The framed application has its own test-origin authentication and disposable database.
+            HR work completed here does not affect the real Founder tenant. Close the practice company
+            when finished to remove its test database.
+          </p>
+        </div>}
       <details>
         <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
-          Hire-to-exit business stages · certification coverage
+          Hire-to-exit journey · evidence requirements
         </summary>
         <ol style={{margin:'7px 0 0',paddingLeft:20,display:'grid',gap:4,fontSize:12,color:'#344563'}}>
-          {HR_JOURNEY.map((stage,index)=><li key={stage}>
+          {HR_JOURNEY.map(stage=><li key={stage}>
             <span>{stage}</span>
-            <span style={{marginLeft:8,color:'#854d0e'}}>Lifecycle not yet certified</span>
+            <span style={{marginLeft:8,color:'#854d0e'}}>Not certified</span>
           </li>)}
         </ol>
+      </details>
+      <details>
+        <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
+          Automated HR source and browser checks
+        </summary>
+        <div style={{display:'grid',gap:7,paddingTop:8}}>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
+            <button type="button" data-engineering-hr-action="true"
+              style={{...button,background:'#173f75',color:'#fff',
+                opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
+              onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
+              {job.status==='RUNNING'?'Practice checks running…':'Run HR practice checks'}
+            </button>
+          </div>
+          {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
+          <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
+            <strong>State: {job.status}</strong>
+            {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
+        </div>
       </details>
       {job.results?.length>0 && <div aria-label="HR engineering test outcomes"
         style={{display:'grid',gap:5}}>
@@ -138,7 +267,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.1.0-HR-PRACTICE-COMPANY-JOURNEY
+ * VERSION: v1.2.0-INLINE-REAL-HR-PRACTICE-COMPANY
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
