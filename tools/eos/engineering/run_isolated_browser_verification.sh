@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT
+# VERSION: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
 # CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT adds same Mac/CI
 #   command using standalone Mongo 27020, UUID fixture and unconditional cleanup.
 # CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT runs only authoritative Engineering tenant-isolation desktop/mobile acceptance. Broad Headquarters work/layout has its separate standalone certificate and is not claimed green.
@@ -26,8 +27,15 @@ if [[ "${WILSY_ENGINEERING_TEST_MODE:-}" != "isolated" || "${WILSY_ENV:-}" == "p
   echo "ENGINEERING_DENIED: Explicit non-production isolation acknowledgement required" >&2
   exit 2
 fi
-if [[ "$#" -ne 0 ]]; then
-  echo "ENGINEERING_DENIED: No unverified suite/path/tenant arguments are admitted" >&2
+interactive=false
+if [[ "$#" -eq 1 && "$1" == "--interactive" ]]; then
+  interactive=true
+elif [[ "$#" -ne 0 ]]; then
+  echo "ENGINEERING_DENIED: Only --interactive is an authorized manual UI argument" >&2
+  exit 2
+fi
+if [[ "$interactive" == true && ! -t 0 ]]; then
+  echo "ENGINEERING_DENIED: Manual lab requires an interactive terminal" >&2
   exit 2
 fi
 command -v docker >/dev/null || { echo "ENGINEERING_DENIED: Docker missing" >&2; exit 2; }
@@ -86,11 +94,16 @@ export WILSY_HEADQUARTERS_EVIDENCE_DIR="${WILSY_HEADQUARTERS_EVIDENCE_DIR:-$(mkt
 mkdir -p "$WILSY_HEADQUARTERS_EVIDENCE_DIR"
 chmod 700 "$WILSY_HEADQUARTERS_EVIDENCE_DIR"
 echo "Engineering browser evidence directory: $WILSY_HEADQUARTERS_EVIDENCE_DIR"
+if [[ "$interactive" == true ]]; then
+  [[ -f "$repo/tests/e2e/engineering-interactive-lab.mjs" ]] ||
+    { echo "ENGINEERING_DENIED: Interactive lab source missing" >&2; exit 2; }
+  export WILSY_ENGINEERING_INTERACTIVE=1
+fi
 node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT
+# VERSION: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
