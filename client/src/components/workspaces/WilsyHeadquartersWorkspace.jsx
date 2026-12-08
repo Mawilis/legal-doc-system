@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.44.3-HR-EXECUTION-NOT-REVIEW
- * CHANGELOG: v4.44.3-HR-EXECUTION-NOT-REVIEW identifies source-owned Founder agreement execution as an unfinished action, not a repeated Founder decision or previously completed review. No change to EOS work ordering, authority or status.
+ * VERSION: v4.45.0-ENGINEERING-VERIFICATION-DESK
+ * CHANGELOG: v4.45.0-ENGINEERING-VERIFICATION-DESK replaces the Engineering Projects-only landing with task-first module verification navigation, fail-closed isolation and certification boundaries, semantic high-contrast text, and opt-in source-owned Projects execution. No test data, CI or deployment claims are fabricated.
+ * HISTORICAL CHANGELOG: v4.44.3-HR-EXECUTION-NOT-REVIEW identifies source-owned Founder agreement execution as an unfinished action, not a repeated Founder decision or previously completed review. No change to EOS work ordering, authority or status.
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
  * HISTORICAL CHANGELOG: v4.44.2-DARK-SURFACE-CONTRAST preserves readable dark-surface headings, emphasized operational counts and tabular KPI digits under the global light-canvas typography override without changing source authority.
  * HISTORICAL CHANGELOG: v4.44.1-LEGACY-ACTOR-SCOPED-DEPARTMENT-WORK admits already actor-scoped legacy Operations and Intelligence tasks lacking owner fields for verified department action links; all other sources require exact owner matching.
@@ -283,7 +284,7 @@ const businessModels = [
 const linkedSections = new Set(['finance', 'engineering', 'security', 'hr-workspace', 'hiring', 'operations', 'diagnostics', 'projects', 'sales', 'pos', 'intelligence', 'crm', 'customer-success']);
 const navigationGroups = [
   { id: 'departments', label: 'Departments', icon: Building2, items: [
-    { id: 'engineering', label: 'Engineering delivery (Projects)', icon: Code2 },
+    { id: 'engineering', label: 'Engineering & verification', icon: Code2 },
   ] },
   { id: 'products', label: 'Products & R&D', icon: Globe2, items: [
     { id: 'products', label: 'Products & Business Portfolio', icon: Globe2 },
@@ -603,6 +604,7 @@ const [desktopNavigationOpen, setDesktopNavigationOpen] = useState(true);
 const [expandedNavigation, setExpandedNavigation] = useState({});
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [quickActionsExpanded, setQuickActionsExpanded] = useState(false);
+  const [engineeringProjectsOpen, setEngineeringProjectsOpen] = useState(false);
   const [workView, setWorkView] = useState('ALL');
   const [myWorkFocusItem, setMyWorkFocusItem] = useState(initialNavigation.get('section') === 'my-work' ? initialNavigation.get('work') : null);
   useEffect(() => {
@@ -1664,10 +1666,76 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             />
           ) : ['projects', 'engineering'].includes(section) ? (
             <>
-              {section === 'engineering' && <section role="status" className="mb-3 rounded-lg border border-blue-300 bg-blue-50 px-4 py-3 text-sm text-blue-950" data-source-state="PARTIAL">
-                <strong>Engineering delivery · governed Projects source</strong>
-                <p className="mt-1">Project tasks, ownership and dependencies are enforced by the existing Projects EOS workspace. Repository CI, deployment approvals, incidents and release evidence require separate verified integrations and are not certified here.</p>
+              {section === 'engineering' && <section aria-label="Engineering delivery and verification command" data-hq-engineering-desk="true" className="mb-3" style={{display:'grid',gap:12,background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:12,padding:16}}>
+                <style>{`
+                  [data-hq-engineering-desk="true"] :is(h1,h2,h3,strong,summary,label) {
+                    color:#142b49 !important;-webkit-text-fill-color:#142b49 !important;
+                    opacity:1 !important;text-shadow:none !important;
+                    text-transform:none !important;letter-spacing:normal !important;
+                  }
+                  [data-hq-engineering-desk="true"] :is(p,small,span,li) {
+                    color:#334155 !important;-webkit-text-fill-color:#334155 !important;
+                    opacity:1 !important;text-shadow:none !important;
+                    text-transform:none !important;letter-spacing:normal !important;
+                  }
+                  [data-hq-engineering-desk="true"] [data-engineering-warning="true"] {
+                    color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;
+                    background:#fffbeb !important;border-left:4px solid #d97706 !important;
+                  }
+                  [data-hq-engineering-desk="true"] button {
+                    color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;
+                    background:#fff !important;border:1px solid #94a3b8 !important;
+                    border-radius:8px !important;padding:9px 12px !important;
+                    font-weight:700 !important;
+                  }
+                  [data-hq-engineering-desk="true"] button:focus-visible {
+                    outline:3px solid #2563eb !important;outline-offset:2px !important;
+                  }
+                `}</style>
+                <header style={{display:'grid',gap:5}}>
+                  <h1 style={{fontSize:23,fontWeight:800,margin:0,color:'#142b49'}}>Engineering & verification</h1>
+                  <p style={{margin:0,fontSize:13,lineHeight:1.5,color:'#334155'}}>Operate delivery work and verify WILSY OS modules using their authoritative EOS workspaces. Projects is one source, not the whole department.</p>
+                </header>
+                <div data-engineering-warning="true" role="status" style={{borderRadius:8,padding:'10px 12px',fontSize:13,lineHeight:1.5}}>
+                  <strong>Test environment not certified.</strong> An isolated tenant, database, candidate identities and provider simulators must be provisioned and proven separately before automated or simulated end-to-end testing. The live employer tenant is not a sandbox.
+                </div>
+                <section aria-label="Engineering verification workstreams" style={{display:'grid',gap:9}}>
+                  <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Open an actual workflow for verification</h2>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(245px,1fr))',gap:9}}>
+                    {[
+                      {key:'hr-workspace',title:'People · hire to work',detail:'Interview arrangement, panel scorecard, selection, offers and admission'},
+                      {key:'projects',title:'Delivery · assigned tasks',detail:'Task ownership, dependencies, acceptance and audit history'},
+                      {key:'security',title:'Security · governed exceptions',detail:'IAM boundaries, authorization and tenant incident intake'},
+                      {key:'customer-success',title:'Customer success · cases',detail:'Case ownership, escalation and source readback'},
+                      {key:'sales',title:'Sales · execution',detail:'Assigned commercial work and authorization boundaries'},
+                      {key:'pos',title:'Point of sale · operations',detail:'Location-scoped work and independent payment controls'},
+                      {key:'intelligence',title:'Intelligence · provenance',detail:'Permissioned AI operations and evidence sources'},
+                    ].map((item)=><div key={item.key} style={{display:'grid',gap:7,alignContent:'space-between',padding:12,borderRadius:9,background:'#fff',border:'1px solid #cbd5e1'}}>
+                      <div style={{display:'grid',gap:4}}>
+                        <h3 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>{item.title}</h3>
+                        <p style={{fontSize:12,lineHeight:1.5,margin:0,color:'#334155'}}>{item.detail}</p>
+                      </div>
+                      <button type="button" onClick={()=>navigateSection(item.key)} aria-label={'Open authorized '+item.title+' workspace'}>Open governed workspace</button>
+                    </div>)}
+                  </div>
+                  <p style={{fontSize:12,lineHeight:1.5,margin:0,color:'#475569'}}>Opening a workflow does not grant new IAM, create test identities or record a simulated business event. The target EOS application checks tenant and principal authorization.</p>
+                </section>
+                <section aria-label="Release and isolated testing prerequisites" style={{display:'grid',gap:6,border:'1px solid #cbd5e1',background:'#fff',borderRadius:9,padding:12}}>
+                  <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Release gates · evidence required</h2>
+                  <p style={{fontSize:13,lineHeight:1.5,margin:0,color:'#334155'}}>No repository CI, deployed runtime, external provider, browser execution or certification result is inferred from a project record.</p>
+                  <ul style={{margin:'4px 0 0',paddingLeft:22,fontSize:13,lineHeight:1.65,color:'#334155'}}>
+                    <li>Isolated test tenant and ephemeral database with synthetic identities and cleanup evidence</li>
+                    <li>Explicit provider sandbox or mocked adapter for calendar and invitation failure paths</li>
+                    <li>Exact-head CI, real-database integration, cross-tenant denial and IAM revocation</li>
+                    <li>Authenticated browser usability, contrast and screen-reader checks</li>
+                    <li>Independent deployment, rollback and release approval readback</li>
+                  </ul>
+                </section>
+                <button type="button" aria-expanded={engineeringProjectsOpen} aria-controls="hq-engineering-projects-source" onClick={()=>setEngineeringProjectsOpen(v=>!v)} style={{justifySelf:'start'}}>
+                  {engineeringProjectsOpen?'Hide governed Projects work':'Open governed Projects work'}
+                </button>
               </section>}
+              {(section==='projects'||(section==='engineering'&&engineeringProjectsOpen)) && <div id={section==='engineering'?'hq-engineering-projects-source':undefined}>
               <ProjectsWorkspace key={workScope || 'no-authenticated-scope'} tenantId={workTenantId} principalId={authUser.id} sessionScope={workScope || ''} selectedCapacity={operatingCapacity} onReturnToPeople={() => navigate('/headquarters?section=hr-workspace')} focusProjectId={projectDeliveryFocus} focusTaskId={projectTaskFocus} focusAssignedProjectId={attentionProjectFocus}
                 strategyOrigin={new URLSearchParams(location.search).get('returnTo') === 'STRATEGY'}
                 onReturnToAttention={location.state?.attentionReturn
@@ -1686,6 +1754,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   setOperatingDocumentClass('STRATEGY');
                   updateWorkspaceUrl('overview', 'STRATEGY', null, null, false, true);
                 }}/>
+              </div>}
             </>
           ) : section === 'onboarding' ? (
             <>
@@ -2280,7 +2349,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.44.3-HR-EXECUTION-NOT-REVIEW
+ * VERSION: v4.45.0-ENGINEERING-VERIFICATION-DESK
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
