@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.3.0-OPERATOR-ROUTE-AND-DOM-CERT
+ * VERSION: v1.4.0-EXACT-HEAD-SUITE-EVIDENCE
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.4.0-EXACT-HEAD-SUITE-EVIDENCE admits only recent complete local source-test manifests matching current clean Git HEAD and all required suites, and marks stale/missing evidence explicitly without inferring release authorization.
  * CHANGELOG: v1.3.0-OPERATOR-ROUTE-AND-DOM-CERT rejects misleading observations on another HQ section and independently verifies live operator console headings/controls before advertising manual readiness.
  * CHANGELOG: v1.2.1-EVIDENCE-JSON-NEWLINE-CORRECTION restores valid JSON newline handling in atomic operator receipts and terminal prompts.
  * CHANGELOG: v1.2.0-OPERATOR-REVIEW-CONSOLE adds isolated operator-side multi-module browser review, source-revision-bound manual evidence and screenshots, without granting the synthetic tenant platform authority or permitting release.
@@ -21,6 +22,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 
@@ -127,6 +129,53 @@ const sourceRevision = (() => {
     return /^[0-9a-f]{40}$/.test(value) ? value : 'UNVERIFIED';
   } catch { return 'UNVERIFIED'; }
 })();
+const localSuiteEvidence = (() => {
+  const root = path.join(tmpdir(), 'wilsy-engineering-acceptance');
+  const missing = {status:'NO_CURRENT_SOURCE_EVIDENCE', passed:0, required:0};
+  if (sourceRevision === 'UNVERIFIED' || !fs.existsSync(root)) return missing;
+  try {
+    const candidates = fs.readdirSync(root)
+      .filter(name => /^run-[0-9a-f]{32}$/.test(name))
+      .map(name => ({name, filename:path.join(root,name,'manifest.json')}))
+      .filter(entry => fs.existsSync(entry.filename))
+      .sort((a,b) => fs.statSync(b.filename).mtimeMs - fs.statSync(a.filename).mtimeMs)
+      .slice(0,30);
+    for (const entry of candidates) {
+      const stats = fs.lstatSync(entry.filename);
+      if (!stats.isFile() || stats.size > 100000) continue;
+      const manifest = JSON.parse(fs.readFileSync(entry.filename,'utf8'));
+      const finished = Date.parse(manifest.finished_at);
+      const required = manifest.required_suites;
+      const results = manifest.suite_results;
+      if (manifest.schema !== 'WILSY-ENGINEERING-ACCEPTANCE/V1' ||
+          manifest.source_revision !== sourceRevision ||
+          manifest.tracked_tree_clean !== true ||
+          manifest.result !== 'PASSED' ||
+          manifest.scope !== 'LOCAL_SYNTHETIC_SOURCE_TESTS_ONLY' ||
+          manifest.production_certified !== false ||
+          manifest.mongo_included !== true ||
+          !Array.isArray(required) || required.length < 18 ||
+          !required.includes('hiring-client') ||
+          !required.includes('engineering-ui') ||
+          !required.includes('interview-mongo') ||
+          !Array.isArray(manifest.failed_suites) ||
+          manifest.failed_suites.length !== 0 ||
+          !results || typeof results !== 'object' ||
+          !required.every(name => results[name] === 'PASSED') ||
+          !/^[0-9a-f]{128}$/.test(manifest.evidence_sha3_512 || '') ||
+          !Number.isFinite(finished) ||
+          finished > Date.now() + 300000 ||
+          Date.now() - finished > 86400000) continue;
+      return {
+        status:'LOCAL_SOURCE_SUITES_PASSED', passed:required.length,
+        required:required.length, source_revision:sourceRevision,
+        evidence_sha3_512:manifest.evidence_sha3_512,
+        production_certified:false,
+      };
+    }
+  } catch { return missing; }
+  return missing;
+})();
 const manualReviews = [];
 fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
 const writeReceipt = () => {
@@ -138,6 +187,7 @@ const writeReceipt = () => {
     operator_review_completed:false,
     production_certified:false, release_approved:false, deployed_verified:false,
     kernel_proxy_status:kernelStatus,
+    local_source_suite_evidence:localSuiteEvidence,
     manual_reviews:manualReviews,
     page_error_types:pageErrors, server_failures:failures, request_failures:requestFailures,
     current_path:page.isClosed()?'BROWSER_CLOSED':new URL(page.url()).pathname,
@@ -212,6 +262,7 @@ small{color:#4b5f7a}.warning{color:#884915;font-weight:700}.ok{color:#19673a;fon
 <span class="warning">Full module acceptance outstanding</span> ·
 <span class="warning">Production deployment not certified</span></p>
 <p><small>Source revision: ${sourceRevision} · Isolated EOS proxy: HTTP ${kernelStatus}.
+Local suites: ${localSuiteEvidence.status === 'LOCAL_SOURCE_SUITES_PASSED' ? localSuiteEvidence.passed + '/' + localSuiteEvidence.required + ' passed for this source revision' : 'no complete current-revision evidence'}.
 This tool records observations, not CI, release approval or production state.</small></p></section>
 <section><h2>1. Open actual module UI</h2>
 <label for="module">Module</label><select id="module"></select>
@@ -281,7 +332,7 @@ document.getElementById('note').value='';
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.3.0-OPERATOR-ROUTE-AND-DOM-CERT
+ * VERSION: v1.4.0-EXACT-HEAD-SUITE-EVIDENCE
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
