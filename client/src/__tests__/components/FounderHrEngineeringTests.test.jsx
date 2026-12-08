@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.2.2-SOURCE-AUTHORIZED-TEST-CONTROLS
+ * VERSION: v1.3.0-HTTP-CAUSE-AWARE-DIAGNOSTICS
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -45,6 +45,26 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.queryByRole('button',{name:'Start HR test business'})).toBeDisabled();
     fireEvent.click(screen.getByText('Automated HR source and browser checks'));
     expect(screen.getByRole('button',{name:'Run HR practice checks'})).toBeDisabled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('explains unmounted development-only HR company router from actual 404', async()=>{
+    api.get.mockImplementation(url => url===COMPANY
+      ? Promise.reject({response:{status:404,data:{detail:'Not Found'}}})
+      : Promise.resolve(response()));
+    render(<FounderHrEngineeringTests/>);
+    expect(await screen.findByText(/HTTP 404 · Local HR test-business route is not mounted/)).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('makes HTTP 403 a distinct IAM failure instead of a fake server outage', async()=>{
+    api.get.mockImplementation(url => url===COMPANY
+      ? Promise.reject({response:{status:403,data:{detail:'TENANT_AUTHORIZATION_DENIED'}}})
+      : Promise.resolve(response()));
+    render(<FounderHrEngineeringTests/>);
+    expect(await screen.findByText(/HTTP 403 · EOS denied Founder or loopback authority/)).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -110,7 +130,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.2.2-SOURCE-AUTHORIZED-TEST-CONTROLS
+ * VERSION: v1.3.0-HTTP-CAUSE-AWARE-DIAGNOSTICS
  * TENANT POSTURE: Isolated synthetic actors only.
  * FAIL-CLOSED POSTURE: Missing EOS authorization never launches a business.
  * END OF WILSY OS SOVEREIGN ARTIFACT
