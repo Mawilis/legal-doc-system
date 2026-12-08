@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.29.1-HR20-FOCUSED-SCORECARD-ASSERTION
+ * VERSION: v1.30.0-FOCUSED-HIRING-REGION-TRUTH
+ * CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH verifies focused candidate execution has its own accessible name, while regular Hiring keeps the original labelled queue and unchanged color-contrast thresholds.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
@@ -8,7 +9,7 @@
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * HISTORICAL CHANGELOG: v1.26.0-HR20-COMPACT-HIRING-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.29.1-HR20-FOCUSED-SCORECARD-ASSERTION protects the current verified focused candidate variable in scorecard command assertions; no permissive source or IAM change.
+ * CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH protects the current verified focused candidate variable in scorecard command assertions; no permissive source or IAM change.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-FOCUSED-INTERVIEW-SOURCE-TRUTH certifies the source-resolved candidate in focused scheduling owns the governed interview scorecard action; no outdated candidate-row binding.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-SESSION-FIRST-SCORECARD-CONTRAST certifies approved interview-session scoring is available only on current, in-progress assigned panel rounds.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-GUIDED-SCREENING-UX verifies high-contrast, outcome-specific candidate screening with evidence-gated EOS stage commands.
@@ -516,7 +517,7 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("setOrganizationRegistryQuery('');setOrganizationRegistryFilter('ALL')");
   });
   it('keeps the actual Hiring work queue readable and source-backed on light surfaces',()=>{
-    const scope='section[aria-labelledby="people-hiring-heading"]';
+    const scope="aria-labelledby={hiringView==='interviews' && hiringSchedulerCandidate?.scopeKey===tenantScopeKey";
     const candidateCss=css.slice(css.indexOf('/* HR20: The former KPI strip'));
     expect(candidateCss).toContain('[aria-label="Filter candidate pipeline"] label');
     expect(candidateCss).toContain('color: #183451 !important');
@@ -537,7 +538,8 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain('hiringHasApprovedRequisition');
     expect(dashboard).not.toContain("detail:'Approved seats on this page'");
     expect(dashboard).not.toContain("detail:'Candidates on this page'");
-    expect(dashboard).toContain(scope.slice(8,-2));
+    expect(dashboard).toContain(scope);
+    expect(dashboard).toContain("? 'Candidate interview workspace' : undefined");
     for(const color of ['#183451','#173451','#475569']){
       expect(ratio(color,'#ffffff')).toBeGreaterThanOrEqual(4.5);
     }
@@ -650,7 +652,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.29.1-HR20-FOCUSED-SCORECARD-ASSERTION
+ * VERSION: v1.30.0-FOCUSED-HIRING-REGION-TRUTH
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
