@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.61.0-NATIVE-FOUNDER-HR-TESTS
- * CHANGELOG: v1.61.0-NATIVE-FOUNDER-HR-TESTS verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
+ * VERSION: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION
+ * CHANGELOG: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
  * CHANGELOG: v1.59.1-COLLAPSED-LAB-DOM-CONTRACT verifies test lab remains accessible as collapsed details but does not demand a hidden heading be in the accessible tree.
  * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
  * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
@@ -443,8 +443,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     renderHeadquarters(['/headquarters?section=engineering'], platformAuth, WILSY_PLATFORM_TENANT_ID);
     expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'HR · Synthetic verification' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Run HR tests' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start HR test business' })).toBeTruthy();
     expect(screen.queryByTestId('engineering-interactive-ui-command')).toBeNull();
     expect(screen.queryByText('Automated suites and evidence commands')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Platform updates · execution and release' })).toBeTruthy();
@@ -475,10 +475,25 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByRole('heading', { name: 'Release gates · evidence required' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Open governed Projects work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Projects & Delivery separately' }));
     expect(await screen.findByRole('heading', { name: 'Projects', exact: true })).toBeTruthy();
     expect(api.get.mock.calls.some(([path]) => path === '/projects')).toBe(true);
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('opens Founder Engineering from the overview instead of hijacking a Projects task', async () => {
+    const platformAuth = {
+      ...auth,
+      user: { ...auth.user, tenantId: WILSY_PLATFORM_TENANT_ID },
+    };
+    renderHeadquarters(['/headquarters'], platformAuth, WILSY_PLATFORM_TENANT_ID);
+    const workspaces = within(document.querySelector('.hq-department-grid'));
+    const engineering = workspaces.getByRole('button', { name: /Engineering & verification/i });
+    expect(engineering).toBeTruthy();
+    fireEvent.click(engineering);
+    expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
   });
 
   it('opens the EOS Projects workspace from the governed navigation with the selected tenant scope', async () => {
@@ -884,7 +899,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     for (const label of ['Engineering', 'Finance', 'Sales', 'Customer Success', 'Operations', 'Point of sale', 'Intelligence', 'Security']) {
       expect(operatingDestinations.getByRole('button', { name: new RegExp(label, 'i') })).toBeTruthy();
     }
-    expect(screen.getByText(/Engineering opens governed Projects delivery only/)).toBeTruthy();
+    expect(screen.getByText(/Engineering opens its own governed verification and HR test-business workspace/)).toBeTruthy();
     expect(document.querySelector('.hq-overview').textContent).toContain('Work calendar');
     const style = document.querySelector('.wilsyHqShell style').textContent;
     expect(style).toContain('grid-template-columns:repeat(12,minmax(0,1fr))');
@@ -1369,7 +1384,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.61.0-NATIVE-FOUNDER-HR-TESTS
+ * VERSION: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
