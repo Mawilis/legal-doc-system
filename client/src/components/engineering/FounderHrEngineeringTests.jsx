@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE
+ * VERSION: v1.3.0-PRECISE-HR-LAB-STARTUP-DIAGNOSTICS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
  * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
- * CHANGELOG: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
- * CHANGELOG: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
+ * CHANGELOG: v1.3.0-PRECISE-HR-LAB-STARTUP-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
+ * CHANGELOG: v1.3.0-PRECISE-HR-LAB-STARTUP-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
+ * CHANGELOG: v1.3.0-PRECISE-HR-LAB-STARTUP-DIAGNOSTICS embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
+ * CHANGELOG: v1.3.0-PRECISE-HR-LAB-STARTUP-DIAGNOSTICS makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
  * SECURITY: Frontend is not authority; EOS rejects production, remote, nonowner.
  * TENANT: Does not create or alter any real HR, applicant or employee record.
  */
@@ -74,13 +75,27 @@ export default function FounderHrEngineeringTests() {
       }
       setPractice(data);
       if (data.status !== 'READY') setPracticeSession(null);
-      if (data.status === 'FAILED') setPracticeError('Isolated HR company failed to start or exited. No test-business admission is confirmed.');
+      if (data.status === 'FAILED') setPracticeError('The isolated HR company runner exited or its session descriptor failed verification. Inspect local EOS logs; no test business is admitted.');
+      else setPracticeError('');
     } catch(failure) {
       setPractice({status:'UNAVAILABLE'});
       setPracticeSession(null);
-      setPracticeError(failure?.response?.status === 403
-        ? 'Current EOS Founder authorization denied for HR practice.'
-        : 'The isolated HR practice company service is unavailable.');
+      const status = failure?.response?.status;
+      const detail = typeof failure?.response?.data?.detail === 'string'
+        ? failure.response.data.detail.slice(0,100) : '';
+      const reason = status === 404
+        ? 'HTTP 404 · Local HR test-business route is not mounted. Restart EOS with ENV=development, WILSY_ENV=development, WILSY_ENGINEERING_LOCAL_TESTS_ENABLED=1.'
+        : status === 403
+          ? 'HTTP 403 · EOS denied Founder or loopback authority. Verify Owner IAM and open Headquarters using localhost.'
+          : status === 401
+            ? 'HTTP 401 · The Founder session has expired. Sign in again before opening Engineering.'
+            : status === 503 || status === 502
+              ? 'HTTP '+status+' · EOS or its upstream service is unavailable. Inspect the local EOS terminal before retrying.'
+              : status
+                ? 'HTTP '+status+' · EOS did not return a verified HR practice state.'
+                : 'Transport unavailable · Check Vite on localhost:5173 can reach EOS on 127.0.0.1:9095. This is not an HR lifecycle failure.';
+      setPracticeError(reason+(detail?' · EOS: '+detail:''));
+
     }
   }, []);
   useEffect(() => { refresh(); refreshPractice(); }, [refresh, refreshPractice]);
@@ -268,7 +283,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE
+ * VERSION: v1.3.0-PRECISE-HR-LAB-STARTUP-DIAGNOSTICS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
