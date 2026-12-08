@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.16.0-INTERACTIVE-ENGINEERING-LAB
+ * VERSION: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,6 +14,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT selects a fresh loopback EOS port for explicitly isolated Engineering sessions rather than hardcoding 19095; preserves exact optional non-Engineering EOS port with occupied-port failure and uses that selected port for startup, proxy, preflights and bounded cleanup.
  * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
  * CHANGELOG: v1.15.3-ENGINEERING-READ-ONLY-BROWSER-VERIFY maps only the exact selected Engineering synthetic read-only spec to its own strict fixture verifier; existing broad, system and Headquarters durable write scopes remain unchanged.
  * HISTORICAL CHANGELOG: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION provides an ephemeral, independently generated 256-bit AEAD history key for the isolated certification EOS, without using Founder secrets.
@@ -97,13 +98,19 @@ const chrome = process.env.WILSY_BROWSER_EXECUTABLE
 const runDirectory = await mkdtemp(join(tmpdir(), 'wilsy-l8-8m-r3-'));
 const statePath = join(runDirectory, 'state.json');
 const viteConfigPath = join(clientDirectory, '.wilsy-browser-cert-vite-' + process.pid + '.config.js');
-const eosPort = Number.parseInt(process.env.BROWSER_CERT_EOS_PORT || '19095', 10);
+// Engineering must never reuse a stale browser certificate's fixed EOS port.
+const isolatedEngineering = process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated'
+  && process.env.WILSY_ENGINEERING_INTERACTIVE === '1';
+const configuredEosPort = process.env.BROWSER_CERT_EOS_PORT;
+let eosPort = Number.parseInt(
+  configuredEosPort || (isolatedEngineering ? '0' : '19095'), 10,
+);
 const mwT12Recovery = process.env.MW_T12_EOS_SERVICE_RECOVERY === '1';
 const MAX_DIAGNOSTIC_LINES = 24;
 const MAX_SAFE_MESSAGE_LENGTH = 240;
 const SAFE_DIAGNOSTIC_CODE = /^[A-Z][A-Z0-9_]{0,95}$/;
 
-if (!Number.isSafeInteger(eosPort) || eosPort < 1024 || eosPort > 65535) {
+if (!Number.isSafeInteger(eosPort) || eosPort < (isolatedEngineering && !configuredEosPort ? 0 : 1024) || eosPort > 65535) {
   throw new Error('BROWSER_CERT_EOS_PORT_INVALID');
 }
 
@@ -632,8 +639,12 @@ let ownedServicesStopped = true;
 let vitePort = null;
 
 try {
-  const eosBaseUrl = 'http://127.0.0.1:' + eosPort;
+  if (isolatedEngineering && !configuredEosPort) {
+    eosPort = await availablePort();
+  }
   await assertPortAvailable(eosPort, 'EOS');
+  console.info('[BROWSER-CERT-ISOLATED-EOS] port=' + eosPort);
+  const eosBaseUrl = 'http://127.0.0.1:' + eosPort;
   vitePort = await availablePort();
 
   setPhase('mongo_connectivity', 'disposable_replica_set_hello_in_fixture_seed');
@@ -852,7 +863,7 @@ try {
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.16.0-INTERACTIVE-ENGINEERING-LAB
+// VERSION: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
