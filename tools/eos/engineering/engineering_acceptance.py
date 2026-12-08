@@ -1,12 +1,13 @@
 """
 TITLE: WILSY OS Engineering Local Acceptance Orchestrator.
-VERSION: v1.0.1-REPOSITORY-DIRECT-EXECUTION
+VERSION: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Execute every allowlisted synthetic module test, optionally attest
   dedicated disposable replica-set integration, and produce a truthful run bundle.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/engineering_acceptance.py
 COLLABORATION / OWNERSHIP: EOS Engineering tests retain source authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE includes source-owned Hiring React client suite in the same nonproduction acceptance manifest, with fail-closed missing dependency or failed test evidence and no live database calls.
 CHANGELOG: v1.0.1-REPOSITORY-DIRECT-EXECUTION restores canonical import resolution when invoked as a script on the Mac.
 HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE orchestrates exact
   source suites, verifies actual test outcomes, and records content digests.
@@ -69,7 +70,8 @@ def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
     directory = OUTPUT_ROOT / ("run-" + uuid4().hex)
     directory.mkdir(parents=True, mode=0o700)
     reports: dict[str, dict] = {}
-    for name in lab.SUITES:
+    suites = {**lab.SUITES, **lab.CLIENT_SUITES}
+    for name in suites:
         if name == "interview-mongo":
             continue
         try:
@@ -120,7 +122,7 @@ def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
             reports["interview-mongo"] = report
         _persist(directory, "interview-mongo.json", reports["interview-mongo"])
 
-    required = [name for name in lab.SUITES if include_mongo or name != "interview-mongo"]
+    required = [name for name in suites if include_mongo or name != "interview-mongo"]
     failed = [
         name for name in required
         if reports.get(name, {}).get("result") != "PASSED"
@@ -175,7 +177,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/engineering_acceptance.py
-# VERSION: v1.0.1-REPOSITORY-DIRECT-EXECUTION
+# VERSION: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE
 # AUTHORITY BOUNDARY: Runs isolated source tests only; no EOS business rights
 # TENANT POSTURE: Synthetic test fixtures; isolated Docker RS only
 # FAIL-CLOSED POSTURE: Every selected suite must have fresh passing result evidence
