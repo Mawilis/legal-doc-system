@@ -1,6 +1,6 @@
 # WILSY OS — Engineering Interactive UI Acceptance Lab
 
-**Version:** v1.2.0-EPHEMERAL-MONGO-PORT  
+**Version:** v1.3.0-EPHEMERAL-EOS-AND-MONGO-PORTS  
 **Authority:** WILSY OS Core Governance  
 **Date:** 2026-12-08
 
@@ -21,7 +21,7 @@ WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test \
   bash tools/eos/engineering/run_isolated_browser_verification.sh --interactive
 ```
 
-The runner creates an isolated temporary Mongo replica with a Docker-assigned free loopback host port and authenticated synthetic tenant, starts a **separate** EOS/Vite, runs Playwright browser source checks, and then opens the real Headquarters Engineering workspace in a **separate Chromium window**. The production-style application already on localhost:5173 is *not* the test target.
+The runner creates an isolated temporary Mongo replica with a Docker-assigned free loopback host port and authenticated synthetic tenant, starts a **separate** EOS on a run-selected free loopback port and separate Vite on another run-selected port, runs Playwright browser source checks, and then opens the real Headquarters Engineering workspace in a **separate Chromium window**. The production-style application already on localhost:5173 is *not* the test target.
 
 Inspect actual navigation, compact controls, focus and keyboard behavior, scroll, disabled-action explanations, status legibility and layout responsiveness. Use the address bar of the isolated window to visit module routes such as `/people/hiring` (on the **isolated port**, not localhost:5173). Test the available verified source journeys; an empty module or denied action means that fixture/role onboarding remains to be built, **not** that the module passed.
 
@@ -54,7 +54,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ---
 ARTIFACT: docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md  
-VERSION: v1.2.0-EPHEMERAL-MONGO-PORT  
+VERSION: v1.3.0-EPHEMERAL-EOS-AND-MONGO-PORTS  
 AUTHORITY BOUNDARY: Manual engineering inspection has no production execution authority  
 TENANT POSTURE: Disposable synthetic only  
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively  
