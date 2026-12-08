@@ -1,19 +1,21 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT
-# CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
+# VERSION: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
-# CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
-# CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
-# CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
-# CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
-# CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT preserves repository-pinned PyOTP version in authenticated browser job and prevents conflicting CI-only dependency override.
-# CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT compiles and certifies the local all-suite manifest orchestrator, preserving isolated test and exact-head browser gates.
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY preserves repository-pinned PyOTP version in authenticated browser job and prevents conflicting CI-only dependency override.
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY compiles and certifies the local all-suite manifest orchestrator, preserving isolated test and exact-head browser gates.
+# CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY runs one audited ephemeral browser command on Mac and CI with host replica proof and unconditional scoped teardown.
+# HISTORICAL CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT created the complete module test manifest.
 # HISTORICAL CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT retained canonical PyOTP pin.
 # HISTORICAL CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE introduced isolated Chromium source verification.
 # HISTORICAL CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE validates candidate invitation and consent denial paths.
@@ -41,6 +43,8 @@ on:
       - 'tests/e2e/headquarters-operating-workspace.browser.spec.js'
       - 'tools/eos/engineering/docker-compose.verification.yml'
       - 'tools/eos/engineering/run_isolated_mongo_verification.sh'
+      - 'tools/eos/engineering/docker-compose.browser-verification.yml'
+      - 'tools/eos/engineering/run_isolated_browser_verification.sh'
       - '.github/workflows/engineering-isolated-verification.yml'
       - 'tests/unit/test_hr19_candidate_portal_access_http.py'
       - 'tests/unit/test_hr19_candidate_portal_access_registry.py'
@@ -189,42 +193,20 @@ jobs:
           npm ci --legacy-peer-deps
           npm --prefix client ci
           npx playwright install --with-deps chromium
-      - name: Initialize disposable authenticated browser Mongo
+      - name: Verify isolated browser launcher and Docker topology
         run: |
-          docker run -d --name wilsy-engineering-browser-db \
-            --publish 127.0.0.1:27017:27017 mongo:7.0.37 \
-            mongod --replSet wilsyVendorCertRS --bind_ip_all
-          python - <<'PY'
-          import time
-          from pymongo import MongoClient
-          db = MongoClient('mongodb://127.0.0.1:27017',directConnection=True,serverSelectionTimeoutMS=2000)
-          deadline=time.monotonic()+90
-          while time.monotonic() < deadline:
-              try:
-                  state=db.admin.command('hello')
-                  if not state.get('setName'):
-                      db.admin.command({'replSetInitiate': {'_id':'wilsyVendorCertRS',
-                          'members':[{'_id':0,'host':'127.0.0.1:27017'}]}})
-                  state=db.admin.command('hello')
-                  if state.get('isWritablePrimary') and state.get('setName')=='wilsyVendorCertRS':
-                      break
-              except Exception:
-                  pass
-              time.sleep(1)
-          else:
-              raise SystemExit('ENGINEERING_BROWSER_MONGO_NOT_PRIMARY')
-          db.close()
-          PY
-      - name: Run authenticated Headquarters and Engineering browser certificate
+          bash -n tools/eos/engineering/run_isolated_browser_verification.sh
+          docker compose -f tools/eos/engineering/docker-compose.browser-verification.yml config --quiet
+      - name: Run disposable authenticated Headquarters and Engineering acceptance
         env:
-          BROWSER_CERT_PYTHON: python
-          BROWSER_CERT_MONGO_URI: mongodb://127.0.0.1:27017/wilsy_l8_8m_r3_engineering_ci?replicaSet=wilsyVendorCertRS&directConnection=true
+          WILSY_ENGINEERING_TEST_MODE: isolated
+          WILSY_ENGINEERING_PYTHON: python
           WILSY_HEADQUARTERS_EVIDENCE_DIR: /tmp/wilsy-engineering-browser-evidence
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: test-results/playwright-junit.xml
         run: |
           mkdir -p /tmp/wilsy-engineering-browser-evidence test-results playwright-report
-          node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js
+          bash tools/eos/engineering/run_isolated_browser_verification.sh
       - name: Archive isolated browser evidence even on failure
         if: always()
         uses: actions/upload-artifact@v4
@@ -236,12 +218,9 @@ jobs:
             test-results/
           if-no-files-found: warn
           retention-days: 14
-      - name: Remove owned disposable browser database
-        if: always()
-        run: docker rm -f wilsy-engineering-browser-db || true
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT
+# VERSION: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
