@@ -1,9 +1,10 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.4.0-HR-PRACTICE-BROWSER-EXECUTION-GATE
+VERSION: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.4.0-HR-PRACTICE-BROWSER-EXECUTION-GATE verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
-CHANGELOG: v1.4.0-HR-PRACTICE-BROWSER-EXECUTION-GATE asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
+CHANGELOG: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
+CHANGELOG: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
+CHANGELOG: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -107,6 +108,7 @@ def test_hr_practice_run_uses_exact_disposable_browser_and_source_checks(monkeyp
             assert kwargs["env"]["WILSY_ENGINEERING_TEST_MODE"] == "isolated"
             assert kwargs["env"]["ENV"] == "test"
             assert kwargs["env"]["WILSY_ENV"] == "test"
+            assert kwargs["env"]["WILSY_ENGINEERING_MANAGED_HR"] == "1"
             return SimpleNamespace(
                 returncode=0,
                 stdout="[BROWSER-CERT-DURABLE] scope=engineering status=verified\\n",
@@ -142,6 +144,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.4.0-HR-PRACTICE-BROWSER-EXECUTION-GATE
+# VERSION: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT
