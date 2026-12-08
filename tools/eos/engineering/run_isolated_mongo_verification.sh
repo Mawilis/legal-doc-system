@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Real-Mongo Verification Command
-# VERSION: v1.1.0-EXACT-HOST-REPLICA-PREFLIGHT
+# VERSION: v1.1.1-EXACT-HOST-REPLICA-PREFLIGHT
+# CHANGELOG: v1.1.1-EXACT-HOST-REPLICA-PREFLIGHT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Launch temporary isolated Mongo, verify replica-set primary,
 #   execute allowlisted synthetic suite and remove only its own Docker project.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_mongo_verification.sh
 # COLLABORATION / OWNERSHIP: Engineering source-owned test runners and Mongo fixtures.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.1.0-EXACT-HOST-REPLICA-PREFLIGHT provides a single
+# CHANGELOG: v1.1.1-EXACT-HOST-REPLICA-PREFLIGHT provides a single
 #   fail-closed local Mac/CI command without touching the live Mongo port 27017.
-# CHANGELOG: v1.1.0-EXACT-HOST-REPLICA-PREFLIGHT verifies exactly the host-visible port 27018 replica set and writable primary with PyMongo before the transaction suite; never trusts an in-container readiness check alone.
+# CHANGELOG: v1.1.1-EXACT-HOST-REPLICA-PREFLIGHT verifies exactly the host-visible port 27019 replica set and writable primary with PyMongo before the transaction suite; never trusts an in-container readiness check alone.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
-# SECURITY / PRIVACY POSTURE: Disposable test-only credentials-free Mongo on 127.0.0.1:27018.
+# SECURITY / PRIVACY POSTURE: Disposable test-only credentials-free Mongo on 127.0.0.1:27019.
 # TENANT BOUNDARY: No live tenant data, identities or credentials.
 # AUTHORITY BOUNDARY: Running tests is not an EOS business or IAM command.
 # FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
@@ -86,7 +87,7 @@ fi
 "${WILSY_ENGINEERING_PYTHON:-python3}" - <<'PY'
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
-client = MongoClient("mongodb://127.0.0.1:27018/?directConnection=true",
+client = MongoClient("mongodb://127.0.0.1:27019/?directConnection=true",
                      serverSelectionTimeoutMS=3000)
 try:
     observed = client.admin.command("hello")
@@ -100,10 +101,10 @@ PY
 export WILSY_ENGINEERING_TEST_MODE=isolated
 "${WILSY_ENGINEERING_PYTHON:-python3}" "$here/isolated_verification_runner.py" \
   --suite interview-mongo \
-  --mongo-uri 'mongodb://127.0.0.1:27018/?replicaSet=wilsyEngineeringVerificationRS&directConnection=true'
+  --mongo-uri 'mongodb://127.0.0.1:27019/?replicaSet=wilsyEngineeringVerificationRS&directConnection=true'
 
 # ARTIFACT: tools/eos/engineering/run_isolated_mongo_verification.sh
-# VERSION: v1.1.0-EXACT-HOST-REPLICA-PREFLIGHT
+# VERSION: v1.1.1-EXACT-HOST-REPLICA-PREFLIGHT
 # AUTHORITY BOUNDARY: Local isolated test-only execution, no production permission
 # TENANT POSTURE: Ephemeral test database, no tenant grants
 # FAIL-CLOSED POSTURE: Dedicated loopback Mongo and unique disposable Docker project
