@@ -1,10 +1,11 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE
+VERSION: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
-CHANGELOG: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
-CHANGELOG: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
+CHANGELOG: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
+CHANGELOG: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
+CHANGELOG: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
+CHANGELOG: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -133,6 +134,56 @@ def test_hr_practice_run_uses_exact_disposable_browser_and_source_checks(monkeyp
         api._job = None
 
 
+def test_practice_descriptor_requires_synthetic_roles_and_current_head(monkeypatch, tmp_path):
+    revision = "a" * 40
+    descriptor = tmp_path / "wilsy-hr-practice-test.json"
+    actor = lambda name: {"access_token":name + "x" * 80, "principal_id":name + "-id"}
+    descriptor.write_text(__import__("json").dumps({
+        "schema":"WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1",
+        "scope":"DISPOSABLE_HR_BUSINESS_ONLY",
+        "origin":"http://127.0.0.1:58762",
+        "tenant_id":"browser-tenant-test-uuid",
+        "source_revision":revision,
+        "actors":{"hr_manager":actor("hr_manager"),"hr_director":actor("hr_director")},
+        "production_certified":False,
+    }))
+    fake_process = SimpleNamespace(poll=lambda:None)
+    monkeypatch.setattr(api, "_practice_process", fake_process)
+    monkeypatch.setattr(api, "_practice_descriptor", descriptor)
+    monkeypatch.setattr(api, "_practice_revision", revision)
+    monkeypatch.setattr(api, "_practice_started_at", api.time.monotonic())
+    monkeypatch.setattr(
+        api.subprocess, "run",
+        lambda command, **kwargs: SimpleNamespace(returncode=0, stdout=revision+"\\n"),
+    )
+    try:
+        status, data = api._practice_details()
+        assert status["status"] == "READY"
+        assert status["production_certified"] is False
+        assert status["roles"] == ["hr_manager", "hr_director"]
+        assert data["tenant_id"].startswith("browser-tenant-")
+        descriptor.write_text(descriptor.read_text().replace(
+            "http://127.0.0.1:58762", "http://production.example"
+        ))
+        denied, evidence = api._practice_details()
+        assert denied["status"] == "FAILED"
+        assert evidence is None
+    finally:
+        monkeypatch.setattr(api, "_practice_process", None)
+        monkeypatch.setattr(api, "_practice_descriptor", None)
+
+
+def test_hr_practice_role_session_does_not_admit_unknown_role(monkeypatch):
+    monkeypatch.setenv("WILSY_ENGINEERING_LOCAL_TESTS_ENABLED", "1")
+    monkeypatch.setenv("ENV", "development")
+    monkeypatch.setenv("WILSY_ENV", "development")
+    with pytest.raises(HTTPException) as exc:
+        api.read_hr_practice_session(
+            "untrusted", _request(), _context()
+        )
+    assert exc.value.status_code == 404
+
+
 def test_local_engineering_receipt_cannot_claim_production():
     job = {
         "id":"ENG-HR-EXAMPLE", "status":"PASSED", "suite":"HR",
@@ -144,6 +195,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.5.0-MANAGED-HR-PORT-ISOLATION-GATE
+# VERSION: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT
