@@ -6747,6 +6747,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       key={'decision:' + tenantScopeKey + ':' + item.candidate_id}
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item} capacity={currentCapacity}
+                      onContinueCandidate={sourceCandidate=>{
+                        if(sourceCandidate?.candidate_id!==item.candidate_id
+                          ||sourceCandidate?.revision!==item.revision
+                          ||sourceCandidate?.tenant_id!==tenantId
+                          ||sourceCandidate?.stage!=='REFERENCE_CHECK')return;
+                        beginHiringCommand('candidateTransition',item);
+                      }}
                     />
                   )}
                 </article>;
