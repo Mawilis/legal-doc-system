@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT
+# VERSION: v1.4.0-FOUNDER-MANAGED-HR-PRACTICE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.4.0-FOUNDER-MANAGED-HR-PRACTICE allows only an explicitly opted-in local EOS-managed HR company session, keeps disposable services alive for Founder-driven HR UI actions, and destroys owned Docker project when signaled to stop.
 # CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
 # CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
 # CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT adds same Mac/CI
@@ -29,10 +30,18 @@ if [[ "${WILSY_ENGINEERING_TEST_MODE:-}" != "isolated" || "${WILSY_ENV:-}" == "p
   exit 2
 fi
 interactive=false
+managed=false
 if [[ "$#" -eq 1 && "$1" == "--interactive" ]]; then
   interactive=true
+elif [[ "$#" -eq 1 && "$1" == "--managed" ]]; then
+  managed=true
+  if [[ "${WILSY_ENGINEERING_MANAGED_HR:-}" != "1" ||
+        -z "${WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE:-}" ]]; then
+    echo "ENGINEERING_DENIED: Managed HR company requires explicit local EOS custody" >&2
+    exit 2
+  fi
 elif [[ "$#" -ne 0 ]]; then
-  echo "ENGINEERING_DENIED: Only --interactive is an authorized manual UI argument" >&2
+  echo "ENGINEERING_DENIED: Only --interactive or --managed are admitted" >&2
   exit 2
 fi
 if [[ "$interactive" == true && ! -t 0 ]]; then
@@ -119,7 +128,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT
+# VERSION: v1.4.0-FOUNDER-MANAGED-HR-PRACTICE
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
