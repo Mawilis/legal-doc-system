@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION
+ * VERSION: v1.15.3-ENGINEERING-READ-ONLY-BROWSER-VERIFY
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-11-13
- * CHANGELOG: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION provides an ephemeral, independently generated 256-bit AEAD history key for the isolated certification EOS, without using Founder secrets.
+ * CHANGELOG: v1.15.3-ENGINEERING-READ-ONLY-BROWSER-VERIFY maps only the exact selected Engineering synthetic read-only spec to its own strict fixture verifier; existing broad, system and Headquarters durable write scopes remain unchanged.
+ * HISTORICAL CHANGELOG: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION provides an ephemeral, independently generated 256-bit AEAD history key for the isolated certification EOS, without using Founder secrets.
  * CHANGELOG: v1.15.1-DOCK-EVIDENCE-HANDOFF sets a per-run synthetic evidence directory for the selected Dock browser suite, preserving explicit operator override and disposable fixture cleanup.
  * CHANGELOG: v1.15.0-DOCK-OPERATING-CERT-SCOPE adds an exact selected Dock suite with disposable task seeding and source verification.
  * CHANGELOG: v1.15.0-DOCK-OPERATING-CERT-SCOPE adds an explicit
@@ -759,7 +760,9 @@ try {
     && browserTestArguments[0] === 'tests/e2e/daily-attention-calendar.browser.spec.js';
   const headquartersSuite = browserTestArguments.length === 1
     && browserTestArguments[0] === 'tests/e2e/headquarters-operating-workspace.browser.spec.js';
-  const verificationScope = dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
+  const engineeringSuite = browserTestArguments.length === 1
+    && browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
+  const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
     : dailySuite ? 'daily'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
   await runAndWait(
@@ -829,7 +832,7 @@ try {
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION
+// VERSION: v1.15.3-ENGINEERING-READ-ONLY-BROWSER-VERIFY
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
