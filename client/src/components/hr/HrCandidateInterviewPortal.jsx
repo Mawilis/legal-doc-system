@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated Candidate Interview Portal
- * VERSION: v1.1.0-CANDIDATE-EXPLICIT-CONSENT-UI
+ * VERSION: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present verified candidate enrollment, interview notice consent,
  *          current interview invitations and exact identity-bound RSVP actions.
@@ -8,8 +8,9 @@
  * COLLABORATION / OWNERSHIP: App authenticated candidate route and EOS
  *                           separately enrolled candidate-only session.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.1.0-CANDIDATE-EXPLICIT-CONSENT-UI requires deliberately checked interview contact disclosure, no prechecked agreement, and keeps governed candidate-only EOS readback and withdrawal.
- * CHANGELOG: v1.1.0-CANDIDATE-EXPLICIT-CONSENT-UI enables explicit
+ * CHANGELOG: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST secures white-on-navy candidate opt-in action and dark-on-pale disabled state against legacy global brand overrides without implying consent.
+ * CHANGELOG: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST requires deliberately checked interview contact disclosure, no prechecked agreement, and keeps governed candidate-only EOS readback and withdrawal.
+ * CHANGELOG: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST enables explicit
  *            candidate-owned contact opt-in/withdrawal, scheduled interview
  *            inbox and source-confirmed response without HR proxy authority.
  * COMPLIANCE: AGENTS.md; POPIA sections 11,13,19; WCAG 2.2 AA.
@@ -186,7 +187,18 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
     }
   };
 
-  return <main style={{maxWidth:980,margin:'30px auto',padding:'0 20px',display:'grid',gap:16}}>
+  return <main data-wilsy-candidate-consent="true"
+    style={{maxWidth:980,margin:'30px auto',padding:'0 20px',display:'grid',gap:16}}>
+    <style>{`
+      [data-wilsy-candidate-consent] button.wilsyCandidateConsentPrimary:not(:disabled) {
+        background:#174078 !important;color:#ffffff !important;
+        -webkit-text-fill-color:#ffffff !important;border:2px solid #174078 !important;
+      }
+      [data-wilsy-candidate-consent] button.wilsyCandidateConsentPrimary:disabled {
+        background:#e2e8f0 !important;color:#334155 !important;
+        -webkit-text-fill-color:#334155 !important;border:1px solid #94a3b8 !important;
+      }
+    `}</style>
     <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',
       gap:12,flexWrap:'wrap'}}>
       <div>
@@ -238,7 +250,8 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
               I have read this notice and agree to receive interview scheduling contact.
             </label>
             <div>
-              <button style={{...button,background:'#174078',color:'#fff',
+              <button className="wilsyCandidateConsentPrimary"
+                style={{...button,background:'#174078',color:'#fff',
                 WebkitTextFillColor:'#fff',minHeight:38,padding:'7px 12px'}}
                 type="button" disabled={busy||!consentAcknowledged[candidateId]}
                 onClick={()=>void changeConsent(candidateId,true)}>
@@ -291,7 +304,7 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
 }
 
 /* ARTIFACT: client/src/components/hr/HrCandidateInterviewPortal.jsx
- * VERSION: v1.1.0-CANDIDATE-EXPLICIT-CONSENT-UI
+ * VERSION: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST
  * AUTHORITY BOUNDARY: Independently enrolled candidate session only.
  * TENANT POSTURE: Authenticated exact candidate and source-owned enrollment.
  * FAIL-CLOSED POSTURE: No inferred delivery, consent or employment admission.
