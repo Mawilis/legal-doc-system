@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.12.0-HR-BROWSER-ROUTE-COVERAGE
+VERSION: v1.12.1-KERNEL-EVIDENCE-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.12.1-KERNEL-EVIDENCE-CONTRACT validates the existing exact kernel_proxy_status receipt key without whitespace-sensitive formatting expectations.
 CHANGELOG: v1.12.0-HR-BROWSER-ROUTE-COVERAGE requires disposable authenticated UI smoke checks for Hiring, Offers, Onboarding, no business writes and consistent daily Engineering task links.
 CHANGELOG: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT checks the single-window HR drawer mounts after DOM content exists on every route navigation and that visual test controls do not alter production release privileges.
 CHANGELOG: v1.10.0-HR-IN-ENGINEERING-SOURCE-CERT guards the exact allowlisted HR test suite invocation from the Engineering drawer, forbids production env, and checks synthetic result explicitly cannot claim production certification.
@@ -85,7 +86,7 @@ def test_kernel_proxy_is_verified_and_transport_failures_are_recorded():
     assert "redirect: 'error'" in LAB
     assert "page.on('requestfailed'" in LAB
     assert "request_failures:requestFailures" in LAB
-    assert "kernel_proxy_status: kernelStatus" in LAB
+    assert "kernel_proxy_status:kernelStatus" in LAB
     assert "responseBody = await response.json()" in LAB
 
 
