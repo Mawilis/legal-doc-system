@@ -1,0 +1,169 @@
+"""WILSY EOS local-only Engineering HR test execution.
+TITLE: WILSY OS Founder Engineering Development Test Router
+VERSION: v1.0.0-HQ-FOUNDER-HR-SYNTHETIC-TESTS
+AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
+EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
+  without business writes, live candidate identities or arbitrary shell execution.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
+CERTIFICATION / UPDATE DATE: 2026-12-08.
+SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
+  platform employer IAM and Owner role, fixed argv, minimal environment.
+PRODUCTION: Never mount in production; no build, Git mutation, merge or deployment.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import threading
+import time
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from tools.eos.api.tenant_authorization_http import (
+    RequireTenantAuthorization, TenantAuthorizationContext,
+)
+from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
+
+router = APIRouter(prefix="/engineering/local-tests", tags=["Engineering Local Tests"])
+_ROOT = Path(__file__).resolve().parents[3]
+_READ = RequireTenantAuthorization(
+    "hr:headcount_requisition:read", "hr_headcount_requisition_read",
+    platform_employer_permission_id="platform_employer:headcount_requisition:read",
+    platform_employer_operation="platform_employer_headcount_requisition_read",
+)
+_SUITES = {
+    "hiring-client": "Hiring · React UI and consent",
+    "interview-access": "Interview · IAM and source",
+    "interview-workflow": "Interview · governed lifecycle",
+    "interview-provider-blocked": "Interview · provider denial",
+    "workforce-admission": "Workforce · admission boundaries",
+}
+_lock = threading.Lock()
+_job: dict[str, object] | None = None
+
+
+def _admit(request: Request, context: TenantAuthorizationContext) -> None:
+    """Do not confuse a tenant Owner's UI identity with execution authority."""
+    env = (os.environ.get("ENV", "development"), os.environ.get("WILSY_ENV", "development"))
+    if any(str(value).lower() in {"production", "prod"} for value in env):
+        raise HTTPException(status_code=404, detail="ENGINEERING_LOCAL_EXECUTION_UNAVAILABLE")
+    host = request.client.host if request.client else None
+    if host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(status_code=403, detail="ENGINEERING_LOOPBACK_ONLY")
+    if context.tenant_id != WILSY_COMPANY_TENANT_ID:
+        raise HTTPException(status_code=403, detail="ENGINEERING_PLATFORM_TENANT_REQUIRED")
+    if "OWNER" not in {str(role).upper() for role in context.identity.roles}:
+        raise HTTPException(status_code=403, detail="ENGINEERING_OWNER_AUTHORITY_REQUIRED")
+    if not (_ROOT / "tools/eos/engineering/isolated_verification_runner.py").is_file():
+        raise HTTPException(status_code=503, detail="ENGINEERING_RUNNER_UNAVAILABLE")
+
+
+def _public(job: dict[str, object] | None) -> dict[str, object]:
+    if job is None:
+        return {"status": "IDLE", "production_certified": False, "results": []}
+    return {
+        "id": job["id"], "status": job["status"], "suite": job["suite"],
+        "source_revision": job["source_revision"],
+        "results": list(job["results"]), "production_certified": False,
+    }
+
+
+def _execute(job_id: str, suites: list[str]) -> None:
+    global _job
+    python = sys.executable
+    environment = {
+        key: os.environ[key] for key in ("PATH", "HOME", "VIRTUAL_ENV", "TMPDIR")
+        if os.environ.get(key)
+    }
+    environment.update(
+        ENV="test", WILSY_ENV="test", WILSY_ENGINEERING_TEST_MODE="isolated",
+        PYTHONPATH=str(_ROOT), PYTHONDONTWRITEBYTECODE="1",
+    )
+    for name in suites:
+        try:
+            result = subprocess.run(
+                [python, str(_ROOT / "tools/eos/engineering/isolated_verification_runner.py"),
+                 "--suite", name],
+                cwd=str(_ROOT), env=environment, capture_output=True,
+                text=True, timeout=120, check=False,
+            )
+            data = json.loads(result.stdout.strip())
+            digest = data.get("evidence_sha3_512")
+            accepted = (
+                result.returncode == 0 and data.get("result") == "PASSED"
+                and isinstance(digest, str) and len(digest) == 128
+                and all(c in "0123456789abcdef" for c in digest)
+                and data.get("production_certified") is False
+            )
+            receipt = {
+                "suite": name, "result": "PASSED" if accepted else "FAILED",
+                "evidence_sha3_512": digest if accepted else None,
+            }
+        except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError):
+            receipt = {"suite": name, "result": "FAILED", "evidence_sha3_512": None}
+        with _lock:
+            if _job is None or _job["id"] != job_id:
+                return
+            _job["results"].append(receipt)
+    with _lock:
+        if _job and _job["id"] == job_id:
+            _job["status"] = (
+                "PASSED" if len(_job["results"]) == len(suites)
+                and all(r["result"] == "PASSED" for r in _job["results"])
+                else "FAILED"
+            )
+
+
+@router.get("/hr")
+def read_local_hr_tests(
+    request: Request, context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    _admit(request, context)
+    with _lock:
+        snapshot = _public(_job)
+    return {"catalog": [{"id": key, "label": value} for key, value in _SUITES.items()],
+            "job": snapshot, "scope": "LOCAL_SYNTHETIC_SOURCE_TESTS_ONLY",
+            "production_certified": False}
+
+
+@router.post("/hr")
+def start_local_hr_tests(
+    request: Request, context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    global _job
+    _admit(request, context)
+    with _lock:
+        if _job and _job["status"] == "RUNNING":
+            raise HTTPException(status_code=409, detail="ENGINEERING_TEST_ALREADY_RUNNING")
+        try:
+            head = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=_ROOT,
+                capture_output=True, text=True, timeout=3, check=False,
+            )
+            revision = head.stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            revision = ""
+        if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
+            raise HTTPException(status_code=503, detail="ENGINEERING_SOURCE_REVISION_UNVERIFIED")
+        job_id = "ENG-HR-" + uuid4().hex
+        _job = {"id": job_id, "status": "RUNNING", "suite": "HR",
+                "source_revision": revision, "results": []}
+        threading.Thread(
+            target=_execute, args=(job_id, list(_SUITES)), daemon=True,
+            name="wilsy-engineering-isolated-hr",
+        ).start()
+        return {"job": _public(_job), "production_certified": False}
+
+
+# ARTIFACT: tools/eos/api/engineering_local_test_router.py
+# VERSION: v1.0.0-HQ-FOUNDER-HR-SYNTHETIC-TESTS
+# AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
+# TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
+# FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
