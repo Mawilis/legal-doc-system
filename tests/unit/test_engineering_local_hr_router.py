@@ -1,6 +1,6 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.1.0-ORIGIN-AND-FORWARD-DENIAL
+VERSION: v1.2.0-CANONICAL-FOUNDER-ROLE-GATE
 CERTIFICATION / UPDATE DATE: 2026-12-08
 Never executes real business or test commands in this unit certificate.
 """
@@ -68,6 +68,13 @@ def test_local_engineering_denies_remote_origin_and_forwarded_requests(monkeypat
         assert exc.value.status_code == 403
 
 
+def test_wilsy_canonical_tenant_owner_with_local_opt_in_is_admitted(monkeypatch):
+    monkeypatch.setenv("WILSY_ENGINEERING_LOCAL_TESTS_ENABLED", "1")
+    monkeypatch.setenv("ENV", "development")
+    monkeypatch.setenv("WILSY_ENV", "development")
+    assert api._admit(_request(), _context(roles=("tenant_owner",))) is None
+
+
 def test_local_engineering_is_fixed_allowlist_and_readonly_scope():
     assert set(api._SUITES) == {
         "hiring-client", "interview-access", "interview-workflow",
@@ -89,6 +96,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.1.0-ORIGIN-AND-FORWARD-DENIAL
+# VERSION: v1.2.0-CANONICAL-FOUNDER-ROLE-GATE
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT
