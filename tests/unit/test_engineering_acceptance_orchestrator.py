@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering One-Command Acceptance Contract.
-VERSION: v1.0.0-ENGINEERING-ACCEPTANCE-TRUTH-CERT
+VERSION: v1.1.0-FRONTEND-MODULE-ACCEPTANCE-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Certify source-owned, bounded suite orchestration, manifest truth,
     stale-evidence denial, failed-test blocking, and explicit isolation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_acceptance_orchestrator.py
 COLLABORATION / OWNERSHIP: Isolated lab orchestration, no EOS business commands.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.1.0-FRONTEND-MODULE-ACCEPTANCE-CERT includes Hiring client as an independently evidenced nonproduction suite in the complete module manifest and preserves failed or skipped certification gating.
 CHANGELOG: v1.0.0-ENGINEERING-ACCEPTANCE-TRUTH-CERT validates one-command
     simulated suite outcomes and source-evidence freshness without Docker access.
 COMPLIANCE: AGENTS.md; POPIA section 19.
@@ -57,13 +58,33 @@ def test_all_unit_suites_produce_complete_nonproduction_manifest(monkeypatch, tm
     monkeypatch.setattr(acceptance.lab, "execute", run)
     manifest, directory = acceptance.execute()
     assert manifest["result"] == "PASSED"
-    assert len(visited) == len(acceptance.lab.SUITES) - 1
+    assert len(visited) == len(acceptance.lab.SUITES) + len(acceptance.lab.CLIENT_SUITES) - 1
+    assert "hiring-client" in visited and "hiring-client" in manifest["required_suites"]
     assert "interview-mongo" not in visited
     assert manifest["mongo_included"] is False
     assert manifest["browser_certified"] is False
     assert manifest["production_certified"] is False
     assert len(manifest["evidence_sha3_512"]) == 128
     assert json.loads((directory / "manifest.json").read_text()) == manifest
+
+
+def test_client_regression_failure_blocks_complete_acceptance(monkeypatch, tmp_path):
+    """A client UX failure is a real Engineering certification failure."""
+    monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.delenv("WILSY_ENV", raising=False)
+    monkeypatch.setattr(acceptance, "OUTPUT_ROOT", tmp_path)
+    def run(suite):
+        report = _passed(suite)
+        if suite == "hiring-client":
+            report["result"] = "FAILED"
+        return report
+    monkeypatch.setattr(acceptance.lab, "execute", run)
+    manifest, directory = acceptance.execute()
+    assert manifest["result"] == "FAILED"
+    assert manifest["failed_suites"] == ["hiring-client"]
+    assert manifest["production_certified"] is False
+    assert (directory / "hiring-client.json").is_file()
 
 
 def test_skipped_or_unverified_suite_fails_combined_certification(monkeypatch, tmp_path):
@@ -104,7 +125,7 @@ def test_mongo_requires_fresh_exact_source_evidence(monkeypatch, tmp_path):
 
 
 # ARTIFACT: tests/unit/test_engineering_acceptance_orchestrator.py
-# VERSION: v1.0.0-ENGINEERING-ACCEPTANCE-TRUTH-CERT
+# VERSION: v1.1.0-FRONTEND-MODULE-ACCEPTANCE-CERT
 # AUTHORITY BOUNDARY: Synthetic mock contract tests only
 # TENANT POSTURE: No real or fake tenant is admitted
 # FAIL-CLOSED POSTURE: Missing, stale, skipped and failed test reports reject acceptance
