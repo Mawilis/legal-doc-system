@@ -5,9 +5,11 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK
- * CHANGELOG: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
- * CHANGELOG: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK surfaces current exact-principal PROJECTS work from already authenticated unified My Work with direct EOS-owned task handoff; omitted/denied sources remain unavailable. Development defects are Project tasks pending distinct taxonomy and release evidence.
+ * VERSION: v4.48.0-ENGINEERING-SEMANTIC-STATUS-PRIORITY
+ * CHANGELOG: v4.48.0-ENGINEERING-SEMANTIC-STATUS-PRIORITY expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
+ * CHANGELOG: v4.48.0-ENGINEERING-SEMANTIC-STATUS-PRIORITY surfaces current exact-principal PROJECTS work from already authenticated unified My Work with direct EOS-owned task handoff; omitted/denied sources remain unavailable. Development defects are Project tasks pending distinct taxonomy and release evidence.
+ * CHANGELOG: v4.48.0-ENGINEERING-SEMANTIC-STATUS-PRIORITY gives attention and denied states explicit foreground precedence over inherited generic People text rules while retaining neutral source metadata and verified task currentness.
+ * HISTORICAL CHANGELOG: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK added exact-principal source work and direct EOS handoff.
  * HISTORICAL CHANGELOG: v4.46.0-ENGINEERING-CATALOGUE-AND-LOCAL-LAB supplies the repository-source verification catalogue and local suite runner commands.
  * HISTORICAL CHANGELOG: v4.45.0-ENGINEERING-VERIFICATION-DESK replaces the Engineering Projects-only landing with task-first module verification navigation, fail-closed isolation and certification boundaries, semantic high-contrast text, and opt-in source-owned Projects execution. No test data, CI or deployment claims are fabricated.
  * HISTORICAL CHANGELOG: v4.44.3-HR-EXECUTION-NOT-REVIEW identifies source-owned Founder agreement execution as an unfinished action, not a repeated Founder decision or previously completed review. No change to EOS work ordering, authority or status.
@@ -1997,6 +1999,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   [data-hq-engineering-desk="true"] button:focus-visible {
                     outline:3px solid #2563eb !important;outline-offset:2px !important;
                   }
+                  [data-hq-engineering-desk="true"] [data-engineering-semantic="attention"] {
+                    color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;
+                    opacity:1 !important;text-shadow:none !important;
+                  }
+                  [data-hq-engineering-desk="true"] [data-engineering-semantic="danger"] {
+                    color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;
+                    opacity:1 !important;text-shadow:none !important;
+                  }
                 `}</style>
                 <header style={{display:'grid',gap:5}}>
                   <h1 style={{fontSize:23,fontWeight:800,margin:0,color:'#142b49'}}>Engineering & verification</h1>
@@ -2020,14 +2030,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                             <strong style={{fontSize:13,color:'#142b49'}}>{item.title}</strong>
                             <small style={{fontSize:12,color:'#475569'}}>Source-owned task · independent revision and permission check on opening</small>
                           </span>
-                          <span style={{fontWeight:750,whiteSpace:'nowrap',fontSize:12,color:item.status==='BLOCKED'?'#991b1b':'#173c70',WebkitTextFillColor:item.status==='BLOCKED'?'#991b1b':'#173c70'}}>
+                          <span data-engineering-semantic={item.status==='BLOCKED'?'danger':undefined} style={{fontWeight:750,whiteSpace:'nowrap',fontSize:12,color:item.status==='BLOCKED'?'#991b1b':'#173c70',WebkitTextFillColor:item.status==='BLOCKED'?'#991b1b':'#173c70'}}>
                             {item.status==='BLOCKED'?'Blocked':item.status?.replaceAll('_',' ')||'Open source'}
                           </span>
                         </button>)}
                       {!currentVerifiedWork.items.some(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser.id) &&
                         <p style={{fontSize:13,color:'#334155',margin:0}}>No current PROJECTS tasks assigned to this principal in the verified My Work source. Open Projects to create or assign governed delivery work.</p>}
                     </div>
-                  ) : <p role="status" style={{fontSize:13,color:myWorkError?'#991b1b':'#854d0e',WebkitTextFillColor:myWorkError?'#991b1b':'#854d0e',margin:0}}>
+                  ) : <p role="status" data-engineering-semantic={myWorkError?'danger':'attention'} style={{fontSize:13,color:myWorkError?'#991b1b':'#854d0e',WebkitTextFillColor:myWorkError?'#991b1b':'#854d0e',margin:0}}>
                     {myWorkLoading?'Checking assigned source work…':myWorkError?'Assigned work source unavailable · Retry through My Work.':'Projects assignment source not independently admitted in this session. Do not infer an empty backlog.'}
                   </p>}
                   <p style={{fontSize:12,margin:0,color:'#475569'}}>Project tasks, attachments and approvals are evidence of development work, not proof of CI, deployment approval, completed release, or production incident resolution.</p>
@@ -2062,7 +2072,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                         ? <button type="button" style={{fontSize:12,minWidth:125}} onClick={()=>
                             item.destination.startsWith('/')?navigate(item.destination):navigateSection(item.destination)
                           } aria-label={'Open governed '+item.name+' source'}>Open source</button>
-                        : <span style={{fontSize:12,color:'#854d0e',WebkitTextFillColor:'#854d0e',fontWeight:700}}>Source identified · no certified HQ route</span>}
+                        : <span data-engineering-semantic="attention" style={{fontSize:12,color:'#854d0e',WebkitTextFillColor:'#854d0e',fontWeight:700}}>Source identified · no certified HQ route</span>}
                     </article>)}
                     {ENGINEERING_SURFACES.filter(item=>
                       (engineeringGroup==='All surfaces'||item.group===engineeringGroup) &&
@@ -2706,7 +2716,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK
+ * VERSION: v4.48.0-ENGINEERING-SEMANTIC-STATUS-PRIORITY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
