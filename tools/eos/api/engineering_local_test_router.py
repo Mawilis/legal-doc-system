@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.0.0-HQ-FOUNDER-HR-SYNTHETIC-TESTS
+VERSION: v1.0.1-EXPLICIT-LOCAL-RUNNER-OPTIN
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -50,7 +50,10 @@ _job: dict[str, object] | None = None
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
     """Do not confuse a tenant Owner's UI identity with execution authority."""
     env = (os.environ.get("ENV", "development"), os.environ.get("WILSY_ENV", "development"))
-    if any(str(value).lower() in {"production", "prod"} for value in env):
+    if (
+        os.environ.get("WILSY_ENGINEERING_LOCAL_TESTS_ENABLED") != "1"
+        or any(str(value).lower() not in {"development", "test"} for value in env)
+    ):
         raise HTTPException(status_code=404, detail="ENGINEERING_LOCAL_EXECUTION_UNAVAILABLE")
     host = request.client.host if request.client else None
     if host not in {"127.0.0.1", "::1"}:
@@ -161,7 +164,7 @@ def start_local_hr_tests(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.0.0-HQ-FOUNDER-HR-SYNTHETIC-TESTS
+# VERSION: v1.0.1-EXPLICIT-LOCAL-RUNNER-OPTIN
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
