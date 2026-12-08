@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.7.0-BLOCKED-FALLBACK-TRUTH
+VERSION: v1.8.0-EQUIVALENT-EVIDENCE-KEY-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.8.0-EQUIVALENT-EVIDENCE-KEY-CERT checks exact nonproduction evidence fields despite harmless formatting differences; retains required kernel diagnostics and fail-closed safety invariants.
 CHANGELOG: v1.7.0-BLOCKED-FALLBACK-TRUTH verifies route mismatch remains a denial for passing observations but allows explicit BLOCKED evidence with expected/actual routes when a module is unmounted or redirects.
 CHANGELOG: v1.6.0-EXACT-HEAD-LOCAL-MANIFEST-CONTRACT prevents stale, failed, partial or nonmatching local source evidence from appearing as a current suite pass in the operator console.
 CHANGELOG: v1.5.0-OPERATOR-EXACT-ROUTE-GATE certifies DOM preflight and exact HQ section matching so wrong module views cannot be recorded as successful observations.
@@ -78,7 +79,7 @@ def test_kernel_proxy_is_verified_and_transport_failures_are_recorded():
     assert "ENGINEERING_KERNEL_PROXY_UNREACHABLE_" in LAB
     assert "redirect: 'error'" in LAB
     assert "page.on('requestfailed'" in LAB
-    assert "request_failures: requestFailures" in LAB
+    assert "request_failures:requestFailures" in LAB
     assert "kernel_proxy_status: kernelStatus" in LAB
     assert "responseBody = await response.json()" in LAB
 
@@ -143,14 +144,14 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
     assert "destination.startsWith(url + '/')" in LAB
     assert "ENGINEERING_DISPOSABLE_AUTHENTICATED_FIXTURE_REQUIRED" in LAB
     assert "process.stdin.once('data'" in LAB
-    assert "production_certified: false" in LAB
+    assert "production_certified:false" in LAB
     assert "operator_review_completed: false" in LAB
     assert "request.post(" not in LAB
     assert "page.route('**/*', route => route.fulfill" not in LAB
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.7.0-BLOCKED-FALLBACK-TRUTH
+# VERSION: v1.8.0-EQUIVALENT-EVIDENCE-KEY-CERT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
