@@ -1,6 +1,6 @@
 # WILSY OS — Engineering Interactive UI Acceptance Lab
 
-**Version:** v1.3.0-EPHEMERAL-EOS-AND-MONGO-PORTS  
+**Version:** v1.4.0-OPERATOR-INSPECTION-CONSOLE  
 **Authority:** WILSY OS Core Governance  
 **Date:** 2026-12-08
 
@@ -21,11 +21,11 @@ WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test \
   bash tools/eos/engineering/run_isolated_browser_verification.sh --interactive
 ```
 
-The runner creates an isolated temporary Mongo replica with a Docker-assigned free loopback host port and authenticated synthetic tenant, starts a **separate** EOS on a run-selected free loopback port and separate Vite on another run-selected port, runs Playwright browser source checks, and then opens the real Headquarters Engineering workspace in a **separate Chromium window**. The production-style application already on localhost:5173 is *not* the test target.
+The runner creates an isolated temporary Mongo replica with a Docker-assigned free loopback host port and authenticated synthetic tenant, starts a **separate** EOS on a run-selected free loopback port and separate Vite on another run-selected port, and first runs Playwright browser source checks. It then opens **two tabs in the separate Chromium window**: the genuine synthetic tenant WILSY workspace and an operator-side Engineering inspection console. The production-style application already on localhost:5173 is *not* the test target. The inspector exists only in the test runner; it is not a platform IAM grant to the synthetic tenant.
 
-Inspect actual navigation, compact controls, focus and keyboard behavior, scroll, disabled-action explanations, status legibility and layout responsiveness. Use the address bar of the isolated window to visit module routes such as `/people/hiring` (on the **isolated port**, not localhost:5173). Test the available verified source journeys; an empty module or denied action means that fixture/role onboarding remains to be built, **not** that the module passed.
+Use the **operator inspection console** to select a module and click **Open in isolated WILSY app tab**. Physically operate the actual app tab, then return to the console and record **Observed behavior passed**, **Issue found**, or **Blocked by fixture/source/authorization** with a description (minimum six characters). Recording captures a viewport screenshot and writes a source-revision-linked JSON receipt immediately. Only inspected routes from the fixed local allowlist are eligible for recorded evidence. A missing synthetic candidate, insufficient tenant role or unavailable source must be marked **Blocked**, never passed. The real app still enforces EOS authorization and consent independently. Review compact controls, focus, keyboard behavior, scroll, errors, disabled-action explanations, readability, responsive layout and source readback.
 
-Return to the terminal and press **Enter** to finish. The runner saves one final screenshot and a bounded page-error/HTTP-5xx receipt under the Engineering browser evidence directory, then removes the ephemeral database and stops only its owned EOS/Vite services. Do not close the terminal abruptly without checking cleanup. Do not paste access tokens or saved browser profiles into evidence.
+Return to the terminal and press **Enter** to finish. The runner saves source-linked per-module screenshots, manually observed outcomes, one final screenshot and bounded browser request/HTTP-5xx evidence under the Engineering browser evidence directory, then removes the ephemeral database and stops only its owned EOS/Vite services. Do not close the terminal abruptly without checking cleanup. Do not paste access tokens or saved browser profiles into evidence.
 
 ## Manual acceptance checklist
 
@@ -54,7 +54,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ---
 ARTIFACT: docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md  
-VERSION: v1.3.0-EPHEMERAL-EOS-AND-MONGO-PORTS  
+VERSION: v1.4.0-OPERATOR-INSPECTION-CONSOLE  
 AUTHORITY BOUNDARY: Manual engineering inspection has no production execution authority  
 TENANT POSTURE: Disposable synthetic only  
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively  
