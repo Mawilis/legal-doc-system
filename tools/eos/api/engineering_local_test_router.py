@@ -1,13 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.3.2-TEST-TOKEN-NO-CACHE-AND-PROVIDER-ISOLATION
+VERSION: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.3.2-TEST-TOKEN-NO-CACHE-AND-PROVIDER-ISOLATION gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
-CHANGELOG: v1.3.2-TEST-TOKEN-NO-CACHE-AND-PROVIDER-ISOLATION marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
+CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
+CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
   platform employer IAM and Owner role, fixed argv, minimal environment.
@@ -58,7 +58,7 @@ _practice_descriptor: Path | None = None
 _practice_logfile: Path | None = None
 _practice_started_at: float = 0.0
 _practice_revision: str = ""
-_PRACTICE_TTL_SECONDS = 60 * 60
+_PRACTICE_TTL_SECONDS = 4 * 60 * 60
 
 
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
@@ -423,7 +423,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.3.2-TEST-TOKEN-NO-CACHE-AND-PROVIDER-ISOLATION
+# VERSION: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
