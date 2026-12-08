@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.5.0-BLOCKED-ROUTE-EVIDENCE
+ * VERSION: v1.6.0-SINGLE-TAB-ENGINEERING-HR-INSPECTION
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.6.0-SINGLE-TAB-ENGINEERING-HR-INSPECTION replaces the standalone about:blank inspector tab with a compact test-only Shadow DOM drawer inside the authenticated isolated WILSY window; HR is the initial test scope and source evidence remains nonproduction.
  * CHANGELOG: v1.5.0-BLOCKED-ROUTE-EVIDENCE permits a strictly nonpassing BLOCKED screenshot when an unavailable module redirects to another local route, while preventing wrong-route OBSERVED_PASS and capturing expected/actual routes.
  * CHANGELOG: v1.4.0-EXACT-HEAD-SUITE-EVIDENCE admits only recent complete local source-test manifests matching current clean Git HEAD and all required suites, and marks stale/missing evidence explicitly without inferring release authorization.
  * CHANGELOG: v1.3.0-OPERATOR-ROUTE-AND-DOM-CERT rejects misleading observations on another HQ section and independently verifies live operator console headings/controls before advertising manual readiness.
@@ -209,17 +210,15 @@ try {
   }, { token: state.actors.tenant_owner.access_token });
   await page.goto('/headquarters?section=engineering', { waitUntil: 'domcontentloaded' });
 
-  // Operator controls are deliberately separate from the authenticated
-  // synthetic tenant app. This preserves platform-owner IAM isolation.
-  const inspector = await context.newPage();
-  await inspector.exposeFunction('openTestRoute', async moduleId => {
+  // The operator instrument is injected ONLY by this isolated local runner.
+  // It is not part of tenant application source, IAM, production or the EOS API.
+  await page.exposeFunction('engineeringOpenRoute', async moduleId => {
     const item = INSPECTION_ROUTES.find(entry => entry[0] === moduleId);
     if (!item || page.isClosed()) throw new Error('ENGINEERING_UNKNOWN_OR_CLOSED_ROUTE');
     await page.goto(item[2], { waitUntil:'domcontentloaded' });
-    await page.bringToFront();
     return item[2];
   });
-  await inspector.exposeFunction('recordTestReview', async ({moduleId,status,note}) => {
+  await page.exposeFunction('engineeringRecordReview', async ({moduleId,status,note}) => {
     const item = INSPECTION_ROUTES.find(entry => entry[0] === moduleId);
     if (!item || !['OBSERVED_PASS','ISSUE_FOUND','BLOCKED'].includes(status)
         || manualReviews.length >= 100 || page.isClosed()) {
@@ -232,103 +231,122 @@ try {
     const mismatched = actual.pathname !== expected.pathname ||
       (expected.searchParams.has('section') &&
        actual.searchParams.get('section') !== expected.searchParams.get('section'));
-    // When a module is not mounted or authorized, the real app may redirect.
-    // Document that as BLOCKED, never as successful source coverage.
     if (actual.origin !== url || (mismatched && status !== 'BLOCKED')) {
       throw new Error('ENGINEERING_REVIEW_ROUTE_MISMATCH');
     }
+    // Keep the real application unobscured in evidence, with no session tokens.
+    await page.evaluate(() => { const root=document.getElementById('wilsy-engineering-test-overlay');
+      if(root) root.style.visibility='hidden'; });
     const imageName='engineering-review-'+String(manualReviews.length+1).padStart(3,'0')+'.png';
-    await page.screenshot({path:path.join(evidence,imageName),fullPage:false});
+    try {
+      await page.screenshot({path:path.join(evidence,imageName),fullPage:false});
+    } finally {
+      await page.evaluate(() => { const root=document.getElementById('wilsy-engineering-test-overlay');
+        if(root) root.style.visibility='visible'; }).catch(()=>{});
+    }
     manualReviews.push({
       module:moduleId, route:actual.pathname,
       expected_route:expected.pathname + expected.search,
       actual_route:actual.pathname + actual.search,
-      status, note:detail, screenshot:imageName,
-      source_revision:sourceRevision, captured_at:new Date().toISOString(),
+      status,note:detail,screenshot:imageName,
+      source_revision:sourceRevision,captured_at:new Date().toISOString(),
       production_certified:false,
     });
     writeReceipt();
-    return {count:manualReviews.length, screenshot:imageName};
+    return {count:manualReviews.length,screenshot:imageName};
   });
-  const html=`<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WILSY Engineering inspection</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;color:#172b46;background:#f3f6fb}
-header{background:#102744;color:white;padding:18px 24px}header h1{margin:0;font-size:19px}header p{font-size:12px;color:#dce6f4}
-main{max-width:960px;padding:16px;margin:auto;display:grid;gap:14px}
-section{padding:16px;background:white;border:1px solid #cbd5e1;border-radius:9px}
-h2{font-size:15px;margin:0 0 10px}p{line-height:1.5}
-label{display:block;font-weight:650;margin:9px 0 5px}select,textarea,button{font:inherit;border-radius:7px}
-select,textarea{width:100%;padding:8px;border:1px solid #94a3b8;background:white;color:#172b46}
-textarea{min-height:65px}button{border:1px solid #173f75;background:#173f75;color:white;padding:9px 12px;cursor:pointer}
-button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
-small{color:#4b5f7a}.warning{color:#884915;font-weight:700}.ok{color:#19673a;font-weight:700}
-</style></head><body>
-<header><h1>WILSY Engineering · UI certification workbench</h1>
-<p>Operator-only inspector · separate from the synthetic tenant's authority</p></header>
-<main><section><h2>Release verification state</h2>
-<p><span class="ok">Isolated engineering browser passed</span> ·
-<span class="warning">Full module acceptance outstanding</span> ·
-<span class="warning">Production deployment not certified</span></p>
-<p><small>Source revision: ${sourceRevision} · Isolated EOS proxy: HTTP ${kernelStatus}.
-Local suites: ${localSuiteEvidence.status === 'LOCAL_SOURCE_SUITES_PASSED' ? localSuiteEvidence.passed + '/' + localSuiteEvidence.required + ' passed for this source revision' : 'no complete current-revision evidence'}.
-This tool records observations, not CI, release approval or production state.</small></p></section>
-<section><h2>1. Open actual module UI</h2>
-<label for="module">Module</label><select id="module"></select>
-<p><button type="button" id="open">Open in isolated WILSY app tab</button></p>
-<small>Use the real app tab to interact. Return to this console tab to record your evidence.
-Unavailable fixture permissions are BLOCKED, not passed.</small></section>
-<section><h2>2. Record physical inspection</h2>
-<label for="result">Observed outcome</label><select id="result">
-<option value="ISSUE_FOUND">Issue found</option>
-<option value="BLOCKED">Blocked by fixture, source or authorization</option>
-<option value="OBSERVED_PASS">Observed behavior passed (not production certified)</option></select>
-<label for="note">Observed actions and result</label>
-<textarea id="note" maxlength="500" placeholder="Expected behavior and actual result (at least 6 characters)"></textarea>
-<p><button type="button" id="capture">Capture screenshot and save evidence</button></p>
-<p id="feedback" role="status" aria-live="polite"></p></section>
-<section><h2>3. Governing release chain</h2>
-<p>Manual UI → source-owned EOS readback → independent security and tenant gates →
-exact-head CI → authorized release approval → deployed runtime verification.</p>
-<p class="warning">No automatic merge, production status promotion, invented delivery or employee enrollment.</p>
-<small>End the browser session by pressing Enter in Terminal. Screenshots and a source-linked JSON report remain in the evidence directory.</small>
-</section></main>
-<script>
-const routes=${JSON.stringify(INSPECTION_ROUTES)};
-const select=document.getElementById('module');
-for(const entry of routes){const opt=document.createElement('option');opt.value=entry[0];opt.textContent=entry[1];select.append(opt);}
-const feedback=document.getElementById('feedback');
-document.getElementById('open').onclick=async()=>{
-try{await window.openTestRoute(select.value);feedback.textContent='Opened the isolated app tab.';}
-catch(error){feedback.textContent=String(error.message||error);}
-};
-document.getElementById('capture').onclick=async()=>{
-try{const saved=await window.recordTestReview({
-moduleId:select.value,status:document.getElementById('result').value,
-note:document.getElementById('note').value});
-feedback.textContent='Evidence '+saved.count+' saved: '+saved.screenshot;
-document.getElementById('note').value='';
-}catch(error){feedback.textContent='NOT RECORDED: '+String(error.message||error);}
-};
-</script></body></html>`;
-  await inspector.setContent(html);
-  if (!await inspector.getByRole('heading', {
-      name: 'WILSY Engineering · UI certification workbench',
-    }).isVisible() ||
-    await inspector.locator('#module option').count() !== INSPECTION_ROUTES.length ||
-    !await inspector.getByRole('button', {
-      name: 'Capture screenshot and save evidence',
-    }).isEnabled()) {
-    throw new Error('ENGINEERING_OPERATOR_CONSOLE_DOM_UNVERIFIED');
+  const inspectionOptions = INSPECTION_ROUTES.map(([id,label])=>({id,label}));
+  const drawTestControls = ({routes,revision,suiteStatus}) => {
+    if (document.getElementById('wilsy-engineering-test-overlay')) return;
+    const host=document.createElement('aside');
+    host.id='wilsy-engineering-test-overlay';
+    host.setAttribute('aria-label','Isolated Engineering verification controls');
+    host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483646;max-width:calc(100vw - 24px);font:13px system-ui,sans-serif';
+    const shadow=host.attachShadow({mode:'closed'});
+    shadow.innerHTML = `
+      <style>
+      *{box-sizing:border-box}
+      .toggle{background:#173f75;color:#fff;border:2px solid #a7c4ed;border-radius:8px;padding:9px 12px;font-size:13px;font-weight:750;cursor:pointer}
+      .panel{display:none;background:white;color:#172b46;border:2px solid #173f75;border-radius:10px;width:min(360px,calc(100vw - 24px));max-height:78vh;overflow:auto;box-shadow:0 8px 24px #14253e40;padding:12px;margin-bottom:5px}
+      .panel.open{display:block}
+      h2{font-size:14px;margin:0 0 4px}p{font-size:12px;line-height:1.4;margin:5px 0 8px}
+      label{display:block;font-size:12px;font-weight:700;margin:8px 0 4px}
+      select,textarea{width:100%;border:1px solid #879ab6;border-radius:6px;padding:7px;font:13px system-ui;color:#172b46;background:#fff}
+      textarea{min-height:56px;resize:vertical}
+      button{font:13px system-ui;cursor:pointer}
+      .action{background:#173f75;color:#fff;border:0;border-radius:6px;padding:8px 10px;margin-top:8px}
+      :is(button,textarea,select):focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+      .attention{color:#854d0e;font-weight:700}.muted{color:#42556c}
+      #feedback{min-height:18px;overflow-wrap:anywhere}
+      </style>
+      <section class="panel" id="panel" aria-label="Engineering HR testing drawer">
+      <h2>Engineering · test HR</h2>
+      <p class="attention">Disposable tenant only · not production certified</p>
+      <p class="muted">Revision: ${revision.slice(0,10)} · source tests: ${suiteStatus}</p>
+      <label for="module">HR screen or other module</label>
+      <select id="module"></select>
+      <button type="button" class="action" id="open">Open actual screen</button>
+      <label for="result">Observed outcome</label>
+      <select id="result">
+        <option value="ISSUE_FOUND">Defect found</option>
+        <option value="BLOCKED">Blocked / synthetic fixture missing</option>
+        <option value="OBSERVED_PASS">UI observation passed (not certified)</option>
+      </select>
+      <label for="note">Action and expected vs actual result</label>
+      <textarea id="note" maxlength="500" placeholder="Describe the observed behavior"></textarea>
+      <button type="button" class="action" id="capture">Save screenshot &amp; finding</button>
+      <p id="feedback" role="status" aria-live="polite"></p>
+      <p class="muted">No source-owned HR employee or candidate fixture is assumed. Blocked screens must not be marked passed.</p>
+      </section>
+      <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="panel">Engineering test HR</button>
+    `;
+    const pick=shadow.querySelector('#module');
+    for(const entry of routes) {
+      const opt=document.createElement('option');opt.value=entry.id;opt.textContent=entry.label;
+      pick.append(opt);
+    }
+    const panel=shadow.querySelector('#panel'),toggle=shadow.querySelector('#toggle');
+    toggle.addEventListener('click',()=>{
+      const open=panel.classList.toggle('open');
+      toggle.setAttribute('aria-expanded',String(open));
+      if(open)pick.focus();
+    });
+    const feedback=shadow.querySelector('#feedback');
+    shadow.querySelector('#open').addEventListener('click',async()=>{
+      try {
+        feedback.textContent='Opening isolated screen…';
+        await window.engineeringOpenRoute(pick.value);
+      } catch(error) { feedback.textContent='Blocked: '+String(error.message||error); }
+    });
+    shadow.querySelector('#capture').addEventListener('click',async()=>{
+      try {
+        const receipt=await window.engineeringRecordReview({
+          moduleId:pick.value,status:shadow.querySelector('#result').value,
+          note:shadow.querySelector('#note').value,
+        });
+        feedback.textContent='Recorded '+receipt.count+' · '+receipt.screenshot;
+        shadow.querySelector('#note').value='';
+      } catch(error) { feedback.textContent='NOT RECORDED: '+String(error.message||error); }
+    });
+    document.body.append(host);
+  };
+  const drawerArgs = {
+    routes: inspectionOptions, revision: sourceRevision,
+    suiteStatus: localSuiteEvidence.status === 'LOCAL_SOURCE_SUITES_PASSED'
+      ? localSuiteEvidence.passed+'/'+localSuiteEvidence.required+' local passed'
+      : 'not yet certified for this revision',
+  };
+  await page.addInitScript(drawTestControls,drawerArgs);
+  await page.evaluate(drawTestControls,drawerArgs);
+  if (!await page.locator('#wilsy-engineering-test-overlay').count()) {
+    throw new Error('ENGINEERING_HR_DRAWER_NOT_PRESENT');
   }
-  await inspector.bringToFront();
   writeReceipt();
   process.stdout.write(
-    '\nWILSY ENGINEERING · OPERATOR CERTIFICATION REVIEW\n'
-    + 'Two tabs are open: the operator inspection console and the isolated tenant app.\n'
-    + 'Use the console to open modules and capture observations.\n'
-    + 'Press ENTER to finish; no manual result authorizes production.\n\n'
+    '\nWILSY ENGINEERING · HR TESTING INSIDE HQ\n'
+    + 'One isolated WILSY browser tab. Open the compact Engineering test HR drawer.\n'
+    + 'Choose Hiring/Onboarding/Offers to inspect real UI and record evidence.\n'
+    + 'Press ENTER to stop the disposable database and close the lab.\n\n'
   );
   await new Promise(resolve => process.stdin.once('data',resolve));
   if (!page.isClosed()) {
@@ -342,7 +360,7 @@ document.getElementById('note').value='';
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.5.0-BLOCKED-ROUTE-EVIDENCE
+ * VERSION: v1.6.0-SINGLE-TAB-ENGINEERING-HR-INSPECTION
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
