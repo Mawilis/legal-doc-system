@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.3.1-CSS-ESCAPE-AND-404-CONTRACT
+ * VERSION: v1.3.2-503-AUTHORITY-CAUSE-TEST
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -64,6 +64,29 @@ describe('Founder HQ HR practice company',()=>{
     expect(await screen.findByText(/HTTP 404 · Local HR test-business route is not mounted/)).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('identifies a governed IAM outage on 503 without blaming the HR runner', async()=>{
+    api.get.mockImplementation(url => url===COMPANY
+      ? Promise.reject({response:{status:503,data:{
+          success:false,error_code:'SERVICE_UNAVAILABLE',
+          message:'Authorization authority unavailable.',
+        }}})
+      : Promise.resolve(response()));
+    render(<FounderHrEngineeringTests/>);
+    expect(await screen.findByText(/Current tenant IAM\/authorization source is unavailable/)).toBeInTheDocument();
+    expect(screen.getByText(/EOS code: SERVICE_UNAVAILABLE/)).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('reports unavailable local runner source only when EOS says so', async()=>{
+    api.get.mockImplementation(url => url===COMPANY
+      ? Promise.reject({response:{status:503,data:{detail:'ENGINEERING_RUNNER_UNAVAILABLE'}}})
+      : Promise.resolve(response()));
+    render(<FounderHrEngineeringTests/>);
+    expect(await screen.findByText(/local Engineering runner source is missing/)).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
   });
 
   it('makes HTTP 403 a distinct IAM failure instead of a fake server outage', async()=>{
@@ -138,7 +161,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.3.1-CSS-ESCAPE-AND-404-CONTRACT
+ * VERSION: v1.3.2-503-AUTHORITY-CAUSE-TEST
  * TENANT POSTURE: Isolated synthetic actors only.
  * FAIL-CLOSED POSTURE: Missing EOS authorization never launches a business.
  * END OF WILSY OS SOVEREIGN ARTIFACT
