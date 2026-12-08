@@ -1,40 +1,41 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
+ * VERSION: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT checks retained optional controls by text within native closed details, avoiding inaccessible-name assumptions for offscreen actions.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE checks retained optional controls by text within native closed details, avoiding inaccessible-name assumptions for offscreen actions.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT tests governed candidate portal access readback and correct semantic text states, without weakening consent and provider delivery boundaries.\n * HISTORICAL CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS waits for both independent EOS invitation status and consent-readiness responses before testing enabled queue, without skipping either authority.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT aligns two stale tests with the present concise EOS QUEUED readback status and next action while retaining the pending-not-delivered invariant.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT asserts a small primary action, concise status and human-readable consent blocker without weakening source and authorization tests.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT tests separate exact-revision NOT_QUEUED and QUEUED readbacks without timing-sensitive rerender or invented delivery evidence.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT confirms the redundant parent warning is removed, unqueued remains amber, independently read queued becomes purple without delivery claims, and missing candidate opt-in is explained rather than bypassed.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT locks queue-button white-on-navy enabled and slate-on-pale disabled text, scoped against global CSS overrides without bypassing current-principal source authorization.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT imports within for calendar disclosure assertions and supplies scoped invitation and attendance readback/command mocks, preventing false failures and unhandled React exceptions without changing production source.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT requires two independently truthful status badges, foregrounded invitation action and collapsed secondary calendar/panel readbacks; calendar tests explicitly open supporting details.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT asserts current actual scheduling CTA receives scoped high-contrast white enabled / slate disabled CSS despite the global shell text override.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT mounts an existing EOS Draft, confirms missing meeting and reason are visible beside disabled schedule, focuses missing location, then enables confirmation only when truthful requirements are supplied.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT aligns assertions with the accessible verified-DRAFT status and unchanged no-invitation boundary without treating a draft as scheduled.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT mounts the verified draft action and asserts accessible reason explanation, contextual example and no premature scheduling action.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts a required reason, stage-aware concise copy, hidden audit prose and unchanged disabled scheduling gate, replacing obsolete verbose-copy expectations.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE tests governed candidate portal access readback and correct semantic text states, without weakening consent and provider delivery boundaries.\n * HISTORICAL CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS waits for both independent EOS invitation status and consent-readiness responses before testing enabled queue, without skipping either authority.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE aligns two stale tests with the present concise EOS QUEUED readback status and next action while retaining the pending-not-delivered invariant.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts a small primary action, concise status and human-readable consent blocker without weakening source and authorization tests.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE tests separate exact-revision NOT_QUEUED and QUEUED readbacks without timing-sensitive rerender or invented delivery evidence.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE confirms the redundant parent warning is removed, unqueued remains amber, independently read queued becomes purple without delivery claims, and missing candidate opt-in is explained rather than bypassed.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE locks queue-button white-on-navy enabled and slate-on-pale disabled text, scoped against global CSS overrides without bypassing current-principal source authorization.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE imports within for calendar disclosure assertions and supplies scoped invitation and attendance readback/command mocks, preventing false failures and unhandled React exceptions without changing production source.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE requires two independently truthful status badges, foregrounded invitation action and collapsed secondary calendar/panel readbacks; calendar tests explicitly open supporting details.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts current actual scheduling CTA receives scoped high-contrast white enabled / slate disabled CSS despite the global shell text override.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE mounts an existing EOS Draft, confirms missing meeting and reason are visible beside disabled schedule, focuses missing location, then enables confirmation only when truthful requirements are supplied.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE aligns assertions with the accessible verified-DRAFT status and unchanged no-invitation boundary without treating a draft as scheduled.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE mounts the verified draft action and asserts accessible reason explanation, contextual example and no premature scheduling action.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -451,17 +452,20 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(service.transitionHiringInterviewSession).not.toHaveBeenCalled();
   });
 
-  it('explains why a lifecycle action reason is required and provides stage-specific hints',async()=>{
+  it('keeps the required governed reason with concise draft-specific guidance',async()=>{
     mount();
     await screen.findByRole('button',{name:'Close scheduler'});
     fireEvent.change(screen.getByLabelText(/^Start ·/),{target:{value:'2027-01-10T09:00'}});
     fireEvent.change(screen.getByLabelText(/^End ·/),{target:{value:'2027-01-10T10:00'}});
     fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
     const reason=await screen.findByRole('textbox',{name:'Action reason'});
-    expect(reason).toHaveAttribute('aria-describedby','wilsy-interview-action-reason-help');
+    expect(reason).toBeRequired();
+    expect(reason).toHaveAttribute('maxLength','120');
     expect(reason).toHaveAttribute('placeholder','Why is this interview ready to schedule?');
-    expect(screen.getByText(/EOS stores your reason with the interview decision/)).toBeInTheDocument();
-    expect(screen.getByText(/Approved assessment and interview arrangements confirmed/)).toBeInTheDocument();
+    expect(screen.getByText('Draft — complete scheduling.')).toBeInTheDocument();
+    expect(screen.queryByText(/EOS stores your reason with the interview decision/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Approved assessment and interview arrangements confirmed/)).not.toBeInTheDocument();
+    expect(screen.getByText('Interview evidence guidance')).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Confirm interview schedule'})).toBeDisabled();
   });
 
@@ -723,7 +727,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.30.1-CLOSED-DETAILS-SOURCE-ACTION-CERT
+ * VERSION: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
