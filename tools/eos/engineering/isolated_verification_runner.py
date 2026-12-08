@@ -1,6 +1,6 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.0.0-ISOLATED-SUITE-EXECUTION
+VERSION: v1.1.0-MULTIMODULE-ISOLATED-SUITES
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Run explicit existing repository test suites from a constrained subprocess
          and record actual outcome evidence; never invent production certification.
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.0.0-ISOLATED-SUITE-EXECUTION introduces an allowlisted, report-producing
+CHANGELOG: v1.1.0-MULTIMODULE-ISOLATED-SUITES expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
+HISTORICAL CHANGELOG: v1.0.0-ISOLATED-SUITE-EXECUTION introduces an allowlisted, report-producing
            local development runner with opt-in isolated Mongo certification.
 COMPLIANCE: AGENTS.md; status-colour mandate; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Whitelisted subprocess environment, sanitized output,
@@ -37,7 +38,7 @@ from typing import Final
 from urllib.parse import urlsplit
 
 
-VERSION: Final[str] = "v1.0.0-ISOLATED-SUITE-EXECUTION"
+VERSION: Final[str] = "v1.1.0-MULTIMODULE-ISOLATED-SUITES"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -49,6 +50,27 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     ),
     "iam-revocation": (
         "tests/unit/test_authorization_role_revocation_server_mount.py",
+    ),
+    "interview-workflow": (
+        "tests/unit/test_hr19_interview_http.py",
+        "tests/unit/test_hr19_interview_outcome_registry.py",
+        "tests/unit/test_hr19_interview_panel_authority.py",
+    ),
+    "workforce-admission": (
+        "tests/unit/test_employee_position_currentness_gate.py",
+        "tests/unit/test_hr_workforce_directory_authority.py",
+    ),
+    "crm-relationships": (
+        "tests/unit/test_crm_lead_domain.py",
+        "tests/unit/test_crm_lead_registry.py",
+    ),
+    "billing-boundaries": (
+        "tests/unit/test_billing_invoice_proof_tenant_boundary.py",
+        "tests/unit/test_billing_qr_tenant_boundary.py",
+    ),
+    "customer-success": (
+        "tests/unit/test_customer_success_case_domain.py",
+        "tests/unit/test_customer_success_case_registry.py",
     ),
     "interview-mongo": (
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
@@ -199,7 +221,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.0.0-ISOLATED-SUITE-EXECUTION
+# VERSION: v1.1.0-MULTIMODULE-ISOLATED-SUITES
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
