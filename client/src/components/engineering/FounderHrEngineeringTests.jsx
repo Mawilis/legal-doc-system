@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.2.0-INLINE-REAL-HR-PRACTICE-COMPANY
+ * VERSION: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
  * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.2.0-INLINE-REAL-HR-PRACTICE-COMPANY embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
- * CHANGELOG: v1.2.0-INLINE-REAL-HR-PRACTICE-COMPANY makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
+ * CHANGELOG: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
+ * CHANGELOG: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
+ * CHANGELOG: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
  * SECURITY: Frontend is not authority; EOS rejects production, remote, nonowner.
  * TENANT: Does not create or alter any real HR, applicant or employee record.
  */
@@ -38,7 +39,7 @@ export default function FounderHrEngineeringTests() {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [available,setAvailable] = useState(false);
-  const [practice,setPractice] = useState({status:'STOPPED'});
+  const [practice,setPractice] = useState({status:'CHECKING'});
   const [practiceRole,setPracticeRole] = useState('hr_manager');
   const [practiceSession,setPracticeSession] = useState(null);
   const [practiceBusy,setPracticeBusy] = useState(false);
@@ -183,7 +184,7 @@ export default function FounderHrEngineeringTests() {
             <button type="button" data-engineering-hr-action="true"
               style={{...button,background:'#173f75',color:'#fff'}}
               onClick={startPractice}
-              disabled={practiceBusy||['STARTING','STOPPING','EXPIRING','UNAVAILABLE'].includes(practice.status)}>
+              disabled={practiceBusy||['CHECKING','STARTING','STOPPING','EXPIRING','UNAVAILABLE'].includes(practice.status)}>
               {practice.status==='STARTING'?'Preparing test company…':'Start HR test business'}
             </button>}
         </div>
@@ -267,7 +268,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.2.0-INLINE-REAL-HR-PRACTICE-COMPANY
+ * VERSION: v1.2.1-VERIFIED-START-AND-ROLE-HANDSHAKE
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
