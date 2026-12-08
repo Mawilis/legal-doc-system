@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.10.0-HR-IN-ENGINEERING-SOURCE-CERT
+VERSION: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT checks the single-window HR drawer mounts after DOM content exists on every route navigation and that visual test controls do not alter production release privileges.
 CHANGELOG: v1.10.0-HR-IN-ENGINEERING-SOURCE-CERT guards the exact allowlisted HR test suite invocation from the Engineering drawer, forbids production env, and checks synthetic result explicitly cannot claim production certification.
 CHANGELOG: v1.9.0-SINGLE-TAB-HR-INSPECTION-CERT prevents standalone about:blank inspector, verifies single authenticated app tab, test-only Shadow DOM drawer, Hiring first, and authentic evidence receipt while retaining tenant source gates.
 CHANGELOG: v1.8.0-EQUIVALENT-EVIDENCE-KEY-CERT checks exact nonproduction evidence fields despite harmless formatting differences; retains required kernel diagnostics and fail-closed safety invariants.
@@ -99,6 +100,9 @@ def test_operator_console_enforces_module_inspection_evidence_without_production
     assert "host.attachShadow({mode:'closed'})" in LAB
     assert "await page.addInitScript(drawTestControls,drawerArgs)" in LAB
     assert "await page.evaluate(drawTestControls,drawerArgs)" in LAB
+    assert "if (document.body) mount()" in LAB
+    assert "document.addEventListener('DOMContentLoaded', mount, {once:true})" in LAB
+    assert "document.body.append(host)" in LAB
     assert "await page.exposeFunction('engineeringOpenRoute'" in LAB
     assert "await page.exposeFunction('engineeringRecordReview'" in LAB
     assert "['hiring','HR · Hiring and interviews','/people/hiring']" in LAB
@@ -175,7 +179,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.10.0-HR-IN-ENGINEERING-SOURCE-CERT
+# VERSION: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
