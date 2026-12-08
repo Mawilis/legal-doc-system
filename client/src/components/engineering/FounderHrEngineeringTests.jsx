@@ -1,0 +1,118 @@
+/**
+ * TITLE: WILSY Headquarters Founder HR Engineering Test Console
+ * VERSION: v1.0.0-HQ-LOCAL-EXECUTION
+ * AUTHORITY: EOS owns current Founder IAM and local source test execution.
+ * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
+ *          do not open extra tabs or represent a test as a deployment.
+ * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * SECURITY: Frontend is not authority; EOS rejects production, remote, nonowner.
+ * TENANT: Does not create or alter any real HR, applicant or employee record.
+ */
+import React, { useCallback, useEffect, useState } from 'react';
+import api from '../../services/api.js';
+
+const ROOT = '/api/engineering/local-tests/hr';
+const neutral = { fontSize:12, color:'#344563', margin:0 };
+const button = { fontSize:13, minHeight:34, padding:'6px 11px', borderRadius:7,
+  border:'1px solid #8295af', background:'#fff', color:'#173c70', fontWeight:700 };
+const initial = { status:'IDLE', results:[], production_certified:false };
+
+export default function FounderHrEngineeringTests() {
+  const [job,setJob] = useState(initial);
+  const [catalog,setCatalog] = useState([]);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const [available,setAvailable] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const { data } = await api.get(ROOT);
+      if (!data || !Array.isArray(data.catalog) || !data.job ||
+          data.production_certified !== false) throw Error('ENGINEERING_EVIDENCE_INVALID');
+      setCatalog(data.catalog);
+      setJob(data.job);
+      setAvailable(true);
+      setError('');
+    } catch (failure) {
+      setAvailable(false);
+      const status = failure?.response?.status;
+      setError(status === 404
+        ? 'Local Engineering execution is unavailable. The non-production EOS service must be running.'
+        : status === 403
+          ? 'EOS did not authorize this Founder for Engineering test execution.'
+          : 'Engineering test evidence source is unavailable.');
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    if (job.status !== 'RUNNING' || !available) return undefined;
+    const handle = setInterval(refresh, 1800);
+    return () => clearInterval(handle);
+  }, [job.status, available, refresh]);
+
+  const run = async () => {
+    if (!available || busy || job.status === 'RUNNING') return;
+    setBusy(true);
+    setError('');
+    try {
+      const {data} = await api.post(ROOT, {});
+      if (data?.production_certified !== false || !data?.job?.id) {
+        throw Error('ENGINEERING_START_UNVERIFIED');
+      }
+      setJob(data.job);
+    } catch(failure) {
+      const status=failure?.response?.status;
+      setError(status === 409 ? 'An HR Engineering test run is already active.'
+        : status === 403 ? 'Current EOS Owner authorization denied.'
+        : 'Test run was not confirmed by EOS. No success has been recorded.');
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <section aria-label="Founder HR engineering test execution" data-engineering-hr-native="true"
+      style={{border:'1px solid #bbc9db',borderRadius:8,background:'#fff',padding:11,
+        display:'grid',gap:8}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',
+        flexWrap:'wrap',gap:8}}>
+        <div>
+          <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR · Synthetic verification</h2>
+          <p style={neutral}>Run and inspect HR test results here. No live HR data or extra browser tabs.</p>
+        </div>
+        <div style={{display:'flex',gap:7}}>
+          <button type="button" style={button} onClick={refresh}>Refresh</button>
+          <button type="button" style={{...button,background:'#173f75',color:'#fff',
+            opacity:!available||busy||job.status==='RUNNING'?.55:1}}
+            onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
+            {job.status==='RUNNING'?'Tests running…':'Run HR tests'}
+          </button>
+        </div>
+      </div>
+      {error && <p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
+      <p style={neutral}>
+        {catalog.length ? catalog.length+' controlled synthetic suites · ' : ''}
+        <strong>State: {job.status}</strong>
+        {job.source_revision ? ' · Source '+job.source_revision.slice(0,12) : ''}
+      </p>
+      {job.results?.length>0 && <div aria-label="HR engineering test outcomes"
+        style={{display:'grid',gap:5}}>
+        {job.results.map(item=><div key={item.suite} style={{display:'flex',
+          justifyContent:'space-between',fontSize:12,gap:10}}>
+          <span>{catalog.find(x=>x.id===item.suite)?.label||item.suite}</span>
+          <strong style={{color:item.result==='PASSED'?'#166534':'#991b1b'}}>
+            {item.result}
+          </strong>
+        </div>)}
+      </div>}
+      <p style={{...neutral,fontSize:11}}>Scope: local source-contract verification only.
+        Browser journeys, independent EOS source readback, CI, release approval and
+        deployed production must pass separately. Production certified: No.</p>
+    </section>
+  );
+}
+/* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
+ * VERSION: v1.0.0-HQ-LOCAL-EXECUTION
+ * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
