@@ -1,11 +1,12 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER
+VERSION: v1.2.1-ISOLATED-ENGINEERING-DYNAMIC-PORTS
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.2.1-ISOLATED-ENGINEERING-DYNAMIC-PORTS marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
   platform employer IAM and Owner role, fixed argv, minimal environment.
@@ -114,6 +115,7 @@ def _execute(job_id: str, suites: list[str]) -> None:
                 # UUID fixture, EOS, Vite, Chromium and unconditional cleanup.
                 argv = ["bash", str(_ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh")]
                 environment["WILSY_ENGINEERING_PYTHON"] = python
+                environment["WILSY_ENGINEERING_MANAGED_HR"] = "1"
             else:
                 argv = [
                     python, str(_ROOT / "tools/eos/engineering/isolated_verification_runner.py"),
@@ -218,7 +220,7 @@ def start_local_hr_tests(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER
+# VERSION: v1.2.1-ISOLATED-ENGINEERING-DYNAMIC-PORTS
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
