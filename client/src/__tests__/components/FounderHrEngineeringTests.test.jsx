@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.2.1-CONFIRMED-BUSINESS-START-GATE
+ * VERSION: v1.2.2-SOURCE-AUTHORIZED-TEST-CONTROLS
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -55,7 +55,9 @@ describe('Founder HQ HR practice company',()=>{
     },production_certified:false}});
     render(<FounderHrEngineeringTests/>);
     fireEvent.click(screen.getByText('Automated HR source and browser checks'));
-    fireEvent.click(await screen.findByRole('button',{name:'Run HR practice checks'}));
+    const runButton=await screen.findByRole('button',{name:'Run HR practice checks'});
+    await waitFor(()=>expect(runButton).toBeEnabled());
+    fireEvent.click(runButton);
     await waitFor(()=>expect(api.post).toHaveBeenCalledWith(SOURCE,{}));
     expect(await screen.findByText(/State: RUNNING/)).toBeInTheDocument();
     expect(screen.getByRole('button',{name:/Practice checks running/})).toBeDisabled();
@@ -108,7 +110,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.2.1-CONFIRMED-BUSINESS-START-GATE
+ * VERSION: v1.2.2-SOURCE-AUTHORIZED-TEST-CONTROLS
  * TENANT POSTURE: Isolated synthetic actors only.
  * FAIL-CLOSED POSTURE: Missing EOS authorization never launches a business.
  * END OF WILSY OS SOVEREIGN ARTIFACT
