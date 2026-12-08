@@ -1,12 +1,13 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.0.0-ENGINEERING-LAB-CI
+# VERSION: v1.1.0-MULTIMODULE-ENGINEERING-CI
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.0.0-ENGINEERING-LAB-CI installs pinned EOS dependencies,
+# CHANGELOG: v1.1.0-MULTIMODULE-ENGINEERING-CI runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-LAB-CI installs pinned EOS dependencies,
 #   verifies the runner, provisions disposable Mongo port 27018, executes
 #   source-owned scenarios and uploads run evidence, even on failure.
 # COMPLIANCE: AGENTS.md; semantic status mandate; POPIA section 19.
@@ -26,6 +27,17 @@ on:
       - 'tests/unit/test_legal_storefront_public_intent_http.py'
       - 'tests/unit/test_authorization_role_revocation_server_mount.py'
       - 'tests/integration/test_hr19_candidate_portal_access_real_mongo.py'
+      - 'tests/unit/test_hr19_interview_http.py'
+      - 'tests/unit/test_hr19_interview_outcome_registry.py'
+      - 'tests/unit/test_hr19_interview_panel_authority.py'
+      - 'tests/unit/test_employee_position_currentness_gate.py'
+      - 'tests/unit/test_hr_workforce_directory_authority.py'
+      - 'tests/unit/test_crm_lead_domain.py'
+      - 'tests/unit/test_crm_lead_registry.py'
+      - 'tests/unit/test_billing_invoice_proof_tenant_boundary.py'
+      - 'tests/unit/test_billing_qr_tenant_boundary.py'
+      - 'tests/unit/test_customer_success_case_domain.py'
+      - 'tests/unit/test_customer_success_case_registry.py'
   push:
     paths:
       - 'tools/eos/engineering/isolated_verification_runner.py'
@@ -63,6 +75,16 @@ jobs:
         run: python tools/eos/engineering/isolated_verification_runner.py --suite legal-storefront-intent
       - name: IAM revocation mount suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite iam-revocation
+      - name: Real interview lifecycle, panel and outcome suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-workflow
+      - name: Workforce admission and position currentness suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite workforce-admission
+      - name: CRM lead identity and registry suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite crm-relationships
+      - name: Billing invoice and tenant boundary suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite billing-boundaries
+      - name: Customer Success case lifecycle suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite customer-success
       - name: Start disposable MongoDB 7 test replica set
         run: |
           docker run -d --name wilsy-engineering-mongo --publish 127.0.0.1:27018:27017 mongo:7.0 --replSet rs0 --bind_ip_all
@@ -93,7 +115,7 @@ jobs:
         run: docker rm -f wilsy-engineering-mongo || true
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.0.0-ENGINEERING-LAB-CI
+# VERSION: v1.1.0-MULTIMODULE-ENGINEERING-CI
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
