@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Candidate Activation SES Production Readiness.
-VERSION: v1.0.0-WILSYOS-PLATFORM-SENDER-GATE
+VERSION: v1.0.1-SES-DESTINATIONS-READBACK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Independently check SES account, platform-domain verification,
     DKIM and event-configuration readiness before any activation email send.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: AWS SES account operations; candidate activation
     worker; platform DNS owner and deployment trust operations.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.0.0-WILSYOS-PLATFORM-SENDER-GATE establishes read-only exact
+CHANGELOG: v1.0.1-SES-DESTINATIONS-READBACK reads actual SESv2 configuration-set event destinations from GetConfigurationSetEventDestinations instead of treating them as a GetConfigurationSet payload.\nHISTORICAL CHANGELOG: v1.0.0-WILSYOS-PLATFORM-SENDER-GATE establishes read-only exact
     domain/region SES production gate with explicit unresolved reasons.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No provider keys or identities logged; no sending,
@@ -24,7 +24,7 @@ from dataclasses import dataclass
 import re
 from typing import Any, Mapping
 
-VERSION = "v1.0.0-WILSYOS-PLATFORM-SENDER-GATE"
+VERSION = "v1.0.1-SES-DESTINATIONS-READBACK"
 DOMAIN = "wilsyos.co.za"
 SENDER = "notifications@wilsyos.co.za"
 REGION = "af-south-1"
@@ -77,12 +77,15 @@ def check_candidate_platform_sender(*, ses_client: Any,
         configuration = ses_client.get_configuration_set(
             ConfigurationSetName=configuration_set,
         )
+        destinations = ses_client.get_configuration_set_event_destinations(
+            ConfigurationSetName=configuration_set,
+        )
     except Exception as exc:
         raise CandidateSenderReadinessError(
             "CANDIDATE_SENDER_PROVIDER_READ_UNAVAILABLE",
         ) from exc
     if not all(isinstance(x, Mapping) for x in (
-        account, identity, configuration,
+        account, identity, configuration, destinations,
     )):
         raise CandidateSenderReadinessError("CANDIDATE_SENDER_SOURCE_INVALID")
 
@@ -95,7 +98,7 @@ def check_candidate_platform_sender(*, ses_client: Any,
     verified_dkim = dkim.get("Status") == "SUCCESS"
     # Event destinations must be explicitly and currently enabled; a
     # configuration set without delivery feedback is not production ready.
-    destinations = configuration.get("EventDestinations", [])
+    destinations = destinations.get("EventDestinations", [])
     has_receipts = isinstance(destinations, list) and any(
         isinstance(destination, Mapping)
         and destination.get("Enabled") is True
@@ -126,7 +129,7 @@ def check_candidate_platform_sender(*, ses_client: Any,
 
 
 # ARTIFACT: tools/eos/saas/hr/candidate_portal_ses_readiness.py
-# VERSION: v1.0.0-WILSYOS-PLATFORM-SENDER-GATE
+# VERSION: v1.0.1-SES-DESTINATIONS-READBACK
 # AUTHORITY BOUNDARY: Read-only provider state is not IAM or domain ownership.
 # TENANT POSTURE: Exact WILSY OS platform sender only.
 # FAIL-CLOSED POSTURE: Missing feedback, DKIM, identity or account denies.
