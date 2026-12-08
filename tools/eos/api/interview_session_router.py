@@ -1357,7 +1357,7 @@ async def read_candidate_portal_access(
             "enrollment_status": "ENROLLED" if verified_enrollment else "NOT_VERIFIED",
             "activation_delivery_status": "NOT_VERIFIED",
             "activation_delivery_verified": False,
-            "can_request": source is None and not verified_enrollment,
+            "can_request": source is None,
         }
     return _source_transaction(query, mutate=False)
 
