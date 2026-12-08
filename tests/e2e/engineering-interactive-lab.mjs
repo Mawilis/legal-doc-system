@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.7.0-ISOLATED-HR-SUITE-ACTIONS
+ * VERSION: v1.7.1-DOM-READY-DRAWER-PERSISTENCE
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.7.1-DOM-READY-DRAWER-PERSISTENCE mounts the isolated controls only when document.body exists and reinstalls them on each authorized full page navigation, preventing navigation-to-Hiring from losing the test drawer.
  * CHANGELOG: v1.7.0-ISOLATED-HR-SUITE-ACTIONS lets an interactive Engineering operator execute only five preapproved HR synthetic unit/client suites from the in-app test drawer; captures per-suite receipts with exact source revision, no live credentials, no candidate enrollment and no production release authority.
  * CHANGELOG: v1.6.1-HR-FIRST-SINGLE-TAB sets Hiring as the initial isolated inspection route and presents HR as the first test scenario without extra browser tabs.
  * CHANGELOG: v1.6.0-SINGLE-TAB-ENGINEERING-HR-INSPECTION replaces the standalone about:blank inspector tab with a compact test-only Shadow DOM drawer inside the authenticated isolated WILSY window; HR is the initial test scope and source evidence remains nonproduction.
@@ -311,6 +312,7 @@ try {
   });
   const inspectionOptions = INSPECTION_ROUTES.map(([id,label])=>({id,label}));
   const drawTestControls = ({routes,revision,suiteStatus}) => {
+    const mount = () => {
     if (document.getElementById('wilsy-engineering-test-overlay')) return;
     const host=document.createElement('aside');
     host.id='wilsy-engineering-test-overlay';
@@ -397,6 +399,9 @@ try {
       } catch(error) { feedback.textContent='NOT RECORDED: '+String(error.message||error); }
     });
     document.body.append(host);
+    };
+    if (document.body) mount();
+    else document.addEventListener('DOMContentLoaded', mount, {once:true});
   };
   const drawerArgs = {
     routes: inspectionOptions, revision: sourceRevision,
@@ -428,7 +433,7 @@ try {
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.7.0-ISOLATED-HR-SUITE-ACTIONS
+ * VERSION: v1.7.1-DOM-READY-DRAWER-PERSISTENCE
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
