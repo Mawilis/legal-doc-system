@@ -1,16 +1,24 @@
 # WILSY OS — Engineering Interactive UI Acceptance Lab
 
-**Version:** v1.7.0-NATIVE-HQ-FOUNDER-EXECUTION  
+**Version:** v1.8.0-REAL-IN-HQ-HR-PRACTICE-BUSINESS  
 **Authority:** WILSY OS Core Governance  
 **Date:** 2026-12-08
 
-## Primary Founder workflow — Headquarters, not a separate inspector
+## Primary Founder workflow — operate the real HR test business in Headquarters
 
-The current WILSY Founder/Owner uses **Headquarters → Engineering → HR · Synthetic verification**. This is the real test launcher, embedded in the authenticated HQ workspace, not a terminal instruction. The UI calls the EOS-owned `GET/POST /api/engineering/local-tests/hr` bridge to run five allowlisted synthetic HR source suites, then displays the actual job status and results. The old interactive Chrome inspection drawer is **legacy optional development instrumentation**, not the daily Founder control.
+**The daily Founder entry is `localhost:5173/headquarters?section=engineering`**, not a detached inspector and not a terminal command to run each test. The **HR test business · Hire to Exit** section has an explicit **Start HR test business** action. The current authenticated Founder requests this through the local development-only EOS endpoint `POST /api/engineering/local-tests/hr-company`.
 
-For local security, the EOS instance must be restarted once with `ENV=development WILSY_ENV=development WILSY_ENGINEERING_LOCAL_TESTS_ENABLED=1` and bound to 127.0.0.1. Production EOS never mounts the local test API. The current Founder must still be authorized by EOS on the exact WILSY employer tenant with the canonical tenant_owner role and a current headcount-read permission. Missing authority or configuration must remain a visible disabled action. The browser never passes command strings, filesystem paths or fabricated release decisions.
+The EOS-owned, fixed allowlisted runner creates a separate Docker Mongo replica set on its own dynamic loopback port, a UUID-scoped synthetic test tenant with a current HR product entitlement, separate HR Manager and HR Director IAM/business roles, active synthetic workforce relationships and independent disposable EOS/Vite processes. Its existing authenticated Engineering browser certificate must pass before the new practice session reports READY.
 
-After restarting development EOS and refreshing Headquarters, press **Run HR tests** in the native panel. The run is asynchronous from the browser perspective; **Refresh** shows the source-owned in-process test-job result. The job and digest are proof of local synthetic source-test execution only. A real authenticated HR lifecycle browser fixture, exact-head CI, release authority, deployment and rollback proof remain separate.
+The Founder stays in the actual Headquarters browser. The **real WILSY People application** is embedded underneath the Engineering controls in a separate-origin iframe with its **own synthetic HR token and tenant data**. The Founder can choose **HR Manager** and **HR Director** from the workspace while the actual Founder capacity remains unchanged. Token handoff occurs only through an exact-origin postMessage bootstrap served by the ephemeral Vite configuration, and is never added to the deployed frontend. These are simulated people in a real test tenant, not new employees or identities in Wilsy (Pty) Ltd.
+
+Operate actual HR business processes through the embedded People navigation: organization and positions, headcount, applicants, interview, offers, signing/admission, worker self-service and leave, then exit. Each application command must be assessed against real isolated EOS persistence/readback. An unavailable source, unsigned agreement, missing candidate consent, unauthorised decision or external provider is **BLOCKED**, not a passing mock response. The current automated tests prove source contracts and initial HR screen access; they do not yet independently certify all nine hire-to-exit transitions.
+
+**End test business** sends an owned shutdown signal to the local runner. It stops its Vite/EOS services and removes only the UUID-scoped disposable database and Docker project; normal local EOS, Atlas, real tenants and employees are unaffected. A managed session expires after one hour if not ended. The company can be started afresh for daily testing but is not permanent company business data.
+
+The standard localhost EOS on 9095 must be restarted once with `ENV=development WILSY_ENV=development WILSY_ENGINEERING_LOCAL_TESTS_ENABLED=1`. Production EOS never mounts this execution router. The current EOS Owner/tenant authorization, exact WILSY company tenant, loopback and same-origin checks are mandatory; missing access is a real blocker and must not be fixed by changing frontend role labels.
+
+Secondary **Automated HR source and browser checks** run the five existing unit/React source suites plus a separate, real disposable browser certificate of initial HR Manager and HR Director navigation. These checks are distinct from the physically operated business scenario and from exact-head CI, release approval and deployed runtime verification. No interface in Engineering can automatically certify or deploy production.
 
 ## Optional legacy isolated browser (not the daily Founder route)
 
@@ -68,7 +76,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ---
 ARTIFACT: docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md  
-VERSION: v1.7.0-NATIVE-HQ-FOUNDER-EXECUTION  
+VERSION: v1.8.0-REAL-IN-HQ-HR-PRACTICE-BUSINESS  
 AUTHORITY BOUNDARY: Manual engineering inspection has no production execution authority  
 TENANT POSTURE: Disposable synthetic only  
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively  
