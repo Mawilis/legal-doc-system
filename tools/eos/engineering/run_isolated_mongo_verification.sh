@@ -59,8 +59,8 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 cd "$repo"
-docker compose -p "$project" -f "$compose" up -d --wait engineering-mongo
 started=true
+docker compose -p "$project" -f "$compose" up -d --wait engineering-mongo
 
 # Initiate only the dedicated container's replica set.
 docker compose -p "$project" -f "$compose" exec -T engineering-mongo \
