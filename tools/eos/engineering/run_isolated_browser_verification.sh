@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB
+# VERSION: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
 # CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
 # CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT adds same Mac/CI
 #   command using standalone Mongo 27020, UUID fixture and unconditional cleanup.
@@ -74,22 +75,37 @@ for attempt in $(seq 1 40); do
 done
 [[ "$ready" == true ]] || { echo "ENGINEERING_DENIED: Browser replica set unavailable" >&2; exit 1; }
 
-# Validate the host-facing database identity, not only in-container liveness.
+# Resolve the exact port owned by this Compose project; never guess or reuse 27020.
+published="$(docker compose -p "$project" -f "$compose" port browser-mongo 27017)"
+if [[ ! "$published" =~ ^127[.]0[.]0[.]1:([0-9]{4,5})$ ]]; then
+  echo "ENGINEERING_DENIED: Browser Mongo is not published to an exact loopback port" >&2
+  exit 2
+fi
+browser_mongo_port="${BASH_REMATCH[1]}"
+if (( browser_mongo_port < 1024 || browser_mongo_port > 65535 )); then
+  echo "ENGINEERING_DENIED: Browser Mongo port out of bounds" >&2
+  exit 2
+fi
+export WILSY_ENGINEERING_BROWSER_MONGO_PORT="$browser_mongo_port"
+# Verify the host-visible identity, not just container liveness.
 "$python" - <<'PY'
+import os
 from pymongo import MongoClient
-client = MongoClient('mongodb://127.0.0.1:27020/?directConnection=true',
+port = int(os.environ["WILSY_ENGINEERING_BROWSER_MONGO_PORT"])
+client = MongoClient(f"mongodb://127.0.0.1:{port}/?directConnection=true",
                      serverSelectionTimeoutMS=3000)
 try:
-    hello = client.admin.command('hello')
-    if hello.get('setName') != 'wilsyVendorCertRS' or hello.get('isWritablePrimary') is not True:
-        raise SystemExit('ENGINEERING_DENIED: Wrong browser replica set on loopback port')
+    hello = client.admin.command("hello")
+    if hello.get("setName") != "wilsyVendorCertRS" or hello.get("isWritablePrimary") is not True:
+        raise SystemExit("ENGINEERING_DENIED: Wrong browser replica set on assigned loopback port")
 finally:
     client.close()
 PY
 
 # Browser runner independently generates disposable EOS credentials and tenant.
 export BROWSER_CERT_PYTHON="$python"
-export BROWSER_CERT_MONGO_URI="mongodb://127.0.0.1:27020/${database}?replicaSet=wilsyVendorCertRS&directConnection=true"
+export BROWSER_CERT_MONGO_URI="mongodb://127.0.0.1:${browser_mongo_port}/${database}?replicaSet=wilsyVendorCertRS&directConnection=true"
+echo "Engineering disposable Mongo bound to 127.0.0.1:${browser_mongo_port} (per-run port)"
 export WILSY_HEADQUARTERS_EVIDENCE_DIR="${WILSY_HEADQUARTERS_EVIDENCE_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/wilsy-engineering-browser-evidence.XXXXXX")}"
 mkdir -p "$WILSY_HEADQUARTERS_EVIDENCE_DIR"
 chmod 700 "$WILSY_HEADQUARTERS_EVIDENCE_DIR"
@@ -103,7 +119,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB
+# VERSION: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
