@@ -6,7 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT
+ * VERSION: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT
+ * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
@@ -439,8 +440,10 @@ describe('WILSY Headquarters authenticated shell', () => {
     renderHeadquarters(['/headquarters?section=engineering'], platformAuth, WILSY_PLATFORM_TENANT_ID);
     expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Local isolated verification runner' })).toBeTruthy();
-    expect(screen.getByText(/run_isolated_browser_verification\.sh/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Engineering UI test lab' })).toBeTruthy();
+    expect(screen.getByTestId('engineering-interactive-ui-command').textContent).toMatch(/run_isolated_browser_verification\.sh --interactive/);
+    expect(screen.getByText('Automated suites and evidence commands')).toBeTruthy();
+    expect(screen.getByText('Automated suites and evidence commands').closest('details')?.open).toBe(false);
     expect(screen.getByText(/Test environment not certified/)).toBeTruthy();
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Browse and search all modules' }));
@@ -1359,7 +1362,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT
+ * VERSION: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
