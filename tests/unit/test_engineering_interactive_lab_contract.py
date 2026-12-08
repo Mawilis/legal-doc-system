@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT
+VERSION: v1.12.0-HR-BROWSER-ROUTE-COVERAGE
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.12.0-HR-BROWSER-ROUTE-COVERAGE requires disposable authenticated UI smoke checks for Hiring, Offers, Onboarding, no business writes and consistent daily Engineering task links.
 CHANGELOG: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT checks the single-window HR drawer mounts after DOM content exists on every route navigation and that visual test controls do not alter production release privileges.
 CHANGELOG: v1.10.0-HR-IN-ENGINEERING-SOURCE-CERT guards the exact allowlisted HR test suite invocation from the Engineering drawer, forbids production env, and checks synthetic result explicitly cannot claim production certification.
 CHANGELOG: v1.9.0-SINGLE-TAB-HR-INSPECTION-CERT prevents standalone about:blank inspector, verifies single authenticated app tab, test-only Shadow DOM drawer, Hiring first, and authentic evidence receipt while retaining tenant source gates.
@@ -31,6 +32,7 @@ SHELL = (ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh").re
 RUNNER = (ROOT / "tests/e2e/run-browser-cert.mjs").read_text()
 LAB = (ROOT / "tests/e2e/engineering-interactive-lab.mjs").read_text()
 COMPOSE = (ROOT / "tools/eos/engineering/docker-compose.browser-verification.yml").read_text()
+HR_BROWSER = (ROOT / "tests/e2e/engineering-tenant-isolation.browser.spec.js").read_text()
 
 
 def test_operator_opt_in_and_cleanup_are_mandatory():
@@ -129,6 +131,16 @@ def test_operator_console_enforces_module_inspection_evidence_without_production
     assert "window.localStorage.setItem" not in LAB
 
 
+def test_engineering_browser_cert_exercises_real_hr_entry_routes_without_mutating_business_records():
+    for route in ("/people/hiring", "/people/offers", "/people/onboarding"):
+        assert route in HR_BROWSER
+    assert "HR entry routes render within disposable tenant without business writes" in HR_BROWSER
+    assert "expect(writes).toEqual([])" in HR_BROWSER
+    assert "expect(browserErrors).toEqual([])" in HR_BROWSER
+    assert "Today's assigned Engineering work" in HR_BROWSER
+    assert "Release evidence not connected" in HR_BROWSER
+
+
 def test_hr_synthetic_runner_is_allowlisted_and_nonproduction():
     assert "const HR_TEST_SUITES = Object.freeze([" in LAB
     for suite in (
@@ -179,7 +191,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT
+# VERSION: v1.12.0-HR-BROWSER-ROUTE-COVERAGE
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
