@@ -1,12 +1,14 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.1.0-MULTIMODULE-ENGINEERING-CI
+# VERSION: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.1.0-MULTIMODULE-ENGINEERING-CI runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS executes every independent test suite even if one fails, then gates on complete result-set and reports failed, skipped or missing evidence. Provider and Mongo setup failures remain hard errors.
+# HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ENGINEERING-CI added cross-module verification suites.
 # HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-LAB-CI installs pinned EOS dependencies,
 #   verifies the runner, provisions disposable Mongo port 27018, executes
 #   source-owned scenarios and uploads run evidence, even on failure.
@@ -71,20 +73,28 @@ jobs:
           python tools/eos/engineering/isolated_verification_runner.py --list
       - name: Isolated interview IAM, source and replay suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-access
+        continue-on-error: true
       - name: Legal product storefront public-intent suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite legal-storefront-intent
+        continue-on-error: true
       - name: IAM revocation mount suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite iam-revocation
+        continue-on-error: true
       - name: Real interview lifecycle, panel and outcome suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-workflow
+        continue-on-error: true
       - name: Workforce admission and position currentness suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite workforce-admission
+        continue-on-error: true
       - name: CRM lead identity and registry suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite crm-relationships
+        continue-on-error: true
       - name: Billing invoice and tenant boundary suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite billing-boundaries
+        continue-on-error: true
       - name: Customer Success case lifecycle suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite customer-success
+        continue-on-error: true
       - name: Start disposable MongoDB 7 test replica set
         run: |
           docker run -d --name wilsy-engineering-mongo --publish 127.0.0.1:27018:27017 mongo:7.0 --replSet rs0 --bind_ip_all
@@ -102,6 +112,31 @@ jobs:
       - name: Synthetic candidate interview real-Mongo isolation and rollback
         run: |
           python tools/eos/engineering/isolated_verification_runner.py --suite interview-mongo --mongo-uri 'mongodb://127.0.0.1:27018/?replicaSet=rs0&directConnection=true'
+        continue-on-error: true
+      - name: Fail closed on missing, skipped, or failed suite evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('/tmp/wilsy-engineering-verification')
+          names=('interview-access','legal-storefront-intent','iam-revocation','interview-workflow','workforce-admission','crm-relationships','billing-boundaries','customer-success','interview-mongo')
+          invalid=[]
+          for name in names:
+              path=root/(name+'.json')
+              if not path.is_file():
+                  invalid.append(f'{name}: MISSING')
+                  continue
+              try:
+                  report=json.loads(path.read_text(encoding='utf-8'))
+                  if report.get('suite')!=name or report.get('result')!='PASSED' or report.get('production_certified') is not False:
+                      invalid.append(f"{name}: {report.get('result','INVALID')}")
+              except (ValueError, OSError) as error:
+                  invalid.append(f'{name}: INVALID_EVIDENCE ({type(error).__name__})')
+          if invalid:
+              raise SystemExit('Engineering verification FAILED: '+', '.join(invalid))
+          print('All nine isolated suite reports passed. No production runtime certification is inferred.')
+          PY
       - name: Upload actual test outcome reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -115,7 +150,7 @@ jobs:
         run: docker rm -f wilsy-engineering-mongo || true
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.1.0-MULTIMODULE-ENGINEERING-CI
+# VERSION: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
