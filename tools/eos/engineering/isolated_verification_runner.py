@@ -1,9 +1,11 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY
-CHANGELOG: v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY enforces named Engineering-only replica set and direct connection with no extra URI query switches.
-CHANGELOG: v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY adds source-certified Projects, POS, Sales, Security, subscriptions and AI tool suites to the exact allowlist without production access or synthetic business commands.
-CHANGELOG: v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY adds public Storefront intent persistence and rate-limit denial to the existing source-owned Legal acquisition suite, without claiming tenant signup.
+VERSION: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE
+CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE enforces named Engineering-only replica set and direct connection with no extra URI query switches.
+CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds source-certified Projects, POS, Sales, Security, subscriptions and AI tool suites to the exact allowlist without production access or synthetic business commands.
+CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds public Storefront intent persistence and rate-limit denial to the existing source-owned Legal acquisition suite, without claiming tenant signup.
+CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE verifies SCHEDULED → CONFIRMED → IN_PROGRESS from canonical interview session registry, separate from calendar dispatch or candidate attendance proof; maintains strict source lifecycle, tenant and CAS gates.
+HISTORICAL CHANGELOG: v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY adds public intent source tests.
 HISTORICAL CHANGELOG: v1.3.0-CROSS-PRODUCT-ENGINEERING-LAB added six business module suites.
 HISTORICAL CHANGELOG: v1.2.2-STRICT-REPLICA-SET-URI constrained replica-set targets.
 HISTORICAL CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
@@ -14,8 +16,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
-CHANGELOG: v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
+CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
+CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
 HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ISOLATED-SUITES expanded source module scenarios.
 HISTORICAL CHANGELOG: v1.0.0-ISOLATED-SUITE-EXECUTION introduces an allowlisted, report-producing
            local development runner with opt-in isolated Mongo certification.
@@ -46,7 +48,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY"
+VERSION: Final[str] = "v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -62,6 +64,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
         "tests/unit/test_authorization_role_revocation_server_mount.py",
     ),
     "interview-workflow": (
+        "tests/unit/test_hr19_interview_session_registry.py",
         "tests/unit/test_hr19_interview_http.py",
         "tests/unit/test_hr19_interview_outcome_registry.py",
         "tests/unit/test_hr19_interview_panel_authority.py",
@@ -266,7 +269,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.3.1-STOREFRONT-RATE-LIMIT-AND-CUSTODY
+# VERSION: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
