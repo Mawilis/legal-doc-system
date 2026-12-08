@@ -4,20 +4,21 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT
- * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
- * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
- * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
- * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT retires obsolete Projects-only Engineering expectation, asserting paying tenant source-owned task work and separation from platform-only laboratory.
+ * VERSION: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT retires obsolete Projects-only Engineering expectation, asserting paying tenant source-owned task work and separation from platform-only laboratory.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT requires the disposable browser laboratory command only for the exact platform Owner and verifies paying tenants see no internal runner reference.
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
@@ -439,6 +440,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Local isolated verification runner' })).toBeTruthy();
+    expect(screen.getByText(/run_isolated_browser_verification\.sh/)).toBeTruthy();
     expect(screen.getByText(/Test environment not certified/)).toBeTruthy();
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Browse and search all modules' }));
@@ -461,6 +463,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Browse and search all modules' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Local isolated verification runner' })).toBeNull();
+    expect(screen.queryByText(/run_isolated_browser_verification\.sh/)).toBeNull();
     expect(screen.queryByText(/Test environment not certified/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Release gates · evidence required' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
@@ -1356,7 +1359,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.56.0-ENGINEERING-LEGACY-TEST-RETIREMENT
+ * VERSION: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
