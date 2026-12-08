@@ -1,5 +1,11 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Test exact HR interview-source authority, task-first UX and semantic status text.
+ * COLLABORATION / OWNERSHIP: HR19/HR21 interview operations source, consent and onboarding test owners.
+ * COMPLIANCE: AGENTS.md; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Source-only synthetic checks; no live candidate information.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * VERSION: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT
  * CERTIFICATION / UPDATE DATE: 2026-12-08
  * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT updates obsolete banner/badge assertions to verify the actual mandated semantic foreground and separate onboarding, consent and dispatch authority; no production gate weakened.\n * HISTORICAL CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT checks a restrained status stripe, accessible compact source label and 36px primary action instead of the former oversized amber presentation card.
@@ -176,3 +182,12 @@ describe('HR interview scheduling is task-first and readable', () => {
       .toBeLessThan(operations.indexOf('className="wilsyInterviewSubmit"', operations.indexOf('onSubmit={create}')));
   });
 });
+
+/* ARTIFACT: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
+ * VERSION: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT
+ * AUTHORITY BOUNDARY: No scripted UI source check implies candidate authentication.
+ * TENANT POSTURE: Candidate isolation preserved by EOS.
+ * FAIL-CLOSED POSTURE: No consent/delivery inferred from scheduling.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
