@@ -6,18 +6,18 @@
  * COMPLIANCE: AGENTS.md; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Source-only synthetic checks; no live candidate information.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * VERSION: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT
+ * VERSION: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT updates obsolete banner/badge assertions to verify the actual mandated semantic foreground and separate onboarding, consent and dispatch authority; no production gate weakened.\n * HISTORICAL CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT checks a restrained status stripe, accessible compact source label and 36px primary action instead of the former oversized amber presentation card.
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT prohibits duplicate static invitation warning and requires consent-gated invitation child state, amber until queued, purple pending, independently verified green delivery.
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT enforces separate EOS scheduled and unverified invitation labels, with provider and own attendance in secondary expandable evidence sections.
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT prevents false-green undelivered invitations, checks exception priority, pending action colors and scoped contrast overrides while retaining exact EOS authority.
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT updates obsolete banner/badge assertions to verify the actual mandated semantic foreground and separate onboarding, consent and dispatch authority; no production gate weakened.\n * HISTORICAL CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT checks a restrained status stripe, accessible compact source label and 36px primary action instead of the former oversized amber presentation card.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT prohibits duplicate static invitation warning and requires consent-gated invitation child state, amber until queued, purple pending, independently verified green delivery.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT enforces separate EOS scheduled and unverified invitation labels, with provider and own attendance in secondary expandable evidence sections.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT prevents false-green undelivered invitations, checks exception priority, pending action colors and scoped contrast overrides while retaining exact EOS authority.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * CHANGELOG: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
  * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
@@ -82,6 +82,20 @@ describe('HR interview source-driven status priority and readable colors', () =>
     expect(operations).toContain('--wilsy-status-attention-text, #92400e');
     expect(operations).toContain('--wilsy-status-danger-text, #991b1b');
     expect(operations).toContain('--wilsy-status-success-text, #166534');
+  });
+});
+
+describe('provider-independent interview work has no invitation or IAM shortcut', () => {
+  it('exposes truthful operator-confirmed interview execution and direct scorecard action', () => {
+    expect(operations).toContain('interview-provider-independent-workflow');
+    expect(operations).toContain('Record actual interview arrangement');
+    expect(operations).toContain('Record actual interview start');
+    expect(operations).toContain('Record observed interview scores');
+    expect(operations).toContain('candidate RSVP');
+    expect(operations).toContain('onRecordScorecard');
+    expect(operations).toContain("data-wilsy-status-family=\"attention\"");
+    expect(operations).toContain("data-wilsy-status-family=\"progress\"");
+    expect(operations).not.toContain('Directly grant candidate consent');
   });
 });
 
@@ -184,7 +198,7 @@ describe('HR interview scheduling is task-first and readable', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * VERSION: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT
+ * VERSION: v1.12.0-PROVIDER-INDEPENDENT-INTERVIEW-CONTRACT
  * AUTHORITY BOUNDARY: No scripted UI source check implies candidate authentication.
  * TENANT POSTURE: Candidate isolation preserved by EOS.
  * FAIL-CLOSED POSTURE: No consent/delivery inferred from scheduling.
