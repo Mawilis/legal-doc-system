@@ -1,6 +1,6 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.0.0-FOUNDER-HR-LOCAL-ACCESS
+VERSION: v1.1.0-ORIGIN-AND-FORWARD-DENIAL
 CERTIFICATION / UPDATE DATE: 2026-12-08
 Never executes real business or test commands in this unit certificate.
 """
@@ -12,8 +12,11 @@ from tools.eos.api import engineering_local_test_router as api
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 
 
-def _request(host="127.0.0.1"):
-    return SimpleNamespace(client=SimpleNamespace(host=host))
+def _request(host="127.0.0.1", origin="http://localhost:5173", forwarded=""):
+    return SimpleNamespace(
+        client=SimpleNamespace(host=host),
+        headers={"origin":origin, "x-forwarded-for":forwarded},
+    )
 
 
 def _context(tenant=WILSY_COMPANY_TENANT_ID, roles=("tenant_owner",)):
@@ -51,6 +54,20 @@ def test_local_engineering_denies_remote_other_tenant_and_nonowner(monkeypatch):
         assert exc.value.status_code == 403
 
 
+def test_local_engineering_denies_remote_origin_and_forwarded_requests(monkeypatch):
+    monkeypatch.setenv("WILSY_ENGINEERING_LOCAL_TESTS_ENABLED", "1")
+    monkeypatch.setenv("ENV", "development")
+    monkeypatch.setenv("WILSY_ENV", "development")
+    for request in (
+        _request(origin="https://hostile.example"),
+        _request(origin="http://other-device.local:5173"),
+        _request(forwarded="10.1.2.3"),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            api._admit(request, _context())
+        assert exc.value.status_code == 403
+
+
 def test_local_engineering_is_fixed_allowlist_and_readonly_scope():
     assert set(api._SUITES) == {
         "hiring-client", "interview-access", "interview-workflow",
@@ -72,6 +89,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.0.0-FOUNDER-HR-LOCAL-ACCESS
+# VERSION: v1.1.0-ORIGIN-AND-FORWARD-DENIAL
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT
