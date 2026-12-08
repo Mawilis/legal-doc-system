@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW
+ * VERSION: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -8,8 +8,10 @@
  * COLLABORATION / OWNERSHIP: HrDashboard, exact-tenant hrService and EOS
  *                           interview evidence/decision router.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW makes the current session selector accessible, summarizes source-backed session readiness and action ownership, and explains the difference between scorecard evidence, recommendations, and selection.
- * CHANGELOG: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
+ * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT scopes CSS-important foreground and WebKit fill to the reusable review title, source-read evidence state, session explanation, action/status, and technical evidence; keeps verified readback informational, scheduled follow-up pending, and prevents legacy People gold/white overrides.
+ * HISTORICAL CHANGELOG: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW introduced candidate-independent selector context and source-owned next-action explanation.
+ * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT makes the current session selector accessible, summarizes source-backed session readiness and action ownership, and explains the difference between scorecard evidence, recommendations, and selection.
+ * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
  *            stage-aware reviewer and checker tasks with immutable proof readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque candidate/scorecard references only;
@@ -253,13 +255,64 @@ export default function HrInterviewDecisionWorkspace({
     && /^[a-f0-9]{128}$/.test(row.fingerprint || ''));
 
   return <section aria-label="Interview reviewer and selection decisions"
+    data-wilsy-interview-review="true"
     style={{gridColumn:'1 / -1',display:'grid',gap:10,padding:12,
       background:'#f8fbff',border:'1px solid #cfdded',borderRadius:10}}>
+    <style>{`
+      [data-wilsy-interview-review="true"] [data-review-heading="true"],
+      [data-wilsy-interview-review="true"] [data-review-selection-title="true"],
+      [data-wilsy-interview-review="true"] [data-review-session-heading="true"] {
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        opacity:1 !important;text-shadow:none !important;
+        text-transform:none !important;letter-spacing:normal !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-description="true"],
+      [data-wilsy-interview-review="true"] [data-review-help="true"],
+      [data-wilsy-interview-review="true"] [data-review-technical="true"] {
+        color:#334155 !important;-webkit-text-fill-color:#334155 !important;
+        opacity:1 !important;text-shadow:none !important;
+        text-transform:none !important;letter-spacing:normal !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-source-state="VERIFIED"] {
+        color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;
+        background:#e8f0ff !important;border-left:4px solid #2563eb !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-source-state="PENDING"],
+      [data-wilsy-interview-review="true"] [data-review-source-state="NOT_CHECKED"] {
+        color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;
+        background:#fffbeb !important;border-left:4px solid #d97706 !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-source-state="DENIED"],
+      [data-wilsy-interview-review="true"] [data-review-source-state="UNAVAILABLE"] {
+        color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;
+        background:#fff1f2 !important;border-left:4px solid #be123c !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-next-action="true"] {
+        color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;
+        background:#fffbeb !important;border-left:4px solid #d97706 !important;
+        border-radius:5px;padding:9px 11px;line-height:1.55 !important;
+        opacity:1 !important;text-shadow:none !important;
+        text-transform:none !important;letter-spacing:normal !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-next-action="true"] strong {
+        color:inherit !important;-webkit-text-fill-color:inherit !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-session-label="true"] {
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        opacity:1 !important;text-shadow:none !important;
+        text-transform:none !important;letter-spacing:normal !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-session-picker="true"] {
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        background:#fff !important;text-transform:none !important;
+        letter-spacing:normal !important;
+      }
+    `}</style>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',
       gap:10,flexWrap:'wrap'}}>
       <div>
-        <h3 style={{fontSize:14,fontWeight:800,color:ink}}>Interview review and selection</h3>
-        <p style={{fontSize:12,color:neutral}}>Independent scorecard recommendations and governed checker decisions.</p>
+        <h3 data-review-heading="true" style={{fontSize:14,fontWeight:800,color:ink}}>Interview review and selection</h3>
+        <p data-review-description="true" style={{fontSize:12,color:neutral}}>Independent scorecard recommendations and governed checker decisions.</p>
       </div>
       <button type="button" style={action} disabled={busy}
         onClick={()=>{setExpanded(v=>!v);if(!expanded)void load();}}>
@@ -268,6 +321,7 @@ export default function HrInterviewDecisionWorkspace({
     </div>
     {expanded && <>
       <p role={state==='DENIED'||state==='UNAVAILABLE'?'alert':'status'}
+        data-review-source-state={state}
         style={{fontSize:12,borderRadius:7,padding:'7px 9px',color:stageColor.color,
           background:stageColor.background}}>
         {state==='PENDING'?'Checking evidence…'
@@ -279,8 +333,8 @@ export default function HrInterviewDecisionWorkspace({
       {state==='VERIFIED'&&sessions.length===0&&
         <p style={{fontSize:12,color:neutral}}>No interview records for this candidate.</p>}
       {state==='VERIFIED'&&sessions.length>0&&<>
-        <label style={sessionLabel}>Select interview session
-          <select style={sessionPicker} value={selectedId}
+        <label data-review-session-label="true" style={sessionLabel}>Select interview session
+          <select data-review-session-picker="true" style={sessionPicker} value={selectedId}
             aria-describedby="wilsy-interview-session-help"
             onChange={event=>{commandKey.current=null;void load(event.target.value);}}>
             {sessions.map((row,index)=><option key={row.interview_id} value={row.interview_id}>
@@ -288,16 +342,16 @@ export default function HrInterviewDecisionWorkspace({
             </option>)}
           </select>
         </label>
-        <p id="wilsy-interview-session-help" style={{fontSize:12,color:neutral,margin:0}}>
+        <p id="wilsy-interview-session-help" data-review-help="true" style={{fontSize:12,color:neutral,margin:0}}>
           Choose the actual interview round to inspect its EOS evidence. Selecting a session only loads records; it does not record attendance, approve a candidate or create an offer.
         </p>
         <section aria-label="Selected interview evidence and next action" style={{display:'grid',gap:7,padding:'11px 12px',border:'1px solid #bdcfe0',background:'#fff',borderRadius:8}}>
-          <strong style={{fontSize:13,color:ink}}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
+          <strong data-review-selection-title="true" style={{fontSize:13,color:ink}}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
           <span style={{fontSize:12,color:ink}}>Panel recommendations: {completedReviews} of {panelCount} recorded{panelCount===0?' (panel membership not verified)':''}.</span>
-          <p style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
+          <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
           <details>
-            <summary style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical evidence and source references</summary>
-            <p style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>Session reference: {selectedId}. EOS session status: {sessionStatus}. Source read verified: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations are not a final selection decision.</p>
+            <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical evidence and source references</summary>
+            <p data-review-technical="true" style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>Session reference: {selectedId}. EOS session status: {sessionStatus}. Source read verified: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations are not a final selection decision.</p>
           </details>
         </section>
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
@@ -438,7 +492,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW
+ * VERSION: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
