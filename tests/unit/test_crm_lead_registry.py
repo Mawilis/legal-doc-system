@@ -1,7 +1,8 @@
 """Direct certificate for WILSY OS CRM Lead durable Mongo registry.
 
 TITLE: WILSY OS CRM Lead Durable Registry Direct Certificate
-VERSION: v1.0.0-CRM-P8A-LEAD-REGISTRY-CERT
+VERSION: v1.1.0-CRM-OWNER-ACTION-INDEX-CERT
+CHANGELOG: v1.1.0-CRM-OWNER-ACTION-INDEX-CERT verifies the current registry runtime version and the tenant-owner-status-due-date index without weakening existing tenant or replay checks.
 AUTHORITY: Wilsy OS Core Governance
 PURPOSE:
     Freeze the durable persistence contract for canonical CRM Lead truth before
@@ -53,7 +54,7 @@ from tools.eos.crm.persistence.crm_lead_registry import (
 )
 
 
-EXPECTED_VERSION = "v1.0.0-CRM-LEAD-REGISTRY"
+EXPECTED_VERSION = "v1.1.0-P0-INDEXED-PERSONAL-SALES-LEAD-DISCOVERY"
 EXPECTED_COLLECTION = "crm_leads"
 
 
@@ -168,6 +169,12 @@ def test_indexes_are_deterministic_tenant_scoped_and_have_no_ttl() -> None:
             [("tenant_id", 1), ("owner_id", 1), ("updated_at", -1)],
             False,
             "crm_lead_tenant_owner_updated_at",
+        ),
+        (
+            [("tenant_id", 1), ("owner_id", 1), ("status", 1),
+             ("due_at", 1), ("lead_id", 1)],
+            False,
+            "crm_lead_tenant_owner_actionable_due",
         ),
     ]
 
@@ -444,7 +451,7 @@ def test_registry_exposes_no_transaction_or_financial_execution_methods() -> Non
 # =============================================================================
 # WILSY OS SOVEREIGN TEST ARTIFACT SEAL
 # ARTIFACT: test_crm_lead_registry.py
-# VERSION: v1.0.0-CRM-P8A-LEAD-REGISTRY-CERT
+# VERSION: v1.1.0-CRM-OWNER-ACTION-INDEX-CERT
 # AUTHORITY BOUNDARY: direct durable CRM Lead registry contract only
 # TENANT POSTURE: exact tenant scope; no MASTER/global/root/default fallback
 # TRANSACTION POSTURE: caller owns session and transaction lifecycle
