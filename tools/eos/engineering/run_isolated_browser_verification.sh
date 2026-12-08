@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
+# VERSION: v1.0.0-ISOLATED-ENGINEERING-BROWSER-COMMAND
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
+#   canonical EOS/Playwright source-readback suite, and preserve real evidence.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
+# COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
+# CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-BROWSER-COMMAND adds same Mac/CI
+#   command using standalone Mongo 27020, UUID fixture and unconditional cleanup.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No production credentials, endpoints or user data.
+# TENANT BOUNDARY: Existing synthetic fixture creates exact temporary tenant.
+# AUTHORITY BOUNDARY: Browser evidence does not authorize real attendance or release.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+set -Eeuo pipefail
+here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd -- "$here/../../.." && pwd)"
+compose="$here/docker-compose.browser-verification.yml"
+python="${WILSY_ENGINEERING_PYTHON:-python3}"
+
+if [[ "${WILSY_ENGINEERING_TEST_MODE:-}" != "isolated" || "${WILSY_ENV:-}" == "production" || "${ENV:-}" == "production" ]]; then
+  echo "ENGINEERING_DENIED: Explicit non-production isolation acknowledgement required" >&2
+  exit 2
+fi
+if [[ "$#" -ne 0 ]]; then
+  echo "ENGINEERING_DENIED: No unverified suite/path/tenant arguments are admitted" >&2
+  exit 2
+fi
+command -v docker >/dev/null || { echo "ENGINEERING_DENIED: Docker missing" >&2; exit 2; }
+docker compose version >/dev/null || { echo "ENGINEERING_DENIED: Docker Compose missing" >&2; exit 2; }
+command -v "$python" >/dev/null || { echo "ENGINEERING_DENIED: Python missing" >&2; exit 2; }
+command -v node >/dev/null || { echo "ENGINEERING_DENIED: Node missing" >&2; exit 2; }
+[[ -f "$compose" && -f "$repo/tests/e2e/run-browser-cert.mjs" && -x "$repo/node_modules/.bin/playwright" ]] ||
+  { echo "ENGINEERING_DENIED: Verification sources or npm ci installation missing" >&2; exit 2; }
+
+project="wilsy-browser-$("$python" -c 'import secrets; print(secrets.token_hex(5))')"
+database="wilsy_l8_8m_r3_engineering_$("$python" -c 'import secrets; print(secrets.token_hex(10))')"
+started=false
+cleanup() {
+  result=$?
+  trap - EXIT INT TERM
+  if [[ "$started" == true ]]; then
+    docker compose -p "$project" -f "$compose" down --remove-orphans >/dev/null 2>&1 || true
+  fi
+  exit "$result"
+}
+trap cleanup EXIT INT TERM
+
+cd "$repo"
+started=true
+docker compose -p "$project" -f "$compose" up -d --wait browser-mongo
+docker compose -p "$project" -f "$compose" exec -T browser-mongo \
+  mongosh --quiet --eval 'rs.initiate({_id:"wilsyVendorCertRS",members:[{_id:0,host:"127.0.0.1:27017"}]})' >/dev/null
+
+ready=false
+for attempt in $(seq 1 40); do
+  if docker compose -p "$project" -f "$compose" exec -T browser-mongo \
+    mongosh --quiet --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -qx true; then
+    ready=true; break
+  fi
+  sleep 1
+done
+[[ "$ready" == true ]] || { echo "ENGINEERING_DENIED: Browser replica set unavailable" >&2; exit 1; }
+
+# Validate the host-facing database identity, not only in-container liveness.
+"$python" - <<'PY'
+from pymongo import MongoClient
+client = MongoClient('mongodb://127.0.0.1:27020/?directConnection=true',
+                     serverSelectionTimeoutMS=3000)
+try:
+    hello = client.admin.command('hello')
+    if hello.get('setName') != 'wilsyVendorCertRS' or hello.get('isWritablePrimary') is not True:
+        raise SystemExit('ENGINEERING_DENIED: Wrong browser replica set on loopback port')
+finally:
+    client.close()
+PY
+
+# Browser runner independently generates disposable EOS credentials and tenant.
+export BROWSER_CERT_PYTHON="$python"
+export BROWSER_CERT_MONGO_URI="mongodb://127.0.0.1:27020/${database}?replicaSet=wilsyVendorCertRS&directConnection=true"
+export WILSY_HEADQUARTERS_EVIDENCE_DIR="${WILSY_HEADQUARTERS_EVIDENCE_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/wilsy-engineering-browser-evidence.XXXXXX")}"
+mkdir -p "$WILSY_HEADQUARTERS_EVIDENCE_DIR"
+chmod 700 "$WILSY_HEADQUARTERS_EVIDENCE_DIR"
+echo "Engineering browser evidence directory: $WILSY_HEADQUARTERS_EVIDENCE_DIR"
+node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js
+echo "Verified isolated browser test execution only. No production certification or release approval."
+
+# ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
+# VERSION: v1.0.0-ISOLATED-ENGINEERING-BROWSER-COMMAND
+# AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
+# TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
+# FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
