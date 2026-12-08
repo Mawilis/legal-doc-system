@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ HR Engineering Test Execution Acceptance
- * VERSION: v1.0.0-GOVERNED-FOUNDER-LOCAL-TEST-UX
+ * VERSION: v1.1.0-DISPOSABLE-HR-PRACTICE-UX
  * AUTHORITY: Source mocked only; EOS IAM tested independently.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
  */
@@ -26,8 +26,10 @@ describe('Founder HQ synthetic HR test control',()=>{
   it('shows the local source gate and never launches without authorization',async()=>{
     api.get.mockRejectedValue({response:{status:403}});
     render(<FounderHrEngineeringTests/>);
+    expect(screen.getByRole('heading',{name:'HR practice company · Hire to Exit'})).toBeInTheDocument();
+    expect(screen.getByText(/Hire-to-exit business stages/)).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent(/EOS did not authorize/);
-    expect(screen.getByRole('button',{name:'Run HR tests'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Run HR practice checks'})).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
   it('starts only the fixed server HR test action after source readback',async()=>{
@@ -37,10 +39,10 @@ describe('Founder HQ synthetic HR test control',()=>{
       source_revision:'a'.repeat(40),results:[],production_certified:false,
     },production_certified:false}});
     render(<FounderHrEngineeringTests/>);
-    fireEvent.click(await screen.findByRole('button',{name:'Run HR tests'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Run HR practice checks'}));
     await waitFor(()=>expect(api.post).toHaveBeenCalledWith('/api/engineering/local-tests/hr',{}));
     expect(await screen.findByText(/State: RUNNING/)).toBeInTheDocument();
-    expect(screen.getByRole('button',{name:/Tests running/})).toBeDisabled();
+    expect(screen.getByRole('button',{name:/Practice checks running/})).toBeDisabled();
     expect(screen.getByText(/Production certified: No/)).toBeInTheDocument();
   });
   it('renders actual independent suite results and never invents release approval',async()=>{
@@ -59,6 +61,6 @@ describe('Founder HQ synthetic HR test control',()=>{
   });
 });
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.0.0-GOVERNED-FOUNDER-LOCAL-TEST-UX
+ * VERSION: v1.1.0-DISPOSABLE-HR-PRACTICE-UX
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
