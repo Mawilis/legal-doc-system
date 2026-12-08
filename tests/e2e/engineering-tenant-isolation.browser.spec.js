@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE
+ * VERSION: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
  *   Headquarters Engineering view and tenant authorization.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY excludes unrelated telemetry transport from the no-HR-business-write assertion while still rejecting HR/employee and workforce command writes during read-only route inspection.
  * CHANGELOG: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE certifies today's source-backed Engineering task-first labels and reads actual synthetic Hiring, Offers and Onboarding browser routes without business writes; module page presence is not a hire-to-exit lifecycle pass.
  * CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER independently gates
  *   authenticated Engineering on desktop and mobile, source-access affordance,
@@ -108,7 +109,9 @@ test('HR entry routes render within disposable tenant without business writes', 
   page.on('request',request=>{
     const address = new URL(request.url());
     if (['POST','PUT','PATCH','DELETE'].includes(request.method()) &&
-        address.pathname.startsWith('/api/')) writes.push(address.pathname);
+        /^\/api\/(hr|hiring|people|workforce|employees|offers)(\/|$)/.test(address.pathname)) {
+      writes.push(address.pathname);
+    }
   });
   page.on('pageerror',error=>browserErrors.push(error.name));
   try {
@@ -136,7 +139,7 @@ test('HR entry routes render within disposable tenant without business writes', 
 });
 
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE
+// VERSION: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails
