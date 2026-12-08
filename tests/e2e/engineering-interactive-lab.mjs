@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.0.0-MANUAL-UI-ACCEPTANCE
+ * VERSION: v1.0.1-ISOLATED-CHROME-AND-EVIDENCE
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.0.1-ISOLATED-CHROME-AND-EVIDENCE prefers configured Chrome, confines browser requests to the isolated origin and preserves receipt when the operator closes the browser.
  * CHANGELOG: v1.0.0-MANUAL-UI-ACCEPTANCE opens real Engineering UI, navigable
  *   modules, keeps synthetic session alive for manual inspection, and records
  *   a bounded diagnostic receipt without tokens or request/response bodies.
@@ -34,10 +35,20 @@ if (!/^wilsy_l8_8m_r3_[a-zA-Z0-9_-]+$/.test(state.database_name || '')
   || !state.actors?.tenant_owner?.access_token) {
   throw new Error('ENGINEERING_DISPOSABLE_AUTHENTICATED_FIXTURE_REQUIRED');
 }
-const browser = await chromium.launch({ headless: false });
+const executablePath = process.env.WILSY_BROWSER_EXECUTABLE;
+const browser = await chromium.launch({
+  headless: false,
+  ...(executablePath && fs.existsSync(executablePath) ? { executablePath } : {}),
+});
 const context = await browser.newContext({
   viewport: { width: 1440, height: 900 }, timezoneId: 'Africa/Johannesburg',
   baseURL: url,
+});
+await context.route('**/*', async route => {
+  const destination = route.request().url();
+  if (destination.startsWith(url + '/') || destination.startsWith('data:')
+    || destination.startsWith('blob:')) await route.continue();
+  else await route.abort('blockedbyclient');
 });
 const page = await context.newPage();
 const pageErrors = [];
@@ -64,16 +75,19 @@ try {
   );
   await new Promise(resolve => process.stdin.once('data', resolve));
   fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
-  await page.screenshot({ path: path.join(evidence, 'engineering-manual-final.png'), fullPage: false });
+  const browserStillOpen = !page.isClosed();
+  if (browserStillOpen) {
+    await page.screenshot({ path: path.join(evidence, 'engineering-manual-final.png'), fullPage: false });
+  }
   const receipt = {
     schema: 'WILSY-ENGINEERING-MANUAL-UI/V1',
     scope: 'ISOLATED_SYNTHETIC_BROWSER_ONLY',
     production_certified: false,
     operator_review_completed: false,
-    current_path: new URL(page.url()).pathname,
+    current_path: browserStillOpen ? new URL(page.url()).pathname : 'BROWSER_CLOSED',
     page_error_types: pageErrors,
     server_failures: failures,
-    screenshot: 'engineering-manual-final.png',
+    screenshot: browserStillOpen ? 'engineering-manual-final.png' : null,
     note: 'Session ended; visual inspection is operator-owned, not an automated pass',
   };
   fs.writeFileSync(path.join(evidence, 'engineering-manual-receipt.json'),
@@ -85,7 +99,7 @@ try {
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.0.0-MANUAL-UI-ACCEPTANCE
+ * VERSION: v1.0.1-ISOLATED-CHROME-AND-EVIDENCE
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
