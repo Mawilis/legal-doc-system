@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY
+VERSION: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -17,8 +17,11 @@ tenant_legal_client-only client-matter projection read eligibility, plus the
 exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY binds a separate interview selection capability only to exact HR Director capacity and active IAM assignment.\nHISTORICAL CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY restricts offer budget preparation to Owner and offer budget authorization/review to a separate Finance controller capacity, without granting IAM possession.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer Success case business operations independently of CRM; reassignment requires Owner/Admin business capacity and separately held permission.
+HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-ASSIGNMENT-INDEPENDENT-ELIGIBILITY introduced independently gated CRM source reassignment eligibility for verified tenant manager/owner/admin capacity, never IAM possession, source ownership, or recipient admission.
+HISTORICAL CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
+HISTORICAL CHANGELOG: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY binds a separate interview selection capability only to exact HR Director capacity and active IAM assignment.\nHISTORICAL CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY restricts offer budget preparation to Owner and offer budget authorization/review to a separate Finance controller capacity, without granting IAM possession.
 HISTORICAL CHANGELOG: v1.72.0-CORPORATE-REVIEW-ELIGIBILITY makes corporate evidence independent review eligible only under the separately authorized HR Director business capacity, without permitting the Founder Owner to self-certify or relaxing tenant admission.
 CHANGELOG: v1.71.0-FOUNDER-CORPORATE-EVIDENCE-ELIGIBILITY introduces two independent, exact-WILSY Owner corporate evidence permissions; eligibility does not grant possession, company verification, employee admission or any customer right.
 CHANGELOG: v1.70.0-WILSY-OWNER-HEADCOUNT-ELIGIBILITY makes canonical Owner eligible for separately assigned platform employer headcount read and decision IAM. No automatic grant; other tenant permissions remain unchanged.
@@ -255,7 +258,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY"
+VERSION = "v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -273,6 +276,7 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "crm_work_item_create": "crm:work_item:create",
     "crm_work_item_update": "crm:work_item:update",
     "crm_work_item_complete": "crm:work_item:complete",
+    "crm_work_item_reassign": "crm:work_item:reassign",
     "operations_work_item_read": "operations:work_item:read",
     "operations_work_item_create": "operations:work_item:create",
     "operations_work_item_complete": "operations:work_item:complete",
@@ -970,13 +974,14 @@ ELIGIBILITY = MappingProxyType(_reassignment_eligibility)
 # Owner-commercial work queue is distinct from Legal practice work items.
 # Tenant-owner/admin/manager may manage only their own tenant's commercial tasks.
 # Auditor is read-only. Specialized Legal roles remain denied by absence.
-OPERATIONS = frozenset((*OPERATIONS, "crm_work_item_read", "crm_work_item_create", "crm_work_item_update", "crm_work_item_complete"))
+OPERATIONS = frozenset((*OPERATIONS, "crm_work_item_read", "crm_work_item_create", "crm_work_item_update", "crm_work_item_complete", "crm_work_item_reassign"))
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     **BUSINESS_ROLE_OPERATION_PERMISSIONS,
     "crm_work_item_read": "crm:work_item:read",
     "crm_work_item_create": "crm:work_item:create",
     "crm_work_item_update": "crm:work_item:update",
     "crm_work_item_complete": "crm:work_item:complete",
+    "crm_work_item_reassign": "crm:work_item:reassign",
 })
 _owner_work_eligibility = dict(ELIGIBILITY)
 for _owner_work_role in ("tenant_owner", "tenant_admin", "tenant_manager"):
@@ -986,6 +991,7 @@ for _owner_work_role in ("tenant_owner", "tenant_admin", "tenant_manager"):
         "crm_work_item_create": ELIGIBLE,
         "crm_work_item_update": ELIGIBLE,
         "crm_work_item_complete": ELIGIBLE,
+        "crm_work_item_reassign": ELIGIBLE,
     })
     _owner_work_eligibility[_owner_work_role] = MappingProxyType(_owner_work_row)
 _auditor_work_row = dict(_owner_work_eligibility["tenant_auditor"])
@@ -999,8 +1005,11 @@ ELIGIBILITY = MappingProxyType(_owner_work_eligibility)
 # separate mandatory authorization conjuncts.
 _module_work_operations = (
     "operations_work_item_read", "operations_work_item_create",
-    "operations_work_item_complete", "intelligence_work_item_read",
-    "intelligence_work_item_create", "intelligence_work_item_complete",
+    "operations_work_item_complete", "operations_work_item_assign",
+    "operations_work_item_reassign", "operations_work_item_revoke",
+    "intelligence_work_item_read", "intelligence_work_item_create",
+    "intelligence_work_item_complete", "intelligence_work_item_assign",
+    "intelligence_work_item_reassign", "intelligence_work_item_revoke",
 )
 OPERATIONS = frozenset((*OPERATIONS, *_module_work_operations))
 _module_work_permissions = {
@@ -1008,9 +1017,15 @@ _module_work_permissions = {
     "operations_work_item_read": "operations:work_item:read",
     "operations_work_item_create": "operations:work_item:create",
     "operations_work_item_complete": "operations:work_item:complete",
+    "operations_work_item_assign": "operations:work_item:assign",
+    "operations_work_item_reassign": "operations:work_item:reassign",
+    "operations_work_item_revoke": "operations:work_item:revoke",
     "intelligence_work_item_read": "intelligence:work_item:read",
     "intelligence_work_item_create": "intelligence:work_item:create",
     "intelligence_work_item_complete": "intelligence:work_item:complete",
+    "intelligence_work_item_assign": "intelligence:work_item:assign",
+    "intelligence_work_item_reassign": "intelligence:work_item:reassign",
+    "intelligence_work_item_revoke": "intelligence:work_item:revoke",
 }
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType(_module_work_permissions)
 _module_work_eligibility = dict(ELIGIBILITY)
@@ -1026,6 +1041,31 @@ _module_auditor_row.update({
 _module_work_eligibility["tenant_auditor"] = MappingProxyType(_module_auditor_row)
 ELIGIBILITY = MappingProxyType(_module_work_eligibility)
 
+
+# Customer Success business eligibility remains a separate IAM conjunct.
+# Tenant manager can handle assigned cases, but transfer requires Owner/Admin
+# capacity and a separately granted supervisor or Owner/Admin static role.
+_customer_success_operations = (
+    "customer_success_case_read", "customer_success_case_create",
+    "customer_success_case_transition", "customer_success_case_assign",
+)
+OPERATIONS = frozenset((*OPERATIONS, *_customer_success_operations))
+BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
+    **BUSINESS_ROLE_OPERATION_PERMISSIONS,
+    "customer_success_case_read": "customer_success:case:read",
+    "customer_success_case_create": "customer_success:case:create",
+    "customer_success_case_transition": "customer_success:case:transition",
+    "customer_success_case_assign": "customer_success:case:assign",
+})
+_customer_success_eligibility = dict(ELIGIBILITY)
+for _customer_role in ("tenant_owner", "tenant_admin", "tenant_manager"):
+    _row = dict(_customer_success_eligibility[_customer_role])
+    for _operation in _customer_success_operations[:3]:
+        _row[_operation] = ELIGIBLE
+    if _customer_role in ("tenant_owner", "tenant_admin"):
+        _row["customer_success_case_assign"] = ELIGIBLE
+    _customer_success_eligibility[_customer_role] = MappingProxyType(_row)
+ELIGIBILITY = MappingProxyType(_customer_success_eligibility)
 
 def tenant_role_operation_eligibility(role: object, operation: object) -> str:
     """Return business eligibility only; ELIGIBLE is never an authorization grant."""
@@ -1506,6 +1546,14 @@ _hr18_finance_eligibility = {
     role: dict(operations) for role, operations in ELIGIBILITY.items()
 }
 _hr18_finance_eligibility.setdefault("tenant_offer_finance_controller", {})
+# The Finance Controller tenant role is introduced after Projects participant
+# eligibility was composed. Carry forward only this pre-existing shared
+# participant-capacity eligibility, without granting actual Projects IAM,
+# entitlement, record scope, delegation, or Owner capacity.
+for _participant_op in ("project_participant_detail", "project_participant_contribute"):
+    _hr18_finance_eligibility["tenant_offer_finance_controller"][_participant_op] = (
+        ELIGIBLE if "tenant_offer_finance_controller" in TENANT_ROLES else DENY
+    )
 for _role, _row in _hr18_finance_eligibility.items():
     for _op in _HR18_FINANCE_OPS:
         _row[_op] = ELIGIBLE if (
@@ -1541,7 +1589,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY
+# VERSION: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement

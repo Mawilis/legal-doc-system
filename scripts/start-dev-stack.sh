@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.2.0-BOUNDED-EOS-STARTUP-READINESS
+# VERSION: v1.3.1-NONRELOADING-PYTHON-RESTART
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
 # EPITOME: Starts the Python EOS API and Vite presentation client while loading local non-committed environment configuration through python-dotenv.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-11-24.
-# CHANGELOG: v1.2.0-BOUNDED-EOS-STARTUP-READINESS allows up to 90 seconds
+# CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
+# HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
+# CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
 # for the Python EOS startup's independently governed index and service readiness,
 # reports the 30-second mark as a slow-start observation, and still rejects an
 # exited process or unhealthy listener; no HTTP client deadline is changed.
@@ -28,6 +30,9 @@ READY_TIMEOUT_SECONDS=90
 SLOW_START_OBSERVATION_SECONDS=30
 EOS_PID=""
 VITE_PID=""
+# An authenticated route missing from OpenAPI is a stale backend binary, not a
+# reason to change IAM or to retry a Founder approval blindly.
+REQUIRED_EOS_ROUTE="/api/hr/hiring/founder-interview-plans/pending-decisions"
 
 listener_pid() {
   lsof -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null | head -n 1 || true
@@ -68,32 +73,25 @@ is_ready() {
   curl --silent --show-error --fail --max-time 2 "$1" >/dev/null 2>&1
 }
 
-EOS_LISTENER="$(listener_pid 9095)"
-if [[ -n "$EOS_LISTENER" ]]; then
-  EOS_CWD="$(listener_cwd "$EOS_LISTENER")"
-  if [[ "$EOS_CWD" != "$ROOT_DIR" ]]; then
-    echo "[WILSY] Port 9095 belongs to a different checkout ($EOS_CWD); refusing to reuse it." >&2
-    exit 1
-  fi
-  if ! is_ready "$EOS_URL"; then
-    echo "[WILSY] EOS listener from this checkout is not healthy; refusing to start a duplicate." >&2
-    exit 1
-  fi
-  echo "[WILSY] Reusing this checkout's healthy Python EOS runtime at $EOS_URL"
-  echo "[WILSY] Existing EOS process retains its original environment; restart it after changing .env."
-else
-  echo "[WILSY] Starting Python EOS from $ROOT_DIR"
-  "$PYTHON" -m dotenv run -- "$PYTHON" -m uvicorn tools.eos.api.server:app --host "$LOOPBACK" --port 9095 &
+founder_route_registered() {
+  curl --silent --show-error --fail --max-time 8 "http://${LOOPBACK}:9095/openapi.json" |
+    "$PYTHON" -c 'import json,sys; routes=json.load(sys.stdin).get("paths",{}); sys.exit(0 if sys.argv[1] in routes else 1)' "$REQUIRED_EOS_ROUTE" 2>/dev/null
+}
+
+start_eos() {
+  echo "[WILSY] Starting Python EOS from $ROOT_DIR with live source reload."
+  "$PYTHON" -m dotenv run -- "$PYTHON" -m uvicorn tools.eos.api.server:app \
+    --host "$LOOPBACK" --port 9095 --reload --reload-dir tools/eos &
   EOS_PID=$!
   ready=0
   for ((second=0; second<READY_TIMEOUT_SECONDS*3; second++)); do
     if is_ready "$EOS_URL"; then ready=1; break; fi
     if ! kill -0 "$EOS_PID" 2>/dev/null; then
-      echo "[WILSY] EOS exited before readiness. Inspect the Python startup output above." >&2
+      echo "[WILSY] EOS exited before readiness. Inspect Python startup output above." >&2
       exit 1
     fi
     if (( second == SLOW_START_OBSERVATION_SECONDS * 3 )); then
-      echo "[WILSY] EOS startup exceeded 30s; continuing bounded readiness checks while Python startup completes." >&2
+      echo "[WILSY] EOS startup exceeded 30s; continuing bounded checks." >&2
     fi
     sleep 0.333
   done
@@ -101,7 +99,50 @@ else
     echo "[WILSY] EOS did not become ready within ${READY_TIMEOUT_SECONDS}s." >&2
     exit 1
   fi
-  echo "[WILSY] Python EOS is ready."
+  if ! founder_route_registered; then
+    echo "[WILSY] EOS is healthy but the Founder review endpoint is not mounted. Refusing a false green runtime." >&2
+    exit 1
+  fi
+  echo "[WILSY] Python EOS ready with verified Founder interview review route."
+}
+
+EOS_LISTENER="$(listener_pid 9095)"
+if [[ -n "$EOS_LISTENER" ]]; then
+  EOS_CWD="$(listener_cwd "$EOS_LISTENER")"
+  if [[ "$EOS_CWD" != "$ROOT_DIR" ]]; then
+    echo "[WILSY] Port 9095 belongs to a different checkout ($EOS_CWD); refusing to reuse or terminate it." >&2
+    exit 1
+  fi
+  if ! is_ready "$EOS_URL"; then
+    echo "[WILSY] Existing EOS is unhealthy. Stop the old server before starting the stack." >&2
+    exit 1
+  fi
+  EOS_COMMAND="$(ps -p "$EOS_LISTENER" -o command= 2>/dev/null || true)"
+  if founder_route_registered && [[ "$EOS_COMMAND" == *"--reload"* ]]; then
+    echo "[WILSY] Existing Python EOS has the current Founder route and live source reload."
+  else
+    # An old non-reloading server can expose yesterday's routes while silently
+    # serving yesterday's Python policy. Always replace it, even if healthy.
+    # This is why Git pull + Vite hot reload alone was insufficient.
+    if [[ "$EOS_COMMAND" != *"uvicorn tools.eos.api.server:app"* ]]; then
+      echo "[WILSY] EOS API route missing, but listener is not a verified local Uvicorn command; refusing to kill PID $EOS_LISTENER." >&2
+      echo "[WILSY] Stop the old backend manually and run npm run dev again." >&2
+      exit 1
+    fi
+    echo "[WILSY] Existing local EOS is stale (missing route or no source reload); stopping only this checkout's verified Uvicorn listener."
+    kill -TERM "$EOS_LISTENER"
+    for ((attempt=0; attempt<50; attempt++)); do
+      if [[ -z "$(listener_pid 9095)" ]]; then break; fi
+      sleep 0.2
+    done
+    if [[ -n "$(listener_pid 9095)" ]]; then
+      echo "[WILSY] Old EOS did not release port 9095; stop it manually. No force-kill performed." >&2
+      exit 1
+    fi
+    start_eos
+  fi
+else
+  start_eos
 fi
 
 VITE_LISTENER="$(listener_pid 5173)"
@@ -128,7 +169,7 @@ else
   wait "$VITE_PID"
 fi
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.2.0-BOUNDED-EOS-STARTUP-READINESS
+# VERSION: v1.3.1-NONRELOADING-PYTHON-RESTART
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
 # FAIL-CLOSED POSTURE: No cryptographic fallback is created.

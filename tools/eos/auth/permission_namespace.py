@@ -1,11 +1,13 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION
+VERSION: v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY introduces distinct read/create/transition/assign source-case permissions without implying CRM work authority, tenant membership or IAM possession.
+HISTORICAL CHANGELOG: v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY introduced CRM source reassignment permission vocabulary without granting role possession or principal authority.
+HISTORICAL CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
 HISTORICAL CHANGELOG: v1.68.0-FOUNDER-CIPC-INDEPENDENT-REVIEW-PERMISSION adds a dedicated nonpossessory canonical employer permission for independent corporate evidence review, without assigning it to the Founder.
 CHANGELOG: v1.67.0-FOUNDER-CORPORATE-EVIDENCE-PERMISSIONS adds bounded read/upload rights for private Founder CIPC evidence, not corporate identity proof or employment admission.
 CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION gives draft and submitted organization records a dedicated tenant/platform-employer read permission; directory visibility is no longer sufficient to inspect staffing proposals.
@@ -286,7 +288,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION"
+VERSION = "v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY"
 
 
 class PermissionDisposition(StrEnum):
@@ -747,12 +749,25 @@ _PERMISSIONS: Final = MappingProxyType(
         "crm:work_item:create": _meta("crm:work_item:create", "TENANT", "TENANT", "create owner commercial work items", tenant=True),
         "crm:work_item:update": _meta("crm:work_item:update", "TENANT", "TENANT", "edit active owner commercial work items", tenant=True),
         "crm:work_item:complete": _meta("crm:work_item:complete", "TENANT", "TENANT", "complete owner commercial work items", tenant=True),
+        "crm:work_item:reassign": _meta("crm:work_item:reassign", "TENANT", "TENANT", "governed reassignment of source-owned CRM work under independent recipient admission", tenant=True),
+        # Independently authorized Customer Success source cases; CRM work IAM
+        # does not imply support-case read, creation, mutation or delegation.
+        "customer_success:case:read": _meta("customer_success:case:read", "TENANT", "TENANT", "read assigned Customer Success cases", tenant=True),
+        "customer_success:case:create": _meta("customer_success:case:create", "TENANT", "TENANT", "create governed Customer Success cases", tenant=True),
+        "customer_success:case:transition": _meta("customer_success:case:transition", "TENANT", "TENANT", "advance exactly owned Customer Success case lifecycle", tenant=True),
+        "customer_success:case:assign": _meta("customer_success:case:assign", "TENANT", "TENANT", "assign Customer Success cases to independently admitted workers", tenant=True),
         "operations:work_item:read": _meta("operations:work_item:read", "TENANT", "TENANT", "read Operations work items", tenant=True),
         "operations:work_item:create": _meta("operations:work_item:create", "TENANT", "TENANT", "create Operations work items", tenant=True),
         "operations:work_item:complete": _meta("operations:work_item:complete", "TENANT", "TENANT", "complete Operations work items", tenant=True),
+        "operations:work_item:assign": _meta("operations:work_item:assign", "TENANT", "TENANT", "assign source-owned operations work under independent workforce and IAM verification", tenant=True),
+        "operations:work_item:reassign": _meta("operations:work_item:reassign", "TENANT", "TENANT", "reassign source-owned operations work under independent workforce and IAM verification", tenant=True),
+        "operations:work_item:revoke": _meta("operations:work_item:revoke", "TENANT", "TENANT", "revoke source-owned operations work under independent workforce and IAM verification", tenant=True),
         "intelligence:work_item:read": _meta("intelligence:work_item:read", "TENANT", "TENANT", "read Intelligence work items", tenant=True),
         "intelligence:work_item:create": _meta("intelligence:work_item:create", "TENANT", "TENANT", "create Intelligence work items", tenant=True),
         "intelligence:work_item:complete": _meta("intelligence:work_item:complete", "TENANT", "TENANT", "complete Intelligence work items", tenant=True),
+        "intelligence:work_item:assign": _meta("intelligence:work_item:assign", "TENANT", "TENANT", "assign source-owned intelligence work under independent workforce and IAM verification", tenant=True),
+        "intelligence:work_item:reassign": _meta("intelligence:work_item:reassign", "TENANT", "TENANT", "reassign source-owned intelligence work under independent workforce and IAM verification", tenant=True),
+        "intelligence:work_item:revoke": _meta("intelligence:work_item:revoke", "TENANT", "TENANT", "revoke source-owned intelligence work under independent workforce and IAM verification", tenant=True),
         "pos:location_assignment:manage": _meta("pos:location_assignment:manage", "TENANT", "TENANT", "assign and revoke exact tenant POS location access", tenant=True),
         "pos:sale:read": _meta("pos:sale:read", "TENANT", "TENANT", "read sales at an explicitly assigned POS location", tenant=True),
         "pos:sale:create": _meta("pos:sale:create", "TENANT", "TENANT", "create commercial sales at an explicitly assigned POS location", tenant=True),
@@ -1525,7 +1540,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION
+# VERSION: v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority

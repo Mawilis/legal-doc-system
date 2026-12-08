@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL
+ * VERSION: v20.19.2-PEOPLE-CANVAS-VIEWPORT-CONTINUITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -24,7 +24,10 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
- * CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL routes authenticated candidate interview self-service without HR/Owner IAM inheritance; EOS still independently validates enrolled candidate session.\n * CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL admits exact authenticated People onboarding route from the Offers workflow, without extending employee admission authority.
+ * CHANGELOG: v20.19.2-PEOPLE-CANVAS-VIEWPORT-CONTINUITY maintains continuous light People work canvas through the shared HR scroll viewport to the existing global footer, without altering content, scroll containment or EOS authority.
+ * HISTORICAL CHANGELOG: v20.19.1-CAPACITY-CONFIRMATION-FOCUS puts keyboard focus on the actual secure capacity confirmation instead of leaving My Work falsely highlighted; scopes keyboard menu traversal to the active confirmation while keeping explicit MFA reauthentication.
+ * HISTORICAL CHANGELOG: v20.19.0-OWNER-HQ-CANONICAL-ROOT redirects authenticated Owner home to canonical /headquarters while retaining search state and existing EOS IAM.
+ * HISTORICAL CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL routes authenticated candidate interviews through the protected application shell.
  * HISTORICAL CHANGELOG: v20.17.1-EOS-SELF-ACCESS-REFRESH adds an explicit bounded current-session refresh for My access without persisting permission verdicts or re-authenticating.
  * CHANGELOG: v20.17.0-EOS-SELF-ACCESS-PROFILE replaces static My access with exact-tenant authenticated Owner role and permission inspection without IAM grants.
  * CHANGELOG: v20.16.0-INDEPENDENT-CIPC-PEOPLE-REVIEW-ROUTE admits only the authenticated canonical WILSY HR Director capacity to the independently authorized CIPC reviewer workspace; EOS still enforces distinct principal maker-checker and current review IAM.
@@ -289,6 +292,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
   const [workspaceSwitchBusy, setWorkspaceSwitchBusy] = useState(false);
   const accountTriggerRef = useRef(null);
   const accountMenuRef = useRef(null);
+  const workspaceSwitchConfirmRef = useRef(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [workCount, setWorkCount] = useState(null);
   const [workCountScope, setWorkCountScope] = useState(null);
@@ -460,14 +464,24 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
 
   useEffect(() => {
     if (!userMenuOpen) return undefined;
-    const firstMenuItem = accountMenuRef.current?.querySelector('[role="menuitem"]');
-    firstMenuItem?.focus();
+    // A capacity-switch intent may open the menu directly into confirmation.
+    // Do not place a misleading focus ring on My Work in that state.
+    if (!requestedWorkspaceSwitch) {
+      const firstMenuItem = accountMenuRef.current?.querySelector('[role="menuitem"]');
+      firstMenuItem?.focus();
+    }
     const dismissOutside = (event) => {
       if (!accountMenuRef.current?.contains(event.target)) setUserMenuOpen(false);
     };
     document.addEventListener('pointerdown', dismissOutside);
     return () => document.removeEventListener('pointerdown', dismissOutside);
-  }, [userMenuOpen]);
+  }, [userMenuOpen, requestedWorkspaceSwitch]);
+
+  useEffect(() => {
+    if (!userMenuOpen || !requestedWorkspaceSwitch) return;
+    // The confirm control is the active decision, not the first workspace link.
+    workspaceSwitchConfirmRef.current?.focus();
+  }, [userMenuOpen, requestedWorkspaceSwitch]);
 
   useEffect(() => {
     if (!workspaceReleased || !hasAuthenticatedSession || authLoading || !currentWorkScope) {
@@ -677,7 +691,10 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
             </button>
             {userMenuOpen && (
               <div role="menu" aria-label="Account menu" onKeyDown={(event) => {
-                const items = Array.from(event.currentTarget.querySelectorAll('[role="menuitem"], [role="menuitemradio"]'));
+                const menuScope = requestedWorkspaceSwitch
+                  ? event.currentTarget.querySelector('[data-workspace-switch-confirmation]')
+                  : event.currentTarget;
+                const items = Array.from(menuScope?.querySelectorAll('[role="menuitem"], [role="menuitemradio"]') || []).filter(item => !item.disabled);
                 const index = items.indexOf(document.activeElement);
                 if (event.key === 'Escape') {
                   event.preventDefault();
@@ -735,7 +752,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                       </button>
                     )}
                     {requestedWorkspaceSwitch && (
-                      <div className="mt-2 rounded-lg border border-white/20 bg-slate-800 p-3">
+                      <div data-workspace-switch-confirmation className="mt-2 rounded-lg border border-white/20 bg-slate-800 p-3">
                         <p className="text-sm font-medium text-white">Switch operating capacity?</p>
                         <p className="mt-1 text-xs leading-relaxed text-slate-200">
                           This signs out the current session. You must sign in again and complete MFA
@@ -747,7 +764,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                           <button type="button" role="menuitem" disabled={workspaceSwitchBusy}
                             onClick={() => { setRequestedWorkspaceSwitch(null); setWorkspaceSwitchError(''); }}
                             className="min-h-10 rounded-md border border-white/30 px-3 text-xs text-white hover:bg-white/10">Cancel</button>
-                          <button type="button" role="menuitem" disabled={workspaceSwitchBusy}
+                          <button ref={workspaceSwitchConfirmRef} type="button" role="menuitem" disabled={workspaceSwitchBusy}
                             onClick={() => { void confirmFounderWorkspaceSwitch(); }}
                             className="min-h-10 rounded-md bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-slate-100">
                             {workspaceSwitchBusy ? 'Signing out…' : 'Continue to secure sign-in'}
@@ -852,7 +869,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
         </div>
       </header>
 
-      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
+      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? `min-h-0 flex-1 overflow-y-auto overscroll-contain${isHrCapacity ? ' bg-[#f5f7fb]' : ''}` : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
       {!(isOwnerCapacity && ['/headquarters', '/', '/dashboard'].includes(location.pathname)) && (
         <WilsySystemFooter
           surface={isHrCapacity ? 'People · Hire to Exit' : isOwnerCapacity ? 'Headquarters · Enterprise operations' : 'WILSY OS · Authorized workspace'}
@@ -1153,7 +1170,9 @@ const SovereignRouter = () => {
       <Route path="/" element={isAuthenticated && user ? (
         ['tenant_hr_director', 'tenant_hr_manager'].includes(user.businessRole || user.role)
           ? <Navigate to="/people/overview" replace />
-          : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+          : (user.businessRole || user.role) === 'tenant_owner' && !systemServicesSession
+            ? <Navigate to={{ pathname: '/headquarters', search: location.search }} replace />
+            : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
       ) : <Navigate to={unauthenticatedEntryPath} replace />} />
       {/* Explicit /dashboard route for soft navigation */}
       <Route path="/dashboard" element={
@@ -1510,7 +1529,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL
+ * VERSION: v20.19.2-PEOPLE-CANVAS-VIEWPORT-CONTINUITY
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime

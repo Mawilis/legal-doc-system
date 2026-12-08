@@ -7,7 +7,14 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE
+VERSION: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS
+CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
+HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
+HISTORICAL CHANGELOG: v1.74.0-TESTABLE-PRODUCTION-AUTHORITY-GATE requires source-backed System Services and separately provisioned Legal reconciliation runtime on production startup.
+HISTORICAL CHANGELOG: v1.73.1-PRODUCTION-MODE-GATE-CONSISTENCY uses the canonical WILSY_ENV/ENV production-mode decision for mandatory authority gates.
+HISTORICAL CHANGELOG: v1.73.0-PRODUCTION-DEPENDENCY-STARTUP-FAIL-CLOSED fails production-mode startup if System Services or Legal reconciliation authority is unavailable.
+HISTORICAL CHANGELOG: v1.72.0-CUSTOMER-SUCCESS-SOURCE-CASE-MOUNT registers independently IAM-gated exact-tenant Customer Success case router once under /api without CRM task authority.
+HISTORICAL CHANGELOG: v1.71.0-P0-INDEPENDENT-ISSUER-TRUST-LIFECYCLE-MOUNT preserved independent issuer trust lifecycle routing.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
@@ -17,8 +24,11 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
          authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
-CERTIFICATION / UPDATE DATE: 2026-11-27
-CHANGELOG: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE mounts the separately dual-authorized exact Founder position-headcount link service without granting candidate, employee, corporate verification or payroll state.
+CERTIFICATION / UPDATE DATE: 2026-12-07
+CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS mounts HR protected accredited external identity issuer key proposal, approval, revocation and audit without creating external accreditation.
+HISTORICAL CHANGELOG: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT mounts governed employee-principal binding proposal, independent checker and readback endpoints without admitting any employee.
+HISTORICAL CHANGELOG: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT mounts tenant HR agreement preparation under independent hiring permissions without granting Founder authority to customers.
+HISTORICAL CHANGELOG: v1.68.0-HR23-INDEPENDENT-EMPLOYEE-IDENTITY-RECEIPT mounts read-only verified Founder agreement document-gate preflight without issuing unverified documents or admission.\nHISTORICAL CHANGELOG: v1.66.0-HR23-INDEPENDENT-EMPLOYMENT-LEGAL-TEMPLATES mounts distinct Legal-authorized employment template proposal and maker-checker approval, without converting template approval into a signed contract.\nHISTORICAL CHANGELOG: v1.65.0-HR23-ATOMIC-FINANCE-RESERVATION-MOUNT mounts the separately Finance-authorized HR23 allocation reservation/release source with CAS and audit; no payment, signing or employee admission.\nHISTORICAL CHANGELOG: v1.64.0-HR23-FOUNDER-AGREEMENT-DOSSIER-MOUNT mounts the separately authenticated Founder agreement dossier, Finance readback and revision-audited case routes without granting signature, compensation approval, employee admission or payroll authority.
 CHANGELOG: v1.62.0-FOUNDER-CORPORATE-EVIDENCE-HTTP mounts the separately authorized canonical Founder private CIPC PDF custody router; no director verification or employee admission is inferred.
 CHANGELOG: v1.61.0-HR03-DURABLE-APPROVAL-GRAPH mounts separately authorized source-owned pending approval work reads and explicit reconciliation, no new decision authority or permissions.
 CHANGELOG: v1.60.0-M03-HR03-ORGANIZATION-LIFECYCLE-COMPOSITION mounts HR business activity context and department change routers before the workforce detail reader, preserving independent tenant IAM and legacy route hygiene.
@@ -182,6 +192,7 @@ from .headcount_requisition_router import router as headcount_requisition_router
 from .hiring_lifecycle_router import router as hiring_lifecycle_router
 from .candidate_evidence_upload_router import router as candidate_evidence_upload_router
 from .tenant_module_workspace_router import router as tenant_module_workspace_router
+from .customer_success_case_router import router as customer_success_case_router
 from .unified_my_work_router import router as unified_my_work_router
 from .attention_router import router as attention_router
 from .pos_workspace_router import router as pos_workspace_router, ensure_pos_workspace_indexes
@@ -221,10 +232,19 @@ from .hr_document_router import router as hr_document_router
 from .founder_corporate_evidence_router import router as founder_corporate_evidence_router
 from .founder_appointment_link_router import router as founder_appointment_link_router
 from .founder_employment_instruction_router import router as founder_employment_instruction_router
+from .founder_employment_agreement_router import router as founder_employment_agreement_router
+from .founder_agreement_reservation_router import router as founder_agreement_reservation_router
+from .founder_employment_legal_template_router import router as founder_employment_legal_template_router
+from .founder_agreement_document_preflight_router import router as founder_agreement_document_preflight_router
+from .founder_agreement_document_issuance_router import router as founder_agreement_document_issuance_router
+from .tenant_employment_agreement_router import router as tenant_employment_agreement_router
+from .founder_employment_identity_source_router import router as founder_employment_identity_source_router
 from .hr_workforce_directory_router import router as hr_workforce_directory_router
 from .hr_organization_lifecycle_router import router as hr_organization_lifecycle_router
 from .hr_organization_business_context_router import router as hr_organization_business_context_router
 from .hr_organization_assignment_router import router as hr_organization_assignment_router
+from .hr_employee_principal_binding_router import router as hr_employee_principal_binding_router
+from .hr_employee_identity_issuer_trust_router import router as hr_employee_identity_issuer_trust_router
 from .hr_approval_work_graph_router import router as hr_approval_work_graph_router
 from .company_operating_document_router import router as company_operating_document_router
 from .projects_router import router as projects_router
@@ -403,6 +423,41 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
 
 VERSION = "v1.60.0-M03-HR03-ORGANIZATION-LIFECYCLE-COMPOSITION"
 logger = logging.getLogger("WilsyOS.API.Server")
+
+
+def require_production_canonical_database(
+    *, production_mode: bool, connected: bool, database: Any, client: Any
+) -> None:
+    """Deny production startup without the actual canonical database binding.
+
+    Local/nonproduction diagnostics may continue without a database, but a
+    production process must never become healthy without source persistence.
+    """
+    if production_mode and (
+        connected is not True or database is None or client is None
+    ):
+        raise RuntimeError("PRODUCTION_CANONICAL_DATABASE_NOT_READY")
+
+
+def require_production_operating_authorities(*, production_mode: bool, state: Any) -> None:
+    """Fail closed if critical governed authorities are unavailable in production.
+
+    Nonproduction diagnostics do not receive fabricated authority. This gate
+    validates composition readiness only; it does not grant tenant permissions,
+    substitute for authenticated journeys, or assert external provider delivery.
+    """
+    if not production_mode:
+        return
+    if (
+        getattr(state, "system_services_authority_ready", None) is not True
+        or getattr(state, "system_services_response_indexes_ready", None) is not True
+    ):
+        raise RuntimeError("PRODUCTION_SYSTEM_SERVICES_AUTHORITY_NOT_READY")
+    if (
+        getattr(state, "legal_evidence_provider_readonly_reconciliation_composition", None) is None
+        or getattr(state, "legal_evidence_provider_readonly_reconciliation_audit_client", None) is None
+    ):
+        raise RuntimeError("PRODUCTION_LEGAL_RECONCILIATION_NOT_READY")
 
 
 class WilsyAPIServer:
@@ -718,12 +773,19 @@ class WilsyAPIServer:
             app.state.electrum_settlement_worker_enabled = False
             connected, detail = connect_db()
             if not connected:
+                require_production_canonical_database(
+                    production_mode=self.production_mode, connected=False, database=None, client=None,
+                )
                 logger.error("[KENNEL_DB] Explicit startup bootstrap unavailable: %s", detail)
                 return
             app.state.legal_evidence_provider_readonly_reconciliation_composition = None
             app.state.legal_evidence_provider_readonly_reconciliation_audit_client = None
             provider = self.reasoning_provider_binding
             database, client = get_database(), get_client()
+            require_production_canonical_database(
+                production_mode=self.production_mode, connected=connected,
+                database=database, client=client,
+            )
             if database is None:
                 return
             # The ObjectId-shaped credential-currentness query checks both
@@ -1163,6 +1225,14 @@ class WilsyAPIServer:
                         "[LEGAL_EVIDENCE_RECONCILIATION] Runtime composition unavailable: %s",
                         str(code) if isinstance(code, str) else "RECONCILIATION_RUNTIME_COMPOSITION_UNAVAILABLE",
                     )
+            # Production must not report a successful startup while its
+            # independently governed System Services and Legal audit authorities
+            # are unavailable. The nonproduction smoke fixture retains its
+            # existing fail-closed per-route diagnostics without a fake scope.
+            require_production_operating_authorities(
+                production_mode=self.production_mode,
+                state=app.state,
+            )
             # Only completed startup establishes binding readiness.
             app.state.p12c_binding_indexes_ready = client is not None
 
@@ -1287,6 +1357,7 @@ class WilsyAPIServer:
         app.include_router(hiring_lifecycle_router, prefix="/api")
         app.include_router(candidate_evidence_upload_router, prefix="/api")
         app.include_router(tenant_module_workspace_router, prefix="/api")
+        app.include_router(customer_success_case_router, prefix="/api")
         app.include_router(unified_my_work_router, prefix="/api")
         app.include_router(attention_router, prefix="/api")
         app.include_router(pos_workspace_router, prefix="/api")
@@ -1354,7 +1425,16 @@ class WilsyAPIServer:
         app.include_router(founder_corporate_evidence_router)
         app.include_router(founder_appointment_link_router)
         app.include_router(founder_employment_instruction_router)
+        app.include_router(founder_employment_agreement_router)
+        app.include_router(founder_agreement_reservation_router)
+        app.include_router(founder_employment_legal_template_router)
+        app.include_router(founder_agreement_document_preflight_router)
+        app.include_router(founder_agreement_document_issuance_router)
+        app.include_router(tenant_employment_agreement_router, prefix="/api")
+        app.include_router(founder_employment_identity_source_router)
         app.include_router(hr_organization_assignment_router)
+        app.include_router(hr_employee_principal_binding_router)
+        app.include_router(hr_employee_identity_issuer_trust_router)
         app.include_router(hr_organization_business_context_router)
         app.include_router(hr_approval_work_graph_router)
         app.include_router(hr_organization_lifecycle_router)
@@ -1378,7 +1458,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.63.0-FOUNDER-APPOINTMENT-LINK-ROUTE
+# VERSION: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.

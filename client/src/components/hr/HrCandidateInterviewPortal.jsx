@@ -1,14 +1,16 @@
 /**
  * TITLE: WILSY OS Authenticated Candidate Interview Portal
- * VERSION: v1.0.0-HR19-CANDIDATE-SELF-SERVICE-PORTAL
+ * VERSION: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present verified candidate enrollment, interview notice consent,
  *          current interview invitations and exact identity-bound RSVP actions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCandidateInterviewPortal.jsx
  * COLLABORATION / OWNERSHIP: App authenticated candidate route and EOS
  *                           separately enrolled candidate-only session.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-CANDIDATE-SELF-SERVICE-PORTAL enables explicit
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST secures white-on-navy candidate opt-in action and dark-on-pale disabled state against legacy global brand overrides without implying consent.
+ * CHANGELOG: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST requires deliberately checked interview contact disclosure, no prechecked agreement, and keeps governed candidate-only EOS readback and withdrawal.
+ * CHANGELOG: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST enables explicit
  *            candidate-owned contact opt-in/withdrawal, scheduled interview
  *            inbox and source-confirmed response without HR proxy authority.
  * COMPLIANCE: AGENTS.md; POPIA sections 11,13,19; WCAG 2.2 AA.
@@ -27,7 +29,7 @@ const button = {
   background:'#fff',borderRadius:8,color:'#173c70',fontWeight:750,fontSize:13,
 };
 const statusInk={
-  OPTED_IN:'#166534',WITHDRAWN:'#991b1b',NOT_GRANTED:'#92400e',
+  OPTED_IN:'#166534',WITHDRAWN:'#991b1b',NOT_GRANTED:'#92400e',NOT_RECORDED:'#92400e',
   QUEUED:'#92400e',IN_FLIGHT:'#92400e',PROVIDER_ACCEPTED:'#92400e',
   RECIPIENT_DELIVERED:'#166534',CANDIDATE_CONFIRMED:'#166534',
   CANDIDATE_DECLINED:'#991b1b',DELIVERY_FAILED:'#991b1b',
@@ -37,6 +39,7 @@ const statusCopy={
   OPTED_IN:'Interview notice consent active',
   WITHDRAWN:'Interview notices withdrawn',
   NOT_GRANTED:'Interview notice consent not yet granted',
+  NOT_RECORDED:'Interview contact consent is required',
   QUEUED:'Notice queued — not sent',
   IN_FLIGHT:'Delivery worker preparing notice',
   PROVIDER_ACCEPTED:'Provider accepted — delivery unverified',
@@ -56,6 +59,7 @@ const statusCopy={
 export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKey}) {
   const [enrollments,setEnrollments]=useState([]);
   const [consents,setConsents]=useState({});
+  const [consentAcknowledged,setConsentAcknowledged]=useState({});
   const [inboxes,setInboxes]=useState({});
   const [state,setState]=useState('PENDING');
   const [message,setMessage]=useState('');
@@ -106,6 +110,7 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
   useEffect(()=>{
     fence.current+=1;
     setEnrollments([]);setConsents({});setInboxes({});
+    setConsentAcknowledged({});
     keys.current={};
     void load();
     return ()=>{fence.current+=1;};
@@ -113,6 +118,10 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
 
   const changeConsent=async(candidateId,granted)=>{
     if(state!=='VERIFIED'||busy)return;
+    if(granted&&!consentAcknowledged[candidateId]){
+      setMessage('Read the interview contact notice and actively agree before saving.');
+      return;
+    }
     const generation=fence.current;
     setBusy(true);setMessage('');
     const url=`/hr/hiring/candidate-portal/interviews/candidates/${encodeURIComponent(candidateId)}/contact-consent`;
@@ -132,6 +141,7 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
         || source.consent_reference!==receipt?.consent_reference)
         throw new Error('Interview consent did not pass EOS source readback.');
       setConsents(prior=>({...prior,[candidateId]:source}));
+      setConsentAcknowledged(previous=>({...previous,[candidateId]:false}));
       keys.current[k]=null;
       setMessage('Your interview contact preference was verified in EOS.');
     }catch(error){
@@ -177,7 +187,18 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
     }
   };
 
-  return <main style={{maxWidth:980,margin:'30px auto',padding:'0 20px',display:'grid',gap:16}}>
+  return <main data-wilsy-candidate-consent="true"
+    style={{maxWidth:980,margin:'30px auto',padding:'0 20px',display:'grid',gap:16}}>
+    <style>{`
+      [data-wilsy-candidate-consent] button.wilsyCandidateConsentPrimary:not(:disabled) {
+        background:#174078 !important;color:#ffffff !important;
+        -webkit-text-fill-color:#ffffff !important;border:2px solid #174078 !important;
+      }
+      [data-wilsy-candidate-consent] button.wilsyCandidateConsentPrimary:disabled {
+        background:#e2e8f0 !important;color:#334155 !important;
+        -webkit-text-fill-color:#334155 !important;border:1px solid #94a3b8 !important;
+      }
+    `}</style>
     <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',
       gap:12,flexWrap:'wrap'}}>
       <div>
@@ -202,17 +223,49 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
       return <section key={candidateId} style={{background:'#fff',border:'1px solid #cbd9e8',
         borderRadius:12,padding:18,display:'grid',gap:13}}>
         <h2 style={{color:'#143554',fontWeight:800,fontSize:16}}>Application {candidateId}</h2>
-        <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-          <span style={{fontSize:12,fontWeight:750,
-            color:statusInk[consent?.status]||'#92400e'}}>
+        <div aria-label="Interview contact consent"
+          style={{borderLeft:'4px solid '+(consent?.status==='OPTED_IN'?'#15803d':'#a16207'),
+            borderRadius:6,padding:'10px 12px',background:'#f8fafc',
+            display:'grid',gap:9}}>
+          <strong style={{fontSize:13,fontWeight:750,
+            color:statusInk[consent?.status]||'#92400e',
+            WebkitTextFillColor:statusInk[consent?.status]||'#92400e'}}>
             {statusCopy[consent?.status]||'Consent verification required'}
-          </span>
-          {consent?.status!=='OPTED_IN'&&
-            <button style={button} type="button" disabled={busy}
-              onClick={()=>void changeConsent(candidateId,true)}>Allow interview notices</button>}
+          </strong>
+          {consent?.status!=='OPTED_IN'&&<>
+            <p style={{fontSize:13,lineHeight:1.5,margin:0,color:'#173654'}}>
+              I agree that this employer may use my existing application contact
+              details to send interview scheduling notices for this application.
+              This is separate from offer acceptance, employment and marketing
+              consent. I can withdraw my preference here.
+            </p>
+            <label style={{display:'flex',gap:9,alignItems:'flex-start',
+              fontSize:13,fontWeight:650,color:'#173654'}}>
+              <input type="checkbox" aria-label="I agree to interview scheduling contact"
+                checked={Boolean(consentAcknowledged[candidateId])}
+                onChange={event=>setConsentAcknowledged(previous=>({
+                  ...previous,[candidateId]:event.target.checked,
+                }))}
+                style={{width:18,height:18,marginTop:1,flexShrink:0}}/>
+              I have read this notice and agree to receive interview scheduling contact.
+            </label>
+            <div>
+              <button className="wilsyCandidateConsentPrimary"
+                style={{...button,background:'#174078',color:'#fff',
+                WebkitTextFillColor:'#fff',minHeight:38,padding:'7px 12px'}}
+                type="button" disabled={busy||!consentAcknowledged[candidateId]}
+                onClick={()=>void changeConsent(candidateId,true)}>
+                Save my interview contact consent
+              </button>
+            </div>
+          </>}
           {consent?.status==='OPTED_IN'&&
-            <button style={button} type="button" disabled={busy}
-              onClick={()=>void changeConsent(candidateId,false)}>Withdraw notice consent</button>}
+            <div>
+              <button style={{...button,minHeight:36}} type="button"
+                disabled={busy} onClick={()=>void changeConsent(candidateId,false)}>
+                Withdraw interview contact consent
+              </button>
+            </div>}
         </div>
         <h3 style={{fontSize:14,fontWeight:800,color:'#173654'}}>Interview invitations</h3>
         {records.length===0&&<p style={{fontSize:12,color:'#536782'}}>No current invitations have been issued to this application.</p>}
@@ -251,7 +304,7 @@ export default function HrCandidateInterviewPortal({tenantId,principalId,scopeKe
 }
 
 /* ARTIFACT: client/src/components/hr/HrCandidateInterviewPortal.jsx
- * VERSION: v1.0.0-HR19-CANDIDATE-SELF-SERVICE-PORTAL
+ * VERSION: v1.1.1-CANDIDATE-CONSENT-CTA-CONTRAST
  * AUTHORITY BOUNDARY: Independently enrolled candidate session only.
  * TENANT POSTURE: Authenticated exact candidate and source-owned enrollment.
  * FAIL-CLOSED POSTURE: No inferred delivery, consent or employment admission.

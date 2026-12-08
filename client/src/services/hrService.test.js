@@ -1,13 +1,16 @@
 /**
  * TITLE: WILSY OS HR Client Transport Contract Tests
- * VERSION: v1.5.0-CANDIDATE-EVIDENCE-CUSTODY-TRANSPORT
+ * VERSION: v1.5.3-CANONICAL-OFFER-SORT-CONTRACT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies tenant-scoped HR transport success, verified-empty results,
  *          and honest propagation of authorization and source failures.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/hrService.test.js
  * COLLABORATION / OWNERSHIP: Vitest contract tests for hrService.js; no business records are created.
- * CERTIFICATION / UPDATE DATE: 2026-11-12
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
  * CHANGELOG:
+ *   v1.5.3-CANONICAL-OFFER-SORT-CONTRACT — Preserves the explicit newest-first canonical offer-read sort, while verifying tenant scoping and direct EOS source read without bypassing server IAM.
+ *   v1.5.2-BOTH-HIRING-SOURCE-BACKOFF-CERT — Verifies both canonical candidate and offer reads preserve a direct authenticated EOS attempt while independently enforcing source errors, exact scope and no fabricated retries.
+ *   v1.5.1-CANONICAL-TRANSPORT-HEADERS-CERT — Certifies exact current EOS transport options: authenticated candidate reads bypass client source backoff without bypassing server IAM, while binary evidence uploads retain explicit Content-Type and tenant/evidence headers.
  *   v1.5.0-CANDIDATE-EVIDENCE-CUSTODY-TRANSPORT — Verifies raw binary upload and exact-version evidence readback use the existing authenticated EOS routes, exact tenant, digest and byte-length contract.
  *   v1.4.0-EOS-HIRING-COMMAND-TRANSPORT — Verifies candidate and offer commands use EOS paths, exact tenant/idempotency/revision headers, and never claim transport acknowledgement as durable success.
  *   v1.3.0-CANONICAL-HIRING-PAGE-READS — Verifies candidate and offer reads use canonical EOS paths, exact tenant headers, and strict page envelopes.
@@ -112,6 +115,7 @@ describe('HR tenant-scoped client transport', () => {
       skipped: false,
     });
     expect(api.get).toHaveBeenNthCalledWith(1, '/hr/hiring/candidates', {
+      disableSourceBackoff: true,
       params: { tenantId, limit: 5, offset: 10 },
       headers: { 'X-Tenant-ID': tenantId },
     });
@@ -121,7 +125,8 @@ describe('HR tenant-scoped client transport', () => {
       skipped: false,
     });
     expect(api.get).toHaveBeenNthCalledWith(2, '/hr/hiring/offers', {
-      params: { tenantId, limit: 10, offset: 0 },
+      disableSourceBackoff: true,
+      params: { tenantId, limit: 10, offset: 0, sort: 'newest' },
       headers: { 'X-Tenant-ID': tenantId },
     });
   });
@@ -193,6 +198,7 @@ describe('HR tenant-scoped client transport', () => {
       file,
       { headers: {
         'X-Tenant-ID': tenantId,
+        'Content-Type': 'application/pdf',
         'X-Evidence-Media-Type': 'application/pdf',
         'X-Evidence-Filename': 'profile.pdf',
         'X-Evidence-Kind': 'CANDIDATE_PROFILE',
@@ -340,7 +346,7 @@ describe('HR tenant-scoped client transport', () => {
 
 /**
  * ARTIFACT: client/src/services/hrService.test.js
- * VERSION: v1.5.0-CANDIDATE-EVIDENCE-CUSTODY-TRANSPORT
+ * VERSION: v1.5.3-CANONICAL-OFFER-SORT-CONTRACT
  * AUTHORITY BOUNDARY: Client transport contract tests only; Python EOS owns authorization and source truth.
  * TENANT POSTURE: Synthetic exact-tenant values only; no live tenant is read or modified.
  * FAIL-CLOSED POSTURE: Denials and unavailable/malformed sources must reject; only verified empty pages resolve empty.

@@ -1,13 +1,19 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL
+VERSION: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_projection.py
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
-CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT rejects foreign module creator without valid positive source assignment revision, verifies legitimate reassignment and rejects invalid revision types.
+HISTORICAL CHANGELOG: v1.11.0-P0-CRM-OWNER-ISOLATION-CERT rejects foreign CRM task owner from the same tenant at the final My Work read-projection boundary, preserving source-specific command and IAM ownership.
+HISTORICAL CHANGELOG: v1.10.0-P0-AGREEMENT-WORK-IDENTITY-CERT adds exact tenant HR agreement-work owner, revision, pending status and malformed source rejection, and locates the sovereign end seal after all executable tests.
+HISTORICAL CHANGELOG: v1.9.0-P0-WORKER-OWNERSHIP-CERT denies foreign-worker
+         Operations and Intelligence task projection even in the same tenant.
+HISTORICAL CHANGELOG: v1.8.0-HR23-LEGAL-REVIEW-WORK-CUSTODY verifies
+         independently assigned Legal template review identity and revision.\nHISTORICAL CHANGELOG: v1.7.0-HR23-FUNDING-WORK-REVISION-CUSTODY verifies exact reserve/release task principal and CAS revision independently of other HR/Finance work.\nHISTORICAL CHANGELOG: v1.6.0-HR23-FINANCE-DOSSIER-REVISION-CUSTODY verifies exact Finance Controller dossier task ID, reviewer principal and revision, including cross-principal rejection.\nHISTORICAL CHANGELOG: v1.5.0-HR23-FOUNDER-FEI-SOURCE-CUSTODY verifies exact FEI source key, immutable-audit evidence envelope, Founder principal, revision, and foreign/stale denials.\nHISTORICAL CHANGELOG: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL verifies server rejects cross-principal Finance review tasks rather than rendering them with missing revision.
 HISTORICAL CHANGELOG: v1.3.0-HR18-FINANCE-TASK-REVISION-CERT asserts exact Finance task revision/owner propagation without inventing audience classification.
 HISTORICAL CHANGELOG: v1.2.0-PREDECESSOR-EVIDENCE-CERT verifies
          exact-source predecessor readiness and denial of conflicting counts.
@@ -50,6 +56,8 @@ def item(work_item_id="task-1", *, title="Prepare report", status="OPEN",
         "status": status,
         "priority": priority,
         "due_at": due_at,
+        "created_by_principal_id": PRINCIPAL,
+        "owner_principal_id": PRINCIPAL,
     }
 
 
@@ -330,8 +338,242 @@ def test_finance_work_preserves_only_exact_source_revision_and_assignee():
         )
 
 
+
+def test_founder_agreement_work_retains_exact_source_revision_and_identity():
+    fei = "FEI-" + "A" * 32
+    key = "FOUNDER_AGREEMENT:" + fei + ":EXECUTE"
+    task = {
+        "tenant_id": TENANT, "work_item_id": key,
+        "title": "Complete Senior Architect employment agreement",
+        "description": "Separate signing and acceptance required",
+        "kind": "HR_FOUNDER_AGREEMENT_EXECUTION",
+        "status": "PENDING_ACTION", "priority": "HIGH",
+        "revision": 2, "owner_principal_id": PRINCIPAL,
+        "audience_evidence": {
+            "tenant_id": TENANT, "source": "HR",
+            "record_id": key, "source_revision": 2,
+            "audience": "OPERATING",
+            "evidence_ref": "EXEC-opaque:revision:2", "source_verified": True,
+            "critical_gate": False, "critical_gate_evidence_ref": None,
+        },
+    }
+    payload = build_unified_my_work(
+        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+        hr={"tenant_id": TENANT, "items": [task]},
+    )
+    assert len(payload["items"]) == 1
+    row = payload["items"][0]
+    assert row["source_key"] == "HR:" + key
+    assert row["revision"] == 2
+    assert row["owner_principal_id"] == PRINCIPAL
+    assert row["kind"] == "HR_FOUNDER_AGREEMENT_EXECUTION"
+    assert row["audience"] == "OPERATING"
+    assert row["audience_source_revision"] == 2
+    for bad in (
+        {**task, "owner_principal_id": "foreign"},
+        {**task, "revision": 0},
+        {**task, "work_item_id": "FOUNDER_AGREEMENT:FEI-INVALID:EXECUTE"},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR_FOUNDER_AGREEMENT_SOURCE_IDENTITY_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+                hr={"tenant_id": TENANT, "items": [bad]},
+            )
+    stale = {**task, "revision": 3}
+    with pytest.raises(UnifiedMyWorkProjectionError,
+                       match="WORK_AUDIENCE_REVISION_MISMATCH"):
+        build_unified_my_work(
+            tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+            hr={"tenant_id": TENANT, "items": [stale]},
+        )
+
+
+
+def test_founder_agreement_finance_queue_preserves_exact_controller_and_revision():
+    id = "FOUNDER_AGREEMENT_FINANCE:FAG-" + "B" * 32 + ":REVIEW"
+    row = {
+        "tenant_id": TENANT, "work_item_id": id, "kind": "HR_FOUNDER_AGREEMENT_FINANCE_REVIEW",
+        "title": "Review Senior Architect agreement compensation",
+        "status": "PENDING_ACTION", "priority": "HIGH",
+        "revision": 4, "owner_principal_id": PRINCIPAL,
+    }
+    data = build_unified_my_work(
+        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+        hr={"tenant_id": TENANT, "items": [row]},
+    )
+    assert data["items"][0]["source_key"] == "HR:" + id
+    assert data["items"][0]["revision"] == 4
+    assert data["items"][0]["owner_principal_id"] == PRINCIPAL
+    for invalid in (
+        {**row, "owner_principal_id": "other-controller"},
+        {**row, "revision": 0},
+        {**row, "work_item_id": "FOUNDER_AGREEMENT_FINANCE:FAG-INVALID:REVIEW"},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR23_FINANCE_WORK_IDENTITY_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+                hr={"tenant_id": TENANT, "items": [invalid]},
+            )
+
+
+
+@pytest.mark.parametrize("kind,action", [
+    ("HR_FOUNDER_AGREEMENT_FUNDING_RESERVE", "RESERVE"),
+    ("HR_FOUNDER_AGREEMENT_FUNDING_RELEASE", "RELEASE"),
+])
+def test_hr23_funding_work_rejects_foreign_or_stale_source(kind, action):
+    work_id = "FOUNDER_AGREEMENT_FUNDING:FAG-" + "D" * 32 + ":" + action
+    row = {
+        "tenant_id": TENANT, "work_item_id": work_id, "kind": kind,
+        "title": "Reconcile agreement funding", "status": "PENDING_ACTION",
+        "priority": "HIGH", "revision": 3, "owner_principal_id": PRINCIPAL,
+    }
+    matched = build_unified_my_work(
+        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+        hr={"tenant_id": TENANT, "items": [row]},
+    )
+    assert matched["items"][0]["source_key"] == "HR:" + work_id
+    assert matched["items"][0]["revision"] == 3
+    for invalid in (
+        {**row, "owner_principal_id": "other-controller"},
+        {**row, "revision": 0},
+        {**row, "work_item_id": work_id.replace("FAG-", "BAD-")},
+        {**row, "work_item_id": work_id.replace(action, "OTHER")},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR23_FUNDING_WORK_IDENTITY_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+                hr={"tenant_id": TENANT, "items": [invalid]},
+            )
+
+
+
+def test_independent_legal_template_review_work_identity_is_exact():
+    work_id="LEGAL_TEMPLATE:ELT-"+"E"*32+":REVIEW"
+    row={
+        "tenant_id":TENANT,"work_item_id":work_id,
+        "kind":"HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW",
+        "title":"Review employment legal template",
+        "status":"PENDING_ACTION","priority":"HIGH",
+        "revision":1,"owner_principal_id":PRINCIPAL,
+    }
+    projection=build_unified_my_work(
+        tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+        hr={"tenant_id":TENANT,"items":[row]},
+    )
+    assert projection["items"][0]["source_key"]=="HR:"+work_id
+    assert projection["items"][0]["revision"]==1
+    for bad in (
+        {**row,"owner_principal_id":"other"},
+        {**row,"revision":0},
+        {**row,"work_item_id":work_id.replace("ELT-","BAD-")},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR23_LEGAL_WORK_IDENTITY_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+                hr={"tenant_id":TENANT,"items":[bad]},
+            )
+
+
+
+def test_tenant_agreement_preparation_preserves_owner_revision_and_denies_foreign():
+    work_id="AGREEMENT_PREPARE:OFF-123456"
+    row={
+        "tenant_id":TENANT,"work_item_id":work_id,
+        "title":"Prepare employment agreement","description":"Finance verified",
+        "kind":"HR_TENANT_AGREEMENT_PREPARE","status":"PENDING_ACTION",
+        "priority":"HIGH","revision":3,"owner_principal_id":PRINCIPAL,
+    }
+    projection=build_unified_my_work(
+        tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+        hr={"tenant_id":TENANT,"items":[row]},
+    )
+    assert len(projection["items"])==1
+    item=projection["items"][0]
+    assert item["source_key"]=="HR:"+work_id
+    assert item["revision"]==3
+    assert item["owner_principal_id"]==PRINCIPAL
+    assert item["completion_route"] is None
+    for altered in (
+        {**row,"owner_principal_id":"foreign-principal"},
+        {**row,"revision":0},
+        {**row,"status":"COMPLETED"},
+        {**row,"work_item_id":"AGREEMENT_PREPARE:@invalid"},
+    ):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="HR_TENANT_AGREEMENT_SOURCE_INVALID"):
+            build_unified_my_work(
+                tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+                hr={"tenant_id":TENANT,"items":[altered]},
+            )
+    with pytest.raises(UnifiedMyWorkProjectionError):
+        build_unified_my_work(
+            tenant_id=TENANT,principal_id=PRINCIPAL,now=NOW,
+            hr={"tenant_id":"foreign-tenant","items":[row]},
+        )
+
+
+
+
+def test_module_task_rejects_foreign_worker_even_when_tenant_matches():
+    module_item=item("sensitive-work")
+    for field in ("created_by_principal_id","owner_principal_id"):
+        other={**module_item,field:"other-worker"}
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"):
+            build_unified_my_work(tenant_id=TENANT,principal_id=PRINCIPAL,
+                                  now=NOW,operations={"tenant_id":TENANT,"items":[other]})
+    # A legitimately delegated task has a source-owned positive revision.
+    delegated = {**module_item, "created_by_principal_id": "prior-worker",
+                 "assignment_revision": 1}
+    projected = build_unified_my_work(
+        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+        operations={"tenant_id": TENANT, "items": [delegated]},
+    )
+    assert projected["items"][0]["owner_principal_id"] == PRINCIPAL
+    assert projected["items"][0]["created_by_principal_id"] == "prior-worker"
+    for bad_revision in (-1, None, True, "1"):
+        with pytest.raises(UnifiedMyWorkProjectionError,
+                           match="MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"):
+            build_unified_my_work(
+                tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+                operations={"tenant_id": TENANT, "items": [
+                    {**delegated, "assignment_revision": bad_revision}
+                ]},
+            )
+    with pytest.raises(UnifiedMyWorkProjectionError,
+                       match="MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"):
+        build_unified_my_work(tenant_id=TENANT,principal_id=PRINCIPAL,
+                              now=NOW,intelligence={"tenant_id":TENANT,
+                                                    "items":[{"work_item_id":"x",
+                                                              "title":"unowned","status":"OPEN"}]})
+
+
+def test_crm_work_owner_cannot_be_replaced_by_tenant_read_permission():
+    """CRM tenant read may not expose another worker's personal My Work item."""
+    own = item("crm-own")
+    other = {**item("crm-foreign"), "owner_principal_id": "another-principal"}
+    positive = build_unified_my_work(
+        tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+        crm={"tenant_id": TENANT, "items": [own]},
+    )
+    assert [row["work_item_id"] for row in positive["items"]] == ["crm-own"]
+    for foreign in (other, {**other, "owner_principal_id": None}):
+        with pytest.raises(
+            UnifiedMyWorkProjectionError,
+            match="MY_WORK_CRM_PRINCIPAL_OWNERSHIP_REQUIRED",
+        ):
+            build_unified_my_work(
+                tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+                crm={"tenant_id": TENANT, "items": [foreign]},
+            )
+
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.4.0-HR18-CROSS-PRINCIPAL-FINANCE-DENIAL
+# VERSION: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies

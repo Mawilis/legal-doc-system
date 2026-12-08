@@ -1,31 +1,20 @@
 /* eslint-disable */
 /**
- * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS - SOVEREIGN TELEMETRY HELPER [V73.0.0-OMEGA-PHASE5]                                                                          ║
- * ║ [OFFLINE‑FIRST TELEMETRY | FORENSIC SEALING | SPAM SHIELD | KENNEL EOS AWARE]                                                        ║
- * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 73.1.0-HR20-DENIED-TELEMETRY-CIRCUIT | FAIL-CLOSED                                                                                       ║
- * ║ EPITOME: TELEMETRY WITHOUT PROOF IS NOISE – SOVEREIGN, AUDITABLE, AND RESILIENT                                                      ║
- * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/utils/telemetryHelper.js                                             ║
- * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ 👥 COLLABORATION & SOVEREIGN SIGN‑OFF:                                                                                                 ║
- * ║ • Wilson Khanyezi (CEO/Lead Architect) – Mandated zero‑loss offline resilience, forensic integrity, and billion‑dollar scale.         ║
- * ║ • AI Engineering (Gemini) – ENGINEERED: Offline‑first IndexedDB queue, spam shield, forensic sealing, and DEV suppression.            ║
- * ║ • AI Engineering (DeepSeek) – FORTIFIED: Exponential backoff, rate limiting, and transport pause.                                    ║
- * ║ • Compliance: POPIA §19, GDPR §32, SOC2 §CC7.2, ISO 27001.                                                                           ║
- * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ 🔧 FEATURES:                                                                                                                           ║
- * ║   1. Offline‑first telemetry with IndexedDB persistence (memory fallback).                                                            ║
- * ║   2. Spam shield – deduplicates identical events within a window.                                                                     ║
- * ║   3. Forensic sealing – SHA3‑512‑style cryptographic sealing per event.                                                               ║
- * ║   4. Tenant isolation – every event carries X-Tenant-ID header.                                                                       ║
- * ║   5. Exponential backoff and rate‑limiting pause for 429 responses.                                                                   ║
- * ║   6. DEV mode suppression – telemetry is silenced in development to prevent 404 floods.                                              ║
- * ║   7. Auto‑flush on network online events.                                                                                            ║
- * ║   8. JSDoc documentation for all exported functions.                                                                                 ║
- * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ * TITLE: WILSY OS Tenant-Scoped Browser Telemetry Transport
+ * VERSION: v73.2.1-EOS-TELEMETRY-GOVERNANCE-CERT
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Bounded authenticated telemetry submission, offline buffering, and terminal rejection for malformed requests.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/utils/telemetryHelper.js
+ * COLLABORATION / OWNERSHIP: Browser telemetry consumers, EOS telemetry_ingestion_router, authenticated API.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v73.2.1-EOS-TELEMETRY-GOVERNANCE-CERT preserves strict canonical envelope normalization and prevents invalid 422 telemetry replay with complete sovereign artifact governance.
+ * HISTORICAL CHANGELOG: v73.2.0-EOS-STRICT-ENVELOPE-AND-422-TERMINAL normalized legacy telemetry and blocked permanent 422 replays.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Transport never grants IAM; malformed telemetry is not recorded as successful.
+ * TENANT BOUNDARY: Current scoped tenant context is mandatory; EOS independently authenticates the caller.
+ * AUTHORITY BOUNDARY: Browser instrumentation is informational and cannot create business evidence or authorization.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
  */
-
 import api from '../services/api';
 
 // ============================================================================
@@ -377,6 +366,43 @@ let lastTransportWarningAt = 0;
 // A denied tenant/JWT cannot succeed by automatic replay. Hold queued records
 // without discarding them; a new session token re-opens the transport.
 const deniedTelemetryAuth = new Map();
+// EOS accepts a strict telemetry envelope. Historic client records include
+// tenantId/event/source at top level; those fields belong in authenticated
+// headers or bounded metadata, never in the request JSON root.
+const EOS_TELEMETRY_TYPES = new Set([
+  'METRICS_FETCH_SUCCESS', 'METRICS_FETCH_RETRY', 'METRICS_FETCH_ERROR',
+  'POLLING_STARTED', 'POLLING_STOPPED', 'PERMISSIONS_CACHE_HIT',
+  'PERMISSIONS_FETCH_SUCCESS', 'PERMISSIONS_FETCH_RETRY', 'PERMISSIONS_FETCH_ERROR',
+  'TENANT_SWITCHED', 'TENANT_SWITCH_ERROR', 'REFRESH_TENANTS',
+  'REFRESH_TENANTS_ERROR', 'MANAGE_TENANTS_CLICKED', 'COVER_PAGE_ENTERED',
+  'BOARDROOM_ENTERED', 'SHARD_HEARTBEAT', 'BOARDROOM_TELEMETRY',
+  'SYSTEM_EVENT', 'NEURAL_PULSE', 'GENESIS_FAILURE',
+  'eos.execution.started', 'eos.execution.completed', 'eos.execution.failed',
+  'eos.task.started', 'eos.task.completed', 'eos.task.failed',
+  'eos.repository.scanned', 'eos.knowledge_graph.updated',
+  'eos.artifact.stored', 'eos.artifact.published', 'eos.decision.produced',
+  'eos.quality.passed', 'eos.quality.failed', 'eos.review.passed',
+  'eos.review.failed', 'eos.release.published', 'eos.sentinel.alert',
+  'eos.system.alert',
+]);
+const eosTelemetryEnvelope = (event) => {
+  const type = EOS_TELEMETRY_TYPES.has(event.eventType)
+    ? event.eventType : 'SYSTEM_EVENT';
+  const metadata = event.metadata && typeof event.metadata === 'object'
+    && !Array.isArray(event.metadata) ? { ...event.metadata } : {};
+  if (type === 'SYSTEM_EVENT' && event.eventType !== 'SYSTEM_EVENT') {
+    metadata.legacy_category = String(event.eventType || '').slice(0, 64);
+    metadata.legacy_event = String(event.event || '').slice(0, 120);
+    metadata.legacy_source = String(event.source || '').slice(0, 120);
+  }
+  const traceId = metadata.traceId;
+  return {
+    eventType: type,
+    metadata,
+    ...(typeof traceId === 'string' && traceId.length <= 128
+      && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(traceId) ? { traceId } : {}),
+  };
+};
 const telemetryAuthContext = (ev) => {
   const headers = buildForensicHeaders(ev);
   if (!headers) return null;
@@ -446,13 +472,20 @@ async function sendBatch(events) {
       const response = await fetch(url, {
         method: 'POST',
         headers: context.headers,
-        body: JSON.stringify(ev)
+        body: JSON.stringify(eosTelemetryEnvelope(ev))
       });
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           markDeniedTelemetryAuth(context);
           authorizationDenied = true;
           failedIds.push(ev.id);
+          continue;
+        }
+        if (response.status === 422) {
+          // EOS permanently rejected this schema; automatic replay is an
+          // infinite 422 loop. Retire only this invalid telemetry envelope.
+          // Never report it as durably accepted by the backend.
+          console.warn('[TELEMETRY] Invalid event envelope rejected; not replaying.');
           continue;
         }
         if (response.status === 429) {
@@ -623,7 +656,7 @@ export async function broadcastTelemetry(tenantId, category, event, source, meta
       const response = await fetch(url, {
         method: 'POST',
         headers,
-        body: JSON.stringify(telemetryEvent)
+        body: JSON.stringify(eosTelemetryEnvelope(telemetryEvent))
       });
       if (response.ok) {
         resetTransportPause();
@@ -631,6 +664,11 @@ export async function broadcastTelemetry(tenantId, category, event, source, meta
       }
       if (response.status === 401 || response.status === 403) {
         markDeniedTelemetryAuth(currentContext);
+      }
+      if (response.status === 422) {
+        // Invalid payloads are permanent schema failures, not offline work.
+        // Do not persist/replay this event indefinitely.
+        return { success: false, traceId, queued: false, dropped: true, reason: 'INVALID_TELEMETRY_EVENT' };
       }
       if (response.status === 429) {
         pauseTransport('RATE_LIMITED');
@@ -732,4 +770,14 @@ export default telemetryService;
  *   ✅ Auto‑flush on network online events
  *   ✅ JSDoc documentation for all exported functions
  * ═══════════════════════════════════════════════════════════════════════════════
+ */
+
+/*
+ * ARTIFACT: telemetryHelper.js
+ * VERSION: v73.2.1-EOS-TELEMETRY-GOVERNANCE-CERT
+ * AUTHORITY BOUNDARY: EOS remains the exclusive authority to accept telemetry events.
+ * TENANT POSTURE: Current authenticated tenant scope must be independently checked at EOS.
+ * FAIL-CLOSED POSTURE: Invalid request envelopes never enter recurring automatic replay.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
  */

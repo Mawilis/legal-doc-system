@@ -1,7 +1,16 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT
- * CHANGELOG: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT proves both HR capacities return to People after denied Projects read without opening a fake Owner-switch action or leaking project records.
+ * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT matches the source-owned in-progress action's full accessible task-specific name before asserting the real milestone acceptance editor and EOS child persistence.
+ * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT verifies tenant-neutral wording in the source-owned milestone acceptance editor.
+ * CHANGELOG: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT verifies milestone acceptance creates a real EOS child with locked parent, required evidence conditions, compact first-step UX and immutable command readback.
+ * VERSION: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT
+ * CHANGELOG: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT checks the normal unselected Projects H1 explicitly has WebKit dark text fill and nonzero opacity, plus original selection contrast.
+ * HISTORICAL CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
+ * HISTORICAL CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
+ * HISTORICAL CHANGELOG: v2.85.0-PROJECTS-HEADING-CONTRAST-CERT verifies accessible navy Projects heading, white surface and readable selected-text palette without EOS behavior changes.
+ * HISTORICAL CHANGELOG: v2.84.1-ACCESSIBLE-MENU-FOCUS-ORDER-CERT verifies initial focus on Open work, ArrowDown to Mark blocked and Assign, and Home restoring the first admitted menu action.
+ * HISTORICAL CHANGELOG: v2.84.0-PROJECT-EXECUTION-FIRST-ROW-CERT certifies visible Continue work instead of premature Complete, completion review through the authorized action menu and collapsed source facts on denied authority.
+ * HISTORICAL CHANGELOG: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT proves both HR capacities return to People after denied Projects read without opening a fake Owner-switch action or leaking project records.
  * CHANGELOG: v2.82.0-HR-DENIED-OWNER-RECOVERY-CERT certifies the HR Projects 403 offers an explicit governed Owner switch without rendering projects or granting permissions.
  * CHANGELOG: v2.81.3-VISIBLE-SOURCE-REVISION-EVIDENCE-CERT asserts source revision in the visible event summary rather than colliding with a screen-reader-only revision label.
  * CHANGELOG: v2.81.2-SOURCE-EVENT-REVISION-CASE-CERT preserves exact source revision evidence while matching the new displayed 'Revision' presentation.
@@ -618,6 +627,23 @@ describe('Project task attachment source and contributor authority boundary', ()
 
 describe('ProjectsWorkspace source-backed lifecycle', () => {
 
+  it('keeps the Projects heading dark and readable even when its text is selected', () => {
+    mockProjectGet(async path => {
+      if (path === '/projects') return { data: list([]) };
+      if (path === '/projects/summary') return { data: summary([]) };
+      throw new Error('Unexpected project source: ' + path);
+    });
+    render(<ProjectsWorkspace tenantId={TENANT} principalId={PRINCIPAL}
+      sessionScope="heading-contrast-cert"/>);
+    const heading = screen.getByRole('heading', { level: 1, name: 'Projects' });
+    expect(heading).toBeVisible();
+    expect(heading).toHaveClass('wp-title');
+    expect(heading).toHaveStyle({color: '#102a43', WebkitTextFillColor: '#102a43', opacity: '1'});
+    expect(heading).toHaveClass('selection:!bg-blue-100');
+    expect(heading).toHaveClass('selection:!text-slate-950');
+    expect(heading.closest('header')).toHaveClass('bg-white');
+  });
+
   it('renders one primary work action and a keyboard-dismissable contextual action sheet', () => {
     const onTransition = vi.fn();
     const onComplete = vi.fn();
@@ -628,7 +654,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     const item = { task_id: 'ptk-' + 'c'.repeat(48),
       title: 'Validate deliverable', status: 'TODO' };
     const handlers = { item, busy: false, onTransition, onComplete,
-      onAssign: vi.fn(), onEdit, onAttachments, onApprovals, onActivity,
+      onOpen: vi.fn(), onAssign: vi.fn(), onEdit, onAttachments, onApprovals, onActivity,
       canStart: true, canComplete: true, canBlock: true, canCancel: true,
       canAssign: true, canEdit: true, canAttachments: true,
       canApprovals: true, canActivity: true };
@@ -639,13 +665,15 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     fireEvent.click(trigger);
     const actionDialog = screen.getByRole('menu', { name: 'Actions for Validate deliverable' });
     expect(actionDialog).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: 'Open work' })).toHaveFocus();
+    fireEvent.keyDown(actionDialog, { key: 'ArrowDown' });
     expect(screen.getByRole('menuitem', { name: 'Mark blocked' })).toHaveFocus();
     fireEvent.keyDown(actionDialog, { key: 'ArrowDown' });
     expect(screen.getByRole('menuitem', { name: 'Assign' })).toHaveFocus();
     fireEvent.keyDown(actionDialog, { key: 'End' });
     expect(screen.getByRole('button', { name: 'Close actions' })).toHaveFocus();
     fireEvent.keyDown(actionDialog, { key: 'Home' });
-    expect(screen.getByRole('menuitem', { name: 'Mark blocked' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'Open work' })).toHaveFocus();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('menu', { name: 'Actions for Validate deliverable' })).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
@@ -655,7 +683,10 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     expect(screen.queryByRole('menu', { name: 'Actions for Validate deliverable' })).not.toBeInTheDocument();
     view.rerender(<ProjectWorkRowActions {...handlers}
       item={{ ...item, status: 'IN_PROGRESS' }}/>);
-    fireEvent.click(screen.getByRole('button', { name: 'Complete: Validate deliverable' }));
+    expect(screen.getByRole('button', { name: 'Continue work: Validate deliverable' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Complete: Validate deliverable' })).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Review completion evidence' }));
     expect(onComplete).toHaveBeenCalledWith({ ...item, status: 'IN_PROGRESS' });
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel work' }));
@@ -2147,6 +2178,86 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     expect(persisted.status).toBe('planned');
   });
 
+  it('opens a task-first EOS acceptance editor from a verified milestone and persists a real child', async () => {
+    const persisted = project();
+    const milestoneId = 'ptk-' + 'd'.repeat(48);
+    const childId = 'ptk-' + 'c'.repeat(48);
+    const base = {
+      schema: 'wilsy.project.task.v1', tenant_id: TENANT, project_id: PROJECT_ID,
+      kind: 'MILESTONE', parent_task_id: null, title: 'MW-M04 — Ranked Founder operating workspace',
+      description: 'Priorities, source diversity and cross-role checks', status: 'IN_PROGRESS',
+      assignee_principal_id: PRINCIPAL, due_date: '2026-12-14', depends_on: [],
+      created_by_principal_id: PRINCIPAL, updated_by_principal_id: PRINCIPAL,
+      created_at: '2026-12-07T08:00:00+00:00', updated_at: '2026-12-07T08:00:00+00:00',
+      revision: 3, fingerprint: 'a'.repeat(128),
+    };
+    const milestone = { ...base, task_id: milestoneId };
+    let rows = [milestone];
+    mockProjectGet(async path => {
+      if (path === '/projects') return {data:list([persisted])};
+      if (path === '/projects/summary') return {data:summary([persisted])};
+      if (path === `/projects/${PROJECT_ID}`) return {data:result(persisted)};
+      if (path === `/projects/${PROJECT_ID}/tasks?limit=50&offset=0`) return {data:{
+        schema:'WILSY-PROJECT-TASK-LIST/V1',tenant_id:TENANT,principal_id:PRINCIPAL,
+        project_id:PROJECT_ID,limit:50,offset:0,items:rows,has_more:false,next_offset:null,
+      }};
+      if (path === `/projects/${PROJECT_ID}/participants?limit=100&offset=0`) return {data:{
+        schema:'WILSY-PROJECT-PARTICIPANT-LIST/V1',tenant_id:TENANT,principal_id:PRINCIPAL,
+        project_id:PROJECT_ID,limit:100,offset:0,items:[],has_more:false,next_offset:null,
+      }};
+      if (path === `/projects/${PROJECT_ID}/tasks/${milestoneId}/acceptance-work?limit=25&offset=0`) {
+        return {data:{
+          schema:'WILSY-PROJECT-MILESTONE-ACCEPTANCE/V1',tenant_id:TENANT,
+          principal_id:PRINCIPAL,project_id:PROJECT_ID,milestone_id:milestoneId,
+          milestone_revision:3,limit:25,offset:0,has_more:false,next_offset:null,
+          items:[],status_counts:{todo:0,in_progress:0,blocked:0,done:0,cancelled:0},
+        }};
+      }
+      throw new Error('Unexpected acceptance GET '+path);
+    });
+    api.post.mockImplementation(async (path,body,options)=>{
+      expect(path).toBe(`/projects/${PROJECT_ID}/tasks`);
+      expect(options.headers['Idempotency-Key']).toBeTruthy();
+      expect(body).toMatchObject({
+        kind:'TASK',parent_task_id:milestoneId,
+        title:'Verify ranked work against EOS',
+        description:'Compare authorized Founder tasks with source work, record screen reader and keyboard evidence.',
+        due_date:'2026-12-14',
+      });
+      const child={...base,...body,task_id:childId,kind:'TASK',status:'TODO',
+        revision:1,created_at:'2026-12-07T08:01:00+00:00'};
+      rows=[milestone,child];
+      return {data:{
+        schema:'WILSY-PROJECT-TASK-RESULT/V1',tenant_id:TENANT,
+        principal_id:PRINCIPAL,project_id:PROJECT_ID,task:child,
+      }};
+    });
+    render(<ProjectsWorkspace tenantId={TENANT} principalId={PRINCIPAL}
+      sessionScope="milestone-acceptance-task-first-cert"/>);
+    fireEvent.click(await screen.findByRole('button',{name:/View project Persisted roadmap/}));
+    const milestoneRow=await screen.findByRole('row',{name:/MW-M04 — Ranked Founder operating workspace/});
+    fireEvent.click(within(milestoneRow).getByRole('button',{name:'Continue work: MW-M04 — Ranked Founder operating workspace'}));
+    expect(await screen.findByText(/No delivery criteria have been recorded/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Add acceptance task'}));
+    const form=await screen.findByRole('form',{name:'Create milestone acceptance task'});
+    expect(within(form).getByRole('heading',{name:'Create an acceptance task'})).toBeVisible();
+    expect(within(form).queryByRole('combobox',{name:'Parent task'})).not.toBeInTheDocument();
+    expect(within(form).queryByRole('combobox',{name:'Work type'})).not.toBeInTheDocument();
+    expect(within(form).getByText(/Parent milestone:/)).toBeVisible();
+    expect(within(form).getByText(/Advanced dependencies · optional/)).toBeVisible();
+    expect(within(form).getByRole('button',{name:'Create acceptance task in EOS'})).toBeDisabled();
+    fireEvent.change(within(form).getByPlaceholderText(/Verify the agreed outcome/),{
+      target:{value:'Verify ranked work against EOS'},
+    });
+    expect(within(form).getByRole('button',{name:'Create acceptance task in EOS'})).toBeDisabled();
+    fireEvent.change(within(form).getByRole('textbox',{name:'Evidence and completion conditions'}),{
+      target:{value:'Compare authorized Founder tasks with source work, record screen reader and keyboard evidence.'},
+    });
+    fireEvent.click(within(form).getByRole('button',{name:'Create acceptance task in EOS'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('row',{name:/Verify ranked work against EOS/})).toBeVisible();
+  });
+
   it('keeps automatic hexadecimal IDs out of the operating project list and header', async () => {
     const generated = 'PRJ-' + 'A'.repeat(16);
     const source = project({ name: 'Human-readable delivery', code: generated });
@@ -2540,8 +2651,10 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     expect(await screen.findByRole('dialog', {
       name: 'Work details: Certify production readiness and rollback',
     })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Assign & schedule' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Assign & schedule' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Start unavailable: current EOS task-start authority/)).toBeVisible();
     const readiness = screen.getByRole('region', { name: 'Source-verified task execution readiness' });
+    fireEvent.click(within(readiness).getByText('Source facts and dependencies (4)'));
     expect(within(readiness).getByText('Assignment required')).toBeVisible();
     expect(within(readiness).getByText('Due date required')).toBeVisible();
     expect(screen.getByText('Work classification and history').closest('details').open).toBe(false);
@@ -2569,6 +2682,10 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     });
     const { container } = render(<ProjectsWorkspace tenantId={TENANT} principalId={PRINCIPAL} sessionScope="layout-cert"/>);
     await screen.findByText('1 shown · 1 verified');
+    const pageTitle = screen.getByRole('heading', { name: 'Projects', level: 1 });
+    expect(pageTitle).toBeVisible();
+    expect(pageTitle).toHaveClass('text-2xl', 'sm:text-3xl', 'font-extrabold', 'text-slate-950');
+    expect(pageTitle).toHaveStyle({ color: '#102a43', fontWeight: '800' });
     expect(container.querySelector('.wp-body')).toHaveAttribute('data-layout', 'list');
     fireEvent.click(screen.getByRole('button', { name: /Persisted roadmap/ }));
     expect(await screen.findByRole('heading', { name: 'Persisted roadmap' })).toBeVisible();
@@ -3030,7 +3147,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
 
 /*
  * ARTIFACT: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.83.0-HR-DENIED-NONDESTRUCTIVE-RETURN-CERT
+ * VERSION: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT
  * AUTHORITY BOUNDARY: Synthetic client transport only; EOS remains authoritative.
  * TENANT POSTURE: Tests validate synthetic exact tenant/principal scope; live isolation is not claimed.
  * FAIL-CLOSED POSTURE: Uncertainty and denial cannot create client-side business truth.

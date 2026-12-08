@@ -1,13 +1,19 @@
 """TITLE: WILSY OS Enterprise Project Task Transaction Registry
-VERSION: v1.4.2-BATCHED-COMPLETION-EVIDENCE
+VERSION: v1.8.0-SOURCE-ACCEPTANCE-CRITERIA-REQUIRED
 AUTHORITY: Python EOS canonical tenant/project task and milestone source truth.
 EPITOME: Source-backed tasks, nested subtasks, milestones, dependencies, due
          dates, assignees and audited lifecycle CAS with idempotent command replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/projects/project_task_registry.py
 COLLABORATION / OWNERSHIP: Projects router admits IAM, participant assignment,
          currentness, project existence and entitlement. EOS owns transactions.
-CERTIFICATION / UPDATE DATE: 2026-11-25
-CHANGELOG: v1.4.2-BATCHED-COMPLETION-EVIDENCE verifies up to 100 exact-revision terminal events in one snapshot-scoped indexed query rather than N+1 remote reads, fail-closed on missing, duplicate, mismatched fingerprint/actor/time.
+CERTIFICATION / UPDATE DATE: 2026-12-07
+CHANGELOG: v1.8.0-SOURCE-ACCEPTANCE-CRITERIA-REQUIRED Source-owned milestone children now require explicit nonempty evidence and completion conditions before a transaction writes task or audit; no claim of independent approval.
+CHANGELOG: v1.7.1-MILESTONE-TYPE-CONFLICT returns an explicit source conflict for a non-milestone acceptance read rather than misreporting valid caller input as a service outage.
+HISTORICAL CHANGELOG: v1.7.0-BOUNDED-ACCEPTANCE-INDEX indexes exact milestone-parent pagination by tenant/project/parent/created/task to avoid blocking in-memory sorts on large paying-tenant task portfolios.
+HISTORICAL CHANGELOG: v1.6.1-ACCEPTANCE-COUNT-CONSISTENCY fails closed if full exact-parent count disagrees with enumerated lifecycle states, preventing unknown/corrupt work rows from masquerading as accepted criteria.
+HISTORICAL CHANGELOG: v1.6.0-MILESTONE-ACCEPTANCE-READ adds exact-tenant/project/milestone paginated child work and full lifecycle state counts in one caller-owned snapshot; no synthetic certification, authority, second registry or mutable checklist state.
+HISTORICAL CHANGELOG: v1.5.0-MILESTONE-CHILD-EXECUTION permits source-owned child work under active milestones through existing tenant/project transaction, audit, CAS, replay and parent completion gates. Child Done remains lifecycle evidence, not proof of independent external acceptance.
+HISTORICAL CHANGELOG: v1.4.2-BATCHED-COMPLETION-EVIDENCE verifies up to 100 exact-revision terminal events in one snapshot-scoped indexed query rather than N+1 remote reads, fail-closed on missing, duplicate, mismatched fingerprint/actor/time.
 CHANGELOG: v1.4.1-BSON-COMPLETION-PRECISION validates BSON millisecond-rounded event timestamps against exact task source instants without allowing a full-millisecond divergence; source task provides the unrounded timestamp after evidence confirmation.
 CHANGELOG: v1.4.0-VERIFIED-COMPLETED-PAGINATION filters DONE tasks before bounded pagination, supports title/contributor search and completion-time sorting, and validates each completion timestamp/actor against the immutable exact-revision transition event in the same read transaction.
 CHANGELOG: v1.3.0-READ-ONLY-TRANSITION-ELIGIBILITY shares canonical completion gates with read-only Dock eligibility.
@@ -39,7 +45,7 @@ from typing import Any, Final, Literal
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION: Final[str] = "v1.4.2-BATCHED-COMPLETION-EVIDENCE"
+VERSION: Final[str] = "v1.7.1-MILESTONE-TYPE-CONFLICT"
 SCHEMA: Final[str] = "wilsy.project.task.v1"
 COLLECTION: Final[str] = "wilsy_project_tasks"
 EVENT_COLLECTION: Final[str] = "wilsy_project_task_events"
@@ -363,6 +369,12 @@ class ProjectTaskRegistry:
                 name="wilsy_project_task_children",
             )
             tasks.create_index(
+                [("tenant_id", ASCENDING), ("project_id", ASCENDING),
+                 ("parent_task_id", ASCENDING), ("created_at", ASCENDING),
+                 ("task_id", ASCENDING)],
+                name="wilsy_project_task_acceptance_page",
+            )
+            tasks.create_index(
                 [("tenant_id", ASCENDING), ("assignee_principal_id", ASCENDING),
                  ("status", ASCENDING), ("due_date", ASCENDING)],
                 name="wilsy_project_task_assignee_attention",
@@ -403,6 +415,53 @@ class ProjectTaskRegistry:
         if row is None:
             raise ProjectTaskNotFound("PROJECT_TASK_NOT_FOUND")
         return ProjectTask.hydrate({k: v for k, v in row.items() if k != "_id"})
+
+    def list_acceptance_work(
+        self, *, tenant_id: str, project_id: str, milestone_id: str,
+        session: Any, limit: int = 50, offset: int = 0,
+    ) -> tuple[tuple[ProjectTask, ...], bool, dict[str, int], int]:
+        """Read exact milestone children and full source-owned lifecycle counts.
+
+        Never infer checklist coverage from one general project-task page.
+        DONE is task lifecycle, not independently verified legal or production
+        acceptance. No authority is granted; the router independently admits IAM.
+        """
+        if session is None:
+            raise ProjectTaskError("PROJECT_TASK_SESSION_REQUIRED")
+        if type(limit) is not int or not 1 <= limit <= 100 or type(offset) is not int or offset < 0:
+            raise ProjectTaskError("PROJECT_TASK_PAGE_INVALID")
+        parent = self.get(tenant_id=tenant_id, project_id=project_id,
+                          task_id=milestone_id, session=session)
+        if parent.kind != "MILESTONE":
+            raise ProjectTaskConflict("PROJECT_TASK_ACCEPTANCE_MILESTONE_REQUIRED")
+        query = {
+            "tenant_id": _id(tenant_id, "TENANT"),
+            "project_id": _id(project_id, "PROJECT"),
+            "parent_task_id": _id(milestone_id, "TASK"),
+        }
+        try:
+            records = list(self._tasks.find(query, session=session)
+                .sort([("created_at", ASCENDING), ("task_id", ASCENDING)])
+                .skip(offset).limit(limit + 1))
+            total = self._tasks.count_documents(query, session=session)
+            counts = {
+                "todo": self._tasks.count_documents({**query, "status": "TODO"}, session=session),
+                "in_progress": self._tasks.count_documents({**query, "status": "IN_PROGRESS"}, session=session),
+                "blocked": self._tasks.count_documents({**query, "status": "BLOCKED"}, session=session),
+                "done": self._tasks.count_documents({**query, "status": "DONE"}, session=session),
+                "cancelled": self._tasks.count_documents({**query, "status": "CANCELLED"}, session=session),
+            }
+        except PyMongoError as error:
+            raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_READ_UNAVAILABLE") from error
+        rows = tuple(ProjectTask.hydrate({k: v for k, v in record.items() if k != "_id"})
+                     for record in records[:limit])
+        if any(row.parent_task_id != milestone_id or row.kind != "TASK"
+               or row.tenant_id != tenant_id or row.project_id != project_id
+               for row in rows):
+            raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_SOURCE_INVALID")
+        if any(type(value) is not int or value < 0 for value in counts.values()) or sum(counts.values()) != total:
+            raise ProjectTaskError("PROJECT_TASK_ACCEPTANCE_SOURCE_INVALID")
+        return rows, len(records) > limit, counts, parent.revision
 
     def list_event_page(
         self, *, tenant_id: str, project_id: str, task_id: str,
@@ -663,8 +722,15 @@ class ProjectTaskRegistry:
                 tenant_id=task.tenant_id, project_id=task.project_id,
                 task_id=task.parent_task_id, session=session,
             )
-            if parent.kind != "TASK" or parent.status in {"DONE", "CANCELLED"}:
+            # Exact-project source-owned acceptance tasks can belong to an
+            # active TASK or MILESTONE. Child lifecycle/audit are unchanged.
+            if parent.kind not in {"TASK", "MILESTONE"} or parent.status in {"DONE", "CANCELLED"}:
                 raise ProjectTaskConflict("PROJECT_TASK_PARENT_NOT_ELIGIBLE")
+            # A milestone acceptance item must say what can be verified.
+            # This is a source-side authoring requirement, NOT certification:
+            # uploads, approvals and acceptance remain independently governed.
+            if parent.kind == "MILESTONE" and not task.description.strip():
+                raise ProjectTaskConflict("PROJECT_TASK_ACCEPTANCE_CRITERIA_REQUIRED")
         for identity in task.depends_on:
             dependency = self.get(
                 tenant_id=task.tenant_id, project_id=task.project_id,
@@ -868,7 +934,7 @@ __all__ = [
 ]
 
 # ARTIFACT: project_task_registry.py
-# VERSION: v1.4.2-BATCHED-COMPLETION-EVIDENCE
+# VERSION: v1.8.0-SOURCE-ACCEPTANCE-CRITERIA-REQUIRED
 # AUTHORITY BOUNDARY: source lifecycle/CAS only; router owns independent IAM
 # TENANT POSTURE: exact tenant/project/assignee; no privileged fallback
 # FAIL-CLOSED POSTURE: invalid graph, dependency, replay or revision denies

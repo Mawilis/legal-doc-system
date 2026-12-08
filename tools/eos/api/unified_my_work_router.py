@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY
+VERSION: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -15,8 +15,23 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/un
 COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
-CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY preserves existing direct-call My Work tests by normalizing only unresolved optional interview dependency descriptors to absent, without weakening explicit IAM contexts.\nHISTORICAL CHANGELOG: v1.10.0-HR19-INTERVIEW-PRODUCTIVE-WORK projects independently IAM-authorized exact-principal panel attendance, reviewer scorecards and HR Director selection into unified My Work from source-owned transactional interview records.\nHISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION omits only explicit CRM-parent product-not-entitled Customer Success source from unified work, preserving other authorized sources; unknown outages still fail the aggregate.
+HISTORICAL CHANGELOG: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT preserved old aggregate call compatibility with an optional new source.
+HISTORICAL CHANGELOG: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE independently admitted exact-owner Customer Success source through separate IAM and product checks.
+HISTORICAL CHANGELOG: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ required actual indexed source owner on personal work, allowing authenticated recipient ownership without fabricating it in projection.
+HISTORICAL CHANGELOG: v1.21.0-INDEXED-MODULE-PERSONAL-WORK-READ indexes Operations and Intelligence personal work through source-owned creator/status queries before bounding, retaining module-wide supervisor inventory separately.
+HISTORICAL CHANGELOG: v1.20.1-P0-HR-APPROVAL-TYPED-FAIL-CLOSED rejects an absent/invalid Organization decision capacity before source read and explicitly narrows four Founder contexts to authorized non-null sources for exact-head Pyright; no IAM or admission is inferred.
+HISTORICAL CHANGELOG: v1.20.0-P0-CRM-INDEXED-OWNER-PROJECTION delegates principal filtering to the CRM source's indexed owner queue before its bounded limit; source envelope and actor validation remain a second fail-closed check.
+HISTORICAL CHANGELOG: v1.19.0-P0-CRM-PRINCIPAL-WORK-ISOLATION restricts CRM My Work to its source-owned exact task principal; foreign task owners never reach the unified projection, and corrupt CRM coordinates fail closed without a tenant-wide fallback.
+HISTORICAL CHANGELOG: v1.18.0-HR23-LEGAL-TENANT-SOURCE-ISOLATION excludes the platform-employer-only HR23 Legal-template source from paying-tenant work admission, preserving the tenant's independent Legal work.
+HISTORICAL CHANGELOG: v1.17.0-P0-TENANT-AGREEMENT-MY-WORK independently admits offer creation, candidate and headcount read authority before projecting exact-maker, source-backed tenant agreement preparation into My Work.
+HISTORICAL CHANGELOG: v1.16.0-P0-PRINCIPAL-MODULE-WORK restricts Operations and Intelligence
+         My Work projections to authenticated creator-owned tasks until governed
+         assignee edges exist; rejects corrupt source owner/tenant metadata.
+HISTORICAL CHANGELOG: v1.15.0-HR23-LEGAL-REVIEW-MY-WORK admits exact
+         independent Legal instruction-write IAM to project source-owned HR23
+         template reviews without borrowing Owner or HR authority.\nHISTORICAL CHANGELOG: v1.14.0-HR23-FUNDING-RESERVE-RELEASE-WORK includes independently admitted source-owned reserve/release tasks alongside Finance compensation reviews.\nHISTORICAL CHANGELOG: v1.13.0-FOUNDER-AGREEMENT-FINANCE-MY-WORK composes a separate source-owned HR23 Finance queue only under existing Finance Controller IAM, alongside HR18 review tasks.\nHISTORICAL CHANGELOG: v1.12.0-FOUNDER-AGREEMENT-SOURCE-PARITY admits Founder agreement work only after exact canonical Owner Organization plus Headcount read and decision IAM, then reads the source-owned FEI projection without duplicate browser truth.\nHISTORICAL CHANGELOG: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY preserves existing direct-call My Work tests by normalizing only unresolved optional interview dependency descriptors to absent, without weakening explicit IAM contexts.\nHISTORICAL CHANGELOG: v1.10.0-HR19-INTERVIEW-PRODUCTIVE-WORK projects independently IAM-authorized exact-principal panel attendance, reviewer scorecards and HR Director selection into unified My Work from source-owned transactional interview records.\nHISTORICAL CHANGELOG: v1.9.0-HR18-FINANCE-MY-WORK-QUEUE projects independently IAM-admitted Finance budget and offer decision tasks from source-owned EOS queue with deadline, revision and verified exact tenant; Finance-only source admission is permitted.
 HISTORICAL CHANGELOG: v1.8.0-HR03-SOURCE-OWNED-APPROVAL-WORK adds only separately IAM-admitted, verified source-graph approval rows to existing HR My Work; no independent command or fabricated assignee edge.
 CHANGELOG: v1.7.0-EXACT-PROJECT-ATTENTION-ADMISSION admits Project work only
            through independent participant:read IAM and one EOS source-owned
@@ -100,17 +115,26 @@ from tools.eos.api import legal_operations_router as legal_source
 from tools.eos.api import headcount_requisition_router as headcount_source
 from tools.eos.api import hiring_lifecycle_router as hiring_source
 from tools.eos.api import offer_finance_router as finance_source
+from tools.eos.api import founder_employment_instruction_router as founder_agreement_source
+from tools.eos.api import founder_employment_agreement_router as founder_agreement_dossier_source
+from tools.eos.api import founder_agreement_reservation_router as founder_agreement_funding_source
+from tools.eos.api import founder_employment_legal_template_router as employment_legal_source
 from tools.eos.saas.hr.interview_my_work_projection import project_interview_my_work, InterviewMyWorkError
 from tools.eos.api import hr_approval_work_graph as approval_graph_source
+from tools.eos.api import tenant_employment_agreement_router as tenant_agreement_source
 from tools.eos.kernel.db import get_database, get_client
 from tools.eos.api import owner_commercial_workspace_router as crm_source
 from tools.eos.api import tenant_module_workspace_router as module_source
+from tools.eos.api import customer_success_case_router as customer_case_source
 
 router = APIRouter(prefix="/my-work", tags=["My Work"])
 logger = logging.getLogger("WilsyOS.API.UnifiedMyWork")
 
 _LEGAL_READ = OptionalTenantAuthorization(
     "legal_operations:productive_work:read", "legal_productive_work_read"
+)
+_LEGAL_TEMPLATE_WRITE = OptionalTenantAuthorization(
+    "legal_operations:instruction:write", "legal_instruction_write"
 )
 _OPERATIONS_READ = OptionalTenantAuthorization(
     "operations:work_item:read", "operations_work_item_read"
@@ -119,6 +143,7 @@ _INTELLIGENCE_READ = OptionalTenantAuthorization(
     "intelligence:work_item:read", "intelligence_work_item_read"
 )
 _CRM_READ = OptionalTenantAuthorization("crm:work_item:read", "crm_work_item_read")
+_CUSTOMER_SUCCESS_READ = OptionalTenantAuthorization("customer_success:case:read", "customer_success_case_read")
 _PROJECTS_READ = OptionalTenantAuthorization(
     "project:participant:read", "project_participant_detail",
 )
@@ -166,6 +191,17 @@ _OFFER_SEND = OptionalTenantAuthorization(
     "hr:hiring_offer:send", "hr_hiring_offer_send",
     platform_employer_permission_id="platform_employer:hiring_offer:send",
     platform_employer_operation="platform_employer_hiring_offer_send",
+)
+
+_OFFER_PREPARE = OptionalTenantAuthorization(
+    "hr:hiring_offer:create", "hr_hiring_offer_create",
+    platform_employer_permission_id="platform_employer:hiring_offer:create",
+    platform_employer_operation="platform_employer_hiring_offer_create",
+)
+_CANDIDATE_SOURCE_READ = OptionalTenantAuthorization(
+    "hr:hiring_candidate:read", "hr_hiring_candidate_read",
+    platform_employer_permission_id="platform_employer:hiring_candidate:read",
+    platform_employer_operation="platform_employer_hiring_candidate_read",
 )
 
 _INTERVIEW_READ = OptionalTenantAuthorization(
@@ -318,23 +354,48 @@ def _read_legal(*, tenant_id: str, principal_id: str) -> dict[str, Any]:
     }
 
 
-def _read_module(slug: str, *, tenant_id: str) -> dict[str, Any] | None:
+def _read_module(
+    slug: str, *, tenant_id: str, principal_id: str | None = None,
+) -> dict[str, Any] | None:
     product_id, workspace_key, collection_name, _operation_prefix = (
         module_source._PRODUCTS[slug]
     )
 
     def read(service: Any, session: Any) -> dict[str, Any]:
-        readback = service.read_workspace(
-            tenant_id=tenant_id,
-            now=datetime.now(timezone.utc),
-            session=session,
-        )
+        now = datetime.now(timezone.utc)
+        if principal_id is None:
+            # Only the source module workspace may request tenant-wide inventory.
+            readback = service.read_workspace(
+                tenant_id=tenant_id, now=now, session=session,
+            )
+            return {
+                "tenant_id": tenant_id,
+                "product_id": product_id.value,
+                "workspace_key": workspace_key,
+                **readback,
+            }
+        if not isinstance(principal_id, str) or not principal_id.strip():
+            raise HTTPException(503, "MY_WORK_MODULE_PRINCIPAL_UNVERIFIED")
+        # Query tenant + authenticated creator + actionable status in Mongo,
+        # before limiting. Filtering a bounded tenant-wide read starves workers.
+        raw_items = list(service.daily_queue_for_principal(
+            tenant_id=tenant_id, principal_id=principal_id,
+            now=now, session=session,
+        ))
+        if any(
+            not isinstance(item, dict)
+            or item.get("tenant_id") != tenant_id
+            or item.get("owner_principal_id") != principal_id
+            or not isinstance(item.get("created_by_principal_id"), str)
+            or not item["created_by_principal_id"]
+            for item in raw_items
+        ):
+            raise HTTPException(503, "MY_WORK_MODULE_OWNER_SOURCE_INVALID")
         return {
             "tenant_id": tenant_id,
             "product_id": product_id.value,
             "workspace_key": workspace_key,
-            **readback,
-            "items": list(readback["items"]),
+            "items": raw_items,
         }
 
     try:
@@ -345,14 +406,33 @@ def _read_module(slug: str, *, tenant_id: str) -> dict[str, Any] | None:
         raise
 
 
-def _read_crm(*, tenant_id: str) -> dict[str, Any] | None:
+def _read_crm(*, tenant_id: str, principal_id: str) -> dict[str, Any] | None:
+    """Project only source-owned work for the admitted current CRM principal.
+
+    CRM read IAM grants a tenant source read, not access to every other
+    worker's personal My Work queue. The CRM registry continues to own work
+    truth, completion, and any future governed delegation.
+    """
+    if not isinstance(principal_id, str) or not principal_id.strip():
+        raise HTTPException(503, "MY_WORK_CRM_PRINCIPAL_UNVERIFIED")
+
     def read(service: Any, session: Any) -> dict[str, Any]:
-        queue = service.daily_queue(
-            tenant_id=tenant_id,
-            now=datetime.now(timezone.utc),
-            session=session,
-        )
-        return {"tenant_id": tenant_id, "items": list(queue)}
+        queue = list(service.daily_queue_for_owner(
+            tenant_id=tenant_id, owner_principal_id=principal_id,
+            now=datetime.now(timezone.utc), session=session,
+        ))
+        if any(
+            not isinstance(item, dict)
+            or item.get("tenant_id") != tenant_id
+            or not isinstance(item.get("owner_principal_id"), str)
+            or not item["owner_principal_id"].strip()
+            for item in queue
+        ):
+            raise HTTPException(503, "MY_WORK_CRM_OWNER_SOURCE_INVALID")
+        return {"tenant_id": tenant_id, "items": [
+            item for item in queue
+            if item["owner_principal_id"] == principal_id
+        ]}
 
     try:
         return crm_source._transaction(read)
@@ -379,6 +459,9 @@ def _read_hr(
     interview_read: TenantAuthorizationContext | None = None,
     interview_review: TenantAuthorizationContext | None = None,
     interview_selection: TenantAuthorizationContext | None = None,
+    legal_template_review: TenantAuthorizationContext | None = None,
+    offer_prepare: TenantAuthorizationContext | None = None,
+    candidate_source_read: TenantAuthorizationContext | None = None,
 ) -> dict[str, Any] | None:
     """Read only safe HR action projections after independent IAM admission.
 
@@ -410,12 +493,24 @@ def _read_hr(
             now=datetime.now(timezone.utc),
         )
         items.extend(_safe_hr_items(offers, tenant_id=tenant_id))
+        if (offer_prepare is not None and candidate_source_read is not None
+                and headcount_read is not None):
+            for context in (offer_prepare,candidate_source_read,headcount_read):
+                if (context.tenant_id != tenant_id
+                        or context.identity.identity_id != principal_id):
+                    raise HTTPException(403,"MY_WORK_AGREEMENT_SOURCE_AUTHORITY_MISMATCH")
+            agreement_work=tenant_agreement_source.project_preparation_my_work(
+                tenant_id=tenant_id,principal_id=principal_id,
+                now=datetime.now(timezone.utc))
+            items.extend(_safe_hr_items(agreement_work,tenant_id=tenant_id))
     if organization_read is not None and organization_decide is not None:
         admitted = True
         db = get_database()
         if db is None:
             raise HTTPException(503, "MY_WORK_APPROVAL_GRAPH_UNAVAILABLE")
         capacity = organization_read.decision.business_role
+        if not isinstance(capacity, str) or not capacity.strip():
+            raise HTTPException(403, "MY_WORK_APPROVAL_CAPACITY_UNVERIFIED")
         graph = approval_graph_source.read_pending(
             db, tenant=tenant_id, capacity=capacity, limit=100,
         )
@@ -441,6 +536,40 @@ def _read_hr(
                     "critical_gate": False, "critical_gate_evidence_ref": None,
                 },
             })
+    # HR17 is separate source-owned Founder work, not a fabricated UI task.
+    # Both independent read and decision authorities must match current Owner
+    # identity before this source service separately verifies the designation.
+    if (tenant_id == founder_agreement_source.TENANT
+        and organization_read is not None
+        and organization_decide is not None
+        and headcount_read is not None
+        and headcount_decide is not None
+        and organization_read.decision.business_role == "tenant_owner"
+        and organization_decide.decision.business_role == "tenant_owner"
+        and headcount_read.decision.business_role == "tenant_owner"
+        and headcount_decide.decision.business_role == "tenant_owner"):
+        admitted = True
+        founder_tasks = founder_agreement_source._project_my_work(
+            tenant_id=tenant_id, principal_id=principal_id,
+        )
+        items.extend(_safe_hr_items(founder_tasks, tenant_id=tenant_id))
+    if legal_template_review is not None:
+        if (legal_template_review.tenant_id != tenant_id
+                or legal_template_review.identity.identity_id != principal_id
+                or legal_template_review.decision.business_role not in (
+                    "tenant_legal_attorney", "tenant_legal_partner"
+                )):
+            raise HTTPException(403, "HR23_LEGAL_WORK_AUTHORITY_INVALID")
+        # The HR23 employer-template registry belongs exclusively to the
+        # platform employer. Customer Legal IAM can authorize other Legal
+        # work but MUST NOT admit WILSY-only template source reads. Scope
+        # exclusion is not an empty-success response for an admitted source.
+        if tenant_id == employment_legal_source.TENANT:
+            admitted = True
+            legal_tasks = employment_legal_source._project_legal_my_work(
+                tenant_id=tenant_id, principal_id=principal_id,
+            )
+            items.extend(_safe_hr_items(legal_tasks, tenant_id=tenant_id))
     if finance_review is not None:
         admitted = True
         if finance_review.tenant_id != tenant_id or finance_review.identity.identity_id != principal_id:
@@ -466,6 +595,15 @@ def _read_hr(
                 "revision": row["revision"],
                 "owner_principal_id": principal_id,
             })
+        if tenant_id == founder_agreement_dossier_source.TENANT:
+            agreement_tasks = founder_agreement_dossier_source._project_finance_my_work(
+                tenant_id=tenant_id, principal_id=principal_id,
+            )
+            items.extend(_safe_hr_items(agreement_tasks, tenant_id=tenant_id))
+            funding_tasks = founder_agreement_funding_source._project_finance_my_work(
+                tenant_id=tenant_id, principal_id=principal_id,
+            )
+            items.extend(_safe_hr_items(funding_tasks, tenant_id=tenant_id))
     if interview_read is not None:
         admitted = True
         for context in (interview_read, interview_review, interview_selection):
@@ -519,6 +657,48 @@ def _safe_hr_items(
     return cast(list[dict[str, Any]], raw_items)
 
 
+def _read_customer_success(*, tenant_id: str, principal_id: str) -> dict[str, Any] | None:
+    """Read only source-owned personal cases under independent CS IAM admission.
+
+    Called only after the aggregate's Customer Success permission gate succeeds.
+    The case registry and current CRM product entitlement are independently
+    read in a caller-owned transaction, never through legacy /cs/tickets.
+    """
+    def source_read(registry: Any, database: Any, session: Any) -> dict[str, Any]:
+        customer_case_source._require_product(database, tenant_id=tenant_id, session=session)
+        cases = registry.list_for_owner(
+            tenant_id=tenant_id, principal_id=principal_id,
+            session=session, limit=250,
+        )
+        items: list[dict[str, Any]] = []
+        for case in cases:
+            if case.tenant_id != tenant_id or case.owner_principal_id != principal_id:
+                raise HTTPException(503, "MY_WORK_CUSTOMER_CASE_SOURCE_INVALID")
+            items.append({
+                "tenant_id": case.tenant_id,
+                "work_item_id": case.case_id,
+                "title": "Customer Success case " + case.case_id,
+                "description": "Open the owning case source to review verified next actions.",
+                "status": case.status.value,
+                "priority": case.priority.value,
+                "kind": "CUSTOMER_SUCCESS_CASE",
+                "revision": case.revision,
+                "owner_principal_id": case.owner_principal_id,
+                "due_at": case.resolution_due_at.isoformat(),
+                "updated_at": case.updated_at.isoformat(),
+            })
+        return {"tenant_id": tenant_id, "principal_id": principal_id, "items": items}
+    try:
+        return customer_case_source._transaction(source_read)
+    except HTTPException as error:
+        # Match CRM/Operations semantics: a denied commercial entitlement
+        # omits this independently authorized source. Backend/source outage
+        # is never converted to a verified empty queue.
+        if error.status_code == 403 and error.detail == "CUSTOMER_CASE_PRODUCT_NOT_ENTITLED":
+            return None
+        raise
+
+
 def _build_result(
     *,
     tenant_id: str,
@@ -529,6 +709,7 @@ def _build_result(
     crm: dict[str, Any] | None,
     hr: dict[str, Any] | None,
     projects: dict[str, Any] | None,
+    customer_success: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate and compose completed independent source snapshots."""
     started_ns = time.perf_counter_ns()
@@ -542,6 +723,7 @@ def _build_result(
             operations=operations,
             intelligence=intelligence,
             crm=crm,
+            customer_success=customer_success,
             hr=hr,
             projects=projects,
         )
@@ -567,6 +749,7 @@ def _build_result(
             ("OPERATIONS", operations),
             ("INTELLIGENCE", intelligence),
             ("CRM", crm),
+            ("CUSTOMER_SUCCESS", customer_success),
             ("HR", hr),
             ("PROJECTS", projects),
         ) if payload is not None
@@ -584,6 +767,7 @@ async def read_my_work(
     operations_context: TenantAuthorizationContext | None = Depends(_OPERATIONS_READ),
     intelligence_context: TenantAuthorizationContext | None = Depends(_INTELLIGENCE_READ),
     crm_context: TenantAuthorizationContext | None = Depends(_CRM_READ),
+    customer_success_context: TenantAuthorizationContext | None = Depends(_CUSTOMER_SUCCESS_READ),
     projects_context: TenantAuthorizationContext | None = Depends(_PROJECTS_READ),
     headcount_read_context: TenantAuthorizationContext | None = Depends(_HEADCOUNT_READ),
     headcount_submit_context: TenantAuthorizationContext | None = Depends(_HEADCOUNT_SUBMIT),
@@ -592,7 +776,10 @@ async def read_my_work(
     offer_submit_context: TenantAuthorizationContext | None = Depends(_OFFER_SUBMIT),
     offer_decide_context: TenantAuthorizationContext | None = Depends(_OFFER_DECIDE),
     offer_send_context: TenantAuthorizationContext | None = Depends(_OFFER_SEND),
+    offer_prepare_context: TenantAuthorizationContext | None = Depends(_OFFER_PREPARE),
+    candidate_source_read_context: TenantAuthorizationContext | None = Depends(_CANDIDATE_SOURCE_READ),
     finance_review_context: TenantAuthorizationContext | None = Depends(_FINANCE_REVIEW),
+    legal_template_review_context: TenantAuthorizationContext | None = Depends(_LEGAL_TEMPLATE_WRITE),
     organization_read_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_READ),
     organization_decide_context: TenantAuthorizationContext | None = Depends(_ORGANIZATION_DECIDE),
     interview_read_context: TenantAuthorizationContext | None = Depends(_INTERVIEW_READ),
@@ -608,12 +795,20 @@ async def read_my_work(
     # Direct non-ASGI callers can leave new optional interview dependencies
     # at FastAPI's unresolved default descriptor. Treat only that descriptor
     # as absent; malformed supplied contexts are never silently admitted.
+    if isinstance(customer_success_context, DependsParameter):
+        customer_success_context = None
     if isinstance(interview_read_context, DependsParameter):
         interview_read_context = None
     if isinstance(interview_review_context, DependsParameter):
         interview_review_context = None
     if isinstance(interview_selection_context, DependsParameter):
         interview_selection_context = None
+    if isinstance(legal_template_review_context, DependsParameter):
+        legal_template_review_context = None
+    if isinstance(offer_prepare_context, DependsParameter):
+        offer_prepare_context = None
+    if isinstance(candidate_source_read_context, DependsParameter):
+        candidate_source_read_context = None
     request_started_ns = time.perf_counter_ns()
     if not isinstance(tenant_id, str) or not tenant_id or tenant_id != tenant_id.strip():
         raise HTTPException(status_code=403, detail="TENANT_SCOPE_REQUIRED")
@@ -624,6 +819,7 @@ async def read_my_work(
         operations_context,
         intelligence_context,
         crm_context,
+        customer_success_context,
         projects_context,
         headcount_read_context,
         headcount_submit_context,
@@ -632,7 +828,10 @@ async def read_my_work(
         offer_submit_context,
         offer_decide_context,
         offer_send_context,
+        offer_prepare_context,
+        candidate_source_read_context,
         finance_review_context,
+        legal_template_review_context,
         organization_read_context,
         organization_decide_context,
         interview_read_context,
@@ -662,15 +861,28 @@ async def read_my_work(
     if operations_context is not None:
         source_reads.append((
             "OPERATIONS",
-            lambda: _read_module("operations", tenant_id=tenant_id),
+            lambda: _read_module(
+                "operations", tenant_id=tenant_id, principal_id=principal_id,
+            ),
         ))
     if intelligence_context is not None:
         source_reads.append((
             "INTELLIGENCE",
-            lambda: _read_module("intelligence", tenant_id=tenant_id),
+            lambda: _read_module(
+                "intelligence", tenant_id=tenant_id, principal_id=principal_id,
+            ),
         ))
     if crm_context is not None:
-        source_reads.append(("CRM", lambda: _read_crm(tenant_id=tenant_id)))
+        source_reads.append(("CRM", lambda: _read_crm(
+            tenant_id=tenant_id, principal_id=principal_id,
+        )))
+    if customer_success_context is not None:
+        source_reads.append((
+            "CUSTOMER_SUCCESS",
+            lambda: _read_customer_success(
+                tenant_id=tenant_id, principal_id=principal_id,
+            ),
+        ))
     if projects_context is not None:
         source_reads.append((
             "PROJECTS",
@@ -681,6 +893,7 @@ async def read_my_work(
         ))
     if (headcount_read_context is not None or offer_read_context is not None
             or finance_review_context is not None
+            or legal_template_review_context is not None
             or (organization_read_context is not None and organization_decide_context is not None)
             or interview_read_context is not None):
         source_reads.append((
@@ -695,9 +908,12 @@ async def read_my_work(
                 offer_submit=offer_submit_context,
                 offer_decide=offer_decide_context,
                 offer_send=offer_send_context,
+                offer_prepare=offer_prepare_context,
+                candidate_source_read=candidate_source_read_context,
                 organization_read=organization_read_context,
                 organization_decide=organization_decide_context,
                 finance_review=finance_review_context,
+                legal_template_review=legal_template_review_context,
                 interview_read=interview_read_context,
                 interview_review=interview_review_context,
                 interview_selection=interview_selection_context,
@@ -716,6 +932,7 @@ async def read_my_work(
         "OPERATIONS": None,
         "INTELLIGENCE": None,
         "CRM": None,
+        "CUSTOMER_SUCCESS": None,
         "HR": None,
         "PROJECTS": None,
     }
@@ -744,6 +961,7 @@ async def read_my_work(
         operations=payloads["OPERATIONS"],
         intelligence=payloads["INTELLIGENCE"],
         crm=payloads["CRM"],
+        customer_success=payloads["CUSTOMER_SUCCESS"],
         hr=payloads["HR"],
         projects=payloads["PROJECTS"],
     )
@@ -761,7 +979,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.11.0-HR19-OPTIONAL-INTERVIEW-DEPENDENCY-BOUNDARY
+# VERSION: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.

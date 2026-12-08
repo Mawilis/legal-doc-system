@@ -1,0 +1,300 @@
+# TITLE: WILSY OS P0 Operations and Intelligence Personal Work Certification
+# VERSION: v2.10.0-PRODUCTION-AUTHORITY-STARTUP-NEGATIVE-CERT
+# AUTHORITY: Exact-head disposable source and Mongo CI; no workforce admission.
+# EPITOME: Certifies owner-scoped actionable module work before bounded reads,
+#          foreign-principal isolation, typed source and My Work projection.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-p0-module-personal-work-certification.yml
+# COLLABORATION / OWNERSHIP: Tenant module work registry/service, unified My Work,
+#                            unit and isolated replica-set integration tests.
+# CERTIFICATION / UPDATE DATE: 2026-12-07
+# CHANGELOG: v2.10.0-PRODUCTION-AUTHORITY-STARTUP-NEGATIVE-CERT executes mandatory production dependency startup negative tests in exact-head CI, rejecting partially configured System Services and Legal audit runtime.
+# HISTORICAL CHANGELOG: v2.9.0-P0-EXECUTED-SALES-MONGO-AND-UNIT-CERT runs Sales emitter, authenticated HTTP, queue registry and real Mongo integration suites in pytest.
+# HISTORICAL CHANGELOG: v2.8.0-P0-SELLER-DAILY-EXECUTION-CLIENT-CERT includes Sales task-first client test, strict principal-indexed lead/work readbacks, source emission and completion Mongo certification.
+# HISTORICAL CHANGELOG: v2.7.0-P0-SALES-SOURCE-ACTION-READBACK-CERT includes source Sales work emission HTTP principal/IAM readback, independent completion verification and former-worker privacy tests.
+# HISTORICAL CHANGELOG: v2.6.0-P0-SALES-LEAD-EOS-WORK-CERT adds real Sales/CRM lead-source emission to personal My Work, idempotent replay, completion and Mongo audit regression tests.
+# HISTORICAL CHANGELOG: v2.5.0-P0-THIRTEEN-MODULE-WORKFORCE-EMISSION-CERT adds thirteen-surface domain event, canonical work item, principal owner, completion event and independent seven-gate certificate denials to exact-head CI.
+# HISTORICAL CHANGELOG: v2.4.1-P0-EXACT-HEAD-CERT-MANIFEST-CLEANUP removes duplicated identity Mongo compile selection while preserving all distinct trust, accreditation and worker acceptance tests.
+# HISTORICAL CHANGELOG: v2.4.0-P0-THIRD-PARTY-ACCREDITATION-REVOCATION-GATE includes independent issuer accreditation currentness source and revoked/stale/foreign accreditation denial across signed issuance and HR position.
+# HISTORICAL CHANGELOG: v2.3.0-P0-EXTERNAL-ISSUER-TRUST-MONGO-CERT adds independently accredited issuer key lifecycle transaction and immutable audit Mongo certification.
+# HISTORICAL CHANGELOG: v2.2.0-P0-GOVERNED-EXTERNAL-IDENTITY-TRUST-CERT adds independently accredited Ed25519 issuer trust proposal/approval/revocation source and adversarial unit certificates.
+# HISTORICAL CHANGELOG: v2.1.0-P0-SIGNED-IDENTITY-REAL-MONGO-CERT adds transactional signed issuer proposal/submit/checker/verified readback/revocation real-Mongo certificate.
+# HISTORICAL CHANGELOG: v2.0.0-P0-SIGNED-IDENTITY-ISSUER-GATE includes cryptographic exact-identity Ed25519 verification source and adversarial trust, signature, expiry and actor-separation tests.
+# HISTORICAL CHANGELOG: v1.9.0-P0-INDEPENDENT-IDENTITY-ISSUER-GATE adds mounted HR identity binding issuer, checker-only readback, independent evidence-denial and maker-checker unit tests to exact-head certification.
+# HISTORICAL CHANGELOG: v1.8.0-P0-REAL-MONGO-EFFECTIVE-POSITION-CERT adds real-Mongo identity-link, approved HR graph, release and collision readback to exact-head certification.
+# HISTORICAL CHANGELOG: v1.7.0-P0-EFFECTIVE-EMPLOYEE-POSITION-CERT adds exact employee identity-and-effective-position prerequisite tests for EMPLOYEE module recipients, separate from contractor authority.
+# HISTORICAL CHANGELOG: v1.6.0-P0-ASSIGNMENT-RECOVERY-PRODUCTIVE-UI-GATE certifies task-level worker picker, assign/revoke/recover source receipts, client completion audit and queue reconciliation alongside real Mongo source tests.
+# HISTORICAL CHANGELOG: v1.5.0-P0-AUTHENTICATED-MODULE-CUSTODY-HTTP-GATE adds authenticated source HTTP completion, exact actor readback and IAM revocation on a disposable Mongo replica set.
+# HISTORICAL CHANGELOG: v1.4.0-P0-MODULE-IMMUTABLE-COMPLETION-E2E-GATE adds immutable completion event, source readback, client reconciliation and real-Mongo custody tests to exact-head gate.
+# HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-ASSIGNMENT-HTTP-MONGO-CERT adds exact-head assignment HTTP authorization, same-transaction manager/worker currentness, source CAS, My Work and real-Mongo revocation checks.
+# HISTORICAL CHANGELOG: v1.2.0-P0-MODULE-RECIPIENT-ADMISSION-CERT includes independently admitted module worker source and denial tests in compile, Pyright and pytest checks.
+# HISTORICAL CHANGELOG: v1.1.0-P0-MODULE-ASSIGNMENT-LINEAGE-CERT adds source-native assignment lineage compile, Pyright and real-Mongo adversarial certification; does not assert live IAM or delegation.
+# HISTORICAL CHANGELOG: v1.0.0-P0-INDEXED-MODULE-WORK-REAL-MONGO-GATE enforces exact-head
+#            creator/status index, personal-queue source read, 260 foreign
+#            tasks, real-Mongo isolation and no-skips, without delegation.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Synthetic principals, disposable Mongo only.
+# TENANT BOUNDARY: Exact tenant and authenticated creator query.
+# AUTHORITY BOUNDARY: Read IAM and entitlement remain independently required;
+#                     neither creator filtering nor CI grants authority.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+
+name: WILSY P0 Module Personal My Work Certification
+
+on:
+  pull_request:
+    paths:
+      - 'tools/eos/workspaces/persistence/tenant_module_work_registry.py'
+      - 'tools/eos/workspaces/persistence/tenant_module_assignment_registry.py'
+      - 'tools/eos/workspaces/service/tenant_module_work_recipient_admission.py'
+      - 'tools/eos/workforce/service/employee_position_currentness_gate.py'
+      - 'tools/eos/api/hr_employee_principal_binding_router.py'
+      - 'tools/eos/api/hr_employee_identity_issuer_trust_router.py'
+      - 'tools/eos/workforce/service/identity_issuer_accreditation_currentness.py'
+      - 'tools/eos/workspaces/domain/workforce_module_emission_contract.py'
+      - 'tools/eos/crm/service/sales_lead_follow_up_emitter.py'
+      - 'tools/eos/api/owner_commercial_workspace_router.py'
+      - 'tests/unit/test_sales_lead_follow_up_emitter.py'
+      - 'tests/unit/test_owner_commercial_work_registry.py'
+      - 'tools/eos/crm/persistence/owner_commercial_work_registry.py'
+      - 'tools/eos/crm/service/owner_commercial_workspace_service.py'
+      - 'tests/unit/test_sales_lead_follow_up_http.py'
+      - 'tools/eos/crm/persistence/crm_lead_registry.py'
+      - 'client/src/components/sales/SalesDashboard.jsx'
+      - 'client/src/services/ownerCommercialWorkspaceService.js'
+      - 'client/src/__tests__/components/SalesDashboardAuthorityBoundary.test.jsx'
+      - 'tests/integration/test_sales_lead_follow_up_real_mongo.py'
+      - 'tests/unit/test_workforce_module_emission_contract.py'
+      - 'tests/unit/test_identity_issuer_accreditation_currentness.py'
+      - 'tests/unit/test_hr_employee_identity_issuer_trust_router.py'
+      - 'tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py'
+      - 'tools/eos/workforce/service/employee_identity_signature_verifier.py'
+      - 'tests/unit/test_hr_employee_principal_binding_issuer.py'
+      - 'tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py'
+      - 'tools/eos/api/server.py'
+      - 'tests/unit/test_eos_production_operating_authority_startup.py'
+      - 'tests/unit/test_employee_position_currentness_gate.py'
+      - 'tests/integration/test_employee_position_currentness_real_mongo.py'
+      - 'tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py'
+      - 'tests/unit/test_tenant_module_completion_audit_registry.py'
+      - 'tests/unit/test_tenant_module_workspace_service.py'
+      - 'client/src/components/workspaces/MyWorkWorkspace.jsx'
+      - 'client/src/components/os/TenantModuleWorkspace.jsx'
+      - 'client/src/components/os/TenantModuleWorkspace.module.css'
+      - 'client/src/services/tenantModuleWorkspaceService.js'
+      - 'client/src/services/tenantModuleWorkspaceService.test.js'
+      - 'client/tests/client/TenantModuleWorkspace.test.jsx'
+      - 'client/src/__tests__/components/MyWorkWorkspace.test.jsx'
+      - 'tools/eos/api/tenant_module_workspace_router.py'
+      - 'tools/eos/auth/permission_namespace.py'
+      - 'tools/eos/auth/roles.py'
+      - 'tools/eos/auth/tenant_authority_policy.py'
+      - 'tools/eos/auth/tenant_authorization.py'
+      - 'tests/unit/test_tenant_module_assignment_http.py'
+      - 'tests/integration/test_tenant_module_assignment_execution_real_mongo.py'
+      - 'tests/integration/test_unified_my_work_real_mongo.py'
+      - 'tests/unit/test_permission_namespace.py'
+      - 'tools/eos/workspaces/service/tenant_module_workspace_service.py'
+      - 'tools/eos/api/unified_my_work_router.py'
+      - 'tests/unit/test_tenant_module_work_registry.py'
+      - 'tests/unit/test_tenant_module_assignment_registry.py'
+      - 'tests/unit/test_tenant_module_work_recipient_admission.py'
+      - 'tests/integration/test_tenant_module_assignment_real_mongo.py'
+      - 'tests/unit/test_unified_my_work_router.py'
+      - 'tests/integration/test_tenant_module_work_registry_real_mongo.py'
+      - '.github/workflows/wilsy-p0-module-personal-work-certification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p0-module-personal-work-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  module-personal-source:
+    name: Exact-head Operations and Intelligence personal work
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      TEST_VENDOR_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=wilsyModulePersonalRS
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - name: Checkout exact reviewed head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install EOS dependencies
+        run: python -m pip install -r requirements.txt pytest==9.1.1 httpx
+      - name: Compile work source and certificates
+        run: |
+          python -m py_compile \
+            tools/eos/workspaces/persistence/tenant_module_work_registry.py \
+            tools/eos/workspaces/persistence/tenant_module_assignment_registry.py \
+            tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py \
+            tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
+            tools/eos/workforce/service/employee_position_currentness_gate.py \
+            tools/eos/api/hr_employee_principal_binding_router.py \
+            tools/eos/api/hr_employee_identity_issuer_trust_router.py \
+            tools/eos/workforce/service/identity_issuer_accreditation_currentness.py \
+            tools/eos/workspaces/domain/workforce_module_emission_contract.py \
+            tools/eos/crm/service/sales_lead_follow_up_emitter.py \
+            tools/eos/workforce/service/employee_identity_signature_verifier.py \
+            tools/eos/workspaces/service/tenant_module_workspace_service.py \
+            tools/eos/api/unified_my_work_router.py \
+            tools/eos/api/tenant_module_workspace_router.py \
+            tests/unit/test_eos_production_operating_authority_startup.py \
+            tests/unit/test_tenant_module_work_registry.py \
+            tests/unit/test_tenant_module_assignment_registry.py \
+            tests/unit/test_tenant_module_completion_audit_registry.py \
+            tests/unit/test_tenant_module_workspace_service.py \
+            tests/unit/test_tenant_module_work_recipient_admission.py \
+            tests/unit/test_employee_position_currentness_gate.py \
+            tests/unit/test_hr_employee_principal_binding_issuer.py \
+            tests/unit/test_hr_employee_identity_issuer_trust_router.py \
+            tests/unit/test_identity_issuer_accreditation_currentness.py \
+            tests/unit/test_workforce_module_emission_contract.py \
+            tests/unit/test_sales_lead_follow_up_emitter.py \
+            tests/unit/test_sales_lead_follow_up_http.py \
+            tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py \
+            tests/integration/test_sales_lead_follow_up_real_mongo.py \
+            tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py \
+            tests/integration/test_employee_position_currentness_real_mongo.py \
+            tests/unit/test_tenant_module_assignment_http.py \
+            tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
+            tests/integration/test_unified_my_work_real_mongo.py \
+            tests/integration/test_tenant_module_assignment_real_mongo.py \
+            tests/unit/test_unified_my_work_router.py \
+            tests/integration/test_tenant_module_work_registry_real_mongo.py
+      - name: Install Pyright
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Type-check source and source projection
+        run: |
+          npx --yes pyright --pythonpath "$(command -v python)" \
+            tools/eos/workspaces/persistence/tenant_module_work_registry.py \
+            tools/eos/workspaces/persistence/tenant_module_assignment_registry.py \
+            tools/eos/workspaces/persistence/tenant_module_completion_audit_registry.py \
+            tools/eos/workspaces/service/tenant_module_work_recipient_admission.py \
+            tools/eos/workforce/service/employee_position_currentness_gate.py \
+            tools/eos/api/hr_employee_principal_binding_router.py \
+            tools/eos/api/hr_employee_identity_issuer_trust_router.py \
+            tools/eos/workforce/service/identity_issuer_accreditation_currentness.py \
+            tools/eos/workspaces/domain/workforce_module_emission_contract.py \
+            tools/eos/workforce/service/employee_identity_signature_verifier.py \
+            tools/eos/workspaces/service/tenant_module_workspace_service.py \
+            tools/eos/api/unified_my_work_router.py
+      - name: Start isolated MongoDB replica set
+        run: |
+          docker run -d --name wilsy-module-personal-mongo \
+            -p 127.0.0.1:27017:27017 \
+            mongo:7.0.37 mongod --replSet wilsyModulePersonalRS --bind_ip_all
+      - name: Verify writable transactional Mongo
+        run: |
+          python - <<'PY'
+          import time
+          from pymongo import MongoClient
+          client = MongoClient("mongodb://127.0.0.1:27017",
+                               directConnection=True, serverSelectionTimeoutMS=2000)
+          initiated = False
+          for _ in range(75):
+              try:
+                  hello = client.admin.command("hello")
+                  if not initiated and not hello.get("setName"):
+                      client.admin.command({"replSetInitiate": {
+                          "_id": "wilsyModulePersonalRS",
+                          "members": [{"_id": 0, "host": "127.0.0.1:27017"}]}})
+                      initiated = True
+                  hello = client.admin.command("hello")
+                  if (hello.get("setName") == "wilsyModulePersonalRS"
+                          and hello.get("isWritablePrimary") is True
+                          and hello.get("logicalSessionTimeoutMinutes") is not None):
+                      print("MODULE_PERSONAL_REAL_MONGO_PRIMARY=VERIFIED")
+                      break
+              except Exception:
+                  pass
+              time.sleep(1)
+          else:
+              raise SystemExit("MODULE_PERSONAL_REAL_MONGO_UNAVAILABLE")
+          client.close()
+          PY
+      - name: Certify personal work and creator isolation
+        run: |
+          mkdir -p test-results
+          python -m pytest -q -rs \
+            --junitxml=test-results/module-personal-work.xml \
+            tests/unit/test_tenant_module_work_registry.py \
+            tests/unit/test_tenant_module_assignment_registry.py \
+            tests/unit/test_tenant_module_completion_audit_registry.py \
+            tests/unit/test_tenant_module_workspace_service.py \
+            tests/unit/test_tenant_module_work_recipient_admission.py \
+            tests/unit/test_employee_position_currentness_gate.py \
+            tests/unit/test_hr_employee_principal_binding_issuer.py \
+            tests/unit/test_hr_employee_identity_issuer_trust_router.py \
+            tests/unit/test_identity_issuer_accreditation_currentness.py \
+            tests/unit/test_workforce_module_emission_contract.py \
+            tests/unit/test_owner_commercial_work_registry.py \
+            tests/unit/test_sales_lead_follow_up_emitter.py \
+            tests/unit/test_sales_lead_follow_up_http.py \
+            tests/integration/test_sales_lead_follow_up_real_mongo.py \
+            tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py \
+            tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py \
+            tests/unit/test_tenant_module_assignment_http.py \
+            tests/integration/test_tenant_module_assignment_execution_real_mongo.py \
+            tests/integration/test_tenant_module_assignment_real_mongo.py \
+            tests/unit/test_unified_my_work_router.py \
+            tests/integration/test_tenant_module_work_registry_real_mongo.py \
+            tests/integration/test_unified_my_work_real_mongo.py::test_module_completion_http_requires_persisted_actor_audit_and_current_iam \
+            tests/integration/test_employee_position_currentness_real_mongo.py
+      - name: Reject skipped, failed or absent tests
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("test-results/module-personal-work.xml").getroot()
+          suites = list(root.iter("testsuite"))
+          count = sum(int(s.get("tests", 0)) for s in suites)
+          skipped = sum(int(s.get("skipped", 0)) for s in suites)
+          failed = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
+          if count < 25 or skipped or failed:
+              raise SystemExit(
+                  f"MODULE_PERSONAL_WORK_NOT_CERTIFIED count={count} skipped={skipped} failed={failed}"
+              )
+          print(f"MODULE_PERSONAL_WORK_CERT=PASSED count={count} skipped=0")
+          PY
+      - name: Install canvas native build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libpixman-1-dev libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev
+      - name: Install exact client dependencies
+        run: npm ci --prefix client --no-audit --no-fund
+      - name: Certify authenticated My Work completion audit readback in client
+        run: |
+          cd client
+          npx vitest run --config vitest.config.js \
+            src/__tests__/components/MyWorkWorkspace.test.jsx \
+            src/services/tenantModuleWorkspaceService.test.js \
+            tests/client/TenantModuleWorkspace.test.jsx \
+            src/__tests__/components/SalesDashboardAuthorityBoundary.test.jsx
+      - name: Retain synthetic JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-module-personal-work-certificate
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+# ARTIFACT: .github/workflows/wilsy-p0-module-personal-work-certification.yml
+# VERSION: v2.10.0-PRODUCTION-AUTHORITY-STARTUP-NEGATIVE-CERT
+# AUTHORITY BOUNDARY: Independent source read only; no reassignment or IAM grant.
+# TENANT POSTURE: Exact authenticated creator, disposable tenant evidence.
+# FAIL-CLOSED POSTURE: Compile, Pyright, Mongo, tests, zero-skips mandatory.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

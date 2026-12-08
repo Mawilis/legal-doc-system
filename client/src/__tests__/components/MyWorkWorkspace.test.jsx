@@ -1,14 +1,23 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
+ * VERSION: v1.29.0-WORKER-READY-WORK-ENTRY-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/MyWorkWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
- * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.29.0-WORKER-READY-WORK-ENTRY-CERT proves every-worker next ready source entry and fail-closed handling of dependency-blocked Projects tasks without command side effects.
+ * HISTORICAL CHANGELOG: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK removed ambiguous status landmark lookup.
+ * HISTORICAL CHANGELOG: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT certified source verification, safe return and deny-by-default work display.
+ * HISTORICAL CHANGELOG: v1.27.1-P0-SOURCE-PENDING-ACTION-STATUS asserted pending-action lifecycle without generic HR completion authority.
+ * HISTORICAL CHANGELOG: v1.27.0-P0-FOUNDER-EXECUTION-ORDER-CERT checks Owner focus displays source-verified Projects ahead of stale CRM backlog, retains all rows and manual due ordering, preserves CRM direct filter and emits no mutation.
+ * HISTORICAL CHANGELOG: v1.26.1-P0-AUTHENTICATED-MODULE-CUSTODY-FIXTURES supplies exact actor and tenant context to evidence-based Operations completion client tests.
+ * HISTORICAL CHANGELOG: v1.26.0-P0-MODULE-COMPLETION-EVIDENCE-CLIENT-CERT confirms independent module event+task readback before removing completed source task, retaining notes on missing audit.
+ * HISTORICAL CHANGELOG: v1.25.1-P0-COMPACT-CRM-ACTION-ADMISSION-CERT waits for the independently authorized CRM execution control rather than source detail copy in the collapsed workbench, retaining exact completion-audit positive and denial assertions.
+ * HISTORICAL CHANGELOG: v1.25.0-P0-CRM-AUDITED-COMPLETION-CLIENT-CERT certifies CRM completion only after authenticated source status, exact actor-bound immutable COMPLETE before/after history and queue reconciliation; absent audit keeps task open with truthful error.
+ * HISTORICAL CHANGELOG: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT verifies an independently EOS-admitted CRM edit is presented immediately in the source-task canvas, without a secondary legacy activity step.
  * CHANGELOG: v1.23.0-INPLACE-WORK-EXECUTION-CERT certifies true in-place task execution without a floating modal, preserves source-owned command readback, dirty-draft guard and focus return.
  * CHANGELOG: v1.22.0-ATTENTION-TASK-ORIGIN-RETURN-CERT ensures CRM work opened from Daily attention closes back to its originating route and reopens Daily attention, never dropping into an unrelated work list.
  * CHANGELOG: v1.21.0-CANONICAL-PROJECT-SOURCE-ROUTING-CERT proves exact source-verified Projects work opens the canonical Projects route and does not mutate work or open the incomplete My Work details.
@@ -80,7 +89,7 @@
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import MyWorkWorkspace from '../../components/workspaces/MyWorkWorkspace.jsx';
 import api from '../../services/api.js';
@@ -120,8 +129,38 @@ const payload = {
   ],
 };
 
+const MODULE_COMPLETED_AT = '2026-11-06T11:00:00+00:00';
+const moduleCompletionEvidence = (note = 'Reviewed and reconciled.') => ({
+  schema: 'WILSY-MODULE-COMPLETION-READBACK/V1',
+  verified: true, tenant_id: 'tenant-a', module: 'operations',
+  work_item_id: 'ops-1', owner_principal_id: 'principal-a',
+  assignment_revision: 0,
+  task: {
+    tenant_id: 'tenant-a', work_item_id: 'ops-1',
+    status: 'COMPLETED', completion_note: note,
+    completed_at: MODULE_COMPLETED_AT, updated_at: MODULE_COMPLETED_AT,
+  },
+  event: {
+    tenant_id: 'tenant-a', module: 'operations', work_item_id: 'ops-1',
+    actor_principal_id: 'principal-a', owner_principal_id: 'principal-a',
+    assignment_revision: 0, operation: 'COMPLETE', before_status: 'OPEN',
+    after_status: 'COMPLETED', completion_note: note,
+    completed_at: MODULE_COMPLETED_AT,
+    after_updated_at: MODULE_COMPLETED_AT,
+    fingerprint: 'a'.repeat(128),
+  },
+});
+
 const renderWorkspace = (props = {}) => render(
   <MemoryRouter><MyWorkWorkspace {...props} /></MemoryRouter>,
+);
+const renderAuthorizedWorkspace = () => render(
+  <AuthContext.Provider value={{
+    user: { id: 'principal-a', tenantId: 'tenant-a' },
+    sessionGeneration: 40,
+  }}>
+    <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
+  </AuthContext.Provider>,
 );
 const openRow = async (title, sourceActions = false) => {
   const row = await screen.findByRole('button', { name: new RegExp(title) });
@@ -219,7 +258,97 @@ describe('canonical source-owned project task routing', () => {
   });
 });
 
+describe('Founder daily execution opening order', () => {
+  it('puts governed Projects before overdue CRM without suppressing the CRM work or changing source custody', async () => {
+    const projectId = 'prj-' + 'a'.repeat(48);
+    const taskId = 'ptk-' + 'b'.repeat(48);
+    const project = {
+      source: 'PROJECTS', source_key: 'PROJECTS:' + taskId, work_item_id: taskId,
+      project_id: projectId, owner_principal_id: 'principal-a', title: 'Review governed project milestone',
+      description: 'Project next action', kind: 'TASK', status: 'IN_PROGRESS',
+      priority: 'NORMAL', is_overdue: false, due_at: null, due_date: '2026-12-10',
+      action_authority: 'SOURCE_SERVICE_ONLY', completion_route: null,
+      dependency_total: 0, dependency_remaining: 0, dependency_readiness: 'READY',
+    };
+    const crm = {
+      ...payload.items[0], source: 'CRM', source_key: 'CRM:crm-overdue',
+      work_item_id: 'crm-overdue', title: 'Old CRM follow-up', priority: 'CRITICAL',
+    };
+    api.get.mockResolvedValue({ data: {
+      ...payload, sources_included: ['CRM', 'PROJECTS'], items: [crm, project],
+      summary: { active_count: 2, overdue_count: 1, source_counts: { CRM: 1, PROJECTS: 1 } },
+    } });
+    render(<AuthContext.Provider value={{
+      user: { id: 'principal-a', tenantId: 'tenant-a', businessRole: 'tenant_owner' },
+      sessionGeneration: 78,
+    }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>);
+    await screen.findByText('Review governed project milestone');
+    const queue = screen.getByRole('list', { name: 'Authorized work items' });
+    const titles = () => Array.from(queue.querySelectorAll('button[aria-label]'))
+      .map(button => button.getAttribute('aria-label'));
+    expect(titles()[0]).toContain('Review governed project milestone');
+    expect(titles()[1]).toContain('Old CRM follow-up');
+    expect(screen.getByText(/CRM remains in the verified queue below/)).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), {
+      target: { value: 'due' },
+    });
+    expect(titles()[0]).toContain('Old CRM follow-up');
+    fireEvent.click(screen.getByRole('button', { name: 'CRM 1' }));
+    expect(screen.getByText('Old CRM follow-up')).toBeTruthy();
+    expect(screen.queryByText('Review governed project milestone')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+});
+
 describe('authenticated My Work execution queue', () => {
+  it('keeps current-source verification bounded and offers a return path without exposing unverified tasks', async () => {
+    api.get.mockImplementation(() => new Promise(() => {}));
+    render(<MemoryRouter initialEntries={['/my-work']}>
+      <MyWorkWorkspace/>
+      <RouteProbe/>
+    </MemoryRouter>);
+    expect(screen.getByRole('heading', { name: 'Opening your authorized work' })).toBeTruthy();
+    expect(screen.getByText('Verifying your authorized work…').closest('[role="status"]')).toBeTruthy();
+    expect(screen.queryByText('Prepare daily operations report')).toBeNull();
+    expect(screen.getByRole('main')).toHaveClass('bg-[#f5f7fc]');
+    fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
+    expect(screen.getByTestId('current-work-route')).toHaveTextContent('/headquarters');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('starts a worker from an admitted next source action without inventing completion', async () => {
+    renderWorkspace();
+    const next = await screen.findByRole('region', { name: 'Next available work' });
+    expect(next).toHaveTextContent('Prepare daily operations report');
+    fireEvent.click(within(next).getByRole('button', { name: 'Open next source action' }));
+    expect(await screen.findByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('does not offer dependency-blocked Projects work as immediately available', async () => {
+    const projectId = 'prj-' + 'a'.repeat(48);
+    const taskId = 'ptk-' + 'b'.repeat(48);
+    const blocked = {
+      source: 'PROJECTS', source_key: 'PROJECTS:' + taskId, work_item_id: taskId,
+      project_id: projectId, owner_principal_id: 'principal-a', title: 'Await project prerequisite',
+      description: 'One governed predecessor is incomplete', kind: 'TASK',
+      status: 'BLOCKED', priority: 'HIGH', is_overdue: false,
+      due_at: null, due_date: '2026-11-27', action_authority: 'SOURCE_SERVICE_ONLY',
+      completion_route: null, dependency_total: 1, dependency_remaining: 1,
+      dependency_readiness: 'WAITING',
+    };
+    api.get.mockResolvedValue({ data: {
+      ...payload, items: [blocked], sources_included: ['PROJECTS'],
+      summary: { active_count: 1, overdue_count: 0, source_counts: { PROJECTS: 1 } },
+    } });
+    renderAuthorizedWorkspace();
+    expect(await screen.findByText('Await project prerequisite')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Next available work' })).toBeNull();
+    expect(screen.getByText('Waiting on 1 predecessor')).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('loads the validated EOS projection and renders one compact row per item', async () => {
     renderWorkspace();
     expect(await screen.findByRole('heading', { name: 'My Work' })).toBeTruthy();
@@ -299,6 +428,102 @@ describe('authenticated My Work execution queue', () => {
       '/crm/owner-workspace/work-items/crm-1',
       expect.objectContaining({ forceNetworkRetry: true, signal: expect.anything() }),
     );
+  });
+
+
+  it.each([
+    ['verified', false],
+    ['missing audit', true],
+  ])('requires CRM immutable completion audit readback: %s', async (_label, missingAudit) => {
+    const item = {
+      ...payload.items[0], source: 'CRM', source_key: 'CRM:crm-complete',
+      work_item_id: 'crm-complete', title: 'Audited CRM follow-up',
+      status: 'OPEN',
+    };
+    const original = {
+      schema: 'WILSY-OWNER-COMMERCIAL-WORK-ITEM/V1',
+      tenant_id: 'tenant-a', work_item_id: item.work_item_id,
+      title: item.title, description: item.description,
+      kind: 'TASK', status: 'OPEN', priority: 'HIGH',
+      owner_principal_id: 'principal-a', source_type: null, source_id: null,
+      due_at: item.due_at, created_at: '2026-11-01T10:00:00+00:00',
+      updated_at: '2026-11-06T10:00:00+00:00',
+      completed_at: null, completion_note: null,
+    };
+    const after = {
+      ...original, status: 'COMPLETED',
+      completion_note: 'Verified customer completion',
+      updated_at: '2026-11-06T12:00:00+00:00',
+      completed_at: '2026-11-06T12:00:00+00:00',
+    };
+    let completed = false;
+    const queue = {
+      ...payload, items: [item], sources_included: ['CRM'],
+      summary: {active_count:1, overdue_count:1, source_counts:{CRM:1}},
+    };
+    const emptyQueue = {
+      ...queue, items: [],
+      summary: {active_count:0, overdue_count:0, source_counts:{CRM:0}},
+    };
+    api.get.mockImplementation(async (path) => {
+      if (path === '/my-work') return { data: completed ? emptyQueue : queue };
+      if (path === '/crm/owner-workspace/work-items/crm-complete') {
+        return { data: completed ? after : original };
+      }
+      if (path === '/crm/owner-workspace/work-items/crm-complete/history') {
+        return { data: {
+          tenant_id: 'tenant-a', work_item_id: 'crm-complete',
+          events: completed && !missingAudit ? [{
+            tenant_id: 'tenant-a', work_item_id: 'crm-complete',
+            operation: 'COMPLETE', actor_principal_id: 'principal-a',
+            recorded_at: after.completed_at, before: original, after,
+          }] : [],
+        } };
+      }
+      throw new Error('UNEXPECTED_SOURCE_ROUTE');
+    });
+    api.post.mockImplementation(async (path) => {
+      if (path !== '/crm/owner-workspace/work-items/crm-complete/complete') {
+        throw new Error('UNEXPECTED_COMMAND_ROUTE');
+      }
+      completed = true;
+      return { data: after };
+    });
+    readAttentionSourceActions.mockResolvedValue({
+      sourceActions: {CRM:['COMPLETE']}, unavailableSources:[],
+    });
+    render(
+      <AuthContext.Provider value={{sessionGeneration:4,user:{
+        id:'principal-a',tenantId:'tenant-a',
+      }}}>
+        <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
+      </AuthContext.Provider>,
+    );
+    await openRow('Audited CRM follow-up');
+    const completeButton = await screen.findByRole('button', {name:'Complete through CRM'});
+    fireEvent.change(screen.getByLabelText('Completion note'), {
+      target:{value:'Verified customer completion'},
+    });
+    fireEvent.click(completeButton);
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(
+      api.get.mock.calls.some(([path]) =>
+        path === '/crm/owner-workspace/work-items/crm-complete/history'
+      ),
+    ).toBe(true));
+    if (missingAudit) {
+      expect((await screen.findAllByText(/CRM_COMPLETION_AUDIT_READBACK_UNVERIFIED/)).length)
+        .toBeGreaterThan(0);
+      expect(screen.getByLabelText('Completion note').value)
+        .toBe('Verified customer completion');
+      expect(screen.getByRole('region', {name:'Task execution: Audited CRM follow-up'}))
+        .toBeTruthy();
+    } else {
+      await waitFor(() => expect(screen.queryByRole('region', {
+        name:'Task execution: Audited CRM follow-up',
+      })).toBeNull());
+      expect(screen.queryByText('Audited CRM follow-up')).toBeNull();
+    }
   });
 
 
@@ -791,12 +1016,19 @@ describe('authenticated My Work execution queue', () => {
   });
 
   it('submits one source command, confirms the receipt, refreshes and reflects authoritative readback', async () => {
-    api.get.mockResolvedValueOnce({ data: payload }).mockResolvedValueOnce({ data: {
-      ...payload,
-      items: [payload.items[1]],
-      summary: { active_count: 1, overdue_count: 0, source_counts: { OPERATIONS: 0, LEGAL: 1 } },
+    api.get
+      .mockResolvedValueOnce({ data: payload })
+      .mockResolvedValueOnce({ data: moduleCompletionEvidence() })
+      .mockResolvedValueOnce({ data: {
+        ...payload,
+        items: [payload.items[1]],
+        summary: { active_count: 1, overdue_count: 0, source_counts: { OPERATIONS: 0, LEGAL: 1 } },
+      } });
+    api.post.mockResolvedValueOnce({ data: {
+      work_item_id: 'ops-1', status: 'COMPLETED',
+      completed_at: MODULE_COMPLETED_AT,
     } });
-    renderWorkspace();
+    renderAuthorizedWorkspace();
     await openRow('Prepare daily operations report');
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Reviewed and reconciled.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Complete through Operations' }));
@@ -808,6 +1040,30 @@ describe('authenticated My Work execution queue', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: /Task execution:/ })).toBeNull());
     expect(screen.queryByText('Prepare daily operations report')).toBeNull();
     expect(screen.getAllByText('1').length).toBeGreaterThan(0);
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(api.get).toHaveBeenCalledWith(
+      '/tenant-modules/operations/workspace/work-items/ops-1/completion-evidence',
+      { forceNetworkRetry: true },
+    );
+  });
+
+  it('rejects missing immutable Operations completion evidence and retains draft', async () => {
+    api.get.mockResolvedValueOnce({ data: payload })
+      .mockResolvedValueOnce({ data: { verified: false } });
+    api.post.mockResolvedValueOnce({ data: {
+      work_item_id: 'ops-1', status: 'COMPLETED',
+      completed_at: MODULE_COMPLETED_AT,
+    } });
+    renderAuthorizedWorkspace();
+    await openRow('Prepare daily operations report');
+    fireEvent.change(screen.getByLabelText('Completion note'), {
+      target: { value: 'Retain pending audited readback.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Complete through Operations' }));
+    expect((await screen.findAllByText(/MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED/)).length)
+      .toBeGreaterThan(0);
+    expect(screen.getByLabelText('Completion note').value)
+      .toBe('Retain pending audited readback.');
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
@@ -826,8 +1082,16 @@ describe('authenticated My Work execution queue', () => {
   });
 
   it('does not close the detail when fresh EOS readback still contains the active row', async () => {
-    api.get.mockResolvedValue({ data: payload });
-    renderWorkspace();
+    api.get.mockImplementation(async (path) => ({
+      data: path.includes('/completion-evidence')
+        ? moduleCompletionEvidence('Source reports completed.')
+        : payload,
+    }));
+    api.post.mockResolvedValueOnce({ data: {
+      work_item_id: 'ops-1', status: 'COMPLETED',
+      completed_at: MODULE_COMPLETED_AT,
+    } });
+    renderAuthorizedWorkspace();
     await openRow('Prepare daily operations report');
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Source reports completed.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Complete through Operations' }));
@@ -867,6 +1131,7 @@ describe('authenticated My Work execution queue', () => {
     } });
     renderWorkspace();
     expect(await screen.findByRole('button', { name: 'Open HR & Hiring' })).toBeTruthy();
+    expect(screen.getByText('Action required')).toBeTruthy();
     await openRow('Independently decide employment offer');
     expect(screen.getByText('This source does not expose a completion action in the current My Work contract.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Complete through HR/ })).toBeNull();
@@ -886,7 +1151,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.24.0-DIRECT-SOURCE-TASK-ACTIONS-CERT
+ * VERSION: v1.29.0-WORKER-READY-WORK-ENTRY-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.

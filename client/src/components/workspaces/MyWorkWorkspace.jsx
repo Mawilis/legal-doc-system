@@ -5,15 +5,30 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF
+ * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/MyWorkWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
- * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK requires independent, current-authenticated EOS immutable Legal completion readback matching exact event, actor, tenant, evidence fingerprint and receipt before My Work can remove the work item.
+ * HISTORICAL CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
+ * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
+ * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
+ * HISTORICAL CHANGELOG: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION retained legacy actor-scoped tasks in next-ready entry.
+ * HISTORICAL CHANGELOG: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION introduced next available work from admitted EOS sources.
+ * HISTORICAL CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION retained bounded verification and pending-action human-readable status.
+ * HISTORICAL CHANGELOG: v1.58.0-P0-FOUNDER-DAILY-WORK-FOCUS opens Owner My Work with independently verified HR and Projects work before historical CRM overdue items, while retaining every source item, manual sort, CRM filter and governed commands; CRM draft access remains available independently.
+ * HISTORICAL CHANGELOG: v1.57.0-P0-HQ-CRM-SOURCE-ENTRY lets trusted Headquarters CRM navigation initialize the existing authenticated source filter without creating separate CRM tasks or granting authority.
+ * HISTORICAL CHANGELOG: v1.56.0-P0-MODULE-IMMUTABLE-COMPLETION-CLIENT verifies Operations/Intelligence complete response against independently persisted task and immutable event before queue reconciliation.
+ * HISTORICAL CHANGELOG: v1.55.0-P0-CRM-WORKFORCE-REASSIGNMENT-WORKBENCH makes the independently authorized CRM worker-picker and reassign command available within the actual My Work task surface. EOS-owned source, immutable actor audit and fresh owner-queue reconciliation are mandatory before closing the source task.
+ * CHANGELOG: v1.55.0-P0-MODULE-COMPLETION-AUDIT-READBACK requires independently verified persisted module completion evidence before removing Operations/Intelligence task from My Work.
+ * HISTORICAL CHANGELOG: v1.54.0-P0-CRM-COMPLETION-AUDIT-READBACK reconciles CRM completion against the exact CRM source record and immutable actor-bound COMPLETE event before removing task details from My Work; denied or missing audit retains the task and draft note, without conferring IAM or synthetic success.
+ * HISTORICAL CHANGELOG: v1.53.0-P0-HR-AGREEMENT-DIRECT-EXECUTION performs the governed agreement preparation command directly in My Work with source and receipt reconciliation and independently verified task removal.
+ * HISTORICAL CHANGELOG: v1.52.0-P0-TENANT-AGREEMENT-EXECUTION-HANDOFF routes exact-principal HR agreement work to its offer in People for EOS-governed execution.
+ * HISTORICAL CHANGELOG: v1.51.0-HR23-LEGAL-TEMPLATE-INDEPENDENT-REVIEW provides authenticated Legal counsel review of exact versioned employment template within My Work, preserving maker-checker and readback.\n * HISTORICAL CHANGELOG: v1.50.0-HR23-FUNDING-HOLD-RELEASE-ACTION executes separately Finance-authorized reserve/release tasks with source readback and durable task reconciliation; no employee or payroll rights.\n * HISTORICAL CHANGELOG: v1.49.0-HR23-FINANCE-DOSSIER-ACTION exposes independently admitted Finance Controller salary review tasks with EOS-backed allocation preflight, CAS command and work queue readback.\n * HISTORICAL CHANGELOG: v1.48.0-FOUNDER-AGREEMENT-EXACT-HANDOFF routes exact-source Founder agreement tasks to the canonical Headquarters HR17 case with matched FEI and revision; EOS repeats authority on arrival.\n * HISTORICAL CHANGELOG: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF connects verified My Work interview tasks to the canonical Hiring workspace with a source-owned reference and no UI-side IAM grant.\n * HISTORICAL CHANGELOG: v1.46.0-HR18-FINANCE-SOURCE-TASK-ACTIONS gives only source-owned Finance budget and offer tasks a guarded approval/rejection panel, with persisted EOS Finance and My Work readback; no inferred financial execution authority.
  * HISTORICAL CHANGELOG: v1.45.0-DIRECT-AUTHORIZED-SOURCE-ACTIONS opens the existing audited CRM source editor automatically once a fresh tenant/principal source read and independent UPDATE permission both verify, rather than requiring users to discover a second hidden legacy activity tab.
  * CHANGELOG: v1.44.0-TASK-FIRST-SOURCE-FACTS prioritizes the source-task description and execution controls, placing optional verified readiness metadata behind a compact disclosure instead of full-width informational blocks.
  * CHANGELOG: v1.43.0-CANONICAL-INPLACE-TASK-EXECUTION retires the fixed CRM/Operations/Legal task modal in favor of a source-verified in-place full-canvas execution region, with normal document focus/scroll and unchanged EOS commands, revision checks, draft guard and audit readback.
@@ -188,8 +203,13 @@
 import UnifiedTaskReadiness from './UnifiedTaskReadiness.jsx';
 import UnifiedTaskHeader from './UnifiedTaskHeader.jsx';
 import HrFinanceMyWorkDecision from './HrFinanceMyWorkDecision.jsx';
+import FounderAgreementFinanceReview from './FounderAgreementFinanceReview.jsx';
+import FounderAgreementFundingAction from './FounderAgreementFundingAction.jsx';
+import CrmWorkReassignment from './CrmWorkReassignment.jsx';
+import EmploymentLegalTemplateReview from './EmploymentLegalTemplateReview.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
+import HrAgreementMyWorkAction from './HrAgreementMyWorkAction.jsx';
 import {
   AlertTriangle, CheckCircle2, Circle, Clock3, Loader2, RefreshCw,
   ShieldCheck, X,
@@ -210,6 +230,7 @@ const SOURCE_LABELS = Object.freeze({
   OPERATIONS: 'Operations',
   INTELLIGENCE: 'Intelligence',
   CRM: 'CRM',
+  CUSTOMER_SUCCESS: 'Customer Success',
   HR: 'HR & Hiring',
 });
 const PRIORITY_ORDER = Object.freeze({ CRITICAL: 0, HIGH: 1, NORMAL: 2, LOW: 3 });
@@ -260,13 +281,15 @@ const formatVerified = (value) => {
 const statusLabel = (item) => {
   const labels = {
     DRAFT: 'Draft', OPEN: 'Open', IN_PROGRESS: 'In Progress',
-    BLOCKED: 'Blocked', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
+    BLOCKED: 'Blocked', PENDING_ACTION: 'Action required',
+    COMPLETED: 'Completed', CANCELLED: 'Cancelled',
   };
   return typeof item.status === 'string'
     ? labels[item.status] || 'Status unavailable' : 'Status unavailable';
 };
 const kindLabel = (item) => (
-  typeof item.kind === 'string' && item.kind.trim() ? item.kind : 'Type unavailable'
+  item?.kind === 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Employment agreement'
+    : typeof item.kind === 'string' && item.kind.trim() ? item.kind : 'Type unavailable'
 );
 
 const isDueToday = (item, now = new Date()) => {
@@ -283,6 +306,15 @@ const sourceVerifiedAudience = (item) => item?.audience === 'OPERATING'
   ? item.audience : 'UNCLASSIFIED';
 
 const compareItems = (left, right, sortMode) => {
+  // Founder presentation preference only: retain the entire authenticated EOS
+  // queue, but surface governed HR/Projects work ahead of legacy CRM backlog.
+  // No task is omitted or marked complete by this client ordering.
+  if (sortMode === 'owner-focus') {
+    const focusRank = (item) => item.source === 'HR' ? 0
+      : item.source === 'PROJECTS' ? 1 : item.source === 'CRM' ? 3 : 2;
+    const sourceOrder = focusRank(left) - focusRank(right);
+    if (sourceOrder) return sourceOrder;
+  }
   if (left.is_overdue !== right.is_overdue) return left.is_overdue ? -1 : 1;
   const leftDue = left.due_at ? new Date(left.due_at).getTime() : Number.POSITIVE_INFINITY;
   const rightDue = right.due_at ? new Date(right.due_at).getTime() : Number.POSITIVE_INFINITY;
@@ -312,7 +344,7 @@ const compareItems = (left, right, sortMode) => {
  * @transaction Mongo transaction/session ownership remains inside EOS source services.
  */
 export default function MyWorkWorkspace(props = {}) {
-  const { focusWorkItem: handoffFocusWorkItem = null } = props;
+  const { focusWorkItem: handoffFocusWorkItem = null, initialSource = 'ALL' } = props;
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useContext(AuthContext);
@@ -354,12 +386,16 @@ export default function MyWorkWorkspace(props = {}) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [errorStatus, setErrorStatus] = useState(null);
-  const [sourceFilter, setSourceFilter] = useState('ALL');
+  // A trusted Headquarters prop selects presentation only; it never changes EOS IAM.
+  const [sourceFilter, setSourceFilter] = useState(() => initialSource === 'CRM' ? 'CRM' : 'ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [audienceFilter, setAudienceFilter] = useState('ALL');
   const [dependencyFilter, setDependencyFilter] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [sortMode, setSortMode] = useState('due');
+  const ownerWorkFocus = authUser?.businessRole === 'tenant_owner'
+    || authUser?.role === 'tenant_owner';
+  const defaultSortMode = ownerWorkFocus && initialSource !== 'CRM' ? 'owner-focus' : 'due';
+  const [sortMode, setSortMode] = useState(defaultSortMode);
   const [notes, setNotes] = useState({});
   const [legalEvidence, setLegalEvidence] = useState({});
   const [completing, setCompleting] = useState('');
@@ -439,7 +475,8 @@ export default function MyWorkWorkspace(props = {}) {
     setDraftsBusy(false);
     setSelectedKey(null);
     setCloseGuard(false);
-    setSourceFilter('ALL');
+    setSourceFilter(initialSource === 'CRM' ? 'CRM' : 'ALL');
+    setSortMode(defaultSortMode);
     setStatusFilter('ALL');
     setAudienceFilter('ALL');
     setDependencyFilter('ALL');
@@ -543,6 +580,11 @@ export default function MyWorkWorkspace(props = {}) {
         search:'?approval='+encodeURIComponent(destination.locator.approval_id)});
       return;
     }
+    if (destination.kind === 'CUSTOMER_SUCCESS_CASE') {
+      navigate({ pathname: '/headquarters',
+        search: '?section=customer-success&case=' + encodeURIComponent(destination.locator.case_id) });
+      return;
+    }
     if (destination.kind === 'PROJECTS_TASK') {
       const params = new URLSearchParams(location.search);
       ['section', 'work', 'project', 'task', 'document', 'returnTo', 'resumeM04'].forEach(key => params.delete(key));
@@ -613,6 +655,15 @@ export default function MyWorkWorkspace(props = {}) {
       )))
       .sort((left, right) => compareItems(left, right, sortMode));
   }, [items, search, sortMode, sourceFilter, statusFilter, audienceFilter, dependencyFilter]);
+  // A personal workday begins with an admitted, ready source action, not a
+  // random task or a simulated completion. Project predecessor gates and
+  // customer-waiting states are source-owned and must remain respected.
+  const nextAvailableWork = filteredItems.find((item) =>
+    (item.owner_principal_id === authUser?.id
+      || (item.owner_principal_id == null
+        && ['OPERATIONS', 'INTELLIGENCE', 'LEGAL'].includes(item.source)))
+    && item.status !== 'BLOCKED' && item.status !== 'WAITING_CUSTOMER'
+    && (item.source !== 'PROJECTS' || item.dependency_readiness === 'READY')) || null;
 
   useEffect(() => {
     // Exact current-session CRM source read; never a client authorization grant.
@@ -790,6 +841,117 @@ export default function MyWorkWorkspace(props = {}) {
         }
       }
       if (scopeRef.current !== commandScope) return;
+      if (item.source === 'CRM') {
+        // The source command's 200 response alone cannot establish audited
+        // work completion. Require persisted CRM record AND immutable actor,
+        // tenant, before/after history under the current authenticated session.
+        const recordPath = '/crm/owner-workspace/work-items/'
+          + encodeURIComponent(item.work_item_id);
+        const [sourceResponse, historyResponse] = await Promise.all([
+          api.get(recordPath, { forceNetworkRetry: true }),
+          api.get(recordPath + '/history', { forceNetworkRetry: true }),
+        ]);
+        if (scopeRef.current !== commandScope) return;
+        const record = sourceResponse?.data;
+        const history = historyResponse?.data;
+        const completionEvents = Array.isArray(history?.events)
+          ? history.events.filter(event => event?.operation === 'COMPLETE')
+          : [];
+        const verified = completionEvents.length === 1 && (() => {
+          const event = completionEvents[0];
+          return record?.tenant_id === authUser?.tenantId
+            && record?.work_item_id === item.work_item_id
+            && record?.owner_principal_id === authUser?.id
+            && record?.status === 'COMPLETED'
+            && record?.completion_note === note
+            && typeof record?.completed_at === 'string'
+            && !Number.isNaN(Date.parse(record.completed_at))
+            && history?.tenant_id === authUser?.tenantId
+            && history?.work_item_id === item.work_item_id
+            && event?.tenant_id === authUser?.tenantId
+            && event?.work_item_id === item.work_item_id
+            && event?.actor_principal_id === authUser?.id
+            && typeof event?.recorded_at === 'string'
+            && !Number.isNaN(Date.parse(event.recorded_at))
+            && ['OPEN', 'IN_PROGRESS', 'BLOCKED'].includes(event?.before?.status)
+            && event?.after?.status === 'COMPLETED'
+            && event?.after?.work_item_id === item.work_item_id
+            && event?.after?.owner_principal_id === authUser?.id
+            && event?.after?.completion_note === note
+            && event?.after?.completed_at === record.completed_at
+            && event?.after?.updated_at === record.updated_at;
+        })();
+        if (!verified) throw new Error('CRM_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+      } else if (item.source === 'LEGAL') {
+        // The Legal POST receipt alone does not prove source completion.
+        // Re-read the immutable actor-bound completion event inside EOS'
+        // separately authorized productive-work snapshot, then refresh My Work.
+        const readPath = '/legal-operations/work-items/'
+          + encodeURIComponent(item.work_item_id) + '/completion-evidence';
+        const { data: verifiedEvidence } = await api.get(readPath, {
+          forceNetworkRetry: true,
+        });
+        if (scopeRef.current !== commandScope) return;
+        const event = verifiedEvidence?.event;
+        if (verifiedEvidence?.schema !== 'WILSY-LEGAL-COMPLETION-READBACK/V1'
+          || verifiedEvidence?.verified !== true
+          || verifiedEvidence?.tenant_id !== authUser?.tenantId
+          || verifiedEvidence?.principal_id !== authUser?.id
+          || verifiedEvidence?.work_item_id !== item.work_item_id
+          || event?.tenant_id !== authUser?.tenantId
+          || event?.work_item_id !== item.work_item_id
+          || event?.actor_principal_id !== authUser?.id
+          || event?.completion_evidence_reference !== String(evidence.reference).trim()
+          || event?.completion_evidence_fingerprint !== String(evidence.fingerprint).trim()
+          || !/^[a-f0-9]{128}$/.test(String(event?.fingerprint || ''))
+          || receipt?.completion_event_id !== event?.completion_event_id
+          || receipt?.fingerprint !== event.fingerprint
+          || receipt?.completed_at !== event?.completed_at) {
+          throw new Error('LEGAL_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+        }
+      } else if (item.source === 'OPERATIONS' || item.source === 'INTELLIGENCE') {
+        // A completion POST receipt is insufficient: read back persisted task
+        // and immutable source audit through the independently gated source GET.
+        const { data: evidence } = await api.get(
+          '/tenant-modules/' + item.source.toLowerCase()
+            + '/workspace/work-items/' + encodeURIComponent(item.work_item_id)
+            + '/completion-evidence',
+          { forceNetworkRetry: true },
+        );
+        if (scopeRef.current !== commandScope) return;
+        const event = evidence?.event;
+        const record = evidence?.task;
+        if (
+          evidence?.verified !== true
+          || evidence?.schema !== 'WILSY-MODULE-COMPLETION-READBACK/V1'
+          || evidence?.module !== item.source.toLowerCase()
+          || evidence?.tenant_id !== authUser?.tenantId
+          || evidence?.work_item_id !== item.work_item_id
+          || evidence?.owner_principal_id !== authUser?.id
+          || !Number.isSafeInteger(evidence?.assignment_revision)
+          || evidence.assignment_revision < 0
+          || event?.tenant_id !== evidence.tenant_id
+          || event?.module !== evidence.module
+          || event?.work_item_id !== item.work_item_id
+          || event?.actor_principal_id !== authUser?.id
+          || event?.owner_principal_id !== authUser?.id
+          || event?.assignment_revision !== evidence.assignment_revision
+          || event?.operation !== 'COMPLETE'
+          || !['OPEN', 'IN_PROGRESS', 'BLOCKED'].includes(event?.before_status)
+          || event?.after_status !== 'COMPLETED'
+          || !/^[a-f0-9]{128}$/.test(String(event?.fingerprint || ''))
+          || event?.completion_note !== note
+          || record?.work_item_id !== item.work_item_id
+          || record?.tenant_id !== authUser?.tenantId
+          || record?.status !== 'COMPLETED'
+          || record?.completion_note !== note
+          || record?.completed_at !== event?.completed_at
+          || record?.updated_at !== event?.after_updated_at
+          || receipt?.completed_at !== record.completed_at
+        ) {
+          throw new Error('MODULE_COMPLETION_AUDIT_READBACK_UNVERIFIED');
+        }
+      }
 
       invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, authUser?.tenantId));
       const refreshed = await load({ quiet: true });
@@ -818,10 +980,22 @@ export default function MyWorkWorkspace(props = {}) {
 
   if (loading && !projection) {
     return (
-      <main className="min-h-screen bg-[#080b10] text-white flex items-center justify-center">
-        <div role="status" className="flex items-center gap-3 text-sm text-amber-200">
-          <Loader2 className="animate-spin" size={20} /> Verifying your authorized work…
-        </div>
+      <main className="min-h-[24rem] bg-[#f5f7fc] px-4 py-8 text-[#182f51] sm:px-8" aria-busy="true">
+        <section aria-labelledby="my-work-verification-title" className="mx-auto max-w-3xl rounded-xl border border-[#cbd6e6] bg-white p-5 shadow-sm sm:p-7">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#466080]">WILSY OS · My Work</p>
+          <h1 id="my-work-verification-title" className="mt-2 text-xl font-bold">Opening your authorized work</h1>
+          <div role="status" aria-live="polite" className="mt-5 flex items-center gap-3 text-sm font-medium text-[#24466c]">
+            <Loader2 className="shrink-0 animate-spin" size={20} aria-hidden="true" />
+            Verifying your authorized work…
+          </div>
+          <p className="mt-3 text-sm leading-6 text-[#48617e]">
+            EOS is checking your current tenant, identity and source-owned tasks. No unverified work or completion is shown.
+          </p>
+          <button type="button" onClick={() => navigate('/headquarters')}
+            className="mt-5 rounded-lg border border-[#8ca9cd] bg-white px-4 py-2 text-sm font-semibold text-[#15365d] hover:bg-[#eaf2ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+            Return to Headquarters
+          </button>
+        </section>
       </main>
     );
   }
@@ -955,6 +1129,7 @@ export default function MyWorkWorkspace(props = {}) {
                 <span className="sr-only sm:not-sr-only">Sort</span>
                 <select value={sortMode} onChange={(event) => setSortMode(event.target.value)}
                   className="min-h-9 rounded-lg border border-white/15 bg-[#0b1421] px-3 text-sm text-slate-100 focus:border-amber-300/70">
+                  {ownerWorkFocus && <option value="owner-focus">Owner focus · HR &amp; Projects first</option>}
                   <option value="due">Due soon, then priority</option>
                   <option value="priority">Priority, then due</option>
                 </select>
@@ -979,6 +1154,24 @@ export default function MyWorkWorkspace(props = {}) {
             </div>}
           </section>
 
+          {sortMode === 'owner-focus' && sourceFilter === 'ALL' && items.some(item => item.source === 'CRM') && (
+            <p role="status" className="px-4 py-2 text-xs text-slate-700">
+              Owner focus displays governed HR and Projects work first. CRM remains in the verified queue below and in the CRM filter; no task has been removed.
+            </p>
+          )}
+          {nextAvailableWork && !refreshing && !error && <section
+            aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-3 text-slate-900">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-blue-800">Next available work · current EOS session</p>
+              <p className="mt-1 text-sm font-semibold">Work: {nextAvailableWork.title}</p>
+              <p className="mt-0.5 text-xs text-slate-700">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {nextAvailableWork.priority.toLowerCase()} priority · {statusLabel(nextAvailableWork)}</p>
+            </div>
+            <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
+              className="min-h-10 rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+              Open next source action
+            </button>
+          </section>}
           <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
             <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
               <span>Work</span><span>Priority</span><span>Deadline</span><span>Status</span>
@@ -1117,6 +1310,36 @@ export default function MyWorkWorkspace(props = {}) {
               />
                 </div>
               </details>
+              {selectedItem.source === 'CRM' && crmDetailState === 'VERIFIED'
+                && crmDetail && (
+                <CrmWorkReassignment
+                  key={scopeKey + ':' + crmDetail.work_item_id}
+                  scopeKey={scopeKey}
+                  record={crmDetail}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  onVerified={async (updated) => {
+                    if (scopeRef.current !== scopeKey) return false;
+                    invalidateUnifiedMyWork(
+                      currentUnifiedMyWorkScope(auth, authUser?.tenantId),
+                    );
+                    const verified = await load({ quiet: true });
+                    if (scopeRef.current !== scopeKey || !verified) return false;
+                    const row = verified.items.find(item =>
+                      item.source_key === 'CRM:' + updated.work_item_id);
+                    if (updated.owner_principal_id === authUser?.id) {
+                      if (!row || row.owner_principal_id !== authUser?.id) return false;
+                      setCrmDetail(updated);
+                    } else {
+                      if (row) return false;
+                      setSelectedKey(null);
+                      setCrmDetail(null);
+                    }
+                    setActionError('');
+                    return true;
+                  }}
+                />
+              )}
               {selectedItem.source === 'CRM' && taskDetailTab === 'DETAILS' && (
                 <p role={crmDetailState === 'UNAVAILABLE' ? 'alert' : 'status'}
                   className={crmDetailState === 'UNAVAILABLE' ? 'text-xs text-rose-800' : 'text-xs text-slate-600'}>
@@ -1228,6 +1451,41 @@ export default function MyWorkWorkspace(props = {}) {
               )}
 
               {selectedItem.source === 'HR'
+                && selectedItem.kind === 'HR_TENANT_AGREEMENT_PREPARE'
+                && /^AGREEMENT_PREPARE:[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$/.test(selectedItem.work_item_id)
+                && Number.isSafeInteger(selectedItem.revision) && selectedItem.revision>=1
+                && selectedItem.owner_principal_id===authUser?.id
+                && <HrAgreementMyWorkAction
+                  key={scopeKey+':'+selectedItem.source_key}
+                  item={selectedItem}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  onCompleted={async(workKey)=>{
+                    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,authUser?.tenantId));
+                    const refreshed=await load({quiet:true});
+                    if(!refreshed)return false;
+                    const removed=!refreshed.items.some(item=>item.source_key===workKey);
+                    if(removed){setSelectedKey(null);setActionError('');}
+                    return removed;
+                  }}/>}
+              {selectedItem.source === 'HR'
+                && selectedItem.kind === 'HR_FOUNDER_AGREEMENT_EXECUTION'
+                && /^FOUNDER_AGREEMENT:FEI-[A-F0-9]{32}:EXECUTE$/.test(selectedItem.work_item_id)
+                && Number.isSafeInteger(selectedItem.revision) && selectedItem.revision>=1
+                && selectedItem.owner_principal_id===authUser?.id
+                && <section aria-label="Founder employment agreement work" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-900">Senior Architect agreement · Action required</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-800">
+                    Open the same EOS instruction in Headquarters. Its revision and staffing link will be checked again before any work proceeds. This is not a signed agreement.
+                  </p>
+                  <button type="button" className="mt-3 min-h-11 rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                    onClick={()=>navigate({pathname:'/headquarters',search:'?section=hr-workspace&employment_instruction='
+                      +encodeURIComponent(selectedItem.work_item_id.split(':')[1])
+                      +'&revision='+encodeURIComponent(String(selectedItem.revision))})}>
+                    Open Senior Architect agreement
+                  </button>
+                </section>}
+              {selectedItem.source === 'HR'
                 && selectedItem.kind === 'HR_INTERVIEW_TASK'
                 && /^INTERVIEW:(ATTENDANCE|SCORECARD|RECOMMEND|SELECTION):IVS-[A-F0-9]{32}:[A-Za-z0-9._:-]+$/.test(selectedItem.work_item_id)
                 && <section aria-label="Interview task action" className="rounded-lg border border-sky-200 bg-sky-50 p-3">
@@ -1238,6 +1496,81 @@ export default function MyWorkWorkspace(props = {}) {
                     Open interview in Hiring
                   </button>
                 </section>}
+              {selectedItem.source==='HR'
+                &&selectedItem.kind==='HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW'
+                &&/^LEGAL_TEMPLATE:ELT-[A-F0-9]{32}:REVIEW$/.test(selectedItem.work_item_id)
+                &&Number.isSafeInteger(selectedItem.revision)&&selectedItem.revision>=1
+                &&selectedItem.owner_principal_id===authUser?.id
+                &&<EmploymentLegalTemplateReview
+                  key={scopeKey+':'+selectedItem.source_key}
+                  task={selectedItem}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  scopeKey={scopeKey}
+                  onVerified={async()=>{
+                    const currentScope=scopeKey;
+                    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,authUser?.tenantId));
+                    const confirmed=await load({quiet:true});
+                    if(scopeRef.current!==currentScope||!confirmed
+                      ||confirmed.items.some(row=>row.source_key===selectedItem.source_key)){
+                      return false;
+                    }
+                    setSelectedKey(null);
+                    setActionError('');
+                    return true;
+                  }}
+                />}
+              {selectedItem.source==='HR'
+                &&['HR_FOUNDER_AGREEMENT_FUNDING_RESERVE','HR_FOUNDER_AGREEMENT_FUNDING_RELEASE']
+                  .includes(selectedItem.kind)
+                &&/^FOUNDER_AGREEMENT_FUNDING:FAG-[A-F0-9]{32}:(RESERVE|RELEASE)$/
+                  .test(selectedItem.work_item_id)
+                &&Number.isSafeInteger(selectedItem.revision)&&selectedItem.revision>=1
+                &&selectedItem.owner_principal_id===authUser?.id
+                &&<FounderAgreementFundingAction
+                  key={scopeKey+':'+selectedItem.source_key}
+                  task={selectedItem}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  scopeKey={scopeKey}
+                  onVerified={async()=>{
+                    const currentScope=scopeKey;
+                    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,authUser?.tenantId));
+                    const confirmed=await load({quiet:true});
+                    if(scopeRef.current!==currentScope||!confirmed
+                      ||confirmed.items.some(row=>row.source_key===selectedItem.source_key)){
+                      return false;
+                    }
+                    setSelectedKey(null);
+                    setActionError('');
+                    return true;
+                  }}
+                />}
+              {selectedItem.source==='HR'
+                &&selectedItem.kind==='HR_FOUNDER_AGREEMENT_FINANCE_REVIEW'
+                &&/^FOUNDER_AGREEMENT_FINANCE:FAG-[A-F0-9]{32}:REVIEW$/.test(selectedItem.work_item_id)
+                &&Number.isSafeInteger(selectedItem.revision)
+                &&selectedItem.revision>=1
+                &&selectedItem.owner_principal_id===authUser?.id
+                &&<FounderAgreementFinanceReview
+                  key={scopeKey+':'+selectedItem.source_key}
+                  task={selectedItem}
+                  tenantId={authUser?.tenantId}
+                  principalId={authUser?.id}
+                  scopeKey={scopeKey}
+                  onVerified={async()=>{
+                    const currentScope=scopeKey;
+                    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,authUser?.tenantId));
+                    const confirmed=await load({quiet:true});
+                    if(scopeRef.current!==currentScope||!confirmed
+                      ||confirmed.items.some(row=>row.source_key===selectedItem.source_key)){
+                      return false;
+                    }
+                    setSelectedKey(null);
+                    setActionError('');
+                    return true;
+                  }}
+                />}
               {selectedItem.source === 'HR' && (
                 (selectedItem.kind === 'HR_FINANCE_BUDGET_DECISION'
                   && selectedItem.work_item_id.startsWith('FINANCE:BUDGET:'))
@@ -1838,7 +2171,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.47.0-HR19-INTERVIEW-TASK-HANDOFF
+ * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.

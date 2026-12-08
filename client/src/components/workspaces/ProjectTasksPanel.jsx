@@ -1,14 +1,23 @@
 /**
  * TITLE: WILSY OS Project Work Execution Panel
- * VERSION: v1.76.0-CANONICAL-WORK-COLOUR-CHART
+ * VERSION: v1.86.0-TENANT-NEUTRAL-ACCEPTANCE-PROMPT
  * AUTHORITY: Python EOS Projects task and participant HTTP APIs exclusively.
  * EPITOME: Real task, subtask, milestone and dependency actions with durable
  *          EOS readback, selected project scope and no synthetic task state.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/ProjectTasksPanel.jsx
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace mounts the authorized owner
  *          detail; api.js supplies session transport; EOS owns task commands.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
+ * CERTIFICATION / UPDATE DATE: 2026-12-07
+ * CHANGELOG: v1.86.0-TENANT-NEUTRAL-ACCEPTANCE-PROMPT removes Founder-specific wording from a reusable multi-tenant acceptance creation prompt, preserving source-only tenant context.
+ * CHANGELOG: v1.85.0-EVIDENCE-READY-CRITERION-CREATION leads acceptance tasks with deliverable and required evidence conditions before scheduling, prevents empty evidence requirements for acceptance, and keeps standard EOS task input rules unchanged.
+ * CHANGELOG: v1.84.1-EXECUTION-ONLY-FORM-PLACEMENT mounts the guided acceptance editor only in full project execution, not the separate discussion-only renderer.
+ * CHANGELOG: v1.84.0-ACCEPTANCE-TASK-FIRST-EDITOR displays the acceptance creation form before the worklist, prompts for deliverable/evidence and hides redundant parent/type controls; optional dependencies are collapsed. Governed EOS task commands unchanged.
+ * CHANGELOG: v1.83.0-GUIDED-MILESTONE-ACCEPTANCE-EDITOR provides source-bound milestone criteria a task-first editor with locked parent, proof guidance and optional advanced dependencies; preserves canonical EOS creation, IAM, CAS, idempotency and independent evidence approval.
+ * CHANGELOG: v1.79.1-NO-DUPLICATE-TASK-ACTIONS removes duplicate header activity/evidence buttons for active work, retaining existing EOS controls in readiness; completed/cancelled tasks preserve read-only source navigation.
+ * HISTORICAL CHANGELOG: v1.79.0-COMPACT-SOURCE-DETAILS removes oversized static empty milestone child panel, keeps actual linked child work accessible and folds full source dependencies behind a keyboard-accessible disclosure; preserving EOS source ownership and off-page uncertainty.
+ * HISTORICAL CHANGELOG: v1.78.0-LIVE-PROJECT-WORK-FOCUS exposes a visible, source-backed Continue task and Record work update rail from recently opened verified EOS work, replacing a small resume chip without creating independent work state or completion authority.
+ * HISTORICAL CHANGELOG: v1.77.0-SOURCE-ADMITTED-WORK-FIRST prioritizes source-admitted execution and milestone child-task navigation, collapses metadata, removes duplicate header assignment, and preserves EOS CAS, idempotency, authority and page-scoped source truth.
+ * HISTORICAL CHANGELOG: v1.76.0-CANONICAL-WORK-COLOUR-CHART shares EOS lifecycle colours with Projects work rows and HR People, including red Blocked and green Done; retains status text and source-owned transitions.
  * CHANGELOG: v1.75.1-IMMUTABLE-COMPLETION-ORDER preserves server-derived chronological sorting across the displayed verified completed batch instead of accidentally re-sorting by due date.
  * CHANGELOG: v1.75.0-GOVERNED-COMPLETED-HISTORY-SEARCH loads a separate IAM-gated EOS completed query with source-side title and contributor filtering, immutable completion chronology, safe paging and exact reply envelope verification. Active/All keep their canonical existing source list and task mutation boundaries.
  * CHANGELOG: v1.74.0-EOS-COMPLETED-WORK-LIFECYCLE-VIEWS adds accessible Active/Completed/All view controls over the current source-verified task page; terminal Done and Cancelled leave the default action list without deletion, selection resets across views, and existing EOS pagination and details remain authoritative.
@@ -358,6 +367,7 @@
  *          dependency and assignment selectors and revisioned transitions.
  */
 import UnifiedTaskReadiness from './UnifiedTaskReadiness.jsx';
+import ProjectMilestoneAcceptanceWork from './ProjectMilestoneAcceptanceWork.jsx';
 import UnifiedTaskHeader from './UnifiedTaskHeader.jsx';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, CirclePause, ClipboardList, LoaderCircle, Plus, RefreshCw, Waypoints } from 'lucide-react';
@@ -667,6 +677,7 @@ export default function ProjectTasksPanel({
   const completedSource = useRef({ view: 'ACTIVE', search: '', order: 'NEWEST', assignee: '' });
   const [draft, setDraft] = useState({ ...EMPTY });
   const [creating, setCreating] = useState(false);
+  const [acceptanceParentId, setAcceptanceParentId] = useState(null);
   const [workType, setWorkType] = useState('TASK');
   const [workQuery, setWorkQuery] = useState('');
   const [workMineOnly, setWorkMineOnly] = useState(false);
@@ -968,6 +979,7 @@ export default function ProjectTasksPanel({
     setCompletedOrder('NEWEST');
     setCompletedAssignee('');
     setCreating(false);
+    setAcceptanceParentId(null);
     setWorkType('TASK');
     setWorkQuery('');
     setWorkMineOnly(false);
@@ -1054,6 +1066,7 @@ export default function ProjectTasksPanel({
       command.current = { fingerprint: '', key: '' };
       setDraft({ ...EMPTY });
       setCreating(false);
+      setAcceptanceParentId(null);
       setDependencyOriginId(null);
       setEditor(null);
       if (showEvidenceAfterCreate && selfIsContributor) {
@@ -1094,12 +1107,18 @@ export default function ProjectTasksPanel({
     event.preventDefault();
     const title = draft.title.trim();
     if (!title || !actionCapabilities?.canEdit || title.length > 180
+      || (acceptanceParentId && !draft.description.trim())
       || (participantHasMore && draft.assignee_principal_id)) return;
     const isSubtask = workType === 'SUBTASK';
+    // The acceptance path is fixed to the exact source milestone that opened it.
+    if (acceptanceParentId && (!isSubtask || draft.parent_task_id !== acceptanceParentId)) {
+      setError('Acceptance work must remain under its original EOS milestone. Reopen the milestone.');
+      return;
+    }
     const activeParent = items.some(item => item.task_id === draft.parent_task_id
-      && item.kind === 'TASK' && !['DONE', 'CANCELLED'].includes(item.status));
+      && ['TASK', 'MILESTONE'].includes(item.kind) && !['DONE', 'CANCELLED'].includes(item.status));
     if (isSubtask && !activeParent) {
-      setError('Choose an active, EOS-verified parent task from the current page.');
+      setError('Choose an active, EOS-verified parent task or milestone from the current page.');
       return;
     }
     const body = {
@@ -1208,7 +1227,7 @@ export default function ProjectTasksPanel({
   const selfIsContributor = participants.some(person =>
     person.principal_id === principalId && person.role === 'CONTRIBUTOR'
     && person.status !== 'REVOKED' && person.state !== 'REVOKED');
-  const availableParents = items.filter(item => item.kind === 'TASK'
+  const availableParents = items.filter(item => ['TASK', 'MILESTONE'].includes(item.kind)
     && !['DONE', 'CANCELLED'].includes(item.status));
   const todoRows = items.filter(item => item.kind === 'TASK'
     && item.status !== 'CANCELLED');
@@ -1696,12 +1715,152 @@ export default function ProjectTasksPanel({
         {state === 'READY' && actionCapabilities?.canEdit && <button type="button" className="wp-button wp-button-primary"
           disabled={busy} onClick={() => {
             setDependencyOriginId(null);
+            setAcceptanceParentId(null);
             setCreating(value => !value);
           }}>
           <Plus size={14}/> {creating ? 'Close editor' : 'Create task'}
         </button>}
       </div>}
     </div>
+      {creating && <form ref={createFormRef} onSubmit={create} className="mt-3 space-y-3 rounded-lg border border-blue-200 bg-blue-50/50 p-4" aria-label={acceptanceParentId ? 'Create milestone acceptance task' : 'Create EOS work item'}>
+        <h4 className="text-base font-bold text-slate-950">{acceptanceParentId ? 'Create an acceptance task' : 'Create EOS work item'}</h4>
+        {acceptanceParentId && <p className="text-sm text-slate-800">Define one deliverable and the evidence needed to prove it. The parent milestone is already selected. Once EOS saves it, open the new task to record progress and attach governed evidence.</p>}
+        {dependencyOriginId && <p role="status" className="rounded-md border border-blue-200 bg-white p-3 text-sm text-slate-900">
+          New dependent task: <strong>{items.find(item => item.task_id === dependencyOriginId)?.title || 'Verified predecessor'}</strong> must reach Done before the new task can be completed. This creates a new EOS task; it does not modify existing predecessors.
+        </p>}
+        {workType === 'SUBTASK' && draft.parent_task_id && <p role="status" className="text-xs font-semibold text-blue-900">
+          Adding an EOS subtask under {availableParents.find(item => item.task_id === draft.parent_task_id)?.title || 'selected source task'}.
+        </p>}
+        {!acceptanceParentId && <p className="text-xs text-slate-600">{workType === 'MILESTONE'
+          ? 'Milestone — a delivery checkpoint with a target date and accountable owner.'
+          : workType === 'SUBTASK'
+            ? 'Acceptance/subtask — work linked to an active parent task or milestone; choose the source parent below.'
+            : 'Task — top-level accountable work, its due date and dependencies.'}</p>}
+        <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Acceptance deliverable *' : workType === 'MILESTONE' ? 'Milestone title' : workType === 'SUBTASK' ? 'Subtask title' : 'Task title'}
+          <input required maxLength={180} value={draft.title} onChange={event => setDraft(value => ({
+            ...value, title: event.target.value,
+          }))} placeholder={acceptanceParentId ? 'e.g. Verify the agreed outcome against authoritative sources' : 'Deliverable and action'} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
+        </label>
+        <label className="block text-sm font-semibold text-slate-800">{acceptanceParentId ? 'Evidence and completion conditions' : 'Description'}
+          <textarea required={Boolean(acceptanceParentId)} rows={acceptanceParentId ? 4 : 3} maxLength={5000} value={draft.description}
+            onChange={event => setDraft(value => ({ ...value, description: event.target.value }))}
+            placeholder={acceptanceParentId ? 'Specify expected outcome, test steps and independently verifiable proof. A task status alone cannot certify acceptance.' : undefined}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {!acceptanceParentId && <label className="block text-sm font-semibold text-slate-800">Work type
+            <select className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"
+              value={workType} onChange={event => {
+                setWorkType(event.target.value);
+                setDraft(value => ({ ...value,
+                  kind: event.target.value === 'MILESTONE' ? 'MILESTONE' : 'TASK',
+                  parent_task_id: '',
+                }));
+              }}>
+              <option value="TASK">Task</option>
+              <option value="SUBTASK">Subtask — requires parent</option>
+              <option value="MILESTONE">Milestone</option>
+            </select>
+          </label>}
+          <ProjectWorkDateField label={workType === 'MILESTONE' ? 'Milestone target date' : 'Task due date'} value={draft.due_date}
+            onChange={date => setDraft(previous => ({ ...previous, due_date: date }))}/>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-semibold text-slate-800">Assign to
+            <select aria-label="Task assignee" disabled={projectContributorStatus !== 'VERIFIED'} value={draft.assignee_principal_id}
+              onChange={event => {
+                const selected = event.target.value;
+                if (selected.startsWith('member:')) {
+                  const candidateId = selected.slice(7);
+                  if (!tenantMemberCandidates.some(member => member.principal_id === candidateId)) return;
+                  setPendingMemberChoice(candidateId);
+                  setShowContributorManagement(true);
+                  return;
+                }
+                setDraft(value => ({ ...value, assignee_principal_id: selected }));
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900">
+              <option value="">Unassigned</option>
+              {participants.map(person => <option key={person.principal_id} value={person.principal_id}>
+                {contributorName(person.principal_id)}
+              </option>)}
+              {tenantMemberCandidates.some(member => !participants.some(
+                person => person.principal_id === member.principal_id,
+              )) && <optgroup label="Eligible tenant members — authorize contributor first">
+                {tenantMemberCandidates.filter(member => !participants.some(
+                  person => person.principal_id === member.principal_id,
+                )).map(member => <option key={member.principal_id} value={'member:' + member.principal_id}>
+                  {optionName(member) || 'Verified member — name unavailable'} · Authorize contributor
+                </option>)}
+              </optgroup>}
+            </select>
+            {memberDirectoryStatus === 'UNAVAILABLE' && <span role="status" className="mt-2 block text-xs font-normal text-amber-900">
+              The tenant member directory is not currently verified. Existing active project contributors remain selectable; refresh when EOS restores the directory.
+            </span>}
+            {participants.length === 0 && !participantHasMore && <span role="status" className="mt-2 block text-xs font-normal text-slate-700">
+              No verified current project contributors are eligible for task assignment yet. Create this task unassigned, or select an eligible tenant member using the nearby contributor-management action.
+            </span>}
+            {participantHasMore && <span role="status" className="mt-2 block text-xs font-normal text-slate-700">
+              More than 100 participants exist. Assignment remains restricted to the verified current participant page.
+            </span>}
+            <button type="button" disabled={projectContributorStatus !== 'VERIFIED'} className="wp-button mt-2 !min-h-9 !text-xs"
+              aria-expanded={showContributorManagement}
+              onClick={() => { setPendingMemberChoice(''); setShowContributorManagement(value => !value); }}>
+              {showContributorManagement ? 'Close contributor management' : 'Manage eligible contributors'}
+            </button>
+          </label>
+          {!acceptanceParentId && <label className="block text-sm font-semibold text-slate-800">Parent task {workType === 'SUBTASK' ? '(required)' : '(not applicable)'}
+            <select aria-label="Parent task" required={workType === 'SUBTASK'} disabled={workType !== 'SUBTASK'}
+              value={workType === 'SUBTASK' ? draft.parent_task_id : ''}
+              onChange={event => setDraft(value => ({ ...value, parent_task_id: event.target.value }))}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900">
+              <option value="">Top-level work</option>
+              {availableParents.map(item =>
+                <option key={item.task_id} value={item.task_id}>{item.title}</option>)}
+            </select>
+          </label>}
+        </div>
+        {acceptanceParentId && <p className="text-sm text-slate-800"><strong>Parent milestone:</strong> {availableParents.find(item => item.task_id === acceptanceParentId)?.title || 'Selected source milestone'} (locked)</p>}
+        <details className="rounded-lg border border-slate-200 p-3" open={!acceptanceParentId}>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-900">Advanced dependencies · optional</summary>
+          <fieldset className="mt-2 rounded-lg border border-slate-200 p-2">
+          <legend className="px-1 text-sm font-semibold text-slate-800">Depends on (verified current page)</legend>
+          <p className="mb-2 text-xs text-slate-600">Choose predecessor tasks that must reach Done before this item can be completed.</p>
+          {items.length === 0 && <p className="text-xs text-slate-600">No available predecessors on this page.</p>}
+          <div className="grid max-h-36 gap-2 overflow-auto sm:grid-cols-2">
+            {items.filter(item => item.status !== 'CANCELLED').map(item =>
+              <label key={item.task_id} className="flex items-center gap-2 text-xs text-slate-800">
+                <input type="checkbox" checked={draft.depends_on.includes(item.task_id)}
+                  disabled={!draft.depends_on.includes(item.task_id) && draft.depends_on.length >= 25}
+                  onChange={event => setDraft(value => ({
+                    ...value, depends_on: event.target.checked
+                      ? [...value.depends_on, item.task_id]
+                      : value.depends_on.filter(id => id !== item.task_id),
+                  }))}/>
+                <span className="break-words">{item.title}</span>
+              </label>)}
+          </div>
+          </fieldset>
+        </details>
+        {workType === 'SUBTASK' && availableParents.length === 0 && <p role="status" className="text-xs text-amber-800">No eligible parent task is verified on this page. Create a top-level task or navigate to a page with an eligible parent.</p>}
+        {selfIsContributor ? <label className="flex items-start gap-2 text-xs text-slate-800">
+          <input type="checkbox" className="mt-0.5 size-4"
+            checked={openEvidenceAfterCreate}
+            onChange={event => setOpenEvidenceAfterCreate(event.target.checked)}/>
+          Open the task evidence uploader after EOS verifies the new task.
+        </label> : <p className="text-xs text-slate-700">
+          Only a currently authorized project contributor may upload task evidence.
+        </p>}
+        <p className="text-xs text-slate-700">PDF or image evidence is uploaded only after task creation.
+          EOS quarantines files pending independent scan clearance.</p>
+        {participantHasMore && <p className="text-xs text-amber-800">Only the first verified participant page is selectable. Further assignments require a complete directory read.</p>}
+        <button type="submit" disabled={busy || !actionCapabilities?.canEdit || !draft.title.trim()
+          || (acceptanceParentId && !draft.description.trim())
+          || (workType === 'SUBTASK' && !availableParents.some(item => item.task_id === draft.parent_task_id))}
+          className="wp-button wp-button-primary">
+          <Plus size={14}/> {acceptanceParentId ? 'Create acceptance task in EOS' : 'Save work to EOS'}
+        </button>
+      </form>}
     {(state === 'LOADING' || state === 'REFRESHING') &&
       <p role="status" className="mt-3 flex items-center gap-2 text-sm text-slate-600">
         <LoaderCircle size={15} className="animate-spin"/> Verifying project tasks…
@@ -1797,18 +1956,35 @@ export default function ProjectTasksPanel({
           onClick={() => setWorkAttention(value => value === 'RISK' ? 'ALL' : 'RISK')}>
           {atRiskWork.length} blocked or overdue
         </button>
-        {visibleRecentWork.length > 0 && <button type="button"
-          className="min-h-9 rounded-md border border-slate-300 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-100"
-          onClick={event => {
-            drawerReturnFocus.current = event.currentTarget;
-            recordWorkVisit(visibleRecentWork[0]);
-            setDrawerTaskId(visibleRecentWork[0].task_id);
-          }}>Resume: {visibleRecentWork[0].title}</button>}
-        {frequentWork.length > 0 && <span className="text-slate-600">
-          Often opened this session: {frequentWork.map(item => item.title).join(' · ')}
-        </span>}
+
       </div>}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2" aria-label="Project work lifecycle views">
+      {state === 'READY' && visibleRecentWork.length > 0
+        && !['DONE', 'CANCELLED'].includes(visibleRecentWork[0].status)
+        && <section aria-label="Continue recently opened source work"
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-blue-900">Continue recent work · EOS verified</p>
+            <h4 className="break-words text-sm font-bold text-slate-950">{visibleRecentWork[0].title}</h4>
+            <p className="mt-1 text-xs text-slate-700">
+              {label(visibleRecentWork[0].status)}
+              {visibleRecentWork[0].due_date ? ' · Due ' + visibleRecentWork[0].due_date : ' · No due date recorded'}
+              {' · Source task'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button"
+              className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+              onClick={event => {
+                drawerReturnFocus.current = event.currentTarget;
+                recordWorkVisit(visibleRecentWork[0]);
+                setDrawerTaskId(visibleRecentWork[0].task_id);
+              }}>Continue task</button>
+            <button type="button"
+              className="min-h-11 rounded-lg border border-blue-300 bg-white px-4 py-2 text-sm font-semibold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+              onClick={() => setDiscussionTaskId(visibleRecentWork[0].task_id)}>Record work update</button>
+          </div>
+        </section>}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2" aria-label="Project work lifecycle views">
         <div role="group" aria-label="Work lifecycle view" className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
           {[
             ['ACTIVE', 'Active work'],
@@ -1938,138 +2114,6 @@ export default function ProjectTasksPanel({
         <span role="status" className="w-full text-xs text-slate-600">{workRows.length} matching / {items.length} verified in EOS batch {Math.floor(offset / 50) + 1}. Search and sorting apply only to this batch.</span>
         </div>
       </details>
-      {creating && <form ref={createFormRef} onSubmit={create} className="mt-4 space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
-        <h4 className="text-sm font-bold text-slate-900">Create EOS work item</h4>
-        {dependencyOriginId && <p role="status" className="rounded-md border border-blue-200 bg-white p-3 text-sm text-slate-900">
-          New dependent task: <strong>{items.find(item => item.task_id === dependencyOriginId)?.title || 'Verified predecessor'}</strong> must reach Done before the new task can be completed. This creates a new EOS task; it does not modify existing predecessors.
-        </p>}
-        {workType === 'SUBTASK' && draft.parent_task_id && <p role="status" className="text-xs font-semibold text-blue-900">
-          Adding an EOS subtask under {availableParents.find(item => item.task_id === draft.parent_task_id)?.title || 'selected source task'}.
-        </p>}
-        <p className="text-xs text-slate-600">{workType === 'MILESTONE'
-          ? 'Milestone — a delivery checkpoint with a target date and accountable owner.'
-          : workType === 'SUBTASK'
-            ? 'Subtask — work linked to an active parent task; choose that parent below.'
-            : 'Task — top-level accountable work, its due date and dependencies.'}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-semibold text-slate-800">Work type
-            <select className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"
-              value={workType} onChange={event => {
-                setWorkType(event.target.value);
-                setDraft(value => ({ ...value,
-                  kind: event.target.value === 'MILESTONE' ? 'MILESTONE' : 'TASK',
-                  parent_task_id: '',
-                }));
-              }}>
-              <option value="TASK">Task</option>
-              <option value="SUBTASK">Subtask — requires parent</option>
-              <option value="MILESTONE">Milestone</option>
-            </select>
-          </label>
-          <ProjectWorkDateField label={workType === 'MILESTONE' ? 'Milestone target date' : 'Task due date'} value={draft.due_date}
-            onChange={date => setDraft(previous => ({ ...previous, due_date: date }))}/>
-        </div>
-        <label className="block text-sm font-semibold text-slate-800">{workType === 'MILESTONE' ? 'Milestone title' : workType === 'SUBTASK' ? 'Subtask title' : 'Task title'}
-          <input required maxLength={180} value={draft.title} onChange={event => setDraft(value => ({
-            ...value, title: event.target.value,
-          }))} placeholder="Deliverable and action" className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
-        </label>
-        <label className="block text-sm font-semibold text-slate-800">Description
-          <textarea rows={3} maxLength={5000} value={draft.description}
-            onChange={event => setDraft(value => ({ ...value, description: event.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900"/>
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-semibold text-slate-800">Assign to
-            <select aria-label="Task assignee" disabled={projectContributorStatus !== 'VERIFIED'} value={draft.assignee_principal_id}
-              onChange={event => {
-                const selected = event.target.value;
-                if (selected.startsWith('member:')) {
-                  const candidateId = selected.slice(7);
-                  if (!tenantMemberCandidates.some(member => member.principal_id === candidateId)) return;
-                  setPendingMemberChoice(candidateId);
-                  setShowContributorManagement(true);
-                  return;
-                }
-                setDraft(value => ({ ...value, assignee_principal_id: selected }));
-              }}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900">
-              <option value="">Unassigned</option>
-              {participants.map(person => <option key={person.principal_id} value={person.principal_id}>
-                {contributorName(person.principal_id)}
-              </option>)}
-              {tenantMemberCandidates.some(member => !participants.some(
-                person => person.principal_id === member.principal_id,
-              )) && <optgroup label="Eligible tenant members — authorize contributor first">
-                {tenantMemberCandidates.filter(member => !participants.some(
-                  person => person.principal_id === member.principal_id,
-                )).map(member => <option key={member.principal_id} value={'member:' + member.principal_id}>
-                  {optionName(member) || 'Verified member — name unavailable'} · Authorize contributor
-                </option>)}
-              </optgroup>}
-            </select>
-            {memberDirectoryStatus === 'UNAVAILABLE' && <span role="status" className="mt-2 block text-xs font-normal text-amber-900">
-              The tenant member directory is not currently verified. Existing active project contributors remain selectable; refresh when EOS restores the directory.
-            </span>}
-            {participants.length === 0 && !participantHasMore && <span role="status" className="mt-2 block text-xs font-normal text-slate-700">
-              No verified current project contributors are eligible for task assignment yet. Create this task unassigned, or select an eligible tenant member using the nearby contributor-management action.
-            </span>}
-            {participantHasMore && <span role="status" className="mt-2 block text-xs font-normal text-slate-700">
-              More than 100 participants exist. Assignment remains restricted to the verified current participant page.
-            </span>}
-            <button type="button" disabled={projectContributorStatus !== 'VERIFIED'} className="wp-button mt-2 !min-h-9 !text-xs"
-              aria-expanded={showContributorManagement}
-              onClick={() => { setPendingMemberChoice(''); setShowContributorManagement(value => !value); }}>
-              {showContributorManagement ? 'Close contributor management' : 'Manage eligible contributors'}
-            </button>
-          </label>
-          <label className="block text-sm font-semibold text-slate-800">Parent task {workType === 'SUBTASK' ? '(required)' : '(not applicable)'}
-            <select aria-label="Parent task" required={workType === 'SUBTASK'} disabled={workType !== 'SUBTASK'}
-              value={workType === 'SUBTASK' ? draft.parent_task_id : ''}
-              onChange={event => setDraft(value => ({ ...value, parent_task_id: event.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal text-slate-900">
-              <option value="">Top-level work</option>
-              {availableParents.map(item =>
-                <option key={item.task_id} value={item.task_id}>{item.title}</option>)}
-            </select>
-          </label>
-        </div>
-        <fieldset className="rounded-lg border border-slate-200 p-3">
-          <legend className="px-1 text-sm font-semibold text-slate-800">Depends on (verified current page)</legend>
-          <p className="mb-2 text-xs text-slate-600">Choose predecessor tasks that must reach Done before this item can be completed.</p>
-          {items.length === 0 && <p className="text-xs text-slate-600">No available predecessors on this page.</p>}
-          <div className="grid max-h-36 gap-2 overflow-auto sm:grid-cols-2">
-            {items.filter(item => item.status !== 'CANCELLED').map(item =>
-              <label key={item.task_id} className="flex items-center gap-2 text-xs text-slate-800">
-                <input type="checkbox" checked={draft.depends_on.includes(item.task_id)}
-                  disabled={!draft.depends_on.includes(item.task_id) && draft.depends_on.length >= 25}
-                  onChange={event => setDraft(value => ({
-                    ...value, depends_on: event.target.checked
-                      ? [...value.depends_on, item.task_id]
-                      : value.depends_on.filter(id => id !== item.task_id),
-                  }))}/>
-                <span className="break-words">{item.title}</span>
-              </label>)}
-          </div>
-        </fieldset>
-        {workType === 'SUBTASK' && availableParents.length === 0 && <p role="status" className="text-xs text-amber-800">No eligible parent task is verified on this page. Create a top-level task or navigate to a page with an eligible parent.</p>}
-        {selfIsContributor ? <label className="flex items-start gap-2 text-xs text-slate-800">
-          <input type="checkbox" className="mt-0.5 size-4"
-            checked={openEvidenceAfterCreate}
-            onChange={event => setOpenEvidenceAfterCreate(event.target.checked)}/>
-          Open the task evidence uploader after EOS verifies the new task.
-        </label> : <p className="text-xs text-slate-700">
-          Only a currently authorized project contributor may upload task evidence.
-        </p>}
-        <p className="text-xs text-slate-700">PDF or image evidence is uploaded only after task creation.
-          EOS quarantines files pending independent scan clearance.</p>
-        {participantHasMore && <p className="text-xs text-amber-800">Only the first verified participant page is selectable. Further assignments require a complete directory read.</p>}
-        <button type="submit" disabled={busy || !actionCapabilities?.canEdit || !draft.title.trim()
-          || (workType === 'SUBTASK' && !availableParents.some(item => item.task_id === draft.parent_task_id))}
-          className="wp-button wp-button-primary">
-          <Plus size={14}/> Save work to EOS
-        </button>
-      </form>}
       {showContributorManagement && <div
         className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/55 p-3 sm:p-6"
         onMouseDown={event => {
@@ -2479,7 +2523,7 @@ export default function ProjectTasksPanel({
         <aside role="dialog" aria-modal="true"
           aria-label={'Work details: ' + drawerTask.title} ref={drawerRef}
           className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
-          <UnifiedTaskHeader
+          <UnifiedTaskHeader compact
             kind={drawerTask.kind === 'MILESTONE' ? 'Milestone' : drawerTask.parent_task_id ? 'Subtask' : 'Task'}
             source="Project" title={drawerTask.title} status={label(drawerTask.status)}
             due={drawerTask.due_date ? (drawerTask.due_date < todayISO && !['DONE', 'CANCELLED'].includes(drawerTask.status)
@@ -2510,13 +2554,7 @@ export default function ProjectTasksPanel({
                 Next task
               </button>
             </nav>}
-            actions={<>
-              {!['DONE', 'CANCELLED'].includes(drawerTask.status) &&
-                <button type="button" disabled={!actionCapabilities?.canEdit && !actionCapabilities?.canAssign}
-                  className="min-h-11 rounded-lg border border-blue-700 bg-blue-800 px-2 text-sm font-semibold text-white hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                  onClick={() => { const item = drawerTask; closeDrawer(); openTaskEditor(item, !actionCapabilities?.canEdit); }}>
-                  {!actionCapabilities || actionCapabilities.canEdit ? 'Assign & schedule' : 'Assign contributor'}
-                </button>}
+            actions={['DONE', 'CANCELLED'].includes(drawerTask.status) ? <>
               <button type="button" className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                 onClick={() => { const item = drawerTask; closeDrawer(); setDiscussionTaskId(item.task_id); }}>
                 Activity
@@ -2529,7 +2567,7 @@ export default function ProjectTasksPanel({
                 onClick={() => { const item = drawerTask; closeDrawer(); setApprovalTaskId(item.task_id); }}>
                 Approvals
               </button>
-            </>}
+            </> : null}
           />
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 sm:px-7">
             {taskIntelligenceOpen ? <section aria-label="WILSY AI task intelligence"
@@ -2555,7 +2593,30 @@ export default function ProjectTasksPanel({
             </section> : <>
             {!['DONE', 'CANCELLED'].includes(drawerTask.status) &&
               <UnifiedTaskReadiness revision={drawerTask.revision}
-                description="Current EOS task facts. Evidence, approvals and production release remain independently governed."
+                description="Record real work, inspect governed evidence and continue through EOS. Task status alone never certifies delivery."
+                nextAction={<div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-slate-600">NEXT ACTION · SOURCE-OWNED</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-950">
+                      {drawerTask.status === 'TODO' ? 'Begin this work through the authorized Projects lifecycle'
+                        : drawerTask.status === 'BLOCKED' ? 'Record what is blocking execution and review source evidence'
+                        : 'Continue work and record verifiable delivery progress'}
+                    </p>
+                  </div>
+                  {drawerTask.status === 'TODO' && actionCapabilities?.canStart
+                    ? <button type="button" disabled={busy || state !== 'READY'}
+                        className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                        onClick={() => { const item = drawerTask; closeDrawer(); transition(item, 'IN_PROGRESS'); }}>Start authorized work</button>
+                    : drawerTask.status === 'TODO'
+                      ? <p role="status" className="max-w-sm text-sm font-semibold text-rose-800">
+                          Start unavailable: current EOS task-start authority is not verified for this capacity. You can inspect evidence, but this view cannot grant execution permission.
+                        </p>
+                      : <button type="button"
+                          className="min-h-11 rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                          onClick={() => { const id = drawerTask.task_id; closeDrawer(); setDiscussionTaskId(id); }}>
+                          {drawerTask.status === 'BLOCKED' ? 'Record blocker update' : 'Record work update'}
+                        </button>}
+                </div>}
                 facts={[
                   { label: 'Accountable contributor', value: drawerTask.assignee_principal_id
                     ? contributorName(drawerTask.assignee_principal_id) : 'Assignment required' },
@@ -2573,13 +2634,6 @@ export default function ProjectTasksPanel({
                         : 'No unfinished predecessors visible on this page' },
                 ]}
                 actions={<>
-                {(actionCapabilities?.canEdit || actionCapabilities?.canAssign) && <button type="button"
-                  className="min-h-11 rounded-lg border border-blue-700 bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
-                  onClick={() => { const item = drawerTask; closeDrawer(); openTaskEditor(item, !actionCapabilities?.canEdit); }}>
-                  {drawerTask.assignee_principal_id && drawerTask.due_date
-                    ? 'Revise assignment or deadline'
-                    : 'Assign contributor and schedule'}
-                </button>}
                 <button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                   onClick={() => { const item = drawerTask; closeDrawer(); setAttachmentTaskId(item.task_id); }}>
                   Review supporting evidence
@@ -2588,12 +2642,15 @@ export default function ProjectTasksPanel({
                   onClick={() => { const item = drawerTask; closeDrawer(); setApprovalTaskId(item.task_id); }}>
                   Review approvals
                 </button>
-                <button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
-                  onClick={() => { const item = drawerTask; closeDrawer(); setDiscussionTaskId(item.task_id); }}>
-                  Record activity
-                </button>
+                {(actionCapabilities?.canEdit || actionCapabilities?.canAssign) && <button type="button"
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                  onClick={() => { const item = drawerTask; closeDrawer(); openTaskEditor(item, !actionCapabilities?.canEdit); }}>
+                  {drawerTask.assignee_principal_id && drawerTask.due_date
+                    ? 'Manage assignment and deadline'
+                    : 'Assign contributor and schedule'}
+                </button>}
               </>}
-                footnote="Task status does not certify deployment readiness, rollback capability, evidence clearance or strategic outcome attainment. Review independently authorized source records before completion."
+                footnote="EOS records the authoritative task state. Evidence, approvals, off-page dependencies and deployment readiness remain separate independently verified sources; use governed completion controls only after checking them."
               />}
             {drawerTask.kind === 'TASK'
               && /(?:^|—\\s*)certify production readiness and rollback$/i.test(drawerTask.title.trim())
@@ -2603,11 +2660,42 @@ export default function ProjectTasksPanel({
                 projectId={projectId} headers={headers}
                 onOpenEvidence={() => { const item = drawerTask; closeDrawer(); setAttachmentTaskId(item.task_id); }}
                 onOpenApprovals={() => { const item = drawerTask; closeDrawer(); setApprovalTaskId(item.task_id); }}/>}
-            <section className="pt-5" aria-label="Task description">
-              <h4 className="text-sm font-bold text-slate-950">Description</h4>
-              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
-                {drawerTask.description || 'No description recorded'}
-              </p>
+            {drawerTask.kind === 'MILESTONE' && <ProjectMilestoneAcceptanceWork
+              key={[scope, drawerTask.task_id, drawerTask.revision].join(':')}
+              milestone={drawerTask}
+              tenantId={tenantId} principalId={principalId}
+              projectId={projectId} headers={headers}
+              participantView={actionCapabilities?.canEdit !== true && selfIsContributor}
+              canCreate={actionCapabilities?.canEdit === true && state === 'READY' && !busy}
+              onCreate={() => {
+                if (busy || state !== 'READY' || actionCapabilities?.canEdit !== true
+                    || ['DONE','CANCELLED'].includes(drawerTask.status)) return;
+                const sourceParent = drawerTask;
+                setEditor(null); setDependencyOriginId(null);
+                setAcceptanceParentId(sourceParent.task_id);
+                setWorkType('SUBTASK');
+                setDraft({...EMPTY,kind:'TASK',parent_task_id:sourceParent.task_id,
+                  due_date:sourceParent.due_date || ''});
+                closeDrawer(); setCreating(true);
+              }}
+              onEvidence={item => { closeDrawer(); setAttachmentTaskId(item.task_id); }}
+              onActivity={item => { closeDrawer(); setDiscussionTaskId(item.task_id); }}
+              canOpen={item => items.some(source => source.task_id === item.task_id
+                && source.revision === item.revision && source.fingerprint === item.fingerprint)}
+              onOpen={item => {
+                if (!items.some(source => source.task_id === item.task_id
+                    && source.revision === item.revision && source.fingerprint === item.fingerprint)) return;
+                setDrawerTaskId(item.task_id);
+              }}/>}
+            <section className="mt-3" aria-label="Task description">
+              {drawerTask.description?.length > 220
+                ? <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                    <summary className="cursor-pointer text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Full task description</summary>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{drawerTask.description}</p>
+                  </details>
+                : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
+                    <span className="font-semibold">Description · </span>{drawerTask.description || 'No description recorded'}
+                  </p>}
             </section>
             <details className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <summary className="cursor-pointer text-sm font-bold text-slate-900">Work classification and history</summary>
@@ -2618,9 +2706,13 @@ export default function ProjectTasksPanel({
                 tenantId={tenantId} principalId={principalId}
                 tenantHeaders={tenantHeaders} canClassify={Boolean(actionCapabilities?.canEdit)}/>
             </details>
-            <section className="mt-5 border-t border-slate-200 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-sm font-bold text-slate-950">Dependencies</h4>
+            <details className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2" aria-label="Source work dependencies">
+              <summary className="cursor-pointer text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+                Dependencies · source-linked work
+                {drawerTask.depends_on.length > 0 ? ' · ' + drawerTask.depends_on.length + ' predecessor(s)' : ''}
+              </summary>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-700">EOS owns these relationships; other verified batches are not inferred.</p>
                 {actionCapabilities?.canEdit && drawerTask.status !== 'CANCELLED' &&
                   <button type="button" disabled={busy || state !== 'READY'}
                     className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
@@ -2667,7 +2759,7 @@ export default function ProjectTasksPanel({
                       {item.title} · {label(item.status)}
                     </li>)}
                 </ul>}
-            </section>
+            </details>
             </>}
           </div>
         </aside>
@@ -2691,7 +2783,7 @@ export default function ProjectTasksPanel({
 }
 
 // ARTIFACT: ProjectTasksPanel.jsx
-// VERSION: v1.76.0-CANONICAL-WORK-COLOUR-CHART
+// VERSION: v1.86.0-TENANT-NEUTRAL-ACCEPTANCE-PROMPT
 // AUTHORITY BOUNDARY: EOS-verified owner task commands; no local state authority
 // TENANT POSTURE: exact session tenant/principal/project readback, no fallback
 // FAIL-CLOSED POSTURE: invalid data, denied commands and uncertain source stay visible

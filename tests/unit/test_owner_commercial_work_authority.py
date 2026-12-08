@@ -1,12 +1,14 @@
 """TITLE: WILSY OS Owner Commercial Work Authority Certificate.
-VERSION: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION
+VERSION: v1.7.0-CUSTOMER-SUCCESS-OWNER-STATIC-GRANT-CERT
 AUTHORITY: Disposable unit evidence for existing EOS permission and eligibility contracts.
 EPITOME: Certifies CRM work permissions remain exact tenant permissions and
          distinguishes possession from business-role eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_owner_commercial_work_authority.py
 COLLABORATION / OWNERSHIP: Permission namespace, roles, tenant authorization, and Owner CRM routes.
-CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION certifies canonical
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.7.0-CUSTOMER-SUCCESS-OWNER-STATIC-GRANT-CERT certifies four independent Customer Success source case grants appended to TENANT_OWNER while preserving exact legacy CRM and financial-authority denials.
+HISTORICAL CHANGELOG: v1.6.0-P0-MODULE-DELEGATION-NARROW-ROLE-CERT retained previous source ownership and independent authorization contracts.
+HISTORICAL CHANGELOG: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION certifies canonical
            work-update permission, least-eligible business capacities, exact
            owner/admin static possession and auditor/specialist denial.
 CHANGELOG: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION certifies exact four additional independently gated Founder headcount and CIPC custody permissions alongside unchanged CRM/Commercial nonpossessory grants. No business eligibility, assignment, payroll or signing authority is added.
@@ -79,11 +81,19 @@ def test_static_role_grants_are_narrow_and_nonpossessory():
         "intelligence:work_item:read",
         "intelligence:work_item:create",
         "intelligence:work_item:complete",
+        "hr:offer_budget:prepare",
         "platform_employer:headcount_requisition:read",
         "platform_employer:headcount_requisition:decide",
         "platform_employer:hiring_offer:sign",
         "platform_employer:corporate_evidence:read",
         "platform_employer:corporate_evidence:upload",
+        "operations:work_item:assign",
+        "operations:work_item:reassign",
+        "operations:work_item:revoke",
+        "intelligence:work_item:assign",
+        "intelligence:work_item:reassign",
+        "intelligence:work_item:revoke",
+        "crm:work_item:reassign",
         "tenant:commercial_agreement:read",
         "tenant:commercial_agreement:draft:create",
         "tenant:commercial_agreement:execute",
@@ -100,18 +110,30 @@ def test_static_role_grants_are_narrow_and_nonpossessory():
         "security:institutional_signer:approve",
         "security:institutional_signer:revoke",
         "hr:hiring_offer:sign",
+        "customer_success:case:read",
+        "customer_success:case:create",
+        "customer_success:case:transition",
+        "customer_success:case:assign",
     ]
     assert get_roles_granting_permission("crm:work_item:read") == ("AUDITOR", "ENTERPRISE_ADMIN", "TENANT_OWNER")
     assert get_roles_granting_permission("crm:work_item:create") == ("ENTERPRISE_ADMIN", "TENANT_OWNER")
     assert get_roles_granting_permission("crm:work_item:update") == ("ENTERPRISE_ADMIN", "TENANT_OWNER")
     assert get_roles_granting_permission("crm:work_item:complete") == ("ENTERPRISE_ADMIN", "TENANT_OWNER")
+    assert get_roles_granting_permission("crm:work_item:reassign") == ("ENTERPRISE_ADMIN", "TENANT_OWNER")
+    for module in ("operations", "intelligence"):
+        for action in ("assign", "reassign", "revoke"):
+            assert get_roles_granting_permission(f"{module}:work_item:{action}") == ("ENTERPRISE_ADMIN", "TENANT_OWNER")
     for role, grants in ROLE_PERMISSIONS_MAP.items():
         if role not in {"AUDITOR", "ENTERPRISE_ADMIN", "TENANT_OWNER"}:
             assert not any(permission in grants for _, permission in CASES)
+            assert "crm:work_item:reassign" not in grants
+            assert not any(f"{module}:work_item:{action}" in grants
+                           for module in ("operations", "intelligence")
+                           for action in ("assign", "reassign", "revoke"))
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_authority.py
-# VERSION: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION
+# VERSION: v1.7.0-CUSTOMER-SUCCESS-OWNER-STATIC-GRANT-CERT
 # AUTHORITY BOUNDARY: Test evidence only; runtime authorization remains EOS-owned.
 # TENANT POSTURE: Canonical tenant permissions require active runtime scope.
 # FAIL-CLOSED POSTURE: Specialized roles retain no CRM work-item grants.

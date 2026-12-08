@@ -1,6 +1,14 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE
-CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
+VERSION: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION
+CHANGELOG: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION admits only source-authorized, exact-tenant, current-owner Customer Success case work and revision into personal queue; no generalized CRM authority or case completion claim.
+HISTORICAL CHANGELOG: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD required exact positive assignment revision on delegated module work.
+HISTORICAL CHANGELOG: v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION initializes Projects-only dependency projections to None for all other source rows; preserves the exact Projects source evidence denial and eliminates unbound optional values under Pyright.
+HISTORICAL CHANGELOG: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY rejects any CRM queue row whose source-owned principal differs from the authenticated My Work user, as a second independent boundary after source filtering; source IAM and CRM operations remain unchanged.
+HISTORICAL CHANGELOG: v1.16.0-P0-HR-TENANT-AGREEMENT-CUSTODY enforces strict tenant preparation work ID, exact actor, source revision and pending status before My Work projects a task.
+HISTORICAL CHANGELOG: v1.15.0-P0-MODULE-OWNER-CUSTODY rejects Operations/Intelligence
+         work without exact independently projected creator and owner principal.
+HISTORICAL CHANGELOG: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY validates
+         independent Legal source-owned template review key and reviewer identity.\nHISTORICAL CHANGELOG: v1.13.0-HR23-FINANCE-FUNDING-ACTION-CUSTODY validates exact reserve/release source keys, reviewer principal and revision without granting any completion authority.\nHISTORICAL CHANGELOG: v1.12.0-HR23-FINANCE-DOSSIER-WORK-CUSTODY validates immutable FEI Finance work identity, exact reviewer principal and revision before forwarding source-owned tasks to My Work.\nHISTORICAL CHANGELOG: v1.11.1-FOUNDER-AGREEMENT-EVIDENCE-ERROR-BOUNDARY classifies source audience evidence failures as structured projection denials before My Work responds; never leaks raw unhandled policy errors.\nHISTORICAL CHANGELOG: v1.11.0-FOUNDER-AGREEMENT-WORK-REVISION-CUSTODY validates exact FEI task identity, source principal and revision and forwards that revision to My Work without permitting completion authority.\nHISTORICAL CHANGELOG: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE rejects Finance tasks with nonmatching source owner, revision or lifecycle before projection; no unauthorized task is rendered.
 HISTORICAL CHANGELOG: v1.10.1-HR18-SOVEREIGN-CHANGELOG-CORRECTION repairs historical version attribution without changing HR Finance source revision semantics.
 HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-WORK-REVISION-CUSTODY forwards only exact HR Finance task revision and principal ownership from the authenticated source, without exposing compensation or granting decision authority.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION carries only exact EOS-attested approval IDs through My Work for governed destination routing.
@@ -10,7 +18,7 @@ EPITOME: Deterministically compose independently admitted EOS source work while
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workspaces/service/unified_my_work_projection.py
 COLLABORATION / OWNERSHIP: unified_my_work_router admits Legal, Operations,
                            Intelligence, CRM and HR through their own authorities.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
+CERTIFICATION / UPDATE DATE: 2026-12-03.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION
          projects only source-attested Projects readiness and predecessor
          counts; no new command permission or cross-task visibility.
@@ -56,12 +64,12 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Iterable, Mapping
 
-from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience
+from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE"
+VERSION = "v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
-_SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS")
+_SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "CUSTOMER_SUCCESS", "HR", "PROJECTS")
 _PRIORITY = {"CRITICAL": 0, "HIGH": 1, "NORMAL": 2, "LOW": 3}
 _TERMINAL = frozenset({"COMPLETED", "CANCELLED"})
 
@@ -105,7 +113,7 @@ def _source_items(
         return ()
     if not isinstance(payload, Mapping) or payload.get("tenant_id") != tenant_id:
         raise UnifiedMyWorkProjectionError("SOURCE_TENANT_MISMATCH")
-    if source in {"OPERATIONS", "INTELLIGENCE", "CRM", "HR", "PROJECTS"}:
+    if source in {"OPERATIONS", "INTELLIGENCE", "CRM", "CUSTOMER_SUCCESS", "HR", "PROJECTS"}:
         items = payload.get("items")
         if not isinstance(items, (list, tuple)):
             raise UnifiedMyWorkProjectionError("SOURCE_ITEMS_INVALID")
@@ -132,6 +140,7 @@ def build_unified_my_work(
     operations: Mapping[str, Any] | None = None,
     intelligence: Mapping[str, Any] | None = None,
     crm: Mapping[str, Any] | None = None,
+    customer_success: Mapping[str, Any] | None = None,
     hr: Mapping[str, Any] | None = None,
     projects: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -163,6 +172,7 @@ def build_unified_my_work(
         "OPERATIONS": operations,
         "INTELLIGENCE": intelligence,
         "CRM": crm,
+        "CUSTOMER_SUCCESS": customer_success,
         "HR": hr,
         "PROJECTS": projects,
     }
@@ -207,6 +217,81 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("HR_FINANCE_SOURCE_IDENTITY_INVALID")
+            if source == "CUSTOMER_SUCCESS" and (
+                raw.get("owner_principal_id") != principal_id
+                or raw.get("tenant_id") != tenant_id
+                or not re.fullmatch(r"csc-[0-9a-f]{48}", item_id)
+                or type(raw.get("revision")) is not int or raw["revision"] < 1
+                or raw.get("kind") != "CUSTOMER_SUCCESS_CASE"
+                or status not in {"OPEN", "IN_PROGRESS", "WAITING_CUSTOMER"}
+            ):
+                raise UnifiedMyWorkProjectionError("CUSTOMER_CASE_SOURCE_IDENTITY_INVALID")
+            if source == "CRM" and raw.get("owner_principal_id") != principal_id:
+                raise UnifiedMyWorkProjectionError("MY_WORK_CRM_PRINCIPAL_OWNERSHIP_REQUIRED")
+            if source in {"OPERATIONS", "INTELLIGENCE"} and (
+                raw.get("owner_principal_id") != principal_id
+                or not isinstance(raw.get("created_by_principal_id"), str)
+                or not raw["created_by_principal_id"].strip()
+                or type(raw.get("assignment_revision", 0)) is not int
+                or raw.get("assignment_revision", 0) < 0
+                or (
+                    raw["created_by_principal_id"] != principal_id
+                    and raw.get("assignment_revision", 0) == 0
+                )
+            ):
+                raise UnifiedMyWorkProjectionError(
+                    "MY_WORK_MODULE_PRINCIPAL_OWNERSHIP_REQUIRED"
+                )
+            if source == "HR" and raw.get("kind") == "HR_FOUNDER_AGREEMENT_EXECUTION" and (
+                raw.get("owner_principal_id") != principal_id
+                or type(raw.get("revision")) is not int
+                or raw["revision"] < 1
+                or raw.get("status") != "PENDING_ACTION"
+                or not re.fullmatch(
+                    r"FOUNDER_AGREEMENT:FEI-[A-F0-9]{32}:EXECUTE", item_id
+                )
+            ):
+                raise UnifiedMyWorkProjectionError("HR_FOUNDER_AGREEMENT_SOURCE_IDENTITY_INVALID")
+            if source == "HR" and raw.get("kind") == "HR_FOUNDER_AGREEMENT_FINANCE_REVIEW" and (
+                raw.get("owner_principal_id") != principal_id
+                or type(raw.get("revision")) is not int or raw["revision"] < 1
+                or raw.get("status") != "PENDING_ACTION"
+                or not re.fullmatch(
+                    r"FOUNDER_AGREEMENT_FINANCE:FAG-[A-F0-9]{32}:REVIEW", item_id
+                )
+            ):
+                raise UnifiedMyWorkProjectionError("HR23_FINANCE_WORK_IDENTITY_INVALID")
+            if source == "HR" and raw.get("kind") in (
+                "HR_FOUNDER_AGREEMENT_FUNDING_RESERVE",
+                "HR_FOUNDER_AGREEMENT_FUNDING_RELEASE",
+            ) and (
+                raw.get("owner_principal_id") != principal_id
+                or type(raw.get("revision")) is not int or raw["revision"] < 1
+                or raw.get("status") != "PENDING_ACTION"
+                or not re.fullmatch(
+                    r"FOUNDER_AGREEMENT_FUNDING:FAG-[A-F0-9]{32}:"
+                    + ("RESERVE" if raw["kind"].endswith("RESERVE") else "RELEASE"),
+                    item_id,
+                )
+            ):
+                raise UnifiedMyWorkProjectionError("HR23_FUNDING_WORK_IDENTITY_INVALID")
+            if source == "HR" and raw.get("kind") == "HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW" and (
+                raw.get("owner_principal_id") != principal_id
+                or type(raw.get("revision")) is not int or raw["revision"] < 1
+                or raw.get("status") != "PENDING_ACTION"
+                or not re.fullmatch(
+                    r"LEGAL_TEMPLATE:ELT-[A-F0-9]{32}:REVIEW", item_id
+                )
+            ):
+                raise UnifiedMyWorkProjectionError("HR23_LEGAL_WORK_IDENTITY_INVALID")
+            if source == "HR" and raw.get("kind") == "HR_TENANT_AGREEMENT_PREPARE" and (
+                raw.get("owner_principal_id") != principal_id
+                or type(raw.get("revision")) is not int or raw["revision"] < 1
+                or raw.get("status") != "PENDING_ACTION"
+                or not re.fullmatch(
+                    r"AGREEMENT_PREPARE:[A-Za-z0-9][A-Za-z0-9._:-]{3,179}",item_id)
+            ):
+                raise UnifiedMyWorkProjectionError("HR_TENANT_AGREEMENT_SOURCE_INVALID")
             if source == "HR" and raw.get("kind") == "APPROVAL" and (
                 not isinstance(raw.get("approval_request_id"), str)
                 or not re.fullmatch(r"apw_[0-9a-f]{40}", raw["approval_request_id"])
@@ -229,6 +314,9 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("PROJECTS_SOURCE_ITEM_INVALID")
+            total = None
+            remaining = None
+            readiness = None
             if source == "PROJECTS":
                 total = raw.get("dependency_total")
                 remaining = raw.get("dependency_remaining")
@@ -242,12 +330,15 @@ def build_unified_my_work(
             if priority not in _PRIORITY:
                 raise UnifiedMyWorkProjectionError("SOURCE_PRIORITY_INVALID")
             due_at = _instant(raw.get("due_at"), "SOURCE_DUE_AT_INVALID")
-            classification = evaluate_work_audience(
-                tenant_id=tenant_id, source=source, record_id=item_id,
-                source_revision=(raw.get("revision")
-                                 if raw.get("audience_evidence") is not None else None),
-                evidence=raw.get("audience_evidence"),
-            )
+            try:
+                classification = evaluate_work_audience(
+                    tenant_id=tenant_id, source=source, record_id=item_id,
+                    source_revision=(raw.get("revision")
+                                     if raw.get("audience_evidence") is not None else None),
+                    evidence=raw.get("audience_evidence"),
+                )
+            except WorkAudiencePolicyError as error:
+                raise UnifiedMyWorkProjectionError(error.code) from error
             key = (source, item_id)
             candidate = {
                 "source": source,
@@ -263,9 +354,15 @@ def build_unified_my_work(
                 "priority": priority,
                 "kind": raw.get("kind", "TASK"),
                 "revision": raw.get("revision") if (
-                    source == "HR" and raw.get("kind") in {
+                    (source == "CUSTOMER_SUCCESS" or source == "HR" and raw.get("kind") in {
                         "HR_FINANCE_BUDGET_DECISION", "HR_FINANCE_OFFER_REVIEW",
-                    } and type(raw.get("revision")) is int
+                        "HR_FOUNDER_AGREEMENT_EXECUTION",
+                        "HR_FOUNDER_AGREEMENT_FINANCE_REVIEW",
+                        "HR_FOUNDER_AGREEMENT_FUNDING_RESERVE",
+                        "HR_FOUNDER_AGREEMENT_FUNDING_RELEASE",
+                        "HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW",
+                        "HR_TENANT_AGREEMENT_PREPARE",
+                    }) and type(raw.get("revision")) is int
                     and raw["revision"] >= 1
                     and raw.get("owner_principal_id") == principal_id
                 ) else None,
@@ -347,7 +444,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.10.2-HR18-FINANCE-PRINCIPAL-REJECT-ON-SOURCE
+# VERSION: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.

@@ -1,3 +1,17 @@
+/* TITLE: WILSY OS Tenant Module Productive Work Styles
+ * VERSION: v1.0.0-P0-ACCESSIBLE-ASSIGNMENT-CONTROLS
+ * AUTHORITY: Tenant module task workspace presentation only.
+ * EPITOME: Compact, readable assigned-worker controls and visible denied/revoked states.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/TenantModuleWorkspace.module.css
+ * COLLABORATION / OWNERSHIP: TenantModuleWorkspace.jsx
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.0.0-P0-ACCESSIBLE-ASSIGNMENT-CONTROLS provides accessible source-controlled task management form.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: UI does not infer authorization or employee identity.
+ * TENANT BOUNDARY: UI only renders the active authenticated tenant's source queue.
+ * AUTHORITY BOUNDARY: EOS remains command authority.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
 .workspace {
   min-height: 100vh;
   padding: clamp(20px, 3vw, 44px);
@@ -21,12 +35,12 @@
 }
 .header h1 { margin: 9px 0 8px; font-size: clamp(28px, 3vw, 42px); letter-spacing: -.035em; }
 .header p { max-width: 720px; margin: 0; color: #aeb8c9; line-height: 1.6; }
-.refresh, .submit, .complete {
+.refresh, .submit, .complete, .manage, .revoke {
   min-height: 42px; border: 1px solid #34435b; border-radius: 8px;
   background: #141d2b; color: #f4f5f7; padding: 0 16px; font-weight: 650;
 }
-.refresh:hover, .submit:hover, .complete:hover { border-color: #88a9db; background: #1b2940; }
-.refresh:focus-visible, .submit:focus-visible, .complete:focus-visible, .field input:focus-visible, .field select:focus-visible {
+.refresh:hover, .submit:hover, .complete:hover, .manage:hover { border-color: #88a9db; background: #1b2940; }
+.refresh:focus-visible, .submit:focus-visible, .complete:focus-visible, .manage:focus-visible, .revoke:focus-visible, .field input:focus-visible, .field select:focus-visible {
   outline: 2px solid #a9c7ff; outline-offset: 2px;
 }
 .metrics {
@@ -51,6 +65,7 @@
 .queueList { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
 .queueItem {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  flex-wrap: wrap;
   padding: 15px; border: 1px solid #273449; border-radius: 9px; background: rgba(8, 13, 22, .55);
 }
 .itemTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
@@ -61,6 +76,19 @@
 .itemActions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .flag { color: #f2bd77; font-size: 11px; }
 .complete { min-height: 34px; padding: 0 12px; font-size: 12px; }
+.manage, .revoke { min-height: 34px; padding: 0 12px; font-size: 12px; }
+.revoke { color: #ffd5ce; border-color: #ad514c; background: #37201f; }
+.revoke:hover { background: #532c29; border-color: #e18b84; }
+.assignmentState { color: #b7c5da; font-size: 12px; max-width: 240px; overflow-wrap: anywhere; }
+.revoked { color: #ffd5ce; font-size: 12px; font-weight: 650; }
+.assignmentForm {
+  flex: 1 0 100%; min-width: 0; display: grid; gap: 10px;
+  padding: 14px; border-top: 1px solid #34435b; margin-top: 3px;
+  background: #101a28; border-radius: 7px;
+}
+.assignmentForm .note { margin: 0; }
+.assignmentForm .itemActions { justify-content: flex-start; }
+
 .form { display: grid; gap: 13px; margin-top: 16px; }
 .field { display: grid; gap: 6px; color: #c2ccda; font-size: 12px; font-weight: 600; }
 .field input, .field select {
@@ -68,7 +96,7 @@
   border-radius: 7px; background: #0a111d; color: #f4f5f7; padding: 0 11px;
 }
 .submit { margin-top: 4px; background: #253957; border-color: #506b91; }
-.submit:disabled, .complete:disabled, .refresh:disabled { opacity: .55; cursor: not-allowed; }
+.submit:disabled, .complete:disabled, .refresh:disabled, .manage:disabled, .revoke:disabled { opacity: .55; cursor: not-allowed; }
 .note, .empty { color: #98a7bb; font-size: 12px; line-height: 1.6; }
 .note { margin: 14px 0 0; }
 .empty { padding: 22px 8px; text-align: center; }
@@ -92,3 +120,12 @@
   .queueItem { flex-direction: column; }
   .itemActions { justify-content: flex-start; }
 }
+
+/* ARTIFACT: client/src/components/os/TenantModuleWorkspace.module.css
+ * VERSION: v1.0.0-P0-ACCESSIBLE-ASSIGNMENT-CONTROLS
+ * AUTHORITY BOUNDARY: Purely presentational; no IAM.
+ * TENANT POSTURE: Current source-only task controls.
+ * FAIL-CLOSED POSTURE: No fabricated statuses.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

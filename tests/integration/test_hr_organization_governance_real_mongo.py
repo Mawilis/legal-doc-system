@@ -1,12 +1,13 @@
 """TITLE: WILSY OS HR03 Real Mongo Organization Governance Certificate
-VERSION: v1.2.0-HR03-PERSISTED-MY-WORK-CERT
+VERSION: v1.3.0-HR03-ASSIGNMENT-RELEASE-REAL-MONGO
 AUTHORITY: WILSY OS Core Governance
 EPITOME: Certify live replica-set transactions for tenant-scoped HR business activity,
 department amendment, revision history, abort rollback and command replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr_organization_governance_real_mongo.py
 COLLABORATION / OWNERSHIP: WILSY OS HR Organization engineering
-CERTIFICATION / UPDATE DATE: 2026-11-28
-CHANGELOG: v1.2.0-HR03-PERSISTED-MY-WORK-CERT verifies persisted approval visibility then disappearance through the existing My Work source after a real transaction.
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.3.0-HR03-ASSIGNMENT-RELEASE-REAL-MONGO certifies exact-tenant governed position release, source revision CAS, actor-scoped idempotency, occupancy reconciliation and immutable historical evidence on a disposable Mongo replica set.
+HISTORICAL CHANGELOG: v1.2.0-HR03-PERSISTED-MY-WORK-CERT verifies persisted approval visibility then disappearance through the existing My Work source after a real transaction.
 CHANGELOG: v1.1.0-HR03-ATOMIC-GRAPH-REAL-MONGO additionally certifies transaction-bound approval work graph, replay, independent decision and rollback.
 CHANGELOG: v1.2.0-HR03-PERSISTED-MY-WORK-CERT adds disposable local-only Mongo evidence.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2 test isolation.
@@ -31,7 +32,7 @@ from tools.eos.api import hr_organization_business_context_router as business
 from tools.eos.api import hr_organization_lifecycle_router as lifecycle
 from tools.eos.api import hr_organization_assignment_router as assignment
 
-_VERSION = "v1.2.0-HR03-PERSISTED-MY-WORK-CERT"
+_VERSION = "v1.3.0-HR03-ASSIGNMENT-RELEASE-REAL-MONGO"
 
 
 def _auth(tenant: str, actor: str):
@@ -469,8 +470,132 @@ def test_hr03_graph_write_failure_rolls_back_source(mongo, monkeypatch):
     assert db[graph.COLLECTION].find_one({"approval_id":aid})["status"] == "PENDING"
     assert db[graph.EDGES].find_one({"approval_id":aid})["status"] == "ACTIVE"
 
+
+def test_governed_position_release_preserves_history_and_frees_capacity(mongo):
+    """Certify a maker/checker placement followed by exact source release.
+
+    All records are synthetic and tenant-scoped. The direct already-authorized
+    contexts do not certify HTTP IAM, employment termination, or task revocation.
+    """
+    db, _client = mongo
+    tenant = "TENANT-SYNTHETIC-RELEASE"
+    maker = _auth(tenant, "HR-RELEASE-MAKER")
+    checker = _auth(tenant, "HR-RELEASE-CHECKER")
+    other = _auth("TENANT-SYNTHETIC-OTHER", "HR-RELEASE-CHECKER")
+    db["employees"].insert_one({
+        "tenantId": tenant, "employeeId": "EMP-RELEASE",
+        "isActive": True, "deletedAt": None,
+    })
+    db[org._ORG_COLLECTION].insert_many([
+        {"tenant_id": tenant, "kind": "DEPARTMENT",
+         "record_id": "DEP-RELEASE", "status": "APPROVED",
+         "revision": 2, "effective_from": "2026-01-01"},
+        {"tenant_id": tenant, "kind": "POSITION",
+         "record_id": "POS-RELEASE", "department_id": "DEP-RELEASE",
+         "status": "APPROVED", "revision": 2, "capacity": 1,
+         "name": "Approved synthetic position",
+         "effective_from": "2026-01-01"},
+    ])
+    proposed = assignment.propose_assignment(
+        assignment.AssignmentDraft(
+            employee_id="EMP-RELEASE", position_id="POS-RELEASE",
+            effective_from=date(2026, 11, 28),
+            reason="Place test employee in one approved position",
+        ), key="release-approval-propose-0001",
+        organization=maker, workforce=maker,
+    )["proposal"]
+    submitted = assignment.submit_assignment(
+        proposed["proposal_id"],
+        assignment.AssignmentRevision(expected_revision=1),
+        key="release-approval-submit-0001",
+        organization=maker, workforce=maker,
+    )["proposal"]
+    placement = assignment.decide_assignment(
+        proposed["proposal_id"],
+        assignment.AssignmentDecision(
+            expected_revision=submitted["revision"], decision="APPROVE",
+            reason="Independent synthetic position approval",
+        ), key="release-approval-decide-0001",
+        organization=checker, workforce=checker,
+    )
+    assert placement["proposal"]["status"] == "APPROVED"
+    initial = assignment.read_position_utilization(
+        limit=50, offset=0, organization=checker, workforce=checker)
+    assert initial["items"][0]["governed_assignments"] == 1
+
+    request = assignment.AssignmentRelease(
+        expected_revision=1,
+        reason="Release approved synthetic position assignment",
+    )
+    with pytest.raises(HTTPException) as denied:
+        assignment.release_assignment(
+            "EMP-RELEASE", request, key="release-mismatch-context-0001",
+            organization=checker, workforce=other,
+        )
+    assert denied.value.status_code == 403
+    assert db[assignment._ASSIGNMENTS].find_one({
+        "tenant_id": tenant, "employee_id": "EMP-RELEASE",
+    })["revision"] == 1
+
+    result = assignment.release_assignment(
+        "EMP-RELEASE", request, key="release-execute-0001",
+        organization=checker, workforce=checker,
+    )
+    assert result["tenant_id"] == tenant
+    assert result["status"] == "RELEASED"
+    assert result["previous_revision"] == 1
+    assert result["revision"] == 2
+    assert result["released_by"] == "HR-RELEASE-CHECKER"
+    assert assignment.release_assignment(
+        "EMP-RELEASE", request, key="release-execute-0001",
+        organization=checker, workforce=checker,
+    ) == result
+    with pytest.raises(HTTPException) as key_conflict:
+        assignment.release_assignment(
+            "EMP-RELEASE", assignment.AssignmentRelease(
+                expected_revision=1, reason="Alter replay payload deliberately",
+            ), key="release-execute-0001",
+            organization=checker, workforce=checker,
+        )
+    assert key_conflict.value.status_code == 409
+    with pytest.raises(HTTPException) as second_release:
+        assignment.release_assignment(
+            "EMP-RELEASE", request, key="release-retry-new-key-0001",
+            organization=checker, workforce=checker,
+        )
+    assert second_release.value.status_code == 409
+
+    current = assignment.list_assignments(
+        organization=checker, workforce=checker,
+    )
+    assert current["current"] == []
+    post = assignment.read_position_utilization(
+        limit=50, offset=0, organization=checker, workforce=checker,
+    )
+    assert post["items"][0]["governed_assignments"] == 0
+    assert post["items"][0]["unfilled_graph_slots"] == 1
+    history = assignment.read_assignment_history(
+        "EMP-RELEASE", organization=checker, workforce=checker,
+    )
+    assert [item["revision"] for item in history["items"]] == [1, 2]
+    assert [item["status"] for item in history["items"]] == ["ACTIVE", "RELEASED"]
+    assert history["items"][1]["release_reason"] == request.reason
+    assert db[assignment._VERSIONS].count_documents({
+        "tenant_id": tenant, "employee_id": "EMP-RELEASE",
+    }) == 2
+    assert db[assignment._EVENTS].count_documents({
+        "tenant_id": tenant, "action": "RELEASE",
+    }) == 1
+    assert db[assignment._ASSIGNMENTS].count_documents({
+        "tenant_id": other.tenant_id,
+    }) == 0
+    assert db["employees"].find_one({
+        "tenantId": tenant, "employeeId": "EMP-RELEASE",
+    })["isActive"] is True
+
+
 # ARTIFACT: tests/integration/test_hr_organization_governance_real_mongo.py
-# VERSION: v1.2.0-HR03-PERSISTED-MY-WORK-CERT
+# VERSION: v1.3.0-HR03-ASSIGNMENT-RELEASE-REAL-MONGO
 # AUTHORITY BOUNDARY: Disposable real Mongo certificate, never a grant.
 # TENANT POSTURE: Synthetic UUID database, separate tenant A/B, local only.
 # FAIL-CLOSED POSTURE: Unavailable replica-set is a skipped, NOT certified gate.

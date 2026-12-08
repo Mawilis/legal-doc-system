@@ -1,11 +1,12 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.3.0-HR21-TERMINAL-PANEL-RELEASE-HTTP
+VERSION: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.3.0-HR21-TERMINAL-PANEL-RELEASE-HTTP certifies successful authenticated completion releases the exact tenant's panel reservation within the same source transaction; rejects premature slot claim.\nHISTORICAL CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
+CERTIFICATION / UPDATE DATE: 2026-12-08.\nCHANGELOG: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT guarantees meeting references are a registered strict Pydantic field, accepts existing values and omitted draft values, and rejects unknown inputs.
+CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
+CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT certifies successful authenticated completion releases the exact tenant's panel reservation within the same source transaction; rejects premature slot claim.\nHISTORICAL CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
     and current reviewer scorecard conditions without pretending to test IAM.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic identity and source records; no applicant PII.
@@ -233,6 +234,26 @@ def test_panel_member_cannot_mutate_another_panel(monkeypatch):
     assert not sessions.transitions
 
 
+def test_interview_booking_accepts_existing_meeting_reference_and_optional_draft_reference():
+    """Pydantic must register location_reference, not swallow it in a comment."""
+    start = datetime(2027, 1, 2, 10, tzinfo=timezone.utc)
+    base = {
+        "interview_type": "STRUCTURED", "channel": "VIDEO",
+        "starts_at": start, "ends_at": start + timedelta(minutes=60),
+        "panel_principal_ids": ["reviewer-A"],
+        "competency_codes": ["role_competence"],
+    }
+    assert "location_reference" in route.InterviewBooking.model_fields
+    approved = route.InterviewBooking(
+        **base, location_reference="approved-reference"
+    )
+    assert approved.location_reference == "approved-reference"
+    draft = route.InterviewBooking(**base)
+    assert draft.location_reference == ""
+    with pytest.raises(Exception, match="extra_forbidden"):
+        route.InterviewBooking(**base, unrecognized_provider_token="not-authorized")
+
+
 def test_reject_unverified_panel_source_before_any_create(monkeypatch):
     """A browser cannot assign unverified second principals by request body."""
     start = datetime(2027, 1, 2, 10, tzinfo=timezone.utc)
@@ -259,8 +280,81 @@ def test_reject_unverified_panel_source_before_any_create(monkeypatch):
     assert error.value.detail == "INTERVIEW_PANEL_AUTHORITY_DENIED"
 
 
+def test_named_panel_options_only_disclose_current_authorized_same_tenant_reviewers(monkeypatch):
+    """Return display names only after both candidate IAM and reviewer authority."""
+    class Cursor:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def sort(self, *_):
+            return self
+
+        def skip(self, offset):
+            self.rows = self.rows[offset:]
+            return self
+
+        def limit(self, count):
+            self.rows = self.rows[:count]
+            return self
+
+        def __iter__(self):
+            return iter(self.rows)
+
+    class Members:
+        def find(self, predicate, projection, *, session):
+            assert predicate == {"tenant_id": "tenant-A", "status": "ACTIVE"}
+            assert session is not None and projection["principal_id"] == 1
+            return Cursor([
+                {"principal_id": "reviewer-A"},
+                {"principal_id": "reviewer-B"},
+                {"principal_id": "reviewer-C"},
+            ])
+
+    class Users:
+        def find(self, predicate, projection, *, session):
+            assert predicate["tenantId"] == "tenant-A"
+            assert session is not None and projection["firstName"] == 1
+            principal = predicate["$or"][0]["user_id"]
+            return Cursor([{
+                "tenantId": "tenant-A", "user_id": principal,
+                "firstName": "Alex" if principal == "reviewer-B" else "Robin",
+                "lastName": "Taylor",
+            }])
+
+    db = {"tenant_memberships": Members(), "users": Users()}
+    monkeypatch.setattr(route, "get_database", lambda: db)
+
+    checked = []
+    def verify(**kwargs):
+        checked.extend(kwargs["principal_ids"])
+        assert kwargs["tenant_id"] == "tenant-A"
+        if kwargs["principal_ids"] == ["reviewer-C"]:
+            raise route.InterviewPanelDenied()
+        return tuple(kwargs["principal_ids"])
+
+    monkeypatch.setattr(route, "verify_interview_panel", verify)
+    monkeypatch.setattr(route, "_source_transaction",
+        lambda callback, *, mutate: callback(
+            FakeSessions(), FakeHiring(), FakeRequisitions(), object()
+        ) if mutate is False else None)
+
+    page = asyncio.run(route.list_interview_panel_options(
+        candidate_id="CND-A", limit=50, offset=0, context=CONTEXT,
+    ))
+    assert page["schema"] == "WILSY-HR-INTERVIEW-PANEL-OPTIONS/V1"
+    assert page["tenant_id"] == "tenant-A"
+    assert page["principal_id"] == "reviewer-A"
+    assert page["candidate_id"] == "CND-A"
+    assert page["has_more"] is False
+    assert checked == ["reviewer-A", "reviewer-B", "reviewer-C"]
+    assert [(row["first_name"], row["last_name"]) for row in page["items"]] == [
+        ("Robin", "Taylor"), ("Alex", "Taylor"),
+    ]
+    assert "reviewer-C" not in [row["principal_id"] for row in page["items"]]
+
+
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.3.0-HR21-TERMINAL-PANEL-RELEASE-HTTP
+# VERSION: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.

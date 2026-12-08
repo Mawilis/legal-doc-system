@@ -1,5 +1,17 @@
 # ==============================================================================
 # WILSY OS — DEDICATED PYTHON EOS KUBERNETES PRODUCTION WORKLOAD
+# TITLE: WILSY OS Production Kubernetes EOS Runtime Deployment Contract
+# VERSION: v1.1.0-EXPLICIT-PLATFORM-WORKFORCE-SCOPE-BINDING
+# EPITOME: Require deployment-approved platform workforce scope and separate Legal audit trust.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/k8s/eos-api-production.yaml
+# COLLABORATION / OWNERSHIP: EOS runtime, System Services authority, Legal reconciliation, deployment operator
+# CERTIFICATION / UPDATE DATE: 2026-12-07
+# CHANGELOG: v1.1.0-EXPLICIT-PLATFORM-WORKFORCE-SCOPE-BINDING requires deployment-owned platform workforce scope via Secret without fallback, grant or tenant inference.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2
+# SECURITY / PRIVACY POSTURE: No committed credentials or fabricated authority.
+# TENANT BOUNDARY: Runtime scope is deployment-owned and EOS validates each request independently.
+# AUTHORITY BOUNDARY: Configuration alone never assigns IAM permissions.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 #
 # TITLE: Dedicated EOS Production Kubernetes Runtime
 # SECURITY: digest-pinned, non-root, read-only filesystem, no static AWS keys.
@@ -140,6 +152,13 @@ spec:
                 secretKeyRef:
                   name: wilsy-eos-runtime-secrets
                   key: mongodb-uri
+            # REQUIRED: deployment-approved platform workforce authority scope.
+            # No request-supplied or default tenant identity is permitted.
+            - name: WILSY_PLATFORM_WORKFORCE_SCOPE_ID
+              valueFrom:
+                secretKeyRef:
+                  name: wilsy-eos-runtime-secrets
+                  key: platform-workforce-scope-id
             - name: WILSY_INTERNAL_AUTH_SERVICE_ID
               valueFrom:
                 secretKeyRef:
@@ -220,3 +239,11 @@ spec:
 # themselves. No AWS role annotation is present pending proof of EKS identity.
 # No production key, AWS account, region, credentials or role is fabricated.
 # ==============================================================================
+
+# ARTIFACT: k8s/eos-api-production.yaml
+# VERSION: v1.1.0-EXPLICIT-PLATFORM-WORKFORCE-SCOPE-BINDING
+# AUTHORITY BOUNDARY: Requires runtime secret, never creates permission.
+# TENANT POSTURE: Deployment-supplied workforce scope; no client fallback.
+# FAIL-CLOSED POSTURE: Missing secret prevents pod configuration, missing authority prevents production startup.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

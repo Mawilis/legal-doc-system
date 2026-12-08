@@ -1,13 +1,13 @@
 """Certification for the authenticated Python EOS Projects HTTP boundary.
 
 TITLE: WILSY OS Projects Router Contract Certificate
-VERSION: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT
+VERSION: v1.41.0-CURRENT-PARTICIPANT-ACCEPTANCE-DENIAL
 AUTHORITY: Test-only certification of existing EOS Projects route composition.
 EPITOME: Pins the HTTP contract, exact IAM operation pairs, session-owned tenant
          binding, internal-role tenant fence, strict payloads and server mount.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_projects_router_contract.py
 COLLABORATION / OWNERSHIP: Consumes projects_router.py and server.py; no runtime authority.
-CERTIFICATION / UPDATE DATE: 2026-11-24.
+CERTIFICATION / UPDATE DATE: 2026-12-07.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Pure in-process checks; no credentials, Mongo
                             connection, tenant records or mutation.
@@ -16,7 +16,9 @@ TENANT BOUNDARY: Test identities use non-production values and assert exact
 AUTHORITY BOUNDARY: Certificate asserts transport composition only; it does not
                     claim a live role assignment, entitlement or database write.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
-CHANGELOG: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT adds the two source-owned read-only receipt routes to the closed inventory.
+CHANGELOG: v1.41.0-CURRENT-PARTICIPANT-ACCEPTANCE-DENIAL ensures revoked project participants fail before milestone source read and current exact-scoped participants can read only their authorized project.
+HISTORICAL CHANGELOG: v1.40.0-MILESTONE-ACCEPTANCE-IAM-CONTRACT pins Owner and independently verified active-participant milestone acceptance reads in the closed route inventory with exact IAM permissions.
+HISTORICAL CHANGELOG: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT adds the two source-owned read-only receipt routes to the closed inventory.
 CHANGELOG:
   v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT asserts
   that the authorized Projects GET transaction is wrapped exactly once
@@ -287,6 +289,44 @@ def test_project_participant_record_requires_current_scoped_iam(monkeypatch):
         )
 
 
+def test_milestone_acceptance_participant_read_rechecks_current_project_iam(monkeypatch):
+    """No acceptance data reaches a revoked or unauthorised participant."""
+    project_id = "prj-" + "e" * 48
+    milestone_id = "ptk-" + "f" * 48
+    context = SimpleNamespace(
+        tenant_id="tenant-a", identity=SimpleNamespace(identity_id="contributor-a"),
+        decision=SimpleNamespace(authorization_role="PROJECTS_PARTICIPANT_CONTRIBUTOR"),
+    )
+    registry = object()
+    seen: list[str] = []
+
+    def denied(_context, _registry, _project, _session):
+        raise HTTPException(status_code=403, detail="PROJECT_PARTICIPANT_NOT_CURRENT")
+
+    monkeypatch.setattr(projects_router, "_transaction",
+        lambda _context, callback, **_kwargs: callback(registry, object()))
+    monkeypatch.setattr(projects_router, "_require_current_project_participation", denied)
+    monkeypatch.setattr(projects_router, "_milestone_acceptance_page",
+        lambda *_args, **_kwargs: pytest.fail("Denied principal cannot read acceptance work"))
+    with pytest.raises(HTTPException) as denied_response:
+        projects_router.read_participant_milestone_acceptance(
+            Response(), project_id, milestone_id, 25, 0, context)
+    assert denied_response.value.status_code == 403
+
+    monkeypatch.setattr(projects_router, "_require_current_project_participation",
+        lambda ctx, registry_arg, pid, session: seen.append(pid))
+    def read(ctx, _registry, pid, mid, session, limit, offset):
+        seen.append(ctx.tenant_id + ":" + ctx.identity.identity_id)
+        assert (pid, mid, limit, offset) == (project_id, milestone_id, 25, 0)
+        return {"schema": "WILSY-PROJECT-MILESTONE-ACCEPTANCE/V1",
+                "milestone_id": mid, "items": [], "status_counts": {}}
+    monkeypatch.setattr(projects_router, "_milestone_acceptance_page", read)
+    result = projects_router.read_participant_milestone_acceptance(
+        Response(), project_id, milestone_id, 25, 0, context)
+    assert result["milestone_id"] == milestone_id
+    assert seen == [project_id, "tenant-a:contributor-a"]
+
+
 def test_personal_project_task_transition_cannot_operate_on_another_assignee(monkeypatch):
     """Project contributor role is necessary but task-assignee equality is separate."""
     task_id = "ptk-" + "a" * 48
@@ -516,6 +556,8 @@ def test_projects_router_exposes_only_the_accepted_lifecycle_contract() -> None:
         ("/projects/{project_id}/my-project/tasks/{task_id}/comments", ("POST",)),
         ("/projects/{project_id}/task-action-capabilities", ("GET",)),
         ("/projects/{project_id}/tasks", ("GET",)),
+        ("/projects/{project_id}/tasks/{task_id}/acceptance-work", ("GET",)),
+        ("/projects/{project_id}/my-project/tasks/{task_id}/acceptance-work", ("GET",)),
         ("/projects/{project_id}/tasks/completed", ("GET",)),
         ("/projects/{project_id}/tasks", ("POST",)),
         ("/projects/{project_id}/tasks/{task_id}", ("PATCH",)),
@@ -575,6 +617,8 @@ def test_projects_router_exposes_only_the_accepted_lifecycle_contract() -> None:
         ("/projects/{project_id}/my-project/tasks/{task_id}/comments", "POST"): ("project:participant:contribute", "project_participant_contribute"),
         ("/projects/{project_id}/task-action-capabilities", "GET"): ("project:update", "project_update"),
         ("/projects/{project_id}/tasks", "GET"): ("project:read", "project_detail"),
+        ("/projects/{project_id}/tasks/{task_id}/acceptance-work", "GET"): ("project:read", "project_detail"),
+        ("/projects/{project_id}/my-project/tasks/{task_id}/acceptance-work", "GET"): ("project:participant:read", "project_participant_detail"),
         ("/projects/{project_id}/tasks/completed", "GET"): ("project:read", "project_detail"),
         ("/projects/{project_id}/tasks", "POST"): ("project:update", "project_update"),
         ("/projects/{project_id}/tasks/{task_id}", "PATCH"): ("project:update", "project_update"),
@@ -1714,7 +1758,7 @@ def test_profiled_projects_get_preserves_entitlement_denial(
 
 
 # ARTIFACT: test_projects_router_contract.py
-# VERSION: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT
+# VERSION: v1.41.0-CURRENT-PARTICIPANT-ACCEPTANCE-DENIAL
 # AUTHORITY BOUNDARY: in-process route contract assertions only; no live role, entitlement, or persistence claim
 # TENANT POSTURE: selected session tenant equality is tested with synthetic identities; no tenant records are touched
 # FAIL-CLOSED POSTURE: mismatched tenant and foreign internal-role scope must deny

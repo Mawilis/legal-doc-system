@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Panel Attendance Workbench
- * VERSION: v1.0.0-HR19-PANEL-SELF-ACKNOWLEDGEMENT
+ * VERSION: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Let only the authenticated assigned interviewer confirm/decline
  *          and report their own participation for a current EOS session.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPanelAttendance.jsx
  * COLLABORATION / OWNERSHIP: Candidate-bound Hiring interview workspace and hrService.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-PANEL-SELF-ACKNOWLEDGEMENT enables exact-source
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS distinguishes source-verified own participation (green), pending signed-in reviewer response (amber) and denial/decline/unavailable (red); no candidate RSVP inferred.
+ * CHANGELOG: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS enables exact-source
  *            personal attendance action with revision/CAS readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque principal identifiers only; no applicant contact.
@@ -132,11 +133,25 @@ export default function HrInterviewPanelAttendance({
     }
   };
 
+  const attendanceVerified=readState==='VERIFIED'
+    && ['CONFIRMED','ATTENDED'].includes(attendance?.status);
+  const attendanceException=readState==='DENIED'||readState==='UNAVAILABLE'
+    || ['DECLINED','ABSENT'].includes(attendance?.status);
+  const attendanceTone=attendanceException
+    ? {background:'#fef2f2',border:'#b91c1c',color:'#991b1b'}
+    : attendanceVerified
+      ? {background:'#ecfdf3',border:'#15803d',color:'#14532d'}
+      : {background:'#fffbeb',border:'#a16207',color:'#713f12'};
   return <section aria-label="My interview panel attendance"
-    style={{gridColumn:'1 / -1',marginTop:8,padding:10,borderRadius:8,
-      border:'1px solid #d1dfea',background:'#f8fbfe',display:'grid',gap:8}}>
+    data-wilsy-panel-attendance-tone={attendanceException?'exception':attendanceVerified?'verified':'action-required'}
+    style={{gridColumn:'1 / -1',marginTop:8,padding:12,borderRadius:9,
+      border:'1px solid '+attendanceTone.border,background:attendanceTone.background,
+      color:attendanceTone.color,WebkitTextFillColor:attendanceTone.color,
+      display:'grid',gap:8}}>
     <div style={{display:'flex',gap:10,justifyContent:'space-between',flexWrap:'wrap'}}>
-      <strong style={{color:'#173c58',fontSize:12}}>My panel attendance</strong>
+      <strong style={{color:attendanceTone.color,WebkitTextFillColor:attendanceTone.color,
+        fontSize:14}}>My panel participation · {attendanceException?'Attention required'
+        :attendanceVerified?'Verified':'Response needed'}</strong>
       <span style={{fontSize:12,color:attendance?.status==='CONFIRMED'||attendance?.status==='ATTENDED'
         ?'#166534':readState==='DENIED'||readState==='UNAVAILABLE'?'#991b1b':'#92400e'}}>
         {readState==='PENDING'?'Checking own participation…'
@@ -172,7 +187,7 @@ export default function HrInterviewPanelAttendance({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelAttendance.jsx
- * VERSION: v1.0.0-HR19-PANEL-SELF-ACKNOWLEDGEMENT
+ * VERSION: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS
  * AUTHORITY BOUNDARY: EOS independently authorizes panel self-reply.
  * TENANT POSTURE: Exact authenticated current interview/candidate scope.
  * FAIL-CLOSED POSTURE: No unverified consent, delivery or attendance.

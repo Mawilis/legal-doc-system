@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Institutional HTTP Transport Regression Certificate
- * VERSION: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT
+ * VERSION: v1.12.0-HR23-TENANT-STRICT-BODY-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Existing HTTP contracts and critical post-MFA bootstrap requests
  *          cannot be misclassified as degraded dashboard source reads.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/api.test.js
  * COLLABORATION / OWNERSHIP: api.js transport, server-owned EOS session truth.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
- * CHANGELOG: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT certifies that current CIPC Founder declaration JSON rejects injected forensic timestamp while headers and idempotency remain intact.\n * HISTORICAL CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
- * CHANGELOG: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT exercises Axios interceptors for patch and cancel strict schemas, preserving forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
+ * CHANGELOG: v1.12.0-HR23-TENANT-STRICT-BODY-CERT verifies exact authorized non-Founder tenant agreement preparation JSON and unchanged forensic/idempotency headers.
+ * HISTORICAL CHANGELOG: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT certifies that current CIPC Founder declaration JSON rejects injected forensic timestamp while headers and idempotency remain intact.\n * HISTORICAL CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
+ * CHANGELOG: v1.12.0-HR23-TENANT-STRICT-BODY-CERT exercises Axios interceptors for patch and cancel strict schemas, preserving forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
  * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT asserts that
  *            authenticated Projects, My Work, attention and CRM cannot
  *            leave the browser without an EOS-verified transport tenant;
@@ -318,6 +319,26 @@ describe('api.js – Sovereign HTTP Client', () => {
       expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
       expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
       expect(sealed.headers['x-trace-id']).toEqual(expect.any(String));
+    });
+  });
+
+  describe('HR23 customer agreement preparation strict EOS command body', () => {
+    it('preserves exact multi-tenant revisions and forensic/idempotency headers',async()=>{
+      localStorageMock.setItem('wilsy_auth_token','synthetic-tenant-session');
+      setActiveTenantTransportId('TENANT-ALPHA');
+      const body={expected_offer_revision:3,expected_candidate_revision:2,
+        expected_requisition_revision:4};
+      const sealed=await requestInterceptorCapture.fulfilled({
+        url:'/hr/employment-agreements/offers/OFF-0001/preparations',
+        method:'post',data:{...body},
+        headers:{'Idempotency-Key':'tenant-preparation-key-12345'},
+      });
+      expect(sealed.data).toEqual(body);
+      expect(sealed.data).not.toHaveProperty('timestamp');
+      expect(sealed.headers['X-Tenant-ID']).toBe('TENANT-ALPHA');
+      expect(sealed.headers['Idempotency-Key']).toBe('tenant-preparation-key-12345');
+      expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
+      expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
     });
   });
 
@@ -823,7 +844,7 @@ describe('api.js – Sovereign HTTP Client', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/services/api.test.js
- * VERSION: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT
+ * VERSION: v1.12.0-HR23-TENANT-STRICT-BODY-CERT
  * AUTHORITY BOUNDARY: Tests only, never creates browser authorization.
  * TENANT POSTURE: Synthetic credentials and endpoint identities.
  * FAIL-CLOSED POSTURE: Actual EOS errors remain errors; no invented success.

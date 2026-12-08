@@ -1,14 +1,19 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY
+ * VERSION: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/FounderEmploymentReadiness.jsx
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
- * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY reconciles the Corporate Director source-check row against persisted Founder declaration and displays completed internal governance in green without claiming external CIPC verification.\n * HISTORICAL CHANGELOG: v1.13.2-FOUNDER-NEXT-ACTION-STATUS removes stale independent HR Director blocker and shows Founder declaration completion from exact source evidence.\n * HISTORICAL CHANGELOG: v1.13.1-FOUNDER-DECLARATION-TDZ-REPAIR derives the current held disclosure and Founder declaration before evaluating nextAction, eliminating the render-time temporal-dead-zone ReferenceError.\n * HISTORICAL CHANGELOG: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE creates source-backed sole Founder declaration under Owner IAM, with explicit acknowledgement, retained idempotency and readback, without implying independent CIPC verification.
+ * CERTIFICATION / UPDATE DATE: 2026-12-02
+ * CHANGELOG: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF prevents premature contract next-action messaging for the uncompleted Senior Architect interview; offers authorized HR workflow handoff before later signing/admission stages.
+ * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
+ * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
+ * HISTORICAL CHANGELOG: v1.21.0-VERIFIED-AGREEMENT-DEEP-LINK-FOCUS introduced one-time focus on the verified Founder instruction.
+ * HISTORICAL CHANGELOG: v1.20.0-EXACT-DOCUMENT-EXECUTION-PREFLIGHT introduced document preflight and independent legal/funding/identity signing gates.
+ * HISTORICAL CHANGELOG: v1.19.0-GOVERNED-LEGAL-TEMPLATE-STATUS distinguishes independently approved Legal template from signing and employee acceptance in the exact Founder dossier readback.\n * HISTORICAL CHANGELOG: v1.18.0-ATTESTED-FUNDING-STATUS-IN-HEADQUARTERS displays source-audited budget/FTE reserve status separately from legal signatures, without disguising review as committed funds.\n * HISTORICAL CHANGELOG: v1.17.1-FINANCE-REVIEW-NOT-RESERVED-STATUS distinguishes recorded Finance compensation review from actual reservation and approved/executed agreement in the shared Founder case.\n * HISTORICAL CHANGELOG: v1.17.0-AGREEMENT-DOSSIER-CASE-READBACK connects the exact Founder FEI to independently sourced agreement dossier status, preserving blocked execution and rejecting stale or foreign claims.\n * HISTORICAL CHANGELOG: v1.16.0-FOUNDER-SOURCE-FOCUS-PARITY restores exact FEI and revision My Work focus in Headquarters, opens only the matching source-bound task, and reports stale revision without treating it as executable.\n * HISTORICAL CHANGELOG: v1.15.0-EOS-AGREEMENT-READINESS-READBACK adds an authenticated exact FEI/revision agreement-readiness command, validates EOS audit and prerequisite semantics, and keeps legal/signature/completion blocked without independent evidence.\n * HISTORICAL CHANGELOG: v1.14.0-FOUNDER-AGREEMENT-EXECUTION-BOUNDARY surfaces the authoritative HR17 instruction as an unfinished work item, adds a clear grounded agreement-execution boundary and authorized HR source handoff, and keeps audit data secondary without inventing signing, acceptance or admission.\n * HISTORICAL CHANGELOG: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY reconciles the Corporate Director source-check row against persisted Founder declaration and displays completed internal governance in green without claiming external CIPC verification.\n * HISTORICAL CHANGELOG: v1.13.2-FOUNDER-NEXT-ACTION-STATUS removes stale independent HR Director blocker and shows Founder declaration completion from exact source evidence.\n * HISTORICAL CHANGELOG: v1.13.1-FOUNDER-DECLARATION-TDZ-REPAIR derives the current held disclosure and Founder declaration before evaluating nextAction, eliminating the render-time temporal-dead-zone ReferenceError.\n * HISTORICAL CHANGELOG: v1.13.0-FOUNDER-DIRECTOR-DECLARATION-WORKSPACE creates source-backed sole Founder declaration under Owner IAM, with explicit acknowledgement, retained idempotency and readback, without implying independent CIPC verification.
  * HISTORICAL CHANGELOG: v1.12.1-EXPLICIT-INDEPENDENT-REVIEWER names the required separate HR Director reviewer and clarifies that no staff assignment is automatically established; never implies switching Founder capacity satisfies maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-COMPACT-EVIDENCE-ACTION-UX limits evidence rows to latest secure custody by kind, collapses old/incomplete history without deleting it, explains the independent current-disclosure gate, and uses explicit success/attention/error semantics.\n * HISTORICAL CHANGELOG: v1.11.0-CIPC-INITIAL-DIRECTOR-DOCUMENT distinguishes original CIPC CoR14.1A appointment receipt from current director verification, supports protected notice registration without duplicating CoR14.3 or manually retyping issue date.\n * HISTORICAL CHANGELOG: v1.10.0-DIRECTOR-READINESS-RECONCILIATION displays actual authenticated CIPC director verification blocker from protected evidence and enterprise-enquiry sources without claiming independent identity proof.\n * HISTORICAL CHANGELOG: v1.9.3-DIRECTOR-ATTENTION-STATUS-CERT maps independently pending Corporate Director verification to explicit amber attention, retains red denial and neutral source loading.\n * HISTORICAL CHANGELOG: v1.9.2-SEMANTIC-STATUS-SPECIFICITY-CERT ensures state classes beat the broad navy typography selector, marks pending employment admission as amber action, and leaves future start dates informational.\n * HISTORICAL CHANGELOG: v1.9.1-SEMANTIC-STATE-STATUS-CERT distinguishes encrypted custody success, separate director verification pending, date passed, future date and agreement action required with compact semantic status styling.\n * HISTORICAL CHANGELOG: v1.9.0-GOVERNED-INSTRUCTION-LIFECYCLE adds compact authenticated amend/cancel actions with revised date picker, immutable audit readback, overdue guidance and no duplicate submission.\n * HISTORICAL CHANGELOG: v1.8.3-COMPACT-AUDITED-ACTION-RECEIPT replaces duplicated raw FEI/EXEC banners with concise green state, next-step guidance and opt-in verifiable audit detail.\n * HISTORICAL CHANGELOG: v1.8.2-TASK-FIRST-AGREEMENT-WORKSPACE collapses idle HR17 form into an actionable source-aware task row; expands explicitly, preserves in-flight status and EOS persistence.\n * HISTORICAL CHANGELOG: v1.8.1-HR17-VALID-DATE-SUBMISSION repairs double-escaped date regex that silently rejected valid user-selected dates; invalid dates display an explanation.\n * HISTORICAL CHANGELOG: v1.8.0-POST-AUDIT-CORRELATION runs exact dual-decision preflight, checks instruction readback and matching immutable audit event/execution reference before success, and preserves read-only recovery.\n * HISTORICAL CHANGELOG: v1.7.1-EXACT-SUBMISSION-DIAGNOSTICS exposes bounded actual EOS submission/readback status, performs read-only ambiguous-result reconciliation, and never hides 422/403/503 behind a generic message.\n * HISTORICAL CHANGELOG: v1.7.0-EOS-REASON-INTELLIGENCE adds on-demand source-verified proposed reason with provenance, human review and optional edit; no prefill or silent submit.\n * HISTORICAL CHANGELOG: v1.6.1-EMPLOYMENT-FORM-LAYOUT repairs the HR17 responsive form grid, visible reason textarea, compact acknowledgement and submit alignment without changing governed EOS commands.\n * HISTORICAL CHANGELOG: v1.6.0-FOUNDER-EMPLOYMENT-INSTRUCTION adds a verified, idempotent Founder agreement-preparation instruction with persisted EOS readback and separate no-employment status.\n * HISTORICAL CHANGELOG: v1.5.5-COMPACT-SOURCE-READINESS removes duplicate bottom-of-workspace disclaimer; retains EOS-status-based director and employment boundaries in task-first readiness and evidence custody.\n * HISTORICAL CHANGELOG: v1.5.4-ACCESSIBLE-DISCLOSURE-CALENDAR implements an explicit, accessible inline CIPC disclosure issue-date calendar independent of native browser picker behavior, retaining exact user-selected dates and EOS source-backed CoR14.3 custody.\n * HISTORICAL CHANGELOG: v1.5.3-SOURCE-BACKED-CIPC-DATE preserves the verified CoR14.3 source date, removes redundant upload/date entry for already-custodied certificates and retains the real document-date requirement only for new CIPC disclosures.
  * HISTORICAL CHANGELOG: v1.5.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC directs Owner toward current role-assignment, membership and selected-capacity inspection rather than falsely implying a missing policy definition or issuing permissions.
  * CHANGELOG: v1.5.1-SEMANTIC-STATUS-CONTRAST applies accessible semantic success/denied/pending text to the live source-derived status summary and audit disclosures without changing EOS records, IAM, or commands.
@@ -32,6 +37,8 @@
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import api from '../../services/api.js';
+import FounderAgreementExecutionDesk from './FounderAgreementExecutionDesk.jsx';
+import {useLocation} from 'react-router-dom';
 
 const TENANT='WILSYTENANT-4CD2FZ4O';
 const VERSION='WILSY-HEADCOUNT-OVERVIEW/V1';
@@ -64,6 +71,12 @@ const css=`
 .founderEmployment__notice{padding:12px;background:#f6f9fd;border:1px solid #cbd9e9;border-radius:8px;font-size:12px;line-height:1.6}
 .founderEmployment__evidence{display:grid;gap:12px;padding:15px;border:1px solid #d2deeb;border-radius:10px}
 .founderEmployment__evidence h3{font-size:15px;font-weight:800}
+.founderEmployment__executionNext{display:grid;gap:10px;padding:13px 15px;background:#fff9eb;border:1px solid #bd8a2a;border-radius:8px;color:#593a06!important;-webkit-text-fill-color:#593a06!important}
+.founderEmployment__executionNext strong,.founderEmployment__executionNext p{color:#593a06!important;-webkit-text-fill-color:#593a06!important}
+.founderEmployment__executionNext p{margin:0;line-height:1.55;font-size:13px}
+.founderEmployment__executionNext ol{margin:0;padding-left:22px;display:grid;gap:5px;font-size:13px}
+.founderEmployment__executionNext li{color:#593a06!important;-webkit-text-fill-color:#593a06!important}
+.founderEmployment__executionNext .founderEmployment__button{justify-self:start}
 .founderEmployment__instructionWorkspace{border:1px solid #d2deeb;border-radius:10px;min-width:0}
 .founderEmployment__instructionSummary{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 15px}
 .founderEmployment__instructionSummaryText{display:grid;gap:4px;min-width:0}
@@ -236,6 +249,7 @@ export default function FounderEmploymentReadiness({
   tenantId, principalId, operatingCapacity, sessionScope, organizationRecords,
   organizationVerified, onEnterHrCapacity, onOpenHeadcount,
 }){
+  const location=useLocation();
   const scope=JSON.stringify([tenantId,principalId,operatingCapacity,sessionScope]);
   const scopeRef=useRef(scope);
   scopeRef.current=scope;
@@ -243,6 +257,8 @@ export default function FounderEmploymentReadiness({
   const evidenceSeq=useRef(0);
   const linkSeq=useRef(0);
   const instructionSeq=useRef(0);
+  const instructionPanelRef=useRef(null);
+  const lastFocusedInstructionRef=useRef('');
   const [links,setLinks]=useState({scope:null,status:'PENDING',items:[],message:''});
   const [linkAcknowledged,setLinkAcknowledged]=useState(false);
   const [linkReason,setLinkReason]=useState('');
@@ -250,6 +266,9 @@ export default function FounderEmploymentReadiness({
   const [linkSubmit,setLinkSubmit]=useState({status:'IDLE',message:''});
   const [instructions,setInstructions]=useState({scope:null,status:'PENDING',items:[]});
   const [instructionExpanded,setInstructionExpanded]=useState(false);
+  const [agreementReadiness,setAgreementReadiness]=useState({status:'IDLE',instructionId:null,revision:null,checks:null,message:''});
+  const [agreementCase,setAgreementCase]=useState({status:'IDLE',instructionId:null,revision:null,dossier:null,message:''});
+  const [documentGate,setDocumentGate]=useState({status:'IDLE',instructionId:null,revision:null,checks:null,nextAction:'',message:''});
   const [lifecycleMode,setLifecycleMode]=useState('NONE');
   const [lifecycleStart,setLifecycleStart]=useState('');
   const [lifecycleCalendarOpen,setLifecycleCalendarOpen]=useState(false);
@@ -506,7 +525,44 @@ export default function FounderEmploymentReadiness({
   useEffect(()=>{
     setInstructionExpanded(false);setLifecycleMode('NONE');setLifecycleStart('');setLifecycleCalendarOpen(false);setLifecycleAcknowledged(false);setLifecycleResult({status:'IDLE',message:''});setLifecycleHistory({status:'IDLE',items:[]});setInstructionStart('');setInstructionCalendarOpen(false);setInstructionReason('');setReasonProposal({status:'IDLE',message:'',source:null});setReasonEditing(false);setInstructionAcknowledged(false);
     setInstructionKey('');setInstructionSubmit({status:'IDLE',message:''});
+    setAgreementReadiness({status:'IDLE',instructionId:null,revision:null,checks:null,message:''});
+    setAgreementCase({status:'IDLE',instructionId:null,revision:null,dossier:null,message:''});
+    setDocumentGate({status:'IDLE',instructionId:null,revision:null,checks:null,nextAction:'',message:''});
   },[scope]);
+  useEffect(()=>{
+    const params=new URLSearchParams(location.search);
+    const id=params.get('employment_instruction'),revision=Number(params.get('revision'));
+    if(!id||!/^FEI-[A-F0-9]{32}$/.test(id)||!Number.isSafeInteger(revision)||revision<1
+      ||instructions.scope!==scope||instructions.status!=='VERIFIED'
+      ||links.scope!==scope||links.status!=='VERIFIED')return;
+    const row=instructions.items.find(item=>item.instruction_id===id && item.revision===revision);
+    if(row&&links.items.some(link=>link.link_id===row.link_id&&link.state==='CURRENT_LINK')){
+      setInstructionExpanded(true);
+    }
+  },[location.search,scope,instructions,links]);
+  // Hooks run before the denied-session early return. Focus is a one-time
+  // presentation effect, requiring exact readback of a current instruction
+  // and current staffing link; EOS remains the command authority.
+  useEffect(()=>{
+    if(!admitted||!instructionExpanded||instructions.scope!==scope
+      ||instructions.status!=='VERIFIED'||links.scope!==scope
+      ||links.status!=='VERIFIED')return;
+    const params=new URLSearchParams(location.search);
+    const id=params.get('employment_instruction'),revision=Number(params.get('revision'));
+    if(!/^FEI-[A-F0-9]{32}$/.test(id||'')
+      ||!Number.isSafeInteger(revision)||revision<1)return;
+    const record=instructions.items.find(item=>
+      item.instruction_id===id&&item.revision===revision);
+    if(!record||!links.items.some(item=>
+      item.link_id===record.link_id&&item.state==='CURRENT_LINK'))return;
+    const panel=instructionPanelRef.current;
+    if(!panel)return;
+    const key=scope+':'+id+':'+revision;
+    if(lastFocusedInstructionRef.current===key)return;
+    lastFocusedInstructionRef.current=key;
+    panel.scrollIntoView?.({behavior:'auto',block:'start'});
+    panel.focus?.({preventScroll:true});
+  },[admitted,scope,location.search,instructionExpanded,instructions,links]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
   if(!admitted)return null;
   const positions=organizationVerified && Array.isArray(organizationRecords)
@@ -529,6 +585,123 @@ export default function FounderEmploymentReadiness({
   const currentInstructions=instructions.scope===scope?instructions:{status:'PENDING',items:[]};
   const existingInstruction=verifiedLink&&currentInstructions.status==='VERIFIED'
     ?currentInstructions.items.find(item=>item.link_id===verifiedLink.link_id):null;
+  const focusParams=new URLSearchParams(location.search);
+  const requestedInstructionId=focusParams.get('employment_instruction');
+  const requestedInstructionRevision=Number(focusParams.get('revision'));
+  const focusSourceChanged=existingInstruction
+    &&/^FEI-[A-F0-9]{32}$/.test(requestedInstructionId||'')
+    &&existingInstruction.instruction_id===requestedInstructionId
+    &&Number.isSafeInteger(requestedInstructionRevision)
+    &&requestedInstructionRevision!==existingInstruction.revision;
+
+  const verifyAgreementReadiness=async(record)=>{
+    if(!record||!/^FEI-[A-F0-9]{32}$/.test(record.instruction_id)
+      ||!Number.isSafeInteger(record.revision)||record.revision<1)return;
+    const requested=scope,id=record.instruction_id,revision=record.revision;
+    setAgreementReadiness({status:'PENDING',instructionId:id,revision,checks:null,message:'Verifying EOS agreement prerequisites…'});
+    try{
+      const response=await api.get('/hr/founder/employment-instructions/'+encodeURIComponent(id)+'/agreement-readiness',{
+        headers:{'X-Tenant-ID':TENANT},
+      });
+      if(scopeRef.current!==requested)return;
+      const data=response?.data,checks=data?.checks;
+      const values=['VERIFIED','BLOCKED','NOT_VERIFIED_BY_THIS_SERVICE'];
+      const required=['instruction_audit','approved_staffing','compensation_policy',
+        'employment_legal_template','employer_signing_custody','employee_identity_acceptance'];
+      if(data?.schema!=='WILSY-FOUNDER-AGREEMENT-READINESS/V1'||data.tenant_id!==TENANT
+        ||data.instruction_id!==id||data.instruction_revision!==revision
+        ||data.link_id!==record.link_id||data.audit_verified!==true
+        ||data.record?.instruction_id!==id||data.record?.revision!==revision
+        ||data.agreement_executed!==false||data.identity_acceptance_verified!==false
+        ||data.employee_admitted!==false||data.identity_granted!==false
+        ||data.agreement_execution_admitted!==false||checks?.instruction_audit!=='VERIFIED'
+        ||!required.every(key=>values.includes(checks[key]))
+        ||required.some(key=>key!=='instruction_audit'&&key!=='approved_staffing'&&checks[key]==='VERIFIED')){
+        throw Error('FOUNDER_AGREEMENT_READINESS_UNVERIFIED');
+      }
+      setAgreementReadiness({status:'VERIFIED',instructionId:id,revision,checks,message:''});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      const denied=error?.response?.status===403;
+      setAgreementReadiness({status:denied?'DENIED':'UNAVAILABLE',instructionId:id,revision,checks:null,
+        message:denied?'Current EOS capacity does not authorize this agreement read.':
+          'Agreement prerequisites could not be verified. No signing or employee command was issued.'});
+    }
+  };
+  const readAgreementCase=async(record)=>{
+    if(!record||!/^FEI-[A-F0-9]{32}$/.test(record.instruction_id)
+      ||!Number.isSafeInteger(record.revision)||record.revision<1)return;
+    const requested=scope,id=record.instruction_id,revision=record.revision;
+    setAgreementCase({status:'PENDING',instructionId:id,revision,dossier:null,message:''});
+    try{
+      const response=await api.get('/hr/founder/employment-agreements/instructions/'
+        +encodeURIComponent(id)+'/dossier',{headers:{'X-Tenant-ID':TENANT}});
+      if(scopeRef.current!==requested)return;
+      const result=response?.data,caseRow=result?.case;
+      if(result?.schema!=='WILSY-FOUNDER-AGREEMENT-CASE/V1'||result.tenant_id!==TENANT
+        ||caseRow?.instruction_id!==id||caseRow.instruction_revision!==revision
+        ||caseRow.agreement_executed!==false||caseRow.employee_admitted!==false
+        ||!['DRAFT_NOT_PREPARED','DRAFT_REQUIRES_INDEPENDENT_VERIFICATION'].includes(caseRow.status)
+        ||(caseRow.status==='DRAFT_NOT_PREPARED'&&caseRow.dossier!==null)
+        ||(caseRow.status==='DRAFT_REQUIRES_INDEPENDENT_VERIFICATION'&&(
+          !/^FAG-[A-F0-9]{32}$/.test(caseRow.dossier?.dossier_id||'')
+          ||caseRow.dossier?.instruction_id!==id
+          ||caseRow.dossier?.instruction_revision!==revision
+          ||caseRow.dossier?.agreement_executed!==false
+          ||caseRow.dossier?.employee_admitted!==false
+          ||caseRow.dossier?.compensation_authorized!==false
+          ||typeof caseRow.dossier?.finance_reserved!=='boolean'
+          ||typeof caseRow.dossier?.finance_terms_review_recorded!=='boolean'
+          ||typeof caseRow.dossier?.legal_template_approved!=='boolean'
+        )))throw Error('FOUNDER_AGREEMENT_CASE_INTEGRITY_MISMATCH');
+      setAgreementCase({status:'VERIFIED',instructionId:id,revision,
+        dossier:caseRow.dossier,message:caseRow.status});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      const forbidden=error?.response?.status===403;
+      setAgreementCase({status:'FAILED',instructionId:id,revision,dossier:null,
+        message:forbidden?'Current capacity is not authorized to read this agreement dossier.':
+          'Agreement dossier readback failed. No legal signing or employee action was issued.'});
+    }
+  };
+  const verifyDocumentExecution=async(record)=>{
+    if(!record||!/^FEI-[A-F0-9]{32}$/.test(record.instruction_id)
+      ||!Number.isSafeInteger(record.revision)||record.revision<1)return;
+    const requested=scope,id=record.instruction_id,revision=record.revision;
+    setDocumentGate({status:'PENDING',instructionId:id,revision,checks:null,
+      nextAction:'',message:''});
+    try{
+      const response=await api.get('/hr/founder/agreement-document-preflight/instructions/'
+        +encodeURIComponent(id),{headers:{'X-Tenant-ID':TENANT}});
+      if(scopeRef.current!==requested)return;
+      const data=response?.data,source=data?.case;
+      const required=['instruction_audit_and_staffing','agreement_dossier',
+        'approved_legal_template','independent_finance_review','committed_budget_and_fte',
+        'independently_verified_employee_identity'];
+      const blocked=['employer_signing_authority',
+        'candidate_or_employee_protected_document_delivery','employee_cryptographic_acceptance',
+        'signed_document_immutable_custody','separate_employment_admission'];
+      if(data?.schema!=='WILSY-HR23-DOCUMENT-EXECUTION-PREFLIGHT/V1'
+        ||data.tenant_id!==TENANT||source?.instruction_id!==id
+        ||source.instruction_revision!==revision||source.checks?.instruction_audit_and_staffing!=='VERIFIED'
+        ||!required.every(key=>['VERIFIED','BLOCKED'].includes(source.checks[key]))
+        ||!blocked.every(key=>source.checks[key]==='NOT_CONNECTED')
+        ||source.document_generation_admitted!==false
+        ||source.agreement_executed!==false||source.employee_admitted!==false
+        ||source.iam_granted!==false||typeof source.next_action!=='string'){
+        throw Error('HR23_DOCUMENT_EXECUTION_PREFLIGHT_INVALID');
+      }
+      setDocumentGate({status:'VERIFIED',instructionId:id,revision,
+        checks:source.checks,nextAction:source.next_action,message:''});
+    }catch(error){
+      if(scopeRef.current!==requested)return;
+      const denied=error?.response?.status===403;
+      setDocumentGate({status:'FAILED',instructionId:id,revision,
+        checks:null,nextAction:'',message:denied
+          ?'Current Founder capacity is not authorized to verify this case.'
+          :'Document execution could not be verified. No PDF generation, signature or employee admission occurred.'});
+    }
+  };
   const [instructionYear,instructionMonthNumber]=instructionMonth.split('-').map(Number);
   const instructionMonthStart=new Date(Date.UTC(instructionYear,instructionMonthNumber-1,1));
   const instructionFirstDay=instructionMonthStart.getUTCDay();
@@ -1250,13 +1423,17 @@ export default function FounderEmploymentReadiness({
         role={upload.status==='FAILED'?'alert':'status'}>{upload.message}</p>}
     </section>
     </details>
-    {verifiedLink&&<section className="founderEmployment__instructionWorkspace" aria-label="Senior Architect employment agreement instruction">
+    {verifiedLink&&<section ref={instructionPanelRef} tabIndex={-1} className="founderEmployment__instructionWorkspace" aria-label="Senior Architect employment agreement instruction">
+      {focusSourceChanged&&<p role="alert" className="founderEmployment__instructionInlineError">
+        The selected My Work instruction revision is no longer current. Review the latest EOS record before continuing; no command was issued.
+      </p>}
       <div className="founderEmployment__instructionSummary">
         <div className="founderEmployment__instructionSummaryText">
-          <h3>Senior Architect employment agreement</h3>
+          <h3>Senior Architect · Founder employment preparation</h3>
+          <span className="founderEmployment__instructionHelp">Separate staffing-origin instruction. No interview-plan approval, completed interview, candidate selection or signed contract is verified by this record.</span>
           <span className="founderEmployment__instructionHelp">
             {existingInstruction
-              ?existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Recorded · Audit verified':'Preparation instruction recorded'
+              ?existingInstruction.status==='CANCELLED'?'Preparation cancelled':existingInstruction.status==='SOURCE_CHANGED'?'Source changed · Review required':instructionSubmit.status==='SAVED'?'Preparation recorded · Agreement not executed':'Preparation recorded · Agreement not executed'
               :instructionSubmit.status==='PENDING'?'Processing your agreement instruction…'
               :instructionSubmit.status==='FAILED'?'Action requires attention'
               :currentInstructions.status==='PENDING'?'Checking EOS records…'
@@ -1268,7 +1445,7 @@ export default function FounderEmploymentReadiness({
             aria-expanded={instructionExpanded} aria-controls="founderEmploymentInstructionDetails"
             onClick={()=>setInstructionExpanded(open=>!open)}
             disabled={instructionSubmit.status==='PENDING'}>
-            {instructionExpanded?'Close agreement task':existingInstruction?'View instruction':'Prepare agreement'}
+            {instructionExpanded?'Close preparation':existingInstruction?'Review preparation':'Request preparation'}
           </button>
           {instructionExpanded&&<button type="button" className="founderEmployment__button"
             onClick={refreshInstructions}>Refresh</button>}
@@ -1372,11 +1549,111 @@ export default function FounderEmploymentReadiness({
               {lifecycleResult.message}
             </p>}
           </div>}
-          {existingInstruction.status!=='CANCELLED'&&<p className="founderEmployment__receiptNext">
-            <strong className="founderEmployment__statusAttention">Next · Action required:</strong>
-            <span className="founderEmployment__statusAttention"> Signed agreement and identity-bound acceptance</span>
-            <span className="founderEmployment__statusNeutral"> before employee admission.</span>
-          </p>}
+          {existingInstruction.status!=='CANCELLED'&&<div className="founderEmployment__receiptNext" role="status">
+            <strong className="founderEmployment__statusInfo">Staffing preparation only · Agreement not yet executable</strong>
+            <p className="founderEmployment__statusNeutral">The Senior Architect candidate's interview standard must be approved, the real interview conducted and a selection recorded independently. This staffing-origin preparation does not prove those steps. A signed agreement and verified acceptance come later, before employee admission.</p>
+            <button type="button" className="founderEmployment__button"
+              onClick={()=>{if(typeof onEnterHrCapacity==='function')onEnterHrCapacity();}}
+              disabled={typeof onEnterHrCapacity!=='function'}>
+              Open authorized HR interview workflow
+            </button>
+          </div>}
+          {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&
+            <FounderAgreementExecutionDesk key={existingInstruction.instruction_id+':'+existingInstruction.revision}
+              instruction={existingInstruction} scopeKey={scope}
+              positionTitle={positions[0]?.name}
+              onOpenHrSources={onEnterHrCapacity}/>}
+          {existingInstruction.status==='PREPARED_AGREEMENT_REQUIRED'&&<details className="founderEmployment__receiptAudit">
+            <summary>Advanced EOS verification and case history</summary>
+            <div className="founderEmployment__executionNext" role="region" aria-label="Advanced agreement source verification">
+            <strong>Agreement execution is still blocked — preparation is not a signed contract.</strong>
+            <p>EOS verified instruction <code>{existingInstruction.instruction_id}</code>, revision {existingInstruction.revision??1}. The current HR17 service records preparation and history only; it does not issue an agreement for signing or verify acceptance. The intended start remains {existingInstruction.intended_start_date}.</p>
+            <ol>
+              <li>Validate employment terms against an approved compensation and employment-policy source.</li>
+              <li>Obtain separate authorized employer execution and protected document custody.</li>
+              <li>Verify identity-bound employee acceptance before requesting employee admission.</li>
+            </ol>
+            <p>No agreement has been generated, dispatched, signed or accepted by this instruction. This task must remain outstanding until those separate EOS operations and readbacks exist.</p>
+            <button type="button" className="founderEmployment__button"
+              onClick={()=>void verifyDocumentExecution(existingInstruction)}
+              disabled={documentGate.status==='PENDING'&&documentGate.instructionId===existingInstruction.instruction_id}>
+              {documentGate.status==='PENDING'&&documentGate.instructionId===existingInstruction.instruction_id
+                ?'Checking document authority…':'Verify document execution gates'}
+            </button>
+            {documentGate.instructionId===existingInstruction.instruction_id
+              &&documentGate.revision===(existingInstruction.revision??1)
+              &&documentGate.status==='FAILED'&&<p role="alert">{documentGate.message}</p>}
+            {documentGate.instructionId===existingInstruction.instruction_id
+              &&documentGate.revision===(existingInstruction.revision??1)
+              &&documentGate.status==='VERIFIED'&&<section aria-label="Verified document prerequisites"
+                role="status" aria-live="polite">
+                <strong>Document execution remains blocked until independent evidence is connected.</strong>
+                <ul>
+                  {Object.entries(documentGate.checks).map(([key,value])=>
+                    <li key={key}><span>{key.replaceAll('_',' ')}</span>: <strong
+                      className={value==='VERIFIED'?'founderEmployment__receiptSuccess':
+                        'founderEmployment__receiptAttentionText'}>{value==='VERIFIED'
+                        ?'Verified':value==='NOT_CONNECTED'?'Integration required':'Action required'}</strong></li>
+                  )}
+                </ul>
+                <p>Next EOS action: {documentGate.nextAction.replaceAll('_',' ').toLowerCase()}.
+                  No contract, signature or employee record was created.</p>
+              </section>}
+            <button type="button" className="founderEmployment__button"
+              onClick={()=>void readAgreementCase(existingInstruction)}
+              disabled={agreementCase.status==='PENDING'&&agreementCase.instructionId===existingInstruction.instruction_id}>
+              {agreementCase.status==='PENDING'&&agreementCase.instructionId===existingInstruction.instruction_id
+                ?'Checking agreement dossier…':'Read agreement dossier'}
+            </button>
+            {agreementCase.instructionId===existingInstruction.instruction_id
+              &&agreementCase.revision===(existingInstruction.revision??1)
+              &&agreementCase.status==='FAILED'&&<p role="alert">{agreementCase.message}</p>}
+            {agreementCase.instructionId===existingInstruction.instruction_id
+              &&agreementCase.revision===(existingInstruction.revision??1)
+              &&agreementCase.status==='VERIFIED'&&<div role="status" aria-live="polite">
+                <strong>{agreementCase.dossier
+                  ?'Agreement draft recorded · Independent verification required'
+                  :'No employment agreement dossier has been prepared'}</strong>
+                {agreementCase.dossier&&<p>
+                  EOS dossier {agreementCase.dossier.dossier_id} · Revision {agreementCase.dossier.revision}.
+                  <span className={agreementCase.dossier.finance_reserved
+                    ?'founderEmployment__receiptSuccess':'founderEmployment__receiptAttentionText'}>
+                    {agreementCase.dossier.finance_reserved
+                      ?'Finance budget and one FTE reserved · EOS ledger verified.'
+                      :agreementCase.dossier.finance_terms_review_recorded
+                        ?'Finance terms reviewed; budget and FTE not reserved.'
+                        :'Finance compensation review outstanding.'}
+                  </span>
+                  <span className={agreementCase.dossier.legal_template_approved
+                    ?'founderEmployment__receiptSuccess':'founderEmployment__receiptAttentionText'}>
+                    {agreementCase.dossier.legal_template_approved
+                      ?'Independent Legal template approval verified · Agreement not signed.'
+                      :'Independent Legal template approval outstanding.'}
+                  </span>
+                  Signature custody, employee acceptance and admission remain separate obligations.
+                </p>}
+              </div>}
+            <button type="button" className="founderEmployment__button"
+              onClick={()=>void verifyAgreementReadiness(existingInstruction)}
+              disabled={agreementReadiness.status==='PENDING'&&agreementReadiness.instructionId===existingInstruction.instruction_id}>
+              {agreementReadiness.status==='PENDING'&&agreementReadiness.instructionId===existingInstruction.instruction_id
+                ?'Checking EOS…':'Verify agreement prerequisites'}
+            </button>
+            {agreementReadiness.instructionId===existingInstruction.instruction_id
+              &&agreementReadiness.revision===(existingInstruction.revision??1)&&
+              (agreementReadiness.status==='DENIED'||agreementReadiness.status==='UNAVAILABLE')&&
+              <p role="alert">{agreementReadiness.message}</p>}
+            {agreementReadiness.status==='VERIFIED'&&agreementReadiness.instructionId===existingInstruction.instruction_id
+              &&agreementReadiness.revision===(existingInstruction.revision??1)&&
+              <div role="status" aria-live="polite">
+                <strong>EOS audit verified · Agreement execution remains blocked</strong>
+                <p>Staffing: {agreementReadiness.checks.approved_staffing==='VERIFIED'?'Verified':'Changed — review source'}</p>
+                <p>Compensation policy: Not independently verified · Employment legal template: Not independently verified</p>
+                <p>Employer signing custody and employee identity acceptance: Not independently verified</p>
+              </div>}
+            {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>Open authorized HR sources</button>}
+            </div>
+          </details>}
           <details className="founderEmployment__receiptAudit">
             <summary>View EOS instruction and audit evidence</summary>
             <dl>
@@ -1506,7 +1783,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.13.3-FOUNDER-SOURCE-CHECK-CONSISTENCY
+// VERSION: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.

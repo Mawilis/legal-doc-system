@@ -1,12 +1,13 @@
 """TITLE: WILSY HR Director Interview Standards Task Queue Admission.
-VERSION: v1.0.0-HR-DIRECTOR-PENDING-PLANS-EXACT-SOURCE
+VERSION: v1.1.0-SYNC-QUEUE-THREADPOOL-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Verify current approved requisition and maker-checker risk on
     independently checker-authorized submitted assessment queue read.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_director_plan_queue_http.py
 COLLABORATION / OWNERSHIP: Interview assessment plan HTTP router and HR Overview.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR-DIRECTOR-PENDING-PLANS-EXACT-SOURCE tests bounded
+CERTIFICATION / UPDATE DATE: 2026-12-07.
+CHANGELOG: v1.1.0-SYNC-QUEUE-THREADPOOL-CONTRACT updates direct HTTP handler calls to match FastAPI sync-threadpool transaction handlers while keeping original assertions.
+HISTORICAL CHANGELOG: v1.0.0-HR-DIRECTOR-PENDING-PLANS-EXACT-SOURCE tests bounded
     submitted queue, stale requisition exclusion and own-maker no-action.
 COMPLIANCE: AGENTS.md; POPIA section 19; Employment Equity Act.
 SECURITY / PRIVACY POSTURE: No candidate identity, scores or contact data.
@@ -15,7 +16,6 @@ AUTHORITY BOUNDARY: Read is not approve; maker-checker enforced at transition.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
-import asyncio
 from types import SimpleNamespace
 import pytest
 from tools.eos.api import interview_assessment_plan_router as route
@@ -57,8 +57,8 @@ def test_director_queue_sourced_not_inferred(monkeypatch):
             SubmittedPlans(),Requisitions(),object()))
     context=SimpleNamespace(tenant_id="TENANT-A",
         identity=SimpleNamespace(identity_id="director"))
-    result=asyncio.run(route.list_pending_interview_plan_decisions(
-        limit=12,context=context))
+    result=route.list_pending_interview_plan_decisions(
+        limit=12,context=context)
     assert result["scope"]=="CURRENT_APPROVED_REQUISITIONS"
     assert result["has_more"] is False
     assert len(result["items"])==2
@@ -76,13 +76,13 @@ def test_director_queue_enforces_strict_bound_and_current_source(monkeypatch):
     monkeypatch.setattr(route,"_transaction",fake)
     context=SimpleNamespace(tenant_id="TENANT-A",
         identity=SimpleNamespace(identity_id="director"))
-    assert len(asyncio.run(route.list_pending_interview_plan_decisions(
-        limit=12,context=context))["items"])==2
+    assert len(route.list_pending_interview_plan_decisions(
+        limit=12,context=context)["items"])==2
     assert route.list_pending_interview_plan_decisions.__name__=="list_pending_interview_plan_decisions"
 
 
 # ARTIFACT: tests/unit/test_hr21_director_plan_queue_http.py
-# VERSION: v1.0.0-HR-DIRECTOR-PENDING-PLANS-EXACT-SOURCE
+# VERSION: v1.1.0-SYNC-QUEUE-THREADPOOL-CONTRACT
 # AUTHORITY BOUNDARY: Direct source test; actual HTTP checker IAM separate.
 # TENANT POSTURE: Current approved requisition, independent principal evidence.
 # FAIL-CLOSED POSTURE: No action on stale/absent plan or source.

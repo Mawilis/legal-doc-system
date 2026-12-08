@@ -1,15 +1,36 @@
-"""Real replica-set certification for independent Operations/Intelligence task queues."""
+"""TITLE: WILSY OS Module Work Tenant HTTP and Replica Set Certification
+VERSION: v1.2.3-P0-NONNULL-DEPENDENCY-CERT
+AUTHORITY: Synthetic test fixture; never production IAM, payroll or employment.
+EPITOME: Verify authenticated tenant/module creator scope and prohibit
+foreign-principal completion or replay without a governed assignment.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_tenant_module_workspace_real_mongo.py
+COLLABORATION / OWNERSHIP: Module work domain/registry/service, EOS API,
+My Work source consumer, and disposable test Mongo when configured.
+CERTIFICATION / UPDATE DATE: 2026-12-04
+CHANGELOG: v1.2.3-P0-NONNULL-DEPENDENCY-CERT rejects nullable FastAPI dependency callables before registering authenticated test overrides; preserves exact source-owner and tenant authorization coverage.
+HISTORICAL CHANGELOG: v1.2.2-P0-EXPLICIT-APIRoute-LOCAL-CERT keeps a runtime route guard and accesses FastAPI-specific attributes only through an explicitly typed API-route local.
+HISTORICAL CHANGELOG: v1.2.1-P0-TYPED-FASTAPI-ROUTE-CERT narrows router route typing through explicit APIRoute validation; retains dependency identity and authenticated ownership checks.
+HISTORICAL CHANGELOG: v1.2.0-P0-TRANSACTIONAL-COMPLETION-CUSTODY-CERT wires the canonical immutable completion-audit registry into the disposable real-Mongo service fixture; retains all actor, entitlement, and tenant guards.
+HISTORICAL CHANGELOG: v1.1.0-P0-PRINCIPAL-OWNERSHIP-CERT binds completion tests to exact principal and adds
+cross-worker denial checks without introducing role or delegated authority.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic tenants/principals only; no real staff data.
+TENANT BOUNDARY: Exact tenant and original creator must match.
+AUTHORITY BOUNDARY: Source IAM plus original creator, not manager reassignment.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution.
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
 import os
 import uuid
-from typing import Any, Iterator
+from typing import Any, Iterator, cast
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from fastapi.routing import APIRoute
 from types import SimpleNamespace
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
@@ -25,6 +46,10 @@ from tools.eos.saas.entitlement.tenant_product_entitlement_composer import deriv
 from tools.eos.workspaces.domain.tenant_module_work_item import ModuleWorkKind, ModuleWorkPriority
 from tools.eos.workspaces.persistence.tenant_module_work_registry import (
     TenantModuleWorkRegistry, ensure_indexes as ensure_work_indexes,
+)
+from tools.eos.workspaces.persistence.tenant_module_completion_audit_registry import (
+    ModuleCompletionAuditRegistry, COLLECTION as COMPLETION_EVENTS,
+    ensure_indexes as ensure_completion_indexes,
 )
 from tools.eos.api import tenant_module_workspace_router as module_router
 from tools.eos.workspaces.service.tenant_module_workspace_service import (
@@ -102,8 +127,14 @@ def build_service(database, product_id, collection_name, history, current):
         read_concern=ReadConcern("majority"),
     )
     ensure_work_indexes(collection)
+    audit_collection = database.get_collection(
+        COMPLETION_EVENTS, write_concern=WriteConcern(w="majority", j=True),
+        read_concern=ReadConcern("majority"),
+    )
+    ensure_completion_indexes(audit_collection)
     return TenantModuleWorkspaceService(
         TenantModuleWorkRegistry(collection), product_id, history, current,
+        completion_audit=ModuleCompletionAuditRegistry(audit_collection),
     )
 
 
@@ -153,7 +184,7 @@ def test_real_replica_set_proves_module_entitlement_and_queue_isolation(mongo_co
 
     completed = transact(client, lambda session: operations.complete(
         tenant_id=TENANT, work_item_id=created.work_item_id,
-        completion_note="Weekly operating plan published", now=NOW, session=session,
+        principal_id="principal-owner", completion_note="Weekly operating plan published", now=NOW, session=session,
     ))
     assert completed.status.value == "COMPLETED"
     assert transact(client, lambda session: operations.daily_queue(
@@ -193,9 +224,14 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
     )
     dependencies = {}
     for route in module_router.router.routes:
-        dependency = route.dependant.dependencies[0].call
-        dependencies[route.path] = dependency
-        context = intelligence_context if "/intelligence/" in route.path else operations_context
+        if not isinstance(route, APIRoute):
+            raise AssertionError("MODULE_TEST_UNEXPECTED_NON_API_ROUTE")
+        api_route: APIRoute = cast(APIRoute, route)
+        dependency = api_route.dependant.dependencies[0].call
+        if dependency is None:
+            raise AssertionError("MODULE_TEST_DEPENDENCY_CALLABLE_REQUIRED")
+        dependencies[api_route.path] = dependency
+        context = intelligence_context if "/intelligence/" in api_route.path else operations_context
         app.dependency_overrides[dependency] = lambda context=context: context
 
     monkeypatch.setattr(module_router, "get_client", lambda: client)
@@ -239,12 +275,34 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
         )
         assert forged.status_code == 422
 
+        completing_path = (
+            f"/tenant-modules/operations/workspace/work-items/"
+            f"{created_ops.json()['work_item_id']}/complete"
+        )
+        # Another worker may hold the same module permission, but that
+        # permission does not delegate this worker's task or grant replay.
+        operation_complete_dependency = dependencies[
+            "/tenant-modules/operations/workspace/work-items/{work_item_id}/complete"
+        ]
+        app.dependency_overrides[operation_complete_dependency] = lambda: SimpleNamespace(
+            tenant_id=TENANT,
+            identity=SimpleNamespace(identity_id="principal-other-worker"),
+        )
+        denied_colleague = http.post(
+            completing_path, json={"completion_note": "Forged colleague completion"},
+        )
+        assert denied_colleague.status_code == 404
+        app.dependency_overrides[operation_complete_dependency] = lambda: operations_context
         completed = http.post(
-            f"/tenant-modules/operations/workspace/work-items/{created_ops.json()['work_item_id']}/complete",
-            json={"completion_note": "Cadence approved"},
+            completing_path, json={"completion_note": "Cadence approved"},
         )
         assert completed.status_code == 200
         assert completed.json()["status"] == "COMPLETED"
+        app.dependency_overrides[operation_complete_dependency] = lambda: SimpleNamespace(
+            tenant_id=TENANT,
+            identity=SimpleNamespace(identity_id="principal-other-worker"),
+        )
+        assert http.post(completing_path, json={"completion_note": "Cadence approved"}).status_code == 404
 
         other_tenant = SimpleNamespace(
             tenant_id="OTHER-TENANT",
@@ -255,3 +313,11 @@ def test_authenticated_module_http_commands_enforce_entitlement_and_isolated_col
         )
         denied = http.get("/tenant-modules/operations/workspace")
         assert denied.status_code == 403
+
+# ARTIFACT: tests/integration/test_tenant_module_workspace_real_mongo.py
+# VERSION: v1.2.3-P0-NONNULL-DEPENDENCY-CERT
+# AUTHORITY BOUNDARY: Test-only worker/tenant completion policy evidence.
+# TENANT POSTURE: Same tenant is insufficient without original creator scope.
+# FAIL-CLOSED POSTURE: Foreign worker, stale state or invalid context denied.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

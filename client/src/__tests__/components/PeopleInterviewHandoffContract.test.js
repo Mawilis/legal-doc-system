@@ -1,0 +1,55 @@
+/**
+ * TITLE: WILSY OS Interview Approval Handoff and Candidate Context Regression
+ * VERSION: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT
+ * AUTHORITY: WILSY OS source-owned interview workflows
+ * EPITOME: Guard a short authorized path from candidate work to the exact
+ * requisition interview plan and distinct-principal approval message.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleInterviewHandoffContract.test.js
+ * COLLABORATION / OWNERSHIP: HrDashboard and HrInterviewPlanWorkbench.
+ * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT ensures no manual role reentry,
+ * amber blocked reviewer handoff, and no fabricated approval.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: Static source inspection; no candidate data.
+ * TENANT BOUNDARY: Source verified requisitions and current scope only.
+ * AUTHORITY BOUNDARY: No client-side decision or same-principal bypass.
+ * FINANCIAL AUTHORITY BOUNDARY: None.
+ */
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+const dashboard=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
+const standards=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewPlanWorkbench.jsx'),'utf8');
+
+describe('interview work context and owner handoff',()=>{
+  it('carries the current candidate requisition to the standards workbench',()=>{
+    expect(dashboard).toContain('focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey');
+    expect(dashboard).toContain('candidate.requisition_id');
+    expect(dashboard).toContain("navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(candidate.requisition_id))");
+    expect(standards).toContain('const requested=focusedRequisitionId||urlRole');
+    expect(standards).toContain('approvedRoles.some(option=>option.id===requested)');
+  });
+  it('presents a pending decision as a blocked external handoff, not Manager work',()=>{
+    expect(standards).toContain('Blocked · Awaiting independent approval');
+    expect(standards).toContain('Manager submission complete. Scheduling is blocked');
+    expect(standards).toContain("background:'#fff7ed'");
+    expect(standards).toContain('canIndependentlyDecide=plan=>isChecker&&plan.created_by_principal_id!==principalId');
+    expect(standards).toContain('Blocked · This Director principal submitted the plan');
+    expect(standards).toContain('No decision permitted for this principal.');
+  });
+  it('does not advance candidate or approve assessment from navigation',()=>{
+    expect(standards).toContain("plan.status==='SUBMITTED'");
+    expect(standards).toContain("actionName==='APPROVE'?'APPROVED':'REJECTED'");
+    expect(dashboard).toContain('HrInterviewOperationsWorkspace');
+  });
+});
+/*
+ * ARTIFACT: People Interview Handoff Contract
+ * VERSION: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT
+ * AUTHORITY BOUNDARY: Test only.
+ * TENANT POSTURE: No fixture identity or capacity grants.
+ * FAIL-CLOSED POSTURE: No inferred interview completion.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

@@ -1,13 +1,21 @@
 """TITLE: WILSY OS CRM Source-Owned Work Registry
-VERSION: v1.4.0-DRAFT-TERMINAL-GUARD
+VERSION: v1.9.1-P0-TYPED-SOURCE-FILTER-QUERY
 AUTHORITY: Python EOS CRM persistence under caller-owned Mongo transactions.
 EPITOME: Persist exact-tenant commercial task creation, completion and an
          independently permission-gated edit with immutable audit evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/crm/persistence/owner_commercial_work_registry.py
 COLLABORATION / OWNERSHIP: OwnerCommercialWorkspaceService, owner CRM router,
          strict OwnerCommercialWorkItem domain and active session IAM.
-CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.4.0-DRAFT-TERMINAL-GUARD rejects direct completion
+CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.9.1-P0-TYPED-SOURCE-FILTER-QUERY ensures Mongo query represents structured operators as well as strings, fixing Pyright without changing indexed query behavior.
+HISTORICAL CHANGELOG: v1.9.0-P0-SOURCE-INDEXED-PERSONAL-QUEUE indexes tenant/owner/source/status/due and filters source_type within Mongo before bounded queue, preventing Sales follow-up starvation from unrelated CRM work.
+HISTORICAL CHANGELOG: v1.8.2-P0-REASSIGN-REVISION-FIRST-CONFLICT rejects stale expected revisions before evaluating already-owned recipient conflicts, preserving active-task CAS, independent admission, audit and replay.
+HISTORICAL CHANGELOG: v1.8.1-P0-OWNER-RECOVERY-REASSIGN permits independent manager ownership recovery while denying already-owned recipients.
+HISTORICAL CHANGELOG: v1.8.0-P0-ATOMIC-CRM-OWNER-REASSIGN adds revision-checked, idempotent, immutable-audited CRM work ownership handoff, changing the exact source owner in the same caller-owned transaction. Independent reassignment IAM and recipient workforce admission are enforced by service/API, never inferred by this registry.
+HISTORICAL CHANGELOG: v1.7.0-P0-AUDITED-CRM-WORK-COMPLETION appends an immutable source-owned COMPLETE event with exact authenticated actor, command fingerprint and before/after snapshots in the same caller-owned transaction as work status CAS. A fixed work-specific replay coordinate denies altered actor/note and historical completions without audit.
+HISTORICAL CHANGELOG: v1.6.0-P0-ACTIONABLE-OWNER-QUEUE-LIMIT filters canonical actionable statuses OPEN/IN_PROGRESS/BLOCKED in Mongo before the principal's bounded queue, so stale drafts and terminal CRM history cannot starve active work. Keeps tenant, owner and status compound index, source readback validation and source-owned completion.
+HISTORICAL CHANGELOG: v1.5.0-P0-OWNER-INDEXED-PERSONAL-QUEUE adds a bounded, tenant-and-owner-indexed personal queue read before pagination for canonical CRM owner work, preventing other principals' rows from starving authenticated My Work.
+HISTORICAL CHANGELOG: v1.4.0-DRAFT-TERMINAL-GUARD rejects direct completion
            of unpublished drafts; users must activate Open/In Progress first.
            Existing completion semantics for active tasks remain unchanged.
 CHANGELOG: v1.3.0-AUDITED-DRAFT-PROGRESS-TRANSITIONS adds owner-only
@@ -57,6 +65,7 @@ COLLECTION = "owner_commercial_work_items"
 IDENTITY_INDEX = "owner_work_tenant_identity_unique"
 IDEMPOTENCY_INDEX = "owner_work_tenant_idempotency_unique"
 QUEUE_INDEX = "owner_work_tenant_status_due"
+PERSONAL_QUEUE_INDEX = "owner_work_tenant_owner_due"
 EVENTS_COLLECTION = "owner_commercial_work_events"
 EVENT_IDEMPOTENCY_INDEX = "owner_work_edit_tenant_record_key_unique"
 
@@ -124,6 +133,18 @@ def ensure_indexes(collection: Any, events_collection: Any = None) -> None:
             [("tenant_id", ASCENDING), ("status", ASCENDING),
              ("due_at", ASCENDING), ("priority", ASCENDING)],
             name=QUEUE_INDEX,
+        )
+        target.create_index(
+            [("tenant_id", ASCENDING), ("owner_principal_id", ASCENDING),
+             ("status", ASCENDING), ("due_at", ASCENDING),
+             ("created_at", ASCENDING)],
+            name=PERSONAL_QUEUE_INDEX,
+        )
+        target.create_index(
+            [("tenant_id", ASCENDING), ("owner_principal_id", ASCENDING),
+             ("source_type", ASCENDING), ("status", ASCENDING),
+             ("due_at", ASCENDING), ("created_at", ASCENDING)],
+            name="owner_work_personal_source_daily_queue",
         )
         if events_collection is not None:
             events_collection.create_index(
@@ -242,6 +263,207 @@ class OwnerCommercialWorkRegistry:
             raise OwnerWorkRegistryConflict("OWNER_WORK_CONCURRENT_TRANSITION")
         return updated
 
+
+    def complete_with_audit(
+        self, *, tenant_id: str, work_item_id: str,
+        actor_principal_id: str, completion_note: str,
+        now: datetime, session: Any,
+    ) -> OwnerCommercialWorkItem:
+        """Commit authenticated CRM completion with immutable source evidence.
+
+        The HTTP caller must separately prove current complete IAM; the CRM
+        service must check active entitlement and exact record ownership in
+        this SAME Mongo transaction. This registry grants no authority.
+        The one-per-work completion coordinate is durable: same actor and
+        note exactly replay the recorded after-state, different commands
+        conflict. Source CAS, event insert and readback MUST execute within
+        the caller-owned Mongo transaction. No synthetic audit on older
+        completed records, and no terminal cancellation is reversed.
+        """
+        tenant = _exact(tenant_id, "OWNER_WORK_TENANT_INVALID")
+        identity = _exact(work_item_id, "OWNER_WORK_ID_INVALID")
+        actor = _exact(actor_principal_id, "OWNER_WORK_ACTOR_INVALID")
+        if (not isinstance(completion_note, str)
+                or not completion_note.strip()
+                or completion_note != completion_note.strip()):
+            raise OwnerWorkRegistryError("OWNER_WORK_COMPLETION_EVIDENCE_INVALID")
+        if (not isinstance(now, datetime) or now.tzinfo is None
+                or now.utcoffset() is None):
+            raise OwnerWorkRegistryError("OWNER_WORK_COMPLETION_TIME_INVALID")
+        caller_session = _session(session)
+        if self._events is None:
+            raise OwnerWorkRegistryError("OWNER_WORK_AUDIT_STORE_REQUIRED")
+        recorded = now.astimezone(timezone.utc)
+        coordinate = {
+            "tenant_id": tenant, "work_item_id": identity,
+            "idempotency_key": "completion:" + identity,
+        }
+        command = {
+            "operation": "COMPLETE", "tenant_id": tenant,
+            "work_item_id": identity, "actor_principal_id": actor,
+            "completion_note": completion_note,
+        }
+        fingerprint = sha3_512(json.dumps(
+            command, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        ).encode("utf-8")).hexdigest()
+        try:
+            prior = self._events.find_one(coordinate, session=caller_session)
+            if prior is not None:
+                if (prior.get("fingerprint") != fingerprint
+                        or prior.get("operation") != "COMPLETE"):
+                    raise OwnerWorkRegistryConflict("OWNER_WORK_DIVERGENT_COMPLETION_REPLAY")
+                after = _hydrate(prior["after"])
+                current = self.get(
+                    tenant_id=tenant, work_item_id=identity,
+                    session=caller_session,
+                )
+                if (after != current or after.status is not OwnerWorkStatus.COMPLETED
+                        or after.owner_principal_id != actor):
+                    raise OwnerWorkRegistryError("OWNER_WORK_COMPLETION_AUDIT_DRIFT")
+                return after
+            current = self.get(
+                tenant_id=tenant, work_item_id=identity,
+                session=caller_session,
+            )
+            if current.owner_principal_id != actor:
+                raise OwnerWorkRegistryNotFound("OWNER_WORK_NOT_FOUND")
+            if current.status is OwnerWorkStatus.COMPLETED:
+                raise OwnerWorkRegistryError("OWNER_WORK_LEGACY_COMPLETION_AUDIT_MISSING")
+            if current.status in (OwnerWorkStatus.CANCELLED, OwnerWorkStatus.DRAFT):
+                raise OwnerWorkRegistryConflict("OWNER_WORK_TERMINAL_OR_DRAFT_STATE")
+            if recorded < current.updated_at:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_CLOCK_REGRESSION")
+            updated = replace(
+                current, status=OwnerWorkStatus.COMPLETED,
+                completed_at=recorded, updated_at=recorded,
+                completion_note=completion_note,
+            )
+            matched = self._collection.update_one(
+                {
+                    "tenant_id": tenant, "work_item_id": identity,
+                    "owner_principal_id": actor,
+                    "status": current.status.value,
+                    "updated_at": current.updated_at.isoformat(),
+                },
+                {"$set": updated.to_dict()}, session=caller_session,
+            )
+            if getattr(matched, "matched_count", 0) != 1:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_CONCURRENT_COMPLETION")
+            self._events.insert_one({
+                **coordinate, "fingerprint": fingerprint,
+                "operation": "COMPLETE",
+                "actor_principal_id": actor,
+                "recorded_at": recorded.isoformat(),
+                "before": current.to_dict(), "after": updated.to_dict(),
+            }, session=caller_session)
+            return updated
+        except (OwnerWorkRegistryNotFound, OwnerWorkRegistryConflict,
+                OwnerWorkRegistryError):
+            raise
+        except DuplicateKeyError as error:
+            raise OwnerWorkRegistryConflict("OWNER_WORK_CONCURRENT_COMPLETION") from error
+        except PyMongoError as error:
+            raise OwnerWorkRegistryError("OWNER_WORK_PERSISTENCE_UNAVAILABLE") from error
+
+    def reassign(
+        self, *, tenant_id: str, work_item_id: str,
+        actor_principal_id: str, recipient_principal_id: str,
+        expected_updated_at: datetime, reason: str, idempotency_key: str,
+        now: datetime, session: Any,
+    ) -> OwnerCommercialWorkItem:
+        """Atomically transfer one active CRM task after independent admission.
+
+        This registry has no permission to admit the manager or recipient.
+        The owning source router MUST authorize the actor and prove recipient
+        currentness in the SAME transaction before invoking this method.
+        CAS checks exact tenant, current owner and revision; a canonical
+        immutable before/after REASSIGN event is persisted in the transaction.
+        Idempotent retries return source truth only if the recorded after-state
+        still matches; divergent key replays deny.
+        """
+        tenant = _exact(tenant_id, "OWNER_WORK_TENANT_INVALID")
+        identity = _exact(work_item_id, "OWNER_WORK_ID_INVALID")
+        actor = _exact(actor_principal_id, "OWNER_WORK_ACTOR_INVALID")
+        recipient = _exact(recipient_principal_id, "OWNER_WORK_RECIPIENT_INVALID")
+        key = _exact(idempotency_key, "OWNER_WORK_IDEMPOTENCY_KEY_INVALID")
+        if (not isinstance(reason, str) or reason != reason.strip()
+                or len(reason) < 3 or len(reason) > 1000):
+            raise OwnerWorkRegistryError("OWNER_WORK_REASSIGN_REASON_INVALID")
+        for instant in (expected_updated_at, now):
+            if (not isinstance(instant, datetime) or instant.tzinfo is None
+                    or instant.utcoffset() is None):
+                raise OwnerWorkRegistryError("OWNER_WORK_TIMESTAMP_INVALID")
+        if self._events is None:
+            raise OwnerWorkRegistryError("OWNER_WORK_AUDIT_STORE_REQUIRED")
+        tx = _session(session)
+        expected = expected_updated_at.astimezone(timezone.utc)
+        observed = now.astimezone(timezone.utc)
+        coordinate = {
+            "tenant_id": tenant, "work_item_id": identity,
+            "idempotency_key": key,
+        }
+        command = {
+            "operation": "REASSIGN", "tenant_id": tenant,
+            "work_item_id": identity, "actor_principal_id": actor,
+            "recipient_principal_id": recipient, "reason": reason,
+            "expected_updated_at": expected.isoformat(),
+        }
+        fingerprint = sha3_512(json.dumps(
+            command, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+        ).encode("utf-8")).hexdigest()
+        try:
+            prior = self._events.find_one(coordinate, session=tx)
+            if prior is not None:
+                if (prior.get("operation") != "REASSIGN"
+                        or prior.get("fingerprint") != fingerprint):
+                    raise OwnerWorkRegistryConflict("OWNER_WORK_DIVERGENT_REASSIGN_REPLAY")
+                after = _hydrate(prior["after"])
+                current = self.get(tenant_id=tenant, work_item_id=identity, session=tx)
+                if (after != current or after.owner_principal_id != recipient):
+                    raise OwnerWorkRegistryConflict("OWNER_WORK_REASSIGN_REPLAY_SUPERSEDED")
+                return after
+            current = self.get(tenant_id=tenant, work_item_id=identity, session=tx)
+            if current.status not in (
+                OwnerWorkStatus.OPEN, OwnerWorkStatus.IN_PROGRESS,
+                OwnerWorkStatus.BLOCKED,
+            ):
+                raise OwnerWorkRegistryConflict("OWNER_WORK_REASSIGN_NOT_ACTIVE")
+            if current.updated_at != expected:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_STALE_REVISION")
+            if current.owner_principal_id == recipient:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_REASSIGN_ALREADY_OWNED")
+            if observed <= current.updated_at:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_CLOCK_REGRESSION")
+            updated = replace(
+                current, owner_principal_id=recipient, updated_at=observed,
+            )
+            result = self._collection.update_one(
+                {
+                    "tenant_id": tenant, "work_item_id": identity,
+                    "owner_principal_id": current.owner_principal_id,
+                    "status": current.status.value,
+                    "updated_at": current.updated_at.isoformat(),
+                },
+                {"$set": updated.to_dict()}, session=tx,
+            )
+            if getattr(result, "matched_count", 0) != 1:
+                raise OwnerWorkRegistryConflict("OWNER_WORK_CONCURRENT_REASSIGN")
+            self._events.insert_one({
+                **coordinate, "fingerprint": fingerprint,
+                "operation": "REASSIGN", "actor_principal_id": actor,
+                "recipient_principal_id": recipient,
+                "recorded_at": observed.isoformat(),
+                "reason": reason,
+                "before": current.to_dict(), "after": updated.to_dict(),
+            }, session=tx)
+            return updated
+        except (OwnerWorkRegistryConflict, OwnerWorkRegistryError,
+                OwnerWorkRegistryNotFound):
+            raise
+        except DuplicateKeyError as error:
+            raise OwnerWorkRegistryConflict("OWNER_WORK_CONCURRENT_REASSIGN") from error
+        except PyMongoError as error:
+            raise OwnerWorkRegistryError("OWNER_WORK_PERSISTENCE_UNAVAILABLE") from error
 
     def revise(
         self, *, tenant_id: str, work_item_id: str, actor_principal_id: str,
@@ -565,13 +787,54 @@ class OwnerCommercialWorkRegistry:
         )
 
 
+    def daily_queue_for_owner(
+        self, *, tenant_id: str, owner_principal_id: str, now: Any,
+        session: Any, limit: int = 250,
+        source_type: str | None = None,
+    ) -> tuple[dict[str, object], ...]:
+        """Read one principal's own actionable CRM queue, never tenant inventory.
+
+        Filtering by tenant, authenticated owner and actionable status occurs
+        in canonical CRM Mongo before the bounded limit. The caller must independently admit current tenant IAM,
+        subscription/entitlement, and exact authenticated principal. This
+        method grants no reassignment or task-completion authority.
+        """
+        tenant = _exact(tenant_id, "OWNER_WORK_TENANT_INVALID")
+        owner = _exact(owner_principal_id, "OWNER_WORK_PRINCIPAL_INVALID")
+        caller_session = _session(session)
+        if type(limit) is not int or not 1 <= limit <= 1000:
+            raise OwnerWorkRegistryError("OWNER_WORK_LIMIT_INVALID")
+        if source_type is not None:
+            _exact(source_type, "OWNER_WORK_SOURCE_TYPE_INVALID")
+        query: dict[str, object] = {"tenant_id": tenant, "owner_principal_id": owner}
+        if source_type is not None:
+            query["source_type"] = source_type
+        query["status"] = {"$in": [
+            OwnerWorkStatus.OPEN.value,
+            OwnerWorkStatus.IN_PROGRESS.value,
+            OwnerWorkStatus.BLOCKED.value,
+        ]}
+        try:
+            cursor = self._collection.find(
+                query,
+                session=caller_session,
+            ).sort([("due_at", ASCENDING), ("created_at", ASCENDING)]).limit(limit)
+            items = tuple(_hydrate(row) for row in cursor)
+        except PyMongoError as error:
+            raise OwnerWorkRegistryError("OWNER_WORK_PERSISTENCE_UNAVAILABLE") from error
+        if any(item.tenant_id != tenant or item.owner_principal_id != owner
+               or (source_type is not None and item.source_type != source_type)
+               for item in items):
+            raise OwnerWorkRegistryError("OWNER_WORK_PRINCIPAL_SOURCE_MISMATCH")
+        return build_daily_queue(items, tenant_id=tenant, now=now)
+
 __all__ = [
     "COLLECTION", "EVENTS_COLLECTION", "OwnerCommercialWorkRegistry", "OwnerWorkRegistryConflict",
     "OwnerWorkRegistryError", "OwnerWorkRegistryNotFound", "ensure_indexes",
 ]
 
 # ARTIFACT: tools/eos/crm/persistence/owner_commercial_work_registry.py
-# VERSION: v1.4.0-DRAFT-TERMINAL-GUARD
+# VERSION: v1.9.1-P0-TYPED-SOURCE-FILTER-QUERY
 # AUTHORITY BOUNDARY: CRM source-only transactional updates; IAM owned by API.
 # TENANT POSTURE: Exact tenant for task, replay and append-only audit event.
 # FAIL-CLOSED POSTURE: Stale CAS, replay divergence, corrupt input or missing audit store reject.

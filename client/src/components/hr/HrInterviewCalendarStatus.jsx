@@ -1,12 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.0.1-HR21-STALE-INTERVIEW-SOURCE-FENCE
+ * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
- * CERTIFICATION OR UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.1-HR21-STALE-INTERVIEW-SOURCE-FENCE refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
+ * CERTIFICATION OR UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
+ * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
+ * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
  * HISTORICAL CHANGELOG: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST creates bounded, accessible exact-source calendar event readback and retry.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No credentials, event URLs, emails, candidate PII or invitation claims.
@@ -50,11 +52,27 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     }
     return ()=>{fence.current+=1;};
   },[read,tenantId,candidateId,scopeKey,interviewId]);
+  const providerVerified=state.status==='VERIFIED'
+    && state.items.some(item=>item.status==='PROVIDER_VERIFIED');
+  const calendarException=['DENIED','UNAVAILABLE','STALE'].includes(state.status)
+    || state.items.some(item=>item.status==='UNCERTAIN');
+  const calendarTone=calendarException
+    ? {bg:'#fef2f2',border:'#b91c1c',ink:'#991b1b'}
+    : providerVerified
+      ? {bg:'#ecfdf3',border:'#15803d',ink:'#14532d'}
+      : {bg:'#fffbeb',border:'#a16207',ink:'#713f12'};
   return <section aria-label="Calendar provider verification"
-    style={{marginTop:10,border:'1px solid #c4d4e6',background:'#f8fbff',
-      color:'#163654',borderRadius:9,padding:12,display:'grid',gap:8}}>
+    data-wilsy-calendar-tone={calendarException?'exception':providerVerified?'verified':'pending'}
+    style={{marginTop:10,border:'1px solid '+calendarTone.border,
+      background:calendarTone.bg,color:calendarTone.ink,
+      WebkitTextFillColor:calendarTone.ink,borderRadius:9,padding:12,
+      display:'grid',gap:8}}>
     <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}>
-      <strong style={{fontSize:13,color:'#163654'}}>Calendar synchronization</strong>
+      <strong style={{fontSize:14,color:calendarTone.ink,WebkitTextFillColor:calendarTone.ink}}>
+        {calendarException?'Calendar synchronization needs attention'
+          :providerVerified?'Calendar provider event verified'
+          :'Calendar event not yet verified'}
+      </strong>
       <button type="button" onClick={read} disabled={state.status==='PENDING'}
         style={{background:'#fff',color:'#173c70',border:'1px solid #9eb4cd',
           borderRadius:7,padding:'7px 11px',minHeight:36,fontSize:12,fontWeight:750}}>
@@ -71,8 +89,8 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     : state.status==='PENDING' ? <p role="status" style={{color:'#475569',fontSize:13}}>
       Checking authorized calendar event custody…</p>
     : state.items.length===0 ? <p role="status" style={{color:'#475569',fontSize:13}}>
-      No calendar provider event is recorded for this interview. The WILSY booking
-      alone does not send invitations.</p>
+      No calendar provider event is recorded. The EOS interview schedule is not a
+      provider calendar invitation; verify the provider connection separately.</p>
     : state.items.map(item=>{
       const tone=palette[item.status];
       return <div key={item.job_id} style={{display:'flex',alignItems:'center',gap:9,
@@ -90,7 +108,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.0.1-HR21-STALE-INTERVIEW-SOURCE-FENCE
+ * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.

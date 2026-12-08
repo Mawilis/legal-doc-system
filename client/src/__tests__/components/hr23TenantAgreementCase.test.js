@@ -1,0 +1,82 @@
+/**
+ * TITLE: WILSY OS HR23 Tenant Agreement People UX Certification
+ * VERSION: v1.2.0-P0-EXACT-OFFER-MY-WORK-ENTRY
+ * AUTHORITY: Client-only source/authority contract regressions.
+ * EPITOME: Prevent tenant, candidate, role and signing drift in People Offers.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr23TenantAgreementCase.test.js
+ * COLLABORATION / OWNERSHIP: HrTenantAgreementCase, HrDashboard,
+ * AgreementExecutionStages and HR23 exact-head client CI.
+ * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.2.0-P0-EXACT-OFFER-MY-WORK-ENTRY certifies the exact My Work offer handoff and continued source revalidation.
+ * HISTORICAL CHANGELOG: v1.1.0-TENANT-PREPARATION-UX-CERT checks source-gated
+ * preparation with EOS readback and no invented contract or employee state.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No live tenant profiles or credentials.
+ * TENANT BOUNDARY: Exact authenticated tenant and offer identities required.
+ * AUTHORITY BOUNDARY: No Founder privilege is transferred to customer HR.
+ * FINANCIAL AUTHORITY BOUNDARY: No Finance decisions or monetary execution.
+ */
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+const read=(path)=>readFileSync(resolve(process.cwd(),path),'utf8');
+const desk=read('src/components/hr/HrTenantAgreementCase.jsx');
+const dashboard=read('src/components/hr/HrDashboard.jsx');
+const stages=read('src/components/workspaces/AgreementExecutionStages.jsx');
+
+describe('HR23 tenant agreement case in People Offers',()=>{
+  it('mounts on actual offer records, not a Founder-only page',()=>{
+    expect(dashboard).toContain("import HrTenantAgreementCase from './HrTenantAgreementCase.jsx'");
+    expect(dashboard).toContain('<HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}');
+    expect(dashboard).toContain("focusOfferId={new URLSearchParams(location.search).get('agreement_offer')}");
+    expect(desk).toContain("import AgreementExecutionStages from '../workspaces/AgreementExecutionStages.jsx'");
+    expect(desk).not.toContain("WILSYTENANT-4CD2FZ4O");
+    expect(desk).not.toContain("Senior Architect");
+  });
+  it('requires source-owned tenant offer candidate and requisition identities',()=>{
+    expect(desk).toContain('row?.tenant_id!==tenantId');
+    expect(desk).toContain('row.offer_id!==offerId');
+    expect(desk).toContain('row.offer_revision!==offer.revision');
+    expect(desk).toContain('row.candidate_id!==offer.candidate_id');
+    expect(desk).toContain('row.requisition_id!==offer.requisition_id');
+    expect(desk).toContain("row.checks?.approved_requisition!=='VERIFIED'");
+    expect(desk).toContain("row.checks?.candidate_offer_binding!=='VERIFIED'");
+    expect(desk).toContain('row.agreement_executed!==false');
+    expect(desk).toContain('row.employee_admitted!==false');
+    expect(desk).toContain('row.iam_granted!==false');
+  });
+  it('offers tenant-specific preparation only for approved selected source and reconciles receipt',()=>{
+    expect(desk).toContain("row.offer_status==='APPROVED'");
+    expect(desk).toContain("row.candidate_stage!=='SELECTED'");
+    expect(desk).toContain("state.caseRow.candidate_stage==='SELECTED'");
+    expect(desk).toContain("preparation.status==='ABSENT'");
+    expect(desk).toContain("expected_offer_revision:row.offer_revision");
+    expect(desk).toContain("expected_candidate_revision:row.candidate_revision");
+    expect(desk).toContain("expected_requisition_revision:row.requisition_revision");
+    expect(desk).toContain("'Idempotency-Key':key");
+    expect(desk).toContain("verifiedPreparation(confirmed?.data,tenantId,offer)");
+    expect(desk).toContain('Start governed agreement preparation');
+    expect(desk).toContain('Current HR capacity is not authorized to prepare agreements.');
+    expect(desk).toContain('Legal, Finance, identity and signing remain separate approvals.');
+  });
+  it('keeps absent tenant signing authority visibly blocked',()=>{
+    expect(desk).toContain('Founder-only signing permission is not transferable');
+    expect(desk).toContain('Your active People role is not authorized');
+    expect(desk).toContain('No document or signature has been created');
+    expect(desk).not.toContain('Sign agreement now');
+    expect(desk).not.toContain('/hr/founder/');
+    expect(stages).toContain('employer_signing_authority');
+    expect(stages).toContain('separate_employment_admission');
+    expect(stages).toContain('WebkitTextFillColor');
+  });
+});
+/*
+ * ARTIFACT: client/src/__tests__/components/hr23TenantAgreementCase.test.js
+ * VERSION: v1.2.0-P0-EXACT-OFFER-MY-WORK-ENTRY
+ * AUTHORITY BOUNDARY: Source assertion, no live employment command.
+ * TENANT POSTURE: Non-Founder case and exact tenant reference preservation.
+ * FAIL-CLOSED POSTURE: No UI success without source-verified receipt contract.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

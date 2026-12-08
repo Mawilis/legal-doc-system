@@ -2,13 +2,25 @@
 # WILSY OS — EOS RUNTIME AUTHORITY CONTRACT EXAMPLE
 #
 # TITLE: Python EOS Production Runtime Authority Contract
-# VERSION: v1.3.0-L10A2R-C4D7-READONLY-AWS-ROLE-CONTRACT
+# VERSION: v1.4.0-PLATFORM-WORKFORCE-SCOPE-SECRET-CONTRACT
 # AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Explicit configuration contract, not live credential material or authorization.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/k8s/eos-api-runtime-authority.example.yaml
+# COLLABORATION / OWNERSHIP: Python EOS, System Services and Legal reconciliation deployment.
+# CERTIFICATION / UPDATE DATE: 2026-12-07
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Placeholder-only, no live credentials.
+# TENANT BOUNDARY: No tenant default or inferred scope.
+# AUTHORITY BOUNDARY: Config does not grant IAM, signing, or audit authority.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 # PURPOSE:
 #   Declare the exact Kubernetes configuration objects required by the certified
 #   EOS deployment without embedding production secrets or fabricating values.
 #
 # CHANGELOG:
+#   v1.4.0-PLATFORM-WORKFORCE-SCOPE-SECRET-CONTRACT
+#     - Requires an intentionally blank, deployment-owned platform workforce scope Secret key.
+#     - This example never asserts tenant admission, IAM grants or readiness.
 #   v1.3.0-L10A2R-C4D7-READONLY-AWS-ROLE-CONTRACT
 #     - Declares the dedicated assumed read-only AWS role ARN input; no ARN or
 #       production credentials are fabricated.
@@ -84,6 +96,9 @@ stringData:
   internal-auth-key-id: ""
   internal-auth-secret: ""
   legal-evidence-reconciliation-tenant-id: ""
+  # REQUIRED: deployment-approved platform workforce source of authority.
+  # Never guess a tenant ID or use request-controlled values.
+  platform-workforce-scope-id: ""
 
   # REQUIRED; a separate approved audit deployment URI, with its unique indexes
   # provisioned by the deployment-only audit provisioner before EOS becomes ready.
@@ -130,6 +145,14 @@ stringData:
 #
 #
 # ARTIFACT: k8s/eos-api-runtime-authority.example.yaml
-# VERSION: v1.3.0-L10A2R-C4D7-READONLY-AWS-ROLE-CONTRACT
+# VERSION: v1.4.0-PLATFORM-WORKFORCE-SCOPE-SECRET-CONTRACT
 # END OF WILSY OS SOVEREIGN ARTIFACT
 # ==============================================================================
+
+# ARTIFACT: k8s/eos-api-runtime-authority.example.yaml
+# VERSION: v1.4.0-PLATFORM-WORKFORCE-SCOPE-SECRET-CONTRACT
+# AUTHORITY BOUNDARY: Example-only. Deployment authority is external and explicit.
+# TENANT POSTURE: Empty source-owned scope until independently approved.
+# FAIL-CLOSED POSTURE: Blank fields are never interpreted as certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
