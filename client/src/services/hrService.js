@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.33.0-HR-VERIFIED-NAMED-INTERVIEWERS
+ * VERSION: v1.34.0-HR-CONSENT-READINESS-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/hrService.js
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
- * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.33.0-HR-VERIFIED-NAMED-INTERVIEWERS validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
+ * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
@@ -1276,6 +1277,34 @@ export const queueHiringInterviewInvitation = (
  * @param {string} tenantId - Authenticated exact tenant.
  * @returns {Promise<object>} NOT_QUEUED or a source-issued invitation receipt.
  */
+/**
+ * @description Read separately verified consent and candidate-enrollment readiness
+ *   before an HR actor attempts invitation queueing. This never creates consent.
+ * @param {string} candidateId - Current exact-tenant candidate.
+ * @param {string} interviewId - Current source-issued interview.
+ * @param {string} tenantId - Authenticated tenant.
+ * @returns {Promise<object>} Current interview revision and fail-closed readiness.
+ */
+export const getHiringInterviewInvitationReadiness = async (
+  candidateId, interviewId, tenantId,
+) => {
+  const tenant=requireTenantScope(tenantId);
+  const response=await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/invitation-readiness`,
+    {headers:{'X-Tenant-ID':tenant}},
+  );
+  const row=response?.data;
+  if (!row || row.tenant_id!==tenant || row.candidate_id!==candidateId
+      || row.interview_id!==interviewId || !Number.isSafeInteger(row.interview_revision)
+      || row.interview_revision<1 || typeof row.can_queue!=='boolean'
+      || !['READY','CANDIDATE_CONSENT_REQUIRED','CANDIDATE_ENROLLMENT_REQUIRED',
+        'INTERVIEW_NOT_SCHEDULED'].includes(row.status)
+      || row.can_queue!==(row.status==='READY')) {
+    throw createHrTransportError('HR_INTERVIEW_INVITATION_READINESS_INVALID',502);
+  }
+  return row;
+};
+
 export const getHiringInterviewInvitation = async (candidateId, interviewId, tenantId) => {
   const tenant=requireTenantScope(tenantId);
   const response=await api.get(
@@ -1940,7 +1969,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.33.0-HR-VERIFIED-NAMED-INTERVIEWERS
+ * VERSION: v1.34.0-HR-CONSENT-READINESS-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
