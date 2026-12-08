@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT
+VERSION: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE checks preflight of exact isolated kernel proxy and browser transport failure evidence without asserting synthetic success.
 CHANGELOG: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT asserts opt-in, authentic
   disposable EOS/Vite, manual consent, bounded local requests and teardown.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -41,6 +42,16 @@ def test_real_disposable_browser_fixture_precedes_manual_window():
     assert "[fixture, 'cleanup']" in RUNNER
 
 
+def test_kernel_proxy_is_verified_and_transport_failures_are_recorded():
+    assert "const kernelUrl = url + '/api/kernel'" in LAB
+    assert "ENGINEERING_KERNEL_PROXY_UNREACHABLE_" in LAB
+    assert "redirect: 'error'" in LAB
+    assert "page.on('requestfailed'" in LAB
+    assert "request_failures: requestFailures" in LAB
+    assert "kernel_proxy_status: kernelStatus" in LAB
+    assert "responseBody = await response.json()" in LAB
+
+
 def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
     assert "await page.goto('/headquarters?section=engineering'" in LAB
     assert "chromium.launch({ headless: false })" not in LAB or "process.env.WILSY_BROWSER_EXECUTABLE" in LAB
@@ -55,7 +66,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT
+# VERSION: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
