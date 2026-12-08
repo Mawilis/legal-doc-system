@@ -1,13 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.3.0-NATIVE-HQ-OPERATED-ISOLATED-COMPANY
+VERSION: v1.3.1-MANAGED-SOURCE-CURRENTNESS-AND-STOP
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.3.0-NATIVE-HQ-OPERATED-ISOLATED-COMPANY gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
-CHANGELOG: v1.3.0-NATIVE-HQ-OPERATED-ISOLATED-COMPANY marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
+CHANGELOG: v1.3.1-MANAGED-SOURCE-CURRENTNESS-AND-STOP gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
+CHANGELOG: v1.3.1-MANAGED-SOURCE-CURRENTNESS-AND-STOP marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
   platform employer IAM and Owner role, fixed argv, minimal environment.
@@ -242,7 +242,7 @@ def _close_practice() -> None:
     if process is not None and process.poll() is None:
         try:
             if process.stdin:
-                process.stdin.write("\\n")
+                process.stdin.write("\n")
                 process.stdin.flush()
             process.wait(timeout=35)
         except (BrokenPipeError, OSError, subprocess.TimeoutExpired):
@@ -280,6 +280,16 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
         return {"status": "EXPIRING", "production_certified": False}, None
     if not descriptor_path or not descriptor_path.is_file():
         return {"status": "STARTING", "production_certified": False}, None
+    try:
+        checked = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=_ROOT,
+            capture_output=True, text=True, timeout=3, check=False,
+        )
+        if checked.returncode != 0 or checked.stdout.strip() != revision:
+            threading.Thread(target=_close_practice, daemon=True).start()
+            return {"status": "SOURCE_CHANGED", "production_certified": False}, None
+    except (OSError, subprocess.TimeoutExpired):
+        return {"status": "SOURCE_UNVERIFIED", "production_certified": False}, None
     try:
         data = json.loads(descriptor_path.read_text(encoding="utf-8"))
         origin = urlsplit(str(data.get("origin", "")))
@@ -408,7 +418,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.3.0-NATIVE-HQ-OPERATED-ISOLATED-COMPANY
+# VERSION: v1.3.1-MANAGED-SOURCE-CURRENTNESS-AND-STOP
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
