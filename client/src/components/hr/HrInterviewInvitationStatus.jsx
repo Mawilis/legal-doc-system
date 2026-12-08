@@ -262,12 +262,12 @@ export default function HrInterviewInvitationStatus({
     style={{gridColumn:'1 / -1',display:'grid',gap:7,padding:'9px 0',
       borderTop:'1px solid #cbd5e1',color:'#153654'}}>
     <style>{`
-      [data-wilsy-interview-invitation-tone] .wilsyInterviewQueueAction:not(:disabled) {
+      [data-wilsy-interview-invitation-tone] button.wilsyInterviewQueueAction:not(:disabled) {
         background:#174078 !important;color:#ffffff !important;
         -webkit-text-fill-color:#ffffff !important;
         border:2px solid #174078 !important;opacity:1 !important;
       }
-      [data-wilsy-interview-invitation-tone] .wilsyInterviewQueueAction:disabled {
+      [data-wilsy-interview-invitation-tone] button.wilsyInterviewQueueAction:disabled {
         background:#e2e8f0 !important;color:#334155 !important;
         -webkit-text-fill-color:#334155 !important;
         border:2px solid #94a3b8 !important;opacity:1 !important;
