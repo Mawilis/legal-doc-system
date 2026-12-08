@@ -1,7 +1,8 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF
-CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
+VERSION: v1.2.2-STRICT-REPLICA-SET-URI
+CHANGELOG: v1.2.2-STRICT-REPLICA-SET-URI enforces named Engineering-only replica set and direct connection with no extra URI query switches.
+HISTORICAL CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Run explicit existing repository test suites from a constrained subprocess
          and record actual outcome evidence; never invent production certification.
@@ -9,8 +10,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
-CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
+CHANGELOG: v1.2.2-STRICT-REPLICA-SET-URI expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
+CHANGELOG: v1.2.2-STRICT-REPLICA-SET-URI adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
 HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ISOLATED-SUITES expanded source module scenarios.
 HISTORICAL CHANGELOG: v1.0.0-ISOLATED-SUITE-EXECUTION introduces an allowlisted, report-producing
            local development runner with opt-in isolated Mongo certification.
@@ -38,10 +39,10 @@ import subprocess
 import sys
 import tempfile
 from typing import Final
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF"
+VERSION: Final[str] = "v1.2.2-STRICT-REPLICA-SET-URI"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -108,7 +109,13 @@ def _isolated_mongo_uri(uri: str) -> bool:
             return False
         if "," in parsed.netloc or "@" in parsed.netloc:
             return False
-        if parsed.path not in {"", "/"}:
+        if parsed.path not in {"", "/"} or parsed.fragment:
+            return False
+        options = parse_qs(parsed.query, strict_parsing=True)
+        if options != {
+            "replicaSet": ["wilsyEngineeringVerificationRS"],
+            "directConnection": ["true"],
+        }:
             return False
         return True
     except ValueError:
@@ -229,7 +236,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF
+# VERSION: v1.2.2-STRICT-REPLICA-SET-URI
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
