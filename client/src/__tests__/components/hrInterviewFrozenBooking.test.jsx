@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE
+ * VERSION: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
@@ -10,6 +10,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION checks enrollment readback and candidate-owned consent instruction separately, preserving a disabled invitation queue and no POST without expecting obsolete combined prose.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts a required reason, stage-aware concise copy, hidden audit prose and unchanged disabled scheduling gate, replacing obsolete verbose-copy expectations.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE tests governed candidate portal access readback and correct semantic text states, without weakening consent and provider delivery boundaries.\n * HISTORICAL CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS waits for both independent EOS invitation status and consent-readiness responses before testing enabled queue, without skipping either authority.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
@@ -180,8 +181,10 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       .toBeInTheDocument();
     expect(within(source).getByRole('button',{name:/Queue invitation unavailable/}))
       .toBeDisabled();
-    expect(within(source).getByText(/Candidate enrollment verified.*opt in independently/))
-      .toBeInTheDocument();
+    expect(within(source).getByText('Candidate enrollment verified'))
+      .toHaveAttribute('data-wilsy-status-family','success');
+    expect(within(source).getByText('Candidate must opt in through their verified portal access.'))
+      .toHaveAttribute('data-wilsy-status-family','attention');
     expect(service.queueHiringInterviewInvitation).not.toHaveBeenCalled();
   });
 
@@ -727,7 +730,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE
+ * VERSION: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
