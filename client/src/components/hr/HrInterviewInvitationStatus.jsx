@@ -1,20 +1,21 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.7.0-STATUS-TEXT-FIRST
+ * VERSION: v1.8.0-SEMANTIC-DETAIL-COLOURS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.7.0-STATUS-TEXT-FIRST replaces routine status banners with high-contrast inline semantic text, exposes blocked queue reason and retains authorized actions and EOS evidence boundaries.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS applies independently computed semantic foreground colour to the actionable candidate instruction and each distinct consent/dispatch/delivery evidence statement; avoids neutralizing pending state inside details.
+ * HISTORICAL CHANGELOG: v1.7.0-STATUS-TEXT-FIRST replaces routine status banners with high-contrast inline semantic text, exposes blocked queue reason and retains authorized actions and EOS evidence boundaries.
  * HISTORICAL CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE independently reads current EOS candidate opt-in and approved enrollment before offering Queue; errors fail closed and the UI tells HR which candidate-owned step is outstanding without creating consent or delivery.
- * CHANGELOG: v1.7.0-STATUS-TEXT-FIRST compresses invitation into one focused operational row, makes source status small and readable, replaces oversized CTA with compact 36px action, shortens consent error without changing its meaning, and retains independent delivery verification and accessible alert.
- * CHANGELOG: v1.7.0-STATUS-TEXT-FIRST recognizes source-owned IN_FLIGHT as purple progress, never delivery; missing consent/enrollment still cannot be bypassed.
- * CHANGELOG: v1.7.0-STATUS-TEXT-FIRST makes independently verified queued/dispatch pending a purple progress state rather than repeating the amber unqueued warning, explains explicit candidate consent and enrollment prerequisites, and never asserts invitation delivery before provider proof.
- * CHANGELOG: v1.7.0-STATUS-TEXT-FIRST scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
- * CHANGELOG: v1.7.0-STATUS-TEXT-FIRST reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
- * CHANGELOG: v1.7.0-STATUS-TEXT-FIRST replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS compresses invitation into one focused operational row, makes source status small and readable, replaces oversized CTA with compact 36px action, shortens consent error without changing its meaning, and retains independent delivery verification and accessible alert.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS recognizes source-owned IN_FLIGHT as purple progress, never delivery; missing consent/enrollment still cannot be bypassed.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS makes independently verified queued/dispatch pending a purple progress state rather than repeating the amber unqueued warning, explains explicit candidate consent and enrollment prerequisites, and never asserts invitation delivery before provider proof.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
  *            invitation intent, exact readback, distinct unproven/pending statuses.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No applicant email, token, meeting secret or identity.
@@ -206,6 +207,11 @@ export default function HrInterviewInvitationStatus({
   const visibleMessage=blockedConsent?'Candidate contact consent missing; candidate must opt in independently.'
     :blockedEnrollment?'Candidate enrollment approval required.':message;
   const showQueue=notQueued;
+  const evidenceConsent=consentMissing||enrollmentMissing
+    ? 'Candidate consent or enrollment remains outstanding.'
+    : ready?'Candidate contact consent and enrollment verified in EOS.'
+    : 'Candidate consent is not inferred from the scheduled interview.';
+  const evidenceConsentTone=ready?'success':consentMissing||enrollmentMissing?'attention':'neutral';
   return <section aria-label="Candidate interview invitation status"
     data-wilsy-interview-invitation-tone={tone}
     style={{gridColumn:'1 / -1',display:'grid',gap:7,padding:'9px 0',
@@ -252,16 +258,30 @@ export default function HrInterviewInvitationStatus({
         color:colors[messageTone],WebkitTextFillColor:colors[messageTone]}}>
       {visibleMessage}
     </p>}
-    <details style={{fontSize:12,color:colors.neutral}}>
-      <summary style={{cursor:'pointer',fontWeight:650}}>Consent and delivery evidence</summary>
-      Candidate opt-in requires independent verification. Queued, provider accepted,
-      delivered and candidate response remain separate authoritative EOS states.
+    <details style={{fontSize:12,color:colors.neutral,WebkitTextFillColor:colors.neutral}}>
+      <summary style={{cursor:'pointer',fontWeight:650,color:colors.neutral,
+        WebkitTextFillColor:colors.neutral}}>Consent and delivery evidence</summary>
+      <div style={{display:'grid',gap:5,marginTop:6}}>
+        <span data-wilsy-status-family={evidenceConsentTone}
+          style={{fontWeight:650,color:colors[evidenceConsentTone],
+            WebkitTextFillColor:colors[evidenceConsentTone]}}>
+          {evidenceConsent}
+        </span>
+        <span data-wilsy-status-family="progress"
+          style={{color:colors.progress,WebkitTextFillColor:colors.progress}}>
+          Queued and provider accepted are transport progress, not confirmed delivery.
+        </span>
+        <span data-wilsy-status-family="neutral"
+          style={{color:colors.neutral,WebkitTextFillColor:colors.neutral}}>
+          Delivery and candidate response require independent EOS receipts.
+        </span>
+      </div>
     </details>
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.7.0-STATUS-TEXT-FIRST
+ * VERSION: v1.8.0-SEMANTIC-DETAIL-COLOURS
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.
