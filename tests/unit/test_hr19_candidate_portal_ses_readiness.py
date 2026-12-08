@@ -1,12 +1,12 @@
 """TITLE: WILSY OS SES sender readiness exact-domain regression.
-VERSION: v1.0.0-HR19-SES-PLATFORM-SENDER-CERT
+VERSION: v1.0.1-SES-EVENT-DESTINATION-PROVIDER-API
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Deny unverified SES sender, missing DKIM, missing receipt events and
     incorrect region; never infer platform domain control from corporate DNS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_candidate_portal_ses_readiness.py
 COLLABORATION / OWNERSHIP: HR19 activation worker and SES domain authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.0.0-HR19-SES-PLATFORM-SENDER-CERT tests exact current provider
+CHANGELOG: v1.0.1-SES-EVENT-DESTINATION-PROVIDER-API mocks separate SESv2 GetConfigurationSetEventDestinations readback; no inferred receipt destinations.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SES-PLATFORM-SENDER-CERT tests exact current provider
     readback including live production-only delivery-event configuration.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Fake provider and sender; no keys or actual email.
@@ -47,6 +47,10 @@ class Ses:
         return self.identity
 
     def get_configuration_set(self, *, ConfigurationSetName):
+        assert ConfigurationSetName == "candidate-receipts"
+        return {"ConfigurationSetName": ConfigurationSetName}
+
+    def get_configuration_set_event_destinations(self, *, ConfigurationSetName):
         assert ConfigurationSetName == "candidate-receipts"
         return self.configuration
 
@@ -99,7 +103,7 @@ def test_provider_errors_fail_closed():
 
 
 # ARTIFACT: tests/unit/test_hr19_candidate_portal_ses_readiness.py
-# VERSION: v1.0.0-HR19-SES-PLATFORM-SENDER-CERT
+# VERSION: v1.0.1-SES-EVENT-DESTINATION-PROVIDER-API
 # AUTHORITY BOUNDARY: SES-only evidence; no provider sends or IAM grants.
 # TENANT POSTURE: Platform identity does not grant tenant authority.
 # FAIL-CLOSED POSTURE: Provider configuration must be fully present.
