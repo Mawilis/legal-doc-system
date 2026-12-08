@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.5.0-OPERATOR-EXACT-ROUTE-GATE
+VERSION: v1.6.0-EXACT-HEAD-LOCAL-MANIFEST-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.6.0-EXACT-HEAD-LOCAL-MANIFEST-CONTRACT prevents stale, failed, partial or nonmatching local source evidence from appearing as a current suite pass in the operator console.
 CHANGELOG: v1.5.0-OPERATOR-EXACT-ROUTE-GATE certifies DOM preflight and exact HQ section matching so wrong module views cannot be recorded as successful observations.
 CHANGELOG: v1.4.0-MODULE-INSPECTION-CONSOLE-CONTRACT guards isolated operator-only module route allowlist, exact route checks, atomic report, screenshots, clear not-certified status and no platform identity changes.
 CHANGELOG: v1.3.0-DYNAMIC-EOS-PORT-CONTRACT guards isolated Engineering EOS's ephemeral host port, requires source-owned port selection before startup and Vite proxy construction, and preserves explicit configured port denial and session cleanup.
@@ -113,6 +114,24 @@ def test_operator_console_enforces_module_inspection_evidence_without_production
     assert "window.localStorage.setItem" not in LAB
 
 
+def test_local_source_suite_pass_requires_exact_clean_current_revision_and_all_suites():
+    assert "const localSuiteEvidence = (() => {" in LAB
+    assert "manifest.source_revision !== sourceRevision" in LAB
+    assert "manifest.tracked_tree_clean !== true" in LAB
+    assert "manifest.result !== 'PASSED'" in LAB
+    assert "manifest.mongo_included !== true" in LAB
+    assert "required.length < 18" in LAB
+    assert "required.includes('engineering-ui')" in LAB
+    assert "required.includes('hiring-client')" in LAB
+    assert "required.includes('interview-mongo')" in LAB
+    assert "required.every(name => results[name] === 'PASSED')" in LAB
+    assert "manifest.failed_suites.length !== 0" in LAB
+    assert "Date.now() - finished > 86400000" in LAB
+    assert "NO_CURRENT_SOURCE_EVIDENCE" in LAB
+    assert "local_source_suite_evidence:localSuiteEvidence" in LAB
+    assert "production_certified:false" in LAB
+
+
 def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
     assert "await page.goto('/headquarters?section=engineering'" in LAB
     assert "chromium.launch({ headless: false })" not in LAB or "process.env.WILSY_BROWSER_EXECUTABLE" in LAB
@@ -127,7 +146,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.5.0-OPERATOR-EXACT-ROUTE-GATE
+# VERSION: v1.6.0-EXACT-HEAD-LOCAL-MANIFEST-CONTRACT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
