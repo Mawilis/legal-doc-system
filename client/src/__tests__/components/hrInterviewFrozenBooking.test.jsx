@@ -122,7 +122,7 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       candidateId="CND-A" principalId="manager-A" scopeKey="TENANT-A:manager-A"
       interview={scheduled}/>);
     const pendingAction=await screen.findByRole('region',{name:'Candidate interview invitation status'});
-    expect(pendingAction).toHaveAttribute('data-wilsy-interview-invitation-tone','success');
+    await waitFor(()=>expect(pendingAction).toHaveAttribute('data-wilsy-interview-invitation-tone','success'));
     expect(await within(pendingAction).findByRole('button',{name:'Queue invitation'})).toBeEnabled();
     first.unmount();
     service.getHiringInterviewInvitation.mockResolvedValue({
@@ -148,7 +148,7 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       candidateId="CND-A" principalId="manager-A" scopeKey="TENANT-A:manager-A"
       interview={scheduled}/>);
     const section=await screen.findByRole('region',{name:'Candidate interview invitation status'});
-    expect(section).toHaveAttribute('data-wilsy-interview-invitation-tone','success');
+    await waitFor(()=>expect(section).toHaveAttribute('data-wilsy-interview-invitation-tone','success'));
     expect(within(section).getByText('Candidate invitation')).toBeInTheDocument();
     expect(within(section).getByLabelText('Current invitation source status')).toHaveTextContent('Contact consent verified');
     const action=await within(section).findByRole('button',{name:'Queue invitation'});
@@ -173,8 +173,8 @@ describe('HR21 source-owned invitation warning resolution',()=>{
     const source=await screen.findByRole('region',{name:'Candidate interview invitation status'});
     expect(await within(source).findByText('Candidate consent required'))
       .toBeInTheDocument();
-    expect(within(source).queryByRole('button',{name:'Queue invitation'}))
-      .not.toBeInTheDocument();
+    expect(within(source).getByRole('button',{name:/Queue invitation unavailable/}))
+      .toBeDisabled();
     expect(within(source).getByText(/Candidate enrollment verified.*opt in independently/))
       .toBeInTheDocument();
     expect(service.queueHiringInterviewInvitation).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe('HR21 source-owned invitation warning resolution',()=>{
     fireEvent.click(await screen.findByRole('button',{name:'Queue invitation'}));
     expect(await screen.findByText(/Candidate contact consent missing.*opt in independently/i)).toBeInTheDocument();
     expect(screen.getByRole('region',{name:'Candidate interview invitation status'}))
-      .toHaveAttribute('data-wilsy-interview-invitation-tone','success');
+      .toHaveAttribute('data-wilsy-interview-invitation-tone','attention');
   });
 });
 
