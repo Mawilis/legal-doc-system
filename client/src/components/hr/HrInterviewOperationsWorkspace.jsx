@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.40.0-MATCHED-INTERVIEW-SELECTS
+ * VERSION: v1.41.0-COMPACT-INTERVIEW-CHOICES
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
  * CHANGELOG: v1.40.0-MATCHED-INTERVIEW-SELECTS applies one accessible typeface, weight, height, border and padding to adjacent interview type and format controls while preserving native keyboard focus and EOS payloads.
  * CHANGELOG: v1.39.0-INTERVIEW-CONTEXTUAL-COPY replaces repetitive interview instructions with concise stage-aware action copy; collapses secondary guidance while preserving reason validation and EOS gates.
  * CHANGELOG: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END colors verified booking, informational revision, pending delivery and independent approval guidance by semantic foreground; removes duplicate invitation badge.
@@ -77,11 +78,11 @@ const field = {
   minHeight: 40, padding: '8px 10px', border: '1px solid #a9bdd3',
   borderRadius: 8, background: '#fff', color: ink, width: '100%',
 };
-/** Consistent native-select presentation for adjacent interview choices. */
+/** Compact native-select contract. The scoped rule below also overrides legacy !important theme CSS. */
 const interviewChoiceField = {
-  ...field, boxSizing: 'border-box', minHeight: 48, padding: '10px 12px',
-  fontSize: 16, fontWeight: 600, lineHeight: 1.4,
-  fontFamily: 'inherit', WebkitTextFillColor: ink,
+  ...field, boxSizing: 'border-box', height: 38, minHeight: 38, maxHeight: 38,
+  padding: '6px 10px', fontSize: 13, fontWeight: 600,
+  lineHeight: 1.25, fontFamily: 'inherit', WebkitTextFillColor: ink,
 };
 const button = {
   minHeight: 40, padding: '9px 12px', borderRadius: 8,
@@ -671,7 +672,7 @@ export default function HrInterviewOperationsWorkspace({
         </div>
         <div className="wilsyInterviewTwoColumns">
           <label className="wilsyInterviewField">Interview type
-            <select aria-label="Interview type" aria-describedby="wilsy-interview-type-guidance" style={interviewChoiceField} value={form.interview_type}
+            <select className="wilsyInterviewCompactChoice" aria-label="Interview type" aria-describedby="wilsy-interview-type-guidance" style={interviewChoiceField} value={form.interview_type}
               onChange={e => {
                 const kind=e.target.value;
                 setForm(v=>({...v,interview_type:kind,
@@ -682,12 +683,12 @@ export default function HrInterviewOperationsWorkspace({
               <option value="TECHNICAL">Technical assessment</option>
               <option value="PANEL">Panel interview</option>
             </select>
-            <small id="wilsy-interview-type-guidance" role="status" style={{fontWeight:600,color:'#334155'}}>
+            <small id="wilsy-interview-type-guidance" className="wilsyInterviewChoiceHelp">
               {interviewTypeDescriptions[form.interview_type]}
             </small>
           </label>
           <label className="wilsyInterviewField">Format
-            <select aria-label="Format" style={interviewChoiceField} value={form.channel}
+            <select className="wilsyInterviewCompactChoice" aria-label="Format" style={interviewChoiceField} value={form.channel}
               onChange={e => {setForm(v=>({...v,channel:e.target.value}));commandKey.current=null;}}>
               <option value="VIDEO">Video</option>
               <option value="PHONE">Phone</option>
@@ -885,6 +886,18 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewStepNumber{display:grid;place-items:center;flex:0 0 32px;height:32px;
           border-radius:9px;background:#ede9fe !important;color:#5b21b6 !important;
           -webkit-text-fill-color:#5b21b6 !important;font-weight:800;font-size:14px;}
+        [data-wilsy-interview-scheduler] select.wilsyInterviewCompactChoice {
+          box-sizing:border-box !important;height:38px !important;min-height:38px !important;
+          max-height:38px !important;padding:6px 10px !important;font-size:13px !important;
+          font-weight:600 !important;line-height:1.25 !important;font-family:inherit !important;
+          width:100% !important;border-radius:8px !important;letter-spacing:normal !important;
+          vertical-align:middle !important;
+        }
+        .wilsyInterviewChoiceHelp {
+          position:absolute !important;width:1px !important;height:1px !important;
+          padding:0 !important;margin:-1px !important;overflow:hidden !important;
+          clip:rect(0,0,0,0) !important;white-space:nowrap !important;border:0 !important;
+        }
         .wilsyInterviewField{display:grid;gap:6px;min-width:0;font-size:13px !important;
           font-weight:750 !important;line-height:1.4;}
         .wilsyInterviewTwoColumns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
@@ -1246,7 +1259,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.40.0-MATCHED-INTERVIEW-SELECTS
+ * VERSION: v1.41.0-COMPACT-INTERVIEW-CHOICES
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
