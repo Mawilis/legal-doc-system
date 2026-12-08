@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.9.0-SINGLE-TAB-HR-INSPECTION-CERT
+VERSION: v1.10.0-HR-IN-ENGINEERING-SOURCE-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.10.0-HR-IN-ENGINEERING-SOURCE-CERT guards the exact allowlisted HR test suite invocation from the Engineering drawer, forbids production env, and checks synthetic result explicitly cannot claim production certification.
 CHANGELOG: v1.9.0-SINGLE-TAB-HR-INSPECTION-CERT prevents standalone about:blank inspector, verifies single authenticated app tab, test-only Shadow DOM drawer, Hiring first, and authentic evidence receipt while retaining tenant source gates.
 CHANGELOG: v1.8.0-EQUIVALENT-EVIDENCE-KEY-CERT checks exact nonproduction evidence fields despite harmless formatting differences; retains required kernel diagnostics and fail-closed safety invariants.
 CHANGELOG: v1.7.0-BLOCKED-FALLBACK-TRUTH verifies route mismatch remains a denial for passing observations but allows explicit BLOCKED evidence with expected/actual routes when a module is unmounted or redirects.
@@ -124,6 +125,24 @@ def test_operator_console_enforces_module_inspection_evidence_without_production
     assert "window.localStorage.setItem" not in LAB
 
 
+def test_hr_synthetic_runner_is_allowlisted_and_nonproduction():
+    assert "const HR_TEST_SUITES = Object.freeze([" in LAB
+    for suite in (
+        "hiring-client","interview-access","interview-workflow",
+        "interview-provider-blocked","workforce-admission",
+    ):
+        assert "'"+suite+"'" in LAB
+    assert "await page.exposeFunction('engineeringRunHrSynthetic'" in LAB
+    assert "execFile(python,command" in LAB
+    assert "hrRunInProgress = true" in LAB
+    assert "WILSY_ENGINEERING_TEST_MODE:'isolated',ENV:'test',WILSY_ENV:'test'" in LAB
+    assert "production_certified:false" in LAB
+    assert "hr_synthetic_runs:hrSyntheticRuns" in LAB
+    assert "Run HR synthetic checks" in LAB
+    assert "const item = INSPECTION_ROUTES.find(entry => entry[0] === moduleId)" in LAB
+    assert "const inspector = await context.newPage()" not in LAB
+
+
 def test_local_source_suite_pass_requires_exact_clean_current_revision_and_all_suites():
     assert "const localSuiteEvidence = (() => {" in LAB
     assert "manifest.source_revision !== sourceRevision" in LAB
@@ -156,7 +175,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.9.0-SINGLE-TAB-HR-INSPECTION-CERT
+# VERSION: v1.10.0-HR-IN-ENGINEERING-SOURCE-CERT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
