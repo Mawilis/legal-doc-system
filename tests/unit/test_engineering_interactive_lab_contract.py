@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.2.0-EPHEMERAL-PORT-CERT
+VERSION: v1.3.0-DYNAMIC-EOS-PORT-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.3.0-DYNAMIC-EOS-PORT-CONTRACT guards isolated Engineering EOS's ephemeral host port, requires source-owned port selection before startup and Vite proxy construction, and preserves explicit configured port denial and session cleanup.
 CHANGELOG: v1.2.0-EPHEMERAL-PORT-CERT asserts ephemeral loopback port, exact Compose project port discovery, independent Mongo replica identity readback and no hardcoded port 27020 in the launcher.
 CHANGELOG: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE checks preflight of exact isolated kernel proxy and browser transport failure evidence without asserting synthetic success.
 CHANGELOG: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT asserts opt-in, authentic
@@ -55,6 +56,19 @@ def test_disposable_browser_mongo_port_is_per_run_and_verified():
     assert "mongodb://127.0.0.1:27020" not in SHELL
 
 
+def test_browser_cert_uses_dynamic_eos_port_for_interactive_engineering_only():
+    assert "const configuredEosPort = process.env.BROWSER_CERT_EOS_PORT" in RUNNER
+    assert "isolatedEngineering ? '0' : '19095'" in RUNNER
+    assert "if (isolatedEngineering && !configuredEosPort)" in RUNNER
+    assert "eosPort = await availablePort()" in RUNNER
+    assert "await assertPortAvailable(eosPort, 'EOS')" in RUNNER
+    assert "const eosBaseUrl = 'http://127.0.0.1:' + eosPort" in RUNNER
+    assert "console.info('[BROWSER-CERT-ISOLATED-EOS] port=' + eosPort)" in RUNNER
+    assert "['-m', 'uvicorn', 'tools.eos.api.server:app', '--host', '127.0.0.1', '--port', String(eosPort)]" in RUNNER
+    assert ".replaceAll('http://127.0.0.1:9095', eosBaseUrl)" in RUNNER
+    assert "setPhase('owned_process_shutdown'" in RUNNER
+
+
 def test_kernel_proxy_is_verified_and_transport_failures_are_recorded():
     assert "const kernelUrl = url + '/api/kernel'" in LAB
     assert "ENGINEERING_KERNEL_PROXY_UNREACHABLE_" in LAB
@@ -79,7 +93,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.2.0-EPHEMERAL-PORT-CERT
+# VERSION: v1.3.0-DYNAMIC-EOS-PORT-CONTRACT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
