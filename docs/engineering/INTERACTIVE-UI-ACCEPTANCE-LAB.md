@@ -1,6 +1,6 @@
 # WILSY OS — Engineering Interactive UI Acceptance Lab
 
-**Version:** v1.8.0-REAL-IN-HQ-HR-PRACTICE-BUSINESS  
+**Version:** v1.8.1-FOUR-HOUR-HR-WORKDAY-LAB  
 **Authority:** WILSY OS Core Governance  
 **Date:** 2026-12-08
 
@@ -14,7 +14,7 @@ The Founder stays in the actual Headquarters browser. The **real WILSY People ap
 
 Operate actual HR business processes through the embedded People navigation: organization and positions, headcount, applicants, interview, offers, signing/admission, worker self-service and leave, then exit. Each application command must be assessed against real isolated EOS persistence/readback. An unavailable source, unsigned agreement, missing candidate consent, unauthorised decision or external provider is **BLOCKED**, not a passing mock response. The current automated tests prove source contracts and initial HR screen access; they do not yet independently certify all nine hire-to-exit transitions.
 
-**End test business** sends an owned shutdown signal to the local runner. It stops its Vite/EOS services and removes only the UUID-scoped disposable database and Docker project; normal local EOS, Atlas, real tenants and employees are unaffected. A managed session expires after one hour if not ended. The company can be started afresh for daily testing but is not permanent company business data.
+**End test business** sends an owned shutdown signal to the local runner. It stops its Vite/EOS services and removes only the UUID-scoped disposable database and Docker project; normal local EOS, Atlas, real tenants and employees are unaffected. A managed session expires after four hours if not ended. The company can be started afresh for daily testing but is not permanent company business data.
 
 The standard localhost EOS on 9095 must be restarted once with `ENV=development WILSY_ENV=development WILSY_ENGINEERING_LOCAL_TESTS_ENABLED=1`. Production EOS never mounts this execution router. The current EOS Owner/tenant authorization, exact WILSY company tenant, loopback and same-origin checks are mandatory; missing access is a real blocker and must not be fixed by changing frontend role labels.
 
@@ -76,7 +76,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ---
 ARTIFACT: docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md  
-VERSION: v1.8.0-REAL-IN-HQ-HR-PRACTICE-BUSINESS  
+VERSION: v1.8.1-FOUR-HOUR-HR-WORKDAY-LAB  
 AUTHORITY BOUNDARY: Manual engineering inspection has no production execution authority  
 TENANT POSTURE: Disposable synthetic only  
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively  
