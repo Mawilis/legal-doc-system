@@ -5,8 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.56.1-HR-TEST-CONTROL-SEMANTICS
- * CHANGELOG: v4.56.1-HR-TEST-CONTROL-SEMANTICS removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
+ * VERSION: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION
+ * CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
@@ -282,7 +282,7 @@ const TenantSecurityIncidentWorkspace = lazy(() => import('./TenantSecurityIncid
 const CustomerSuccessCaseWorkspace = lazy(() => import('./CustomerSuccessCaseWorkspace.jsx'));
 
 const departments = [
-  { id: 'engineering', label: 'Engineering', icon: Code2, description: 'Product delivery, repository activity, releases and CI evidence.' },
+  { id: 'engineering', label: 'Engineering & verification', icon: Code2, description: 'Isolated test businesses, component verification and governed release evidence; delivery tasks live in Projects.' },
   { id: 'finance', label: 'Finance', icon: Wallet, description: 'Authorised finance operations, reconciliations and approvals.' },
   { id: 'sales', label: 'Sales', icon: BriefcaseBusiness, description: 'Pipeline, partnerships, proposals and commercial follow-through.' },
   { id: 'customer-success', label: 'Customer Success', icon: Headphones, description: 'Customer onboarding, adoption, support and renewal work.' },
@@ -1790,7 +1790,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       // item, never an employee/team backlog or inferred task.
                       // Finance only maps explicitly approved HR finance kinds;
                       // CRM activity is not mislabelled as Sales revenue.
-                      const source = ({ engineering: 'PROJECTS', operations: 'OPERATIONS',
+                      const source = ({ operations: 'OPERATIONS',
                         intelligence: 'INTELLIGENCE', 'customer-success': 'CUSTOMER_SUCCESS' })[id];
                       const financeKinds = ['HR_FINANCE_BUDGET_DECISION', 'HR_FINANCE_OFFER_REVIEW',
                         'HR_FOUNDER_AGREEMENT_FINANCE_REVIEW', 'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE',
@@ -1813,7 +1813,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                         || workCandidates[0] || null;
                       const waiting = nextWork?.source === 'PROJECTS'
                         && (nextWork.dependency_remaining > 0 || nextWork.status === 'BLOCKED');
-                      const description = nextWork
+                      const description = id === 'engineering'
+                        ? 'Open Founder Engineering test businesses and verification; Projects delivery is separate'
+                        : nextWork
                         ? (waiting ? 'Inspect blocked work · ' : 'Open assigned work · ') + nextWork.title
                         : assignedCount !== null
                           ? assignedCount === 0 ? 'No assigned actions in this admitted source'
@@ -1826,12 +1828,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small title={description}>{description}</small></>;
                       return connected
                         ? <button key={id} type="button" data-source-state={nextWork ? 'VERIFIED_ACTION' : admitted ? 'VERIFIED_NO_ACTION' : 'SOURCE_RECHECK_REQUIRED'}
-                            onClick={() => nextWork ? openGovernedWork(nextWork) : navigateSection(id)}
+                            onClick={() => id === 'engineering' ? navigateSection('engineering') : nextWork ? openGovernedWork(nextWork) : navigateSection(id)}
                             title={nextWork ? 'Open EOS source record; current actor and revision are rechecked'
                               : 'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
                         : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
                     })}</div>
-                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens governed Projects delivery only; CI and deployments remain unconnected. Security opens authenticated tenant incident reporting only; privileged SYSTEM response remains governed. Finance opens independently admitted HR Finance decisions, not a general ledger. Sales, Customer Success, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
+                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens its own governed verification and HR test-business workspace. Projects delivery is a separate destination; CI and deployments remain independently governed. Security opens authenticated tenant incident reporting only; privileged SYSTEM response remains governed. Finance opens independently admitted HR Finance decisions, not a general ledger. Sales, Customer Success, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
                   </section>
                   <section className="hq-strategy" aria-label="Source coverage and operating accountability">
                     <span className="hq-strategy-icon"><ShieldCheck size={28} aria-hidden="true"/></span>
@@ -2137,11 +2139,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <li>Independent deployment, rollback and release approval readback</li>
                   </ul>
                 </section>}
-                <button type="button" aria-expanded={engineeringProjectsOpen} aria-controls="hq-engineering-projects-source" onClick={()=>setEngineeringProjectsOpen(v=>!v)} style={{justifySelf:'start'}}>
-                  {engineeringProjectsOpen?'Hide governed Projects work':'Open governed Projects work'}
+                <button type="button" onClick={()=>navigateSection('projects')} style={{justifySelf:'start'}}>
+                  Open Projects & Delivery separately
                 </button>
               </section>}
-              {(section==='projects'||(section==='engineering'&&engineeringProjectsOpen)) && <div id={section==='engineering'?'hq-engineering-projects-source':undefined}>
+              {section==='projects' && <div>
               <ProjectsWorkspace key={workScope || 'no-authenticated-scope'} tenantId={workTenantId} principalId={authUser.id} sessionScope={workScope || ''} selectedCapacity={operatingCapacity} onReturnToPeople={() => navigate('/headquarters?section=hr-workspace')} focusProjectId={projectDeliveryFocus} focusTaskId={projectTaskFocus} focusAssignedProjectId={attentionProjectFocus}
                 strategyOrigin={new URLSearchParams(location.search).get('returnTo') === 'STRATEGY'}
                 onReturnToAttention={location.state?.attentionReturn
@@ -2755,7 +2757,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.56.1-HR-TEST-CONTROL-SEMANTICS
+ * VERSION: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
