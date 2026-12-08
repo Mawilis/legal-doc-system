@@ -229,7 +229,7 @@ export default function HrInterviewInvitationStatus({
         {label}
       </span>
     </div>
-    {reason&&<p role="status" style={{fontSize:12,lineHeight:1.5,margin:0,
+    {reason&&<p role="status" data-wilsy-status-family={errorState?'danger':progress?'progress':completed?'success':'attention'} style={{fontSize:12,lineHeight:1.5,margin:0,
       color:colors[errorState?'danger':progress?'progress':completed?'success':'attention'],
       WebkitTextFillColor:colors[errorState?'danger':progress?'progress':completed?'success':'attention']}}>
       {reason}
@@ -253,7 +253,7 @@ export default function HrInterviewInvitationStatus({
       {ready&&<span style={{fontSize:12,fontWeight:650,color:colors.success,
         WebkitTextFillColor:colors.success}}>EOS consent and enrollment verified</span>}
     </div>
-    {visibleMessage&&<p role={state==='DENIED'||state==='UNAVAILABLE'?'alert':'status'}
+    {visibleMessage&&<p data-wilsy-status-family={messageTone} role={state==='DENIED'||state==='UNAVAILABLE'?'alert':'status'}
       style={{fontSize:12,lineHeight:1.5,fontWeight:650,margin:0,
         color:colors[messageTone],WebkitTextFillColor:colors[messageTone]}}>
       {visibleMessage}
