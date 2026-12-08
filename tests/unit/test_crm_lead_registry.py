@@ -463,6 +463,7 @@ def test_registry_exposes_no_transaction_or_financial_execution_methods() -> Non
 # VERSION: v1.1.1-CRM-SOVEREIGN-CERT-INTEGRITY
 # AUTHORITY BOUNDARY: direct durable CRM Lead registry contract only
 # TENANT POSTURE: exact tenant scope; no MASTER/global/root/default fallback
+# FAIL-CLOSED POSTURE: Missing tenant, stale replay, corrupt durable records and unsafe index changes reject.
 # TRANSACTION POSTURE: caller owns session and transaction lifecycle
 # FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS exclusively
 # =============================================================================
