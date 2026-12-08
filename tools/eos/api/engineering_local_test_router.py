@@ -1,13 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.3.1-MANAGED-SOURCE-CURRENTNESS-AND-STOP
+VERSION: v1.3.2-TEST-TOKEN-NO-CACHE-AND-PROVIDER-ISOLATION
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.3.1-MANAGED-SOURCE-CURRENTNESS-AND-STOP gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
-CHANGELOG: v1.3.1-MANAGED-SOURCE-CURRENTNESS-AND-STOP marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
+CHANGELOG: v1.3.2-TEST-TOKEN-NO-CACHE-AND-PROVIDER-ISOLATION gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
+CHANGELOG: v1.3.2-TEST-TOKEN-NO-CACHE-AND-PROVIDER-ISOLATION marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
   platform employer IAM and Owner role, fixed argv, minimal environment.
@@ -29,7 +29,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
@@ -363,6 +363,9 @@ def start_hr_practice_company(
         }
         safe_env.update(
             ENV="test", WILSY_ENV="test", WILSY_ENGINEERING_TEST_MODE="isolated",
+            AWS_EC2_METADATA_DISABLED="true",
+            AWS_SHARED_CREDENTIALS_FILE=os.devnull,
+            AWS_CONFIG_FILE=os.devnull,
             WILSY_ENGINEERING_MANAGED_HR="1",
             WILSY_ENGINEERING_PYTHON=sys.executable,
             WILSY_ENGINEERING_SOURCE_REVISION=revision,
@@ -391,7 +394,7 @@ def start_hr_practice_company(
 
 @router.get("/hr-company/session/{role}")
 def read_hr_practice_session(
-    role: str, request: Request,
+    role: str, request: Request, response: Response,
     context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
     """Return only a synthetic ephemeral token for the isolated HR iframe."""
@@ -401,6 +404,8 @@ def read_hr_practice_session(
     status, data = _practice_details()
     if status["status"] != "READY" or data is None:
         raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     return {
         "role": role, "origin": status["origin"],
         "token": data["actors"][role]["access_token"],
@@ -418,7 +423,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.3.1-MANAGED-SOURCE-CURRENTNESS-AND-STOP
+# VERSION: v1.3.2-TEST-TOKEN-NO-CACHE-AND-PROVIDER-ISOLATION
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
