@@ -1,7 +1,9 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.2.2-STRICT-REPLICA-SET-URI
-CHANGELOG: v1.2.2-STRICT-REPLICA-SET-URI enforces named Engineering-only replica set and direct connection with no extra URI query switches.
+VERSION: v1.3.0-CROSS-PRODUCT-ENGINEERING-LAB
+CHANGELOG: v1.3.0-CROSS-PRODUCT-ENGINEERING-LAB enforces named Engineering-only replica set and direct connection with no extra URI query switches.
+CHANGELOG: v1.3.0-CROSS-PRODUCT-ENGINEERING-LAB adds source-certified Projects, POS, Sales, Security, subscriptions and AI tool suites to the exact allowlist without production access or synthetic business commands.
+HISTORICAL CHANGELOG: v1.2.2-STRICT-REPLICA-SET-URI constrained replica-set targets.
 HISTORICAL CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Run explicit existing repository test suites from a constrained subprocess
@@ -10,8 +12,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.2.2-STRICT-REPLICA-SET-URI expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
-CHANGELOG: v1.2.2-STRICT-REPLICA-SET-URI adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
+CHANGELOG: v1.3.0-CROSS-PRODUCT-ENGINEERING-LAB expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
+CHANGELOG: v1.3.0-CROSS-PRODUCT-ENGINEERING-LAB adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
 HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ISOLATED-SUITES expanded source module scenarios.
 HISTORICAL CHANGELOG: v1.0.0-ISOLATED-SUITE-EXECUTION introduces an allowlisted, report-producing
            local development runner with opt-in isolated Mongo certification.
@@ -42,7 +44,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.2.2-STRICT-REPLICA-SET-URI"
+VERSION: Final[str] = "v1.3.0-CROSS-PRODUCT-ENGINEERING-LAB"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -80,6 +82,30 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     "customer-success": (
         "tests/unit/test_customer_success_case_domain.py",
         "tests/unit/test_customer_success_case_registry.py",
+    ),
+    "projects-delivery": (
+        "tests/unit/test_project_task_registry.py",
+        "tests/unit/test_project_participant_registry.py",
+    ),
+    "pos-operations": (
+        "tests/unit/test_pos_workspace_service.py",
+        "tests/unit/test_pos_workspace_router.py",
+    ),
+    "sales-execution": (
+        "tests/unit/test_sales_lead_follow_up_emitter.py",
+        "tests/unit/test_sales_lead_follow_up_http.py",
+    ),
+    "security-response": (
+        "tests/unit/test_system_services_security_incident_response_decision.py",
+        "tests/unit/test_system_services_security_incident_response_execution.py",
+    ),
+    "subscription-authority": (
+        "tests/unit/test_subscription_active_entitlement_composition_service.py",
+        "tests/unit/test_subscription_term_policy.py",
+    ),
+    "ai-tool-governance": (
+        "tests/unit/test_ai_tool_registry.py",
+        "tests/unit/test_ai_tool_orchestration.py",
     ),
     "interview-mongo": (
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
@@ -236,7 +262,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.2.2-STRICT-REPLICA-SET-URI
+# VERSION: v1.3.0-CROSS-PRODUCT-ENGINEERING-LAB
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
