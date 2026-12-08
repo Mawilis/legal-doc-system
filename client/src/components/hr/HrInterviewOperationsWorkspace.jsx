@@ -1,36 +1,37 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY
+ * VERSION: v1.34.0-SCHEDULED-TASK-PRIORITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY ensures source-backed outstanding/exception/verified tones take precedence over the generic legacy global dark label override, without coloring all actions as successful.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY-HIERARCHY names the actual source-controlled invitation/consent step without implying the signed-in HR operator can dispatch emails or that candidate contact consent exists.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY clearly distinguishes the source-verified scheduled state from separately outstanding candidate invitation; puts the operational next action ahead of secondary provider details and collapses technical source identifiers.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY gives the enabled scheduling CTA explicitly white text via scoped important CSS overriding inherited dark brand text; disabled state remains clearly readable slate-on-pale. No lifecycle behavior changes.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY distinguishes cancellation of a Draft from cancelling a scheduled or active interview; retains the visible blocked-schedule reason and accessible action.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY visibly identifies empty meeting reference, action reason or panel eligibility at the disabled scheduling action, focuses the missing location field, shows an explicit saved-draft/no-invitation boundary and renames ambiguous CANCELLED to Cancel interview draft.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY removes the surplus closing parenthesis in JSX message branch so the mounted interview tests can compile; keeps contextual reasons and verified status distinction.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY makes governed interview action reasons self-explanatory with persistent hints, verified-stage-specific examples, accessible help and contextual placeholders; records remain free text and never infer proof.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY uses a prominently bordered accessible green verification status only after exact persisted draft readback, while explicitly distinguishing unscheduled state and unsent invitations; neutral informational messages remain visually distinct and errors remain red.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY parses structured EOS validation details without exposing rejected values, identifies obsolete backend InterviewBooking location schema and directs recovery to server restart and schema verification.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY surfaces only whitelisted EOS error-code strings and HTTP status for server failures alongside Save, preserving form and preventing unsafe raw exception disclosure.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY displays only true scheduled EOS status in blue with separate amber unverified invitation, keeps candidate invitation as primary next work, collapses calendar and own-panel evidence to secondary disclosed sections and preserves their source checks.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY ensures source-backed outstanding/exception/verified tones take precedence over the generic legacy global dark label override, without coloring all actions as successful.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY-HIERARCHY names the actual source-controlled invitation/consent step without implying the signed-in HR operator can dispatch emails or that candidate contact consent exists.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY clearly distinguishes the source-verified scheduled state from separately outstanding candidate invitation; puts the operational next action ahead of secondary provider details and collapses technical source identifiers.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY gives the enabled scheduling CTA explicitly white text via scoped important CSS overriding inherited dark brand text; disabled state remains clearly readable slate-on-pale. No lifecycle behavior changes.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY distinguishes cancellation of a Draft from cancelling a scheduled or active interview; retains the visible blocked-schedule reason and accessible action.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY visibly identifies empty meeting reference, action reason or panel eligibility at the disabled scheduling action, focuses the missing location field, shows an explicit saved-draft/no-invitation boundary and renames ambiguous CANCELLED to Cancel interview draft.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY removes the surplus closing parenthesis in JSX message branch so the mounted interview tests can compile; keeps contextual reasons and verified status distinction.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY makes governed interview action reasons self-explanatory with persistent hints, verified-stage-specific examples, accessible help and contextual placeholders; records remain free text and never infer proof.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY uses a prominently bordered accessible green verification status only after exact persisted draft readback, while explicitly distinguishing unscheduled state and unsent invitations; neutral informational messages remain visually distinct and errors remain red.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY parses structured EOS validation details without exposing rejected values, identifies obsolete backend InterviewBooking location schema and directs recovery to server restart and schema verification.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY surfaces only whitelisted EOS error-code strings and HTTP status for server failures alongside Save, preserving form and preventing unsafe raw exception disclosure.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.34.0-SCHEDULED-TASK-PRIORITY brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -998,12 +999,21 @@ export default function HrInterviewOperationsWorkspace({
                 <small style={{color:'#526780'}}>Ref {record.interview_id} · Revision {record.revision}</small>
               </details>
             </div>
-            <span style={{background:pair[0],color:pair[1],padding:'5px 9px',
-              borderRadius:7,fontWeight:750,fontSize:12,height:'fit-content'}}>
-              {record.status === 'SCHEDULED' ? 'Scheduled · Invitation pending'
-                : record.status === 'CONFIRMED' ? 'Internally confirmed'
-                : record.status.replaceAll('_',' ')}
-            </span>
+            <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap'}}>
+              <span style={{background:pair[0],color:pair[1],WebkitTextFillColor:pair[1],
+                border:'1px solid '+pair[1],padding:'5px 9px',borderRadius:7,
+                fontWeight:750,fontSize:12,height:'fit-content'}}>
+                {record.status === 'SCHEDULED' ? 'Scheduled in EOS'
+                  : record.status === 'CONFIRMED' ? 'Internally confirmed'
+                  : record.status.replaceAll('_',' ')}
+              </span>
+              {record.status==='SCHEDULED'&&
+                <span style={{background:'#fffbeb',color:'#713f12',
+                  WebkitTextFillColor:'#713f12',border:'1px solid #a16207',
+                  padding:'5px 9px',borderRadius:7,fontWeight:750,fontSize:12}}>
+                  Invitation not yet verified
+                </span>}
+            </div>
           </div>
           {record.status==='SCHEDULED' &&
             <div role="status" aria-label="Interview next action"
@@ -1040,24 +1050,40 @@ export default function HrInterviewOperationsWorkspace({
               {record.status==='DRAFT'?'Schedule interview':'Manage interview'}
             </button>
           </div>}
-          {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
-            <HrInterviewCalendarStatus key={'calendar:'+record.interview_id+':'+record.revision}
-              tenantId={tenantId} candidateId={candidateId} scopeKey={scopeKey}
-              interview={record}/>}
           {record.status === 'SCHEDULED'&&
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
               tenantId={tenantId} candidateId={candidateId}
               principalId={principalId} scopeKey={scopeKey} interview={record}/>}
           {record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
             && typeof onRecordScorecard==='function' &&
-            <button type="button" onClick={onRecordScorecard} style={{...button,marginTop:10}}>
+            <button type="button" onClick={onRecordScorecard}
+              style={{...button,marginTop:10,background:'#174078',
+                color:'#fff',WebkitTextFillColor:'#fff'}}>
               Record interview scorecard
             </button>}
-           {record.booking?.panel_principal_ids?.includes(principalId)
+          {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
+            <details data-testid="interview-calendar-support" style={{marginTop:12,
+              background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:9,
+              padding:'10px 12px',color:'#334155'}}>
+              <summary style={{cursor:'pointer',fontWeight:700,fontSize:13}}>
+                Calendar provider synchronization · secondary verification
+              </summary>
+              <HrInterviewCalendarStatus key={'calendar:'+record.interview_id+':'+record.revision}
+                tenantId={tenantId} candidateId={candidateId} scopeKey={scopeKey}
+                interview={record}/>
+            </details>}
+          {record.booking?.panel_principal_ids?.includes(principalId)
             && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status) &&
-            <HrInterviewPanelAttendance key={record.interview_id+':'+record.revision}
-              tenantId={tenantId} candidateId={candidateId} principalId={principalId}
-              scopeKey={scopeKey} interview={record}/>}
+            <details data-testid="interview-panel-support" style={{marginTop:10,
+              background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:9,
+              padding:'10px 12px',color:'#334155'}}>
+              <summary style={{cursor:'pointer',fontWeight:700,fontSize:13}}>
+                My panel participation · respond as an assigned interviewer
+              </summary>
+              <HrInterviewPanelAttendance key={record.interview_id+':'+record.revision}
+                tenantId={tenantId} candidateId={candidateId} principalId={principalId}
+                scopeKey={scopeKey} interview={record}/>
+            </details>}
           {activeId === record.interview_id && <div style={{marginTop:12,display:'grid',gap:10}}>
             {record.status==='DRAFT' && form.interview_type==='PANEL' && panelPicker}
             {record.status==='DRAFT' && !record.booking?.location_reference &&
@@ -1163,7 +1189,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.33.0-STATUS-TONES-OVERRIDE-LEGACY
+ * VERSION: v1.34.0-SCHEDULED-TASK-PRIORITY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
