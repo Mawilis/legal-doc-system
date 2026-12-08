@@ -93,6 +93,27 @@ describe('HR11 authenticated non-admission onboarding preparation',()=>{
     expect(screen.queryByText(/Employee admitted/)).not.toBeInTheDocument();
   });
 
+  it('keeps Wilsy employer and paying tenant onboarding isolated with identical admission gates',async()=>{
+    const employer='WILSYTENANT-4CD2FZ4O';
+    const company='TENANT-CUSTOMER';
+    mock.offers.mockResolvedValueOnce({
+      ...page([{...offer,tenant_id:company}]),
+      items:[{...offer,tenant_id:company}],
+    });
+    const first=render(<HrOnboardingPreparationWorkspace tenantId={employer}
+      scopeKey="owner:wilsy:current"/>);
+    expect(await screen.findByText(/No approved or sent offers are available/))
+      .toHaveAttribute('data-wilsy-status-family','attention');
+    expect(screen.queryByRole('button',{name:'Open preparation'})).not.toBeInTheDocument();
+    first.unmount();
+    mock.offers.mockResolvedValueOnce(page([{...offer,tenant_id:company}]));
+    render(<HrOnboardingPreparationWorkspace tenantId={company} scopeKey="manager:customer:current"/>);
+    expect(await screen.findByRole('button',{name:'Open preparation'}))
+      .toBeInTheDocument();
+    expect(mock.create).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Employee admitted/)).not.toBeInTheDocument();
+  });
+
   it('never renders a foreign-tenant offer as actionable preparation',async()=>{
     mock.offers.mockResolvedValueOnce(page([{...offer,tenant_id:'TENANT-OTHER'}]));
     render(<HrOnboardingPreparationWorkspace tenantId="TENANT-HR11" scopeKey="SCOPE-1"/>);
