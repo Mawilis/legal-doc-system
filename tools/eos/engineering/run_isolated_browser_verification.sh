@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.0.0-ISOLATED-ENGINEERING-BROWSER-COMMAND
+# VERSION: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-BROWSER-COMMAND adds same Mac/CI
+# CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT adds same Mac/CI
 #   command using standalone Mongo 27020, UUID fixture and unconditional cleanup.
+# CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT runs only authoritative Engineering tenant-isolation desktop/mobile acceptance. Broad Headquarters work/layout has its separate standalone certificate and is not claimed green.
+# HISTORICAL CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-BROWSER-COMMAND introduced ephemeral 27020 browser Mongo.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No production credentials, endpoints or user data.
 # TENANT BOUNDARY: Existing synthetic fixture creates exact temporary tenant.
@@ -84,11 +86,11 @@ export WILSY_HEADQUARTERS_EVIDENCE_DIR="${WILSY_HEADQUARTERS_EVIDENCE_DIR:-$(mkt
 mkdir -p "$WILSY_HEADQUARTERS_EVIDENCE_DIR"
 chmod 700 "$WILSY_HEADQUARTERS_EVIDENCE_DIR"
 echo "Engineering browser evidence directory: $WILSY_HEADQUARTERS_EVIDENCE_DIR"
-node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js
+node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.0.0-ISOLATED-ENGINEERING-BROWSER-COMMAND
+# VERSION: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
