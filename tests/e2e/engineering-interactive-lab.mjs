@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.0.1-ISOLATED-CHROME-AND-EVIDENCE
+ * VERSION: v1.1.0-KERNEL-PROXY-DIAGNOSTICS
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.1.0-KERNEL-PROXY-DIAGNOSTICS certifies the exact isolated /api/kernel transport before showing the lab, then records bounded browser request failures, route and HTTP errors without exposing token, headers or response contents.
  * CHANGELOG: v1.0.1-ISOLATED-CHROME-AND-EVIDENCE prefers configured Chrome, confines browser requests to the isolated origin and preserves receipt when the operator closes the browser.
  * CHANGELOG: v1.0.0-MANUAL-UI-ACCEPTANCE opens real Engineering UI, navigable
  *   modules, keeps synthetic session alive for manual inspection, and records
@@ -36,6 +37,31 @@ if (!/^wilsy_l8_8m_r3_[a-zA-Z0-9_-]+$/.test(state.database_name || '')
   throw new Error('ENGINEERING_DISPOSABLE_AUTHENTICATED_FIXTURE_REQUIRED');
 }
 const executablePath = process.env.WILSY_BROWSER_EXECUTABLE;
+// Check actual Vite -> isolated EOS transport, not merely Vite's HTML readiness.
+const kernelUrl = url + '/api/kernel';
+const kernelController = new AbortController();
+const kernelTimeout = setTimeout(() => kernelController.abort(), 6000);
+let kernelStatus = 'UNVERIFIED';
+try {
+  const response = await fetch(kernelUrl, {
+    headers: { Accept: 'application/json' },
+    signal: kernelController.signal,
+    redirect: 'error',
+  });
+  kernelStatus = response.status;
+  if (!response.ok) throw new Error('ENGINEERING_KERNEL_PROXY_HTTP_' + response.status);
+  const responseBody = await response.json();
+  if (!responseBody || typeof responseBody !== 'object' || Array.isArray(responseBody)) {
+    throw new Error('ENGINEERING_KERNEL_PROXY_INVALID_PAYLOAD');
+  }
+} catch (error) {
+  const code = String(error?.message || error?.name || 'UNKNOWN')
+    .replace(/[^A-Z0-9_]/gi, '_').slice(0,80);
+  throw new Error('ENGINEERING_KERNEL_PROXY_UNREACHABLE_' + code);
+} finally {
+  clearTimeout(kernelTimeout);
+}
+process.stdout.write('Verified isolated Vite -> EOS kernel HTTP ' + kernelStatus + '.\\n');
 const browser = await chromium.launch({
   headless: false,
   ...(executablePath && fs.existsSync(executablePath) ? { executablePath } : {}),
@@ -53,6 +79,16 @@ await context.route('**/*', async route => {
 const page = await context.newPage();
 const pageErrors = [];
 const failures = [];
+const requestFailures = [];
+page.on('requestfailed', request => {
+  if (requestFailures.length >= 30) return;
+  const address = new URL(request.url());
+  requestFailures.push({
+    path: address.origin === url ? address.pathname : '[OFF_ORIGIN]',
+    method: request.method(),
+    failure: String(request.failure()?.errorText || 'UNKNOWN').slice(0,100),
+  });
+});
 page.on('pageerror', error => { if (pageErrors.length < 30) pageErrors.push(error.name); });
 page.on('response', response => {
   if (response.status() >= 500 && failures.length < 30) {
@@ -87,6 +123,8 @@ try {
     current_path: browserStillOpen ? new URL(page.url()).pathname : 'BROWSER_CLOSED',
     page_error_types: pageErrors,
     server_failures: failures,
+    request_failures: requestFailures,
+    kernel_proxy_status: kernelStatus,
     screenshot: browserStillOpen ? 'engineering-manual-final.png' : null,
     note: 'Session ended; visual inspection is operator-owned, not an automated pass',
   };
@@ -99,7 +137,7 @@ try {
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.0.1-ISOLATED-CHROME-AND-EVIDENCE
+ * VERSION: v1.1.0-KERNEL-PROXY-DIAGNOSTICS
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
