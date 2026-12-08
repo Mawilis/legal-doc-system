@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS
+ * VERSION: v1.19.0-MANAGED-HR-PRACTICE-SESSION
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,6 +14,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.19.0-MANAGED-HR-PRACTICE-SESSION serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
  * CHANGELOG: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS selects a free EOS port for Founder-triggered disposable browser certification, not only terminal interactive testing; retains separate independent Vite/Mongo services, existing exact-scope fixture/readback and unconditional cleanup.
  * CHANGELOG: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT selects a fresh loopback EOS port for explicitly isolated Engineering sessions rather than hardcoding 19095; preserves exact optional non-Engineering EOS port with occupied-port failure and uses that selected port for startup, proxy, preflights and bounded cleanup.
  * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
@@ -88,6 +89,9 @@ const python = process.env.BROWSER_CERT_PYTHON
 const fixture = join(repo, 'tests/e2e/browser_cert_fixture.py');
 const scopeVerifier = join(repo, 'tests/e2e/browser_cert_scope_verify.py');
 const interactiveEngineering = process.env.WILSY_ENGINEERING_INTERACTIVE === '1';
+const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
+  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated';
+const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE || '';
 const companyDocumentSuite = process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/company-operating-documents.browser.spec.js';
 const playwright = join(repo, 'node_modules/.bin/playwright');
@@ -710,9 +714,49 @@ try {
   if (usesBffProxy) {
     throw new Error('BROWSER_CERT_LEGACY_API_PROXY_FORBIDDEN');
   }
-  const configuredVite = baseViteConfig
+  let configuredVite = baseViteConfig
     .replaceAll('http://localhost:9095', eosBaseUrl)
     .replaceAll('http://127.0.0.1:9095', eosBaseUrl);
+  if (managedHrPractice) {
+    // This bootstrapping endpoint exists only in a throwaway Vite config, never
+    // the normal or deployed frontend. Tokens arrive only via origin-checked
+    // postMessage from the authenticated local Founder HQ.
+    const html = `<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WILSY HR practice company</title></head><body>
+<p>Connecting isolated HR practice company...</p>
+<script>
+window.addEventListener('message',function(event){
+  if(event.origin!=='http://localhost:5173')return;
+  var data=event.data;
+  if(!data||data.type!=='WILSY_HR_PRACTICE_SESSION'
+    ||typeof data.token!=='string'||data.token.length<50)return;
+  localStorage.setItem('wilsy_auth_token',data.token);
+  localStorage.setItem('token',data.token);
+  location.replace('/people/hiring');
+});
+window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},'http://localhost:5173');
+</script></body></html>`;
+    const plugin = `const isolatedHrPracticeBootstrap = {
+      name:'wilsy-isolated-hr-practice-only',
+      configureServer(server) {
+        server.middlewares.use((req,res,next)=>{
+          if(req.url?.split('?')[0]!=='/__wilsy_hr_practice') return next();
+          res.setHeader('Content-Type','text/html; charset=utf-8');
+          res.setHeader('Cache-Control','no-store');
+          res.setHeader('Content-Security-Policy',
+            "default-src 'none'; script-src 'unsafe-inline'; frame-ancestors http://localhost:5173");
+          res.end(${JSON.stringify(html)});
+        });
+      },
+    };\n`;
+    if (!configuredVite.includes('plugins: [react()],')) {
+      throw new Error('ENGINEERING_HR_PRACTICE_VITE_PLUGIN_POINT_MISSING');
+    }
+    configuredVite = plugin + configuredVite.replace(
+      'plugins: [react()],','plugins: [react(), isolatedHrPracticeBootstrap],'
+    );
+  }
   await writeFile(viteConfigPath, configuredVite, { encoding: 'utf-8', mode: 0o600 });
 
   setPhase('startup', 'vite_startup');
@@ -787,6 +831,40 @@ try {
     'FIXTURE_VERIFY',
   );
   console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
+  if (managedHrPractice) {
+    if (!managedDescriptor.startsWith(join(tmpdir(), 'wilsy-hr-practice-'))
+      || !managedDescriptor.endsWith('.json')
+      || browserTestArguments.length !== 1
+      || browserTestArguments[0] !== 'tests/e2e/engineering-tenant-isolation.browser.spec.js') {
+      throw new Error('ENGINEERING_MANAGED_HR_SCOPE_DENIED');
+    }
+    const state = JSON.parse(await readFile(statePath, 'utf8'));
+    const actors = {};
+    for (const key of ['hr_manager','hr_director']) {
+      const actor = state.actors?.[key];
+      if (!actor?.access_token || !actor?.principal_id ||
+          actor.business_role !== 'tenant_'+key) {
+        throw new Error('ENGINEERING_MANAGED_HR_ACTOR_UNVERIFIED');
+      }
+      actors[key] = { access_token:actor.access_token, principal_id:actor.principal_id };
+    }
+    const descriptor = {
+      schema:'WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1',
+      scope:'DISPOSABLE_HR_BUSINESS_ONLY',
+      origin:'http://127.0.0.1:'+vitePort,
+      tenant_id:state.tenant_id,
+      source_revision:(process.env.WILSY_ENGINEERING_SOURCE_REVISION || 'UNVERIFIED'),
+      actors,
+      production_certified:false,
+    };
+    await writeFile(managedDescriptor, JSON.stringify(descriptor), {
+      mode:0o600, encoding:'utf8'
+    });
+    console.info('[ENGINEERING-HR-PRACTICE] status=ready production_certified=false');
+    setPhase('engineering_managed_hr', 'founder_operated_test_company');
+    await new Promise(resolve => process.stdin.once('data', resolve));
+    console.info('[ENGINEERING-HR-PRACTICE] status=closing owned-disposable-services');
+  }
   if (interactiveEngineering) {
     if (process.env.WILSY_ENGINEERING_TEST_MODE !== 'isolated'
       || process.env.WILSY_ENV === 'production' || process.env.ENV === 'production'
@@ -865,7 +943,7 @@ try {
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS
+// VERSION: v1.19.0-MANAGED-HR-PRACTICE-SESSION
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
