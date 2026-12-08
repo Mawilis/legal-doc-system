@@ -1,7 +1,7 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT
+ * VERSION: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
@@ -9,17 +9,19 @@
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
- * CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
- * CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
- * CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
- * CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT follows the actual Create or delegate work action into source-owned Operations execution without changing replay, readback or tenant denial checks.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH follows the actual Create or delegate work action into source-owned Operations execution without changing replay, readback or tenant denial checks.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH asserts current Headquarters independently unauthorized company revenue and analytics state without mistaking separate Reports page text for overview.
+ * HISTORICAL CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT verified renamed work creation action.
  * HISTORICAL CHANGELOG: v1.14.0-ACTUAL-EIGHT-OPERATING-SOURCE-CERT checks eight source-rechecking module links.
  * HISTORICAL CHANGELOG: v1.13.0-TASK-FIRST-HQ-AUTHENTICATED-HEADING checks current task-first heading.
  * HISTORICAL CHANGELOG: v1.12.0-ENGINEERING-PAID-TENANT-BROWSER-BOUNDARY isolates internal engineering lab.
  * HISTORICAL CHANGELOG: v1.11.0-ENGINEERING-AUTHENTICATED-BROWSER-UX introduced browser computed-contrast verification.
  * HISTORICAL CHANGELOG: v1.10.0-CONDITIONAL-WIDE-VIEWPORT-SCROLL-CERT verifies independent viewport scrolling.
- * CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT requires
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH requires
  *          independently working scroll rails when content overflows,
  *          but permits verified no-overflow at 1760x1000; checks
  *          both the content and navigation scroll semantics without
@@ -101,7 +103,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(page.locator('.hq-work')).toBeVisible();
       await expect(page.locator('.hq-work')).not.toContainText('Loading the authorized My Work projection');
       await expect(page.getByText('Performance source unavailable')).toBeVisible();
-      await expect(page.getByText('Reporting source unavailable')).toBeVisible();
+      await expect(page.getByText('Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.')).toBeVisible();
       await expect(page.locator('.hq-department-pending[aria-disabled="true"]')).toHaveCount(0);
       await expect(page.locator('.hq-department-grid > *')).toHaveCount(8);
       await expect(page.locator('.hq-department-grid > button')).toHaveCount(8);
@@ -424,7 +426,7 @@ test('paying tenant Engineering preserves source work but never exposes platform
 });
 
 // ARTIFACT: headquarters-operating-workspace.browser.spec.js
-// VERSION: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT
+// VERSION: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH
 // AUTHORITY BOUNDARY: Test-only authenticated UI evidence, not Founder acceptance.
 // TENANT POSTURE: Exact disposable synthetic tenant; foreign query denied.
 // FAIL-CLOSED POSTURE: Any missing command, readback, image or layout proof fails.
