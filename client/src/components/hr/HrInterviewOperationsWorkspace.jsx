@@ -795,6 +795,27 @@ export default function HrInterviewOperationsWorkspace({
           background:#173c70 !important;color:#ffffff !important;
           -webkit-text-fill-color:#ffffff !important;border:2px solid #173c70 !important;
         }
+        /* Explicit semantic text wins over the legacy global !important font rules. */
+        [data-wilsy-interview-scheduler] [data-wilsy-status-family="success"] {
+          color:var(--wilsy-status-success-text, #166534) !important;
+          -webkit-text-fill-color:var(--wilsy-status-success-text, #166534) !important;
+        }
+        [data-wilsy-interview-scheduler] [data-wilsy-status-family="attention"] {
+          color:var(--wilsy-status-attention-text, #92400e) !important;
+          -webkit-text-fill-color:var(--wilsy-status-attention-text, #92400e) !important;
+        }
+        [data-wilsy-interview-scheduler] [data-wilsy-status-family="danger"] {
+          color:var(--wilsy-status-danger-text, #991b1b) !important;
+          -webkit-text-fill-color:var(--wilsy-status-danger-text, #991b1b) !important;
+        }
+        [data-wilsy-interview-scheduler] [data-wilsy-status-family="progress"] {
+          color:var(--wilsy-status-progress-text, #6b21a8) !important;
+          -webkit-text-fill-color:var(--wilsy-status-progress-text, #6b21a8) !important;
+        }
+        [data-wilsy-interview-scheduler] [data-wilsy-status-family="neutral"] {
+          color:var(--wilsy-status-neutral-text, #334155) !important;
+          -webkit-text-fill-color:var(--wilsy-status-neutral-text, #334155) !important;
+        }
         /* Status colors must beat the legacy shell's blanket dark-text !important rules. */
         [data-wilsy-interview-scheduler] [data-wilsy-interview-invitation-tone="action-required"] strong,
         [data-wilsy-interview-scheduler] [data-wilsy-calendar-tone="pending"] strong,
