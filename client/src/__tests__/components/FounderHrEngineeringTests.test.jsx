@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.3.0-HTTP-CAUSE-AWARE-DIAGNOSTICS
+ * VERSION: v1.3.1-CSS-ESCAPE-AND-404-CONTRACT
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -46,6 +46,14 @@ describe('Founder HQ HR practice company',()=>{
     fireEvent.click(screen.getByText('Automated HR source and browser checks'));
     expect(screen.getByRole('button',{name:'Run HR practice checks'})).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('renders stylesheet rules without literal backslash-n artifacts', async()=>{
+    render(<FounderHrEngineeringTests/>);
+    const style = document.querySelector('[data-engineering-hr-native] style');
+    expect(style).toBeTruthy();
+    expect(style.textContent).not.toContain(String.raw`\n`);
+    expect(style.textContent).toContain('data-engineering-result-state');
   });
 
   it('explains unmounted development-only HR company router from actual 404', async()=>{
@@ -130,7 +138,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.3.0-HTTP-CAUSE-AWARE-DIAGNOSTICS
+ * VERSION: v1.3.1-CSS-ESCAPE-AND-404-CONTRACT
  * TENANT POSTURE: Isolated synthetic actors only.
  * FAIL-CLOSED POSTURE: Missing EOS authorization never launches a business.
  * END OF WILSY OS SOVEREIGN ARTIFACT
