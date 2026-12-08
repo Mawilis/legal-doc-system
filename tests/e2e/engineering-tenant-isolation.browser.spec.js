@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER
+ * VERSION: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
  *   Headquarters Engineering view and tenant authorization.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE certifies today's source-backed Engineering task-first labels and reads actual synthetic Hiring, Offers and Onboarding browser routes without business writes; module page presence is not a hire-to-exit lifecycle pass.
  * CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER independently gates
  *   authenticated Engineering on desktop and mobile, source-access affordance,
  *   no internal catalogue/runner/release claims, actual computed contrast and
@@ -53,13 +54,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.goto('/headquarters?section=engineering');
       const desk = page.locator('[data-hq-engineering-desk="true"]');
       await expect(desk.getByRole('heading', { name: 'Engineering delivery', exact: true })).toBeVisible();
-      await expect(desk.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeVisible();
-      await expect(desk.getByRole('button', { name: 'Open governed Projects work' })).toBeVisible();
+      await expect(desk.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeVisible();
+      await expect(desk.getByRole('button', { name: 'Open Projects task execution' })).toBeVisible();
+      await expect(desk.getByRole('button', { name: 'Open My Work' })).toBeVisible();
+      await expect(desk.getByText('Release evidence not connected')).toBeVisible();
       await expect(desk.getByRole('button', { name: 'Browse and search all modules' })).toHaveCount(0);
       await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toHaveCount(0);
       await expect(desk.getByRole('heading', { name: 'Local isolated verification runner' })).toHaveCount(0);
       await expect(desk.getByRole('heading', { name: 'Release gates · evidence required' })).toHaveCount(0);
-      await expect(desk.getByText('Test environment not certified.')).toHaveCount(0);
+      await expect(desk.getByText('Test HR safely · isolated Engineering lab')).toHaveCount(0);
 
       const contrast = await desk.evaluate(root => {
         const title = root.querySelector('h1');
@@ -94,8 +97,46 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   });
 }
 
+
+test('HR entry routes render within disposable tenant without business writes', async ({ browser }) => {
+  const actor = state.actors.tenant_owner;
+  const context = await browser.newContext({
+    viewport:{width:1440,height:900},timezoneId:'Africa/Johannesburg',
+  });
+  const page = await context.newPage();
+  const writes=[], browserErrors=[];
+  page.on('request',request=>{
+    const address = new URL(request.url());
+    if (['POST','PUT','PATCH','DELETE'].includes(request.method()) &&
+        address.pathname.startsWith('/api/')) writes.push(address.pathname);
+  });
+  page.on('pageerror',error=>browserErrors.push(error.name));
+  try {
+    await page.addInitScript(({token})=>{
+      localStorage.setItem('wilsy_auth_token',token);
+      localStorage.setItem('token',token);
+    },{token:actor.access_token});
+    for (const [label, route] of [
+      ['hiring','/people/hiring'],
+      ['offers','/people/offers'],
+      ['onboarding','/people/onboarding'],
+    ]) {
+      await page.goto(route,{waitUntil:'domcontentloaded'});
+      await expect(page).toHaveURL(new RegExp(route.replaceAll('/','\\/')));
+      await expect(page.locator('body')).toBeVisible();
+      await expect(page.getByText('WILSY',{exact:true}).first()).toBeVisible();
+      await page.screenshot({
+        path:path.join(evidence,'engineering-hr-'+label+'-route.png'),
+        fullPage:false,
+      });
+    }
+    expect(writes).toEqual([]);
+    expect(browserErrors).toEqual([]);
+  } finally { await context.close(); }
+});
+
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER
+// VERSION: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails
