@@ -1,22 +1,24 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
+# VERSION: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT preserves repository-pinned PyOTP version in authenticated browser job and prevents conflicting CI-only dependency override.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT compiles and certifies the local all-suite manifest orchestrator, preserving isolated test and exact-head browser gates.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT runs one audited ephemeral browser command on Mac and CI with host replica proof and unconditional scoped teardown.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT gates existing Projects, POS, Sales, Security, subscription and AI test contracts alongside the ten prior Engineering suites.
-# CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT gates task-specific authenticated Engineering browser spec with disposable EOS and computes desktop/mobile contrast; general Headquarters full-journey remains independent and is not treated as passed.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE preserves repository-pinned PyOTP version in authenticated browser job and prevents conflicting CI-only dependency override.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE compiles and certifies the local all-suite manifest orchestrator, preserving isolated test and exact-head browser gates.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE runs one audited ephemeral browser command on Mac and CI with host replica proof and unconditional scoped teardown.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE gates existing Projects, POS, Sales, Security, subscription and AI test contracts alongside the ten prior Engineering suites.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE gates task-specific authenticated Engineering browser spec with disposable EOS and computes desktop/mobile contrast; general Headquarters full-journey remains independent and is not treated as passed.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE makes the read-only Engineering browser durable boundary regression test mandatory in CI, preserving source-required and forbidden-mutation evidence.
+# HISTORICAL CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT targets only Engineering browser UX.
 # HISTORICAL CHANGELOG: v2.0.0-CORE-PRODUCT-SUITE-EXPANSION added 16 source-owned module suites.
 # HISTORICAL CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY shares Mac and CI authenticated runner.
 # HISTORICAL CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT created the complete module test manifest.
@@ -46,6 +48,9 @@ on:
       - 'tests/unit/test_engineering_acceptance_orchestrator.py'
       - 'tests/e2e/headquarters-operating-workspace.browser.spec.js'
       - 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
+      - 'tests/e2e/browser_cert_scope_verify.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/unit/test_engineering_browser_scope_contract.py'
       - 'tools/eos/engineering/docker-compose.verification.yml'
       - 'tools/eos/engineering/run_isolated_mongo_verification.sh'
       - 'tools/eos/engineering/docker-compose.browser-verification.yml'
@@ -115,7 +120,7 @@ jobs:
           python -m py_compile tools/eos/engineering/engineering_acceptance.py
           python tools/eos/engineering/isolated_verification_runner.py --list
       - name: Verify isolated runner authority and outcome contract
-        run: python -m pytest -q tests/unit/test_engineering_isolated_verification_runner.py tests/unit/test_engineering_acceptance_orchestrator.py
+        run: python -m pytest -q tests/unit/test_engineering_isolated_verification_runner.py tests/unit/test_engineering_acceptance_orchestrator.py tests/unit/test_engineering_browser_scope_contract.py
       - name: Isolated interview IAM, source and replay suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-access
         continue-on-error: true
@@ -255,7 +260,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT
+# VERSION: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
