@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.0.0-HQ-LOCAL-EXECUTION
+ * VERSION: v1.0.1-COMPACT-BUTTON-STATE
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -83,7 +83,7 @@ export default function FounderHrEngineeringTests() {
         <div style={{display:'flex',gap:7}}>
           <button type="button" style={button} onClick={refresh}>Refresh</button>
           <button type="button" style={{...button,background:'#173f75',color:'#fff',
-            opacity:!available||busy||job.status==='RUNNING'?.55:1}}
+            opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
             onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
             {job.status==='RUNNING'?'Tests running…':'Run HR tests'}
           </button>
@@ -112,7 +112,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.0.0-HQ-LOCAL-EXECUTION
+ * VERSION: v1.0.1-COMPACT-BUTTON-STATE
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
