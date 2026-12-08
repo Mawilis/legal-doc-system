@@ -1,6 +1,6 @@
 # WILSY OS — Engineering Interactive UI Acceptance Lab
 
-**Version:** v1.1.0-ENGINEERING-UI-MANIFEST  
+**Version:** v1.2.0-EPHEMERAL-MONGO-PORT  
 **Authority:** WILSY OS Core Governance  
 **Date:** 2026-12-08
 
@@ -8,7 +8,7 @@
 
 Engineering is the first place to verify WILSY OS user journeys before real employee and paying-tenant onboarding. It must not fake business outcomes, mutate real business data or borrow production access simply to make UI workflows appear successful.
 
-The existing automatic acceptance command with `--include-mongo` certifies source suites on a disposable Mongo replica set (27019), but it does not establish **manual UI usability**. The Engineering component test is now a separate isolated `engineering-ui` suite in the combined acceptance manifest. The interactive browser lab extends the existing disposable browser test on port **27020**. It runs the authenticated Engineering browser test first, then opens a real Vite/EOS application window for hands-on inspection.
+The existing automatic acceptance command with `--include-mongo` certifies source suites on a disposable Mongo replica set (27019), but it does not establish **manual UI usability**. The Engineering component test is now a separate isolated `engineering-ui` suite in the combined acceptance manifest. The interactive browser lab extends the existing disposable browser test using a **Docker-assigned loopback host port** (formerly fixed at 27020). It runs the authenticated Engineering browser test first, then opens a real Vite/EOS application window for hands-on inspection.
 
 ## One command from a Mac terminal
 
@@ -21,7 +21,7 @@ WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test \
   bash tools/eos/engineering/run_isolated_browser_verification.sh --interactive
 ```
 
-The runner creates an isolated temporary Mongo replica and authenticated synthetic tenant, starts a **separate** EOS/Vite, runs Playwright browser source checks, and then opens the real Headquarters Engineering workspace in a **separate Chromium window**. The production-style application already on localhost:5173 is *not* the test target.
+The runner creates an isolated temporary Mongo replica with a Docker-assigned free loopback host port and authenticated synthetic tenant, starts a **separate** EOS/Vite, runs Playwright browser source checks, and then opens the real Headquarters Engineering workspace in a **separate Chromium window**. The production-style application already on localhost:5173 is *not* the test target.
 
 Inspect actual navigation, compact controls, focus and keyboard behavior, scroll, disabled-action explanations, status legibility and layout responsiveness. Use the address bar of the isolated window to visit module routes such as `/people/hiring` (on the **isolated port**, not localhost:5173). Test the available verified source journeys; an empty module or denied action means that fixture/role onboarding remains to be built, **not** that the module passed.
 
@@ -54,7 +54,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ---
 ARTIFACT: docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md  
-VERSION: v1.1.0-ENGINEERING-UI-MANIFEST  
+VERSION: v1.2.0-EPHEMERAL-MONGO-PORT  
 AUTHORITY BOUNDARY: Manual engineering inspection has no production execution authority  
 TENANT POSTURE: Disposable synthetic only  
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively  
