@@ -1,12 +1,13 @@
 """
 TITLE: WILSY OS Engineering Local Acceptance Orchestrator.
-VERSION: v1.3.0-START-END-SOURCE-IMMUTABILITY
+VERSION: v1.3.1-EXPLICIT-SOURCE-FAILURE-REASON
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Execute every allowlisted synthetic module test, optionally attest
   dedicated disposable replica-set integration, and produce a truthful run bundle.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/engineering_acceptance.py
 COLLABORATION / OWNERSHIP: EOS Engineering tests retain source authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.3.1-EXPLICIT-SOURCE-FAILURE-REASON emits a source-revision gate failure in the same manifest failed_suites list rather than reporting FAILED without a corresponding reason.
 CHANGELOG: v1.3.0-START-END-SOURCE-IMMUTABILITY requires the same clean tracked Git tree before and after all local suites, preventing a pass on sources altered mid-run; an unverified source fails the full acceptance result.
 CHANGELOG: v1.2.0-REVISION-BOUND-SUITE-MANIFEST records exact Git HEAD and tracked-source cleanliness during the local synthetic run; neither fact implies deployment or authorization.
 CHANGELOG: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE includes source-owned Hiring React client suite in the same nonproduction acceptance manifest, with fail-closed missing dependency or failed test evidence and no live database calls.
@@ -162,6 +163,8 @@ def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
         or reports.get(name, {}).get("production_certified") is not False
         or not reports.get(name, {}).get("evidence_sha3_512")
     ]
+    if not source_stable:
+        failed.append("source-revision")
     digest_values = {name: reports[name].get("evidence_sha3_512") for name in required}
     digest = hashlib.sha3_512(
         json.dumps(digest_values, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -212,7 +215,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/engineering_acceptance.py
-# VERSION: v1.3.0-START-END-SOURCE-IMMUTABILITY
+# VERSION: v1.3.1-EXPLICIT-SOURCE-FAILURE-REASON
 # AUTHORITY BOUNDARY: Runs isolated source tests only; no EOS business rights
 # TENANT POSTURE: Synthetic test fixtures; isolated Docker RS only
 # FAIL-CLOSED POSTURE: Every selected suite must have fresh passing result evidence
