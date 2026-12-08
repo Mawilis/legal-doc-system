@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES
+VERSION: v1.18.0-INVITATION-READINESS-PROJECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/interview_session_router.py
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
-CERTIFICATION / UPDATE DATE: 2026-12-07.
+CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
 CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES requires exact candidate INTERVIEW stage and approved source requisition even for named reviewer discovery; no loose HR directory enumeration.\nCHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
 CHANGELOG: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER exposes bounded exact-tenant named reviewer choices through current panel authority and user-profile readback without inferring employment, invitation or grant.
 CHANGELOG: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW exposes bounded candidate+interview authorized calendar event custody with EOS source checks, no token or RSVP claims.
@@ -119,7 +120,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER"
+VERSION = "v1.18.0-INVITATION-READINESS-PROJECTION"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -1273,6 +1274,66 @@ def _require_current_contact_consent(*, db, hiring, tenant: str,
     }
 
 
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/invitation-readiness")
+async def read_interview_invitation_readiness(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read exact EOS consent/enrollment gates before HR queues an invitation.
+
+    This is a read-only, tenant-authorized projection. It never grants contact
+    permission, enrolls the applicant, sends email or predicts provider delivery.
+    Every actual queue command independently rechecks the same sources.
+    """
+    def query(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=interview["candidate_revision"],
+            requisition_id=interview["requisition_id"], tx=tx,
+        )
+        db=get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_CONSENT_SOURCE_UNAVAILABLE")
+        consent=InterviewContactConsentRegistry(
+            db[CONTACT_CONSENTS],db[CONTACT_CONSENT_EVENTS],
+        ).get(tenant_id=context.tenant_id,candidate_id=candidate_id,session=tx)
+        current=datetime.now(timezone.utc)
+        state="READY"
+        if interview["status"]!="SCHEDULED":
+            state="INTERVIEW_NOT_SCHEDULED"
+        elif (consent is None or consent["status"]!="OPTED_IN"
+              or not isinstance(consent.get("principal_id"),str)):
+            state="CANDIDATE_CONSENT_REQUIRED"
+        else:
+            enrollment=db[CandidatePortalSessionAdmission.COLLECTION].find_one({
+                "tenant_id":context.tenant_id,"candidate_id":candidate_id,
+                "principal_id":consent["principal_id"],"role":"CANDIDATE",
+                "state":"ACTIVE","revoked_at":None,"approval_state":"APPROVED",
+                "subject_binding_sha3_512":consent["source_subject_sha3_512"],
+                "valid_from":{"$lte":current},"valid_until":{"$gt":current},
+            },session=tx)
+            if (not isinstance(enrollment,dict)
+                or enrollment.get("approved_by_principal_id")
+                   in (None,enrollment.get("enrolled_by_principal_id"),consent["principal_id"])
+                or enrollment.get("enrolled_by_principal_id")==consent["principal_id"]):
+                state="CANDIDATE_ENROLLMENT_REQUIRED"
+        return {
+            "tenant_id":context.tenant_id,
+            "candidate_id":candidate_id,
+            "interview_id":interview_id,
+            "interview_revision":interview["revision"],
+            "status":state,
+            "can_queue":state=="READY",
+        }
+    return _source_transaction(query,mutate=False)
+
+
 @router.post("/candidates/{candidate_id}/interviews/{interview_id}/invitations", status_code=201)
 async def queue_interview_invitation(
     candidate_id: str, interview_id: str,
@@ -1362,7 +1423,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW
+# VERSION: v1.18.0-INVITATION-READINESS-PROJECTION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
