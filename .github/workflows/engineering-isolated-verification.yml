@@ -1,14 +1,16 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY
+# VERSION: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
-# CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
-# CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
+# HISTORICAL CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY used one Mac/CI Docker launcher.
 # HISTORICAL CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT introduced strict local runner authority unit tests.
 # HISTORICAL CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS executes every independent test suite even if one fails, then gates on complete result-set and reports failed, skipped or missing evidence. Provider and Mongo setup failures remain hard errors.
 # HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ENGINEERING-CI added cross-module verification suites.
@@ -38,6 +40,9 @@ on:
       - 'tests/unit/test_hr19_interview_http.py'
       - 'tests/unit/test_hr19_interview_outcome_registry.py'
       - 'tests/unit/test_hr19_interview_panel_authority.py'
+      - 'tests/unit/test_hr19_interview_attendance_invitation.py'
+      - 'tests/unit/test_hr19_interview_consent_worker.py'
+      - 'tests/unit/test_hr19_candidate_consent_portal_http.py'
       - 'tests/unit/test_employee_position_currentness_gate.py'
       - 'tests/unit/test_hr_workforce_directory_authority.py'
       - 'tests/unit/test_crm_lead_domain.py'
@@ -91,6 +96,9 @@ jobs:
       - name: Real interview lifecycle, panel and outcome suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-workflow
         continue-on-error: true
+      - name: Provider-unavailable interview, candidate consent and invitation suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-provider-blocked
+        continue-on-error: true
       - name: Workforce admission and position currentness suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite workforce-admission
         continue-on-error: true
@@ -117,7 +125,7 @@ jobs:
           import json
           from pathlib import Path
           root=Path('/tmp/wilsy-engineering-verification')
-          names=('interview-access','legal-storefront-intent','iam-revocation','interview-workflow','workforce-admission','crm-relationships','billing-boundaries','customer-success','interview-mongo')
+          names=('interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','interview-mongo')
           invalid=[]
           for name in names:
               path=root/(name+'.json')
@@ -132,7 +140,7 @@ jobs:
                   invalid.append(f'{name}: INVALID_EVIDENCE ({type(error).__name__})')
           if invalid:
               raise SystemExit('Engineering verification FAILED: '+', '.join(invalid))
-          print('All nine isolated suite reports passed. No production runtime certification is inferred.')
+          print('All ten isolated suite reports passed. No production runtime certification is inferred.')
           PY
       - name: Upload actual test outcome reports
         if: always()
@@ -144,7 +152,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY
+# VERSION: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
