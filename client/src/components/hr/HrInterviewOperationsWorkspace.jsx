@@ -1,43 +1,45 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS
+ * VERSION: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS colors verified booking, informational revision, pending delivery and independent approval guidance by semantic foreground; removes duplicate invitation badge.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS moves session-specific audited reason and lifecycle actions immediately below Manage interview, ahead of invitation/provider disclosures; makes the active action explicit, accessible and visually grouped without changing EOS authorization or transitions.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT colors verified booking, informational revision, pending delivery and independent approval guidance by semantic foreground; removes duplicate invitation badge.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT moves session-specific audited reason and lifecycle actions immediately below Manage interview, ahead of invitation/provider disclosures; makes the active action explicit, accessible and visually grouped without changing EOS authorization or transitions.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT restores the scheduling-prerequisites div and the surrounding action section closing tags; retains immediate action-panel order without altering EOS transitions.
+ * HISTORICAL CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS moved reason/action controls below Manage interview.
  * HISTORICAL CHANGELOG: v1.36.0-SEMANTIC-EVIDENCE-FOREGROUND preserved source-owned semantic colors.
  * HISTORICAL CHANGELOG: v1.35.0-SINGLE-INVITATION-SOURCE-ACTION removes the redundant hardcoded parent amber invitation warning. The child invitation source now exclusively owns the action and its real-time transition from amber not queued to purple verified queued, green independently delivered, or red failure.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS prevents the parent SCHEDULED record from asserting invitation not verified when a separate invitation service may already have verified delivery; the amber label directs attention to the independently source-owned invitation below.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS ensures the scheduled interview next-action title retains the correct amber warning tone even when global text rules use !important.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS displays only true scheduled EOS status in blue with separate amber unverified invitation, keeps candidate invitation as primary next work, collapses calendar and own-panel evidence to secondary disclosed sections and preserves their source checks.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS ensures source-backed outstanding/exception/verified tones take precedence over the generic legacy global dark label override, without coloring all actions as successful.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS-HIERARCHY names the actual source-controlled invitation/consent step without implying the signed-in HR operator can dispatch emails or that candidate contact consent exists.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS clearly distinguishes the source-verified scheduled state from separately outstanding candidate invitation; puts the operational next action ahead of secondary provider details and collapses technical source identifiers.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS gives the enabled scheduling CTA explicitly white text via scoped important CSS overriding inherited dark brand text; disabled state remains clearly readable slate-on-pale. No lifecycle behavior changes.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS distinguishes cancellation of a Draft from cancelling a scheduled or active interview; retains the visible blocked-schedule reason and accessible action.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS visibly identifies empty meeting reference, action reason or panel eligibility at the disabled scheduling action, focuses the missing location field, shows an explicit saved-draft/no-invitation boundary and renames ambiguous CANCELLED to Cancel interview draft.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS removes the surplus closing parenthesis in JSX message branch so the mounted interview tests can compile; keeps contextual reasons and verified status distinction.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS makes governed interview action reasons self-explanatory with persistent hints, verified-stage-specific examples, accessible help and contextual placeholders; records remain free text and never infer proof.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS uses a prominently bordered accessible green verification status only after exact persisted draft readback, while explicitly distinguishing unscheduled state and unsent invitations; neutral informational messages remain visually distinct and errors remain red.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS parses structured EOS validation details without exposing rejected values, identifies obsolete backend InterviewBooking location schema and directs recovery to server restart and schema verification.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS surfaces only whitelisted EOS error-code strings and HTTP status for server failures alongside Save, preserving form and preventing unsafe raw exception disclosure.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
- * CHANGELOG: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT prevents the parent SCHEDULED record from asserting invitation not verified when a separate invitation service may already have verified delivery; the amber label directs attention to the independently source-owned invitation below.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT ensures the scheduled interview next-action title retains the correct amber warning tone even when global text rules use !important.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT displays only true scheduled EOS status in blue with separate amber unverified invitation, keeps candidate invitation as primary next work, collapses calendar and own-panel evidence to secondary disclosed sections and preserves their source checks.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT ensures source-backed outstanding/exception/verified tones take precedence over the generic legacy global dark label override, without coloring all actions as successful.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT-HIERARCHY names the actual source-controlled invitation/consent step without implying the signed-in HR operator can dispatch emails or that candidate contact consent exists.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT clearly distinguishes the source-verified scheduled state from separately outstanding candidate invitation; puts the operational next action ahead of secondary provider details and collapses technical source identifiers.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT gives the enabled scheduling CTA explicitly white text via scoped important CSS overriding inherited dark brand text; disabled state remains clearly readable slate-on-pale. No lifecycle behavior changes.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT distinguishes cancellation of a Draft from cancelling a scheduled or active interview; retains the visible blocked-schedule reason and accessible action.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT visibly identifies empty meeting reference, action reason or panel eligibility at the disabled scheduling action, focuses the missing location field, shows an explicit saved-draft/no-invitation boundary and renames ambiguous CANCELLED to Cancel interview draft.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT removes the surplus closing parenthesis in JSX message branch so the mounted interview tests can compile; keeps contextual reasons and verified status distinction.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT makes governed interview action reasons self-explanatory with persistent hints, verified-stage-specific examples, accessible help and contextual placeholders; records remain free text and never infer proof.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT uses a prominently bordered accessible green verification status only after exact persisted draft readback, while explicitly distinguishing unscheduled state and unsent invitations; neutral informational messages remain visually distinct and errors remain red.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT parses structured EOS validation details without exposing rejected values, identifies obsolete backend InterviewBooking location schema and directs recovery to server restart and schema verification.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT surfaces only whitelisted EOS error-code strings and HTTP status for server failures alongside Save, preserving form and preventing unsafe raw exception disclosure.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT shows actionable EOS/HTTP/time validation feedback beside Save, preserves input on failure and uses verified exact-child readback rather than stale list projection for completion.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT marks missing, expired, inverted, or overly long slots before submission; keeps disabled Save legible and preserves EOS final time validation.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT binds a later verified panel selection as an exact replacement booking when transitioning an incomplete draft, while preserving frozen assessment and EOS CAS checks.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT keeps task header fully visible below the global fixed shell when autofocus lands on the real date field; prevents scroll jump hiding interview title and action controls.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT permits honest panel-draft persistence with one reviewer while the shared named panel picker remains actionable on the draft's next-step editor. Scheduling still requires two verified people and a meeting reference.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT distinguishes missing backend, denied IAM, unverified directory, stale candidate and empty eligible panel states. Provides retry and People directory navigation without bypassing authority or adding synthetic reviewers.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT separates saving a real unscheduled draft from confirming a booked meeting; reference is entered once, only when available, and exact EOS scheduling readback remains mandatory.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT explicitly separates internal named panel booking from provider attendee invitations: the existing calendar worker creates attendee-free organizer events.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT keeps the interview-type accessible label stable independently of dynamic guidance and rejects duplicate reviewer-page identities before merging readback.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT loads independently authorized same-tenant named interviewers for the exact candidate, supports bounded pagination and checkbox selection, and submits only source-verified current principal IDs to EOS. No IDs are user-visible or invitation delivery assumed.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT explains each interview type, presents the authenticated reviewer by display name instead of raw principal IDs, and fails closed when panel booking needs a source-authorized named directory and at least two reviewers. Existing EOS interview-type command and exact readback remain intact.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT makes actual date/time and meeting inputs the full-width primary activity, summarizes the sole approved plan, and keeps Save draft visible above the global footer; no new booking authority.
+ * CHANGELOG: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT brings the scheduling transition into focus after independently persisted draft readback, exposes Schedule interview rather than generic Manage for drafts, and clarifies that a schedule transition does not deliver invitations. Disabled actions retain visible high-contrast states.
  * HISTORICAL CHANGELOG: v1.17.0-SCHEDULE-FIRST-READABLE-SAVE places date/time and meeting work before approved-plan context, focuses the actual start field, collapses competency detail, keeps a readable sticky draft action before the form inputs and beneath the fixed header, and replaces low-opacity disabled save text with explicit high-contrast state. It does not alter EOS commands or imply a scheduled interview.
  * HISTORICAL CHANGELOG: v1.16.0-ONE-APPROVED-PLAN-AUTOSELECTION automatically chooses the only EOS-approved scoring standard for an exact candidate role, preserving explicit choice when multiple plans exist and no booking without authorization.
  * CHANGELOG: v1.15.0-HR21-VERIFIED-CALENDAR-STATUS-MOUNT mounts authorized per-interview provider event status and source retry without inferring delivery or RSVP.\n * HISTORICAL CHANGELOG: v1.14.0-HR21-ACTIONABLE-PANEL-CONFLICT-UX translates source-verified panel slot conflicts into compact red actionable rebooking guidance, preserves denial distinctions, and removes inherited pale-gold in-progress tone.\n * HISTORICAL CHANGELOG: v1.13.1-HR20-DARK-PURPLE-ACTION-CONTRAST sets the blocked-booking prerequisite to dark purple ink on light lavender, removing unreadable inherited dark text on deep purple.
@@ -1143,7 +1145,7 @@ export default function HrInterviewOperationsWorkspace({
                   Enter meeting details
                 </button>}
                 <span>Your EOS draft is saved. No schedule or invitations have been created.</span>
-              </section>}
+              </div>}
             {record.status==='DRAFT' && scheduleReady &&
               <p role="status" style={{margin:0,fontSize:13,fontWeight:700,color:'#166534'}}>
                 Scheduling details are complete. Confirm only if the arrangements have been verified.
@@ -1173,7 +1175,7 @@ export default function HrInterviewOperationsWorkspace({
               <span id="wilsy-interview-schedule-disabled-help" style={{fontSize:12,color:'#713f12'}}>
                 Confirm interview schedule is disabled until all required scheduling details above are provided.
               </span>}
-          </div>}
+          </section>}
           {record.status === 'SCHEDULED'&&
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
               tenantId={tenantId} candidateId={candidateId}
@@ -1224,7 +1226,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.37.0-INLINE-GOVERNED-INTERVIEW-ACTIONS
+ * VERSION: v1.37.1-INTERVIEW-JSX-CLOSURE-CERT
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
