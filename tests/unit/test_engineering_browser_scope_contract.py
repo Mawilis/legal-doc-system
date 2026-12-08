@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Engineering Browser Durable Scope Contract.
-VERSION: v1.0.0-ENGINEERING-READ-ONLY-NEGATIVE-CERT
+VERSION: v1.0.1-ENGINEERING-EMPLOYEE-TENANT-OR-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Read-only Engineering browser may not invent Legal, workforce or
     Operations writes, while canonical source fixture and exact tenant survive.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_browser_scope_contract.py
 COLLABORATION / OWNERSHIP: browser_cert_scope_verify.py and run-browser-cert.mjs.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.0.0-ENGINEERING-READ-ONLY-NEGATIVE-CERT checks legitimate
+CHANGELOG: v1.0.1-ENGINEERING-EMPLOYEE-TENANT-OR-CERT models canonical employee tenant_id/tenantId $or query, so the negative employee mutation test actually detects a forbidden write.
+HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-READ-ONLY-NEGATIVE-CERT checks legitimate
     read-only fixture, no-source, illicit Legal review, work write and employee.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers and mocked read-only collections.
@@ -20,7 +21,6 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 import sys
-from types import SimpleNamespace
 
 import pytest
 
@@ -47,12 +47,17 @@ class ReadCollection:
         assert query.get("tenant_id", self.tenant) == self.tenant
         result = 0
         for row in self.records:
-            if all(
-                (row.get(key, "").startswith(value["$regex"].removeprefix("^"))
-                 if isinstance(value, dict) and "$regex" in value
-                 else row.get(key) == value)
-                for key, value in query.items()
-            ):
+            def matches(item):
+                return all(
+                    (any(matches(option) for option in value)
+                     if key == "$or" else
+                     item.get(key, "").startswith(value["$regex"].removeprefix("^"))
+                     if isinstance(value, dict) and "$regex" in value else
+                     any(matches(option) for option in value)
+                     if key == "$or" else item.get(key) == value)
+                    for key, value in query.items()
+                )
+            if matches(row):
                 result += 1
         return result
 
@@ -113,7 +118,7 @@ def test_engineering_scope_denies_invalid_synthetic_identity():
 
 
 # ARTIFACT: tests/unit/test_engineering_browser_scope_contract.py
-# VERSION: v1.0.0-ENGINEERING-READ-ONLY-NEGATIVE-CERT
+# VERSION: v1.0.1-ENGINEERING-EMPLOYEE-TENANT-OR-CERT
 # AUTHORITY BOUNDARY: Read-only synthetic fixtures; no business mutation
 # TENANT POSTURE: Exact disposable test tenant
 # FAIL-CLOSED POSTURE: Missing source or any forbidden source write fails
