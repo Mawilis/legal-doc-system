@@ -5,8 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.55.0-ENGINEERING-HR-ISOLATED-ENTRY
- * CHANGELOG: v4.55.0-ENGINEERING-HR-ISOLATED-ENTRY puts HR module testing inside Owner Engineering instructions, explicitly one isolated WILSY browser tab and five allowlisted HR synthetic source checks, never an HR live tenant test.
+ * VERSION: v4.56.0-FOUNDER-HQ-NATIVE-HR-TESTS
+ * CHANGELOG: v4.56.0-FOUNDER-HQ-NATIVE-HR-TESTS removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
@@ -263,6 +263,7 @@ import {
 } from 'lucide-react';
 import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
+import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
 import WilsySystemFooter from '../chrome/WilsySystemFooter.jsx';
 import { unifiedMyWorkSourceLabel } from '../../services/unifiedMyWorkProjection.js';
@@ -2023,6 +2024,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <h1 style={{fontSize:18,fontWeight:800,margin:0,color:'#142b49'}}>{platformOwnerWorkspace?'Engineering & verification':'Engineering delivery'}</h1>
                   <p style={{margin:0,fontSize:12,lineHeight:1.4,color:'#334155'}}>{platformOwnerWorkspace?'Daily platform delivery starts with your assigned work. Verification and production release remain separate governed operations.':'Complete your assigned development, change and acceptance tasks. Your tenant role does not grant WILSY internal release authority.'}</p>
                 </header>
+                {platformOwnerWorkspace && <FounderHrEngineeringTests />}
                 <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Today's assigned Engineering work</h2>
@@ -2071,30 +2073,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     </div>
                   </details>
                 </section>
-                {platformOwnerWorkspace && <details aria-label="Engineering isolated test execution"
-                  style={{padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
-                  <summary style={{fontSize:13,fontWeight:750,cursor:'pointer',color:'#173c70'}}>Test HR safely · isolated Engineering lab</summary>
-                  <div style={{display:'grid',gap:7,paddingTop:8}}>
-                  <h2 style={{fontSize:13,fontWeight:750,margin:0,color:'#142b49'}}>HR module · source and UI testing</h2>
-                  <p style={{fontSize:12,color:'#334155',margin:0}}>From the isolated WILSY Engineering browser, open the compact Engineering test HR drawer. Run synthetic Hiring, interview authority, provider-denial, and workforce-admission source checks; inspect actual HR UI without live employees or paying tenants.</p>
-                  <code data-testid="engineering-interactive-ui-command" style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:7,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>
-                    WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test bash tools/eos/engineering/run_isolated_browser_verification.sh --interactive
-                  </code>
-                  <p style={{fontSize:12,margin:0,color:'#334155'}}>Run from the repository root on your Mac. The isolated Chrome window has one WILSY tab with HR testing controls inside it. Press Enter in Terminal to clean up. Complete synthetic candidate and employee browser fixtures remain outstanding and cannot be marked passed.</p>
-                  <details>
-                    <summary style={{cursor:'pointer',fontSize:12,fontWeight:700,color:'#173c70'}}>Automated suites and evidence commands</summary>
-                    <div style={{display:'grid',gap:7,marginTop:8}}>
-                      <h3 style={{fontSize:13,fontWeight:750,margin:0}}>Local isolated verification runner</h3>
-                      <code style={{fontSize:12,overflowWrap:'anywhere'}}>WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test python3 tools/eos/engineering/isolated_verification_runner.py --list</code>
-                      <code style={{fontSize:12,overflowWrap:'anywhere'}}>WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test python3 tools/eos/engineering/isolated_verification_runner.py --suite hiring-client</code>
-                      <code style={{fontSize:12,overflowWrap:'anywhere'}}>WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test python3 tools/eos/engineering/engineering_acceptance.py --include-mongo</code>
-                      <code style={{fontSize:12,overflowWrap:'anywhere'}}>WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test bash tools/eos/engineering/run_isolated_browser_verification.sh</code>
-                      <p style={{fontSize:12,margin:0}}>Source-backed isolated results do not authorize production release.</p>
-                    </div>
-                  </details>
-                  </div>
-                </details>}
-                                {platformOwnerWorkspace && <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
+                {platformOwnerWorkspace && <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
                     <div style={{display:'grid',gap:3}}>
                       <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Module verification catalogue · {ENGINEERING_SURFACES.length} surfaces</h2>
@@ -2776,7 +2755,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.55.0-ENGINEERING-HR-ISOLATED-ENTRY
+ * VERSION: v4.56.0-FOUNDER-HQ-NATIVE-HR-TESTS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
