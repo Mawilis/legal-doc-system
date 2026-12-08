@@ -5,19 +5,20 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * AUTHORITY: Wilsy OS Core Governance
- * CHANGELOG: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY connects source-backed zero-offer onboarding to existing Hiring and Offers tabs without creating an employee, bypassing approval or assuming platform candidate consent.\n * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
+ * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
+ * CHANGELOG: v2.84.8-HR11-HIRE-TO-ONBOARDING-CONTINUITY connects source-owned empty onboarding to Hiring and Offers, suppresses unrelated generic disconnected banner and preserves separately governed admission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY
+ * VERSION: v2.84.8-HR11-HIRE-TO-ONBOARDING-CONTINUITY
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
- * CHANGELOG: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
- * CHANGELOG: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
+ * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
+ * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
+ * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
  * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
- * CHANGELOG: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
- * CHANGELOG: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
- * CHANGELOG: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
+ * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
+ * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
+ * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
  * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
@@ -8210,7 +8211,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.89.0-HR11-HIRE-TO-ONBOARDING-CONTINUITY
+ * VERSION: v2.84.7-PANEL-WORKFORCE-REMEDIATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
