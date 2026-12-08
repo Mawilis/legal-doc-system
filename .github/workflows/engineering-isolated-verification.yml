@@ -1,16 +1,18 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE
+# VERSION: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
-# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
-# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
-# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
-# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
+# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
+# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
+# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT preserves repository-pinned PyOTP version in authenticated browser job and prevents conflicting CI-only dependency override.
+# HISTORICAL CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE introduced isolated Chromium source verification.
 # HISTORICAL CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE validates candidate invitation and consent denial paths.
 # HISTORICAL CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY used one Mac/CI Docker launcher.
 # HISTORICAL CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT introduced strict local runner authority unit tests.
@@ -177,7 +179,7 @@ jobs:
           cache: npm
       - name: Install exact dependencies and Chromium
         run: |
-          python -m pip install -r requirements.txt pytest==9.1.1 pyotp==2.9.0
+          python -m pip install -r requirements.txt pytest==9.1.1
           npm ci --legacy-peer-deps
           npm --prefix client ci
           npx playwright install --with-deps chromium
@@ -233,7 +235,7 @@ jobs:
         run: docker rm -f wilsy-engineering-browser-db || true
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE
+# VERSION: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
