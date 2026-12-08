@@ -1,11 +1,11 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES
+VERSION: v1.6.1-MOCK-HEAD-LINE-ENDINGS
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
-CHANGELOG: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
-CHANGELOG: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
-CHANGELOG: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
+CHANGELOG: v1.6.1-MOCK-HEAD-LINE-ENDINGS proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
+CHANGELOG: v1.6.1-MOCK-HEAD-LINE-ENDINGS verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
+CHANGELOG: v1.6.1-MOCK-HEAD-LINE-ENDINGS verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
+CHANGELOG: v1.6.1-MOCK-HEAD-LINE-ENDINGS asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -100,7 +100,7 @@ def test_hr_practice_run_uses_exact_disposable_browser_and_source_checks(monkeyp
     def pretend_run(argv, **kwargs):
         calls.append((list(argv), kwargs))
         if argv[:3] == ["git", "rev-parse", "HEAD"]:
-            return SimpleNamespace(returncode=0, stdout="a"*40+"\\n", stderr="")
+            return SimpleNamespace(returncode=0, stdout="a"*40+"\n", stderr="")
         if argv[0] == "bash":
             assert argv == [
                 "bash",
@@ -154,7 +154,7 @@ def test_practice_descriptor_requires_synthetic_roles_and_current_head(monkeypat
     monkeypatch.setattr(api, "_practice_started_at", api.time.monotonic())
     monkeypatch.setattr(
         api.subprocess, "run",
-        lambda command, **kwargs: SimpleNamespace(returncode=0, stdout=revision+"\\n"),
+        lambda command, **kwargs: SimpleNamespace(returncode=0, stdout=revision+"\n"),
     )
     try:
         status, data = api._practice_details()
@@ -195,6 +195,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.0-ISOLATED-IN-HQ-ROLE-SESSION-GATES
+# VERSION: v1.6.1-MOCK-HEAD-LINE-ENDINGS
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT
