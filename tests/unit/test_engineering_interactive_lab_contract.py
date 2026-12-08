@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.6.0-EXACT-HEAD-LOCAL-MANIFEST-CONTRACT
+VERSION: v1.7.0-BLOCKED-FALLBACK-TRUTH
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.7.0-BLOCKED-FALLBACK-TRUTH verifies route mismatch remains a denial for passing observations but allows explicit BLOCKED evidence with expected/actual routes when a module is unmounted or redirects.
 CHANGELOG: v1.6.0-EXACT-HEAD-LOCAL-MANIFEST-CONTRACT prevents stale, failed, partial or nonmatching local source evidence from appearing as a current suite pass in the operator console.
 CHANGELOG: v1.5.0-OPERATOR-EXACT-ROUTE-GATE certifies DOM preflight and exact HQ section matching so wrong module views cannot be recorded as successful observations.
 CHANGELOG: v1.4.0-MODULE-INSPECTION-CONSOLE-CONTRACT guards isolated operator-only module route allowlist, exact route checks, atomic report, screenshots, clear not-certified status and no platform identity changes.
@@ -95,6 +96,9 @@ def test_operator_console_enforces_module_inspection_evidence_without_production
     assert "inspector.exposeFunction('openTestRoute'" in LAB
     assert "inspector.exposeFunction('recordTestReview'" in LAB
     assert "ENGINEERING_REVIEW_ROUTE_MISMATCH" in LAB
+    assert "mismatched && status !== 'BLOCKED'" in LAB
+    assert "expected_route:expected.pathname + expected.search" in LAB
+    assert "actual_route:actual.pathname + actual.search" in LAB
     assert "actual.searchParams.get('section') !== expected.searchParams.get('section')" in LAB
     assert "ENGINEERING_OPERATOR_CONSOLE_DOM_UNVERIFIED" in LAB
     assert "await inspector.locator('#module option').count() !== INSPECTION_ROUTES.length" in LAB
@@ -146,7 +150,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.6.0-EXACT-HEAD-LOCAL-MANIFEST-CONTRACT
+# VERSION: v1.7.0-BLOCKED-FALLBACK-TRUTH
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
