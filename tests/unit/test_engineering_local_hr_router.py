@@ -1,8 +1,9 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.3.0-HR-PRACTICE-BROWSER-ALLOWLIST
+VERSION: v1.4.0-HR-PRACTICE-BROWSER-EXECUTION-GATE
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.3.0-HR-PRACTICE-BROWSER-ALLOWLIST asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
+CHANGELOG: v1.4.0-HR-PRACTICE-BROWSER-EXECUTION-GATE verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
+CHANGELOG: v1.4.0-HR-PRACTICE-BROWSER-EXECUTION-GATE asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -87,6 +88,49 @@ def test_local_engineering_is_fixed_allowlist_and_readonly_scope():
     }
 
 
+def test_hr_practice_run_uses_exact_disposable_browser_and_source_checks(monkeypatch):
+    calls = []
+    expected_id = "ENG-HR-EXAMPLE"
+    api._job = {
+        "id":expected_id, "status":"RUNNING", "suite":"HR",
+        "source_revision":"a"*40, "results":[],
+    }
+    def pretend_run(argv, **kwargs):
+        calls.append((list(argv), kwargs))
+        if argv[:3] == ["git", "rev-parse", "HEAD"]:
+            return SimpleNamespace(returncode=0, stdout="a"*40+"\\n", stderr="")
+        if argv[0] == "bash":
+            assert argv == [
+                "bash",
+                str(api._ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh"),
+            ]
+            assert kwargs["env"]["WILSY_ENGINEERING_TEST_MODE"] == "isolated"
+            assert kwargs["env"]["ENV"] == "test"
+            assert kwargs["env"]["WILSY_ENV"] == "test"
+            return SimpleNamespace(
+                returncode=0,
+                stdout="[BROWSER-CERT-DURABLE] scope=engineering status=verified\\n",
+                stderr="",
+            )
+        return SimpleNamespace(returncode=0,stdout=(
+            '{"result":"PASSED","production_certified":false,'
+            '"evidence_sha3_512":"'+"a"*128+'"}'
+        ),stderr="")
+    monkeypatch.setattr(api.subprocess, "run", pretend_run)
+    try:
+        api._execute(expected_id, list(api._SUITES))
+        assert api._job["status"] == "PASSED"
+        assert len(api._job["results"]) == len(api._SUITES)
+        assert api._job["results"][-1]["scope"] == "ISOLATED_HR_BROWSER_ROUTE_SMOKE_ONLY"
+        assert sum(argv[0] == "bash" for argv, _ in calls) == 1
+        assert all(
+            "WILSYTENANT" not in str(argv)
+            for argv, _ in calls
+        )
+    finally:
+        api._job = None
+
+
 def test_local_engineering_receipt_cannot_claim_production():
     job = {
         "id":"ENG-HR-EXAMPLE", "status":"PASSED", "suite":"HR",
@@ -98,6 +142,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.3.0-HR-PRACTICE-BROWSER-ALLOWLIST
+# VERSION: v1.4.0-HR-PRACTICE-BROWSER-EXECUTION-GATE
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT
