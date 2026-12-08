@@ -1,16 +1,16 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION
+ * VERSION: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
  * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
- * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
- * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
- * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
- * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
  * SECURITY: Frontend is not authority; EOS rejects production, remote, nonowner.
  * TENANT: Does not create or alter any real HR, applicant or employee record.
  */
@@ -82,8 +82,29 @@ export default function FounderHrEngineeringTests() {
       setPractice({status:'UNAVAILABLE'});
       setPracticeSession(null);
       const status = failure?.response?.status;
-      const detail = typeof failure?.response?.data?.detail === 'string'
-        ? failure.response.data.detail.slice(0,100) : '';
+      // Display only the bounded EOS public error contract, never response headers,
+      // session tokens, stack traces or arbitrary server/debug payloads.
+      const publicError = failure?.response?.data;
+      const detail = typeof publicError?.detail === 'string'
+        ? publicError.detail.slice(0,100) : '';
+      const publicCode = typeof publicError?.error_code === 'string'
+        && /^[A-Z][A-Z0-9_]{1,63}$/.test(publicError.error_code)
+        ? publicError.error_code : '';
+      const publicMessage = typeof publicError?.message === 'string'
+        && [
+          'Authorization authority unavailable.',
+          'Authorization decision unavailable.',
+          'HR product entitlement authority unavailable.',
+          'Tenant authorization denied.',
+        ].includes(publicError.message)
+        ? publicError.message : '';
+      const sourceCause = detail === 'ENGINEERING_RUNNER_UNAVAILABLE'
+        ? 'The local Engineering runner source is missing; verify the repository checkout.'
+        : publicMessage.startsWith('Authorization')
+          ? 'Current tenant IAM/authorization source is unavailable. The test runner has not started.'
+          : publicMessage.startsWith('HR product')
+            ? 'HR entitlement source is unavailable. The test runner has not started.'
+            : '';
       const reason = failure?.code === 'VERIFIED_TENANT_CONTEXT_REQUIRED'
         ? 'Founder tenant context has not been verified by EOS. Open Headquarters after authentication and refresh the Engineering source.'
         : status === 404
@@ -97,7 +118,8 @@ export default function FounderHrEngineeringTests() {
               : status
                 ? 'HTTP '+status+' · EOS did not return a verified HR practice state.'
                 : 'Transport unavailable · Check Vite on localhost:5173 can reach EOS on 127.0.0.1:9095. This is not an HR lifecycle failure.';
-      setPracticeError(reason+(detail?' · EOS: '+detail:''));
+      setPracticeError([reason, sourceCause, publicCode ? 'EOS code: '+publicCode : '',
+        detail ? 'EOS detail: '+detail : ''].filter(Boolean).join(' · '));
 
     }
   }, []);
@@ -290,7 +312,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION
+ * VERSION: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
