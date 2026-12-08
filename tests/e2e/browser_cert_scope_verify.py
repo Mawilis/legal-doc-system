@@ -6,15 +6,16 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS Suite-scoped durable browser certification verifier.
 
 TITLE: WILSY OS Suite-Scoped Durable Browser Certificate
-VERSION: v1.7.0-DOCK-DURABLE-SOURCE-CERT
+VERSION: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE
 AUTHORITY: Disposable certification verifier; Python EOS owns business truth.
 EPITOME: Verify the durable consequences of independently selected test suites.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_scope_verify.py
 COLLABORATION / OWNERSHIP: browser_cert_fixture.py, run-browser-cert.mjs,
                             existing Legal and SYSTEM certification suites.
 CERTIFICATION / UPDATE DATE: 2026-11-13
-CHANGELOG: v1.7.0-DOCK-DURABLE-SOURCE-CERT independently verifies the exact selected Dock browser task and archive effects.
-CHANGELOG: v1.7.0-DOCK-DURABLE-SOURCE-CERT requires
+CHANGELOG: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE verifies source fixture, absence of forged Legal review, work completion and employee admission for exact Engineering-only read journey.
+HISTORICAL CHANGELOG: v1.7.0-DOCK-DURABLE-SOURCE-CERT independently verifies the exact selected Dock browser task and archive effects.
+CHANGELOG: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE requires
            exactly four independently completed Headquarters browser work
            items, one from each 1440/1760/1024/390 viewport. Existing
            UUID, owner, completion and foreign-tenant checks are unchanged.
@@ -466,10 +467,37 @@ def verify_hr_denial(database, state):
         raise RuntimeError("BROWSER_CERT_HR_DENIAL_CREATED_EMPLOYEE")
 
 
+def verify_engineering_read_only(database, state):
+    """Verify scoped synthetic source evidence without claiming an unrun write command.
+
+    This read-only test cannot satisfy broad/headquarters durable mutation
+    assertions; those independent suites keep their original requirements.
+    """
+    tenant_id = state.get("tenant_id")
+    screening_id = state.get("screening_id")
+    if (not isinstance(tenant_id, str) or not tenant_id.startswith("browser-tenant-")
+            or not isinstance(screening_id, str) or not screening_id.startswith("browser-screening-")):
+        raise RuntimeError("BROWSER_CERT_ENGINEERING_SYNTHETIC_SOURCE_INVALID")
+    if database["legal_conflict_screenings"].count_documents({
+        "tenant_id": tenant_id, "screening_id": screening_id,
+    }) != 1:
+        raise RuntimeError("BROWSER_CERT_ENGINEERING_SOURCE_SCREENING_MISSING")
+    if database["legal_conflict_reviews"].count_documents({
+        "tenant_id": tenant_id, "screening_id": screening_id,
+    }) != 0:
+        raise RuntimeError("BROWSER_CERT_ENGINEERING_UNEXPECTED_LEGAL_REVIEW")
+    if database["tenant_module_work_current"].count_documents({
+        "tenant_id": tenant_id,
+        "title": {"$regex": "^Headquarters source work hq-browser-"},
+    }) != 0:
+        raise RuntimeError("BROWSER_CERT_ENGINEERING_UNEXPECTED_WORK_COMMAND")
+    verify_hr_denial(database, state)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Suite-scoped durable browser certificate verifier")
     parser.add_argument("--state", type=Path, required=True)
-    parser.add_argument("--scope", choices=("system", "broad", "combined", "daily", "hr", "headquarters", "company-documents", "dock"), default="combined")
+    parser.add_argument("--scope", choices=("system", "broad", "combined", "daily", "hr", "headquarters", "company-documents", "dock", "engineering"), default="combined")
     args = parser.parse_args()
     state = json.loads(args.state.read_text(encoding="utf-8"))
     client = MongoClient(_uri(), serverSelectionTimeoutMS=5000)
@@ -483,6 +511,8 @@ def main():
             verify_daily(database, state)
         if args.scope == "hr":
             verify_hr_denial(database, state)
+        if args.scope == "engineering":
+            verify_engineering_read_only(database, state)
         if args.scope == "company-documents":
             from company_document_cert_fixture import verify as verify_company_documents
             verify_company_documents(database, state)
@@ -500,7 +530,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: tests/e2e/browser_cert_scope_verify.py
-# VERSION: v1.7.0-DOCK-DURABLE-SOURCE-CERT
+# VERSION: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE
 # AUTHORITY BOUNDARY: Disposable read-only source verification only.
 # TENANT POSTURE: Exact disposable tenant; HR scope confirms no employee admission.
 # FAIL-CLOSED POSTURE: Missing/partial/foreign work never passes certification.
