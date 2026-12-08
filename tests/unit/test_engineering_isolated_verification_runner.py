@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Engineering Isolated Runner Boundary Certificate.
-VERSION: v1.0.0-ENGINEERING-RUNNER-BOUNDARY-CERT
+VERSION: v1.0.1-ENGINEERING-RUNNER-BOUNDARY-CERT
+CHANGELOG: v1.0.1-ENGINEERING-RUNNER-BOUNDARY-CERT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prove only approved synthetic suites, isolated loopback Mongo,
     explicit opt-in and source-derived test outcomes can be reported.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_isolated_verification_runner.py
 COLLABORATION / OWNERSHIP: Engineering lab runner, read-only existing source suites.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.0.0-ENGINEERING-RUNNER-BOUNDARY-CERT covers allowlists,
+CHANGELOG: v1.0.1-ENGINEERING-RUNNER-BOUNDARY-CERT covers allowlists,
     source-required opt-in, Mongo isolation, skipped failure and no production certification.
 COMPLIANCE: AGENTS.md; semantic status colour mandate; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Mock subprocess; no subprocess execution, secrets or PII.
@@ -35,11 +36,11 @@ def test_suite_allowlist_has_source_files_and_no_mutating_commands():
 
 @pytest.mark.parametrize("uri", [
     "mongodb://127.0.0.1:27017/",
-    "mongodb://10.0.0.1:27018/",
-    "mongodb://db.internal:27018/",
-    "mongodb://user:password@127.0.0.1:27018/",
+    "mongodb://10.0.0.1:27019/",
+    "mongodb://db.internal:27019/",
+    "mongodb://user:password@127.0.0.1:27019/",
     "mongodb+srv://127.0.0.1/",
-    "mongodb://127.0.0.1:27018/prod",
+    "mongodb://127.0.0.1:27019/prod",
 ])
 def test_nonisolated_mongo_targets_denied(uri):
     """Reject standard EOS, network, credentialed, DNS and non-test DB targets."""
@@ -49,7 +50,7 @@ def test_nonisolated_mongo_targets_denied(uri):
 def test_exact_disposable_replica_connection_allowed():
     """Accept only local dedicated port; the running server is independently checked."""
     assert lab._isolated_mongo_uri(
-        "mongodb://127.0.0.1:27018/?replicaSet=rs0&directConnection=true"
+        "mongodb://127.0.0.1:27019/?replicaSet=rs0&directConnection=true"
     ) is True
 
 
@@ -68,7 +69,7 @@ def test_mongo_suite_requires_exact_isolation(monkeypatch):
     with pytest.raises(lab.EngineeringLabDenied, match="ENGINEERING_ISOLATED_MONGO_REQUIRED"):
         lab.execute("interview-mongo", mongo_uri="mongodb://127.0.0.1:27017/")
     with pytest.raises(lab.EngineeringLabDenied, match="ENGINEERING_MONGO_NOT_ALLOWED_FOR_UNIT_SUITE"):
-        lab.execute("interview-access", mongo_uri="mongodb://127.0.0.1:27018/")
+        lab.execute("interview-access", mongo_uri="mongodb://127.0.0.1:27019/")
 
 
 def test_runner_reports_actual_process_failure_and_never_certifies_production(monkeypatch):
@@ -97,7 +98,7 @@ def test_skipped_suite_is_not_passed(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_engineering_isolated_verification_runner.py
-# VERSION: v1.0.0-ENGINEERING-RUNNER-BOUNDARY-CERT
+# VERSION: v1.0.1-ENGINEERING-RUNNER-BOUNDARY-CERT
 # AUTHORITY BOUNDARY: Synthetic mock source assertions only
 # TENANT POSTURE: Never admits a real tenant or user
 # FAIL-CLOSED POSTURE: Unknown, unsafe and skipped tests do not pass
