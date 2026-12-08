@@ -921,7 +921,6 @@ const [desktopNavigationOpen, setDesktopNavigationOpen] = useState(true);
 const [expandedNavigation, setExpandedNavigation] = useState({});
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [quickActionsExpanded, setQuickActionsExpanded] = useState(false);
-  const [engineeringProjectsOpen, setEngineeringProjectsOpen] = useState(false);
   const [engineeringSearch, setEngineeringSearch] = useState('');
   const [engineeringGroup, setEngineeringGroup] = useState('All surfaces');
   const [engineeringCatalogueOpen, setEngineeringCatalogueOpen] = useState(false);
@@ -1821,7 +1820,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                           ? assignedCount === 0 ? 'No assigned actions in this admitted source'
                             : assignedCount + ' assigned actions · Open source'
                           : id === 'finance' ? 'Open governed HR Finance work'
-                            : id === 'engineering' ? 'Projects source rechecks access'
                               : id === 'security' ? 'Report tenant incidents'
                                 : id === 'customer-success' ? 'Verify assigned cases'
                                   : connected ? 'Open governed work' : 'Source not integrated';
