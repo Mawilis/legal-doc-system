@@ -1263,6 +1263,44 @@ export const getHiringInterviewPanelAttendance = async (candidateId, interviewId
  * @param {string} idempotencyKey - Stable command key.
  * @returns {Promise<object>} QUEUED intent, never delivery evidence.
  */
+/**
+ * @description Read independently sourced candidate onboarding request and
+ *   enrollment state, without inferring activation email or consent.
+ * @returns {Promise<object>} Exact interview revision, request and enrollment.
+ */
+export const getHiringCandidatePortalAccess = async (
+  candidateId, interviewId, tenantId,
+) => {
+  const tenant=requireTenantScope(tenantId);
+  const response=await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/portal-access`,
+    {headers:{'X-Tenant-ID':tenant}},
+  );
+  const row=response?.data;
+  if (!row||row.tenant_id!==tenant||row.candidate_id!==candidateId
+      ||row.interview_id!==interviewId||!Number.isSafeInteger(row.interview_revision)
+      ||row.interview_revision<1||!['REQUESTED','NOT_REQUESTED'].includes(row.request_status)
+      ||!['ENROLLED','NOT_VERIFIED'].includes(row.enrollment_status)
+      ||row.activation_delivery_status!=='NOT_VERIFIED'
+      ||row.activation_delivery_verified!==false
+      ||typeof row.can_request!=='boolean'
+      ||(row.request_status==='REQUESTED'&&!/^CPA-[A-F0-9]{32}$/.test(row.request_id||''))) {
+    throw createHrTransportError('HR_CANDIDATE_ACCESS_READBACK_INVALID',502);
+  }
+  return row;
+};
+
+/**
+ * @description Record a governed HR onboarding work request; no activation link
+ *   or email is generated and no consent/identity grant is inferred.
+ */
+export const requestHiringCandidatePortalAccess = (
+  candidateId, interviewId, tenantId, idempotencyKey,
+) => postHiringCommand(
+  `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/portal-access`,
+  {}, tenantId, idempotencyKey,
+);
+
 export const queueHiringInterviewInvitation = (
   candidateId, interviewId, tenantId, idempotencyKey,
 ) => postHiringCommand(
