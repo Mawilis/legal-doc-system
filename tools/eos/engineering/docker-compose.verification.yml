@@ -1,0 +1,43 @@
+# TITLE: WILSY OS Isolated Engineering Mongo Verification Environment
+# VERSION: v1.0.0-ENGINEERING-ISOLATED-MONGO-COMPOSE
+# AUTHORITY: WILSY OS Core Governance
+# EPITOME: Disposable loopback-only MongoDB replica-set, isolated from EOS runtime.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/docker-compose.verification.yml
+# COLLABORATION / OWNERSHIP: Engineering test lab and source-owned Mongo integration suites.
+# CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.0.0-ENGINEERING-ISOLATED-MONGO-COMPOSE adds dedicated nonpersistent
+#   engineering database isolation without mounting the normal EOS Mongo volume.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Loopback-only published port and ephemeral database.
+# TENANT BOUNDARY: Synthetic test fixtures only; never production credentials.
+# AUTHORITY BOUNDARY: No EOS business or employee identity is admitted by this container.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+services:
+  engineering-mongo:
+    image: mongo:7.0
+    command: ["mongod", "--replSet", "wilsyEngineeringVerificationRS", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "127.0.0.1:27018:27017"
+    tmpfs:
+      - /data/db:size=512m,mode=0700
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    networks:
+      - verification
+networks:
+  verification:
+    internal: true
+
+# ARTIFACT: tools/eos/engineering/docker-compose.verification.yml
+# VERSION: v1.0.0-ENGINEERING-ISOLATED-MONGO-COMPOSE
+# AUTHORITY BOUNDARY: Ephemeral Mongo only; no EOS APIs or production credentials
+# TENANT POSTURE: Isolated synthetic fixtures and internal-only network
+# FAIL-CLOSED POSTURE: Loopback port, separate replica-set and no retained volume
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
