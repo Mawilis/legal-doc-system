@@ -6,16 +6,18 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS Suite-scoped durable browser certification verifier.
 
 TITLE: WILSY OS Suite-Scoped Durable Browser Certificate
-VERSION: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE
+VERSION: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE
 AUTHORITY: Disposable certification verifier; Python EOS owns business truth.
 EPITOME: Verify the durable consequences of independently selected test suites.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_scope_verify.py
 COLLABORATION / OWNERSHIP: browser_cert_fixture.py, run-browser-cert.mjs,
                             existing Legal and SYSTEM certification suites.
 CERTIFICATION / UPDATE DATE: 2026-11-13
-CHANGELOG: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE verifies source fixture, absence of forged Legal review, work completion and employee admission for exact Engineering-only read journey.
+CHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE verifies source fixture, absence of forged Legal review, work completion and employee admission for exact Engineering-only read journey.
+CHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE checks canonical Operations and module work collections, not a nonexistent projection collection; preserves zero invented work, Legal review and employee gates.
+HISTORICAL CHANGELOG: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE introduced exact Engineering-only verification.
 HISTORICAL CHANGELOG: v1.7.0-DOCK-DURABLE-SOURCE-CERT independently verifies the exact selected Dock browser task and archive effects.
-CHANGELOG: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE requires
+CHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE requires
            exactly four independently completed Headquarters browser work
            items, one from each 1440/1760/1024/390 viewport. Existing
            UUID, owner, completion and foreign-tenant checks are unchanged.
@@ -486,11 +488,12 @@ def verify_engineering_read_only(database, state):
         "tenant_id": tenant_id, "screening_id": screening_id,
     }) != 0:
         raise RuntimeError("BROWSER_CERT_ENGINEERING_UNEXPECTED_LEGAL_REVIEW")
-    if database["tenant_module_work_current"].count_documents({
-        "tenant_id": tenant_id,
-        "title": {"$regex": "^Headquarters source work hq-browser-"},
-    }) != 0:
-        raise RuntimeError("BROWSER_CERT_ENGINEERING_UNEXPECTED_WORK_COMMAND")
+    for collection_name in ("tenant_operations_work_items", "tenant_module_work_items"):
+        if database[collection_name].count_documents({
+            "tenant_id": tenant_id,
+            "title": {"$regex": "^Headquarters source work hq-browser-"},
+        }) != 0:
+            raise RuntimeError("BROWSER_CERT_ENGINEERING_UNEXPECTED_WORK_COMMAND")
     verify_hr_denial(database, state)
 
 
@@ -530,7 +533,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: tests/e2e/browser_cert_scope_verify.py
-# VERSION: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE
+# VERSION: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE
 # AUTHORITY BOUNDARY: Disposable read-only source verification only.
 # TENANT POSTURE: Exact disposable tenant; HR scope confirms no employee admission.
 # FAIL-CLOSED POSTURE: Missing/partial/foreign work never passes certification.
