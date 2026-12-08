@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.2.0-HR-ACTIONABLE-INVITATION-TONES
+ * VERSION: v1.3.0-HR-QUEUE-CTA-CONTRAST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.2.0-HR-ACTIONABLE-INVITATION-TONES reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
- * CHANGELOG: v1.2.0-HR-ACTIONABLE-INVITATION-TONES replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
+ * CHANGELOG: v1.3.0-HR-QUEUE-CTA-CONTRAST scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
+ * CHANGELOG: v1.3.0-HR-QUEUE-CTA-CONTRAST reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
+ * CHANGELOG: v1.3.0-HR-QUEUE-CTA-CONTRAST replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
  *            invitation intent, exact readback, distinct unproven/pending statuses.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No applicant email, token, meeting secret or identity.
@@ -143,6 +144,22 @@ export default function HrInterviewInvitationStatus({
       border:'2px solid '+invitationTone.border,borderRadius:9,
       background:invitationTone.bg,marginTop:10,
       color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink}}>
+    <style>{`
+      [data-wilsy-interview-invitation-tone] button.wilsyInterviewQueueAction:not(:disabled) {
+        background:#174078 !important;
+        color:#ffffff !important;
+        -webkit-text-fill-color:#ffffff !important;
+        border:2px solid #174078 !important;
+        opacity:1 !important;
+      }
+      [data-wilsy-interview-invitation-tone] button.wilsyInterviewQueueAction:disabled {
+        background:#e2e8f0 !important;
+        color:#334155 !important;
+        -webkit-text-fill-color:#334155 !important;
+        border:2px solid #94a3b8 !important;
+        opacity:1 !important;
+      }
+    `}</style>
     <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
       <strong style={{color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink,
         fontSize:15}}>Candidate invitation · {invitationComplete?'Delivery verified'
@@ -155,7 +172,7 @@ export default function HrInterviewInvitationStatus({
       </span>
     </div>
     {state==='VERIFIED'&&source?.status==='NOT_QUEUED'&&canQueue&&
-      <button type="button" style={{...action,justifySelf:'start',
+      <button type="button" className="wilsyInterviewQueueAction" style={{...action,justifySelf:'start',
           background:'#174078',color:'#ffffff',WebkitTextFillColor:'#ffffff',
           border:'2px solid #174078',fontSize:13,minHeight:44}} disabled={busy}
         onClick={()=>void queue()}>
@@ -186,7 +203,7 @@ export default function HrInterviewInvitationStatus({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.2.0-HR-ACTIONABLE-INVITATION-TONES
+ * VERSION: v1.3.0-HR-QUEUE-CTA-CONTRAST
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.
