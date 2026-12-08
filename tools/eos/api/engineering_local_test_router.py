@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.0.1-EXPLICIT-LOCAL-RUNNER-OPTIN
+VERSION: v1.1.0-LOCAL-ORIGIN-AND-REVISION-GATE
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 from uuid import uuid4
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from tools.eos.api.tenant_authorization_http import (
@@ -58,6 +59,21 @@ def _admit(request: Request, context: TenantAuthorizationContext) -> None:
     host = request.client.host if request.client else None
     if host not in {"127.0.0.1", "::1"}:
         raise HTTPException(status_code=403, detail="ENGINEERING_LOOPBACK_ONLY")
+    origin = request.headers.get("origin", "")
+    if origin:
+        parsed_origin = urlsplit(origin)
+        if (
+            parsed_origin.scheme != "http"
+            or parsed_origin.hostname not in {"localhost", "127.0.0.1", "::1"}
+            or parsed_origin.username is not None
+            or parsed_origin.password is not None
+        ):
+            raise HTTPException(status_code=403, detail="ENGINEERING_LOCAL_ORIGIN_REQUIRED")
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded and any(
+        part.strip() not in {"127.0.0.1", "::1"} for part in forwarded.split(",")
+    ):
+        raise HTTPException(status_code=403, detail="ENGINEERING_FORWARDING_DENIED")
     if context.tenant_id != WILSY_COMPANY_TENANT_ID:
         raise HTTPException(status_code=403, detail="ENGINEERING_PLATFORM_TENANT_REQUIRED")
     if "OWNER" not in {str(role).upper() for role in context.identity.roles}:
@@ -103,9 +119,13 @@ def _execute(job_id: str, suites: list[str]) -> None:
                 and all(c in "0123456789abcdef" for c in digest)
                 and data.get("production_certified") is False
             )
+            digest_valid = (
+                isinstance(digest, str) and len(digest) == 128
+                and all(c in "0123456789abcdef" for c in digest)
+            )
             receipt = {
                 "suite": name, "result": "PASSED" if accepted else "FAILED",
-                "evidence_sha3_512": digest if accepted else None,
+                "evidence_sha3_512": digest if digest_valid else None,
             }
         except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError):
             receipt = {"suite": name, "result": "FAILED", "evidence_sha3_512": None}
@@ -113,8 +133,20 @@ def _execute(job_id: str, suites: list[str]) -> None:
             if _job is None or _job["id"] != job_id:
                 return
             _job["results"].append(receipt)
+    try:
+        checked = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=_ROOT,
+            capture_output=True, text=True, timeout=3, check=False,
+        )
+        current_revision = checked.stdout.strip() if checked.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        current_revision = ""
     with _lock:
         if _job and _job["id"] == job_id:
+            if current_revision != _job["source_revision"]:
+                _job["results"].append({
+                    "suite":"source-revision", "result":"FAILED", "evidence_sha3_512":None,
+                })
             _job["status"] = (
                 "PASSED" if len(_job["results"]) == len(suites)
                 and all(r["result"] == "PASSED" for r in _job["results"])
@@ -164,7 +196,7 @@ def start_local_hr_tests(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.0.1-EXPLICIT-LOCAL-RUNNER-OPTIN
+# VERSION: v1.1.0-LOCAL-ORIGIN-AND-REVISION-GATE
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
