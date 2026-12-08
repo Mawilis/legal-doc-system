@@ -7,8 +7,8 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT
-CHANGELOG: v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT aligns the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
+VERSION: v1.76.0-FOUNDER-ENGINEERING-LOCAL-HR-ROUTER
+CHANGELOG: v1.76.0-FOUNDER-ENGINEERING-LOCAL-HR-ROUTER mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
 HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
 HISTORICAL CHANGELOG: v1.74.0-TESTABLE-PRODUCTION-AUTHORITY-GATE requires source-backed System Services and separately provisioned Legal reconciliation runtime on production startup.
@@ -156,6 +156,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
+from .engineering_local_test_router import router as engineering_local_test_router
 from .auth_router import router as auth_router
 from .global_principal_auth_router import router as global_principal_auth_router
 from .authority_bridge_router import router as authority_bridge_router
@@ -422,7 +423,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
+VERSION = "v1.76.0-FOUNDER-ENGINEERING-LOCAL-HR-ROUTER"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -1344,6 +1345,12 @@ class WilsyAPIServer:
             }
 
         # Sovereign mounting order.
+        # Development-only. Production never exposes local process execution.
+        if (
+            str(os.environ.get("ENV", "development")).lower() not in {"production", "prod"}
+            and str(os.environ.get("WILSY_ENV", "development")).lower() not in {"production", "prod"}
+        ):
+            app.include_router(engineering_local_test_router, prefix="/api")
         app.include_router(kernel_router)
         app.include_router(kernel_router, prefix="/api")
         app.include_router(institutional_pki_router, prefix="/api")
@@ -1459,7 +1466,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT
+# VERSION: v1.76.0-FOUNDER-ENGINEERING-LOCAL-HR-ROUTER
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
