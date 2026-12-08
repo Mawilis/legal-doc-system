@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.8.0-EQUIVALENT-EVIDENCE-KEY-CERT
+VERSION: v1.9.0-SINGLE-TAB-HR-INSPECTION-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.9.0-SINGLE-TAB-HR-INSPECTION-CERT prevents standalone about:blank inspector, verifies single authenticated app tab, test-only Shadow DOM drawer, Hiring first, and authentic evidence receipt while retaining tenant source gates.
 CHANGELOG: v1.8.0-EQUIVALENT-EVIDENCE-KEY-CERT checks exact nonproduction evidence fields despite harmless formatting differences; retains required kernel diagnostics and fail-closed safety invariants.
 CHANGELOG: v1.7.0-BLOCKED-FALLBACK-TRUTH verifies route mismatch remains a denial for passing observations but allows explicit BLOCKED evidence with expected/actual routes when a module is unmounted or redirects.
 CHANGELOG: v1.6.0-EXACT-HEAD-LOCAL-MANIFEST-CONTRACT prevents stale, failed, partial or nonmatching local source evidence from appearing as a current suite pass in the operator console.
@@ -91,18 +92,22 @@ def test_operator_console_enforces_module_inspection_evidence_without_production
         "sales", "crm", "customer-success", "pos", "security", "analytics", "ai",
     ):
         assert "'"+module+"'" in LAB
-    assert "const inspector = await context.newPage()" in LAB
-    assert "await inspector.setContent(html)" in LAB
-    assert "await inspector.bringToFront()" in LAB
-    assert "inspector.exposeFunction('openTestRoute'" in LAB
-    assert "inspector.exposeFunction('recordTestReview'" in LAB
+    assert "const inspector = await context.newPage()" not in LAB
+    assert "await inspector.setContent(html)" not in LAB
+    assert "const drawTestControls = ({routes,revision,suiteStatus}) => {" in LAB
+    assert "host.attachShadow({mode:'closed'})" in LAB
+    assert "await page.addInitScript(drawTestControls,drawerArgs)" in LAB
+    assert "await page.evaluate(drawTestControls,drawerArgs)" in LAB
+    assert "await page.exposeFunction('engineeringOpenRoute'" in LAB
+    assert "await page.exposeFunction('engineeringRecordReview'" in LAB
+    assert "['hiring','HR · Hiring and interviews','/people/hiring']" in LAB
     assert "ENGINEERING_REVIEW_ROUTE_MISMATCH" in LAB
     assert "mismatched && status !== 'BLOCKED'" in LAB
     assert "expected_route:expected.pathname + expected.search" in LAB
     assert "actual_route:actual.pathname + actual.search" in LAB
     assert "actual.searchParams.get('section') !== expected.searchParams.get('section')" in LAB
-    assert "ENGINEERING_OPERATOR_CONSOLE_DOM_UNVERIFIED" in LAB
-    assert "await inspector.locator('#module option').count() !== INSPECTION_ROUTES.length" in LAB
+    assert "ENGINEERING_HR_DRAWER_NOT_PRESENT" in LAB
+    assert "await page.locator('#wilsy-engineering-test-overlay').count()" in LAB
     assert "await page.screenshot({path:path.join(evidence,imageName)" in LAB
     assert "schema:'WILSY-ENGINEERING-MANUAL-UI/V2'" in LAB
     assert "fs.renameSync(output+'.pending',output)" in LAB
@@ -145,13 +150,13 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
     assert "ENGINEERING_DISPOSABLE_AUTHENTICATED_FIXTURE_REQUIRED" in LAB
     assert "process.stdin.once('data'" in LAB
     assert "production_certified:false" in LAB
-    assert "operator_review_completed: false" in LAB
+    assert "operator_review_completed:false" in LAB
     assert "request.post(" not in LAB
     assert "page.route('**/*', route => route.fulfill" not in LAB
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.8.0-EQUIVALENT-EVIDENCE-KEY-CERT
+# VERSION: v1.9.0-SINGLE-TAB-HR-INSPECTION-CERT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
