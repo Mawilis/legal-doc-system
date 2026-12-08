@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering One-Command Acceptance Contract.
-VERSION: v1.2.1-GIT-MOCK-NEWLINE-CORRECTION
+VERSION: v1.3.0-IMMUTABLE-SOURCE-ACCEPTANCE-TEST
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Certify source-owned, bounded suite orchestration, manifest truth,
     stale-evidence denial, failed-test blocking, and explicit isolation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_acceptance_orchestrator.py
 COLLABORATION / OWNERSHIP: Isolated lab orchestration, no EOS business commands.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.3.0-IMMUTABLE-SOURCE-ACCEPTANCE-TEST preserves deterministic unit-test source identity while asserting changed/dirty Git trees fail acceptance and surface source-revision in failed_suites.
 CHANGELOG: v1.2.1-GIT-MOCK-NEWLINE-CORRECTION uses genuine line-terminated mock Git output in revision-readback tests.
 CHANGELOG: v1.2.1-GIT-MOCK-NEWLINE-CORRECTION checks Git HEAD and clean-source scope in generated manifests while preserving fail-closed missing evidence and no production certification.
 CHANGELOG: v1.1.0-FRONTEND-MODULE-ACCEPTANCE-CERT includes Hiring client as an independently evidenced nonproduction suite in the complete module manifest and preserves failed or skipped certification gating.
@@ -105,6 +106,7 @@ def test_client_regression_failure_blocks_complete_acceptance(monkeypatch, tmp_p
             report["result"] = "FAILED"
         return report
     monkeypatch.setattr(acceptance.lab, "execute", run)
+    monkeypatch.setattr(acceptance, "_source_revision", lambda: ("a" * 40, True))
     manifest, directory = acceptance.execute()
     assert manifest["result"] == "FAILED"
     assert manifest["failed_suites"] == ["hiring-client"]
@@ -123,9 +125,26 @@ def test_skipped_or_unverified_suite_fails_combined_certification(monkeypatch, t
             result["result"] = "INCONCLUSIVE_SKIP"
         return result
     monkeypatch.setattr(acceptance.lab, "execute", run)
+    monkeypatch.setattr(acceptance, "_source_revision", lambda: ("a" * 40, True))
     manifest, _ = acceptance.execute()
     assert manifest["result"] == "FAILED"
     assert manifest["failed_suites"] == ["interview-provider-blocked"]
+
+
+def test_midrun_revision_change_invalidates_all_local_source_certification(monkeypatch, tmp_path):
+    monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.delenv("WILSY_ENV", raising=False)
+    monkeypatch.setattr(acceptance, "OUTPUT_ROOT", tmp_path)
+    monkeypatch.setattr(acceptance.lab, "execute", lambda suite: _passed(suite))
+    observed = iter([("a" * 40, True), ("b" * 40, True)])
+    monkeypatch.setattr(acceptance, "_source_revision", lambda: next(observed))
+    manifest, _ = acceptance.execute()
+    assert manifest["result"] == "FAILED"
+    assert manifest["source_revision"] == "UNVERIFIED"
+    assert manifest["tracked_tree_clean"] is False
+    assert manifest["failed_suites"] == ["source-revision"]
+    assert manifest["production_certified"] is False
 
 
 def test_mongo_requires_fresh_exact_source_evidence(monkeypatch, tmp_path):
@@ -138,6 +157,7 @@ def test_mongo_requires_fresh_exact_source_evidence(monkeypatch, tmp_path):
     launcher.write_text("#!/bin/sh\nexit 0\n")
     monkeypatch.setattr(acceptance, "MONGO_SCRIPT", launcher)
     monkeypatch.setattr(acceptance.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(returncode=0))
+    monkeypatch.setattr(acceptance, "_source_revision", lambda: ("a" * 40, True))
     monkeypatch.setattr(acceptance, "_read_mongo_report", lambda since: _passed("interview-mongo"))
     passed, directory = acceptance.execute(include_mongo=True)
     assert passed["result"] == "PASSED"
@@ -150,7 +170,7 @@ def test_mongo_requires_fresh_exact_source_evidence(monkeypatch, tmp_path):
 
 
 # ARTIFACT: tests/unit/test_engineering_acceptance_orchestrator.py
-# VERSION: v1.2.1-GIT-MOCK-NEWLINE-CORRECTION
+# VERSION: v1.3.0-IMMUTABLE-SOURCE-ACCEPTANCE-TEST
 # AUTHORITY BOUNDARY: Synthetic mock contract tests only
 # TENANT POSTURE: No real or fake tenant is admitted
 # FAIL-CLOSED POSTURE: Missing, stale, skipped and failed test reports reject acceptance
