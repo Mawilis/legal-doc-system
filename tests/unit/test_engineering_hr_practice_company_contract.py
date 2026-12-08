@@ -1,7 +1,7 @@
 """WILSY HR test business — Founder-in-HQ isolated application contract.
 
 TITLE: WILSY Engineering HR Practice Company Source Acceptance
-VERSION: v1.0.0-SAME-HQ-AUTHENTICATED-ISOLATION
+VERSION: v1.0.1-EXACT-FIXTURE-TENANT-SYNTAX
 AUTHORITY: Static cross-surface contract, not business lifecycle certification.
 EPITOME: Verify actual People UI stays in Founder HQ but executes only against
     an independently authenticated and disposable HR-entitled test company.
@@ -32,7 +32,7 @@ def test_canonical_disposable_hr_worker_identity_is_separate_from_founder():
         assert f"['{key}'" in BROWSER
     assert 'TenantProductId.HR.value not in module_entitlements' in FIXTURE
     assert 'scope_kind=WorkforceScopeKind.TENANT' in FIXTURE
-    assert '"browser-tenant-"' in FIXTURE
+    assert 'tenant_id = f"browser-tenant-' in FIXTURE
 
 
 def test_only_local_governed_founder_may_launch_managed_hr_business():
@@ -79,7 +79,7 @@ def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
 
 
 # ARTIFACT: tests/unit/test_engineering_hr_practice_company_contract.py
-# VERSION: v1.0.0-SAME-HQ-AUTHENTICATED-ISOLATION
+# VERSION: v1.0.1-EXACT-FIXTURE-TENANT-SYNTAX
 # AUTHORITY BOUNDARY: No business admission or release status.
 # TENANT POSTURE: Synthetic UUID-scoped HR company.
 # FAIL-CLOSED POSTURE: Missing source control fails the test.
