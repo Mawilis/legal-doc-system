@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.18.0-INVITATION-READINESS-PROJECTION
+VERSION: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
+CHANGELOG: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST adds source-backed HR candidate portal access request and readback with current interview/requisition authority, audit/idempotency, separate independent enrollment and no fabricated activation email.\nHISTORICAL CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
 CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES requires exact candidate INTERVIEW stage and approved source requisition even for named reviewer discovery; no loose HR directory enumeration.\nCHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
 CHANGELOG: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER exposes bounded exact-tenant named reviewer choices through current panel authority and user-profile readback without inferring employment, invitation or grant.
 CHANGELOG: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW exposes bounded candidate+interview authorized calendar event custody with EOS source checks, no token or RSVP claims.
@@ -70,6 +70,11 @@ from tools.eos.saas.hr.interview_invitation_outbox import (
 from tools.eos.saas.hr.offer_candidate_session_admission import (
     CandidatePortalSessionAdmission,
 )
+from tools.eos.saas.hr.candidate_portal_access_registry import (
+    CandidatePortalAccessRegistry, CandidatePortalAccessError,
+    CandidatePortalAccessConflict, COLLECTION as PORTAL_ACCESS_COLLECTION,
+    EVENT_COLLECTION as PORTAL_ACCESS_EVENTS,
+)
 from tools.eos.saas.hr.interview_attendance_registry import (
     InterviewPanelAttendanceRegistry, InterviewAttendanceError,
     InterviewAttendanceConflict, COLLECTION as ATTENDANCE_COLLECTION,
@@ -120,7 +125,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.18.0-INVITATION-READINESS-PROJECTION"
+VERSION = "v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -285,6 +290,10 @@ def _source_transaction(callback, *, mutate: bool) -> object:
                 db.get_collection(INVITATION_COLLECTION),
                 db.get_collection(INVITATION_EVENTS),
             )
+            CandidatePortalAccessRegistry.ensure_indexes(
+                db.get_collection(PORTAL_ACCESS_COLLECTION),
+                db.get_collection(PORTAL_ACCESS_EVENTS),
+            )
             InterviewRoundScorecardRegistry.ensure_indexes(
                 db.get_collection(ROUND_SCORECARDS),
                 db.get_collection(ROUND_SCORECARD_EVENTS),
@@ -296,6 +305,10 @@ def _source_transaction(callback, *, mutate: bool) -> object:
                 write_concern=WriteConcern(w="majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except CandidatePortalAccessConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except CandidatePortalAccessError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
     except InterviewInvitationConflict as error:
         raise HTTPException(status_code=409, detail=error.code) from error
     except InterviewInvitationNotFound as error:
@@ -1274,6 +1287,130 @@ def _require_current_contact_consent(*, db, hiring, tenant: str,
     }
 
 
+def _candidate_access() -> CandidatePortalAccessRegistry:
+    """Bind the canonical non-sending candidate access work registry."""
+    db = get_database()
+    if db is None:
+        raise HTTPException(status_code=503, detail="CANDIDATE_ACCESS_SOURCE_UNAVAILABLE")
+    return CandidatePortalAccessRegistry(
+        db[PORTAL_ACCESS_COLLECTION], db[PORTAL_ACCESS_EVENTS],
+    )
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/portal-access")
+async def read_candidate_portal_access(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Project truthful access request and independently approved enrollment.
+
+    No candidate email, activation token, recipient or provider delivery is
+    exposed. Source enrollment and access-request status remain independent.
+    """
+    def query(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=interview["candidate_revision"],
+            requisition_id=interview["requisition_id"], tx=tx,
+        )
+        source = _candidate_access().get(
+            tenant_id=context.tenant_id, candidate_id=candidate_id,
+            interview_id=interview_id,
+            interview_revision=interview["revision"], session=tx,
+        )
+        db = get_database()
+        now = datetime.now(timezone.utc)
+        enrolled = list(db[CandidatePortalSessionAdmission.COLLECTION].find({
+            "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "role": "CANDIDATE", "state": "ACTIVE",
+            "approval_state": "APPROVED", "revoked_at": None,
+            "valid_from": {"$lte": now}, "valid_until": {"$gt": now},
+        }, session=tx).limit(2))
+        if len(enrolled) > 1:
+            raise HTTPException(status_code=409, detail="CANDIDATE_ACCESS_ENROLLMENT_AMBIGUOUS")
+        verified_enrollment = bool(enrolled)
+        if verified_enrollment:
+            record = enrolled[0]
+            verified_enrollment = (
+                isinstance(record.get("principal_id"), str)
+                and isinstance(record.get("subject_binding_sha3_512"), str)
+                and len(record["subject_binding_sha3_512"]) == 128
+                and isinstance(record.get("approved_by_principal_id"), str)
+                and record["approved_by_principal_id"] not in (
+                    record.get("principal_id"), record.get("enrolled_by_principal_id"),
+                )
+                and isinstance(record.get("enrolled_by_principal_id"), str)
+                and record["enrolled_by_principal_id"] != record.get("principal_id")
+            )
+        return {
+            "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "interview_id": interview_id,
+            "interview_revision": interview["revision"],
+            "request_id": source["request_id"] if source else None,
+            "request_status": "REQUESTED" if source else "NOT_REQUESTED",
+            "enrollment_status": "ENROLLED" if verified_enrollment else "NOT_VERIFIED",
+            "activation_delivery_status": "NOT_VERIFIED",
+            "activation_delivery_verified": False,
+            "can_request": source is None,
+        }
+    return _source_transaction(query, mutate=False)
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/portal-access", status_code=201)
+async def request_candidate_portal_access(
+    candidate_id: str, interview_id: str,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Record HR's candidate-access work request, never send an email.
+
+    Only an authorized interview creator may open onboarding work. Contact
+    permission, protected recipient, activation identity, sender verification
+    and SES delivery require separate independent production operations.
+    """
+    def command(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        if context.identity.identity_id != interview["created_by_principal_id"]:
+            raise HTTPException(status_code=403, detail="CANDIDATE_ACCESS_CREATOR_AUTHORITY_REQUIRED")
+        if interview["status"] != "SCHEDULED":
+            raise HTTPException(status_code=409, detail="CANDIDATE_ACCESS_SCHEDULE_REQUIRED")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id,
+            expected_revision=interview["candidate_revision"],
+            requisition_id=interview["requisition_id"], tx=tx,
+        )
+        candidate = hiring.get_candidate(
+            tenant_id=context.tenant_id,
+            candidate_id=candidate_id, session=tx,
+        )
+        source_fingerprint = sha3_512(json.dumps({
+            "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "interview_id": interview_id, "interview_revision": interview["revision"],
+            "candidate_profile_reference": candidate.candidate_profile_reference,
+            "candidate_revision": candidate.revision,
+            "requisition_id": candidate.requisition_id,
+        }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        return _candidate_access().request(
+            tenant_id=context.tenant_id, candidate_id=candidate_id,
+            interview_id=interview_id, interview_revision=interview["revision"],
+            actor_principal_id=context.identity.identity_id,
+            source_fingerprint=source_fingerprint,
+            idempotency_key=idempotency_key, session=tx,
+        )
+    return _source_transaction(command, mutate=True)
+
+
 @router.get("/candidates/{candidate_id}/interviews/{interview_id}/invitation-readiness")
 async def read_interview_invitation_readiness(
     candidate_id: str, interview_id: str,
@@ -1423,7 +1560,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.18.0-INVITATION-READINESS-PROJECTION
+# VERSION: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
