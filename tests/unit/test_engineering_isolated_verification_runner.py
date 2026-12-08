@@ -38,7 +38,7 @@ def test_suite_allowlist_has_source_files_and_no_mutating_commands():
 @pytest.mark.parametrize("uri", [
     "mongodb://127.0.0.1:27017/",
     "mongodb://127.0.0.1:27018/?replicaSet=wilsyEngineeringVerificationRS&directConnection=true",
-    "mongodb://127.0.0.1:27019/?replicaSet=wilsyEngineeringVerificationRS&directConnection=true",
+    "mongodb://127.0.0.1:27019/?replicaSet=wrongRS&directConnection=true",
     "mongodb://127.0.0.1:27019/?replicaSet=wilsyEngineeringVerificationRS&directConnection=true&authSource=admin",
     "mongodb://10.0.0.1:27019/",
     "mongodb://db.internal:27019/",
@@ -54,7 +54,7 @@ def test_nonisolated_mongo_targets_denied(uri):
 def test_exact_disposable_replica_connection_allowed():
     """Accept only local dedicated port; the running server is independently checked."""
     assert lab._isolated_mongo_uri(
-        "mongodb://127.0.0.1:27019/?replicaSet=rs0&directConnection=true"
+        "mongodb://127.0.0.1:27019/?replicaSet=wilsyEngineeringVerificationRS&directConnection=true"
     ) is True
 
 
