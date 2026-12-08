@@ -1,17 +1,18 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.4.1-DISPATCH-PROGRESS-STATE
+ * VERSION: v1.5.0-COMPACT-INVITATION-WORKFLOW
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.4.1-DISPATCH-PROGRESS-STATE recognizes source-owned IN_FLIGHT as purple progress, never delivery; missing consent/enrollment still cannot be bypassed.
- * CHANGELOG: v1.4.1-DISPATCH-PROGRESS-STATE makes independently verified queued/dispatch pending a purple progress state rather than repeating the amber unqueued warning, explains explicit candidate consent and enrollment prerequisites, and never asserts invitation delivery before provider proof.
- * CHANGELOG: v1.4.1-DISPATCH-PROGRESS-STATE scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
- * CHANGELOG: v1.4.1-DISPATCH-PROGRESS-STATE reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
- * CHANGELOG: v1.4.1-DISPATCH-PROGRESS-STATE replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
+ * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW compresses invitation into one focused operational row, makes source status small and readable, replaces oversized CTA with compact 36px action, shortens consent error without changing its meaning, and retains independent delivery verification and accessible alert.
+ * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW recognizes source-owned IN_FLIGHT as purple progress, never delivery; missing consent/enrollment still cannot be bypassed.
+ * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW makes independently verified queued/dispatch pending a purple progress state rather than repeating the amber unqueued warning, explains explicit candidate consent and enrollment prerequisites, and never asserts invitation delivery before provider proof.
+ * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
+ * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
+ * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
  *            invitation intent, exact readback, distinct unproven/pending statuses.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No applicant email, token, meeting secret or identity.
@@ -24,12 +25,12 @@ import React,{useEffect,useRef,useState} from 'react';
 import * as hrService from '../../services/hrService';
 
 const action={
-  minHeight:38,border:'1px solid #b5c7dc',borderRadius:8,
-  background:'#fff',color:'#173c70',padding:'8px 12px',fontSize:12,
+  minHeight:34,border:'1px solid #b5c7dc',borderRadius:6,
+  background:'#fff',color:'#173c70',padding:'6px 10px',fontSize:12,
   fontWeight:750,cursor:'pointer',
 };
 const stateText={
-  NOT_QUEUED:['Invitation not queued','#405975'],
+  NOT_QUEUED:['Not queued','#713f12'],
   QUEUED:['Awaiting dispatch worker','#6b21a8'],
   IN_FLIGHT:['Dispatch in progress · Delivery not verified','#6b21a8'],
   PROVIDER_ACCEPTED:['Provider accepted · Delivery pending','#6b21a8'],
@@ -160,6 +161,13 @@ export default function HrInterviewInvitationStatus({
     ['DELIVERY_FAILED','RECONCILIATION_REQUIRED','CANDIDATE_DECLINED'].includes(source?.status);
   const invitationPending=state==='VERIFIED' &&
     ['QUEUED','IN_FLIGHT','PROVIDER_ACCEPTED'].includes(source?.status);
+  const consentBlocked=message.includes('Candidate contact consent has not been independently verified');
+  const enrollmentBlocked=message.includes('Current candidate portal enrollment is not independently approved');
+  const visibleMessage=consentBlocked
+    ? 'Candidate consent required. Candidate must opt in through the authorized channel; HR cannot consent for them.'
+    : enrollmentBlocked
+      ? 'Candidate enrollment approval required before an invitation can be queued.'
+      : message;
   const invitationTone=invitationComplete
     ? {bg:'#ecfdf3',border:'#15803d',ink:'#14532d'}
     : invitationFailed
@@ -169,10 +177,11 @@ export default function HrInterviewInvitationStatus({
         : {bg:'#fffbeb',border:'#a16207',ink:'#713f12'};
   return <section aria-label="Candidate interview invitation status"
     data-wilsy-interview-invitation-tone={invitationComplete?'verified':invitationFailed?'exception':invitationPending?'pending':'action-required'}
-    style={{gridColumn:'1 / -1',display:'grid',gap:9,padding:14,
-      border:'2px solid '+invitationTone.border,borderRadius:9,
-      background:invitationTone.bg,marginTop:10,
-      color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink}}>
+    style={{gridColumn:'1 / -1',display:'grid',gap:7,padding:'10px 12px',
+      borderLeft:'4px solid '+invitationTone.border,
+      borderTop:'1px solid #cbd5e1',borderRight:'1px solid #cbd5e1',
+      borderBottom:'1px solid #cbd5e1',borderRadius:7,
+      background:'#ffffff',marginTop:8,color:'#153654'}}>
     <style>{`
       [data-wilsy-interview-invitation-tone] button.wilsyInterviewQueueAction:not(:disabled) {
         background:#174078 !important;
@@ -189,51 +198,66 @@ export default function HrInterviewInvitationStatus({
         opacity:1 !important;
       }
     `}</style>
-    <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
-      <strong style={{color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink,
-        fontSize:15}}>Candidate invitation · {invitationComplete?'Delivery verified'
-          :invitationFailed?'Attention required':invitationPending?'Queued · awaiting dispatch':'Action required'}</strong>
-      <span style={{fontSize:12,fontWeight:750,padding:'5px 9px',
-        background:'#ffffff',border:'1px solid '+invitationTone.border,
-        borderRadius:7,color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink}}>
-        {detail?.[0]||(state==='PENDING'?'Checking invitation source…':
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',
+      gap:8,flexWrap:'wrap'}}>
+      <strong style={{fontSize:13,color:'#153654',WebkitTextFillColor:'#153654'}}>
+        Candidate invitation
+      </strong>
+      <span aria-label="Current invitation source status"
+        style={{fontSize:11,fontWeight:750,padding:'3px 7px',
+          background:invitationTone.bg,border:'1px solid '+invitationTone.border,
+          borderRadius:5,color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink}}>
+        {detail?.[0]||(state==='PENDING'?'Checking source…':
           state==='DENIED'?'Source access denied':'Source unavailable')}
       </span>
     </div>
-    {state==='VERIFIED'&&source?.status==='NOT_QUEUED'&&canQueue&&
-      <button type="button" className="wilsyInterviewQueueAction" style={{...action,justifySelf:'start',
-          background:'#174078',color:'#ffffff',WebkitTextFillColor:'#ffffff',
-          border:'2px solid #174078',fontSize:13,minHeight:44}} disabled={busy}
-        onClick={()=>void queue()}>
-        {busy?'Queuing…':'Queue candidate invitation'}
-      </button>}
-    {message&&<p role="status" style={{fontSize:13,fontWeight:650,lineHeight:1.55,
-        color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink}}>{message}</p>}
-    <div style={{fontSize:12,color:'#405975',WebkitTextFillColor:'#405975'}}>
-      {state==='VERIFIED'&&source?.status==='QUEUED'
-        ? 'Next action · Verify dispatch and delivery evidence.'
-        : state==='VERIFIED'&&source?.status==='PROVIDER_ACCEPTED'
-          ? 'Next action · Verify recipient delivery before requesting confirmation.'
-          : state==='VERIFIED'&&source?.status==='RECIPIENT_DELIVERED'
-            ? 'Next action · Await a verified candidate response.'
-            : state==='VERIFIED'&&source?.status==='CANDIDATE_CONFIRMED'
-              ? 'Candidate response verified. Interview participation remains separately governed.'
-              : state==='VERIFIED'&&source?.status==='DELIVERY_FAILED'
-                ? 'Delivery failed. Review the authorized delivery recovery process.'
-                : null}
+    <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8}}>
+      {state==='VERIFIED'&&source?.status==='NOT_QUEUED'&&canQueue&&
+        <button type="button" className="wilsyInterviewQueueAction"
+          style={{...action,background:'#174078',color:'#fff',
+            WebkitTextFillColor:'#fff',border:'1px solid #174078',
+            minHeight:36,fontSize:12}} disabled={busy} onClick={()=>void queue()}>
+          {busy?'Queuing…':'Queue invitation'}
+        </button>}
+      <button type="button" style={{...action,background:'#fff',
+        color:'#173c70',WebkitTextFillColor:'#173c70',minHeight:34}}
+        disabled={busy} onClick={()=>void load().catch(()=>setState('UNAVAILABLE'))}>
+        Refresh status
+      </button>
+      {state==='VERIFIED'&&source?.status==='NOT_QUEUED'&&
+        <span style={{fontSize:12,color:'#475569',WebkitTextFillColor:'#475569'}}>
+          Candidate opt-in and approved enrollment are required
+        </span>}
     </div>
-    <details style={{fontSize:12,color:'#405975'}}>
-      <summary style={{cursor:'pointer',fontWeight:650}}>Delivery evidence and consent</summary>
-      Candidate opt-in must be verified independently. A queued intent does not prove
-      provider acceptance, recipient delivery or candidate RSVP.
+    {visibleMessage&&<div role={consentBlocked||enrollmentBlocked?'alert':'status'}
+      style={{fontSize:12,lineHeight:1.5,padding:'7px 9px',
+        borderLeft:'3px solid '+(consentBlocked||enrollmentBlocked?'#a16207':invitationTone.border),
+        background:consentBlocked||enrollmentBlocked?'#fffbeb':invitationTone.bg,
+        color:consentBlocked||enrollmentBlocked?'#713f12':invitationTone.ink,
+        WebkitTextFillColor:consentBlocked||enrollmentBlocked?'#713f12':invitationTone.ink}}>
+      {visibleMessage}
+    </div>}
+    {state==='VERIFIED'&&['QUEUED','IN_FLIGHT','PROVIDER_ACCEPTED',
+      'RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED','DELIVERY_FAILED'].includes(source?.status)&&
+      <p style={{fontSize:12,margin:0,color:'#475569'}}>
+        {source?.status==='QUEUED'?'Next: verify provider dispatch and delivery.'
+        :source?.status==='IN_FLIGHT'?'Dispatch running; delivery not yet verified.'
+        :source?.status==='PROVIDER_ACCEPTED'?'Next: verify recipient delivery.'
+        :source?.status==='RECIPIENT_DELIVERED'?'Next: await candidate response.'
+        :source?.status==='CANDIDATE_CONFIRMED'?'Candidate response verified.'
+        :'Review delivery failure and authorized recovery.'}
+      </p>}
+    <details style={{fontSize:12,color:'#475569'}}>
+      <summary style={{cursor:'pointer',fontWeight:650}}>Consent and delivery evidence</summary>
+      Candidate opt-in must be verified independently. Queued does not mean sent,
+      delivered or accepted. The current interview revision and candidate enrollment
+      must be authorized by EOS.
     </details>
-    <button type="button" style={{...action,justifySelf:'start'}} disabled={busy}
-      onClick={()=>void load().catch(()=>setState('UNAVAILABLE'))}>Refresh invitation</button>
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.4.1-DISPATCH-PROGRESS-STATE
+ * VERSION: v1.5.0-COMPACT-INVITATION-WORKFLOW
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.
