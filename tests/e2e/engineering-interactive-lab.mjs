@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.6.0-SINGLE-TAB-ENGINEERING-HR-INSPECTION
+ * VERSION: v1.6.1-HR-FIRST-SINGLE-TAB
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.6.1-HR-FIRST-SINGLE-TAB sets Hiring as the initial isolated inspection route and presents HR as the first test scenario without extra browser tabs.
  * CHANGELOG: v1.6.0-SINGLE-TAB-ENGINEERING-HR-INSPECTION replaces the standalone about:blank inspector tab with a compact test-only Shadow DOM drawer inside the authenticated isolated WILSY window; HR is the initial test scope and source evidence remains nonproduction.
  * CHANGELOG: v1.5.0-BLOCKED-ROUTE-EVIDENCE permits a strictly nonpassing BLOCKED screenshot when an unavailable module redirects to another local route, while preventing wrong-route OBSERVED_PASS and capturing expected/actual routes.
  * CHANGELOG: v1.4.0-EXACT-HEAD-SUITE-EVIDENCE admits only recent complete local source-test manifests matching current clean Git HEAD and all required suites, and marks stale/missing evidence explicitly without inferring release authorization.
@@ -105,9 +106,8 @@ page.on('response', response => {
   }
 });
 const INSPECTION_ROUTES = Object.freeze([
-  ['engineering','Engineering delivery','/headquarters?section=engineering'],
-  ['hiring','People · Hiring and interviews','/people/hiring'],
-  ['people-overview','People · Overview','/people/overview'],
+  ['hiring','HR · Hiring and interviews','/people/hiring'],
+  ['people-overview','HR · People overview','/people/overview'],
   ['hr-workspace','People · HR work','/headquarters?section=hr-workspace'],
   ['onboarding','People · Onboarding','/people/onboarding'],
   ['offers','People · Offers','/people/offers'],
@@ -123,7 +123,8 @@ const INSPECTION_ROUTES = Object.freeze([
   ['security','Security','/headquarters?section=security'],
   ['analytics','Analytics','/headquarters?section=reports'],
   ['ai','AI & Intelligence','/headquarters?section=intelligence'],
-  ['candidate','Candidate portal','/candidate-portal/interviews'],
+  ['candidate','HR · Candidate portal (separate consent)','/candidate-portal/interviews'],
+  ['engineering','Engineering delivery','/headquarters?section=engineering'],
 ]);
 const repoRoot = path.resolve(new URL('../..', import.meta.url).pathname);
 const sourceRevision = (() => {
@@ -360,7 +361,7 @@ try {
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.6.0-SINGLE-TAB-ENGINEERING-HR-INSPECTION
+ * VERSION: v1.6.1-HR-FIRST-SINGLE-TAB
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
