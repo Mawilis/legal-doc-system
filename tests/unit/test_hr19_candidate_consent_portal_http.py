@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 Candidate Consent and Invitation Authority Tests.
-VERSION: v2.0.0-HR19-CANONICAL-CANDIDATE-PORTAL
+VERSION: v2.0.1-HR19-CANONICAL-READINESS-COLLECTIONS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify existing sovereign candidate interview portal routes against
     exact identity, consent, enrollment and delivered-only RSVP boundaries.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_candidate_portal_router;
     canonical interview consent, invitation and candidate enrollment registries.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v2.0.0-HR19-CANONICAL-CANDIDATE-PORTAL replaces overlapping
+CHANGELOG: v2.0.1-HR19-CANONICAL-READINESS-COLLECTIONS supplies exact canonical consent collection handles for read-only HR readiness without masking missing consent.
+CHANGELOG: v2.0.1-HR19-CANONICAL-READINESS-COLLECTIONS replaces overlapping
     offer-portal assertions with tests of the already-mounted interview
     candidate portal's canonical consent/RSVP implementation.
 COMPLIANCE: AGENTS.md; POPIA section 19.
@@ -194,7 +195,9 @@ def test_hr_readiness_does_not_offer_invite_without_candidate_optin(monkeypatch)
     monkeypatch.setattr(hr,"_source_transaction",
         lambda query,*,mutate: query(Sessions(),object(),object(),object()))
     monkeypatch.setattr(hr,"_admit_candidate",lambda **kwargs:None)
-    monkeypatch.setattr(hr,"get_database",lambda:{"consents":object()})
+    monkeypatch.setattr(hr,"get_database",lambda:{
+        hr.CONTACT_CONSENTS:object(),hr.CONTACT_CONSENT_EVENTS:object(),
+    })
     monkeypatch.setattr(hr,"InterviewContactConsentRegistry",ConsentRegistry)
     response=asyncio.run(hr.read_interview_invitation_readiness(
         candidate_id=CANDIDATE,interview_id=interview,context=context,
@@ -204,7 +207,7 @@ def test_hr_readiness_does_not_offer_invite_without_candidate_optin(monkeypatch)
 
 
 # ARTIFACT: tests/unit/test_hr19_candidate_consent_portal_http.py
-# VERSION: v2.0.0-HR19-CANONICAL-CANDIDATE-PORTAL
+# VERSION: v2.0.1-HR19-CANONICAL-READINESS-COLLECTIONS
 # AUTHORITY BOUNDARY: Current candidate principal and approved enrollment only.
 # TENANT POSTURE: Exact tenant and candidate source.
 # FAIL-CLOSED POSTURE: No consent/delivery/RSVP without EOS proof.
