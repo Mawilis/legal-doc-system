@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 Candidate Interview Consent HTTP Authority Tests.
-VERSION: v1.0.0-HR19-CANDIDATE-CONSENT-PORTAL-BOUNDARY
+VERSION: v1.1.0-HR19-INVITATION-READINESS-BOUNDARY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify candidate-only opt-in, source-bound enrollment, current
     invitation inbox and verified-delivery RSVP without HR impersonation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: tools.eos.api.candidate_offer_portal_router,
     canonical interview consent and invitation registries.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.0.0-HR19-CANDIDATE-CONSENT-PORTAL-BOUNDARY adds synthetic
+CHANGELOG: v1.1.0-HR19-INVITATION-READINESS-BOUNDARY proves the HR read-only invitation prerequisite projection stays blocked without candidate opt-in and independent enrollment, and returns READY only with both source facts.
+CHANGELOG: v1.1.0-HR19-INVITATION-READINESS-BOUNDARY adds synthetic
     authenticated-boundary and exact-source operation checks; external
     provider delivery is not simulated as real certification.
 COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -294,8 +295,78 @@ def test_candidate_rsvp_rejects_unverified_delivery(monkeypatch):
     assert writes[0]["verified_actor_reference"]==IDENTITY.identity_id
 
 
+
+def test_hr_invitation_readiness_requires_candidate_optin_and_approved_enrollment(monkeypatch):
+    """Read-only HR projection cannot convert a scheduled appointment into consent."""
+    import asyncio
+    from tools.eos.api import interview_session_router as interviews
+
+    interview_id="IVS-" + "A" * 32
+    context=SimpleNamespace(tenant_id=TENANT,
+                            identity=SimpleNamespace(identity_id="manager-A"))
+    source={
+        "tenant_id":TENANT,"candidate_id":CANDIDATE,
+        "interview_id":interview_id,"revision":2,"status":"SCHEDULED",
+        "candidate_revision":3,"requisition_id":"REQ-A",
+    }
+    class Sessions:
+        def get(self, *, tenant_id, interview_id, session):
+            assert tenant_id==TENANT and interview_id==source["interview_id"]
+            return source
+
+    db=FakeDB()
+    monkeypatch.setattr(interviews,"_source_transaction",
+                        lambda operation,*,mutate:operation(
+                            Sessions(),object(),object(),object()))
+    monkeypatch.setattr(interviews,"_admit_candidate",
+                        lambda **kwargs: None)
+    monkeypatch.setattr(interviews,"get_database",lambda:db)
+    current={"row":None}
+
+    class Consents:
+        def __init__(self, *args):
+            pass
+
+        def get(self, **kwargs):
+            assert kwargs["tenant_id"]==TENANT
+            assert kwargs["candidate_id"]==CANDIDATE
+            return current["row"]
+
+    monkeypatch.setattr(interviews,"InterviewContactConsentRegistry",Consents)
+    result=asyncio.run(interviews.read_interview_invitation_readiness(
+        candidate_id=CANDIDATE,interview_id=interview_id,context=context,
+    ))
+    assert result["status"]=="CANDIDATE_CONSENT_REQUIRED"
+    assert result["can_queue"] is False
+
+    current["row"]={
+        "status":"OPTED_IN","principal_id":"candidate-principal",
+        "source_subject_sha3_512":"a"*128,
+    }
+    result=asyncio.run(interviews.read_interview_invitation_readiness(
+        candidate_id=CANDIDATE,interview_id=interview_id,context=context,
+    ))
+    assert result["status"]=="CANDIDATE_ENROLLMENT_REQUIRED"
+    assert result["can_queue"] is False
+
+    db[interviews.CandidatePortalSessionAdmission.COLLECTION]=FakeCollection([{
+        "tenant_id":TENANT,"candidate_id":CANDIDATE,
+        "principal_id":"candidate-principal","role":"CANDIDATE",
+        "state":"ACTIVE","revoked_at":None,"approval_state":"APPROVED",
+        "subject_binding_sha3_512":"a"*128,
+        "approved_by_principal_id":"independent-reviewer",
+        "enrolled_by_principal_id":"enrolling-issuer",
+        "valid_from":None,"valid_until":None,
+    }])
+    result=asyncio.run(interviews.read_interview_invitation_readiness(
+        candidate_id=CANDIDATE,interview_id=interview_id,context=context,
+    ))
+    assert result["status"]=="READY"
+    assert result["can_queue"] is True
+    assert result["interview_revision"]==2
+
 # ARTIFACT: tests/unit/test_hr19_candidate_consent_portal_http.py
-# VERSION: v1.0.0-HR19-CANDIDATE-CONSENT-PORTAL-BOUNDARY
+# VERSION: v1.1.0-HR19-INVITATION-READINESS-BOUNDARY
 # AUTHORITY BOUNDARY: Candidate session and independently approved enrollment; no HR fallback.
 # TENANT POSTURE: Exact candidate, interview and invitation source boundaries.
 # FAIL-CLOSED POSTURE: Never infer receipt, contact consent or employment.
