@@ -1,7 +1,7 @@
 """WILSY HR test business — Founder-in-HQ isolated application contract.
 
 TITLE: WILSY Engineering HR Practice Company Source Acceptance
-VERSION: v1.0.1-EXACT-FIXTURE-TENANT-SYNTAX
+VERSION: v1.1.0-HQ-DISTINCT-DESTINATION-AND-TRANSPORT
 AUTHORITY: Static cross-surface contract, not business lifecycle certification.
 EPITOME: Verify actual People UI stays in Founder HQ but executes only against
     an independently authenticated and disposable HR-entitled test company.
@@ -20,6 +20,8 @@ SHELL = (ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh").re
 FIXTURE = (ROOT / "tests/e2e/browser_cert_fixture.py").read_text()
 BROWSER = (ROOT / "tests/e2e/engineering-tenant-isolation.browser.spec.js").read_text()
 HQ = (ROOT / "client/src/components/engineering/FounderHrEngineeringTests.jsx").read_text()
+HQ_WORKSPACE = (ROOT / "client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx").read_text()
+API_TRANSPORT = (ROOT / "client/src/services/api.js").read_text()
 
 
 def test_canonical_disposable_hr_worker_identity_is_separate_from_founder():
@@ -62,6 +64,18 @@ def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert "await rename(pendingDescriptor, managedDescriptor)" in RUNNER
     assert "await new Promise(resolve => process.stdin.once('data', resolve))" in RUNNER
     assert "setPhase('fixture_cleanup', 'owned_uuid_database_only')" in RUNNER
+
+
+def test_engineering_operating_destination_never_reopens_projects_as_its_home():
+    assert "id === 'engineering' ? navigateSection('engineering')" in HQ_WORKSPACE
+    assert "Open Projects & Delivery separately" in HQ_WORKSPACE
+    assert "engineering: 'PROJECTS'" not in HQ_WORKSPACE
+    assert "engineeringProjectsOpen" not in HQ_WORKSPACE
+    assert "section==='projects' && <div>" in HQ_WORKSPACE
+    assert "engineering\\/local-tests" in API_TRANSPORT
+    assert "VERIFIED_TENANT_CONTEXT_REQUIRED" in API_TRANSPORT
+    assert "HTTP 404 · Local HR test-business route is not mounted" in HQ
+    assert "HTTP 403 · EOS denied Founder or loopback authority" in HQ
 
 
 def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
