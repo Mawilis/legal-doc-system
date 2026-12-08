@@ -1,0 +1,177 @@
+"""
+TITLE: WILSY OS Engineering Local Acceptance Orchestrator.
+VERSION: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE
+AUTHORITY: WILSY OS Core Governance.
+EPITOME: Execute every allowlisted synthetic module test, optionally attest
+  dedicated disposable replica-set integration, and produce a truthful run bundle.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/engineering_acceptance.py
+COLLABORATION / OWNERSHIP: EOS Engineering tests retain source authority.
+CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE orchestrates exact
+  source suites, verifies actual test outcomes, and records content digests.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No external API access, secrets or synthetic PII.
+TENANT BOUNDARY: No production tenant; Mongo requires a disposable loopback RS.
+AUTHORITY BOUNDARY: Reports cannot authorize deployment, offers or onboarding.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from uuid import uuid4
+
+from tools.eos.engineering import isolated_verification_runner as lab
+
+VERSION = "v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE"
+ROOT = Path(__file__).resolve().parents[3]
+MONGO_SCRIPT = ROOT / "tools/eos/engineering/run_isolated_mongo_verification.sh"
+OUTPUT_ROOT = Path(tempfile.gettempdir()) / "wilsy-engineering-acceptance"
+
+
+def _persist(directory: Path, name: str, value: dict) -> None:
+    output = directory / name
+    output.write_text(json.dumps(value, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    output.chmod(0o600)
+
+
+def _read_mongo_report(run_start: datetime) -> dict:
+    report_path = Path(tempfile.gettempdir()) / "wilsy-engineering-verification" / "interview-mongo.json"
+    # A stale prior report is never evidence for the current command.
+    if not report_path.is_file():
+        raise ValueError("ENGINEERING_MONGO_REPORT_MISSING")
+    result = json.loads(report_path.read_text(encoding="utf-8"))
+    started = datetime.fromisoformat(str(result.get("started_at")))
+    if started < run_start or result.get("suite") != "interview-mongo":
+        raise ValueError("ENGINEERING_MONGO_REPORT_STALE_OR_INVALID")
+    return result
+
+
+def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
+    if os.environ.get("WILSY_ENGINEERING_TEST_MODE") != "isolated":
+        raise lab.EngineeringLabDenied("ENGINEERING_ISOLATION_ACK_REQUIRED")
+    if os.environ.get("ENV", "").lower() == "production" or os.environ.get("WILSY_ENV", "").lower() == "production":
+        raise lab.EngineeringLabDenied("ENGINEERING_PRODUCTION_ENV_DENIED")
+    started = datetime.now(timezone.utc)
+    directory = OUTPUT_ROOT / ("run-" + uuid4().hex)
+    directory.mkdir(parents=True, mode=0o700)
+    reports: dict[str, dict] = {}
+    for name in lab.SUITES:
+        if name == "interview-mongo":
+            continue
+        try:
+            report = lab.execute(name)
+        except Exception as error:
+            report = {
+                "suite": name,
+                "result": "FAILED",
+                "reason": type(error).__name__,
+                "production_certified": False,
+            }
+        reports[name] = report
+        _persist(directory, name + ".json", report)
+
+    if include_mongo:
+        before = datetime.now(timezone.utc)
+        if not MONGO_SCRIPT.is_file():
+            reports["interview-mongo"] = {"suite": "interview-mongo", "result": "FAILED",
+                "reason": "ISOLATED_MONGO_SCRIPT_MISSING", "production_certified": False}
+        else:
+            environment = {
+                key: os.environ[key]
+                for key in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")
+                if os.environ.get(key)
+            }
+            environment.update({
+                "ENV": "test",
+                "WILSY_ENV": "test",
+                "WILSY_ENGINEERING_TEST_MODE": "isolated",
+                "WILSY_ENGINEERING_PYTHON": sys.executable,
+            })
+            try:
+                result = subprocess.run(
+                    ["bash", str(MONGO_SCRIPT), "--suite", "interview-mongo"],
+                    cwd=ROOT, env=environment, text=True, capture_output=True,
+                    timeout=360, check=False,
+                )
+                try:
+                    report = _read_mongo_report(before)
+                    if result.returncode != 0:
+                        report["result"] = "FAILED"
+                except (ValueError, OSError, KeyError):
+                    report = {"suite": "interview-mongo", "result": "FAILED",
+                              "reason": "CURRENT_MONGO_EVIDENCE_UNAVAILABLE", "production_certified": False}
+            except subprocess.TimeoutExpired:
+                report = {"suite": "interview-mongo", "result": "FAILED",
+                          "reason": "ISOLATED_MONGO_TIMEOUT", "production_certified": False}
+            reports["interview-mongo"] = report
+        _persist(directory, "interview-mongo.json", reports["interview-mongo"])
+
+    required = [name for name in lab.SUITES if include_mongo or name != "interview-mongo"]
+    failed = [
+        name for name in required
+        if reports.get(name, {}).get("result") != "PASSED"
+        or reports.get(name, {}).get("production_certified") is not False
+        or not reports.get(name, {}).get("evidence_sha3_512")
+    ]
+    digest_values = {name: reports[name].get("evidence_sha3_512") for name in required}
+    digest = hashlib.sha3_512(
+        json.dumps(digest_values, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    manifest = {
+        "schema": "WILSY-ENGINEERING-ACCEPTANCE/V1",
+        "version": VERSION,
+        "started_at": started.isoformat(),
+        "finished_at": datetime.now(timezone.utc).isoformat(),
+        "result": "FAILED" if failed else "PASSED",
+        "failed_suites": failed,
+        "required_suites": required,
+        "suite_results": {name: reports.get(name, {}).get("result", "MISSING") for name in required},
+        "evidence_sha3_512": digest,
+        "scope": "LOCAL_SYNTHETIC_SOURCE_TESTS_ONLY",
+        "mongo_included": include_mongo,
+        "browser_certified": False,
+        "provider_certified": False,
+        "production_certified": False,
+    }
+    _persist(directory, "manifest.json", manifest)
+    return manifest, directory
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="WILSY Engineering source-suite acceptance")
+    parser.add_argument("--include-mongo", action="store_true", help="Start/cleanup dedicated Docker Mongo on 27019")
+    args = parser.parse_args(argv)
+    try:
+        manifest, directory = execute(include_mongo=args.include_mongo)
+    except lab.EngineeringLabDenied as error:
+        print(json.dumps({"result": "BLOCKED", "reason": str(error), "production_certified": False}))
+        return 2
+    print(json.dumps({
+        "result": manifest["result"],
+        "scope": manifest["scope"],
+        "required_suites": len(manifest["required_suites"]),
+        "failed_suites": manifest["failed_suites"],
+        "manifest": str(directory / "manifest.json"),
+        "production_certified": False,
+    }, indent=2))
+    return 0 if manifest["result"] == "PASSED" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+# ARTIFACT: tools/eos/engineering/engineering_acceptance.py
+# VERSION: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE
+# AUTHORITY BOUNDARY: Runs isolated source tests only; no EOS business rights
+# TENANT POSTURE: Synthetic test fixtures; isolated Docker RS only
+# FAIL-CLOSED POSTURE: Every selected suite must have fresh passing result evidence
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
