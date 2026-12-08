@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Candidate Portal Access Request UX Certification
- * VERSION: v1.0.0-HR19-REQUEST-NO-FAKE-EMAIL
+ * VERSION: v1.1.0-ACCESS-FIRST-STATE-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Guard source-backed HR access setup request and semantic text
  *          without claiming candidate signup, delivery or contact consent.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewInvitationStatus, hrService EOS adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.1.0-ACCESS-FIRST-STATE-CERT verifies portal admission is presented ahead of consent, no inaccessible queue CTA is rendered until admission, and creator-only request remains source authorized.
  * CHANGELOG: v1.0.0-HR19-REQUEST-NO-FAKE-EMAIL certifies missing access,
  *          request-only EOS readback and operator authority.
  * COMPLIANCE: AGENTS.md; Semantic Status Colour Mandate; WCAG 2.2 AA.
@@ -58,21 +59,21 @@ describe('HR candidate access onboarding work',()=>{
     setup();
   });
 
-  it('exposes onboarding action and missing consent in readable amber text, no fictitious email',async()=>{
+  it('prioritizes missing portal access before consent without inventing activation',async()=>{
     render(<HrInterviewInvitationStatus {...scope}/>);
     expect(await screen.findByRole('button',{name:'Request portal access setup'}))
       .toBeEnabled();
-    expect(screen.getByText('Candidate consent required')).toHaveAttribute(
+    expect(screen.getByText('Candidate portal access required')).toHaveAttribute(
       'data-wilsy-status-family','attention',
     );
     expect(screen.getByText('Candidate portal access not established'))
       .toHaveAttribute('data-wilsy-status-family','attention');
     expect(screen.getByText('Activation email not verified'))
       .toHaveAttribute('data-wilsy-status-family','attention');
-    expect(screen.getByText(/Candidate has no verified portal access/))
+    expect(screen.getByText(/Request portal access setup to begin candidate enrollment/))
       .toBeInTheDocument();
-    expect(screen.getByRole('button',{name:/Queue invitation unavailable/}))
-      .toBeDisabled();
+    expect(screen.queryByRole('button',{name:/Queue invitation/}))
+      .not.toBeInTheDocument();
     expect(hrService.queueHiringInterviewInvitation).not.toHaveBeenCalled();
   });
 
@@ -98,8 +99,8 @@ describe('HR candidate access onboarding work',()=>{
     render(<HrInterviewInvitationStatus {...scope} principalId="unrelated-manager"/>);
     expect(await screen.findByRole('button',{name:'Request portal access setup'}))
       .toBeDisabled();
-    expect(screen.getByRole('button',{name:/Queue invitation unavailable/}))
-      .toBeDisabled();
+    expect(screen.queryByRole('button',{name:/Queue invitation/}))
+      .not.toBeInTheDocument();
     expect(hrService.requestHiringCandidatePortalAccess).not.toHaveBeenCalled();
   });
 
@@ -117,7 +118,7 @@ describe('HR candidate access onboarding work',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx
- * VERSION: v1.0.0-HR19-REQUEST-NO-FAKE-EMAIL
+ * VERSION: v1.1.0-ACCESS-FIRST-STATE-CERT
  * AUTHORITY BOUNDARY: No candidate account, consent or provider delivery can be mocked as live.
  * TENANT POSTURE: Synthetic exact tenant and interview.
  * FAIL-CLOSED POSTURE: Only exact EOS request readback is claimed.
