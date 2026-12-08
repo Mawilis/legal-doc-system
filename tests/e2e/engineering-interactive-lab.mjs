@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.2.1-EVIDENCE-JSON-NEWLINE-CORRECTION
+ * VERSION: v1.3.0-OPERATOR-ROUTE-AND-DOM-CERT
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.3.0-OPERATOR-ROUTE-AND-DOM-CERT rejects misleading observations on another HQ section and independently verifies live operator console headings/controls before advertising manual readiness.
  * CHANGELOG: v1.2.1-EVIDENCE-JSON-NEWLINE-CORRECTION restores valid JSON newline handling in atomic operator receipts and terminal prompts.
  * CHANGELOG: v1.2.0-OPERATOR-REVIEW-CONSOLE adds isolated operator-side multi-module browser review, source-revision-bound manual evidence and screenshots, without granting the synthetic tenant platform authority or permitting release.
  * CHANGELOG: v1.1.0-KERNEL-PROXY-DIAGNOSTICS certifies the exact isolated /api/kernel transport before showing the lab, then records bounded browser request failures, route and HTTP errors without exposing token, headers or response contents.
@@ -172,7 +173,10 @@ try {
     const detail=String(note||'').trim().slice(0,500);
     if (detail.length < 6) throw new Error('ENGINEERING_REVIEW_NOTE_REQUIRED');
     const actual=new URL(page.url());
-    if (actual.origin !== url || actual.pathname !== new URL(item[2],url).pathname) {
+    const expected=new URL(item[2],url);
+    if (actual.origin !== url || actual.pathname !== expected.pathname ||
+        (expected.searchParams.has('section') &&
+         actual.searchParams.get('section') !== expected.searchParams.get('section'))) {
       throw new Error('ENGINEERING_REVIEW_ROUTE_MISMATCH');
     }
     const imageName='engineering-review-'+String(manualReviews.length+1).padStart(3,'0')+'.png';
@@ -248,6 +252,15 @@ document.getElementById('note').value='';
 };
 </script></body></html>`;
   await inspector.setContent(html);
+  if (!await inspector.getByRole('heading', {
+      name: 'WILSY Engineering · UI certification workbench',
+    }).isVisible() ||
+    await inspector.locator('#module option').count() !== INSPECTION_ROUTES.length ||
+    !await inspector.getByRole('button', {
+      name: 'Capture screenshot and save evidence',
+    }).isEnabled()) {
+    throw new Error('ENGINEERING_OPERATOR_CONSOLE_DOM_UNVERIFIED');
+  }
   await inspector.bringToFront();
   writeReceipt();
   process.stdout.write(
@@ -268,7 +281,7 @@ document.getElementById('note').value='';
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.2.1-EVIDENCE-JSON-NEWLINE-CORRECTION
+ * VERSION: v1.3.0-OPERATOR-ROUTE-AND-DOM-CERT
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
