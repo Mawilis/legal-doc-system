@@ -27,7 +27,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from hashlib import sha3_512
-import hmac
 import secrets
 from typing import Any, Mapping
 
