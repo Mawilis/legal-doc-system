@@ -1,12 +1,13 @@
 """
 TITLE: WILSY OS Engineering Local Acceptance Orchestrator.
-VERSION: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE
+VERSION: v1.2.0-REVISION-BOUND-SUITE-MANIFEST
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Execute every allowlisted synthetic module test, optionally attest
   dedicated disposable replica-set integration, and produce a truthful run bundle.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/engineering_acceptance.py
 COLLABORATION / OWNERSHIP: EOS Engineering tests retain source authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.2.0-REVISION-BOUND-SUITE-MANIFEST records exact Git HEAD and tracked-source cleanliness during the local synthetic run; neither fact implies deployment or authorization.
 CHANGELOG: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE includes source-owned Hiring React client suite in the same nonproduction acceptance manifest, with fail-closed missing dependency or failed test evidence and no live database calls.
 CHANGELOG: v1.0.1-REPOSITORY-DIRECT-EXECUTION restores canonical import resolution when invoked as a script on the Mac.
 HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE orchestrates exact
@@ -38,9 +39,32 @@ if str(ROOT) not in sys.path:
 
 from tools.eos.engineering import isolated_verification_runner as lab
 
-VERSION = "v1.0.1-REPOSITORY-DIRECT-EXECUTION"
+VERSION = "v1.2.0-REVISION-BOUND-SUITE-MANIFEST"
 MONGO_SCRIPT = ROOT / "tools/eos/engineering/run_isolated_mongo_verification.sh"
 OUTPUT_ROOT = Path(tempfile.gettempdir()) / "wilsy-engineering-acceptance"
+
+
+def _source_revision() -> tuple[str, bool]:
+    """Read the bounded Git source identity without inferring certification."""
+    safe_env = {key: os.environ[key] for key in ("PATH", "HOME") if os.environ.get(key)}
+    try:
+        revision = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, env=safe_env,
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+        if revision.returncode != 0:
+            return "UNVERIFIED", False
+        commit = str(revision.stdout or "").strip()
+        if len(commit) != 40 or any(ch not in "0123456789abcdef" for ch in commit):
+            return "UNVERIFIED", False
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=ROOT, env=safe_env, capture_output=True, text=True,
+            timeout=5, check=False,
+        )
+        return commit, status.returncode == 0 and not str(status.stdout or "").strip()
+    except (OSError, subprocess.TimeoutExpired, AttributeError):
+        return "UNVERIFIED", False
 
 
 def _persist(directory: Path, name: str, value: dict) -> None:
@@ -67,6 +91,7 @@ def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
     if os.environ.get("ENV", "").lower() == "production" or os.environ.get("WILSY_ENV", "").lower() == "production":
         raise lab.EngineeringLabDenied("ENGINEERING_PRODUCTION_ENV_DENIED")
     started = datetime.now(timezone.utc)
+    source_revision, tracked_tree_clean = _source_revision()
     directory = OUTPUT_ROOT / ("run-" + uuid4().hex)
     directory.mkdir(parents=True, mode=0o700)
     reports: dict[str, dict] = {}
@@ -135,6 +160,8 @@ def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
     ).hexdigest()
     manifest = {
         "schema": "WILSY-ENGINEERING-ACCEPTANCE/V1",
+        "source_revision": source_revision,
+        "tracked_tree_clean": tracked_tree_clean,
         "version": VERSION,
         "started_at": started.isoformat(),
         "finished_at": datetime.now(timezone.utc).isoformat(),
@@ -177,7 +204,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/engineering_acceptance.py
-# VERSION: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE
+# VERSION: v1.2.0-REVISION-BOUND-SUITE-MANIFEST
 # AUTHORITY BOUNDARY: Runs isolated source tests only; no EOS business rights
 # TENANT POSTURE: Synthetic test fixtures; isolated Docker RS only
 # FAIL-CLOSED POSTURE: Every selected suite must have fresh passing result evidence
