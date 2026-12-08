@@ -1,6 +1,6 @@
 # WILSY OS — Engineering Interactive UI Acceptance Lab
 
-**Version:** v1.0.0-ISOLATED-MANUAL-BROWSER-REVIEW  
+**Version:** v1.1.0-ENGINEERING-UI-MANIFEST  
 **Authority:** WILSY OS Core Governance  
 **Date:** 2026-12-08
 
@@ -8,7 +8,7 @@
 
 Engineering is the first place to verify WILSY OS user journeys before real employee and paying-tenant onboarding. It must not fake business outcomes, mutate real business data or borrow production access simply to make UI workflows appear successful.
 
-The existing automatic acceptance command with `--include-mongo` certifies source suites on a disposable Mongo replica set (27019), but it does not establish **manual UI usability**. The interactive browser lab extends the existing disposable browser test on port **27020**. It runs the authenticated Engineering browser test first, then opens a real Vite/EOS application window for hands-on inspection.
+The existing automatic acceptance command with `--include-mongo` certifies source suites on a disposable Mongo replica set (27019), but it does not establish **manual UI usability**. The Engineering component test is now a separate isolated `engineering-ui` suite in the combined acceptance manifest. The interactive browser lab extends the existing disposable browser test on port **27020**. It runs the authenticated Engineering browser test first, then opens a real Vite/EOS application window for hands-on inspection.
 
 ## One command from a Mac terminal
 
@@ -45,7 +45,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ## Evidence and verdict
 
-- Automatic local source suites: 17/17 passed in the user's 2026-12-08 isolated execution including local Mongo (not production certified).
+- Earlier automatic local source suites: 17/17 passed in the user's 2026-12-08 isolated execution including local Mongo (not production certified). That was before the new Engineering UI component suite; its exact-head result is not yet verified.
 - Interactive Engineering manual browser: implementation committed; **not yet executed and not certified**.
 - Authenticated module-by-module end-to-end journey: not certified until each fixture, action, readback and browser check exists.
 - Deployed release: not certified from any isolated laboratory test.
@@ -54,7 +54,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ---
 ARTIFACT: docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md  
-VERSION: v1.0.0-ISOLATED-MANUAL-BROWSER-REVIEW  
+VERSION: v1.1.0-ENGINEERING-UI-MANIFEST  
 AUTHORITY BOUNDARY: Manual engineering inspection has no production execution authority  
 TENANT POSTURE: Disposable synthetic only  
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively  
