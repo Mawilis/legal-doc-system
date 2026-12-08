@@ -1,13 +1,15 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.3.0-RUNNER-BOUNDARY-CERT
+# VERSION: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
-# CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# HISTORICAL CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT introduced strict local runner authority unit tests.
 # HISTORICAL CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS executes every independent test suite even if one fails, then gates on complete result-set and reports failed, skipped or missing evidence. Provider and Mongo setup failures remain hard errors.
 # HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ENGINEERING-CI added cross-module verification suites.
 # HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-LAB-CI installs pinned EOS dependencies,
@@ -25,6 +27,8 @@ on:
     paths:
       - 'tools/eos/engineering/isolated_verification_runner.py'
       - 'tests/unit/test_engineering_isolated_verification_runner.py'
+      - 'tools/eos/engineering/docker-compose.verification.yml'
+      - 'tools/eos/engineering/run_isolated_mongo_verification.sh'
       - '.github/workflows/engineering-isolated-verification.yml'
       - 'tests/unit/test_hr19_candidate_portal_access_http.py'
       - 'tests/unit/test_hr19_candidate_portal_access_registry.py'
@@ -99,23 +103,12 @@ jobs:
       - name: Customer Success case lifecycle suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite customer-success
         continue-on-error: true
-      - name: Start disposable MongoDB 7 test replica set
+      - name: Validate disposable Mongo command and topology
         run: |
-          docker run -d --name wilsy-engineering-mongo --publish 127.0.0.1:27018:27017 mongo:7.0 --replSet rs0 --bind_ip_all
-          for attempt in $(seq 1 40); do
-            if docker exec wilsy-engineering-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' 2>/dev/null | grep -qx 1; then break; fi
-            sleep 2
-          done
-          docker exec wilsy-engineering-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
-          for attempt in $(seq 1 40); do
-            if docker exec wilsy-engineering-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -qx true; then exit 0; fi
-            sleep 2
-          done
-          echo "Mongo replica-set primary unavailable" >&2
-          exit 1
-      - name: Synthetic candidate interview real-Mongo isolation and rollback
-        run: |
-          python tools/eos/engineering/isolated_verification_runner.py --suite interview-mongo --mongo-uri 'mongodb://127.0.0.1:27018/?replicaSet=rs0&directConnection=true'
+          bash -n tools/eos/engineering/run_isolated_mongo_verification.sh
+          docker compose -f tools/eos/engineering/docker-compose.verification.yml config --quiet
+      - name: Synthetic candidate real-Mongo isolation and rollback
+        run: bash tools/eos/engineering/run_isolated_mongo_verification.sh --suite interview-mongo
         continue-on-error: true
       - name: Fail closed on missing, skipped, or failed suite evidence
         if: always()
@@ -149,12 +142,9 @@ jobs:
           path: /tmp/wilsy-engineering-verification/*.json
           if-no-files-found: warn
           retention-days: 14
-      - name: Remove disposable database container
-        if: always()
-        run: docker rm -f wilsy-engineering-mongo || true
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.3.0-RUNNER-BOUNDARY-CERT
+# VERSION: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
