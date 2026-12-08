@@ -1,17 +1,18 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT
+# VERSION: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT
+# CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
-# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
-# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
-# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
-# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
-# CHANGELOG: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT preserves repository-pinned PyOTP version in authenticated browser job and prevents conflicting CI-only dependency override.
+# CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
+# CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
+# CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT preserves repository-pinned PyOTP version in authenticated browser job and prevents conflicting CI-only dependency override.
 # HISTORICAL CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE introduced isolated Chromium source verification.
 # HISTORICAL CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE validates candidate invitation and consent denial paths.
 # HISTORICAL CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY used one Mac/CI Docker launcher.
@@ -19,7 +20,7 @@
 # HISTORICAL CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS executes every independent test suite even if one fails, then gates on complete result-set and reports failed, skipped or missing evidence. Provider and Mongo setup failures remain hard errors.
 # HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ENGINEERING-CI added cross-module verification suites.
 # HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-LAB-CI installs pinned EOS dependencies,
-#   verifies the runner, provisions disposable Mongo port 27018, executes
+#   verifies the runner, provisions disposable Mongo port 27019, executes
 #   source-owned scenarios and uploads run evidence, even on failure.
 # COMPLIANCE: AGENTS.md; semantic status mandate; POPIA section 19.
 # SECURITY / PRIVACY POSTURE: No tenant credentials, provider secrets or external API authorization.
@@ -235,7 +236,7 @@ jobs:
         run: docker rm -f wilsy-engineering-browser-db || true
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.7.0-BROWSER-DEPENDENCY-LOCK-ALIGNMENT
+# VERSION: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
