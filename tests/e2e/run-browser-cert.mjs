@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.15.3-ENGINEERING-READ-ONLY-BROWSER-VERIFY
+ * VERSION: v1.16.0-INTERACTIVE-ENGINEERING-LAB
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,7 +13,8 @@
  *   /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-11-13
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
  * CHANGELOG: v1.15.3-ENGINEERING-READ-ONLY-BROWSER-VERIFY maps only the exact selected Engineering synthetic read-only spec to its own strict fixture verifier; existing broad, system and Headquarters durable write scopes remain unchanged.
  * HISTORICAL CHANGELOG: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION provides an ephemeral, independently generated 256-bit AEAD history key for the isolated certification EOS, without using Founder secrets.
  * CHANGELOG: v1.15.1-DOCK-EVIDENCE-HANDOFF sets a per-run synthetic evidence directory for the selected Dock browser suite, preserving explicit operator override and disposable fixture cleanup.
@@ -84,6 +85,7 @@ const python = process.env.BROWSER_CERT_PYTHON
     : 'python');
 const fixture = join(repo, 'tests/e2e/browser_cert_fixture.py');
 const scopeVerifier = join(repo, 'tests/e2e/browser_cert_scope_verify.py');
+const interactiveEngineering = process.env.WILSY_ENGINEERING_INTERACTIVE === '1';
 const companyDocumentSuite = process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/company-operating-documents.browser.spec.js';
 const playwright = join(repo, 'node_modules/.bin/playwright');
@@ -772,6 +774,24 @@ try {
     'FIXTURE_VERIFY',
   );
   console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
+  if (interactiveEngineering) {
+    if (process.env.WILSY_ENGINEERING_TEST_MODE !== 'isolated'
+      || process.env.WILSY_ENV === 'production' || process.env.ENV === 'production'
+      || !process.stdin.isTTY
+      || browserTestArguments.length !== 1
+      || browserTestArguments[0] !== 'tests/e2e/engineering-tenant-isolation.browser.spec.js') {
+      throw new Error('ENGINEERING_INTERACTIVE_SCOPE_DENIED');
+    }
+    setPhase('engineering_manual_ui', 'synthetic_authenticated_chromium');
+    await runAndWait(
+      process.execPath,
+      [join(repo, 'tests/e2e/engineering-interactive-lab.mjs')],
+      { env: { ...playwrightEnvironment, WILSY_ENGINEERING_TEST_MODE: 'isolated' },
+        stdio: ['inherit', 'inherit', 'inherit'] },
+      'ENGINEERING_MANUAL_UI',
+    );
+    console.info('[BROWSER-CERT-MANUAL] session=closed production_certified=false');
+  }
 } catch (error) {
   failed = true;
   primaryFailure = failureEvidence(error, phase, subphase);
@@ -832,7 +852,7 @@ try {
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.15.3-ENGINEERING-READ-ONLY-BROWSER-VERIFY
+// VERSION: v1.16.0-INTERACTIVE-ENGINEERING-LAB
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
