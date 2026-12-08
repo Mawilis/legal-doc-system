@@ -1,15 +1,17 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE
+# VERSION: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
-# CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
-# CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
-# CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
+# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
+# CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
+# HISTORICAL CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE validates candidate invitation and consent denial paths.
 # HISTORICAL CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY used one Mac/CI Docker launcher.
 # HISTORICAL CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT introduced strict local runner authority unit tests.
 # HISTORICAL CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS executes every independent test suite even if one fails, then gates on complete result-set and reports failed, skipped or missing evidence. Provider and Mongo setup failures remain hard errors.
@@ -29,6 +31,7 @@ on:
     paths:
       - 'tools/eos/engineering/isolated_verification_runner.py'
       - 'tests/unit/test_engineering_isolated_verification_runner.py'
+      - 'tests/e2e/headquarters-operating-workspace.browser.spec.js'
       - 'tools/eos/engineering/docker-compose.verification.yml'
       - 'tools/eos/engineering/run_isolated_mongo_verification.sh'
       - '.github/workflows/engineering-isolated-verification.yml'
@@ -151,8 +154,86 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+
+  authenticated-engineering-browser:
+    name: Authenticated Engineering and EOS browser acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact immutable revision
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Setup Node with repository lockfile
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install exact dependencies and Chromium
+        run: |
+          python -m pip install -r requirements.txt pytest==9.1.1 pyotp==2.9.0
+          npm ci --legacy-peer-deps
+          npm --prefix client ci
+          npx playwright install --with-deps chromium
+      - name: Initialize disposable authenticated browser Mongo
+        run: |
+          docker run -d --name wilsy-engineering-browser-db \
+            --publish 127.0.0.1:27017:27017 mongo:7.0.37 \
+            mongod --replSet wilsyVendorCertRS --bind_ip_all
+          python - <<'PY'
+          import time
+          from pymongo import MongoClient
+          db = MongoClient('mongodb://127.0.0.1:27017',directConnection=True,serverSelectionTimeoutMS=2000)
+          deadline=time.monotonic()+90
+          while time.monotonic() < deadline:
+              try:
+                  state=db.admin.command('hello')
+                  if not state.get('setName'):
+                      db.admin.command({'replSetInitiate': {'_id':'wilsyVendorCertRS',
+                          'members':[{'_id':0,'host':'127.0.0.1:27017'}]}})
+                  state=db.admin.command('hello')
+                  if state.get('isWritablePrimary') and state.get('setName')=='wilsyVendorCertRS':
+                      break
+              except Exception:
+                  pass
+              time.sleep(1)
+          else:
+              raise SystemExit('ENGINEERING_BROWSER_MONGO_NOT_PRIMARY')
+          db.close()
+          PY
+      - name: Run authenticated Headquarters and Engineering browser certificate
+        env:
+          BROWSER_CERT_PYTHON: python
+          BROWSER_CERT_MONGO_URI: mongodb://127.0.0.1:27017/wilsy_l8_8m_r3_engineering_ci?replicaSet=wilsyVendorCertRS&directConnection=true
+          WILSY_HEADQUARTERS_EVIDENCE_DIR: /tmp/wilsy-engineering-browser-evidence
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: test-results/playwright-junit.xml
+        run: |
+          mkdir -p /tmp/wilsy-engineering-browser-evidence test-results playwright-report
+          node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js
+      - name: Archive isolated browser evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-authenticated-browser
+          path: |
+            /tmp/wilsy-engineering-browser-evidence/
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Remove owned disposable browser database
+        if: always()
+        run: docker rm -f wilsy-engineering-browser-db || true
+
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE
+# VERSION: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
