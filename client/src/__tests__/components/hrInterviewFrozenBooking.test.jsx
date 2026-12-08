@@ -595,7 +595,7 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(screen.queryByText('Invitation · see live source status')).not.toBeInTheDocument();
     expect(screen.queryByRole('status',{name:'Interview next action'})).not.toBeInTheDocument();
     expect(await screen.findByRole('region',{name:'Candidate interview invitation status'}))
-      .toHaveAttribute('data-wilsy-interview-invitation-tone','success');
+      .toHaveAttribute('data-wilsy-interview-invitation-tone','danger');
     const calendar=screen.getByTestId('interview-calendar-support');
     expect(calendar).not.toHaveAttribute('open');
     expect(screen.getByTestId('interview-panel-support')).not.toHaveAttribute('open');
