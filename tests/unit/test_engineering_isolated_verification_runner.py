@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Engineering Isolated Runner Boundary Certificate.
-VERSION: v1.0.2-EXACT-REPLICA-CONNECTION-CERT
+VERSION: v1.1.0-HIRING-CLIENT-ISOLATION-CERT
 CHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT additionally denies Projects port 27018 and incorrect replica-set or arbitrary query options while permitting only Engineering's exact 27019 replica set.
 HISTORICAL CHANGELOG: v1.0.1-ENGINEERING-RUNNER-BOUNDARY-CERT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 AUTHORITY: WILSY OS Core Governance.
@@ -8,6 +8,7 @@ EPITOME: Prove only approved synthetic suites, isolated loopback Mongo,
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_isolated_verification_runner.py
 COLLABORATION / OWNERSHIP: Engineering lab runner, read-only existing source suites.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.1.0-HIRING-CLIENT-ISOLATION-CERT verifies explicit frontend suite allowlist, disallows production and Mongo access, and preserves source-owned test evidence and absence of test-data creation.
 CHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT covers allowlists,
     source-required opt-in, Mongo isolation, skipped failure and no production certification.
 COMPLIANCE: AGENTS.md; semantic status colour mandate; POPIA section 19.
@@ -76,6 +77,44 @@ def test_mongo_suite_requires_exact_isolation(monkeypatch):
         lab.execute("interview-access", mongo_uri="mongodb://127.0.0.1:27019/")
 
 
+def test_hiring_client_suite_is_source_allowlisted_and_cannot_reach_live_mongo(monkeypatch):
+    """Client tests run synthetic local fixtures with no production credentials or Mongo."""
+    assert set(lab.CLIENT_SUITES) == {"hiring-client"}
+    paths = lab.CLIENT_SUITES["hiring-client"]
+    assert len(paths) == 3
+    assert all(path.startswith("client/src/__tests__/components/") for path in paths)
+    assert all((lab.REPO / path).is_file() for path in paths)
+    monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
+    monkeypatch.setenv("ENV", "production")
+    with pytest.raises(lab.EngineeringLabDenied, match="ENGINEERING_PRODUCTION_ENV_DENIED"):
+        lab.execute("hiring-client")
+    monkeypatch.setenv("ENV", "test")
+    with pytest.raises(lab.EngineeringLabDenied, match="ENGINEERING_MONGO_NOT_ALLOWED_FOR_UNIT_SUITE"):
+        lab.execute("hiring-client", mongo_uri="mongodb://127.0.0.1:27019/")
+
+
+def test_hiring_client_executes_only_local_installed_vitest(monkeypatch):
+    """Never download a test runner or execute app server commands."""
+    monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setattr(lab.Path, "is_file", lambda path: True)
+    monkeypatch.setattr(lab.Path, "resolve", lambda path: path)
+    observed = {}
+    def fake_run(command, **kwargs):
+        observed["command"] = command
+        observed["cwd"] = kwargs["cwd"]
+        observed["env"] = kwargs["env"]
+        return SimpleNamespace(returncode=0, stdout="Test Files  3 passed (3)\\nTests  32 passed (32)", stderr="")
+    monkeypatch.setattr(lab.subprocess, "run", fake_run)
+    result = lab.execute("hiring-client")
+    assert result["result"] == "PASSED" and result["production_certified"] is False
+    assert str(observed["command"][0]).endswith("client/node_modules/.bin/vitest")
+    assert observed["command"][1] == "run"
+    assert len(observed["command"]) == 5
+    assert observed["cwd"] == lab.REPO / "client"
+    assert "MONGODB_URI" not in observed["env"]
+
+
 def test_runner_reports_actual_process_failure_and_never_certifies_production(monkeypatch):
     """A failed pytest result cannot be presented as verified deployment."""
     monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
@@ -102,7 +141,7 @@ def test_skipped_suite_is_not_passed(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_engineering_isolated_verification_runner.py
-# VERSION: v1.0.2-EXACT-REPLICA-CONNECTION-CERT
+# VERSION: v1.1.0-HIRING-CLIENT-ISOLATION-CERT
 # AUTHORITY BOUNDARY: Synthetic mock source assertions only
 # TENANT POSTURE: Never admits a real tenant or user
 # FAIL-CLOSED POSTURE: Unknown, unsafe and skipped tests do not pass
