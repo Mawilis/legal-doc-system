@@ -1,13 +1,14 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS
+# VERSION: v1.3.0-RUNNER-BOUNDARY-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
-# CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS executes every independent test suite even if one fails, then gates on complete result-set and reports failed, skipped or missing evidence. Provider and Mongo setup failures remain hard errors.
+# CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# HISTORICAL CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS executes every independent test suite even if one fails, then gates on complete result-set and reports failed, skipped or missing evidence. Provider and Mongo setup failures remain hard errors.
 # HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ENGINEERING-CI added cross-module verification suites.
 # HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-LAB-CI installs pinned EOS dependencies,
 #   verifies the runner, provisions disposable Mongo port 27018, executes
@@ -23,6 +24,7 @@ on:
   pull_request:
     paths:
       - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tests/unit/test_engineering_isolated_verification_runner.py'
       - '.github/workflows/engineering-isolated-verification.yml'
       - 'tests/unit/test_hr19_candidate_portal_access_http.py'
       - 'tests/unit/test_hr19_candidate_portal_access_registry.py'
@@ -71,6 +73,8 @@ jobs:
         run: |
           python -m py_compile tools/eos/engineering/isolated_verification_runner.py
           python tools/eos/engineering/isolated_verification_runner.py --list
+      - name: Verify isolated runner authority and outcome contract
+        run: python -m pytest -q tests/unit/test_engineering_isolated_verification_runner.py
       - name: Isolated interview IAM, source and replay suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-access
         continue-on-error: true
@@ -150,7 +154,7 @@ jobs:
         run: docker rm -f wilsy-engineering-mongo || true
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS
+# VERSION: v1.3.0-RUNNER-BOUNDARY-CERT
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
