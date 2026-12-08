@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering One-Command Acceptance Contract.
-VERSION: v1.1.0-FRONTEND-MODULE-ACCEPTANCE-CERT
+VERSION: v1.2.0-REVISION-BOUND-LOCAL-EVIDENCE
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Certify source-owned, bounded suite orchestration, manifest truth,
     stale-evidence denial, failed-test blocking, and explicit isolation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_acceptance_orchestrator.py
 COLLABORATION / OWNERSHIP: Isolated lab orchestration, no EOS business commands.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.2.0-REVISION-BOUND-LOCAL-EVIDENCE checks Git HEAD and clean-source scope in generated manifests while preserving fail-closed missing evidence and no production certification.
 CHANGELOG: v1.1.0-FRONTEND-MODULE-ACCEPTANCE-CERT includes Hiring client as an independently evidenced nonproduction suite in the complete module manifest and preserves failed or skipped certification gating.
 CHANGELOG: v1.0.0-ENGINEERING-ACCEPTANCE-TRUTH-CERT validates one-command
     simulated suite outcomes and source-evidence freshness without Docker access.
@@ -35,6 +36,26 @@ def _passed(suite: str) -> dict:
     }
 
 
+def test_source_revision_is_exact_and_dirty_or_unavailable_stays_unverified(monkeypatch):
+    sha = "c" * 40
+    def clean_git(command, **kwargs):
+        return SimpleNamespace(returncode=0, stdout=sha + "\\n"
+                               if "rev-parse" in command else "")
+    monkeypatch.setattr(acceptance.subprocess, "run", clean_git)
+    assert acceptance._source_revision() == (sha, True)
+
+    def dirty_git(command, **kwargs):
+        return SimpleNamespace(returncode=0, stdout=sha + "\\n"
+                               if "rev-parse" in command else " M tools/example.py\\n")
+    monkeypatch.setattr(acceptance.subprocess, "run", dirty_git)
+    assert acceptance._source_revision() == (sha, False)
+
+    def invalid_git(command, **kwargs):
+        return SimpleNamespace(returncode=1, stdout="")
+    monkeypatch.setattr(acceptance.subprocess, "run", invalid_git)
+    assert acceptance._source_revision() == ("UNVERIFIED", False)
+
+
 def test_requires_explicit_isolation_and_rejects_production(monkeypatch, tmp_path):
     monkeypatch.setattr(acceptance, "OUTPUT_ROOT", tmp_path)
     monkeypatch.delenv("WILSY_ENGINEERING_TEST_MODE", raising=False)
@@ -56,7 +77,10 @@ def test_all_unit_suites_produce_complete_nonproduction_manifest(monkeypatch, tm
         visited.append(suite)
         return _passed(suite)
     monkeypatch.setattr(acceptance.lab, "execute", run)
+    monkeypatch.setattr(acceptance, "_source_revision", lambda: ("a" * 40, True))
     manifest, directory = acceptance.execute()
+    assert manifest["source_revision"] == "a" * 40
+    assert manifest["tracked_tree_clean"] is True
     assert manifest["result"] == "PASSED"
     assert len(visited) == len(acceptance.lab.SUITES) + len(acceptance.lab.CLIENT_SUITES) - 1
     assert "hiring-client" in visited and "hiring-client" in manifest["required_suites"]
@@ -125,7 +149,7 @@ def test_mongo_requires_fresh_exact_source_evidence(monkeypatch, tmp_path):
 
 
 # ARTIFACT: tests/unit/test_engineering_acceptance_orchestrator.py
-# VERSION: v1.1.0-FRONTEND-MODULE-ACCEPTANCE-CERT
+# VERSION: v1.2.0-REVISION-BOUND-LOCAL-EVIDENCE
 # AUTHORITY BOUNDARY: Synthetic mock contract tests only
 # TENANT POSTURE: No real or fake tenant is admitted
 # FAIL-CLOSED POSTURE: Missing, stale, skipped and failed test reports reject acceptance
