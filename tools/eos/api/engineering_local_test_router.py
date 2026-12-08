@@ -1,11 +1,12 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.1.1-CANONICAL-TENANT-OWNER-ROLE
+VERSION: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
   platform employer IAM and Owner role, fixed argv, minimal environment.
 PRODUCTION: Never mount in production; no build, Git mutation, merge or deployment.
@@ -43,6 +44,7 @@ _SUITES = {
     "interview-workflow": "Interview · governed lifecycle",
     "interview-provider-blocked": "Interview · provider denial",
     "workforce-admission": "Workforce · admission boundaries",
+    "hr-test-business-browser": "HR practice company · actual People browser",
 }
 _lock = threading.Lock()
 _job: dict[str, object] | None = None
@@ -106,26 +108,45 @@ def _execute(job_id: str, suites: list[str]) -> None:
     )
     for name in suites:
         try:
+            browser_suite = name == "hr-test-business-browser"
+            if browser_suite:
+                # Existing launcher alone owns its disposable Docker replica,
+                # UUID fixture, EOS, Vite, Chromium and unconditional cleanup.
+                argv = ["bash", str(_ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh")]
+                environment["WILSY_ENGINEERING_PYTHON"] = python
+            else:
+                argv = [
+                    python, str(_ROOT / "tools/eos/engineering/isolated_verification_runner.py"),
+                    "--suite", name,
+                ]
             result = subprocess.run(
-                [python, str(_ROOT / "tools/eos/engineering/isolated_verification_runner.py"),
-                 "--suite", name],
-                cwd=str(_ROOT), env=environment, capture_output=True,
-                text=True, timeout=120, check=False,
+                argv, cwd=str(_ROOT), env=environment, capture_output=True,
+                text=True, timeout=300 if browser_suite else 120, check=False,
             )
-            data = json.loads(result.stdout.strip())
-            digest = data.get("evidence_sha3_512")
-            accepted = (
-                result.returncode == 0 and data.get("result") == "PASSED"
-                and isinstance(digest, str) and len(digest) == 128
-                and all(c in "0123456789abcdef" for c in digest)
-                and data.get("production_certified") is False
-            )
+            if browser_suite:
+                output = (result.stdout or "")[-16000:]
+                accepted = (
+                    result.returncode == 0
+                    and "[BROWSER-CERT-DURABLE] scope=engineering status=verified" in output
+                    and "disposable HR Manager" not in (result.stderr or "")
+                )
+                digest = hashlib.sha3_512(output.encode("utf-8")).hexdigest()
+            else:
+                data = json.loads(result.stdout.strip())
+                digest = data.get("evidence_sha3_512")
+                accepted = (
+                    result.returncode == 0 and data.get("result") == "PASSED"
+                    and isinstance(digest, str) and len(digest) == 128
+                    and all(c in "0123456789abcdef" for c in digest)
+                    and data.get("production_certified") is False
+                )
             digest_valid = (
                 isinstance(digest, str) and len(digest) == 128
                 and all(c in "0123456789abcdef" for c in digest)
             )
             receipt = {
                 "suite": name, "result": "PASSED" if accepted else "FAILED",
+                "scope": "ISOLATED_HR_BROWSER_ROUTE_SMOKE_ONLY" if browser_suite else "LOCAL_SOURCE_CONTRACT_ONLY",
                 "evidence_sha3_512": digest if digest_valid else None,
             }
         except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError):
@@ -197,7 +218,7 @@ def start_local_hr_tests(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.1.1-CANONICAL-TENANT-OWNER-ROLE
+# VERSION: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
