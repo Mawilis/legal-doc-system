@@ -1,13 +1,14 @@
 """WILSY OS Tenant Legal Operating Model Server Mount Certificate.
 TITLE: Tenant Legal Operating Model Server Mount Certificate
-VERSION: v1.0.1-CX26-R3-SERVER-V1.43-ALIGNMENT
+VERSION: v1.0.2-ENGINEERING-CURRENT-SERVER-ALIGNMENT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Verifies the canonical tenant legal operating-model route mount and
          current server version without creating legal or financial authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_legal_operating_model_server_mount.py
 COLLABORATION / OWNERSHIP: Python EOS API composition and tenant legal operating-model owners.
 CERTIFICATION / UPDATE DATE: 2026-11-10
-CHANGELOG: v1.0.1-CX26-R3-SERVER-V1.43-ALIGNMENT completes the sovereign header and end seal and pins the mount certificate to the current v1.43 server; route assertions are unchanged.
+CHANGELOG: v1.0.2-ENGINEERING-CURRENT-SERVER-ALIGNMENT aligns the exact server version certificate to the now-current synchronized EOS source, preserving all router, IAM, startup-index and authority assertions.
+HISTORICAL CHANGELOG: v1.0.2-ENGINEERING-CURRENT-SERVER-ALIGNMENT completes the sovereign header and end seal and pins the mount certificate to the current v1.43 server; route assertions are unchanged.
 CHANGELOG: v1.0.0-CX26-R3-WILSY-API-SERVER-MOUNT-CERT established exact route and source-mount assertions.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Static route composition inspection only; no tenant records are accessed.
@@ -87,7 +88,7 @@ def test_canonical_mount_source_occurs_once() -> None:
 def test_canonical_server_version_and_financial_boundary() -> None:
     assert (
         server_api.VERSION
-        == "v1.43.0-AUTHENTICATED-LEGACY-QR-ROUTER-MOUNT"
+        == "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
     )
 
     source = Path(
@@ -104,7 +105,7 @@ def test_canonical_server_version_and_financial_boundary() -> None:
 
 
 # ARTIFACT: test_tenant_legal_operating_model_server_mount.py
-# VERSION: v1.0.1-CX26-R3-SERVER-V1.43-ALIGNMENT
+# VERSION: v1.0.2-ENGINEERING-CURRENT-SERVER-ALIGNMENT
 # AUTHORITY BOUNDARY: Route mount evidence only; Python EOS owns authorization.
 # TENANT POSTURE: No tenant access or operating-model authority is created.
 # FAIL-CLOSED POSTURE: Missing, duplicate, or mismatched route/version fails.
