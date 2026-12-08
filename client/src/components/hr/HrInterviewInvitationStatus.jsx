@@ -1,18 +1,19 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.5.0-COMPACT-INVITATION-WORKFLOW
+ * VERSION: v1.6.0-CONSENT-READY-QUEUE-GATE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW compresses invitation into one focused operational row, makes source status small and readable, replaces oversized CTA with compact 36px action, shortens consent error without changing its meaning, and retains independent delivery verification and accessible alert.
- * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW recognizes source-owned IN_FLIGHT as purple progress, never delivery; missing consent/enrollment still cannot be bypassed.
- * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW makes independently verified queued/dispatch pending a purple progress state rather than repeating the amber unqueued warning, explains explicit candidate consent and enrollment prerequisites, and never asserts invitation delivery before provider proof.
- * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
- * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
- * CHANGELOG: v1.5.0-COMPACT-INVITATION-WORKFLOW replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
+ * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE independently reads current EOS candidate opt-in and approved enrollment before offering Queue; errors fail closed and the UI tells HR which candidate-owned step is outstanding without creating consent or delivery.
+ * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE compresses invitation into one focused operational row, makes source status small and readable, replaces oversized CTA with compact 36px action, shortens consent error without changing its meaning, and retains independent delivery verification and accessible alert.
+ * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE recognizes source-owned IN_FLIGHT as purple progress, never delivery; missing consent/enrollment still cannot be bypassed.
+ * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE makes independently verified queued/dispatch pending a purple progress state rather than repeating the amber unqueued warning, explains explicit candidate consent and enrollment prerequisites, and never asserts invitation delivery before provider proof.
+ * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
+ * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
+ * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
  *            invitation intent, exact readback, distinct unproven/pending statuses.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No applicant email, token, meeting secret or identity.
@@ -51,6 +52,7 @@ export default function HrInterviewInvitationStatus({
   tenantId,candidateId,principalId,scopeKey,interview,
 }) {
   const [source,setSource]=useState(null);
+  const [readiness,setReadiness]=useState(null);
   const [state,setState]=useState('PENDING');
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
@@ -58,41 +60,41 @@ export default function HrInterviewInvitationStatus({
   const commandKey=useRef(null);
   const allowed=Boolean(tenantId&&candidateId&&principalId&&scopeKey
     &&interview?.interview_id&&interview?.status==='SCHEDULED');
-  const canQueue=allowed&&principalId===interview.created_by_principal_id;
+  const canQueue=allowed&&principalId===interview.created_by_principal_id
+    &&readiness?.status==='READY'&&readiness?.can_queue===true;
 
   const load=async()=>{
     const generation=fence.current;
     setState('PENDING');
+    setMessage('');
     const row=await hrService.getHiringInterviewInvitation(
       candidateId,interview.interview_id,tenantId,
     );
+    const gate=row.status==='NOT_QUEUED'
+      ? await hrService.getHiringInterviewInvitationReadiness(
+          candidateId,interview.interview_id,tenantId,
+        ) : null;
     if(generation!==fence.current)return;
-    if(row.interview_revision!==interview.revision){
+    if(row.interview_revision!==interview.revision
+      || (gate && gate.interview_revision!==interview.revision)){
       setState('UNAVAILABLE');
       setMessage('Interview has changed. Refresh the appointment.');
       return;
     }
     setSource(row);
+    setReadiness(gate);
     setState('VERIFIED');
   };
 
   useEffect(()=>{
     const generation=++fence.current;
-    setSource(null);setState('PENDING');setMessage('');
+    setSource(null);setReadiness(null);setState('PENDING');setMessage('');
     commandKey.current=null;
     if(allowed){
-      hrService.getHiringInterviewInvitation(
-        candidateId,interview.interview_id,tenantId,
-      ).then(row=>{
-        if(generation!==fence.current)return;
-        if(row.interview_revision!==interview.revision){
-          setState('UNAVAILABLE');setMessage('Interview revision is no longer current.');
-          return;
-        }
-        setSource(row);setState('VERIFIED');
-      }).catch(error=>{
+      void load().catch(error=>{
         if(generation!==fence.current)return;
         setState(error?.response?.status===403?'DENIED':'UNAVAILABLE');
+        setMessage('Invitation or consent readiness source cannot be verified. Queueing is unavailable.');
       });
     }
     return()=>{fence.current+=1;};
@@ -221,14 +223,35 @@ export default function HrInterviewInvitationStatus({
         </button>}
       <button type="button" style={{...action,background:'#fff',
         color:'#173c70',WebkitTextFillColor:'#173c70',minHeight:34}}
-        disabled={busy} onClick={()=>void load().catch(()=>setState('UNAVAILABLE'))}>
+        disabled={busy} onClick={()=>void load().catch(()=>{
+          setState('UNAVAILABLE');
+          setMessage('Invitation or consent readiness source unavailable.');
+        })}>
         Refresh status
       </button>
       {state==='VERIFIED'&&source?.status==='NOT_QUEUED'&&
         <span style={{fontSize:12,color:'#475569',WebkitTextFillColor:'#475569'}}>
-          Candidate opt-in and approved enrollment are required
+          {readiness?.status==='READY'
+            ? 'Consent and enrollment verified · Queue when ready'
+            : readiness?.status==='CANDIDATE_CONSENT_REQUIRED'
+              ? 'Awaiting candidate interview-contact consent'
+              : readiness?.status==='CANDIDATE_ENROLLMENT_REQUIRED'
+                ? 'Awaiting independently approved candidate enrollment'
+                : 'Invitation prerequisite cannot be verified'}
         </span>}
     </div>
+    {source?.status==='NOT_QUEUED'&&readiness?.status==='CANDIDATE_CONSENT_REQUIRED'&&
+      <p role="status" style={{margin:0,fontSize:12,lineHeight:1.5,
+        color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+        Candidate action: sign in independently to Candidate Portal → My interviews,
+        read the interview-contact notice and explicitly opt in. HR cannot do this for them.
+      </p>}
+    {source?.status==='NOT_QUEUED'&&readiness?.status==='CANDIDATE_ENROLLMENT_REQUIRED'&&
+      <p role="status" style={{margin:0,fontSize:12,lineHeight:1.5,
+        color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+        Candidate identity enrollment needs separate governed approval before
+        consent or invitation queueing is possible.
+      </p>}
     {visibleMessage&&<div role={consentBlocked||enrollmentBlocked?'alert':'status'}
       style={{fontSize:12,lineHeight:1.5,padding:'7px 9px',
         borderLeft:'3px solid '+(consentBlocked||enrollmentBlocked?'#a16207':invitationTone.border),
@@ -257,7 +280,7 @@ export default function HrInterviewInvitationStatus({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.5.0-COMPACT-INVITATION-WORKFLOW
+ * VERSION: v1.6.0-CONSENT-READY-QUEUE-GATE
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.
