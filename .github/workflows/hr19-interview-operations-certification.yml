@@ -32,6 +32,7 @@ on:
       - tools/eos/api/interview_session_router.py
       - tools/eos/saas/hr/candidate_portal_access_registry.py
       - tests/unit/test_hr19_candidate_portal_access_registry.py
+      - tests/unit/test_hr19_candidate_portal_access_http.py
       - tests/integration/test_hr19_candidate_portal_access_real_mongo.py
       - client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx
       - tools/eos/api/interview_candidate_portal_router.py
@@ -128,6 +129,7 @@ on:
       - tools/eos/api/interview_session_router.py
       - tools/eos/saas/hr/candidate_portal_access_registry.py
       - tests/unit/test_hr19_candidate_portal_access_registry.py
+      - tests/unit/test_hr19_candidate_portal_access_http.py
       - tests/integration/test_hr19_candidate_portal_access_real_mongo.py
       - client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx
       - tools/eos/api/interview_candidate_portal_router.py
@@ -319,7 +321,7 @@ jobs:
             tests/unit/test_hr19_candidate_consent_portal_http.py \
             tests/integration/test_hr19_interview_sessions_real_mongo.py
       - name: Run deterministic interview registry contracts
-        run: python -m pytest -q tests/unit/test_hr21_director_plan_queue_http.py tests/integration/test_hr21_calendar_worker_real_mongo.py tests/unit/test_hr21_calendar_http_admission.py tests/unit/test_hr21_calendar_event_status_readback.py tests/unit/test_hr21_calendar_oauth_provider.py tests/unit/test_hr21_calendar_oauth_router.py tests/integration/test_hr21_calendar_event_outbox_real_mongo.py tests/integration/test_hr21_calendar_connection_real_mongo.py tests/integration/test_hr21_panel_slots_real_mongo.py tests/unit/test_hr21_interview_calendar_provider.py tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr23_founder_interview_compensating_http.py tests/unit/test_hr20_approved_role_basis_http.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/unit/test_hr19_candidate_multi_round_gate.py tests/integration/test_hr19_assessment_plan_round_real_mongo.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_candidate_consent_portal_http.py tests/unit/test_hr19_candidate_portal_access_registry.py tests/integration/test_hr19_candidate_portal_access_real_mongo.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py tests/unit/test_hr19_applicant_e164.py tests/unit/test_hr20_applicant_kms_readiness.py
+        run: python -m pytest -q tests/unit/test_hr21_director_plan_queue_http.py tests/integration/test_hr21_calendar_worker_real_mongo.py tests/unit/test_hr21_calendar_http_admission.py tests/unit/test_hr21_calendar_event_status_readback.py tests/unit/test_hr21_calendar_oauth_provider.py tests/unit/test_hr21_calendar_oauth_router.py tests/integration/test_hr21_calendar_event_outbox_real_mongo.py tests/integration/test_hr21_calendar_connection_real_mongo.py tests/integration/test_hr21_panel_slots_real_mongo.py tests/unit/test_hr21_interview_calendar_provider.py tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr23_founder_interview_compensating_http.py tests/unit/test_hr20_approved_role_basis_http.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/unit/test_hr19_candidate_multi_round_gate.py tests/integration/test_hr19_assessment_plan_round_real_mongo.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_candidate_consent_portal_http.py tests/unit/test_hr19_candidate_portal_access_registry.py tests/unit/test_hr19_candidate_portal_access_http.py tests/integration/test_hr19_candidate_portal_access_real_mongo.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py tests/unit/test_hr19_applicant_e164.py tests/unit/test_hr20_applicant_kms_readiness.py
 
   interview-client:
     name: Interview task-first production client build
