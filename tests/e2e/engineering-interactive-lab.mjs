@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.2.0-OPERATOR-REVIEW-CONSOLE
+ * VERSION: v1.2.1-EVIDENCE-JSON-NEWLINE-CORRECTION
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.2.1-EVIDENCE-JSON-NEWLINE-CORRECTION restores valid JSON newline handling in atomic operator receipts and terminal prompts.
  * CHANGELOG: v1.2.0-OPERATOR-REVIEW-CONSOLE adds isolated operator-side multi-module browser review, source-revision-bound manual evidence and screenshots, without granting the synthetic tenant platform authority or permitting release.
  * CHANGELOG: v1.1.0-KERNEL-PROXY-DIAGNOSTICS certifies the exact isolated /api/kernel transport before showing the lab, then records bounded browser request failures, route and HTTP errors without exposing token, headers or response contents.
  * CHANGELOG: v1.0.1-ISOLATED-CHROME-AND-EVIDENCE prefers configured Chrome, confines browser requests to the isolated origin and preserves receipt when the operator closes the browser.
@@ -63,7 +64,7 @@ try {
 } finally {
   clearTimeout(kernelTimeout);
 }
-process.stdout.write('Verified isolated Vite -> EOS kernel HTTP ' + kernelStatus + '.\\n');
+process.stdout.write('Verified isolated Vite -> EOS kernel HTTP ' + kernelStatus + '.\n');
 const browser = await chromium.launch({
   headless: false,
   ...(executablePath && fs.existsSync(executablePath) ? { executablePath } : {}),
@@ -141,7 +142,7 @@ const writeReceipt = () => {
     current_path:page.isClosed()?'BROWSER_CLOSED':new URL(page.url()).pathname,
   };
   const output = path.join(evidence,'engineering-manual-receipt.json');
-  fs.writeFileSync(output+'.pending',JSON.stringify(receipt,null,2)+'\\n',{mode:0o600});
+  fs.writeFileSync(output+'.pending',JSON.stringify(receipt,null,2)+'\n',{mode:0o600});
   fs.renameSync(output+'.pending',output);
 };
 
@@ -250,24 +251,24 @@ document.getElementById('note').value='';
   await inspector.bringToFront();
   writeReceipt();
   process.stdout.write(
-    '\\nWILSY ENGINEERING · OPERATOR CERTIFICATION REVIEW\\n'
-    + 'Two tabs are open: the operator inspection console and the isolated tenant app.\\n'
-    + 'Use the console to open modules and capture observations.\\n'
-    + 'Press ENTER to finish; no manual result authorizes production.\\n\\n'
+    '\nWILSY ENGINEERING · OPERATOR CERTIFICATION REVIEW\n'
+    + 'Two tabs are open: the operator inspection console and the isolated tenant app.\n'
+    + 'Use the console to open modules and capture observations.\n'
+    + 'Press ENTER to finish; no manual result authorizes production.\n\n'
   );
   await new Promise(resolve => process.stdin.once('data',resolve));
   if (!page.isClosed()) {
     await page.screenshot({path:path.join(evidence,'engineering-manual-final.png'),fullPage:false});
   }
   writeReceipt();
-  process.stdout.write('Engineering manual evidence saved; production_certified=false.\\n');
+  process.stdout.write('Engineering manual evidence saved; production_certified=false.\n');
 } finally {
   await context.close();
   await browser.close();
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.2.0-OPERATOR-REVIEW-CONSOLE
+ * VERSION: v1.2.1-EVIDENCE-JSON-NEWLINE-CORRECTION
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
