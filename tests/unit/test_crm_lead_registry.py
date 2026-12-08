@@ -465,5 +465,5 @@ def test_registry_exposes_no_transaction_or_financial_execution_methods() -> Non
 # TENANT POSTURE: exact tenant scope; no MASTER/global/root/default fallback
 # TRANSACTION POSTURE: caller owns session and transaction lifecycle
 # FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS exclusively
-# END OF WILSY OS SOVEREIGN TEST ARTIFACT
+# END OF WILSY OS SOVEREIGN ARTIFACT
 # =============================================================================
