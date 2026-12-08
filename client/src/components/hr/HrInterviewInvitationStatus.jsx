@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.9.1-ACCESS-ACTION-SEMANTIC-CONTRAST
+ * VERSION: v1.10.0-CANDIDATE-ACCESS-FIRST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.10.0-CANDIDATE-ACCESS-FIRST prioritizes unverified candidate portal admission ahead of contact consent and replaces premature disabled queue actions with a source-owned onboarding next step; preserves the current invitation consent and enrollment gates.
  * CHANGELOG: v1.9.1-ACCESS-ACTION-SEMANTIC-CONTRAST restores scoped high-contrast enabled/disabled task buttons and invalidates optimistic consent readiness on an authoritative EOS 409 queue refusal.\n * HISTORICAL CHANGELOG: v1.9.0-CANDIDATE-ACCESS-WORKFLOW surfaces real source-owned candidate access request, independent enrollment and absent activation email proof; lets authorized HR request onboarding work without representing the request as a sent email, and retains all consent/queue gates.\n * HISTORICAL CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS applies independently computed semantic foreground colour to the actionable candidate instruction and each distinct consent/dispatch/delivery evidence statement; avoids neutralizing pending state inside details.
  * HISTORICAL CHANGELOG: v1.7.0-STATUS-TEXT-FIRST replaces routine status banners with high-contrast inline semantic text, exposes blocked queue reason and retains authorized actions and EOS evidence boundaries.
  * HISTORICAL CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE independently reads current EOS candidate opt-in and approved enrollment before offering Queue; errors fail closed and the UI tells HR which candidate-owned step is outstanding without creating consent or delivery.
@@ -203,6 +204,8 @@ export default function HrInterviewInvitationStatus({
   const consentMissing=notQueued&&readiness?.status==='CANDIDATE_CONSENT_REQUIRED';
   const enrollmentMissing=notQueued&&readiness?.status==='CANDIDATE_ENROLLMENT_REQUIRED';
   const ready=notQueued&&readiness?.status==='READY'&&readiness?.can_queue===true;
+  const portalMissing=notQueued&&access?.enrollment_status!=='ENROLLED';
+  const accessRequested=portalMissing&&access?.request_status==='REQUESTED';
   const progress=verified&&['QUEUED','IN_FLIGHT','PROVIDER_ACCEPTED'].includes(source?.status);
   const completed=verified&&['RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED'].includes(source?.status);
   const errorState=state==='DENIED'||state==='UNAVAILABLE'||(verified&&
@@ -218,6 +221,7 @@ export default function HrInterviewInvitationStatus({
   const label=state==='PENDING'?'Checking invitation source…'
     :state==='DENIED'?'Invitation access denied'
     :state==='UNAVAILABLE'?'Invitation source unavailable'
+    :portalMissing?'Candidate portal access required'
     :consentMissing?'Candidate consent required'
     :enrollmentMissing?'Candidate enrollment required'
     :ready?'Contact consent verified'
@@ -228,12 +232,12 @@ export default function HrInterviewInvitationStatus({
     :source?.status==='RECIPIENT_DELIVERED'?'Delivered — candidate response pending'
     :source?.status==='CANDIDATE_CONFIRMED'?'Candidate response verified'
     :stateText[source?.status]?.[0]||'Invitation status unavailable';
-  const reason=consentMissing
-    ? access?.enrollment_status==='ENROLLED'
-      ? 'Candidate enrollment verified. Candidate must opt in independently; activation delivery is not verified.'
-      : access?.request_status==='REQUESTED'
-        ? 'Portal access setup requested. Independent identity enrollment and activation delivery are still required.'
-        : 'Candidate has no verified portal access. Request onboarding setup before asking them to sign in.'
+  const reason=portalMissing
+    ? accessRequested
+      ? 'Access requested — identity enrollment and activation are still required.'
+      : 'Request portal access setup to begin candidate enrollment.'
+    :consentMissing
+      ? 'Candidate must opt in through their verified portal access.'
     :enrollmentMissing?'Candidate identity needs independent enrollment approval.'
     :ready&&principalId!==interview.created_by_principal_id
       ? 'Only the authorized interview creator may queue.'
@@ -315,7 +319,7 @@ export default function HrInterviewInvitationStatus({
       </button>}
     </div>}
     <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8}}>
-      {showQueue&&<button type="button" className="wilsyInterviewQueueAction"
+      {showQueue&&!portalMissing&&<button type="button" className="wilsyInterviewQueueAction"
         style={{...action,minHeight:36,fontSize:12}}
         disabled={busy||!canQueue||state!=='VERIFIED'}
         aria-label={canQueue?'Queue invitation':'Queue invitation unavailable: '+(reason||'EOS prerequisites not verified')}
@@ -361,7 +365,7 @@ export default function HrInterviewInvitationStatus({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.9.1-ACCESS-ACTION-SEMANTIC-CONTRAST
+ * VERSION: v1.10.0-CANDIDATE-ACCESS-FIRST
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.

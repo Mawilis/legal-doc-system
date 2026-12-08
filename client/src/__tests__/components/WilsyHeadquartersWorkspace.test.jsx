@@ -4,15 +4,25 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT
+ * VERSION: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION
+ * CHANGELOG: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
+ * CHANGELOG: v1.59.1-COLLAPSED-LAB-DOM-CONTRACT verifies test lab remains accessible as collapsed details but does not demand a hidden heading be in the accessible tree.
+ * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
+ * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT retires obsolete Projects-only Engineering expectation, asserting paying tenant source-owned task work and separation from platform-only laboratory.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT requires the disposable browser laboratory command only for the exact platform Owner and verifies paying tenants see no internal runner reference.
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
@@ -125,6 +135,7 @@ import {
 } from '../../services/unifiedMyWorkSync.js';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import WilsyHeadquartersWorkspace from '../../components/workspaces/WilsyHeadquartersWorkspace.jsx';
+import { WILSY_PLATFORM_TENANT_ID } from '../../components/os/wilsyDashboardChromeConfig.js';
 
 vi.mock('../../components/workspaces/MyWorkWorkspace.jsx', () => ({
   default: ({ focusWorkItem }) => {
@@ -424,16 +435,65 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
-  it('connects Engineering delivery to the canonical Projects EOS workspace without pretending CI is certified', async () => {
+  it('shows WILSY platform internal Engineering only for the exact authenticated platform Owner and filters catalogue on request', async () => {
+    const platformAuth = {
+      ...auth,
+      user: { ...auth.user, tenantId: WILSY_PLATFORM_TENANT_ID },
+    };
+    renderHeadquarters(['/headquarters?section=engineering'], platformAuth, WILSY_PLATFORM_TENANT_ID);
+    expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start HR test business' })).toBeTruthy();
+    expect(screen.queryByTestId('engineering-interactive-ui-command')).toBeNull();
+    expect(screen.queryByText('Automated suites and evidence commands')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Platform updates · execution and release' })).toBeTruthy();
+    expect(screen.getByText('Release evidence not connected')).toBeTruthy();
+    expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Browse and search all modules' }));
+    expect(screen.getByText('WILSY OS Product Storefront')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /full engineering verification catalogue/i })).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search engineering modules' }), { target: { value: 'interview' } });
+    expect(screen.getByText('People & HR')).toBeTruthy();
+    expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close module catalogue' }));
+    expect(screen.queryByText('People & HR')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('isolates platform Engineering internals from a paying tenant while preserving governed Projects work', async () => {
     renderHeadquarters();
-    const group = screen.getByRole('button', { name: 'Departments' });
-    fireEvent.click(group);
-    fireEvent.click(screen.getByRole('button', { name: 'Engineering delivery (Projects)' }));
-    expect(await screen.findByText('Engineering delivery · governed Projects source')).toBeTruthy();
-    expect(screen.getByText(/Repository CI, deployment approvals, incidents and release evidence require separate verified integrations/)).toBeTruthy();
-    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Departments' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Engineering & verification' }));
+    expect(await screen.findByRole('heading', { name: 'Engineering delivery' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
+    expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Browse and search all modules' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Local isolated verification runner' })).toBeNull();
+    expect(screen.queryByText(/run_isolated_browser_verification\.sh/)).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'HR · Synthetic verification' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Release gates · evidence required' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Projects & Delivery separately' }));
+    expect(await screen.findByRole('heading', { name: 'Projects', exact: true })).toBeTruthy();
     expect(api.get.mock.calls.some(([path]) => path === '/projects')).toBe(true);
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('opens Founder Engineering from the overview instead of hijacking a Projects task', async () => {
+    const platformAuth = {
+      ...auth,
+      user: { ...auth.user, tenantId: WILSY_PLATFORM_TENANT_ID },
+    };
+    renderHeadquarters(['/headquarters'], platformAuth, WILSY_PLATFORM_TENANT_ID);
+    const workspaces = within(document.querySelector('.hq-department-grid'));
+    const engineering = workspaces.getByRole('button', { name: /Engineering & verification/i });
+    expect(engineering).toBeTruthy();
+    fireEvent.click(engineering);
+    expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
   });
 
   it('opens the EOS Projects workspace from the governed navigation with the selected tenant scope', async () => {
@@ -839,7 +899,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     for (const label of ['Engineering', 'Finance', 'Sales', 'Customer Success', 'Operations', 'Point of sale', 'Intelligence', 'Security']) {
       expect(operatingDestinations.getByRole('button', { name: new RegExp(label, 'i') })).toBeTruthy();
     }
-    expect(screen.getByText(/Engineering opens governed Projects delivery only/)).toBeTruthy();
+    expect(screen.getByText(/Engineering opens its own governed verification and HR test-business workspace/)).toBeTruthy();
     expect(document.querySelector('.hq-overview').textContent).toContain('Work calendar');
     const style = document.querySelector('.wilsyHqShell style').textContent;
     expect(style).toContain('grid-template-columns:repeat(12,minmax(0,1fr))');
@@ -1076,13 +1136,18 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByText(/does not imply that a listed business is already a customer/)).toBeTruthy();
   });
 
-  it('routes Engineering to governed Projects without claiming release certification', () => {
+  it('routes paying tenant Engineering to actual owned source tasks without displaying internal release claims', () => {
     renderHeadquarters();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     fireEvent.click(within(navigation).getByRole('button', { name: /Departments/ }));
     fireEvent.click(within(navigation).getByRole('button', { name: /Engineering/ }));
-    expect(screen.getByText('Engineering delivery · governed Projects source')).toBeTruthy();
-    expect(screen.getByText(/Repository CI, deployment approvals, incidents and release evidence require separate verified integrations/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Engineering delivery', exact: true })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
+    expect(screen.getByText(/Task completion is source-owned/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open My Work' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Work on change tasks' })).toBeTruthy();
+    expect(screen.getByText('Release evidence not connected')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Local isolated verification runner' })).toBeNull();
   });
 
   it('renders an exact-tenant EOS headcount requisition page', async () => {
@@ -1319,7 +1384,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT
+ * VERSION: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.

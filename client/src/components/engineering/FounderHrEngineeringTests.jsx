@@ -1,0 +1,318 @@
+/**
+ * TITLE: WILSY Headquarters Founder HR Engineering Test Console
+ * VERSION: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS
+ * AUTHORITY: EOS owns current Founder IAM and local source test execution.
+ * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
+ *          do not open extra tabs or represent a test as a deployment.
+ * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
+ * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
+ * SECURITY: Frontend is not authority; EOS rejects production, remote, nonowner.
+ * TENANT: Does not create or alter any real HR, applicant or employee record.
+ */
+import React, { useCallback, useEffect, useState, useRef } from 'react';
+import api from '../../services/api.js';
+
+const ROOT = '/api/engineering/local-tests/hr';
+const COMPANY = '/api/engineering/local-tests/hr-company';
+const neutral = { fontSize:12, color:'#344563', margin:0 };
+const button = { fontSize:13, minHeight:34, padding:'6px 11px', borderRadius:7,
+  border:'1px solid #8295af', background:'#fff', color:'#173c70', fontWeight:700 };
+const initial = { status:'IDLE', results:[], production_certified:false };
+const HR_JOURNEY = Object.freeze([
+  'Organise department & position',
+  'Request & approve headcount',
+  'Recruit & screen applicants',
+  'Interview & decide',
+  'Offer & candidate acceptance',
+  'Contract execution & admission',
+  'Assign work & employee self-service',
+  'Leave, performance & changes',
+  'Exit, revoke access & close evidence',
+]);
+
+export default function FounderHrEngineeringTests() {
+  const [job,setJob] = useState(initial);
+  const [catalog,setCatalog] = useState([]);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const [available,setAvailable] = useState(false);
+  const [practice,setPractice] = useState({status:'CHECKING'});
+  const [practiceRole,setPracticeRole] = useState('hr_manager');
+  const [practiceSession,setPracticeSession] = useState(null);
+  const [practiceBusy,setPracticeBusy] = useState(false);
+  const [practiceError,setPracticeError] = useState('');
+  const frameRef = useRef(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const { data } = await api.get(ROOT);
+      if (!data || !Array.isArray(data.catalog) || !data.job ||
+          data.production_certified !== false) throw Error('ENGINEERING_EVIDENCE_INVALID');
+      setCatalog(data.catalog);
+      setJob(data.job);
+      setAvailable(true);
+      setError('');
+    } catch (failure) {
+      setAvailable(false);
+      const status = failure?.response?.status;
+      setError(status === 404
+        ? 'Local Engineering execution is unavailable. The non-production EOS service must be running.'
+        : status === 403
+          ? 'EOS did not authorize this Founder for Engineering test execution.'
+          : 'Engineering test evidence source is unavailable.');
+    }
+  }, []);
+
+  const refreshPractice = useCallback(async () => {
+    try {
+      const {data} = await api.get(COMPANY);
+      if (data?.production_certified !== false || typeof data.status !== 'string') {
+        throw Error('ENGINEERING_HR_COMPANY_UNVERIFIED');
+      }
+      setPractice(data);
+      if (data.status !== 'READY') setPracticeSession(null);
+      if (data.status === 'FAILED') setPracticeError('The isolated HR company runner exited or its session descriptor failed verification. Inspect local EOS logs; no test business is admitted.');
+      else setPracticeError('');
+    } catch(failure) {
+      setPractice({status:'UNAVAILABLE'});
+      setPracticeSession(null);
+      const status = failure?.response?.status;
+      // Display only the bounded EOS public error contract, never response headers,
+      // session tokens, stack traces or arbitrary server/debug payloads.
+      const publicError = failure?.response?.data;
+      const detail = typeof publicError?.detail === 'string'
+        ? publicError.detail.slice(0,100) : '';
+      const publicCode = typeof publicError?.error_code === 'string'
+        && /^[A-Z][A-Z0-9_]{1,63}$/.test(publicError.error_code)
+        ? publicError.error_code : '';
+      const publicMessage = typeof publicError?.message === 'string'
+        && [
+          'Authorization authority unavailable.',
+          'Authorization decision unavailable.',
+          'HR product entitlement authority unavailable.',
+          'Tenant authorization denied.',
+        ].includes(publicError.message)
+        ? publicError.message : '';
+      const sourceCause = detail === 'ENGINEERING_RUNNER_UNAVAILABLE'
+        ? 'The local Engineering runner source is missing; verify the repository checkout.'
+        : publicMessage.startsWith('Authorization')
+          ? 'Current tenant IAM/authorization source is unavailable. The test runner has not started.'
+          : publicMessage.startsWith('HR product')
+            ? 'HR entitlement source is unavailable. The test runner has not started.'
+            : '';
+      const reason = failure?.code === 'VERIFIED_TENANT_CONTEXT_REQUIRED'
+        ? 'Founder tenant context has not been verified by EOS. Open Headquarters after authentication and refresh the Engineering source.'
+        : status === 404
+        ? 'HTTP 404 · Local HR test-business route is not mounted. Restart EOS with ENV=development, WILSY_ENV=development, WILSY_ENGINEERING_LOCAL_TESTS_ENABLED=1.'
+        : status === 403
+          ? 'HTTP 403 · EOS denied Founder or loopback authority. Verify Owner IAM and open Headquarters using localhost.'
+          : status === 401
+            ? 'HTTP 401 · The Founder session has expired. Sign in again before opening Engineering.'
+            : status === 503 || status === 502
+              ? 'HTTP '+status+' · EOS or its upstream service is unavailable. Inspect the local EOS terminal before retrying.'
+              : status
+                ? 'HTTP '+status+' · EOS did not return a verified HR practice state.'
+                : 'Transport unavailable · Check Vite on localhost:5173 can reach EOS on 127.0.0.1:9095. This is not an HR lifecycle failure.';
+      setPracticeError([reason, sourceCause, publicCode ? 'EOS code: '+publicCode : '',
+        detail ? 'EOS detail: '+detail : ''].filter(Boolean).join(' · '));
+
+    }
+  }, []);
+  useEffect(() => { refresh(); refreshPractice(); }, [refresh, refreshPractice]);
+  useEffect(() => {
+    if (job.status !== 'RUNNING' || !available) return undefined;
+    const handle = setInterval(refresh, 1800);
+    return () => clearInterval(handle);
+  }, [job.status, available, refresh]);
+  useEffect(() => {
+    if (!['STARTING','STOPPING','EXPIRING'].includes(practice.status)) return undefined;
+    const id = setInterval(refreshPractice, 1600);
+    return () => clearInterval(id);
+  }, [practice.status, refreshPractice]);
+  useEffect(() => {
+    if (practice.status !== 'READY' || !practice.origin) return undefined;
+    let cancelled = false;
+    setPracticeSession(null);
+    api.get(COMPANY+'/session/'+practiceRole).then(({data})=>{
+      if(!cancelled && data?.origin===practice.origin &&
+         data?.role===practiceRole && data?.production_certified===false &&
+         typeof data?.token==='string'){
+        setPracticeSession(data);
+      }
+    }).catch(()=>{if(!cancelled)setPracticeError('The test HR role could not be authenticated.');});
+    return ()=>{cancelled=true;};
+  }, [practice.status,practice.origin,practiceRole]);
+  useEffect(() => {
+    if (!practiceSession || !practice.origin) return undefined;
+    const onMessage = event => {
+      if (event.source !== frameRef.current?.contentWindow
+          || event.origin !== practice.origin
+          || event.data?.type !== 'WILSY_HR_PRACTICE_READY') return;
+      frameRef.current.contentWindow.postMessage({
+        type:'WILSY_HR_PRACTICE_SESSION',
+        token:practiceSession.token,
+      },practice.origin);
+    };
+    window.addEventListener('message',onMessage);
+    return ()=>window.removeEventListener('message',onMessage);
+  }, [practiceSession,practice.origin]);
+
+  const startPractice = async () => {
+    if(practiceBusy || ['STARTING','READY','STOPPING'].includes(practice.status)) return;
+    setPracticeBusy(true);setPracticeError('');
+    try {
+      const {data}=await api.post(COMPANY,{});
+      if(data?.status!=='STARTING'||data?.production_certified!==false)
+        throw Error('ENGINEERING_HR_COMPANY_START_UNVERIFIED');
+      setPractice(data);
+    } catch(failure){
+      setPracticeError(failure?.response?.status===409
+        ?'An HR practice session already exists. Refresh its status.'
+        :'EOS did not confirm an isolated HR practice company start.');
+    } finally {setPracticeBusy(false);}
+  };
+  const stopPractice = async () => {
+    if(practiceBusy||practice.status!=='READY')return;
+    setPracticeBusy(true);setPracticeError('');
+    try {
+      const {data}=await api.post(COMPANY+'/stop',{});
+      if(data?.status!=='STOPPING'||data?.production_certified!==false)
+        throw Error('ENGINEERING_HR_COMPANY_STOP_UNVERIFIED');
+      setPractice(data);setPracticeSession(null);
+    } catch {setPracticeError('EOS did not confirm the isolated practice company stop.');}
+    finally{setPracticeBusy(false);}
+  };
+
+  const run = async () => {
+    if (!available || busy || job.status === 'RUNNING') return;
+    setBusy(true);
+    setError('');
+    try {
+      const {data} = await api.post(ROOT, {});
+      if (data?.production_certified !== false || !data?.job?.id) {
+        throw Error('ENGINEERING_START_UNVERIFIED');
+      }
+      setJob(data.job);
+    } catch(failure) {
+      const status=failure?.response?.status;
+      setError(status === 409 ? 'An HR Engineering test run is already active.'
+        : status === 403 ? 'Current EOS Owner authorization denied.'
+        : 'Test run was not confirmed by EOS. No success has been recorded.');
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <section aria-label="Founder HR engineering test execution" data-engineering-hr-native="true"
+      style={{border:'1px solid #bbc9db',borderRadius:8,background:'#fff',padding:11,
+        display:'grid',gap:8}}>
+      <style>{`
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
+      `}</style>\n      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
+        <div>
+          <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
+          <p style={neutral}>Operate the real People application as an isolated HR Manager or Director. No real employees, tenants or providers.</p>
+        </div>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+          <button type="button" data-engineering-hr-action="true" style={button}
+            onClick={refreshPractice}>Refresh company</button>
+          {practice.status==='READY'?
+            <button type="button" data-engineering-hr-action="true" style={button}
+              onClick={stopPractice} disabled={practiceBusy}>End test business</button>:
+            <button type="button" data-engineering-hr-action="true"
+              style={{...button,background:'#173f75',color:'#fff'}}
+              onClick={startPractice}
+              disabled={practiceBusy||['CHECKING','STARTING','STOPPING','EXPIRING','UNAVAILABLE'].includes(practice.status)}>
+              {practice.status==='STARTING'?'Preparing test company…':'Start HR test business'}
+            </button>}
+        </div>
+      </div>
+      <p style={neutral}><strong>Test company: {practice.status}</strong>
+        {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}</p>
+      {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
+      {practice.status==='READY'&&practice.origin&&
+        <div aria-label="Isolated real HR practice application" style={{display:'grid',gap:7}}>
+          <label style={{fontSize:12,fontWeight:700,color:'#172b46'}}>
+            Work capacity
+            <select value={practiceRole} onChange={e=>setPracticeRole(e.target.value)}
+              style={{marginLeft:8,padding:'7px 9px',border:'1px solid #94a3b8',
+                borderRadius:6,fontSize:13,color:'#172b46',background:'#fff'}}>
+              <option value="hr_manager">HR Manager</option>
+              <option value="hr_director">HR Director</option>
+            </select>
+          </label>
+          {practiceSession?
+            <iframe ref={frameRef} key={practiceRole+'-'+practice.origin}
+              title="Isolated HR practice company - real WILSY People application"
+              src={practice.origin+'/__wilsy_hr_practice'}
+              style={{border:'1px solid #b7c4d5',borderRadius:8,width:'100%',height:680,
+                background:'#fff'}}
+              referrerPolicy="no-referrer"/>:
+            <p role="status" style={neutral}>Verifying the selected test worker's EOS authority…</p>}
+          <p style={{...neutral,fontSize:11}}>
+            The framed application has its own test-origin authentication and disposable database.
+            HR work completed here does not affect the real Founder tenant. Close the practice company
+            when finished to remove its test database.
+          </p>
+        </div>}
+      <details>
+        <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
+          Hire-to-exit journey · evidence requirements
+        </summary>
+        <ol style={{margin:'7px 0 0',paddingLeft:20,display:'grid',gap:4,fontSize:12,color:'#344563'}}>
+          {HR_JOURNEY.map(stage=><li key={stage}>
+            <span>{stage}</span>
+            <span style={{marginLeft:8,color:'#854d0e'}}>Not certified</span>
+          </li>)}
+        </ol>
+      </details>
+      <details>
+        <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
+          Automated HR source and browser checks
+        </summary>
+        <div style={{display:'grid',gap:7,paddingTop:8}}>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
+            <button type="button" data-engineering-hr-action="true"
+              style={{...button,background:'#173f75',color:'#fff',
+                opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
+              onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
+              {job.status==='RUNNING'?'Practice checks running…':'Run HR practice checks'}
+            </button>
+          </div>
+          {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
+          <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
+            <strong>State: {job.status}</strong>
+            {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
+        </div>
+      </details>
+      {job.results?.length>0 && <div aria-label="HR engineering test outcomes"
+        style={{display:'grid',gap:5}}>
+        {job.results.map(item=><div key={item.suite} style={{display:'flex',
+          justifyContent:'space-between',fontSize:12,gap:10}}>
+          <span>{catalog.find(x=>x.id===item.suite)?.label||item.suite}</span>
+          <strong data-engineering-result-state={item.result} style={{color:item.result==='PASSED'?'#166534':'#991b1b'}}>
+            {item.result}
+          </strong>
+        </div>)}
+      </div>}
+      <p style={{...neutral,fontSize:11}}>
+        The HR practice browser verifies the real People screens under separate disposable
+        HR Manager and HR Director identities. Full hire-to-exit commands and EOS readbacks
+        are still required. A passed screen check never admits an employee.
+        Production certified: No.
+      </p>
+    </section>
+  );
+}
+/* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
+ * VERSION: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS
+ * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

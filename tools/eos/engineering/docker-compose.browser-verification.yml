@@ -1,0 +1,43 @@
+# TITLE: WILSY OS Disposable Authenticated Engineering Browser Mongo
+# VERSION: v1.1.0-DYNAMIC-LOOPBACK-PORT
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Dedicated loopback-only synthetic browser certification replica set.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/docker-compose.browser-verification.yml
+# COLLABORATION / OWNERSHIP: Existing L8-8M authenticated browser fixture and Engineering lab.
+# CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.1.0-DYNAMIC-LOOPBACK-PORT assigns each isolated browser run its own Docker-selected loopback port instead of conflicting on static 27020; host-side replica identity remains verified before fixture use.
+# CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-BROWSER-REPLICA reserves 27020,
+#   different from live EOS 27017, Projects 27018 and Engineering Mongo 27019.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: 127.0.0.1 bind, tmpfs and no retained volume.
+# TENANT BOUNDARY: Synthetic UUID fixture tenant in a disposable database only.
+# AUTHORITY BOUNDARY: Browser certification has no production business/IAM power.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+services:
+  browser-mongo:
+    image: mongo:7.0.37
+    command: ["mongod", "--replSet", "wilsyVendorCertRS", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "127.0.0.1::27017"
+    tmpfs:
+      - /data/db:size=512m,mode=0700
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    networks: [browser-verification]
+networks:
+  browser-verification:
+    driver: bridge
+
+# ARTIFACT: tools/eos/engineering/docker-compose.browser-verification.yml
+# VERSION: v1.0.0-ISOLATED-ENGINEERING-BROWSER-REPLICA
+# AUTHORITY BOUNDARY: Disposable browser Mongo only
+# TENANT POSTURE: Synthetic and isolated
+# FAIL-CLOSED POSTURE: No shared volume, no non-loopback port, no production URI
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT

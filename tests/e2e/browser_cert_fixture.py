@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY
+VERSION: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -10,7 +10,8 @@ EPITOME: Seed existing EOS repositories with disposable authenticated Legal
 ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
-CERTIFICATION / UPDATE DATE: 2026-11-24
+CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS enrolls separate HR Manager and HR Director synthetic users with canonical durable tenant business/IAM roles and independent active tenant workforce facts in the same UUID-disposable company. The real HR entitlement already exists; no applicant, employee offer or approval is faked.
 CHANGELOG: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY separates
            screening-only seed evidence from conflict reviews created by
            subsequent authenticated browser actions. The seed verifier
@@ -900,6 +901,8 @@ def seed(state_path: Path) -> None:
             ("secretary", "LEGAL_SECRETARY", "tenant_legal_secretary", "Secretary"),
             ("finance", "LEGAL_FINANCE", "tenant_legal_finance", "Finance"),
             ("pos_operator", "POS_OPERATOR", "tenant_pos_operator", "POSOperator"),
+            ("hr_manager", "HR_MANAGER", "tenant_hr_manager", "HRManager"),
+            ("hr_director", "HR_DIRECTOR", "tenant_hr_director", "HRDirector"),
         )
         # BSON stores datetimes at millisecond precision; freeze fixture time
         # to that exact boundary so immutable screening correlation survives
@@ -1102,6 +1105,26 @@ def seed(state_path: Path) -> None:
                 POSLocationAssignmentRegistry.issue(
                     pos_assignment, collections["pos_location_history"],
                     collections["pos_location_current"], session=session,
+                )
+            for actor_key in ("hr_manager", "hr_director"):
+                hr_principal = actors[actor_key]["principal_id"]
+                workforce_relationship_registry.persist_revision(
+                    WorkforceRelationship(
+                        relationship_id=f"browser-hr-worker-{actor_key}-{suffix}",
+                        revision=1,
+                        scope_kind=WorkforceScopeKind.TENANT,
+                        scope_id=tenant_id,
+                        principal_id=hr_principal,
+                        relationship_type=WorkforceRelationshipType.EMPLOYEE,
+                        status=WorkforceRelationshipStatus.ACTIVE,
+                        effective_from=now,
+                        effective_until=None,
+                        status_effective_at=now,
+                        reason_reference=f"browser-cert-governed-hr-role:{actor_key}:{suffix}",
+                        supersedes_fingerprint=None,
+                    ),
+                    collection=workforce_collection,
+                    session=session,
                 )
             for actor in system_actors.values():
                 PrincipalAuthorityRepository.create(
@@ -1363,6 +1386,16 @@ def seed(state_path: Path) -> None:
             now=now,
             collections=collections,
         )
+        if TenantProductId.HR.value not in module_entitlements:
+            raise RuntimeError("BROWSER_CERT_HR_ENTITLEMENT_MISSING")
+        for role in ("hr_manager", "hr_director"):
+            evidence = actors[role]
+            if database[workforce_relationship_registry.COLLECTION_NAME].count_documents({
+                "principal_id": evidence["principal_id"],
+                "scope_kind": WorkforceScopeKind.TENANT.value,
+                "scope_id": tenant_id,
+            }) != 1:
+                raise RuntimeError("BROWSER_CERT_HR_WORKFORCE_READBACK_MISSING")
 
         for actor in actors.values():
             user = registry.get_user_by_id(actor["principal_id"])

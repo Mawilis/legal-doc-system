@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION
+ * VERSION: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,8 +13,13 @@
  *   /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-11-13
- * CHANGELOG: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION provides an ephemeral, independently generated 256-bit AEAD history key for the isolated certification EOS, without using Founder secrets.
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
+ * CHANGELOG: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS selects a free EOS port for Founder-triggered disposable browser certification, not only terminal interactive testing; retains separate independent Vite/Mongo services, existing exact-scope fixture/readback and unconditional cleanup.
+ * CHANGELOG: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT selects a fresh loopback EOS port for explicitly isolated Engineering sessions rather than hardcoding 19095; preserves exact optional non-Engineering EOS port with occupied-port failure and uses that selected port for startup, proxy, preflights and bounded cleanup.
+ * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
+ * CHANGELOG: v1.15.3-ENGINEERING-READ-ONLY-BROWSER-VERIFY maps only the exact selected Engineering synthetic read-only spec to its own strict fixture verifier; existing broad, system and Headquarters durable write scopes remain unchanged.
+ * HISTORICAL CHANGELOG: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION provides an ephemeral, independently generated 256-bit AEAD history key for the isolated certification EOS, without using Founder secrets.
  * CHANGELOG: v1.15.1-DOCK-EVIDENCE-HANDOFF sets a per-run synthetic evidence directory for the selected Dock browser suite, preserving explicit operator override and disposable fixture cleanup.
  * CHANGELOG: v1.15.0-DOCK-OPERATING-CERT-SCOPE adds an exact selected Dock suite with disposable task seeding and source verification.
  * CHANGELOG: v1.15.0-DOCK-OPERATING-CERT-SCOPE adds an explicit
@@ -70,7 +75,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createConnection, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -83,6 +88,10 @@ const python = process.env.BROWSER_CERT_PYTHON
     : 'python');
 const fixture = join(repo, 'tests/e2e/browser_cert_fixture.py');
 const scopeVerifier = join(repo, 'tests/e2e/browser_cert_scope_verify.py');
+const interactiveEngineering = process.env.WILSY_ENGINEERING_INTERACTIVE === '1';
+const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
+  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated';
+const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE || '';
 const companyDocumentSuite = process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/company-operating-documents.browser.spec.js';
 const playwright = join(repo, 'node_modules/.bin/playwright');
@@ -94,13 +103,20 @@ const chrome = process.env.WILSY_BROWSER_EXECUTABLE
 const runDirectory = await mkdtemp(join(tmpdir(), 'wilsy-l8-8m-r3-'));
 const statePath = join(runDirectory, 'state.json');
 const viteConfigPath = join(clientDirectory, '.wilsy-browser-cert-vite-' + process.pid + '.config.js');
-const eosPort = Number.parseInt(process.env.BROWSER_CERT_EOS_PORT || '19095', 10);
+// Engineering must never reuse a stale browser certificate's fixed EOS port.
+const isolatedEngineering = process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated'
+  && (process.env.WILSY_ENGINEERING_INTERACTIVE === '1'
+      || process.env.WILSY_ENGINEERING_MANAGED_HR === '1');
+const configuredEosPort = process.env.BROWSER_CERT_EOS_PORT;
+let eosPort = Number.parseInt(
+  configuredEosPort || (isolatedEngineering ? '0' : '19095'), 10,
+);
 const mwT12Recovery = process.env.MW_T12_EOS_SERVICE_RECOVERY === '1';
 const MAX_DIAGNOSTIC_LINES = 24;
 const MAX_SAFE_MESSAGE_LENGTH = 240;
 const SAFE_DIAGNOSTIC_CODE = /^[A-Z][A-Z0-9_]{0,95}$/;
 
-if (!Number.isSafeInteger(eosPort) || eosPort < 1024 || eosPort > 65535) {
+if (!Number.isSafeInteger(eosPort) || eosPort < (isolatedEngineering && !configuredEosPort ? 0 : 1024) || eosPort > 65535) {
   throw new Error('BROWSER_CERT_EOS_PORT_INVALID');
 }
 
@@ -629,8 +645,12 @@ let ownedServicesStopped = true;
 let vitePort = null;
 
 try {
-  const eosBaseUrl = 'http://127.0.0.1:' + eosPort;
+  if (isolatedEngineering && !configuredEosPort) {
+    eosPort = await availablePort();
+  }
   await assertPortAvailable(eosPort, 'EOS');
+  console.info('[BROWSER-CERT-ISOLATED-EOS] port=' + eosPort);
+  const eosBaseUrl = 'http://127.0.0.1:' + eosPort;
   vitePort = await availablePort();
 
   setPhase('mongo_connectivity', 'disposable_replica_set_hello_in_fixture_seed');
@@ -694,9 +714,49 @@ try {
   if (usesBffProxy) {
     throw new Error('BROWSER_CERT_LEGACY_API_PROXY_FORBIDDEN');
   }
-  const configuredVite = baseViteConfig
+  let configuredVite = baseViteConfig
     .replaceAll('http://localhost:9095', eosBaseUrl)
     .replaceAll('http://127.0.0.1:9095', eosBaseUrl);
+  if (managedHrPractice) {
+    // This bootstrapping endpoint exists only in a throwaway Vite config, never
+    // the normal or deployed frontend. Tokens arrive only via origin-checked
+    // postMessage from the authenticated local Founder HQ.
+    const html = `<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WILSY HR practice company</title></head><body>
+<p>Connecting isolated HR practice company...</p>
+<script>
+window.addEventListener('message',function(event){
+  if(event.origin!=='http://localhost:5173')return;
+  var data=event.data;
+  if(!data||data.type!=='WILSY_HR_PRACTICE_SESSION'
+    ||typeof data.token!=='string'||data.token.length<50)return;
+  localStorage.setItem('wilsy_auth_token',data.token);
+  localStorage.setItem('token',data.token);
+  location.replace('/people/hiring');
+});
+window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},'http://localhost:5173');
+</script></body></html>`;
+    const plugin = `const isolatedHrPracticeBootstrap = {
+      name:'wilsy-isolated-hr-practice-only',
+      configureServer(server) {
+        server.middlewares.use((req,res,next)=>{
+          if(req.url?.split('?')[0]!=='/__wilsy_hr_practice') return next();
+          res.setHeader('Content-Type','text/html; charset=utf-8');
+          res.setHeader('Cache-Control','no-store');
+          res.setHeader('Content-Security-Policy',
+            "default-src 'none'; script-src 'unsafe-inline'; frame-ancestors http://localhost:5173");
+          res.end(${JSON.stringify(html)});
+        });
+      },
+    };\n`;
+    if (!configuredVite.includes('plugins: [react()],')) {
+      throw new Error('ENGINEERING_HR_PRACTICE_VITE_PLUGIN_POINT_MISSING');
+    }
+    configuredVite = plugin + configuredVite.replace(
+      'plugins: [react()],','plugins: [react(), isolatedHrPracticeBootstrap],'
+    );
+  }
   await writeFile(viteConfigPath, configuredVite, { encoding: 'utf-8', mode: 0o600 });
 
   setPhase('startup', 'vite_startup');
@@ -759,7 +819,9 @@ try {
     && browserTestArguments[0] === 'tests/e2e/daily-attention-calendar.browser.spec.js';
   const headquartersSuite = browserTestArguments.length === 1
     && browserTestArguments[0] === 'tests/e2e/headquarters-operating-workspace.browser.spec.js';
-  const verificationScope = dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
+  const engineeringSuite = browserTestArguments.length === 1
+    && browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
+  const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
     : dailySuite ? 'daily'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
   await runAndWait(
@@ -769,6 +831,60 @@ try {
     'FIXTURE_VERIFY',
   );
   console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
+  if (managedHrPractice) {
+    if (!managedDescriptor.startsWith(join(tmpdir(), 'wilsy-hr-practice-'))
+      || !managedDescriptor.endsWith('.json')
+      || browserTestArguments.length !== 1
+      || browserTestArguments[0] !== 'tests/e2e/engineering-tenant-isolation.browser.spec.js') {
+      throw new Error('ENGINEERING_MANAGED_HR_SCOPE_DENIED');
+    }
+    const state = JSON.parse(await readFile(statePath, 'utf8'));
+    const actors = {};
+    for (const key of ['hr_manager','hr_director']) {
+      const actor = state.actors?.[key];
+      if (!actor?.access_token || !actor?.principal_id ||
+          actor.business_role !== 'tenant_'+key) {
+        throw new Error('ENGINEERING_MANAGED_HR_ACTOR_UNVERIFIED');
+      }
+      actors[key] = { access_token:actor.access_token, principal_id:actor.principal_id };
+    }
+    const descriptor = {
+      schema:'WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1',
+      scope:'DISPOSABLE_HR_BUSINESS_ONLY',
+      origin:'http://127.0.0.1:'+vitePort,
+      tenant_id:state.tenant_id,
+      source_revision:(process.env.WILSY_ENGINEERING_SOURCE_REVISION || 'UNVERIFIED'),
+      actors,
+      production_certified:false,
+    };
+    const pendingDescriptor = managedDescriptor + '.pending';
+    await writeFile(pendingDescriptor, JSON.stringify(descriptor), {
+      mode:0o600, encoding:'utf8'
+    });
+    await rename(pendingDescriptor, managedDescriptor);
+    console.info('[ENGINEERING-HR-PRACTICE] status=ready production_certified=false');
+    setPhase('engineering_managed_hr', 'founder_operated_test_company');
+    await new Promise(resolve => process.stdin.once('data', resolve));
+    console.info('[ENGINEERING-HR-PRACTICE] status=closing owned-disposable-services');
+  }
+  if (interactiveEngineering) {
+    if (process.env.WILSY_ENGINEERING_TEST_MODE !== 'isolated'
+      || process.env.WILSY_ENV === 'production' || process.env.ENV === 'production'
+      || !process.stdin.isTTY
+      || browserTestArguments.length !== 1
+      || browserTestArguments[0] !== 'tests/e2e/engineering-tenant-isolation.browser.spec.js') {
+      throw new Error('ENGINEERING_INTERACTIVE_SCOPE_DENIED');
+    }
+    setPhase('engineering_manual_ui', 'synthetic_authenticated_chromium');
+    await runAndWait(
+      process.execPath,
+      [join(repo, 'tests/e2e/engineering-interactive-lab.mjs')],
+      { env: { ...playwrightEnvironment, WILSY_ENGINEERING_TEST_MODE: 'isolated' },
+        stdio: ['inherit', 'inherit', 'inherit'] },
+      'ENGINEERING_MANUAL_UI',
+    );
+    console.info('[BROWSER-CERT-MANUAL] session=closed production_certified=false');
+  }
 } catch (error) {
   failed = true;
   primaryFailure = failureEvidence(error, phase, subphase);
@@ -829,7 +945,7 @@ try {
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.15.2-DISPOSABLE-HISTORY-ENCRYPTION
+// VERSION: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

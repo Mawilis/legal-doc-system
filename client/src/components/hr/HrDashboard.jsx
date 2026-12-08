@@ -4,20 +4,23 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
+ * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
+ * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION preserves an explicit accessible region name when the hiring header is suppressed in exact candidate interview focus.
+ * HISTORICAL CHANGELOG: v4.70.0-INTERVIEW-TASK-FIRST-COMPACT-FOCUS removed inactive header/standards slabs.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.84.7-PANEL-WORKFORCE-REMEDIATION
+ * VERSION: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
- * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
- * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
+ * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
+ * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
+ * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
  * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
- * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
- * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
- * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
+ * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
+ * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
+ * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
  * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
@@ -6438,8 +6441,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </section>}
             </section>}
           </section>}
-          {activeTab === 'candidates' && <section aria-labelledby="people-hiring-heading"
+          {activeTab === 'candidates' && <section
+            aria-labelledby={hiringView==='interviews' && hiringSchedulerCandidate?.scopeKey===tenantScopeKey
+              ? undefined : 'people-hiring-heading'}
+            aria-label={hiringView==='interviews' && hiringSchedulerCandidate?.scopeKey===tenantScopeKey
+              ? 'Candidate interview workspace' : undefined}
             style={{background:'#fff',border:'1px solid #ccd9e8',borderRadius:12,overflow:'hidden',color:'#183451'}}>
+            {!(hiringView==='interviews' && hiringSchedulerCandidate?.scopeKey===tenantScopeKey) &&
             <div style={{padding:'10px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:9,flexWrap:'wrap',borderBottom:'1px solid #dce7f3',background:'linear-gradient(90deg,#edf4ff,#fff 65%)'}}>
               <div style={{flex:'1 1 200px',minWidth:185}}>
                 <h2 id="people-hiring-heading" style={{color:'#102744',WebkitTextFillColor:'#102744',fontSize:19,lineHeight:1.2,fontWeight:800}}>{hiringView==='interviews'?'Interviews':'Hiring'}</h2>
@@ -6459,8 +6467,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   onClick={()=>beginHiringCommand('candidateCreate')}
                   style={{minHeight:36,padding:'6px 11px',borderRadius:7,border:'1px solid #14694c',background:'#12664b',color:'#fff',WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750,opacity:hiringHasApprovedRequisition&&canPrepareHiringCandidate?1:0.55}}>+ Add candidate</button>}
               </nav>
-            </div>
+            </div>}
             {hiringView==='interviews' && hiringRequisitionsVerified &&
+              !(hiringSchedulerCandidate?.scopeKey===tenantScopeKey) &&
               <details key={'interview-standards:'+location.search}
                 open={new URLSearchParams(location.search).get('standards')==='1'
                   || Boolean(new URLSearchParams(location.search).get('planId'))}
@@ -6516,24 +6525,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 const approvedRole=hiringApprovedRoles.find(role=>role.id===candidate.requisition_id);
                 return <section ref={hiringSchedulerSurfaceRef} tabIndex={-1} role="region"
                   aria-label="Focused interview scheduling" data-testid="focused-interview-scheduler"
-                  style={{padding:'12px 16px 20px',display:'grid',gap:12,
+                  style={{padding:'7px 10px 12px',display:'grid',gap:7,
                     background:'#f8faff',scrollMarginTop:110,outline:'none'}}>
-                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',
-                    flexWrap:'wrap',gap:12,borderBottom:'1px solid #dbe2f0',paddingBottom:12}}>
-                    <div style={{display:'grid',gap:4}}>
-                      <span style={{fontSize:12,color:'#6b21a8',WebkitTextFillColor:'#6b21a8',fontWeight:800}}>
-                        People · Hiring · Interview
-                      </span>
-                      <h3 style={{fontSize:19,color:'#173451',WebkitTextFillColor:'#173451',
-                        fontWeight:800,margin:0}}>Schedule · {approvedRole?.title||'Candidate interview'}</h3>
-                      <span style={{fontSize:12,color:'#405975',WebkitTextFillColor:'#405975'}}>
-                        Source-backed interview scheduling · Candidate stage: Interview
-                      </span>
-                    </div>
+                  <div data-testid="focused-interview-compact-header"
+                    style={{display:'flex',alignItems:'center',justifyContent:'space-between',
+                      flexWrap:'wrap',gap:8,padding:'3px 2px 7px',borderBottom:'1px solid #dbe2f0'}}>
+                    <h3 style={{fontSize:16,lineHeight:1.3,color:'#173451',
+                      WebkitTextFillColor:'#173451',fontWeight:800,margin:0}}>
+                      {approvedRole?.title||'Candidate'} · Interview
+                    </h3>
                     <button type="button" onClick={()=>setHiringSchedulerCandidate(null)}
-                      style={{minHeight:42,padding:'9px 14px',border:'1px solid #a9bbd3',
+                      style={{minHeight:34,padding:'5px 10px',border:'1px solid #a9bbd3',
                         background:'#fff',borderRadius:8,color:'#173c70',WebkitTextFillColor:'#173c70',
-                        fontWeight:750}}>Back to applicants</button>
+                        fontSize:12,fontWeight:750}}>Back to applicants</button>
                   </div>
                   <HrInterviewOperationsWorkspace
                     key={'focus:'+tenantScopeKey+':'+candidate.candidate_id}
@@ -8209,7 +8213,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.84.7-PANEL-WORKFORCE-REMEDIATION
+ * VERSION: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

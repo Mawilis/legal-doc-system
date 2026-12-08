@@ -1,0 +1,370 @@
+# TITLE: WILSY OS Engineering Isolated Verification CI
+# VERSION: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
+#   and retain real evidence artifacts without implying deployed certification.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
+# COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
+# CHANGELOG: v2.5.0-ENGINEERING-UI-ACCEPTANCE gates the exact Owner Engineering panel React tests as a separate allowlisted suite and requires its success in the combined nonproduction evidence manifest.
+# CHANGELOG: v2.4.0-INTERACTIVE-UI-SAFETY-GATE requires isolated interactive browser source-safety contract and watches the new human-test lab source while retaining all existing synthetic suites and production-denial boundaries.
+# CHANGELOG: v2.3.0-HIRING-CLIENT-ISOLATION-GATE installs pinned client packages and runs fixed synthetic Hiring React tests through the Engineering allowlist, requiring a fresh independent passing evidence report without real user, provider or production database access.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE adds strict runner isolation/allowlist/result semantic unit tests before running any suites.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE runs the same isolated Mongo test command on CI and Mac, with unique cleanup and no shared database volumes.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE certifies the provider-blocked interview permission, consent and delivery boundary as a separate synthetic suite.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE adds disposable authenticated EOS/Chromium verification of Engineering task-first navigation, real computed contrast, catalogue filtering and no Engineering write.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE preserves repository-pinned PyOTP version in authenticated browser job and prevents conflicting CI-only dependency override.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE compiles and certifies the local all-suite manifest orchestrator, preserving isolated test and exact-head browser gates.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE runs one audited ephemeral browser command on Mac and CI with host replica proof and unconditional scoped teardown.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE gates existing Projects, POS, Sales, Security, subscription and AI test contracts alongside the ten prior Engineering suites.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE gates task-specific authenticated Engineering browser spec with disposable EOS and computes desktop/mobile contrast; general Headquarters full-journey remains independent and is not treated as passed.
+# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE makes the read-only Engineering browser durable boundary regression test mandatory in CI, preserving source-required and forbidden-mutation evidence.
+# HISTORICAL CHANGELOG: v2.1.0-ENGINEERING-ONLY-BROWSER-CERT targets only Engineering browser UX.
+# HISTORICAL CHANGELOG: v2.0.0-CORE-PRODUCT-SUITE-EXPANSION added 16 source-owned module suites.
+# HISTORICAL CHANGELOG: v1.9.0-DISPOSABLE-BROWSER-MAC-CI-PARITY shares Mac and CI authenticated runner.
+# HISTORICAL CHANGELOG: v1.8.0-ONE-COMMAND-ACCEPTANCE-CONTRACT created the complete module test manifest.
+# HISTORICAL CHANGELOG: v1.7.1-BROWSER-DEPENDENCY-LOCK-ALIGNMENT retained canonical PyOTP pin.
+# HISTORICAL CHANGELOG: v1.6.0-AUTHENTICATED-ENGINEERING-BROWSER-GATE introduced isolated Chromium source verification.
+# HISTORICAL CHANGELOG: v1.5.0-INTERVIEW-CONSENT-DENIAL-CASE validates candidate invitation and consent denial paths.
+# HISTORICAL CHANGELOG: v1.4.0-ONE-COMMAND-ISOLATED-MONGO-PARITY used one Mac/CI Docker launcher.
+# HISTORICAL CHANGELOG: v1.3.0-RUNNER-BOUNDARY-CERT introduced strict local runner authority unit tests.
+# HISTORICAL CHANGELOG: v1.2.0-NONSHORTCIRCUIT-VERIFICATION-RESULTS executes every independent test suite even if one fails, then gates on complete result-set and reports failed, skipped or missing evidence. Provider and Mongo setup failures remain hard errors.
+# HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ENGINEERING-CI added cross-module verification suites.
+# HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-LAB-CI installs pinned EOS dependencies,
+#   verifies the runner, provisions disposable Mongo port 27019, executes
+#   source-owned scenarios and uploads run evidence, even on failure.
+# COMPLIANCE: AGENTS.md; semantic status mandate; POPIA section 19.
+# SECURITY / PRIVACY POSTURE: No tenant credentials, provider secrets or external API authorization.
+# TENANT BOUNDARY: Disposable Docker database and synthetic fixture tenants only.
+# AUTHORITY BOUNDARY: CI gives no production IAM, signup, consent or interview authorization.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+name: Engineering isolated verification
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tests/unit/test_engineering_isolated_verification_runner.py'
+      - 'tools/eos/engineering/engineering_acceptance.py'
+      - 'tests/unit/test_engineering_acceptance_orchestrator.py'
+      - 'tests/e2e/headquarters-operating-workspace.browser.spec.js'
+      - 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
+      - 'tests/e2e/browser_cert_scope_verify.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/unit/test_engineering_hr_practice_company_contract.py'
+      - 'tests/e2e/browser_cert_fixture.py'
+      - 'tests/e2e/engineering-interactive-lab.mjs'
+      - 'tools/eos/api/engineering_local_test_router.py'
+      - 'tests/unit/test_engineering_local_hr_router.py'
+      - 'client/src/components/engineering/FounderHrEngineeringTests.jsx'
+      - 'client/src/__tests__/components/FounderHrEngineeringTests.test.jsx'
+      - 'tests/unit/test_engineering_interactive_lab_contract.py'
+      - 'docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md'
+      - 'tests/unit/test_engineering_browser_scope_contract.py'
+      - 'tools/eos/engineering/docker-compose.verification.yml'
+      - 'tools/eos/engineering/run_isolated_mongo_verification.sh'
+      - 'tools/eos/engineering/docker-compose.browser-verification.yml'
+      - 'tools/eos/engineering/run_isolated_browser_verification.sh'
+      - '.github/workflows/engineering-isolated-verification.yml'
+      - 'client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx'
+      - 'client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx'
+      - 'client/src/__tests__/components/hrInterviewContextualCopy.test.js'
+      - 'client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx'
+      - 'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx'
+      - 'client/src/components/hr/HrInterviewInvitationStatus.jsx'
+      - 'client/src/components/hr/HrInterviewOperationsWorkspace.jsx'
+      - 'tests/unit/test_hr19_candidate_portal_access_http.py'
+      - 'tests/unit/test_hr19_candidate_portal_access_registry.py'
+      - 'tests/unit/test_legal_storefront_public_intent_http.py'
+      - 'tests/unit/test_authorization_role_revocation_server_mount.py'
+      - 'tests/integration/test_hr19_candidate_portal_access_real_mongo.py'
+      - 'tests/unit/test_hr19_interview_http.py'
+      - 'tests/unit/test_hr19_interview_outcome_registry.py'
+      - 'tests/unit/test_hr19_interview_panel_authority.py'
+      - 'tests/unit/test_hr19_interview_attendance_invitation.py'
+      - 'tests/unit/test_hr19_interview_consent_worker.py'
+      - 'tests/unit/test_hr19_candidate_consent_portal_http.py'
+      - 'tests/unit/test_employee_position_currentness_gate.py'
+      - 'tests/unit/test_hr_workforce_directory_authority.py'
+      - 'tests/unit/test_crm_lead_domain.py'
+      - 'tests/unit/test_crm_lead_registry.py'
+      - 'tests/unit/test_billing_invoice_proof_tenant_boundary.py'
+      - 'tests/unit/test_billing_qr_tenant_boundary.py'
+      - 'tests/unit/test_customer_success_case_domain.py'
+      - 'tests/unit/test_customer_success_case_registry.py'
+      - 'tests/unit/test_project_task_registry.py'
+      - 'tests/unit/test_project_participant_registry.py'
+      - 'tests/unit/test_pos_workspace_service.py'
+      - 'tests/unit/test_pos_workspace_router.py'
+      - 'tests/unit/test_sales_lead_follow_up_emitter.py'
+      - 'tests/unit/test_sales_lead_follow_up_http.py'
+      - 'tests/unit/test_system_services_security_incident_response_decision.py'
+      - 'tests/unit/test_system_services_security_incident_response_execution.py'
+      - 'tests/unit/test_subscription_active_entitlement_composition_service.py'
+      - 'tests/unit/test_subscription_term_policy.py'
+      - 'tests/unit/test_ai_tool_registry.py'
+      - 'tests/unit/test_ai_tool_orchestration.py'
+  push:
+    paths:
+      - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tests/unit/test_engineering_isolated_verification_runner.py'
+      - 'tools/eos/engineering/engineering_acceptance.py'
+      - 'tests/unit/test_engineering_acceptance_orchestrator.py'
+      - 'tests/e2e/headquarters-operating-workspace.browser.spec.js'
+      - 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
+      - 'tests/e2e/browser_cert_scope_verify.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/unit/test_engineering_hr_practice_company_contract.py'
+      - 'tests/e2e/browser_cert_fixture.py'
+      - 'tests/e2e/engineering-interactive-lab.mjs'
+      - 'tools/eos/api/engineering_local_test_router.py'
+      - 'tests/unit/test_engineering_local_hr_router.py'
+      - 'client/src/components/engineering/FounderHrEngineeringTests.jsx'
+      - 'client/src/__tests__/components/FounderHrEngineeringTests.test.jsx'
+      - 'tests/unit/test_engineering_interactive_lab_contract.py'
+      - 'docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md'
+      - 'tests/unit/test_engineering_browser_scope_contract.py'
+      - 'tools/eos/engineering/docker-compose.verification.yml'
+      - 'tools/eos/engineering/run_isolated_mongo_verification.sh'
+      - 'tools/eos/engineering/docker-compose.browser-verification.yml'
+      - 'tools/eos/engineering/run_isolated_browser_verification.sh'
+      - '.github/workflows/engineering-isolated-verification.yml'
+      - 'client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx'
+      - 'client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx'
+      - 'client/src/__tests__/components/hrInterviewContextualCopy.test.js'
+      - 'client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx'
+      - 'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx'
+      - 'client/src/components/hr/HrInterviewInvitationStatus.jsx'
+      - 'client/src/components/hr/HrInterviewOperationsWorkspace.jsx'
+      - 'tests/unit/test_hr19_candidate_portal_access_http.py'
+      - 'tests/unit/test_hr19_candidate_portal_access_registry.py'
+      - 'tests/unit/test_legal_storefront_public_intent_http.py'
+      - 'tests/unit/test_authorization_role_revocation_server_mount.py'
+      - 'tests/integration/test_hr19_candidate_portal_access_real_mongo.py'
+      - 'tests/unit/test_hr19_interview_http.py'
+      - 'tests/unit/test_hr19_interview_outcome_registry.py'
+      - 'tests/unit/test_hr19_interview_panel_authority.py'
+      - 'tests/unit/test_hr19_interview_attendance_invitation.py'
+      - 'tests/unit/test_hr19_interview_consent_worker.py'
+      - 'tests/unit/test_hr19_candidate_consent_portal_http.py'
+      - 'tests/unit/test_employee_position_currentness_gate.py'
+      - 'tests/unit/test_hr_workforce_directory_authority.py'
+      - 'tests/unit/test_crm_lead_domain.py'
+      - 'tests/unit/test_crm_lead_registry.py'
+      - 'tests/unit/test_billing_invoice_proof_tenant_boundary.py'
+      - 'tests/unit/test_billing_qr_tenant_boundary.py'
+      - 'tests/unit/test_customer_success_case_domain.py'
+      - 'tests/unit/test_customer_success_case_registry.py'
+      - 'tests/unit/test_project_task_registry.py'
+      - 'tests/unit/test_project_participant_registry.py'
+      - 'tests/unit/test_pos_workspace_service.py'
+      - 'tests/unit/test_pos_workspace_router.py'
+      - 'tests/unit/test_sales_lead_follow_up_emitter.py'
+      - 'tests/unit/test_sales_lead_follow_up_http.py'
+      - 'tests/unit/test_system_services_security_incident_response_decision.py'
+      - 'tests/unit/test_system_services_security_incident_response_execution.py'
+      - 'tests/unit/test_subscription_active_entitlement_composition_service.py'
+      - 'tests/unit/test_subscription_term_policy.py'
+      - 'tests/unit/test_ai_tool_registry.py'
+      - 'tests/unit/test_ai_tool_orchestration.py'
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-proof:
+    name: Engineering test suites and evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      WILSY_ENGINEERING_TEST_MODE: isolated
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install exact governed EOS test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest==9.1.1
+      - name: Install pinned client test dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install isolated Hiring client dependencies
+        run: npm --prefix client ci
+      - name: Syntax and source inventory
+        run: |
+          node --check tests/e2e/engineering-interactive-lab.mjs
+          node --check tests/e2e/run-browser-cert.mjs
+          python -m py_compile tests/e2e/browser_cert_fixture.py
+          python -m py_compile tools/eos/engineering/isolated_verification_runner.py
+          python -m py_compile tools/eos/engineering/engineering_acceptance.py
+          python -m py_compile tools/eos/api/engineering_local_test_router.py
+          python tools/eos/engineering/isolated_verification_runner.py --list
+      - name: Verify isolated runner authority and outcome contract
+        run: python -m pytest -q tests/unit/test_engineering_isolated_verification_runner.py tests/unit/test_engineering_acceptance_orchestrator.py tests/unit/test_engineering_browser_scope_contract.py tests/unit/test_engineering_interactive_lab_contract.py
+      - name: Validate Founder HQ HR test controls and EOS security
+        run: |
+          python -m pytest -q tests/unit/test_engineering_local_hr_router.py tests/unit/test_engineering_hr_practice_company_contract.py
+          cd client
+          npx vitest run src/__tests__/components/FounderHrEngineeringTests.test.jsx
+      - name: Isolated Hiring client workflows, consent and booking UX
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite hiring-client
+        continue-on-error: true
+      - name: Owner Engineering interactive-lab UI acceptance
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite engineering-ui
+        continue-on-error: true
+      - name: Isolated interview IAM, source and replay suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-access
+        continue-on-error: true
+      - name: Legal product storefront public-intent suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite legal-storefront-intent
+        continue-on-error: true
+      - name: IAM revocation mount suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite iam-revocation
+        continue-on-error: true
+      - name: Real interview lifecycle, panel and outcome suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-workflow
+        continue-on-error: true
+      - name: Provider-unavailable interview, candidate consent and invitation suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-provider-blocked
+        continue-on-error: true
+      - name: Workforce admission and position currentness suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite workforce-admission
+        continue-on-error: true
+      - name: CRM lead identity and registry suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite crm-relationships
+        continue-on-error: true
+      - name: Billing invoice and tenant boundary suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite billing-boundaries
+        continue-on-error: true
+      - name: Customer Success case lifecycle suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite customer-success
+        continue-on-error: true
+      - name: Projects tasks, ownership and acceptance source suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite projects-delivery
+        continue-on-error: true
+      - name: Point of Sale location, tenancy and execution suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite pos-operations
+        continue-on-error: true
+      - name: Sales leads and source-owned work execution suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite sales-execution
+        continue-on-error: true
+      - name: Independent Security incident response suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite security-response
+        continue-on-error: true
+      - name: Subscription entitlement and term boundary suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite subscription-authority
+        continue-on-error: true
+      - name: AI tool registry and governed orchestration suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite ai-tool-governance
+        continue-on-error: true
+      - name: Validate disposable Mongo command and topology
+        run: |
+          bash -n tools/eos/engineering/run_isolated_mongo_verification.sh
+          docker compose -f tools/eos/engineering/docker-compose.verification.yml config --quiet
+      - name: Synthetic candidate real-Mongo isolation and rollback
+        run: bash tools/eos/engineering/run_isolated_mongo_verification.sh --suite interview-mongo
+        continue-on-error: true
+      - name: Fail closed on missing, skipped, or failed suite evidence
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('/tmp/wilsy-engineering-verification')
+          names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','interview-mongo')
+          invalid=[]
+          for name in names:
+              path=root/(name+'.json')
+              if not path.is_file():
+                  invalid.append(f'{name}: MISSING')
+                  continue
+              try:
+                  report=json.loads(path.read_text(encoding='utf-8'))
+                  if report.get('suite')!=name or report.get('result')!='PASSED' or report.get('production_certified') is not False:
+                      invalid.append(f"{name}: {report.get('result','INVALID')}")
+              except (ValueError, OSError) as error:
+                  invalid.append(f'{name}: INVALID_EVIDENCE ({type(error).__name__})')
+          if invalid:
+              raise SystemExit('Engineering verification FAILED: '+', '.join(invalid))
+          print('All eighteen isolated suite reports passed. No production runtime certification is inferred.')
+          PY
+      - name: Upload actual test outcome reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-isolated-suites
+          path: /tmp/wilsy-engineering-verification/*.json
+          if-no-files-found: warn
+          retention-days: 14
+
+
+  authenticated-engineering-browser:
+    name: Authenticated Engineering and EOS browser acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact immutable revision
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Setup Node with repository lockfile
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install exact dependencies and Chromium
+        run: |
+          python -m pip install -r requirements.txt pytest==9.1.1
+          npm ci --legacy-peer-deps
+          npm --prefix client ci
+          npx playwright install --with-deps chromium
+      - name: Verify isolated browser launcher and Docker topology
+        run: |
+          bash -n tools/eos/engineering/run_isolated_browser_verification.sh
+          docker compose -f tools/eos/engineering/docker-compose.browser-verification.yml config --quiet
+      - name: Run disposable authenticated Headquarters and Engineering acceptance
+        env:
+          WILSY_ENGINEERING_TEST_MODE: isolated
+          WILSY_ENGINEERING_PYTHON: python
+          WILSY_HEADQUARTERS_EVIDENCE_DIR: /tmp/wilsy-engineering-browser-evidence
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: test-results/playwright-junit.xml
+        run: |
+          mkdir -p /tmp/wilsy-engineering-browser-evidence test-results playwright-report
+          bash tools/eos/engineering/run_isolated_browser_verification.sh
+      - name: Archive isolated browser evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-authenticated-browser
+          path: |
+            /tmp/wilsy-engineering-browser-evidence/
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+# ARTIFACT: .github/workflows/engineering-isolated-verification.yml
+# VERSION: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION
+# AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
+# TENANT POSTURE: Synthetic isolated test data only
+# FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
